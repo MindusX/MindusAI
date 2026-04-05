@@ -9,7 +9,7 @@ import logging
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import json
-# from parametre import init_parametre_routes  # Import des routes paramètres (le fichier parametre.py existe)
+from parametre import init_parametre_routes  # Import des routes paramètres (le fichier parametre.py existe)
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)
