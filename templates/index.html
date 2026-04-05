@@ -6,13 +6,10 @@
   <title>Mindus Forge | L'élite de la génération de code IA</title>
   <meta name="description" content="Générez des projets complets et résilients avec Mindus Forge. Intégration Git profonde et monitoring IA avancé.">
   
-  <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
-  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   
   <style>
@@ -29,16 +26,19 @@
       position: relative;
     }
 
+    /* FOND STYLE KOYEB : Dégradé radial + Texture de Grain */
     body {
       font-family: 'Inter', sans-serif;
-      background: #f0f9ff; /* fallback doux */
       color: #0f172a;
       width: 100%;
       overflow-x: hidden;
+      min-height: 100vh;
+      background-color: #ffffff;
+      background-image: radial-gradient(circle at center, #e0eaff 0%, #f8fafc 70%, #ffffff 100%);
       position: relative;
     }
 
-    /* NOUVEAU FOND PRINCIPAL : Dégradé radial bleu clair Koyeb + grain texture */
+    /* Couche de grain (Noise) */
     body::before {
       content: "";
       position: fixed;
@@ -46,25 +46,10 @@
       left: 0;
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at 50% 30%, rgba(56, 189, 248, 0.12), rgba(255, 255, 255, 0.96) 80%);
+      opacity: 0.25;
       pointer-events: none;
-      z-index: -2;
-    }
-
-    /* Texture grain / noise élégante (style Koyeb) */
-    body::after {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.045'/%3E%3C/svg%3E");
-      background-repeat: repeat;
-      background-size: 200px;
-      pointer-events: none;
-      opacity: 0.32;
-      z-index: -1;
+      z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
     }
 
     /* Conteneurs sécurisés */
@@ -86,11 +71,13 @@
       padding-right: 20px;
     }
 
+    /* Suppression scroll horizontal forcé */
     img, video, iframe, canvas, svg, i, .lucide {
       max-width: 100%;
       height: auto;
     }
 
+    /* Titres fluides */
     h1, .section-title, h2, h3 {
       word-break: break-word;
       overflow-wrap: break-word;
@@ -103,55 +90,48 @@
       letter-spacing: -0.02em;
     }
 
-    h1 span, h2 span {
-      display: inline-block;
-      max-width: 100%;
-    }
-
-    /* Cartes adaptées au nouveau fond (semi-transparence subtile) */
+    /* Glass cards adaptées au nouveau fond */
     .glass-white {
-      background: rgba(255, 255, 255, 0.75);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      box-shadow: 0 8px 32px rgba(0, 30, 60, 0.05);
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(37, 99, 235, 0.1);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.02);
     }
     
     .glass-card-white {
       background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(56, 189, 248, 0.2);
-      box-shadow: 0 8px 28px rgba(0, 79, 254, 0.06);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 10px 40px rgba(37, 99, 235, 0.04);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     
     .glass-card-white:hover {
       background: rgba(255, 255, 255, 0.95);
-      border: 1px solid rgba(37, 99, 235, 0.4);
-      box-shadow: 0 16px 40px rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(37, 99, 235, 0.2);
       transform: translateY(-4px);
     }
     
     .card-corporate {
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(4px);
-      border: 1px solid rgba(59, 130, 246, 0.2);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.02);
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.01);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     
     .card-corporate:hover {
+      background: white;
       border: 1px solid #3b82f6;
-      background: rgba(255, 255, 255, 0.98);
-      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.1);
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.06);
     }
     
     .gradient-border {
       position: relative;
       border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(4px);
+      background: rgba(255, 255, 255, 0.8);
       background-clip: padding-box;
       border-radius: 1rem;
     }
@@ -159,10 +139,7 @@
     .gradient-border::before {
       content: '';
       position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      left: 0;
+      top: 0; right: 0; bottom: 0; left: 0;
       margin: -1px;
       border-radius: inherit;
       background: linear-gradient(135deg, #3b82f6, #8b5cf6, #06b6d4, #3b82f6);
@@ -177,19 +154,16 @@
     }
     
     .text-gradient-modern {
-      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 50%, #0891b2 100%);
+      background: linear-gradient(135deg, #1e40af 0%, #4f46e5 50%, #0891b2 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
     }
     
-    /* Particules subtiles sur fond texturé */
+    /* Animations & Effets */
     .bg-particles {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
+      top: 0; left: 0; width: 100%; height: 100%;
       pointer-events: none;
       z-index: 0;
     }
@@ -198,256 +172,71 @@
       position: absolute;
       background: linear-gradient(135deg, #3b82f6, #8b5cf6);
       border-radius: 50%;
-      opacity: 0.035;
-      animation: floatParticle 20s infinite;
-    }
-    
-    .particle-1 {
-      width: 400px;
-      height: 400px;
-      top: -100px;
-      left: -100px;
+      opacity: 0.04;
       filter: blur(80px);
-      animation-delay: 0s;
+      animation: floatParticle 25s infinite;
     }
     
-    .particle-2 {
-      width: 500px;
-      height: 500px;
-      bottom: -150px;
-      right: -100px;
-      background: linear-gradient(135deg, #06b6d4, #3b82f6);
-      opacity: 0.03;
-      filter: blur(100px);
-      animation-delay: -5s;
-    }
-    
-    .particle-3 {
-      width: 300px;
-      height: 300px;
-      top: 40%;
-      left: 20%;
-      background: linear-gradient(135deg, #8b5cf6, #ec4899);
-      opacity: 0.025;
-      filter: blur(70px);
-      animation-delay: -10s;
-    }
-    
-    .particle-4 {
-      width: 450px;
-      height: 450px;
-      top: 60%;
-      right: 15%;
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      opacity: 0.03;
-      filter: blur(90px);
-      animation-delay: -15s;
-    }
-    
+    .particle-1 { width: 400px; height: 400px; top: -100px; left: -100px; }
+    .particle-2 { width: 500px; height: 500px; bottom: -150px; right: -100px; background: linear-gradient(135deg, #0ea5e9, #3b82f6); }
+
     @keyframes floatParticle {
       0%, 100% { transform: translate(0, 0); }
-      25% { transform: translate(50px, 30px); }
-      50% { transform: translate(20px, 80px); }
-      75% { transform: translate(-30px, 20px); }
-    }
-    
-    .floating-slow {
-      animation: floating 8s ease-in-out infinite;
-    }
-    
-    @keyframes floating {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-15px); }
-    }
-    
-    .pulse-subtle {
-      animation: pulseSubtle 3s ease-in-out infinite;
-    }
-    
-    @keyframes pulseSubtle {
-      0%, 100% { opacity: 0.3; }
-      50% { opacity: 0.45; }
-    }
-    
-    h1, h2, h3, h4 {
-      font-family: 'Poppins', sans-serif;
-    }
-    
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    
-    ::-webkit-scrollbar-track {
-      background: #eef2ff;
-    }
-    
-    ::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-      border-radius: 4px;
+      50% { transform: translate(40px, 40px); }
     }
     
     .btn-primary {
       background: linear-gradient(135deg, #2563eb, #4f46e5);
       color: white;
       border: none;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
       transition: all 0.3s;
     }
     
     .btn-primary:hover {
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
-      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+      background: linear-gradient(135deg, #1d4ed8, #4338ca);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
       transform: translateY(-2px);
     }
     
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid #e2e8f0;
       color: #1e293b;
       transition: all 0.3s;
       backdrop-filter: blur(4px);
     }
     
     .btn-secondary:hover {
-      background: white;
+      background: #ffffff;
       border-color: #3b82f6;
       color: #2563eb;
       transform: translateY(-2px);
     }
     
-    .icon-square {
-      width: 56px;
-      height: 56px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 12px;
-      transition: all 0.3s;
-      flex-shrink: 0;
-      background: rgba(219, 234, 254, 0.7);
-    }
-    
-    .animate-enter {
-      animation: fadeInUp 0.6s ease-out;
-    }
-    
-    @keyframes fadeInUp {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    section, footer, nav > div, .gradient-border, .card-corporate {
-      max-width: 100%;
-    }
-
     .code-block-premium {
-      background: #0b1120e6;
-      backdrop-filter: blur(8px);
+      background: #0b1120;
       border-radius: 20px;
       padding: 28px;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(59, 130, 246, 0.35);
-      font-family: 'Courier New', monospace;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(59, 130, 246, 0.2);
     }
 
-    .code-line {
-      display: flex;
-      align-items: center;
-      color: #e2e8f0;
-      font-size: 0.95rem;
-      line-height: 1.6;
-    }
-
-    .code-prompt {
-      color: #38bdf8;
-      margin-right: 12px;
-      font-weight: 600;
-    }
-
-    .code-comment {
-      color: #6b7280;
-      font-style: italic;
-    }
-
-    .badge-excellence {
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(124, 58, 237, 0.12));
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(37, 99, 235, 0.3);
-    }
-
+    /* Mobile Adaptations */
     @media (max-width: 768px) {
-      .grid.md\:grid-cols-2.lg\:grid-cols-4 {
-        display: flex;
-        flex-direction: column;
-        gap: 1.5rem;
-      }
-
-      .btn-primary, .btn-secondary {
-        width: 100%;
-        justify-content: center;
-      }
-
-      .flex.flex-wrap.gap-5 {
-        flex-direction: column;
-        width: 100%;
-      }
-
-      .flex.items-center.space-x-8 {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.75rem;
-        margin-top: 1.5rem;
-      }
-
-      .grid.grid-cols-2.md\:grid-cols-3.lg\:grid-cols-7 {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1.5rem;
-      }
-      
-      #how_it_works {
-        background: rgba(248, 250, 252, 0.7);
-        backdrop-filter: blur(4px);
-      }
-    }
-
-    @media (max-width: 480px) {
-      .max-w-7xl {
-        padding-left: 16px;
-        padding-right: 16px;
-      }
-
-      h1 {
-        font-size: clamp(1.8rem, 7vw, 2.2rem);
-      }
-    }
-
-    /* Section comment ça marche avec fond adapté */
-    #how_it_works {
-      background: rgba(248, 250, 252, 0.6);
-      backdrop-filter: blur(2px);
-      border-radius: 2rem;
+      .grid.md\:grid-cols-2.lg\:grid-cols-4 { display: flex; flex-direction: column; gap: 1.5rem; }
+      .btn-primary, .btn-secondary { width: 100%; justify-content: center; }
     }
   </style>
 </head>
-<body class="bg-transparent text-slate-900 antialiased min-h-screen w-full overflow-x-hidden relative">
+<body class="antialiased min-h-screen w-full">
 
-<!-- Particules subtiles en couche décorative -->
 <div class="bg-particles">
   <div class="particle particle-1"></div>
   <div class="particle particle-2"></div>
-  <div class="particle particle-3"></div>
-  <div class="particle particle-4"></div>
 </div>
 
-<!-- Navigation -->
-<nav class="glass-white fixed top-0 left-0 right-0 z-50 py-4 border-b border-blue-200/40 w-full">
+<nav class="glass-white fixed top-0 left-0 right-0 z-50 py-4 border-b border-slate-200/40 w-full">
   <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
     <div class="flex items-center space-x-2 md:space-x-3 flex-shrink-0">
       <div class="w-9 h-9 md:w-10 md:h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-md">
@@ -462,32 +251,27 @@
       <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Accueil</a>
       <a href="/#features" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
       <a href="/#how_it_works" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Fonctionnement</a>
-      <a href="/#faq" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
       <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Tarifs</a>
       <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">À propos</a>
     </div>
 
     <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-      <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white/80 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
+      <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm hover:shadow">
         <i data-lucide="github" class="w-5 h-5"></i>
         <span class="font-medium">Connexion</span>
       </a>
-      
-      <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
+      <button id="mobile-menu-btn" class="md:hidden text-slate-700 p-2">
         <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
       </button>
     </div>
   </div>
 
-  <div id="mobile-menu" class="hidden md:hidden glass-white mt-4 mx-4 p-4 rounded-xl border border-blue-200 shadow-lg">
+  <div id="mobile-menu" class="hidden md:hidden glass-white mt-4 mx-4 p-4 rounded-xl border border-slate-200 shadow-lg">
     <div class="flex flex-col space-y-2">
       <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Accueil</a>
       <a href="/#features" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
-      <a href="/#how_it_works" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Fonctionnement</a>
-      <a href="/#faq" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">FAQ</a>
       <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Tarifs</a>
-      <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">À propos</a>
-      <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
+      <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 px-4 py-3 rounded-xl text-white mt-2">
         <i data-lucide="github" class="w-5 h-5"></i>
         <span>GitHub Auth</span>
       </a>
@@ -495,180 +279,246 @@
   </div>
 </nav>
 
-<!-- Main Content -->
 <main class="pt-28 pb-20 relative z-10 w-full overflow-x-hidden">
-  <!-- Hero Section -->
   <section id="hero" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-24">
     <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-      <div class="animate-enter w-full">
-        <div class="inline-flex items-center px-4 py-2 bg-blue-100/70 backdrop-blur-sm rounded-full text-blue-700 text-sm font-medium mb-6 border border-blue-200">
-          <i data-lucide="zap" class="w-4 h-4 mr-2 flex-shrink-0"></i>
+      <div class="w-full">
+        <div class="inline-flex items-center px-4 py-2 bg-blue-50/80 backdrop-blur-sm rounded-full text-blue-700 text-sm font-medium mb-6 border border-blue-200">
+          <i data-lucide="zap" class="w-4 h-4 mr-2"></i>
           IA générative nouvelle génération
         </div>
-        <h1 class="section-title font-black leading-tight text-[clamp(2rem,8vw,3.5rem)]">
+        <h1 class="section-title font-black leading-tight">
           Forgez votre
-          <span class="text-gradient-modern block mt-2 break-words">
+          <span class="text-gradient-modern block mt-2">
             code, sans limites
           </span>
         </h1>
         <p class="text-lg md:text-xl text-slate-600 mt-6 leading-relaxed max-w-2xl">
           Mindus Forge est la première plateforme de génération de code autonome et résiliente. 
-          Analysez des dépôts existants, générez des projets complets, et ne perdez jamais une ligne, 
-          même hors ligne.
+          Analysez des dépôts existants, générez des projets complets, et ne perdez jamais une ligne.
         </p>
         <div class="flex flex-col sm:flex-row gap-4 mt-10 w-full">
-          <a href="/connect" class="btn-primary px-8 py-4 rounded-xl font-semibold text-lg inline-flex items-center justify-center shadow-lg hover:shadow-xl transition-all w-full sm:w-auto">
+          <a href="/connect" class="btn-primary px-8 py-4 rounded-xl font-semibold text-lg inline-flex items-center justify-center shadow-lg w-full sm:w-auto">
             <span>Commencer gratuitement</span>
-            <i data-lucide="arrow-right" class="w-5 h-5 ml-2 flex-shrink-0"></i>
+            <i data-lucide="arrow-right" class="w-5 h-5 ml-2"></i>
           </a>
           <a href="/about" class="btn-secondary px-8 py-4 rounded-xl font-semibold text-lg inline-flex items-center justify-center w-full sm:w-auto">
-            <i data-lucide="play" class="w-5 h-5 mr-2 flex-shrink-0"></i>
+            <i data-lucide="play" class="w-5 h-5 mr-2"></i>
             Voir la démo
           </a>
         </div>
-        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-8 mt-8 text-sm text-slate-500">
-          <div class="flex items-center">
-            <i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 mr-2 flex-shrink-0"></i>
-            <span>Pas de carte bleue</span>
-          </div>
-          <div class="flex items-center">
-            <i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 mr-2 flex-shrink-0"></i>
-            <span>Annulation à tout moment</span>
-          </div>
-        </div>
       </div>
       
-      <div class="relative animate-enter w-full" style="animation-delay: 0.2s">
+      <div class="relative w-full">
         <div class="code-block-premium w-full">
           <div class="flex items-center space-x-2 mb-5">
             <div class="w-3 h-3 bg-rose-500 rounded-full"></div>
             <div class="w-3 h-3 bg-amber-500 rounded-full"></div>
             <div class="w-3 h-3 bg-emerald-500 rounded-full"></div>
-            <span class="text-xs text-slate-300 ml-2 font-mono">mindus_forge_cli.py</span>
+            <span class="text-xs text-slate-400 ml-2 font-mono">mindus_forge_cli.py</span>
           </div>
-          
-          <div class="space-y-3">
-            <div class="code-line"><span class="code-prompt">$</span><span class="text-white">forge init --project nova-api</span></div>
-            <div class="code-line"><span class="code-prompt">⟫</span><span class="text-cyan-400">Analyse du contexte...</span></div>
-            <div class="code-line"><span class="code-prompt">⟫</span><span class="text-emerald-400">Dépôt détecté · Architecture: microservices</span></div>
-            <div class="code-line"><span class="code-prompt">⟫</span><span class="text-purple-400">Génération dans ./forge/auth-module/</span></div>
-            <div class="code-line mt-4"><span class="code-prompt">✓</span><span class="text-white font-medium">Résilience: 3 fichiers en cache local</span></div>
-            <div class="code-line"><span class="code-prompt">⚡</span><span class="text-blue-400">Prêt pour synchronisation Git</span></div>
-          </div>
-          
-          <div class="mt-6 pt-4 border-t border-slate-700/50 flex items-center justify-between">
-            <span class="text-xs text-slate-400 flex items-center"><i data-lucide="shield" class="w-3 h-3 mr-1"></i> Mode résilient</span>
-            <span class="bg-emerald-500/20 text-emerald-300 text-xs px-3 py-1.5 rounded-full border border-emerald-500/30">Actif · Hors ligne</span>
+          <div class="space-y-3 font-mono text-sm">
+            <div class="flex items-center"><span class="text-sky-400 mr-2">$</span> <span class="text-white">forge init --project nova-api</span></div>
+            <div class="flex items-center"><span class="text-sky-400 mr-2">⟫</span> <span class="text-cyan-400">Analyse du contexte...</span></div>
+            <div class="flex items-center"><span class="text-sky-400 mr-2">⟫</span> <span class="text-emerald-400">Dépôt détecté · Microservices</span></div>
+            <div class="flex items-center"><span class="text-sky-400 mr-2">✓</span> <span class="text-white">Résilience: 3 fichiers en cache local</span></div>
           </div>
         </div>
-        <div class="absolute -bottom-8 -left-8 w-40 h-40 bg-blue-300/30 rounded-full blur-3xl -z-10"></div>
       </div>
     </div>
   </section>
 
-  <!-- Features - 4 Piliers -->
-  <section id="features" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
+  <section id="features" class="max-w-7xl mx-auto px-4 md:px-6 py-20">
     <div class="text-center mb-16">
-      <div class="inline-flex items-center px-4 py-2 bg-indigo-100/70 backdrop-blur-sm rounded-full text-indigo-700 text-sm font-medium mb-4 border border-indigo-200">
-        <i data-lucide="crown" class="w-4 h-4 mr-2"></i> Architecture unique
-      </div>
       <h2 class="section-title font-bold mb-4">Les <span class="text-gradient-modern">4 piliers</span> de Forge</h2>
-      <p class="text-lg md:text-xl text-slate-600 max-w-3xl mx-auto px-2">Une architecture pensée pour l'autonomie et la résilience</p>
+      <p class="text-lg text-slate-600 max-w-3xl mx-auto">Une architecture pensée pour l'autonomie et la résilience.</p>
     </div>
     
-    <div class="flex flex-col md:grid md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-      <div class="card-corporate rounded-2xl p-6 md:p-8 hover:shadow-xl transition-all duration-300 group w-full">
-        <div class="icon-square bg-blue-100/80 mb-6 group-hover:scale-110 transition-transform"><i data-lucide="bot" class="w-7 h-7 text-blue-600"></i></div>
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div class="card-corporate rounded-2xl p-8 hover:shadow-xl transition-all group">
+        <div class="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+          <i data-lucide="bot" class="w-7 h-7 text-blue-600"></i>
+        </div>
         <h3 class="text-xl font-bold mb-3 text-slate-900">Agent Autonome</h3>
-        <p class="text-slate-600 leading-relaxed text-base">Génère, teste et corrige sans supervision humaine. Architecture complète et tests unitaires inclus.</p>
+        <p class="text-slate-600 text-sm leading-relaxed">Génère, teste et corrige sans supervision humaine. Architecture complète incluse.</p>
       </div>
-      <div class="card-corporate rounded-2xl p-6 md:p-8 hover:shadow-xl transition-all duration-300 group w-full">
-        <div class="icon-square bg-purple-100/80 mb-6 group-hover:scale-110 transition-transform"><i data-lucide="sparkles" class="w-7 h-7 text-purple-600"></i></div>
-        <h3 class="text-xl font-bold mb-3 text-slate-900">Prompt Enhancer Gemini</h3>
-        <p class="text-slate-600 leading-relaxed text-base">Amplifie vos requêtes avec l'IA contextuelle de Google. Transformez une idée vague en spécifications techniques précises.</p>
+      <div class="card-corporate rounded-2xl p-8 hover:shadow-xl transition-all group">
+        <div class="w-14 h-14 bg-purple-100 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+          <i data-lucide="sparkles" class="w-7 h-7 text-purple-600"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-3 text-slate-900">Prompt Enhancer</h3>
+        <p class="text-slate-600 text-sm leading-relaxed">Amplifie vos requêtes avec l'IA contextuelle de Google pour des spécifications précises.</p>
       </div>
-      <div class="card-corporate rounded-2xl p-6 md:p-8 hover:shadow-xl transition-all duration-300 group w-full">
-        <div class="icon-square bg-emerald-100/80 mb-6 group-hover:scale-110 transition-transform"><i data-lucide="git-branch" class="w-7 h-7 text-emerald-600"></i></div>
+      <div class="card-corporate rounded-2xl p-8 hover:shadow-xl transition-all group">
+        <div class="w-14 h-14 bg-emerald-100 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+          <i data-lucide="git-branch" class="w-7 h-7 text-emerald-600"></i>
+        </div>
         <h3 class="text-xl font-bold mb-3 text-slate-900">Git Sync</h3>
-        <p class="text-slate-600 leading-relaxed text-base">Push automatique vers dépôts existants ou nouveaux. Création de branches dédiées et pull requests automatisées.</p>
+        <p class="text-slate-600 text-sm leading-relaxed">Push automatique vers dépôts existants. Création de branches et PR automatisées.</p>
       </div>
-      <div class="card-corporate rounded-2xl p-6 md:p-8 hover:shadow-xl transition-all duration-300 group w-full">
-        <div class="icon-square bg-amber-100/80 mb-6 group-hover:scale-110 transition-transform"><i data-lucide="refresh-cw" class="w-7 h-7 text-amber-600"></i></div>
+      <div class="card-corporate rounded-2xl p-8 hover:shadow-xl transition-all group">
+        <div class="w-14 h-14 bg-amber-100 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+          <i data-lucide="refresh-cw" class="w-7 h-7 text-amber-600"></i>
+        </div>
         <h3 class="text-xl font-bold mb-3 text-slate-900">Bouton Continuer</h3>
-        <p class="text-slate-600 leading-relaxed text-base">Reprenez exactement là où vous vous êtes arrêté. Historique complet et points de restauration.</p>
+        <p class="text-slate-600 text-sm leading-relaxed">Reprenez exactement là où vous vous êtes arrêté. Historique complet et restauration.</p>
       </div>
     </div>
   </section>
 
-  <!-- How it works -->
-  <section id="how_it_works" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32 bg-slate-50/40 rounded-3xl my-8">
+  <section id="how_it_works" class="max-w-7xl mx-auto px-4 md:px-6 py-20 bg-white/40 backdrop-blur-md rounded-3xl border border-slate-200/50">
     <div class="text-center mb-16">
-      <div class="inline-flex items-center px-4 py-2 bg-blue-100/70 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200"><i data-lucide="workflow" class="w-4 h-4 mr-2"></i>Workflow intelligent</div>
       <h2 class="section-title font-bold mb-4">De l'<span class="text-gradient-modern">idée</span> au push</h2>
-      <p class="text-lg md:text-xl text-slate-600">Un workflow sans friction, 4 étapes seulement</p>
+      <p class="text-lg text-slate-600">Un workflow sans friction en 4 étapes</p>
     </div>
-    <div class="relative max-w-4xl mx-auto">
-      <div class="absolute left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-blue-400 via-indigo-400 to-cyan-400 hidden md:block opacity-40"></div>
-      <div class="flex items-start mb-12 relative group"><div class="flex-shrink-0 w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center text-2xl font-bold z-10 shadow-lg text-white group-hover:scale-110 transition-transform"><i data-lucide="lightbulb" class="w-6 h-6 md:w-7 md:h-7"></i></div><div class="ml-5 md:ml-8 pt-1"><h3 class="text-xl md:text-2xl font-bold mb-2 text-slate-900">Vous avez une idée</h3><p class="text-base md:text-lg text-slate-600">Une fonctionnalité, un correctif, un nouveau module. Exprimez-la en langage naturel.</p></div></div>
-      <div class="flex items-start mb-12 relative group"><div class="flex-shrink-0 w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center text-2xl font-bold z-10 shadow-lg text-white group-hover:scale-110 transition-transform"><i data-lucide="search" class="w-6 h-6 md:w-7 md:h-7"></i></div><div class="ml-5 md:ml-8 pt-1"><h3 class="text-xl md:text-2xl font-bold mb-2 text-slate-900">Forge analyse votre dépôt</h3><p class="text-base md:text-lg text-slate-600">Lecture complète de l'existant, compréhension du contexte, détection de l'architecture.</p></div></div>
-      <div class="flex items-start mb-12 relative group"><div class="flex-shrink-0 w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center text-2xl font-bold z-10 shadow-lg text-white group-hover:scale-110 transition-transform"><i data-lucide="folder-git" class="w-6 h-6 md:w-7 md:h-7"></i></div><div class="ml-5 md:ml-8 pt-1"><h3 class="text-xl md:text-2xl font-bold mb-2 text-slate-900">Génération dans sous-dossier</h3><p class="text-base md:text-lg text-slate-600">Création de ./forge/[feature]/ avec code prêt à l'emploi, tests et documentation.</p></div></div>
-      <div class="flex items-start mb-12 relative group"><div class="flex-shrink-0 w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center text-2xl font-bold z-10 shadow-lg text-white group-hover:scale-110 transition-transform"><i data-lucide="git-pull-request" class="w-6 h-6 md:w-7 md:h-7"></i></div><div class="ml-5 md:ml-8 pt-1"><h3 class="text-xl md:text-2xl font-bold mb-2 text-slate-900">Validation et push</h3><p class="text-base md:text-lg text-slate-600">Revue rapide, commit automatique, pull request optionnelle. Intégration continue.</p></div></div>
+    
+    <div class="relative max-w-4xl mx-auto space-y-12">
+      <div class="flex items-start group">
+        <div class="flex-shrink-0 w-14 h-14 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg">
+          <i data-lucide="lightbulb" class="w-6 h-6"></i>
+        </div>
+        <div class="ml-6">
+          <h3 class="text-xl font-bold text-slate-900">Vous avez une idée</h3>
+          <p class="text-slate-600">Exprimez votre besoin en langage naturel, Forge s'occupe de la traduction technique.</p>
+        </div>
+      </div>
+      <div class="flex items-start group">
+        <div class="flex-shrink-0 w-14 h-14 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg">
+          <i data-lucide="search" class="w-6 h-6"></i>
+        </div>
+        <div class="ml-6">
+          <h3 class="text-xl font-bold text-slate-900">Analyse de votre dépôt</h3>
+          <p class="text-slate-600">Lecture intelligente de l'existant pour respecter votre architecture et vos conventions.</p>
+        </div>
+      </div>
+      <div class="flex items-start group">
+        <div class="flex-shrink-0 w-14 h-14 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg">
+          <i data-lucide="folder-git" class="w-6 h-6"></i>
+        </div>
+        <div class="ml-6">
+          <h3 class="text-xl font-bold text-slate-900">Génération sécurisée</h3>
+          <p class="text-slate-600">Création isolée dans ./forge/[feature] avec tests unitaires et documentation.</p>
+        </div>
+      </div>
+      <div class="flex items-start group">
+        <div class="flex-shrink-0 w-14 h-14 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-white shadow-lg">
+          <i data-lucide="git-pull-request" class="w-6 h-6"></i>
+        </div>
+        <div class="ml-6">
+          <h3 class="text-xl font-bold text-slate-900">Validation et push</h3>
+          <p class="text-slate-600">Revue rapide et intégration via commit automatique ou pull request.</p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- Excellence Banner -->
-  <section id="excellence" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
-    <div class="gradient-border bg-white/80 backdrop-blur-sm rounded-3xl p-8 md:p-16 w-full overflow-hidden">
+  <section id="excellence" class="max-w-7xl mx-auto px-4 md:px-6 py-32">
+    <div class="gradient-border p-8 md:p-16 w-full overflow-hidden">
       <div class="flex flex-col lg:flex-row items-center justify-between gap-12">
-        <div class="max-w-2xl"><div class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-full text-blue-700 text-sm font-medium mb-6 border border-blue-200"><i data-lucide="gem" class="w-4 h-4 mr-2"></i>Intelligence contextuelle</div><h2 class="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-slate-900">L'IA qui <span class="text-gradient-modern">comprend</span> votre existant</h2><p class="text-lg md:text-xl text-slate-600 mb-8 leading-relaxed">Mindus Forge ne part pas de zéro. Il analyse votre base de code, respecte vos conventions, et s'intègre dans votre architecture comme un membre senior de l'équipe.</p><div class="grid grid-cols-2 gap-5 mt-8"><div class="flex items-center space-x-3"><div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center"><i data-lucide="check-circle" class="w-5 h-5 text-blue-600"></i></div><span class="font-medium text-slate-700">Analyse sémantique</span></div><div class="flex items-center space-x-3"><div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center"><i data-lucide="check-circle" class="w-5 h-5 text-indigo-600"></i></div><span class="font-medium text-slate-700">Sous-dossiers intelligents</span></div><div class="flex items-center space-x-3"><div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center"><i data-lucide="check-circle" class="w-5 h-5 text-purple-600"></i></div><span class="font-medium text-slate-700">Conventions de nommage</span></div><div class="flex items-center space-x-3"><div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-600"></i></div><span class="font-medium text-slate-700">Réutilisation des composants</span></div></div></div><div class="flex-shrink-0"><div class="badge-excellence p-8 rounded-2xl text-center"><div class="w-24 h-24 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl mx-auto mb-6 flex items-center justify-center shadow-xl"><i data-lucide="brain" class="w-12 h-12 text-white"></i></div><div class="text-4xl font-bold text-gradient-modern mb-2">+340%</div><p class="text-slate-600">de productivité</p><div class="mt-4 pt-4 border-t border-slate-200"><span class="text-sm font-medium text-slate-500">Équipes early-access</span></div></div></div></div></div>
-  </section>
-
-  <!-- Resilience Demo -->
-  <section id="resilience" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
-    <div class="card-corporate rounded-3xl p-6 md:p-10 border border-emerald-200/70 bg-gradient-to-br from-emerald-50/40 to-transparent hover:border-emerald-300 transition-all w-full">
-      <div class="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-10">
-        <div class="max-w-xl w-full"><div class="flex items-center space-x-3 mb-5"><div class="w-3 h-3 bg-emerald-500 rounded-full animate-pulse"></div><span class="text-emerald-700 font-semibold text-lg flex items-center"><i data-lucide="shield" class="w-5 h-5 mr-2"></i>Résilience active</span></div><h2 class="text-2xl md:text-3xl lg:text-4xl font-bold mb-5 text-slate-900">Sauvegarde instantanée, <br class="hidden sm:block"/>même hors ligne</h2><p class="text-slate-600 text-base md:text-lg leading-relaxed">Déconnexion ? Pas de panique. Forge bascule en mode local, sauvegarde chaque étape, et synchronise automatiquement à la reconnexion. Zéro perte de données, zéro frustration.</p><div class="mt-8 flex flex-wrap items-center gap-4"><div class="flex items-center"><i data-lucide="cloud-off" class="w-5 h-5 text-slate-500 mr-2"></i><span class="text-slate-700">Mode local</span></div><div class="flex items-center"><i data-lucide="database" class="w-5 h-5 text-slate-500 mr-2"></i><span class="text-slate-700">Versioning auto</span></div><div class="flex items-center"><i data-lucide="refresh-cw" class="w-5 h-5 text-slate-500 mr-2"></i><span class="text-slate-700">Sync différée</span></div></div></div>
-        <div class="bg-white/90 backdrop-blur-sm p-5 md:p-6 rounded-xl w-full lg:w-96 border border-slate-200 shadow-md"><div class="flex justify-between items-center mb-5"><span class="text-sm font-medium text-slate-700">État synchronisation</span><span class="text-emerald-700 text-sm flex items-center bg-emerald-50 px-3 py-1.5 rounded-full"><i data-lucide="wifi-off" class="w-4 h-4 mr-1.5"></i> Mode local</span></div><div class="space-y-4"><div class="flex justify-between items-center py-2 border-b border-slate-100"><div class="flex items-center truncate max-w-[180px] md:max-w-[200px]"><i data-lucide="file-text" class="w-4 h-4 text-slate-500 mr-2"></i><span class="text-sm text-slate-700 truncate">forge/auth-module/index.js</span></div><span class="text-emerald-600 text-sm flex items-center bg-emerald-50 px-2 py-1 rounded-md"><i data-lucide="check" class="w-3 h-3 mr-1"></i> Sauvegardé</span></div><div class="flex justify-between items-center py-2 border-b border-slate-100"><div class="flex items-center truncate max-w-[180px] md:max-w-[200px]"><i data-lucide="file-text" class="w-4 h-4 text-slate-500 mr-2"></i><span class="text-sm text-slate-700 truncate">forge/auth-module/handler.py</span></div><span class="text-emerald-600 text-sm flex items-center bg-emerald-50 px-2 py-1 rounded-md"><i data-lucide="check" class="w-3 h-3 mr-1"></i> Sauvegardé</span></div><div class="flex justify-between items-center py-2"><div class="flex items-center truncate max-w-[180px] md:max-w-[200px]"><i data-lucide="file-text" class="w-4 h-4 text-slate-500 mr-2"></i><span class="text-sm text-slate-700 truncate">forge/auth-module/tests.js</span></div><span class="text-amber-600 text-sm flex items-center bg-amber-50 px-2 py-1 rounded-md"><i data-lucide="clock" class="w-3 h-3 mr-1"></i> En attente</span></div></div></div></div></div>
-  </section>
-
-  <!-- FAQ -->
-  <section id="faq" class="max-w-4xl mx-auto px-4 md:px-6 py-20 md:py-32">
-    <div class="text-center mb-16"><div class="inline-flex items-center px-4 py-2 bg-slate-100/80 rounded-full text-slate-700 text-sm font-medium mb-4 border border-slate-200"><i data-lucide="help-circle" class="w-4 h-4 mr-2"></i>Questions fréquentes</div><h2 class="section-title font-bold mb-4">Questions <span class="text-gradient-modern">techniques</span></h2><p class="text-lg md:text-xl text-slate-600">Tout ce que vous devez savoir</p></div>
-    <div class="space-y-4 w-full"><div class="card-corporate rounded-xl overflow-hidden border border-slate-200 hover:border-blue-200"><button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left hover:bg-slate-50/70" data-index="0"><span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Mindus Forge peut-il lire mon dépôt existant ?</span><div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center"><i data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i></div></button><div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 text-slate-600 border-t border-slate-100 bg-slate-50/50" data-index="0">Oui, Mindus Forge analyse la structure de votre dépôt GitHub/GitLab existant et génère du code contextuel dans des sous-dossiers appropriés, sans écraser vos fichiers. Notre IA comprend votre architecture et s'y adapte.</div></div>
-    <div class="card-corporate rounded-xl overflow-hidden border border-slate-200 hover:border-blue-200"><button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left hover:bg-slate-50/70" data-index="1"><span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Comment fonctionne la résilience hors ligne ?</span><div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center"><i data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i></div></button><div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 text-slate-600 border-t border-slate-100 bg-slate-50/50" data-index="1">En cas de déconnexion, Forge passe en mode local, sauvegarde votre progression et synchronise automatiquement à la reconnexion. Zéro perte de données. Toutes vos modifications sont versionnées localement.</div></div>
-    <div class="card-corporate rounded-xl overflow-hidden border border-slate-200 hover:border-blue-200"><button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left hover:bg-slate-50/70" data-index="2"><span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Quelle est la différence avec GitHub Copilot ?</span><div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center"><i data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i></div></button><div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 text-slate-600 border-t border-slate-100 bg-slate-50/50" data-index="2">Forge ne se contente pas de compléter du code. Il génère des projets entiers, gère l'architecture, analyse votre base de code existante et s'intègre à votre workflow Git de manière autonome. C'est un architecte logiciel, pas un autocomplétion.</div></div>
-    <div class="card-corporate rounded-xl overflow-hidden border border-slate-200 hover:border-blue-200"><button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left hover:bg-slate-50/70" data-index="3"><span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Puis-je utiliser mon propre modèle Gemini ?</span><div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center"><i data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i></div></button><div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 text-slate-600 border-t border-slate-100 bg-slate-50/50" data-index="3">Oui, les plans Scale et Enterprise permettent de connecter votre clé API Gemini personnelle pour un contrôle total. Vous bénéficiez ainsi de vos propres quotas et d'une confidentialité maximale.</div></div>
-    <div class="card-corporate rounded-xl overflow-hidden border border-slate-200 hover:border-blue-200"><button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left hover:bg-slate-50/70" data-index="4"><span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Quels langages sont supportés ?</span><div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center"><i data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i></div></button><div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 text-slate-600 border-t border-slate-100 bg-slate-50/50" data-index="4">Mindus Forge supporte nativement JavaScript/TypeScript, Python, Java, Go, Rust, PHP, Ruby et C#. Notre adaptateur de contexte s'enrichit continuellement.</div></div></div>
-  </section>
-
-  <!-- CTA Final -->
-  <section class="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
-    <div class="gradient-border bg-white/90 backdrop-blur-sm p-8 md:p-16 rounded-3xl text-center w-full">
-      <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-slate-900">Prêt à <span class="text-gradient-modern">forger</span> votre avenir ?</h2>
-      <p class="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto">Rejoignez les équipes qui utilisent déjà Mindus Forge pour accélérer leur développement.</p>
-      <div class="flex flex-col sm:flex-row justify-center gap-4 w-full"><a href="/connect" class="btn-primary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center shadow-lg w-full sm:w-auto"><i data-lucide="zap" class="w-5 h-5 mr-2"></i>Commencer gratuitement</a><a href="/about" class="btn-secondary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center w-full sm:w-auto"><i data-lucide="calendar" class="w-5 h-5 mr-2"></i>Planifier une démo</a></div>
-      <p class="text-sm text-slate-500 mt-8 flex items-center justify-center"><i data-lucide="shield" class="w-4 h-4 mr-2"></i>Sans engagement, annulation à tout moment</p>
+        <div class="max-w-2xl">
+          <h2 class="text-3xl md:text-5xl font-bold mb-6 text-slate-900">L'IA qui <span class="text-gradient-modern">comprend</span> votre existant</h2>
+          <p class="text-lg text-slate-600 mb-8">Mindus Forge analyse votre base de code et s'intègre comme un membre senior de l'équipe.</p>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex items-center space-x-2"><i data-lucide="check-circle" class="text-blue-600"></i> <span class="font-medium">Analyse sémantique</span></div>
+            <div class="flex items-center space-x-2"><i data-lucide="check-circle" class="text-blue-600"></i> <span class="font-medium">Conventions respectées</span></div>
+          </div>
+        </div>
+        <div class="bg-blue-600 p-10 rounded-2xl text-white text-center shadow-2xl">
+          <div class="text-5xl font-bold mb-2">+340%</div>
+          <p class="opacity-90">de productivité</p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- Footer -->
-  <footer id="footer" class="border-t border-slate-200/60 mt-20 pt-16 pb-8 px-4 md:px-6 w-full">
-    <div class="max-w-7xl mx-auto"><div class="grid md:grid-cols-4 gap-10 md:gap-12 mb-16"><div><div class="flex items-center space-x-3 mb-6"><div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-md"></div><span class="font-bold text-xl bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">Mindus Forge</span></div><p class="text-slate-600 text-sm leading-relaxed">Génération de code autonome, résiliente et contextuelle. L'IA qui comprend votre existant.</p></div><div><h4 class="font-semibold mb-5 text-lg text-slate-900">Produit</h4><ul class="space-y-3 text-slate-600"><li><a href="/#features" class="hover:text-blue-600 transition-colors">Fonctionnalités</a></li><li><a href="/#how_it_works" class="hover:text-blue-600 transition-colors">Comment ça marche</a></li><li><a href="/#excellence" class="hover:text-blue-600 transition-colors">Intelligence IA</a></li><li><a href="/pricing" class="hover:text-blue-600 transition-colors font-medium text-blue-600">Tarifs</a></li><li><a href="/about" class="hover:text-blue-600 transition-colors">À propos</a></li></ul></div><div><h4 class="font-semibold mb-5 text-lg text-slate-900">Légal</h4><ul class="space-y-3 text-slate-600"><li><a href="/privacy" class="hover:text-blue-600">Confidentialité</a></li><li><a href="/terme" class="hover:text-blue-600">Conditions d'utilisation</a></li><li><a href="/notice" class="hover:text-blue-600">Sécurité</a></li><li><a href="/privacy" class="hover:text-blue-600">RGPD</a></li></ul></div><div><h4 class="font-semibold mb-5 text-lg text-slate-900">Support</h4><ul class="space-y-3 text-slate-600"><li class="flex items-center"><i data-lucide="mail" class="w-4 h-4 mr-2 text-slate-500"></i><a href="mailto:contact@mindusforge.dev" class="hover:text-blue-600 truncate">contact@mindusforge.dev</a></li><li class="flex items-center"><i data-lucide="file-text" class="w-4 h-4 mr-2 text-slate-500"></i><a href="/notice" class="hover:text-blue-600">Documentation API</a></li><li class="flex items-center"><i data-lucide="message-circle" class="w-4 h-4 mr-2 text-slate-500"></i><a href="/about" class="hover:text-blue-600">Forum</a></li><li class="flex items-center"><i data-lucide="book-open" class="w-4 h-4 mr-2 text-slate-500"></i><a href="/notice" class="hover:text-blue-600">Guide</a></li></ul></div></div><div class="text-center text-slate-500 text-sm pt-8 border-t border-slate-200"><p>© 2025 Mindus Forge. Tous droits réservés.</p><p class="mt-3 text-xs text-slate-400">Conçu avec l'IA pour les développeurs d'exception</p></div></div>
+  <section id="resilience" class="max-w-7xl mx-auto px-4 md:px-6 py-20">
+    <div class="card-corporate rounded-3xl p-8 border-emerald-200 bg-emerald-50/20">
+      <div class="flex flex-col lg:flex-row items-center justify-between gap-10">
+        <div class="max-w-xl">
+          <div class="flex items-center space-x-2 text-emerald-700 font-bold mb-4">
+            <i data-lucide="shield" class="w-5 h-5"></i> <span>Résilience active</span>
+          </div>
+          <h2 class="text-3xl font-bold mb-4">Sauvegarde instantanée, même hors ligne</h2>
+          <p class="text-slate-600">Déconnexion ? Forge bascule en mode local et synchronise dès le retour du réseau. Zéro perte.</p>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-lg w-full lg:w-80 border border-slate-100">
+          <div class="flex justify-between items-center mb-4 text-xs font-bold text-slate-400 uppercase">Status</div>
+          <div class="space-y-3">
+            <div class="flex justify-between text-sm"><span class="truncate">auth-module/index.js</span> <span class="text-emerald-600">Sauvegardé</span></div>
+            <div class="flex justify-between text-sm"><span class="truncate">auth-module/tests.js</span> <span class="text-amber-600">En attente</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="max-w-5xl mx-auto px-4 md:px-6 py-20">
+    <div class="gradient-border p-12 text-center w-full">
+      <h2 class="text-3xl md:text-4xl font-bold mb-6">Prêt à <span class="text-gradient-modern">forger</span> votre avenir ?</h2>
+      <div class="flex flex-col sm:flex-row justify-center gap-4">
+        <a href="/connect" class="btn-primary px-10 py-4 rounded-xl font-semibold shadow-lg">Commencer gratuitement</a>
+        <a href="/about" class="btn-secondary px-10 py-4 rounded-xl font-semibold">Planifier une démo</a>
+      </div>
+    </div>
+  </section>
+
+  <footer id="footer" class="border-t border-slate-200 mt-20 pt-16 pb-8 px-4 md:px-6">
+    <div class="max-w-7xl mx-auto grid md:grid-cols-4 gap-12 mb-12">
+      <div>
+        <span class="font-bold text-xl text-blue-700">Mindus Forge</span>
+        <p class="text-slate-500 text-sm mt-4 leading-relaxed">L'IA qui comprend votre code existant pour une génération autonome et résiliente.</p>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4">Produit</h4>
+        <ul class="text-slate-500 text-sm space-y-2">
+          <li><a href="#features">Fonctionnalités</a></li>
+          <li><a href="/pricing">Tarifs</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4">Légal</h4>
+        <ul class="text-slate-500 text-sm space-y-2">
+          <li><a href="/privacy">Confidentialité</a></li>
+          <li><a href="/terme">Conditions</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="font-semibold mb-4">Support</h4>
+        <p class="text-slate-500 text-sm">contact@mindusforge.dev</p>
+      </div>
+    </div>
+    <div class="text-center text-slate-400 text-xs border-t border-slate-100 pt-8">
+      © 2025 Mindus Forge. Tous droits réservés.
+    </div>
   </footer>
 </main>
 
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     if (window.lucide) lucide.createIcons();
+    
+    // Menu mobile toggle
     const menuBtn = document.getElementById('mobile-menu-btn');
     const mobileMenu = document.getElementById('mobile-menu');
     const menuIcon = document.getElementById('menu-icon');
-    if (menuBtn && mobileMenu) menuBtn.addEventListener('click', function() { mobileMenu.classList.toggle('hidden'); if (menuIcon) { menuIcon.setAttribute('data-lucide', mobileMenu.classList.contains('hidden') ? 'menu' : 'x'); if (window.lucide) lucide.createIcons(); } });
-    document.querySelectorAll('.faq-question').forEach(q => { q.addEventListener('click', function() { const idx = this.getAttribute('data-index'); const ans = document.querySelector(`.faq-answer[data-index="${idx}"]`); const icon = this.querySelector('.faq-icon i'); if (ans) { ans.classList.toggle('hidden'); if (icon) icon.setAttribute('data-lucide', ans.classList.contains('hidden') ? 'chevron-down' : 'chevron-up'); if (window.lucide) lucide.createIcons(); } }); });
-    document.querySelectorAll('a[href^="/#"]').forEach(anchor => { anchor.addEventListener('click', function(e) { e.preventDefault(); const hash = this.getAttribute('href').substring(1); const target = document.getElementById(hash); if (target) target.scrollIntoView({ behavior: 'smooth' }); }); });
+    
+    menuBtn.addEventListener('click', function() {
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+      if (window.lucide) lucide.createIcons();
+    });
+    
+    // Smooth scroll
+    document.querySelectorAll('a[href^="/#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        const targetId = this.getAttribute('href').split('#')[1];
+        const targetElement = document.getElementById(targetId);
+        if (targetElement) targetElement.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
   });
-  window.addEventListener('load', () => { if(window.lucide) lucide.createIcons(); });
-  setTimeout(() => { if(window.lucide) lucide.createIcons(); }, 200);
 </script>
 </body>
 </html>
