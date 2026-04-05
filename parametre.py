@@ -1,5 +1,5 @@
 # parametre.py - Gestion avancée des paramètres utilisateur
-from flask import session, request, jsonify, current_app
+from flask import session, request, jsonify, current_app, render_template, redirect
 from functools import wraps
 import requests
 import logging
