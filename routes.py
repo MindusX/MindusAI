@@ -9,7 +9,7 @@ import logging
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import json
-from parametre import init_parametre_routes  # NOUVEAU: Import des routes paramètres
+from parametre import init_parametre_routes  # Import des routes paramètres (le fichier parametre.py existe)
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)
@@ -712,7 +712,7 @@ def init_routes(app):
         }
         return render_template('api_docs.html', user=user_info)
     
-    # NOUVEAU: Route pour la page des paramètres
+    # Route pour la page des paramètres
     @app.route('/parametre')
     @login_required
     def parametre():
@@ -748,8 +748,9 @@ def init_routes(app):
             'timestamp': datetime.utcnow().isoformat()
         }), 200
     
-    # ==================== NOUVEAU: Initialisation des routes paramètres ====================
-    # Cette ligne initialise toutes les routes API pour la gestion des paramètres
-    # (profil, sécurité, clés API, 2FA, sessions, export données, suppression compte)
-    init_parametre_routes(app)
-    # =====================================================================================
+    # Initialisation des routes paramètres (le fichier parametre.py doit exister)
+    try:
+        init_parametre_routes(app)
+        logger.info("Routes paramètres initialisées avec succès")
+    except Exception as e:
+        logger.error(f"Erreur lors de l'initialisation des routes paramètres: {str(e)}")
