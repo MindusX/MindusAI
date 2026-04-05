@@ -9,6 +9,7 @@ import logging
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import json
+from parametre import init_parametre_routes  # NOUVEAU: Import des routes paramètres
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)
@@ -711,6 +712,19 @@ def init_routes(app):
         }
         return render_template('api_docs.html', user=user_info)
     
+    # NOUVEAU: Route pour la page des paramètres
+    @app.route('/parametre')
+    @login_required
+    def parametre():
+        """Page des paramètres utilisateur"""
+        user_info = {
+            'email': session.get('user_email'),
+            'name': session.get('user_name'),
+            'platform': session.get('user_platform'),
+            'avatar': session.get('user_avatar')
+        }
+        return render_template('parametre.html', user=user_info)
+    
     # Route pour vérifier l'état de la session (API)
     @app.route('/api/session-status')
     def session_status():
@@ -733,3 +747,9 @@ def init_routes(app):
             'status': 'healthy',
             'timestamp': datetime.utcnow().isoformat()
         }), 200
+    
+    # ==================== NOUVEAU: Initialisation des routes paramètres ====================
+    # Cette ligne initialise toutes les routes API pour la gestion des paramètres
+    # (profil, sécurité, clés API, 2FA, sessions, export données, suppression compte)
+    init_parametre_routes(app)
+    # =====================================================================================
