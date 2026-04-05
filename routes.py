@@ -10,14 +10,17 @@ from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import json
 
-# Import des routes paramètres avec gestion d'erreur
+# Import des routes paramètres - Correction du chemin d'import
 try:
-    from parametre import init_parametre_routes
+    # Utiliser l'import absolu puisque les fichiers sont dans le même dossier
+    import parametre
     PARAMETRE_AVAILABLE = True
     logger_param = logging.getLogger(__name__)
     logger_param.info("Module parametre importé avec succès")
 except ImportError as e:
     PARAMETRE_AVAILABLE = False
+    logger_param = logging.getLogger(__name__)
+    logger_param.warning(f"Module parametre non trouvé: {str(e)}")
     # Définir une fonction factice si le module n'existe pas
     def init_parametre_routes(app):
         pass
@@ -759,10 +762,11 @@ def init_routes(app):
             'timestamp': datetime.utcnow().isoformat()
         }), 200
     
-    # Initialisation des routes paramètres
+    # Initialisation des routes paramètres - CORRECTION ICI
     if PARAMETRE_AVAILABLE:
         try:
-            init_parametre_routes(app)
+            # Appeler directement la fonction init_parametre_routes du module importé
+            parametre.init_parametre_routes(app)
             logger.info("Routes paramètres initialisées avec succès")
         except Exception as e:
             logger.error(f"Erreur lors de l'initialisation des routes paramètres: {str(e)}")
