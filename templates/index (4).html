@@ -17,6 +17,126 @@
   
   <style>
   :root {
+    --mf-blue-electric: #2979FF;
+    --mf-border: rgba(0, 0, 0, 0.08);
+    --mf-font-huge: 'Inter Tight', 'Impact', sans-serif;
+  }
+
+  /* --- 1. STYLE DÉFILEMENT INFINI --- */
+  .infinite-wrapper {
+    overflow: hidden;
+    padding: 40px 0;
+    background: rgba(255, 255, 255, 0.3);
+    border-top: 1px solid var(--mf-border);
+    border-bottom: 1px solid var(--mf-border);
+    position: relative;
+  }
+
+  .infinite-track {
+    display: flex;
+    width: calc(200px * 14); /* 7 cartes x 2 pour boucle infinie */
+    animation: scrollLeft 25s linear infinite;
+  }
+
+  .mini-tech-card {
+    width: 180px;
+    height: 80px;
+    margin: 0 10px;
+    background: white;
+    border: 1px solid var(--mf-border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+  }
+
+  @keyframes scrollLeft {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(calc(-200px * 7)); }
+  }
+
+  /* --- 2. STYLE BENTO GRID OPTIMISÉ MOBILE --- */
+  .bento-grid {
+    display: grid;
+    grid-template-columns: 1fr; /* 1 colonne sur mobile */
+    gap: 16px;
+    padding: 40px 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .bento-item {
+    background: white;
+    border: 1px solid var(--mf-border);
+    border-radius: 20px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s ease;
+  }
+
+  .bento-item h3 {
+    font-family: var(--mf-font-huge);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .bento-accent {
+    background: var(--mf-blue-electric);
+    color: white;
+    border: none;
+  }
+
+  @media (min-width: 768px) {
+    .bento-grid {
+      grid-template-columns: repeat(3, 1fr);
+      grid-auto-rows: 220px;
+      gap: 24px;
+    }
+    .bento-large { grid-column: span 2; grid-row: span 2; }
+    .bento-wide { grid-column: span 3; flex-direction: row; align-items: center; justify-content: space-between; }
+    .bento-item h3 { font-size: 32px; }
+  }
+
+  /* --- 3. STYLE TERMINAL BLACK EDITION --- */
+  .terminal-box {
+    background: #0a0a0a;
+    border-radius: 24px;
+    padding: 40px 24px;
+    margin: 40px 20px;
+    color: #eee;
+    font-family: 'Roboto Mono', monospace;
+    border: 1px solid #222;
+  }
+
+  .terminal-header {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot-red { background: #ff5f56; }
+  .dot-yellow { background: #ffbd2e; }
+  .dot-green { background: #27c93f; }
+
+  .cursor {
+    border-left: 8px solid var(--mf-blue-electric);
+    animation: blink 1s infinite;
+    margin-left: 5px;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  :root {
     --accent-blue: #2979FF;
     --koyeb-grid: rgba(0, 0, 0, 0.04);
   }
