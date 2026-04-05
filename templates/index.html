@@ -16,6 +16,80 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   
   <style>
+  :root {
+    --accent-blue: #2979FF;
+    --koyeb-grid: rgba(0, 0, 0, 0.04);
+  }
+
+  /* La Grille de fond type Koyeb */
+  body {
+    background-image: 
+      linear-gradient(var(--koyeb-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--koyeb-grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  .section-pro {
+    padding: 80px 5%;
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+  }
+
+  .huge-title {
+    font-family: 'Inter Tight', sans-serif;
+    font-weight: 900;
+    font-size: clamp(2.5rem, 8vw, 4.5rem);
+    text-transform: uppercase;
+    line-height: 0.9;
+    letter-spacing: -2px;
+    margin-bottom: 30px;
+  }
+
+  .tech-card-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-top: 40px;
+  }
+
+  .tech-card {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(0,0,0,0.1);
+    padding: 30px;
+    border-radius: 4px; /* Coins moins arrondis pour faire plus sérieux */
+    transition: all 0.3s ease;
+  }
+
+  .tech-card:hover {
+    border-color: var(--accent-blue);
+    transform: translateY(-5px);
+  }
+
+  .mono-label {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 12px;
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  /* Animation de barre de chargement IA */
+  .ai-loader {
+    width: 100%;
+    height: 4px;
+    background: #eee;
+    margin: 20px 0;
+    overflow: hidden;
+  }
+  .ai-loader-bar {
+    width: 60%;
+    height: 100%;
+    background: var(--accent-blue);
+    animation: loadingIA 2s infinite alternate;
+  }
+  @keyframes loadingIA { from { transform: translateX(-100%); } to { transform: translateX(200%); } }
+
     /* Reset & corrections mobiles impératives */
     * {
       margin: 0;
