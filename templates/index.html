@@ -17,6 +17,94 @@
   
   <style>
   :root {
+    --mf-blue-electric: #2979FF;
+    --mf-bg-light: rgba(255, 255, 255, 0.6);
+    --mf-border: rgba(0, 0, 0, 0.08);
+  }
+
+  /* --- SECTION 1: LE DÉFILEMENT INFINI (INFINITE SCROLL) --- */
+  .infinite-container {
+    overflow: hidden;
+    padding: 60px 0;
+    background: white;
+    border-top: 1px solid var(--mf-border);
+    border-bottom: 1px solid var(--mf-border);
+    position: relative;
+  }
+
+  .infinite-track {
+    display: flex;
+    width: calc(250px * 14); /* 7 cartes x 2 pour la boucle */
+    animation: scrollLeft 30s linear infinite;
+  }
+
+  .tech-card-mini {
+    width: 220px;
+    height: 120px;
+    margin: 0 15px;
+    background: var(--mf-bg-light);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--mf-border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 13px;
+    transition: border-color 0.3s;
+  }
+
+  .tech-card-mini:hover { border-color: var(--mf-blue-electric); }
+
+  @keyframes scrollLeft {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(calc(-250px * 7)); }
+  }
+
+  /* --- SECTION 2: BENTO GRID FEATURES --- */
+  .bento-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 200px;
+    gap: 20px;
+    padding: 80px 5%;
+  }
+
+  .bento-item {
+    background: white;
+    border: 1px solid var(--mf-border);
+    border-radius: 20px;
+    padding: 25px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bento-large { grid-column: span 2; grid-row: span 2; }
+  .bento-accent { background: var(--mf-blue-electric); color: white; }
+
+  /* --- SECTION 3: DARK TERMINAL PREVIEW --- */
+  .terminal-section {
+    background: #0a0a0a;
+    color: #fff;
+    padding: 100px 5%;
+    border-radius: 30px;
+    margin: 40px 20px;
+  }
+
+  .terminal-window {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    border-radius: 8px;
+    font-family: 'Roboto Mono', monospace;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+
+  .cursor { animation: blink 1s infinite; border-left: 8px solid var(--mf-blue-electric); margin-left: 5px; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  :root {
     --accent-blue: #2979FF;
     --koyeb-grid: rgba(0, 0, 0, 0.04);
   }
