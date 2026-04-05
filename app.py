@@ -19,21 +19,19 @@ logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
-# Configuration CORS pour production
+# Configuration CORS pour production - PLUS PERMISSIF
 CORS(app, origins=[
     "https://mindusai.onrender.com",
+    "https://www.mindusai.onrender.com",
     "http://localhost:5000",
-    "http://localhost:3000"
-], supports_credentials=True)
+    "http://localhost:3000",
+    "http://127.0.0.1:5000",
+    "http://127.0.0.1:3000"
+], supports_credentials=True, allow_headers=["Content-Type", "Authorization"], methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"])
 
 # Configuration de l'application
-app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
-if not app.config['SECRET_KEY'] or app.config['SECRET_KEY'] == '"Mindusai.onrender.com nice"':
-    # Générer une clé sécurisée si celle par défaut est utilisée
-    app.config['SECRET_KEY'] = secrets.token_urlsafe(32)
-    logger.warning("Clé SECRET_KEY régénérée pour plus de sécurité")
-
-app.config['SESSION_COOKIE_SECURE'] = True
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', secrets.token_urlsafe(32))
+app.config['SESSION_COOKIE_SECURE'] = os.environ.get('SESSION_COOKIE_SECURE', 'False').lower() == 'true'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = int(os.environ.get('PERMANENT_SESSION_LIFETIME', 3600 * 24 * 7))
@@ -56,7 +54,7 @@ app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'https
 app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'https://mindusai.onrender.com/dashboard')
 
 # Mode debug pour production = False
-app.config['DEBUG'] = False
+app.config['DEBUG'] = os.environ.get('FLASK_DEBUG', 'False').lower() == 'true'
 
 # Vérification de la configuration critique
 required_vars = ['SECRET_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 
@@ -67,7 +65,7 @@ missing_vars = [var for var in required_vars if not os.environ.get(var)]
 if missing_vars:
     logger.warning(f"Variables d'environnement manquantes: {missing_vars}")
 
-# Initialiser les routes principales
+# Initialiser les routes principales (qui inclut maintenant parametre)
 init_routes(app)
 
 # Initialiser les routes Gemini/IA
@@ -83,6 +81,17 @@ def home():
         'environment': 'production'
     })
 
+# Gestion des erreurs 404
+@app.errorhandler(404)
+def not_found(error):
+    return jsonify({'error': 'Route non trouvée'}), 404
+
+# Gestion des erreurs 500
+@app.errorhandler(500)
+def internal_error(error):
+    logger.error(f"Erreur interne: {str(error)}")
+    return jsonify({'error': 'Erreur interne du serveur'}), 500
+
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
-    app.run(host='0.0.0.0', port=port, debug=False)
+    app.run(host='0.0.0.0', port=port, debug=app.config['DEBUG'])
