@@ -7,7 +7,7 @@
   <meta name="description" content="Générez des projets complets et résilients avec Mindus Forge. Intégration Git profonde et monitoring IA avancé.">
   
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -29,7 +29,7 @@
       position: relative;
     }
 
-    /* FOND STYLE KOYEB : Dégradé radial + Texture de Grain (identique à index (1).html) */
+    /* FOND STYLE KOYEB : Dégradé radial + Texture de Grain */
     body {
       font-family: 'Inter', sans-serif;
       color: #0f172a;
@@ -41,7 +41,7 @@
       position: relative;
     }
 
-    /* Couche de grain (Noise) - IDENTIQUE à index (1).html */
+    /* Couche de grain (Noise) */
     body::before {
       content: "";
       position: fixed;
@@ -172,7 +172,7 @@
       background-clip: text;
     }
     
-    /* Animations & Effets - Identiques à index (1).html */
+    /* Animations & Effets */
     .bg-particles {
       position: fixed;
       top: 0;
@@ -388,6 +388,125 @@
       backdrop-filter: blur(4px);
       border: 1px solid rgba(37, 99, 235, 0.2);
     }
+
+    /* --- STYLES DES NOUVELLES SECTIONS (STYLE KOYEB) --- */
+    :root {
+      --mf-dark: #000000;
+      --mf-text-body: #333333;
+      --mf-accent-green: #00E676;
+      --mf-font-heading: 'Impact', 'Inter Tight', 'Helvetica Neue', sans-serif;
+      --mf-font-body: 'Inter', sans-serif;
+      --mf-font-mono: 'Roboto Mono', monospace;
+    }
+
+    .koyeb-style-section {
+      font-family: var(--mf-font-body);
+      background-color: #f5f5f5;
+      background-image: 
+        linear-gradient(rgba(200, 200, 200, 0.1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200, 200, 200, 0.1) 1px, transparent 1px);
+      background-size: 30px 30px;
+      color: var(--mf-text-body);
+      padding: 60px 20px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+
+    .koyeb-style-section h2.massive-heading {
+      font-family: var(--mf-font-heading);
+      font-weight: 900;
+      text-transform: uppercase;
+      font-size: 40px;
+      line-height: 0.95;
+      color: var(--mf-dark);
+      margin-top: 0;
+      margin-bottom: 20px;
+      letter-spacing: -1px;
+    }
+
+    .koyeb-style-section h3.sub-heading {
+      font-family: var(--mf-font-body);
+      font-weight: 600;
+      font-size: 28px;
+      color: var(--mf-dark);
+      margin-bottom: 15px;
+    }
+
+    .koyeb-style-section p.body-text {
+      font-size: 16px;
+      line-height: 1.6;
+      max-width: 600px;
+      margin-bottom: 40px;
+    }
+
+    .technical-badge {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--mf-dark);
+      color: white;
+      font-family: var(--mf-font-mono);
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      margin-bottom: 30px;
+    }
+
+    .technical-badge span.icon {
+      color: var(--mf-accent-green);
+      margin-right: 8px;
+      font-weight: bold;
+    }
+
+    .tech-illustration {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto 50px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(0,0,0,0.05);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+      overflow: hidden;
+    }
+
+    .tech-illustration img {
+      width: 100%;
+      height: auto;
+    }
+
+    @media (max-width: 768px) {
+      .koyeb-style-section h2.massive-heading {
+        font-size: 32px;
+      }
+      .koyeb-style-section h3.sub-heading {
+        font-size: 24px;
+      }
+    }
+
+    .command-block {
+      background: #0b1120;
+      border-radius: 12px;
+      padding: 15px;
+      font-family: var(--mf-font-mono);
+      font-size: 12px;
+      color: #e2e8f0;
+      margin-top: 20px;
+      overflow-x: auto;
+    }
+
+    .command-block span.command-prompt {
+      color: var(--mf-accent-green);
+    }
+
+    .command-block span.command-flag {
+      color: #c084fc;
+    }
+
+    .command-block span.command-value {
+      color: #38bdf8;
+    }
   </style>
 </head>
 <body class="antialiased min-h-screen w-full">
@@ -416,9 +535,9 @@
     <!-- Desktop Menu -->
     <div class="hidden md:flex items-center space-x-10">
       <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Accueil</a>
-      <a href="/#features" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-      <a href="/#how_it_works" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Fonctionnement</a>
-      <a href="/#faq" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
+      <a href="#features" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
+      <a href="#how_it_works" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Fonctionnement</a>
+      <a href="#faq" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
       <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Tarifs</a>
       <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">À propos</a>
     </div>
@@ -441,9 +560,9 @@
   <div id="mobile-menu" class="hidden md:hidden glass-white mt-4 mx-4 p-4 rounded-xl border border-slate-200 shadow-lg">
     <div class="flex flex-col space-y-2">
       <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Accueil</a>
-      <a href="/#features" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
-      <a href="/#how_it_works" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Fonctionnement</a>
-      <a href="/#faq" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">FAQ</a>
+      <a href="#features" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
+      <a href="#how_it_works" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Fonctionnement</a>
+      <a href="#faq" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">FAQ</a>
       <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Tarifs</a>
       <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">À propos</a>
       <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
@@ -456,6 +575,7 @@
 
 <!-- Main Content -->
 <main class="pt-28 pb-20 relative z-10 w-full overflow-x-hidden">
+  
   <!-- Hero Section -->
   <section id="hero" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-24">
     <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
@@ -653,6 +773,107 @@
       </div>
     </div>
   </section>
+
+  <!-- === NOUVELLE SECTION 1 : MODÈLES D'IA DE POINTE === -->
+  <div class="koyeb-style-section">
+    <div class="max-w-7xl mx-auto">
+      <h2 class="massive-heading">MODÈLES D'IA<br>DE POINTE</h2>
+      <p class="body-text">Accédez instantanément à une infrastructure de calcul de classe mondiale pour vos tâches les plus intensives de génération de code. Pas de serveurs à gérer, juste du code.</p>
+
+      <div class="tech-illustration">
+        <div class="technical-badge">
+          <span class="icon">&#8599;</span> PERFORMANCE EXTRÊME
+        </div>
+        <svg width="560" height="280" viewBox="0 0 560 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="560" height="280" rx="8" fill="#f8fafc"/>
+          <rect x="40" y="200" width="60" height="40" fill="#2563eb" rx="4"/>
+          <rect x="120" y="160" width="60" height="80" fill="#3b82f6" rx="4"/>
+          <rect x="200" y="120" width="60" height="120" fill="#6366f1" rx="4"/>
+          <rect x="280" y="140" width="60" height="100" fill="#8b5cf6" rx="4"/>
+          <rect x="360" y="100" width="60" height="140" fill="#06b6d4" rx="4"/>
+          <rect x="440" y="170" width="60" height="70" fill="#2563eb" rx="4"/>
+          <text x="40" y="260" fill="#64748b" font-size="10" font-family="monospace">CPU</text>
+          <text x="120" y="260" fill="#64748b" font-size="10" font-family="monospace">GPU</text>
+          <text x="200" y="260" fill="#64748b" font-size="10" font-family="monospace">TPU</text>
+          <text x="280" y="260" fill="#64748b" font-size="10" font-family="monospace">NPU</text>
+          <text x="360" y="260" fill="#64748b" font-size="10" font-family="monospace">H100</text>
+          <text x="440" y="260" fill="#64748b" font-size="10" font-family="monospace">A100</text>
+          <text x="200" y="50" fill="#0f172a" font-size="14" font-weight="bold" font-family="monospace">PERFORMANCE (TFLOPS)</text>
+          <line x1="40" y1="240" x2="500" y2="240" stroke="#cbd5e1" stroke-width="1"/>
+        </svg>
+      </div>
+
+      <h3 class="sub-heading">Génération de Code Accélérée</h3>
+      <p class="body-text">Entraînez et exécutez vos modèles sur les derniers processeurs AMD, Intel et Nvidia pour une génération sans latence, même hors ligne.</p>
+    </div>
+  </div>
+
+  <!-- === NOUVELLE SECTION 2 : GÉNÉRATION SANS LIMITE === -->
+  <div class="koyeb-style-section">
+    <div class="max-w-7xl mx-auto">
+      <div class="tech-illustration">
+        <div class="technical-badge">
+          <span class="icon">&#8616;</span> SCALING AUTOMATIQUE
+        </div>
+        <svg width="560" height="280" viewBox="0 0 560 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="560" height="280" rx="8" fill="#f8fafc"/>
+          <path d="M50 230 L120 180 L190 140 L260 110 L330 90 L400 80 L470 85" stroke="#3b82f6" stroke-width="3" fill="none"/>
+          <path d="M50 230 L120 200 L190 175 L260 155 L330 140 L400 135 L470 138" stroke="#cbd5e1" stroke-width="2" fill="none"/>
+          <circle cx="470" cy="85" r="6" fill="#00E676"/>
+          <circle cx="400" cy="80" r="6" fill="#3b82f6"/>
+          <circle cx="330" cy="90" r="5" fill="#6366f1"/>
+          <circle cx="260" cy="110" r="4" fill="#8b5cf6"/>
+          <text x="50" y="255" fill="#64748b" font-size="10" font-family="monospace">t0</text>
+          <text x="200" y="255" fill="#64748b" font-size="10" font-family="monospace">Charge</text>
+          <text x="400" y="255" fill="#64748b" font-size="10" font-family="monospace">Temps réel</text>
+          <text x="200" y="50" fill="#0f172a" font-size="14" font-weight="bold" font-family="monospace">AUTO-SCALING EN ACTION</text>
+          <text x="430" y="70" fill="#00E676" font-size="10" font-family="monospace">Scale</text>
+        </svg>
+      </div>
+
+      <h3 class="sub-heading">Génération Sans Limite</h3>
+      <p class="body-text">Déployez des projets complets sans configuration. Notre infrastructure s'adapte à votre charge de travail : passez d'une ligne de code à des centaines de projets simultanés en quelques secondes.</p>
+    </div>
+  </div>
+
+  <!-- === NOUVELLE SECTION 3 : DISPONIBLE PARTOUT, MÊME HORS LIGNE === -->
+  <div class="koyeb-style-section">
+    <div class="max-w-7xl mx-auto">
+      <div class="tech-illustration">
+        <div class="technical-badge">
+          <span class="icon">&#127760;</span> GLOBAL
+        </div>
+        <svg width="560" height="300" viewBox="0 0 560 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="560" height="300" rx="8" fill="#f8fafc"/>
+          <circle cx="140" cy="130" r="50" fill="#e0e7ff" stroke="#3b82f6" stroke-width="2"/>
+          <circle cx="420" cy="150" r="50" fill="#e0e7ff" stroke="#3b82f6" stroke-width="2"/>
+          <circle cx="280" cy="200" r="45" fill="#e0e7ff" stroke="#3b82f6" stroke-width="2"/>
+          <circle cx="90" cy="70" r="12" fill="#00E676"/>
+          <circle cx="190" cy="70" r="12" fill="#00E676"/>
+          <circle cx="370" cy="80" r="12" fill="#00E676"/>
+          <circle cx="490" cy="90" r="12" fill="#00E676"/>
+          <circle cx="350" cy="220" r="12" fill="#00E676"/>
+          <circle cx="200" cy="230" r="12" fill="#00E676"/>
+          <line x1="140" y1="80" x2="140" y2="180" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+          <line x1="420" y1="100" x2="420" y2="200" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+          <text x="140" y="215" fill="#0f172a" font-size="11" font-weight="bold" font-family="monospace">Paris</text>
+          <text x="420" y="235" fill="#0f172a" font-size="11" font-weight="bold" font-family="monospace">Tokyo</text>
+          <text x="280" y="275" fill="#0f172a" font-size="11" font-weight="bold" font-family="monospace">San Francisco</text>
+          <text x="280" y="40" fill="#0f172a" font-size="14" font-weight="bold" font-family="monospace">MINDUS EDGE NETWORK</text>
+        </svg>
+        
+        <div class="command-block">
+          <span class="command-prompt">$</span> mindus forge deploy 
+          <span class="command-flag">--region</span> <span class="command-value">par,tyo,sfo</span> 
+          <span class="command-flag">--project</span> <span class="command-value">my-app</span> 
+          <span class="command-flag">--instance</span> <span class="command-value">high-perf</span>
+        </div>
+      </div>
+
+      <h3 class="sub-heading">Disponible Partout, Même Hors Ligne</h3>
+      <p class="body-text">Améliorez la disponibilité et obtenez une latence ultra-faible. Mindus Forge analyse vos dépôts existants et génère des projets complets partout dans le monde, tout en garantissant la résilience hors ligne.</p>
+    </div>
+  </div>
 
   <!-- Bannière d'excellence -->
   <section id="excellence" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
@@ -857,9 +1078,9 @@
         <div>
           <h4 class="font-semibold mb-5 text-lg text-slate-900">Produit</h4>
           <ul class="space-y-3 text-slate-600">
-            <li><a href="/#features" class="hover:text-blue-600 transition-colors">Fonctionnalités</a></li>
-            <li><a href="/#how_it_works" class="hover:text-blue-600 transition-colors">Comment ça marche</a></li>
-            <li><a href="/#excellence" class="hover:text-blue-600 transition-colors">Intelligence IA</a></li>
+            <li><a href="#features" class="hover:text-blue-600 transition-colors">Fonctionnalités</a></li>
+            <li><a href="#how_it_works" class="hover:text-blue-600 transition-colors">Comment ça marche</a></li>
+            <li><a href="#excellence" class="hover:text-blue-600 transition-colors">Intelligence IA</a></li>
             <li><a href="/pricing" class="hover:text-blue-600 transition-colors font-medium text-blue-600">Tarifs</a></li>
             <li><a href="/about" class="hover:text-blue-600 transition-colors">À propos</a></li>
           </ul>
@@ -952,10 +1173,10 @@
     });
     
     // Smooth scroll pour les ancres
-    document.querySelectorAll('a[href^="/#"]').forEach(anchor => {
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
       anchor.addEventListener('click', function(e) {
         e.preventDefault();
-        const targetId = this.getAttribute('href').split('#')[1];
+        const targetId = this.getAttribute('href').substring(1);
         const targetElement = document.getElementById(targetId);
         if (targetElement) targetElement.scrollIntoView({ behavior: 'smooth' });
       });
