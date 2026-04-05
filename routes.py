@@ -9,7 +9,18 @@ import logging
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import json
-from parametre import init_parametre_routes  # Import des routes paramètres (le fichier parametre.py existe)
+
+# Import des routes paramètres avec gestion d'erreur
+try:
+    from parametre import init_parametre_routes
+    PARAMETRE_AVAILABLE = True
+    logger_param = logging.getLogger(__name__)
+    logger_param.info("Module parametre importé avec succès")
+except ImportError as e:
+    PARAMETRE_AVAILABLE = False
+    # Définir une fonction factice si le module n'existe pas
+    def init_parametre_routes(app):
+        pass
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)
@@ -748,9 +759,12 @@ def init_routes(app):
             'timestamp': datetime.utcnow().isoformat()
         }), 200
     
-    # Initialisation des routes paramètres (le fichier parametre.py doit exister)
-    try:
-        init_parametre_routes(app)
-        logger.info("Routes paramètres initialisées avec succès")
-    except Exception as e:
-        logger.error(f"Erreur lors de l'initialisation des routes paramètres: {str(e)}")
+    # Initialisation des routes paramètres
+    if PARAMETRE_AVAILABLE:
+        try:
+            init_parametre_routes(app)
+            logger.info("Routes paramètres initialisées avec succès")
+        except Exception as e:
+            logger.error(f"Erreur lors de l'initialisation des routes paramètres: {str(e)}")
+    else:
+        logger.warning("Module parametre non disponible, routes paramètres ignorées")
