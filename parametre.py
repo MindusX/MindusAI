@@ -131,21 +131,7 @@ def generate_2fa_secret():
     return secrets.token_hex(20)
 
 def init_parametre_routes(app):
-    """Initialise toutes les routes de gestion des paramètres"""
-    
-    @app.route('/parametre')
-    def parametre():
-        """Page des paramètres utilisateur"""
-        if not session.get('logged_in'):
-            return redirect('/connect')
-        
-        user_info = {
-            'email': session.get('user_email'),
-            'name': session.get('user_name'),
-            'platform': session.get('user_platform'),
-            'avatar': session.get('user_avatar')
-        }
-        return render_template('parametre.html', user=user_info)
+    """Initialise toutes les routes API de gestion des paramètres"""
     
     # ==================== API PARAMÈTRES UTILISATEUR ====================
     
@@ -572,8 +558,8 @@ def init_parametre_routes(app):
                 {
                     'id': 'current',
                     'device': 'Ce navigateur',
-                    'browser': request.user_agent.browser if request.user_agent else 'Inconnu',
-                    'os': request.user_agent.platform if request.user_agent else 'Inconnu',
+                    'browser': request.user_agent.browser if hasattr(request, 'user_agent') and request.user_agent else 'Inconnu',
+                    'os': request.user_agent.platform if hasattr(request, 'user_agent') and request.user_agent else 'Inconnu',
                     'ip': request.remote_addr,
                     'location': 'Localisation inconnue',
                     'last_active': datetime.utcnow().isoformat(),
@@ -713,4 +699,4 @@ def init_parametre_routes(app):
             logger.error(f"Erreur suppression compte: {str(e)}")
             return jsonify({'error': str(e)}), 500
     
-    logger.info("Routes paramètres initialisées avec succès")
+    logger.info("Routes API paramètres initialisées avec succès")
