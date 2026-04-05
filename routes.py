@@ -86,7 +86,8 @@ def find_user_by_platform_id(app, platform, platform_id):
         response = requests.get(
             url,
             headers=get_baserow_headers(app),
-            params=params
+            params=params,
+            timeout=10
         )
         
         if response.status_code == 200:
@@ -137,10 +138,12 @@ def create_or_update_user(app, user_data, platform):
             response = requests.patch(
                 update_url,
                 headers=get_baserow_headers(app),
-                json=baserow_data
+                json=baserow_data,
+                timeout=10
             )
             
             if response.status_code == 200:
+                logger.info(f"Utilisateur mis à jour: {user_data.get('email')}")
                 return response.json()
             else:
                 logger.error(f"Erreur mise à jour Baserow: {response.status_code} - {response.text}")
@@ -150,10 +153,12 @@ def create_or_update_user(app, user_data, platform):
             response = requests.post(
                 base_url,
                 headers=get_baserow_headers(app),
-                json=baserow_data
+                json=baserow_data,
+                timeout=10
             )
             
             if response.status_code in [200, 201]:
+                logger.info(f"Utilisateur créé: {user_data.get('email')}")
                 return response.json()
             else:
                 logger.error(f"Erreur création Baserow: {response.status_code} - {response.text}")
@@ -169,7 +174,8 @@ def get_user_email(platform, access_token):
         if platform == 'github':
             emails_response = requests.get(
                 OAUTH_CONFIG['github']['emails_url'],
-                headers={'Authorization': f'token {access_token}'}
+                headers={'Authorization': f'token {access_token}'},
+                timeout=10
             )
             if emails_response.status_code == 200:
                 emails = emails_response.json()
@@ -185,7 +191,8 @@ def get_user_email(platform, access_token):
         elif platform == 'bitbucket':
             emails_response = requests.get(
                 OAUTH_CONFIG['bitbucket']['emails_url'],
-                headers={'Authorization': f'Bearer {access_token}'}
+                headers={'Authorization': f'Bearer {access_token}'},
+                timeout=10
             )
             if emails_response.status_code == 200:
                 emails = emails_response.json().get('values', [])
@@ -217,7 +224,7 @@ def get_user_repositories(platform, access_token, username):
                 'affiliation': 'owner,collaborator,organization_member'
             }
             
-            response = requests.get(repos_url, headers=headers, params=params)
+            response = requests.get(repos_url, headers=headers, params=params, timeout=15)
             if response.status_code == 200:
                 repos = response.json()
                 for repo in repos:
@@ -251,7 +258,7 @@ def get_user_repositories(platform, access_token, username):
                 'sort': 'desc'
             }
             
-            response = requests.get(repos_url, headers=headers, params=params)
+            response = requests.get(repos_url, headers=headers, params=params, timeout=15)
             if response.status_code == 200:
                 repos = response.json()
                 for repo in repos:
@@ -284,7 +291,7 @@ def get_user_repositories(platform, access_token, username):
             }
             headers = {'Authorization': f'Bearer {access_token}'}
             
-            response = requests.get(repos_url, headers=headers, params=params)
+            response = requests.get(repos_url, headers=headers, params=params, timeout=15)
             if response.status_code == 200:
                 data = response.json()
                 for repo in data.get('values', []):
@@ -314,6 +321,7 @@ def get_user_repositories(platform, access_token, username):
                         'avatar_url': repo.get('owner', {}).get('links', {}).get('avatar', {}).get('href', '')
                     })
         
+        logger.info(f"{len(repositories)} dépôts récupérés pour {platform}")
         return repositories
         
     except Exception as e:
@@ -330,6 +338,11 @@ def init_routes(app):
     OAUTH_CONFIG['gitlab']['client_secret'] = app.config['GITLAB_CLIENT_SECRET']
     OAUTH_CONFIG['bitbucket']['client_id'] = app.config['BITBUCKET_CLIENT_ID']
     OAUTH_CONFIG['bitbucket']['client_secret'] = app.config['BITBUCKET_CLIENT_SECRET']
+    
+    # Vérifier que les clés OAuth sont configurées
+    for platform, config in OAUTH_CONFIG.items():
+        if not config['client_id'] or not config['client_secret']:
+            logger.warning(f"Clés OAuth manquantes pour {platform}")
     
     # Routes publiques
     @app.route('/')
@@ -366,6 +379,11 @@ def init_routes(app):
         """Redirige vers la plateforme OAuth pour l'authentification"""
         if platform not in OAUTH_CONFIG:
             abort(404)
+        
+        # Vérifier que les clés sont configurées
+        if not OAUTH_CONFIG[platform]['client_id']:
+            logger.error(f"Client ID manquant pour {platform}")
+            return redirect(url_for('connect', error='oauth_not_configured'))
         
         # Générer un état pour la sécurité
         state = generate_state_token()
@@ -437,13 +455,15 @@ def init_routes(app):
                     config['token_url'],
                     data=token_data,
                     headers=headers,
-                    auth=(config['client_id'], config['client_secret'])
+                    auth=(config['client_id'], config['client_secret']),
+                    timeout=10
                 )
             else:
                 token_response = requests.post(
                     config['token_url'],
                     data=token_data,
-                    headers=headers
+                    headers=headers,
+                    timeout=10
                 )
             
             if token_response.status_code != 200:
@@ -462,12 +482,14 @@ def init_routes(app):
             if platform == 'bitbucket':
                 user_response = requests.get(
                     config['userinfo_url'],
-                    headers={'Authorization': f'Bearer {access_token}'}
+                    headers={'Authorization': f'Bearer {access_token}'},
+                    timeout=10
                 )
             else:
                 user_response = requests.get(
                     config['userinfo_url'],
-                    headers={'Authorization': f'token {access_token}'}
+                    headers={'Authorization': f'token {access_token}'},
+                    timeout=10
                 )
             
             if user_response.status_code != 200:
@@ -483,7 +505,7 @@ def init_routes(app):
                 user_data = {
                     'platform_id': str(user_info.get('id')),
                     'username': user_info.get('login'),
-                    'name': user_info.get('name'),
+                    'name': user_info.get('name') or user_info.get('login'),
                     'avatar_url': user_info.get('avatar_url'),
                     'profile_url': user_info.get('html_url'),
                     'access_token': access_token,
@@ -491,12 +513,15 @@ def init_routes(app):
                 }
                 # Récupérer l'email
                 user_data['email'] = get_user_email(platform, access_token)
+                if not user_data['email']:
+                    logger.warning(f"Email non trouvé pour GitHub user {user_data['username']}")
+                    user_data['email'] = f"{user_data['username']}@github.user"
                 
             elif platform == 'gitlab':
                 user_data = {
                     'platform_id': str(user_info.get('id')),
                     'username': user_info.get('username'),
-                    'name': user_info.get('name'),
+                    'name': user_info.get('name') or user_info.get('username'),
                     'email': user_info.get('email'),
                     'avatar_url': user_info.get('avatar_url'),
                     'profile_url': user_info.get('web_url'),
@@ -508,7 +533,7 @@ def init_routes(app):
                 user_data = {
                     'platform_id': user_info.get('uuid'),
                     'username': user_info.get('username'),
-                    'name': user_info.get('display_name'),
+                    'name': user_info.get('display_name') or user_info.get('username'),
                     'avatar_url': user_info.get('links', {}).get('avatar', {}).get('href'),
                     'profile_url': user_info.get('links', {}).get('html', {}).get('href'),
                     'access_token': access_token,
@@ -516,6 +541,9 @@ def init_routes(app):
                 }
                 # Récupérer l'email
                 user_data['email'] = get_user_email(platform, access_token)
+                if not user_data['email']:
+                    logger.warning(f"Email non trouvé pour Bitbucket user {user_data['username']}")
+                    user_data['email'] = f"{user_data['username']}@bitbucket.user"
             
             # Créer ou mettre à jour l'utilisateur dans Baserow
             baserow_user = create_or_update_user(app, user_data, platform)
@@ -527,6 +555,8 @@ def init_routes(app):
                 session['user_name'] = user_data.get('name', user_data.get('username'))
                 session['user_platform'] = platform
                 session['user_avatar'] = user_data.get('avatar_url')
+                session['username'] = user_data.get('username')
+                session['access_token'] = access_token
                 session['logged_in'] = True
                 session.permanent = True
                 
@@ -538,6 +568,9 @@ def init_routes(app):
                 logger.error(f"Erreur sauvegarde Baserow pour {platform}")
                 return redirect(url_for('connect', error='database_error'))
                 
+        except requests.exceptions.Timeout:
+            logger.error(f"Timeout lors de l'appel OAuth pour {platform}")
+            return redirect(url_for('connect', error='timeout_error'))
         except Exception as e:
             logger.error(f"Exception OAuth {platform}: {str(e)}")
             return redirect(url_for('connect', error='server_error'))
@@ -590,7 +623,7 @@ def init_routes(app):
                 'filters__Plateforme__equal': user_info['platform']
             }
             
-            response = requests.get(baserow_url, headers=headers, params=params)
+            response = requests.get(baserow_url, headers=headers, params=params, timeout=10)
             access_token = None
             
             if response.status_code == 200:
@@ -634,6 +667,12 @@ def init_routes(app):
             
         except Exception as e:
             logger.error(f"Erreur dans all_project: {str(e)}")
+            user_info = {
+                'email': session.get('user_email'),
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar')
+            }
             return render_template('all_project.html', user=user_info, repositories=[], stats={'total': 0, 'public': 0, 'private': 0, 'languages': {}})
     
     @app.route('/api-keys')
@@ -685,3 +724,12 @@ def init_routes(app):
                 'avatar': session.get('user_avatar')
             } if session.get('logged_in') else None
         })
+    
+    # Route de santé pour le monitoring
+    @app.route('/health')
+    def health_check():
+        """Route de santé pour vérifier que l'application fonctionne"""
+        return jsonify({
+            'status': 'healthy',
+            'timestamp': datetime.utcnow().isoformat()
+        }), 200
