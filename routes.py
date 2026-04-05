@@ -725,18 +725,8 @@ def init_routes(app):
         }
         return render_template('api_docs.html', user=user_info)
     
-    # Route pour la page des paramètres
-    @app.route('/parametre')
-    @login_required
-    def parametre():
-        """Page des paramètres utilisateur"""
-        user_info = {
-            'email': session.get('user_email'),
-            'name': session.get('user_name'),
-            'platform': session.get('user_platform'),
-            'avatar': session.get('user_avatar')
-        }
-        return render_template('parametre.html', user=user_info)
+    # SUPPRIMÉ : La route /parametre est déjà définie dans parametre.py
+    # Ne pas la redéfinir ici pour éviter le conflit d'endpoint
     
     # Route pour vérifier l'état de la session (API)
     @app.route('/api/session-status')
@@ -761,7 +751,7 @@ def init_routes(app):
             'timestamp': datetime.utcnow().isoformat()
         }), 200
     
-    # Initialisation des routes paramètres - CORRECTION FINALE
+    # Initialisation des routes paramètres
     if PARAMETRE_AVAILABLE:
         try:
             # Appeler la fonction importée
