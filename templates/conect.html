@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>Mindus Forge · Connexion</title>
+  <meta name="description" content="Connectez‑vous à Mindus Forge avec GitHub, GitLab ou Bitbucket et commencez à forger votre code.">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: #ffffff;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .auth-container {
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    /* Style des boutons sans carte */
+    .btn-oauth {
+      transition: all 0.2s ease;
+      border: 1px solid #e2e8f0;
+      background: white;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0.875rem 1rem;
+      border-radius: 1rem;
+      width: 100%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+      margin-bottom: 1rem;
+    }
+
+    .btn-oauth:hover {
+      border-color: #3b82f6;
+      background: #f8fafc;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.1);
+    }
+
+    .btn-oauth img {
+      width: 1.75rem;
+      height: 1.75rem;
+      margin-right: 1rem;
+    }
+
+    .text-gradient-modern {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 80%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Animation subtile */
+    @keyframes fadeSlide {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-content {
+      animation: fadeSlide 0.5s ease-out;
+    }
+
+    .bg-particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .particle {
+      position: absolute;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      border-radius: 50%;
+      opacity: 0.03;
+      filter: blur(60px);
+    }
+
+    .particle-1 { width: 400px; height: 400px; top: -100px; left: -100px; }
+    .particle-2 { width: 500px; height: 500px; bottom: -150px; right: -100px; background: #06b6d4; opacity: 0.02; }
+    .particle-3 { width: 350px; height: 350px; top: 20%; right: 10%; background: #8b5cf6; opacity: 0.02; }
+
+    /* Style pour les messages d'erreur */
+    .error-message {
+      background: #fee2e2;
+      border: 1px solid #ef4444;
+      color: #b91c1c;
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      margin-bottom: 1rem;
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+<!-- Arrière-plan doux -->
+<div class="bg-particles">
+  <div class="particle particle-1"></div>
+  <div class="particle particle-2"></div>
+  <div class="particle particle-3"></div>
+</div>
+
+<div class="auth-container animate-content">
+  <!-- Logo + titre -->
+  <div class="text-center mb-8">
+    <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl shadow-lg mb-4 mx-auto">
+      <span class="text-white font-bold text-2xl">MF</span>
+    </div>
+    <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-900">
+      Mindus <span class="text-gradient-modern">Forge</span>
+    </h1>
+    <p class="text-slate-500 mt-3 text-base">
+      Connectez-vous avec votre compte professionnel
+    </p>
+  </div>
+
+  <!-- Message d'erreur si présent -->
+  {% if request.args.get('error') %}
+  <div class="error-message" id="error-message">
+    {% if request.args.get('error') == 'access_denied' %}
+      Connexion annulée. Veuillez réessayer.
+    {% elif request.args.get('error') == 'token_error' %}
+      Erreur lors de l'authentification. Veuillez réessayer.
+    {% elif request.args.get('error') == 'userinfo_error' %}
+      Impossible de récupérer vos informations. Veuillez réessayer.
+    {% elif request.args.get('error') == 'database_error' %}
+      Erreur de sauvegarde. Veuillez contacter le support.
+    {% elif request.args.get('error') == 'server_error' %}
+      Erreur serveur. Veuillez réessayer plus tard.
+    {% else %}
+      Une erreur est survenue. Veuillez réessayer.
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- BOUTONS DIRECTEMENT DANS L'INTERFACE -->
+  <div class="space-y-3">
+    <!-- GitHub -->
+    <a href="/auth/github" class="btn-oauth group no-underline">
+      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" alt="GitHub logo" class="w-7 h-7">
+      <span class="flex-1 text-left text-slate-800 group-hover:text-blue-700 transition-colors">Continuer avec GitHub</span>
+    </a>
+
+    <!-- GitLab -->
+    <a href="/auth/gitlab" class="btn-oauth group no-underline">
+      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/gitlab/gitlab-original.svg" alt="GitLab logo" class="w-7 h-7">
+      <span class="flex-1 text-left text-slate-800 group-hover:text-orange-700 transition-colors">Continuer avec GitLab</span>
+    </a>
+
+    <!-- Bitbucket -->
+    <a href="/auth/bitbucket" class="btn-oauth group no-underline">
+      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bitbucket/bitbucket-original.svg" alt="Bitbucket logo" class="w-7 h-7">
+      <span class="flex-1 text-left text-slate-800 group-hover:text-blue-700 transition-colors">Continuer avec Bitbucket</span>
+    </a>
+  </div>
+
+  <!-- Séparateur "ou" élégant -->
+  <div class="flex items-center my-8">
+    <div class="flex-1 h-px bg-slate-200"></div>
+    <span class="px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Connexion sécurisée</span>
+    <div class="flex-1 h-px bg-slate-200"></div>
+  </div>
+
+  <!-- Message secondaire + rappel inscription -->
+  <div class="text-center text-sm text-slate-500">
+    <p class="mb-3">En continuant, vous acceptez nos</p>
+    <div class="flex justify-center space-x-3 text-xs">
+      <a href="/terme" class="text-blue-600 hover:underline">Conditions d'utilisation</a>
+      <span class="text-slate-300">•</span>
+      <a href="/privacy" class="text-blue-600 hover:underline">Politique de confidentialité</a>
+    </div>
+  </div>
+
+  <!-- Lien vers la page principale -->
+  <div class="mt-8 text-center">
+    <a href="/" class="text-xs text-slate-400 hover:text-blue-600 transition-colors inline-flex items-center">
+      <i data-lucide="arrow-left" class="w-3 h-3 mr-1"></i>
+      Retour à l'accueil
+    </a>
+  </div>
+</div>
+
+<!-- Badge "productivité" tout en bas -->
+<p class="fixed bottom-4 text-xs text-slate-400 text-center w-full left-0 px-4">
+  Mindus Forge — L'IA qui comprend votre code
+</p>
+
+<script>
+  // Initialisation des icônes Lucide
+  function initLucide() {
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  }
+  
+  window.addEventListener('load', initLucide);
+  setTimeout(initLucide, 50);
+  setTimeout(initLucide, 150);
+
+  // Auto-cacher le message d'erreur après 5 secondes
+  const errorMessage = document.getElementById('error-message');
+  if (errorMessage) {
+    setTimeout(() => {
+      errorMessage.style.opacity = '0';
+      errorMessage.style.transition = 'opacity 0.5s ease';
+      setTimeout(() => {
+        errorMessage.style.display = 'none';
+      }, 500);
+    }, 5000);
+  }
+</script>
+
+</body>
+</html>
