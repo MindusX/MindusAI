@@ -6,13 +6,8 @@
   <title>Mindus Forge · Dashboard</title>
   <meta name="description" content="Votre espace personnel Mindus Forge">
   
-  <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  
-  <!-- Tailwind via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   
   <style>
@@ -24,12 +19,84 @@
 
     body {
       font-family: 'Inter', sans-serif;
-      background: linear-gradient(135deg, #f8fafc 0%, #eef2f6 100%);
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
       min-height: 100vh;
       overflow-x: hidden;
     }
 
-    /* Sidebar styling */
+    /* Texture grain en arrière-plan */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Grille discrète */
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    main, nav, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    .dashboard-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 1rem;
+      transition: all 0.2s ease;
+    }
+
+    .dashboard-card:hover {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .platform-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 1rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .platform-github { background: #24292e; color: white; }
+    .platform-gitlab { background: #fc6d26; color: white; }
+    .platform-bitbucket { background: #0052cc; color: white; }
+
+    .avatar {
+      width: 4rem;
+      height: 4rem;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid white;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
     .sidebar {
       position: fixed;
       top: 0;
@@ -46,10 +113,7 @@
       overflow-y: auto;
     }
 
-    .sidebar.open {
-      right: 0;
-    }
-
+    .sidebar.open { right: 0; }
     .sidebar-overlay {
       position: fixed;
       top: 0;
@@ -63,96 +127,8 @@
       visibility: hidden;
       transition: all 0.3s ease;
     }
+    .sidebar-overlay.open { opacity: 1; visibility: visible; }
 
-    .sidebar-overlay.open {
-      opacity: 1;
-      visibility: visible;
-    }
-
-    /* Dashboard card avec bordure carrée */
-    .dashboard-card {
-      background: white;
-      border: 1px solid #e2e8f0;
-      border-radius: 1rem;  /* Changé de 1.5rem à 1rem pour un style plus carré */
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
-      transition: all 0.2s ease;
-    }
-
-    .dashboard-card:hover {
-      border-color: #3b82f6;
-      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.1);
-      transform: translateY(-2px);
-    }
-
-    .platform-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 0.25rem 1rem;
-      border-radius: 9999px;
-      font-size: 0.75rem;
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .platform-github {
-      background: #24292e;
-      color: white;
-    }
-
-    .platform-gitlab {
-      background: #fc6d26;
-      color: white;
-    }
-
-    .platform-bitbucket {
-      background: #0052cc;
-      color: white;
-    }
-
-    .avatar {
-      width: 4rem;
-      height: 4rem;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 3px solid white;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    }
-
-    .bg-particles {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .particle {
-      position: absolute;
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      border-radius: 50%;
-      opacity: 0.03;
-      filter: blur(60px);
-    }
-
-    .particle-1 { width: 400px; height: 400px; top: -100px; left: -100px; }
-    .particle-2 { width: 500px; height: 500px; bottom: -150px; right: -100px; background: #06b6d4; opacity: 0.02; }
-    .particle-3 { width: 350px; height: 350px; top: 20%; right: 10%; background: #8b5cf6; opacity: 0.02; }
-
-    /* Footer links styling */
-    .footer-link {
-      color: #64748b;
-      transition: color 0.2s ease;
-      font-size: 0.875rem;
-    }
-
-    .footer-link:hover {
-      color: #2563eb;
-    }
-
-    /* Notification badge */
     .notification-badge {
       position: absolute;
       top: -5px;
@@ -166,34 +142,22 @@
       border: 2px solid white;
     }
 
-    /* Menu icon animation */
-    .menu-icon {
-      cursor: pointer;
-      transition: transform 0.2s ease;
+    .footer-link {
+      color: #64748b;
+      transition: color 0.2s ease;
+      font-size: 0.875rem;
     }
-
-    .menu-icon:hover {
-      transform: scale(1.1);
-    }
+    .footer-link:hover { color: #2563eb; }
   </style>
 </head>
-<body class="antialiased">
+<body>
 
-<!-- Arrière-plan -->
-<div class="bg-particles">
-  <div class="particle particle-1"></div>
-  <div class="particle particle-2"></div>
-  <div class="particle particle-3"></div>
-</div>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-<!-- Sidebar Overlay -->
-<div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
-
-<!-- Sidebar Menu -->
 <div id="sidebar" class="sidebar">
   <div class="flex justify-between items-center mb-8">
     <div class="flex items-center">
-      <div class="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
+      <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
         <span class="text-white font-bold text-sm">MF</span>
       </div>
       <span class="ml-3 font-semibold text-gray-900">Menu</span>
@@ -203,95 +167,71 @@
     </button>
   </div>
 
-  <!-- User info in sidebar -->
   <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg">
     <div class="flex-shrink-0">
       {% if user and user.avatar %}
         <img src="{{ user.avatar }}" alt="Avatar" class="w-10 h-10 rounded-full">
       {% else %}
-        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold">
+        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold">
           {{ user.name[0] if user and user.name else 'U' }}
         </div>
       {% endif %}
     </div>
     <div class="flex-1 min-w-0">
-      <p class="text-sm font-medium text-gray-900 truncate">
-        {{ user.name if user and user.name else 'Utilisateur' }}
-      </p>
-      <p class="text-xs text-gray-500 truncate">
-        {{ user.email if user and user.email else 'email@example.com' }}
-      </p>
+      <p class="text-sm font-medium text-gray-900 truncate">{{ user.name if user and user.name else 'Utilisateur' }}</p>
+      <p class="text-xs text-gray-500 truncate">{{ user.email if user and user.email else 'email@example.com' }}</p>
     </div>
   </div>
 
-  <!-- Sidebar Navigation -->
   <div class="space-y-1">
-    <a href="/dashboard" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors">
-      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-      <span class="text-sm font-medium">Dashboard</span>
+    <a href="/dashboard" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-sm font-medium">Dashboard</span>
     </a>
-    
-    <a href="/mindus_forge" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors">
-      <i data-lucide="hammer" class="w-5 h-5"></i>
-      <span class="text-sm font-medium">Mindus Forge</span>
+    <a href="/mindus_forge" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="hammer" class="w-5 h-5"></i><span class="text-sm font-medium">Mindus Forge</span>
     </a>
-    
-    <a href="/all_project" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors">
-      <i data-lucide="folder" class="w-5 h-5"></i>
-      <span class="text-sm font-medium">Mes Projets</span>
+    <a href="/all_project" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="folder" class="w-5 h-5"></i><span class="text-sm font-medium">Mes Projets</span>
     </a>
-    
-    <a href="/api-keys" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors">
-      <i data-lucide="key" class="w-5 h-5"></i>
-      <span class="text-sm font-medium">API Keys</span>
+    <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Paramètres</span>
     </a>
-    
-    <a href="/documentation" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors">
-      <i data-lucide="book-open" class="w-5 h-5"></i>
-      <span class="text-sm font-medium">Documentation</span>
+    <a href="/api-keys" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="key" class="w-5 h-5"></i><span class="text-sm font-medium">API Keys</span>
     </a>
-    
-    <a href="/about" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors">
-      <i data-lucide="info" class="w-5 h-5"></i>
-      <span class="text-sm font-medium">À propos</span>
+    <a href="/documentation" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Documentation</span>
     </a>
-    
-    <a href="/pricing" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition-colors">
-      <i data-lucide="credit-card" class="w-5 h-5"></i>
-      <span class="text-sm font-medium">Tarifs</span>
+    <a href="/about" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="info" class="w-5 h-5"></i><span class="text-sm font-medium">À propos</span>
+    </a>
+    <a href="/pricing" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="credit-card" class="w-5 h-5"></i><span class="text-sm font-medium">Tarifs</span>
     </a>
   </div>
 
   <div class="absolute bottom-8 left-6 right-6">
     <a href="/auth/logout" class="flex items-center space-x-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
-      <i data-lucide="log-out" class="w-5 h-5"></i>
-      <span class="text-sm font-medium">Déconnexion</span>
+      <i data-lucide="log-out" class="w-5 h-5"></i><span class="text-sm font-medium">Déconnexion</span>
     </a>
   </div>
 </div>
 
-<!-- Navigation (barre horizontale plus fine) -->
-<nav class="relative z-30 bg-white/70 backdrop-blur-md border-b border-gray-200/50">
+<nav class="relative bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex justify-between items-center h-14"> <!-- Réduit de h-16 à h-14 -->
-      <!-- Logo et nom -->
+    <div class="flex justify-between items-center h-14">
       <div class="flex items-center">
-        <div class="w-7 h-7 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
+        <div class="w-7 h-7 bg-black rounded-lg flex items-center justify-center">
           <span class="text-white font-bold text-xs">MF</span>
         </div>
         <a href="/" class="ml-2 font-semibold text-gray-900 text-sm">Mindus Forge</a>
       </div>
-      
-      <!-- Actions droite -->
       <div class="flex items-center space-x-3">
-        <!-- Notifications -->
         <button class="relative p-2 hover:bg-gray-100 rounded-full transition-colors">
           <i data-lucide="bell" class="w-4 h-4 text-gray-600"></i>
           <span class="notification-badge">3</span>
         </button>
-        
-        <!-- Menu Icon (Ouvre la sidebar) -->
-        <button onclick="toggleSidebar()" class="menu-icon p-2 hover:bg-gray-100 rounded-full transition-colors">
+        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
           <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
         </button>
       </div>
@@ -299,45 +239,35 @@
   </div>
 </nav>
 
-<!-- Contenu principal -->
 <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-  <!-- En-tête du dashboard -->
   <div class="mb-6">
     <h1 class="text-2xl font-bold text-gray-900">Tableau de bord</h1>
     <p class="text-gray-600 text-sm mt-1">Bienvenue dans votre espace personnel Mindus Forge</p>
   </div>
 
-  <!-- Carte profil utilisateur -->
   <div class="dashboard-card p-5 mb-6">
     <div class="flex items-start space-x-5">
-      <!-- Avatar -->
       <div class="flex-shrink-0">
         {% if user and user.avatar %}
           <img src="{{ user.avatar }}" alt="Avatar" class="avatar w-14 h-14">
         {% else %}
-          <div class="avatar w-14 h-14 bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xl">
+          <div class="avatar w-14 h-14 bg-black flex items-center justify-center text-white font-bold text-xl">
             {{ user.name[0] if user and user.name else 'U' }}
           </div>
         {% endif %}
       </div>
-      
-      <!-- Informations utilisateur -->
       <div class="flex-1">
-        <div class="flex items-center space-x-2 mb-1">
-          <h2 class="text-xl font-semibold text-gray-900">
-            {{ user.name if user and user.name else 'Utilisateur' }}
-          </h2>
+        <div class="flex items-center space-x-2 mb-1 flex-wrap gap-2">
+          <h2 class="text-xl font-semibold text-gray-900">{{ user.name if user and user.name else 'Utilisateur' }}</h2>
           <span class="platform-badge platform-{{ user.platform if user and user.platform else 'github' }} text-xs">
             <i data-lucide="git-branch" class="w-3 h-3 mr-1"></i>
             {{ user.platform|capitalize if user and user.platform else 'GitHub' }}
           </span>
         </div>
-        
         <p class="text-gray-600 text-sm mb-1">
           <i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>
           {{ user.email if user and user.email else 'email@example.com' }}
         </p>
-        
         <p class="text-xs text-gray-500">
           <i data-lucide="check-circle" class="w-3.5 h-3.5 inline mr-1.5 text-green-500"></i>
           Connexion réussie
@@ -346,88 +276,62 @@
     </div>
   </div>
 
-  <!-- Grille de fonctionnalités -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-    <!-- Carte Mindus Forge -->
     <a href="/mindus_forge" class="dashboard-card p-5 block no-underline">
-      <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center mb-3">
+      <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-3">
         <i data-lucide="hammer" class="w-5 h-5 text-white"></i>
       </div>
       <h3 class="text-base font-semibold text-gray-900 mb-1">Mindus Forge</h3>
       <p class="text-gray-600 text-xs mb-3">Accédez à l'IA qui comprend et améliore votre code.</p>
-      <span class="text-blue-600 text-xs font-medium inline-flex items-center">
-        Accéder
-        <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i>
-      </span>
+      <span class="text-black text-xs font-medium inline-flex items-center">Accéder <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
 
-    <!-- Carte Mes Projets (redirige vers /all_project) -->
     <a href="/all_project" class="dashboard-card p-5 block no-underline">
-      <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center mb-3">
+      <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-3">
         <i data-lucide="folder" class="w-5 h-5 text-white"></i>
       </div>
       <h3 class="text-base font-semibold text-gray-900 mb-1">Mes Projets</h3>
       <p class="text-gray-600 text-xs mb-3">Gérez vos projets et dépôts connectés.</p>
-      <span class="text-purple-600 text-xs font-medium inline-flex items-center">
-        Voir les projets
-        <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i>
-      </span>
+      <span class="text-black text-xs font-medium inline-flex items-center">Voir les projets <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
 
-    <!-- Carte API Keys -->
+    <a href="/parametre" class="dashboard-card p-5 block no-underline">
+      <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-3">
+        <i data-lucide="settings" class="w-5 h-5 text-white"></i>
+      </div>
+      <h3 class="text-base font-semibold text-gray-900 mb-1">Paramètres</h3>
+      <p class="text-gray-600 text-xs mb-3">Gérez votre compte, sécurité et préférences.</p>
+      <span class="text-black text-xs font-medium inline-flex items-center">Configurer <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+    </a>
+
     <a href="/api-keys" class="dashboard-card p-5 block no-underline">
-      <div class="w-10 h-10 bg-gradient-to-br from-amber-500 to-amber-600 rounded-lg flex items-center justify-center mb-3">
+      <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-3">
         <i data-lucide="key" class="w-5 h-5 text-white"></i>
       </div>
       <h3 class="text-base font-semibold text-gray-900 mb-1">API Keys</h3>
       <p class="text-gray-600 text-xs mb-3">Gérez vos clés d'API et accès développeur.</p>
-      <span class="text-amber-600 text-xs font-medium inline-flex items-center">
-        Gérer les clés
-        <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i>
-      </span>
+      <span class="text-black text-xs font-medium inline-flex items-center">Gérer les clés <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
 
-    <!-- Carte Documentation -->
     <a href="/documentation" class="dashboard-card p-5 block no-underline">
-      <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg flex items-center justify-center mb-3">
+      <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-3">
         <i data-lucide="book-open" class="w-5 h-5 text-white"></i>
       </div>
       <h3 class="text-base font-semibold text-gray-900 mb-1">Documentation</h3>
       <p class="text-gray-600 text-xs mb-3">Consultez notre documentation technique.</p>
-      <span class="text-emerald-600 text-xs font-medium inline-flex items-center">
-        Lire la doc
-        <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i>
-      </span>
+      <span class="text-black text-xs font-medium inline-flex items-center">Lire la doc <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
 
-    <!-- Carte Statistiques -->
-    <div class="dashboard-card p-5">
-      <div class="w-10 h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center mb-3">
-        <i data-lucide="bar-chart-2" class="w-5 h-5 text-white"></i>
-      </div>
-      <h3 class="text-base font-semibold text-gray-900 mb-1">Statistiques</h3>
-      <p class="text-gray-600 text-xs mb-3">Analysez votre activité et vos performances.</p>
-      <button class="text-green-600 text-xs font-medium inline-flex items-center">
-        Voir les stats
-        <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i>
-      </button>
-    </div>
-
-    <!-- Carte À propos -->
     <a href="/about" class="dashboard-card p-5 block no-underline">
-      <div class="w-10 h-10 bg-gradient-to-br from-slate-500 to-slate-600 rounded-lg flex items-center justify-center mb-3">
+      <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-3">
         <i data-lucide="info" class="w-5 h-5 text-white"></i>
       </div>
       <h3 class="text-base font-semibold text-gray-900 mb-1">À propos</h3>
       <p class="text-gray-600 text-xs mb-3">Découvrez Mindus Forge et notre équipe.</p>
-      <span class="text-slate-600 text-xs font-medium inline-flex items-center">
-        En savoir plus
-        <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i>
-      </span>
+      <span class="text-black text-xs font-medium inline-flex items-center">En savoir plus <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
   </div>
 
-  <!-- Activité récente -->
   <div class="mt-6">
     <h3 class="text-base font-semibold text-gray-900 mb-3">Activité récente</h3>
     <div class="dashboard-card p-4">
@@ -438,13 +342,13 @@
           <span class="text-gray-400 text-2xs">À l'instant</span>
         </div>
         <div class="flex items-center space-x-2 text-xs">
-          <div class="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+          <div class="w-1.5 h-1.5 bg-black rounded-full"></div>
           <span class="text-gray-600">Compte créé sur Mindus Forge</span>
           <span class="text-gray-400 text-2xs">Aujourd'hui</span>
         </div>
         <div class="flex items-center space-x-2 text-xs">
-          <div class="w-1.5 h-1.5 bg-purple-500 rounded-full"></div>
-          <span class="text-gray-600">Projet "Mindus AI" synchronisé</span>
+          <div class="w-1.5 h-1.5 bg-gray-500 rounded-full"></div>
+          <span class="text-gray-600">Projet synchronisé</span>
           <span class="text-gray-400 text-2xs">Il y a 2h</span>
         </div>
       </div>
@@ -452,11 +356,12 @@
   </div>
 </main>
 
-<!-- Footer avec liens de navigation -->
-<footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-gray-200/50 mt-8 py-4">
+<footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
       <a href="/all_project" class="footer-link">Tous les projets</a>
+      <span class="text-gray-300">•</span>
+      <a href="/parametre" class="footer-link">Paramètres</a>
       <span class="text-gray-300">•</span>
       <a href="/api-keys" class="footer-link">Clés API</a>
       <span class="text-gray-300">•</span>
@@ -466,8 +371,6 @@
       <span class="text-gray-300">•</span>
       <a href="/about" class="footer-link">À propos</a>
       <span class="text-gray-300">•</span>
-      <a href="/api-docs" class="footer-link">API</a>
-      <span class="text-gray-300">•</span>
       <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Déconnexion</a>
     </div>
     <div class="text-center mt-3">
@@ -476,40 +379,19 @@
   </div>
 </footer>
 
-<!-- Scripts -->
 <script>
-  // Initialisation des icônes Lucide
-  function initLucide() {
-    if (window.lucide) {
-      lucide.createIcons();
-    }
-  }
-
-  // Sidebar functions
   function toggleSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    sidebar.classList.toggle('open');
-    overlay.classList.toggle('open');
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
   }
-
   function closeSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    sidebar.classList.remove('open');
-    overlay.classList.remove('open');
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
   }
-
-  // Fermer la sidebar avec la touche Echap
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-      closeSidebar();
-    }
-  });
-
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+  function initLucide() { if (window.lucide) lucide.createIcons(); }
   window.addEventListener('load', initLucide);
   setTimeout(initLucide, 50);
 </script>
-
 </body>
 </html>
