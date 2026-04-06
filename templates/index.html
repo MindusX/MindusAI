@@ -1,4 +1,4 @@
->                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
@@ -23,41 +23,51 @@
     --accent-blue: #2979FF;
   }
 
-  /* --- 1. STYLE DÉFILEMENT INFINI --- */
+  /* --- 1. STYLE DÉFILEMENT INFINI (intégré dans le flux) --- */
   .infinite-wrapper {
-    overflow: hidden;
-    padding: 40px 0;
-    background: rgba(245, 245, 245, 0.8);
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 30px 0;
+    background: #f5f5f5;
     border-top: 1px solid rgba(0,0,0,0.05);
     border-bottom: 1px solid rgba(0,0,0,0.05);
     position: relative;
+    white-space: nowrap;
+    cursor: grab;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .infinite-wrapper:active {
+    cursor: grabbing;
   }
 
   .infinite-track {
-    display: flex;
-    width: calc(200px * 14);
-    animation: scrollLeft 25s linear infinite;
+    display: inline-flex;
+    gap: 20px;
+    padding: 0 20px;
   }
 
   .mini-tech-card {
     width: 180px;
     height: 80px;
-    margin: 0 10px;
+    flex-shrink: 0;
     background: white;
     border: 1px solid rgba(0,0,0,0.08);
     border-radius: 12px;
-    display: flex;
+    display: inline-flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     font-family: 'Roboto Mono', monospace;
     font-size: 12px;
     box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+    transition: transform 0.2s;
   }
 
-  @keyframes scrollLeft {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(calc(-200px * 7)); }
+  .mini-tech-card:hover {
+    transform: scale(1.02);
+    border-color: var(--accent-blue);
   }
 
   /* --- 2. STYLE BENTO GRID OPTIMISÉ MOBILE --- */
@@ -209,7 +219,7 @@
     position: relative;
   }
 
-  /* ARRIÈRE-PLAN UNIFORME GRAIN (comme section MODÈLES D'IA) - sans noise */
+  /* ARRIÈRE-PLAN UNIFORME GRAIN */
   body {
     font-family: 'Inter', sans-serif;
     color: #333333;
@@ -224,12 +234,10 @@
     position: relative;
   }
 
-  /* Suppression du pseudo-élément noise */
   body::before {
     display: none;
   }
 
-  /* Suppression des particules */
   .bg-particles {
     display: none;
   }
@@ -568,6 +576,11 @@
   .command-block span.command-value {
     color: #38bdf8;
   }
+
+  /* Footer plus proche */
+  footer {
+    margin-top: 40px !important;
+  }
   </style>
 </head>
 <body class="antialiased min-h-screen w-full">
@@ -621,10 +634,10 @@
   </div>
 </nav>
 
-<main class="pt-28 pb-20 relative z-10 w-full overflow-x-hidden">
+<main class="pt-28 pb-12 relative z-10 w-full overflow-x-hidden">
   
   <!-- Hero Section -->
-  <section id="hero" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-24">
+  <section id="hero" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20">
     <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
       <div class="animate-enter w-full">
         <div class="inline-flex items-center px-4 py-2 bg-blue-50/80 backdrop-blur-sm rounded-full text-blue-700 text-sm font-medium mb-6 border border-blue-200">
@@ -713,8 +726,9 @@
     </div>
   </section>
 
-  <div class="infinite-wrapper">
-    <div style="text-align: center; margin-bottom: 20px;">
+  <!-- Barre horizontale défilante (scrollable avec la page) -->
+  <div class="infinite-wrapper" id="scrollableBar">
+    <div style="text-align: center; margin-bottom: 15px;">
       <span class="mono-label">[ COMPATIBILITÉ_LANGAGES ]</span>
     </div>
     <div class="infinite-track">
@@ -836,7 +850,7 @@
   </section>
 
   <!-- Features - 4 Piliers -->
-  <section id="features" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
+  <section id="features" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28">
     <div class="text-center mb-16">
       <div class="inline-flex items-center px-4 py-2 bg-indigo-50 rounded-full text-indigo-700 text-sm font-medium mb-4 border border-indigo-200">
         <i data-lucide="crown" class="w-4 h-4 mr-2"></i>
@@ -883,7 +897,7 @@
   </section>
 
   <!-- How it works -->
-  <section id="how_it_works" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32 bg-white/40 backdrop-blur-md rounded-3xl border border-slate-200/50">
+  <section id="how_it_works" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 bg-white/40 backdrop-blur-md rounded-3xl border border-slate-200/50">
     <div class="text-center mb-16">
       <div class="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
         <i data-lucide="workflow" class="w-4 h-4 mr-2"></i>
@@ -1041,69 +1055,8 @@
     </div>
   </div>
 
-  <!-- Bannière d'excellence -->
-  <section id="excellence" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
-    <div class="gradient-border p-8 md:p-16 w-full overflow-hidden">
-      <div class="flex flex-col lg:flex-row items-center justify-between gap-12">
-        <div class="max-w-2xl">
-          <div class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-full text-blue-700 text-sm font-medium mb-6 border border-blue-200">
-            <i data-lucide="gem" class="w-4 h-4 mr-2"></i>
-            Intelligence contextuelle
-          </div>
-          <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-slate-900">
-            L'IA qui <span class="text-gradient-modern">comprend</span> votre existant
-          </h2>
-          <p class="text-lg md:text-xl text-slate-600 mb-8 leading-relaxed">
-            Mindus Forge ne part pas de zéro. Il analyse votre base de code, respecte vos conventions, 
-            et s'intègre dans votre architecture comme un membre senior de l'équipe.
-          </p>
-          
-          <div class="grid grid-cols-2 gap-5 mt-8">
-            <div class="flex items-center space-x-3">
-              <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <i data-lucide="check-circle" class="w-5 h-5 text-blue-600"></i>
-              </div>
-              <span class="font-medium text-slate-700">Analyse sémantique</span>
-            </div>
-            <div class="flex items-center space-x-3">
-              <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
-                <i data-lucide="check-circle" class="w-5 h-5 text-indigo-600"></i>
-              </div>
-              <span class="font-medium text-slate-700">Sous-dossiers intelligents</span>
-            </div>
-            <div class="flex items-center space-x-3">
-              <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                <i data-lucide="check-circle" class="w-5 h-5 text-purple-600"></i>
-              </div>
-              <span class="font-medium text-slate-700">Conventions de nommage</span>
-            </div>
-            <div class="flex items-center space-x-3">
-              <div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
-                <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600"></i>
-              </div>
-              <span class="font-medium text-slate-700">Réutilisation des composants</span>
-            </div>
-          </div>
-        </div>
-        
-        <div class="flex-shrink-0">
-          <div class="badge-excellence p-8 rounded-2xl text-center">
-            <div class="w-24 h-24 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl mx-auto mb-6 flex items-center justify-center shadow-xl">
-              <i data-lucide="brain" class="w-12 h-12 text-white"></i>
-            </div>
-            <div class="text-4xl font-bold text-gradient-modern mb-2">+340%</div>
-            <p class="text-slate-600">de productivité</p>
-            <div class="mt-4 pt-4 border-t border-slate-200">
-              <span class="text-sm font-medium text-slate-500">Équipes early-access</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- Resilience Demo -->
-  <section id="resilience" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
+  <section id="resilience" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28">
     <div class="card-corporate rounded-3xl p-8 border-emerald-200 bg-emerald-50/20">
       <div class="flex flex-col lg:flex-row items-center justify-between gap-10">
         <div class="max-w-xl">
@@ -1125,7 +1078,7 @@
   </section>
 
   <!-- FAQ -->
-  <section id="faq" class="max-w-4xl mx-auto px-4 md:px-6 py-20 md:py-32">
+  <section id="faq" class="max-w-4xl mx-auto px-4 md:px-6 py-20 md:py-28">
     <div class="text-center mb-16">
       <div class="inline-flex items-center px-4 py-2 bg-slate-100 rounded-full text-slate-700 text-sm font-medium mb-4 border border-slate-200">
         <i data-lucide="help-circle" class="w-4 h-4 mr-2"></i>
@@ -1226,10 +1179,10 @@
     </div>
   </section>
 
-  <!-- Footer -->
-  <footer id="footer" class="border-t border-slate-200 mt-20 pt-16 pb-8 px-4 md:px-6 w-full">
+  <!-- Footer plus proche -->
+  <footer id="footer" class="border-t border-slate-200 pt-12 pb-8 px-4 md:px-6 w-full">
     <div class="max-w-7xl mx-auto">
-      <div class="grid md:grid-cols-4 gap-10 md:gap-12 mb-16">
+      <div class="grid md:grid-cols-4 gap-8 md:gap-10 mb-12">
         <div class="w-full">
           <div class="flex items-center space-x-3 mb-6">
             <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-md flex-shrink-0"></div>
@@ -1242,27 +1195,25 @@
           </p>
         </div>
         <div>
-          <h4 class="font-semibold mb-5 text-lg text-slate-900">Produit</h4>
-          <ul class="space-y-3 text-slate-600">
+          <h4 class="font-semibold mb-4 text-lg text-slate-900">Produit</h4>
+          <ul class="space-y-2 text-slate-600">
             <li><a href="#features" class="hover:text-blue-600 transition-colors">Fonctionnalités</a></li>
             <li><a href="#how_it_works" class="hover:text-blue-600 transition-colors">Comment ça marche</a></li>
-            <li><a href="#excellence" class="hover:text-blue-600 transition-colors">Intelligence IA</a></li>
             <li><a href="/pricing" class="hover:text-blue-600 transition-colors font-medium text-blue-600">Tarifs</a></li>
             <li><a href="/about" class="hover:text-blue-600 transition-colors">À propos</a></li>
           </ul>
         </div>
         <div>
-          <h4 class="font-semibold mb-5 text-lg text-slate-900">Légal</h4>
-          <ul class="space-y-3 text-slate-600">
+          <h4 class="font-semibold mb-4 text-lg text-slate-900">Légal</h4>
+          <ul class="space-y-2 text-slate-600">
             <li><a href="/privacy" class="hover:text-blue-600 transition-colors">Confidentialité</a></li>
-            <li><a href="/terme" class="hover:text-blue-600 transition-colors">Conditions d'utilisation</a></li>
+            <li><a href="/terme" class="hover:text-blue-600 transition-colors">Conditions</a></li>
             <li><a href="/notice" class="hover:text-blue-600 transition-colors">Sécurité</a></li>
-            <li><a href="/privacy" class="hover:text-blue-600 transition-colors">RGPD</a></li>
           </ul>
         </div>
         <div>
-          <h4 class="font-semibold mb-5 text-lg text-slate-900">Support</h4>
-          <ul class="space-y-3 text-slate-600">
+          <h4 class="font-semibold mb-4 text-lg text-slate-900">Support</h4>
+          <ul class="space-y-2 text-slate-600">
             <li class="flex items-center">
               <i data-lucide="mail" class="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
               <a href="mailto:contact@mindusforge.dev" class="hover:text-blue-600 truncate">contact@mindusforge.dev</a>
@@ -1271,20 +1222,12 @@
               <i data-lucide="file-text" class="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
               <a href="/notice" class="hover:text-blue-600">Documentation API</a>
             </li>
-            <li class="flex items-center">
-              <i data-lucide="message-circle" class="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
-              <a href="/about" class="hover:text-blue-600">Forum</a>
-            </li>
-            <li class="flex items-center">
-              <i data-lucide="book-open" class="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
-              <a href="/notice" class="hover:text-blue-600">Guide</a>
-            </li>
           </ul>
         </div>
       </div>
-      <div class="text-center text-slate-500 text-sm pt-8 border-t border-slate-200">
+      <div class="text-center text-slate-500 text-sm pt-6 border-t border-slate-200">
         <p>© 2026 Mindus Forge. Tous droits réservés.</p>
-        <p class="mt-3 text-xs text-slate-400">
+        <p class="mt-2 text-xs text-slate-400">
           Conçu avec l'IA pour les développeurs d'exception
         </p>
       </div>
@@ -1344,6 +1287,36 @@
         if (targetElement) targetElement.scrollIntoView({ behavior: 'smooth' });
       });
     });
+
+    // Rendre la barre horizontale scrollable avec la souris (drag)
+    const scrollableBar = document.getElementById('scrollableBar');
+    if (scrollableBar) {
+      let isDown = false;
+      let startX;
+      let scrollLeft;
+      
+      scrollableBar.addEventListener('mousedown', (e) => {
+        isDown = true;
+        startX = e.pageX - scrollableBar.offsetLeft;
+        scrollLeft = scrollableBar.scrollLeft;
+      });
+      
+      scrollableBar.addEventListener('mouseleave', () => {
+        isDown = false;
+      });
+      
+      scrollableBar.addEventListener('mouseup', () => {
+        isDown = false;
+      });
+      
+      scrollableBar.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - scrollableBar.offsetLeft;
+        const walk = (x - startX) * 2;
+        scrollableBar.scrollLeft = scrollLeft - walk;
+      });
+    }
   });
 </script>
 
@@ -1361,4 +1334,4 @@
 </script>
 
 </body>
-                    </html>                           
+</html>
