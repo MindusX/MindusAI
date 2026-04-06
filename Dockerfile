@@ -17,7 +17,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py .
 COPY routes.py .
 COPY gemini_routes.py .
-COPY parametre.py .
 COPY templates/ ./templates/
 
 # Exposer le port
