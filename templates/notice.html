@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
   <title>Mindus Forge | Legal Notice & Corporate Information</title>
-  <meta name="description" content="Legal notices, terms of service, privacy policy, and hosting information for Mindus Forge. Pioneering single-prompt project generation platform.">
+  <meta name="description" content="Legal notice, terms of service, privacy policy, and hosting information for Mindus Forge. The pioneering single-prompt project generation platform.">
   
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   
-  <!-- Alpine.js pour l'interactivité légère -->
+  <!-- Alpine.js for accordion -->
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
   
   <style>
@@ -59,7 +59,6 @@
       display: none;
     }
 
-    /* Conteneurs sécurisés */
     .container-safe, .max-w-7xl {
       width: 100%;
       max-width: 1280px;
@@ -181,6 +180,21 @@
       color: #2563eb;
       transform: translateY(-2px);
     }
+    
+    .animate-enter {
+      animation: fadeInUp 0.6s ease-out;
+    }
+    
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
 
     /* Style barre horizontale (identique index.html) */
     .infinite-wrapper {
@@ -275,9 +289,9 @@
     }
 
     .legal-text-block p {
-      margin-bottom: 1.2rem;
-      line-height: 1.7;
-      color: #334155;
+      margin-bottom: 1rem;
+      line-height: 1.6;
+      color: #475569;
     }
     
     .legal-text-block strong {
@@ -289,27 +303,19 @@
         width: 100%;
         justify-content: center;
       }
-      .desktop-menu {
-        display: none;
-      }
-      .mobile-menu-button {
-        display: block;
-      }
     }
-    
-    @media (min-width: 769px) {
-      .desktop-menu {
-        display: flex;
-      }
-      .mobile-menu-button {
-        display: none;
+
+    @media (max-width: 480px) {
+      .max-w-7xl {
+        padding-left: 16px;
+        padding-right: 16px;
       }
     }
 
     [x-cloak] { display: none !important; }
   </style>
 </head>
-<body class="antialiased min-h-screen w-full" x-data="{ mobileMenuOpen: false, openSection: null }">
+<body class="antialiased min-h-screen w-full" x-data="{ openSection: null }">
 
 <!-- Navigation (identique index.html) -->
 <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
@@ -317,43 +323,21 @@
     <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
       <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
       <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
-        Mindus Forge • Legal
+        Mindus Forge
       </span>
     </div>
 
-    <div class="desktop-menu items-center space-x-8">
-      <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium text-sm">Home</a>
-      <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium text-sm">Pricing</a>
-      <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium text-sm">About</a>
-      <a href="/connect" class="text-slate-700 hover:text-blue-600 transition-colors font-medium text-sm">Sign in</a>
+    <div class="hidden md:flex items-center space-x-10">
+      <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+      <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+      <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+      <a href="/connect" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Sign in</a>
     </div>
 
     <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-      <a href="/" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-4 py-2 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm text-sm">
+      <a href="/" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-4 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm text-sm">
         <i data-lucide="chevron-left" class="w-4 h-4"></i>
         <span>Back to home</span>
-      </a>
-      
-      <button 
-        @click="mobileMenuOpen = !mobileMenuOpen"
-        class="mobile-menu-button text-slate-700 focus:outline-none p-2 -mr-1"
-      >
-        <i x-show="!mobileMenuOpen" data-lucide="menu" class="w-6 h-6"></i>
-        <i x-show="mobileMenuOpen" data-lucide="x" class="w-6 h-6" style="display: none;"></i>
-      </button>
-    </div>
-  </div>
-
-  <!-- Mobile Menu -->
-  <div x-show="mobileMenuOpen" x-cloak class="md:hidden glass-white mt-4 mx-4 p-4 rounded-xl border border-slate-200 shadow-lg" style="display: none;">
-    <div class="flex flex-col space-y-2">
-      <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
-      <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
-      <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
-      <a href="/connect" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Sign in</a>
-      <a href="/" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
-        <i data-lucide="chevron-left" class="w-5 h-5"></i>
-        <span>Home</span>
       </a>
     </div>
   </div>
@@ -384,7 +368,7 @@
     </div>
   </div>
 
-  <!-- MAIN CONTENT - LEGAL NOTICE PAGE -->
+  <!-- MAIN CONTENT - LEGAL NOTICE -->
   <div class="max-w-4xl mx-auto px-4 md:px-6 py-12 md:py-20">
     <!-- HERO NOTICE -->
     <div class="text-center mb-16 animate-enter">
@@ -396,12 +380,12 @@
         Detailed <span class="text-gradient-modern">Legal Notice</span>
       </h1>
       <p class="text-lg md:text-xl text-slate-600 max-w-2xl mx-auto">
-        In compliance with international regulations and transparency standards, 
-        Mindus Forge publishes all its legal information, terms, and corporate data.
+        In compliance with Haitian regulations and international standards, Mindus Forge publishes 
+        all its legal information, terms, and company data. Transparency is our signature.
       </p>
     </div>
 
-    <!-- LEGAL ACCORDION SECTIONS -->
+    <!-- ACCORDION LEGAL -->
     <div class="space-y-5 w-full">
       <!-- Terms of Service -->
       <div id="terms" class="card-corporate rounded-2xl overflow-hidden border border-slate-200 hover:border-blue-200 transition-all scroll-mt-28">
@@ -416,18 +400,18 @@
           </div>
         </button>
         
-        <div x-show="openSection === 'terms'" x-cloak class="px-6 md:px-8 pb-8 pt-2 border-t border-slate-100 bg-white/50" style="display: none;">
+        <div x-show="openSection === 'terms'" x-cloak class="px-6 md:px-8 pb-8 pt-2 border-t border-slate-100 bg-white/80 backdrop-blur-sm" style="display: none;">
           <div class="legal-text-block prose prose-slate max-w-none">
-            <p><strong>1. Purpose:</strong> These Terms of Service govern access to and use of the Mindus Forge platform, published by Mindus Enterprise (Haiti). The platform enables complete software project generation from a single prompt, analysis of existing repositories, and Git synchronization.</p>
-            <p><strong>2. Acceptance:</strong> By creating an account and using the service, you unreservedly accept these ToS. Mindus Forge reserves the right to modify them at any time; the current version is available at this address.</p>
-            <p><strong>3. Single-prompt project generation:</strong> Mindus Forge is the world's first platform to generate complete architecture, unit tests, documentation, and business logic code from a single natural language instruction. The AI analyzes context, respects your naming conventions, and generates code in dedicated subfolders without ever overwriting your existing files.</p>
+            <p><strong>1. Purpose:</strong> These Terms of Service govern access to and use of the Mindus Forge platform, published by Mindus Enterprise (Haiti). The platform enables complete software project generation from a single prompt, existing repository analysis, and Git synchronization.</p>
+            <p><strong>2. Acceptance:</strong> By creating an account and using the service, you unconditionally accept these ToS. Mindus Forge reserves the right to modify them at any time; the current version is available at this address.</p>
+            <p><strong>3. Single-prompt project creation:</strong> Mindus Forge is the world's first platform to generate complete architecture, unit tests, documentation, and business code from a single natural language instruction. The AI analyzes context, respects your naming conventions, and generates code in dedicated subfolders without ever overwriting your existing files.</p>
             <p><strong>4. Responsible use:</strong> The user agrees not to use the platform to generate malicious code, violate intellectual property rights, or breach applicable laws. Mindus Forge reserves the right to suspend any account in case of abusive use.</p>
-            <p><strong>5. Account and security:</strong> The user is responsible for the confidentiality of their credentials. Any activity from their account is attributed to them. In case of loss or theft, they must immediately contact support.</p>
+            <p><strong>5. Account and security:</strong> The user is responsible for the confidentiality of their credentials. Any activity from their account is attributable to them. In case of loss or theft, they must immediately contact support.</p>
             <p><strong>6. Intellectual property:</strong> Generated code belongs to the user. Mindus Forge claims no ownership over productions. However, algorithms, interface, and trademarks (Mindus Forge, logo, etc.) are the exclusive property of Mindus Enterprise.</p>
-            <p><strong>7. Resilience and offline mode:</strong> In case of disconnection, Forge switches to local mode, saves your progress, and syncs upon reconnection. This feature is guaranteed with zero data loss.</p>
-            <p><strong>8. Availability:</strong> Mindus Forge strives to maintain high availability but cannot guarantee complete absence of interruptions, especially during maintenance. Hosting is provided by Render.com (cloud infrastructure).</p>
+            <p><strong>7. Resilience and offline mode:</strong> In case of disconnection, Forge switches to local mode, saves your progress, and syncs upon reconnection. This feature guarantees no data loss.</p>
+            <p><strong>8. Availability:</strong> Mindus Forge strives to maintain high availability but cannot guarantee complete absence of interruptions, including for maintenance. Hosting is provided by Render.com (cloud infrastructure).</p>
             <p><strong>9. Personal data:</strong> In accordance with our privacy policy, we collect certain data necessary for operation (email address, Git identifiers, preferences). You have the right to access, rectify, and delete your data.</p>
-            <p><strong>10. Applicable law and jurisdiction:</strong> These ToS are governed by Haitian law. Any dispute falls under the jurisdiction of the courts of Cap-Haïtien, unless otherwise required by mandatory provisions.</p>
+            <p><strong>10. Applicable law and jurisdiction:</strong> These ToS are subject to Haitian law. Any dispute falls under the jurisdiction of the courts of Cap-Haïtien, unless otherwise required by law.</p>
           </div>
         </div>
       </div>
@@ -445,16 +429,16 @@
           </div>
         </button>
         
-        <div x-show="openSection === 'privacy'" x-cloak class="px-6 md:px-8 pb-8 pt-2 border-t border-slate-100 bg-white/50" style="display: none;">
+        <div x-show="openSection === 'privacy'" x-cloak class="px-6 md:px-8 pb-8 pt-2 border-t border-slate-100 bg-white/80 backdrop-blur-sm" style="display: none;">
           <div class="legal-text-block prose prose-slate max-w-none">
-            <p><strong>1. Data controller:</strong> Mindus Enterprise, based in Trou-du-Nord, Haiti (contact details below).</p>
+            <p><strong>1. Data Controller:</strong> Mindus Enterprise, based in Trou-du-Nord, Haiti (contact details below).</p>
             <p><strong>2. Data collected:</strong> We collect the following data: name, email address, GitHub/GitLab account identifiers (via OAuth), payment information (processed through a secure provider), usage logs, generated code (anonymized for service improvement). No banking data is stored on our servers.</p>
             <p><strong>3. Purposes:</strong> Data is used to: provide the service (code generation, Git synchronization), improve AI models, ensure security, contact you for legal notifications or updates, and establish aggregate statistics.</p>
             <p><strong>4. Legal basis:</strong> Processing is based on contract execution (ToS), your consent (for non-essential cookies), and our legitimate interest in improving our services.</p>
-            <p><strong>5. Data sharing:</strong> We do not sell any data to third parties. Data may be shared with our technical subcontractors (Render.com for hosting, Stripe for payments, Google Cloud for AI services) strictly within the scope of their services. These partners comply with GDPR and strict confidentiality clauses.</p>
-            <p><strong>6. Retention period:</strong> Account data is kept as long as the account is active. Usage logs and data are anonymized after 13 months. Generated code is stored on your Git repositories and our servers during your subscription; upon termination, we delete internal copies within 30 days.</p>
-            <p><strong>7. Security:</strong> We implement technical and organizational measures (TLS encryption, restricted access, audits) to protect your data. However, no Internet transmission is completely secure.</p>
-            <p><strong>8. Your rights:</strong> You may request access, rectification, deletion of your data, or object to processing. To do so, write to privacy@mindusforge.dev. You also have the right to file a complaint with the Haitian CNIL (commercial court).</p>
+            <p><strong>5. Data sharing:</strong> We do not sell any data to third parties. Data may be transmitted to our technical subcontractors (Render.com for hosting, Stripe for payments, Google Cloud for AI services) strictly within the scope of their services. These partners comply with GDPR and strict confidentiality clauses.</p>
+            <p><strong>6. Retention period:</strong> Account data is retained as long as the account is active. Usage logs are anonymized after 13 months. Generated code is stored on your Git repositories and our servers during your subscription; upon termination, we delete internal copies within 30 days.</p>
+            <p><strong>7. Security:</strong> We implement technical and organizational measures (TLS encryption, restricted access, audits) to protect your data. However, no transmission over the Internet is completely secure.</p>
+            <p><strong>8. Your rights:</strong> You can request access, rectification, deletion of your data, or object to processing. For this, write to privacy@mindusforge.dev. You also have the right to lodge a complaint with the Haitian data protection authority.</p>
             <p><strong>9. Cookies:</strong> We use technical cookies for authentication and analytical cookies (anonymized). You can configure them in your browser.</p>
           </div>
         </div>
@@ -473,14 +457,14 @@
           </div>
         </button>
         
-        <div x-show="openSection === 'legal'" x-cloak class="px-6 md:px-8 pb-8 pt-2 border-t border-slate-100 bg-white/50" style="display: none;">
+        <div x-show="openSection === 'legal'" x-cloak class="px-6 md:px-8 pb-8 pt-2 border-t border-slate-100 bg-white/80 backdrop-blur-sm" style="display: none;">
           <div class="legal-text-block prose prose-slate max-w-none">
             <p><strong>Platform Publisher:</strong><br>
             Mindus Enterprise (Haitian company)<br>
-            Registered office: Trou-du-Nord, Nord-Est Department, Haiti (HT 5110)<br>
+            Headquarters: Trou-du-Nord, Nord-Est Department, Haiti (HT 5110)<br>
             Phone: +509 3579 4028<br>
             Email: contact@mindusforge.dev<br>
-            Publication director: The Mindus team, represented by its founder (June 2025).<br>
+            Publication Director: The Mindus team, represented by its founder (June 2025).<br>
             Registration: In progress with the Haitian Ministry of Commerce and Industry.</p>
             
             <p><strong>Hosting Provider:</strong><br>
@@ -491,9 +475,9 @@
             
             <p><strong>Platform Creator:</strong> Mindus Forge was designed and developed by the Mindus Enterprise team starting June 2025. It is the world's first complete single-prompt project generation platform, featuring an autonomous agent, contextual Git repository analysis, offline resilient mode, and an AI engine based on proprietary models and Google Gemini.</p>
             
-            <p><strong>VAT number:</strong> Not applicable (Haiti).</p>
+            <p><strong>VAT Number:</strong> Not applicable (Haiti).</p>
             
-            <p><strong>Intellectual property:</strong> All visual elements, texts, logos, and software architecture are protected by copyright and international treaties. Any unauthorized reproduction is prohibited.</p>
+            <p><strong>Intellectual Property:</strong> All visual elements, texts, logos, and software architecture are protected by copyright and international treaties. Any unauthorized reproduction is prohibited.</p>
           </div>
         </div>
       </div>
@@ -504,28 +488,28 @@
           @click="openSection = openSection === 'corporate' ? null : 'corporate'"
           class="w-full flex justify-between items-center p-6 md:p-8 text-left hover:bg-slate-50/80 transition-colors"
         >
-          <span class="font-bold text-xl md:text-2xl text-slate-900">🏢 Corporate Information & Special Mentions</span>
+          <span class="font-bold text-xl md:text-2xl text-slate-900">🏢 Corporate Information & Special Notices</span>
           <div class="w-10 h-10 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 ml-4" :class="openSection === 'corporate' ? 'bg-blue-100' : 'bg-slate-100'">
             <i x-show="openSection === 'corporate'" data-lucide="chevron-up" class="w-5 h-5 text-slate-700"></i>
             <i x-show="openSection !== 'corporate'" data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i>
           </div>
         </button>
         
-        <div x-show="openSection === 'corporate'" x-cloak class="px-6 md:px-8 pb-8 pt-2 border-t border-slate-100 bg-white/50" style="display: none;">
+        <div x-show="openSection === 'corporate'" x-cloak class="px-6 md:px-8 pb-8 pt-2 border-t border-slate-100 bg-white/80 backdrop-blur-sm" style="display: none;">
           <div class="legal-text-block prose prose-slate max-w-none">
-            <p><strong>Mindus Forge: the revolution in AI-assisted development.</strong><br>
-            Founded in June 2025 in Trou-du-Nord (Haiti), Mindus Enterprise aims to democratize software creation by enabling any developer, startup, or business to generate complete, robust, and maintainable projects in a single instruction.</p>
+            <p><strong>Mindus Forge: The AI-powered development revolution.</strong><br>
+            Founded in June 2025 in Trou-du-Nord (Haiti), Mindus Enterprise aims to democratize software creation by enabling any developer, startup, or company to generate complete, robust, and maintainable projects in a single instruction.</p>
             
-            <p><strong>Our mission:</strong> To provide a sovereign, resilient, and intelligent platform that understands existing codebases and integrates naturally into Git workflows. Mindus Forge is the result of months of research in contextual AI and offline synchronization.</p>
+            <p><strong>Our mission:</strong> To provide a sovereign, resilient, and intelligent platform that understands existing code and integrates naturally into Git workflows. Mindus Forge is the result of months of research in contextual AI and offline synchronization.</p>
             
-            <p><strong>Why "world's first"?</strong> Unlike classic code assistants (Copilot, Codeium) that only offer autocompletion, Mindus Forge generates an entire feature: folder structure, files, tests, documentation, and offers automatic push to your repository, all with semantic analysis of your existing architecture. No other platform offers this level of autonomy and offline resilience.</p>
+            <p><strong>Why "world's first"?</strong> Unlike traditional code assistants (Copilot, Codeium) that only provide autocompletion, Mindus Forge generates an entire feature: file structure, source code, tests, documentation, and offers automatic push to your repository, all with semantic analysis of your existing architecture. No other platform offers this level of autonomy and offline resilience.</p>
             
-            <p><strong>Key data:</strong><br>
+            <p><strong>Key facts:</strong><br>
             - Founded: June 2025<br>
             - Headquarters: Trou-du-Nord, Haiti<br>
-            - Team size: 12 collaborators (fully remote team)<br>
+            - Team size: 12 remote collaborators<br>
             - Initial investment: $2.5M (equity and innovation grants)<br>
-            - Patents: 3 pending patents for contextual AI and offline synchronization.</p>
+            - Patents: 3 filed for contextual AI and offline sync.</p>
             
             <p><strong>Press contact:</strong> press@mindusforge.dev</p>
           </div>
@@ -534,7 +518,7 @@
     </div>
 
     <!-- ADDITIONAL INFORMATION BLOCK -->
-    <div class="mt-16 gradient-border bg-white/80 backdrop-blur-sm p-8 md:p-10 rounded-3xl w-full">
+    <div class="mt-16 gradient-border rounded-3xl p-8 md:p-10 w-full">
       <h2 class="text-2xl md:text-3xl font-bold mb-6 flex items-center">
         <i data-lucide="info" class="w-7 h-7 mr-3 text-blue-600"></i>
         Additional Information (SaaS Compliance)
@@ -545,13 +529,13 @@
           <p class="text-base leading-relaxed">
             <strong>Render.com</strong> (Render Services, Inc.) hosts the entire platform. 
             Servers: United States (Oregon) and Germany (Frankfurt). 
-            Security certifications: ISO 27001, SOC 2 Type II, HIPAA compliance. 
+            Security guarantees: ISO 27001, SOC 2 Type II, HIPAA compliance. 
             Render is also committed to the EU-US Data Privacy Framework. 
-            Our databases are encrypted at rest (AES-256) and communications use TLS 1.3.
+            Our databases are encrypted at rest (AES-256) and exchanges use TLS 1.3.
           </p>
         </div>
         <div>
-          <h3 class="font-semibold text-lg mb-3">📞 Mindus Team Contacts</h3>
+          <h3 class="font-semibold text-lg mb-3">📞 Mindus Team Contact</h3>
           <p class="text-base leading-relaxed">
             <strong>Postal address:</strong> 23 Rue Capois, Trou-du-Nord, Haiti (main office).<br/>
             <strong>Phone / WhatsApp:</strong> +509 3579 4028 (available 9am-5pm EST).<br/>
@@ -561,15 +545,15 @@
           </p>
         </div>
         <div class="md:col-span-2 border-t border-slate-200 pt-6 mt-4">
-          <h3 class="font-semibold text-lg mb-3">🌍 International reach and recognition</h3>
+          <h3 class="font-semibold text-lg mb-3">🌍 International Reach & Recognition</h3>
           <p class="text-base leading-relaxed">
             Mindus Forge is the first single-prompt project generation platform operating from Haiti with global ambition. 
-            With servers located in the United States and Europe, we comply with GDPR for European users and Haitian laws for local users. 
+            With servers based in the United States and Europe, we comply with GDPR for European users and Haitian laws for local users. 
             Mindus Enterprise is registered as an innovative company with the Haitian Ministry of Commerce and Industry (file number MCI-2025-06-0012). 
-            Initial share capital is 500,000 gourdes (approximately €3,800), fully paid up.
+            The initial share capital is 500,000 gourdes (approximately €3,800), fully paid up.
           </p>
           <p class="mt-4 text-base">
-            <strong>First online date:</strong> June 15, 2025. <br/>
+            <strong>First launch date:</strong> June 15, 2025. <br/>
             <strong>Legal notice version:</strong> 1.0 (updated February 13, 2026).
           </p>
         </div>
@@ -595,34 +579,34 @@
           <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" style="height: 32px; width: auto;">
           <span class="font-bold text-xl bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">Mindus Forge</span>
         </div>
-        <p class="text-slate-600 text-sm">First single-prompt project generation platform. Founded June 2025 in Paris.</p>
+        <p class="text-slate-600 text-sm">First single-prompt project generation platform. Founded June 2025 in Haiti.</p>
       </div>
       <div>
-        <h4 className="font-semibold mb-5 text-lg text-slate-900">Discover</h4>
-        <ul className="space-y-3 text-slate-600">
+        <h4 class="font-semibold mb-5 text-lg text-slate-900">Discover</h4>
+        <ul class="space-y-3 text-slate-600">
           <li><a href="/" class="hover:text-blue-600 transition-colors">Home</a></li>
           <li><a href="/pricing" class="hover:text-blue-600 transition-colors">Pricing</a></li>
           <li><a href="/about" class="hover:text-blue-600 transition-colors">About</a></li>
         </ul>
       </div>
       <div>
-        <h4 className="font-semibold mb-5 text-lg text-slate-900">Legal</h4>
-        <ul className="space-y-3 text-slate-600">
-          <li><a href="#terms" class="hover:text-blue-600 transition-colors">Terms of Service</a></li>
-          <li><a href="#privacy" class="hover:text-blue-600 transition-colors">Privacy Policy</a></li>
-          <li><a href="#legal" class="hover:text-blue-600 transition-colors font-medium text-blue-600">Legal Notice</a></li>
+        <h4 class="font-semibold mb-5 text-lg text-slate-900">Legal</h4>
+        <ul class="space-y-3 text-slate-600">
+          <li><a href="/terms" class="hover:text-blue-600 transition-colors">Terms of Service</a></li>
+          <li><a href="/privacy" class="hover:text-blue-600 transition-colors">Privacy</a></li>
+          <li><a href="/legal" class="hover:text-blue-600 transition-colors font-medium text-blue-600">Legal Notice</a></li>
         </ul>
       </div>
       <div>
-        <h4 className="font-semibold mb-5 text-lg text-slate-900">Support</h4>
-        <ul className="space-y-3 text-slate-600">
-          <li className="flex items-center">
+        <h4 class="font-semibold mb-5 text-lg text-slate-900">Support</h4>
+        <ul class="space-y-3 text-slate-600">
+          <li class="flex items-center">
             <i data-lucide="mail" class="w-4 h-4 mr-2 text-slate-500"></i>
             <a href="mailto:contact@mindusforge.dev" class="hover:text-blue-600">contact@mindusforge.dev</a>
           </li>
-          <li className="flex items-center">
+          <li class="flex items-center">
             <i data-lucide="file-text" class="w-4 h-4 mr-2 text-slate-500"></i>
-            <a href="#" class="hover:text-blue-600">Documentation</a>
+            <a href="#" class="hover:text-blue-600">API Documentation</a>
           </li>
         </ul>
       </div>
@@ -630,13 +614,14 @@
     <div class="text-center text-slate-500 text-sm pt-8 border-t border-slate-200">
       <p>© 2026 Mindus Forge. All rights reserved.</p>
       <p class="mt-3 text-xs text-slate-400">
-        Trou-du-Nord, Haiti | +509 3579 4028
+        Pioneering single-prompt project generation • Resilient • Contextual • Autonomous
       </p>
     </div>
   </div>
 </footer>
 
 <script>
+  // Initialize Lucide icons
   function initLucide() {
     if (window.lucide) {
       lucide.createIcons();
@@ -655,7 +640,7 @@
     }
   });
   
-  // Observer DOM changes for icons
+  // Observer for icon updates after Alpine changes
   const observer = new MutationObserver(() => {
     if (window.lucide) {
       lucide.createIcons();
@@ -664,7 +649,7 @@
   
   observer.observe(document.body, { childList: true, subtree: true });
   
-  // Smooth scroll for anchors
+  // Smooth scroll for anchor links
   document.addEventListener('click', function(e) {
     const target = e.target.closest('a');
     if (target && target.hash && target.hash.startsWith('#')) {
@@ -675,36 +660,6 @@
       }
     }
   });
-  
-  // Horizontal scroll bar drag functionality
-  const scrollableBar = document.getElementById('scrollableBar');
-  if (scrollableBar) {
-    let isDown = false;
-    let startX;
-    let scrollLeft;
-    
-    scrollableBar.addEventListener('mousedown', (e) => {
-      isDown = true;
-      startX = e.pageX - scrollableBar.offsetLeft;
-      scrollLeft = scrollableBar.scrollLeft;
-    });
-    
-    scrollableBar.addEventListener('mouseleave', () => {
-      isDown = false;
-    });
-    
-    scrollableBar.addEventListener('mouseup', () => {
-      isDown = false;
-    });
-    
-    scrollableBar.addEventListener('mousemove', (e) => {
-      if (!isDown) return;
-      e.preventDefault();
-      const x = e.pageX - scrollableBar.offsetLeft;
-      const walk = (x - startX) * 2;
-      scrollableBar.scrollLeft = scrollLeft - walk;
-    });
-  }
 </script>
 
 </body>
