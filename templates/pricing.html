@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>Mindus Forge | Tarifs & Plans</title>
-  <meta name="description" content="Tarifs transparents pour Mindus Forge. Indie, Startup, Scale, Enterprise. Générez du code IA sans limites.">
+  <title>Mindus Forge | Pricing & Plans</title>
+  <meta name="description" content="Transparent pricing for Mindus Forge. Indie, Startup, Scale, Enterprise. Generate AI code without limits.">
   
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -24,7 +24,11 @@
   <script src="https://assets.lemonsqueezy.com/lemon.js"></script>
   
   <style>
-    /* Reset & corrections mobiles */
+    :root {
+      --mf-blue-electric: #2979FF;
+      --accent-blue: #2979FF;
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -37,17 +41,28 @@
       position: relative;
     }
 
+    /* ARRIÈRE-PLAN UNIFORME GRAIN (identique à index.html) */
     body {
       font-family: 'Inter', sans-serif;
-      background: #ffffff;
-      color: #0f172a;
+      color: #333333;
       width: 100%;
       overflow-x: hidden;
+      min-height: 100vh;
+      background-color: #f5f5f5;
+      background-image: 
+        linear-gradient(rgba(200, 200, 200, 0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200, 200, 200, 0.3) 1px, transparent 1px);
+      background-size: 30px 30px;
+      position: relative;
     }
 
-    #root, .min-h-screen {
-      max-width: 100vw;
-      overflow-x: hidden;
+    body::before {
+      display: none;
+    }
+
+    /* Suppression des particules */
+    .bg-particles {
+      display: none;
     }
 
     /* Conteneurs sécurisés */
@@ -77,47 +92,48 @@
       letter-spacing: -0.02em;
     }
 
-    /* Styles identiques à index.html */
+    /* Styles glassmorphism identiques à index.html */
     .glass-white {
       background: rgba(255, 255, 255, 0.7);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(37, 99, 235, 0.15);
+      border: 1px solid rgba(37, 99, 235, 0.1);
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.02);
     }
     
     .glass-card-white {
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.85);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(37, 99, 235, 0.1);
-      box-shadow: 0 8px 32px rgba(0, 79, 254, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 10px 40px rgba(37, 99, 235, 0.04);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     
     .glass-card-white:hover {
       background: rgba(255, 255, 255, 0.95);
-      border: 1px solid rgba(37, 99, 235, 0.25);
-      box-shadow: 0 12px 48px rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(37, 99, 235, 0.2);
       transform: translateY(-4px);
     }
     
     .card-corporate {
-      background: white;
-      border: 1px solid #eef2f6;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.01);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     
     .card-corporate:hover {
+      background: white;
       border: 1px solid #3b82f6;
-      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.06);
     }
     
     .gradient-border {
       position: relative;
       border: 1px solid transparent;
-      background: white;
+      background: rgba(255, 255, 255, 0.8);
       background-clip: padding-box;
       border-radius: 1rem;
     }
@@ -143,95 +159,10 @@
     }
     
     .text-gradient-modern {
-      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
+      background: linear-gradient(135deg, #1e40af 0%, #4f46e5 50%, #0891b2 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-    }
-    
-    .bg-particles {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-    
-    .particle {
-      position: absolute;
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      border-radius: 50%;
-      opacity: 0.03;
-      animation: floatParticle 20s infinite;
-    }
-    
-    .particle-1 {
-      width: 400px;
-      height: 400px;
-      top: -100px;
-      left: -100px;
-      filter: blur(80px);
-      animation-delay: 0s;
-    }
-    
-    .particle-2 {
-      width: 500px;
-      height: 500px;
-      bottom: -150px;
-      right: -100px;
-      background: linear-gradient(135deg, #06b6d4, #3b82f6);
-      opacity: 0.02;
-      filter: blur(100px);
-      animation-delay: -5s;
-    }
-    
-    .particle-3 {
-      width: 300px;
-      height: 300px;
-      top: 40%;
-      left: 20%;
-      background: linear-gradient(135deg, #8b5cf6, #ec4899);
-      opacity: 0.02;
-      filter: blur(70px);
-      animation-delay: -10s;
-    }
-    
-    .particle-4 {
-      width: 450px;
-      height: 450px;
-      top: 60%;
-      right: 15%;
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      opacity: 0.02;
-      filter: blur(90px);
-      animation-delay: -15s;
-    }
-    
-    @keyframes floatParticle {
-      0%, 100% { transform: translate(0, 0); }
-      25% { transform: translate(50px, 30px); }
-      50% { transform: translate(20px, 80px); }
-      75% { transform: translate(-30px, 20px); }
-    }
-    
-    h1, h2, h3, h4 {
-      font-family: 'Poppins', sans-serif;
-    }
-    
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    
-    ::-webkit-scrollbar-track {
-      background: #f8fafc;
-    }
-    
-    ::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-      border-radius: 4px;
     }
     
     .btn-primary {
@@ -243,25 +174,26 @@
     }
     
     .btn-primary:hover {
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      background: linear-gradient(135deg, #1d4ed8, #4338ca);
       box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
       transform: translateY(-2px);
     }
     
     .btn-secondary {
-      background: white;
+      background: rgba(255, 255, 255, 0.8);
       border: 1px solid #e2e8f0;
       color: #1e293b;
       transition: all 0.3s;
+      backdrop-filter: blur(4px);
     }
     
     .btn-secondary:hover {
-      background: #f8fafc;
+      background: #ffffff;
       border-color: #3b82f6;
       color: #2563eb;
       transform: translateY(-2px);
     }
-
+    
     .animate-enter {
       animation: fadeInUp 0.6s ease-out;
     }
@@ -275,6 +207,62 @@
         opacity: 1;
         transform: translateY(0);
       }
+    }
+
+    /* Style barre horizontale (identique index.html) */
+    .infinite-wrapper {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 30px 0;
+      background: #f5f5f5;
+      border-top: 1px solid rgba(0,0,0,0.05);
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      position: relative;
+      white-space: nowrap;
+      cursor: grab;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .infinite-wrapper:active {
+      cursor: grabbing;
+    }
+
+    .infinite-track {
+      display: inline-flex;
+      gap: 20px;
+      padding: 0 20px;
+    }
+
+    .mini-tech-card {
+      width: 180px;
+      height: 80px;
+      flex-shrink: 0;
+      background: white;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 12px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+      transition: transform 0.2s;
+    }
+
+    .mini-tech-card:hover {
+      transform: scale(1.02);
+      border-color: var(--accent-blue);
+    }
+
+    .mono-label {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 12px;
+      color: var(--accent-blue);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: block;
     }
 
     /* Tableau responsive */
@@ -296,30 +284,83 @@
         flex-direction: column;
         gap: 1.5rem;
       }
-      .grid.md\:grid-cols-2 {
-        grid-template-columns: 1fr;
-      }
       .btn-primary, .btn-secondary {
         width: 100%;
         justify-content: center;
       }
     }
+
+    .logo-img {
+      height: 32px;
+      width: auto;
+      display: block;
+    }
+
+    /* Navigation transparente style Koyeb */
+    nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    nav .text-slate-700 {
+      color: #1e293b !important;
+    }
+    
+    nav.scrolled .text-slate-700 {
+      color: #1e293b !important;
+    }
+    
+    nav .bg-white {
+      background: rgba(255, 255, 255, 0.9) !important;
+      backdrop-filter: blur(4px);
+    }
   </style>
 </head>
-<body class="bg-white text-slate-900 antialiased min-h-screen w-full overflow-x-hidden">
+<body class="antialiased min-h-screen w-full">
 
-<!-- Particules animées en arrière-plan (copiées de index.html) -->
-<div class="bg-particles">
-  <div class="particle particle-1"></div>
-  <div class="particle particle-2"></div>
-  <div class="particle particle-3"></div>
-  <div class="particle particle-4"></div>
-</div>
+<!-- Navigation (identique index.html) -->
+<nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+    <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+      <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+        Mindus Forge
+      </span>
+    </div>
+
+    <div class="hidden md:flex items-center space-x-10">
+      <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+      <a href="/#features" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
+      <a href="/#how_it_works" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">How it works</a>
+      <a href="/#faq" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
+      <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Pricing</a>
+      <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+    </div>
+
+    <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+      <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
+        <i data-lucide="github" class="w-5 h-5"></i>
+        <span class="font-medium">Sign in</span>
+      </a>
+    </div>
+  </div>
+</nav>
 
 <div id="root"></div>
 
 <script type="text/babel">
-  // Configuration Lemon Squeezy
+  // Lemon Squeezy configuration
   window.createLemonSqueezy = () => {
     if (window.LemonSqueezy) {
       window.LemonSqueezy.Setup({
@@ -338,81 +379,91 @@
       if (window.lucide) {
         setTimeout(() => lucide.createIcons(), 10);
       }
+      
+      // Navigation scroll effect
+      const nav = document.getElementById('mainNav');
+      const handleScroll = () => {
+        if (window.scrollY > 10) {
+          nav.classList.add('scrolled');
+        } else {
+          nav.classList.remove('scrolled');
+        }
+      };
+      window.addEventListener('scroll', handleScroll);
+      return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    // Plans tarifaires
     const plans = [
       { 
         name: 'Indie', 
-        price: '29€', 
-        description: 'Pour freelances et projets personnels', 
+        price: '€29', 
+        description: 'For freelancers and personal projects', 
         features: [
-          '100 générations/mois',
-          'Git Sync basique',
-          'Support communautaire',
-          '1 dépôt actif',
-          'Historique 7 jours'
+          '100 generations/month',
+          'Basic Git Sync',
+          'Community support',
+          '1 active repository',
+          '7-day history'
         ],
         lemonUrl: `https://mindus.lemonsqueezy.com/checkout/buy/indie_123?user_id=${userId}`
       },
       { 
         name: 'Startup', 
-        price: '79€', 
-        description: 'Pour équipes en croissance', 
+        price: '€79', 
+        description: 'For growing teams', 
         features: [
-          '500 générations/mois',
-          'Prompt Enhancer Gemini',
-          'Git Sync avancé',
-          'Support prioritaire',
-          '5 dépôts actifs',
-          'Historique 30 jours',
-          'Métriques d’utilisation'
+          '500 generations/month',
+          'Gemini Prompt Enhancer',
+          'Advanced Git Sync',
+          'Priority support',
+          '5 active repositories',
+          '30-day history',
+          'Usage metrics'
         ],
         lemonUrl: `https://mindus.lemonsqueezy.com/checkout/buy/startup_456?user_id=${userId}`,
         popular: true
       },
       { 
         name: 'Scale', 
-        price: '199€', 
-        description: 'Pour scale-ups et PME', 
+        price: '€199', 
+        description: 'For scale-ups and SMEs', 
         features: [
-          '2000 générations/mois',
-          'Dépôts illimités',
-          'Résilience avancée',
-          'API dédiée',
+          '2000 generations/month',
+          'Unlimited repositories',
+          'Advanced resilience',
+          'Dedicated API',
           'SSO',
-          'Historique 90 jours',
-          'Analyse de code personnalisée'
+          '90-day history',
+          'Custom code analysis'
         ],
         lemonUrl: `https://mindus.lemonsqueezy.com/checkout/buy/scale_789?user_id=${userId}`
       },
       { 
         name: 'Enterprise', 
-        price: 'Sur mesure', 
-        description: 'Pour grandes entreprises', 
+        price: 'Custom', 
+        description: 'For large enterprises', 
         features: [
-          'Générations illimitées',
-          'Déploiement on-premise',
-          'SLA 99.9%',
-          'Support dédié 24/7',
-          'Formation équipe',
-          'Audit de sécurité',
-          'Intégration sur-mesure'
+          'Unlimited generations',
+          'On-premise deployment',
+          '99.9% SLA',
+          '24/7 dedicated support',
+          'Team training',
+          'Security audit',
+          'Custom integration'
         ],
         lemonUrl: `https://mindus.lemonsqueezy.com/checkout/buy/enterprise_custom?user_id=${userId}`
       }
     ];
 
-    // Comparaison détaillée
     const detailedComparison = [
-      { feature: 'Générations mensuelles', indie: '100', startup: '500', scale: '2000', enterprise: 'Illimité' },
-      { feature: 'Dépôts Git actifs', indie: '1', startup: '5', scale: 'Illimité', enterprise: 'Illimité' },
-      { feature: 'Résilience hors ligne', indie: 'Basique', startup: 'Standard', scale: 'Avancée', enterprise: 'Temps réel' },
-      { feature: 'Gemini Prompt Enhancer', indie: 'Non', startup: 'Oui', scale: 'Oui', enterprise: 'Oui + clé perso' },
-      { feature: 'API publique', indie: 'Non', startup: 'Lecture seule', scale: 'Lecture/écriture', enterprise: 'Dédiée' },
-      { feature: 'Support', indie: 'Communauté', startup: 'Prioritaire (24h)', scale: 'Prioritaire (4h)', enterprise: 'Dédié 24/7' },
-      { feature: 'Historique versions', indie: '7 jours', startup: '30 jours', scale: '90 jours', enterprise: 'Illimité' },
-      { feature: 'Déploiement on-premise', indie: 'Non', startup: 'Non', scale: 'Option', enterprise: 'Oui' },
+      { feature: 'Monthly generations', indie: '100', startup: '500', scale: '2,000', enterprise: 'Unlimited' },
+      { feature: 'Active Git repositories', indie: '1', startup: '5', scale: 'Unlimited', enterprise: 'Unlimited' },
+      { feature: 'Offline resilience', indie: 'Basic', startup: 'Standard', scale: 'Advanced', enterprise: 'Real-time' },
+      { feature: 'Gemini Prompt Enhancer', indie: 'No', startup: 'Yes', scale: 'Yes', enterprise: 'Yes + custom key' },
+      { feature: 'Public API', indie: 'No', startup: 'Read-only', scale: 'Read/Write', enterprise: 'Dedicated' },
+      { feature: 'Support', indie: 'Community', startup: 'Priority (24h)', scale: 'Priority (4h)', enterprise: '24/7 Dedicated' },
+      { feature: 'Version history', indie: '7 days', startup: '30 days', scale: '90 days', enterprise: 'Unlimited' },
+      { feature: 'On-premise deployment', indie: 'No', startup: 'No', scale: 'Optional', enterprise: 'Yes' },
     ];
 
     const handlePayment = (url) => {
@@ -424,66 +475,61 @@
     };
 
     return (
-      <div className="min-h-screen bg-white text-slate-900 relative w-full overflow-x-hidden">
-        
-        {/* Navigation (identique à index.html) */}
-        <nav className="glass-white fixed top-0 left-0 right-0 z-50 py-4 border-b border-slate-200/50 w-full">
-          <div className="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-            <div className="flex items-center space-x-2 md:space-x-3 flex-shrink-0">
-              <div className="w-9 h-9 md:w-10 md:h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-md">
-                <span className="text-white font-bold text-lg md:text-xl">MF</span>
-              </div>
-              <span className="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
-                Mindus Forge
-              </span>
+      <div className="min-h-screen w-full overflow-x-hidden">
+        <main className="pt-28 pb-12 relative z-10 w-full overflow-x-hidden">
+          
+          {/* Barre horizontale défilante (identique index.html) */}
+          <div className="infinite-wrapper" id="scrollableBar">
+            <div style={{ textAlign: 'center', marginBottom: '15px' }}>
+              <span className="mono-label">[ SUPPORTED_TECHNOLOGIES ]</span>
             </div>
-            <div className="hidden md:flex items-center space-x-10">
-              <a href="/" className="text-slate-700 hover:text-blue-600 transition-colors font-medium">Accueil</a>
-              <a href="/#features" className="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-              <a href="/#how_it_works" className="text-slate-700 hover:text-blue-600 transition-colors font-medium">Fonctionnement</a>
-              <a href="/#faq" className="text-slate-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
-              <a href="/tarifs" className="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Tarifs</a>
-            </div>
-            <div className="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-              <button className="hidden md:flex items-center space-x-2 bg-white border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm hover:shadow">
-                <i data-lucide="github" className="w-5 h-5"></i>
-                <span className="font-medium">Connexion</span>
-              </button>
+            <div className="infinite-track">
+              <div className="mini-tech-card"><b>PYTHON</b><span>v3.12</span></div>
+              <div className="mini-tech-card"><b>RUST</b><span>Safety</span></div>
+              <div className="mini-tech-card"><b>REACT</b><span>Next.js</span></div>
+              <div className="mini-tech-card"><b>GO</b><span>Micro</span></div>
+              <div className="mini-tech-card"><b>TYPESCRIPT</b><span>Strict</span></div>
+              <div className="mini-tech-card"><b>DOCKER</b><span>Deploy</span></div>
+              <div className="mini-tech-card"><b>NODE.JS</b><span>Runtime</span></div>
+              <div className="mini-tech-card"><b>PYTHON</b><span>v3.12</span></div>
+              <div className="mini-tech-card"><b>RUST</b><span>Safety</span></div>
+              <div className="mini-tech-card"><b>REACT</b><span>Next.js</span></div>
+              <div className="mini-tech-card"><b>GO</b><span>Micro</span></div>
+              <div className="mini-tech-card"><b>TYPESCRIPT</b><span>Strict</span></div>
+              <div className="mini-tech-card"><b>DOCKER</b><span>Deploy</span></div>
+              <div className="mini-tech-card"><b>NODE.JS</b><span>Runtime</span></div>
             </div>
           </div>
-        </nav>
 
-        <main className="pt-28 pb-20 relative z-10 w-full overflow-x-hidden">
-          
-          {/* === SECTION 1 : TABLEAU COMPARATIF DÉTAILLÉ === */}
-          <section id="comparaison" className="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-24 animate-enter">
+          {/* SECTION 1 : DETAILED COMPARISON TABLE */}
+          <section id="comparison" className="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-24 animate-enter">
             <div className="text-center mb-16">
               <div className="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
                 <i data-lucide="scale" className="w-4 h-4 mr-2"></i>
-                Tarifs transparents
+                Transparent Pricing
               </div>
-              <h1 className="section-title font-black leading-tight text-[clamp(2rem,8vw,3.5rem)]">
-                Choisissez votre <span className="text-gradient-modern">forge</span>
+              <h1 className="section-title font-black leading-tight">
+                Choose your <span className="text-gradient-modern">forge</span>
               </h1>
               <p className="text-lg md:text-xl text-slate-600 mt-4 max-w-3xl mx-auto">
-                Pas de frais cachés. Pas d'engagement. Payez uniquement pour ce dont vous avez besoin.
+                No hidden fees. No commitment. Pay only for what you need.
               </p>
             </div>
 
             <div className="card-corporate rounded-3xl p-8 md:p-12 border border-slate-200 overflow-x-auto">
               <h2 className="text-2xl md:text-3xl font-bold mb-8 flex items-center">
                 <i data-lucide="table" className="w-7 h-7 text-blue-500 mr-3"></i>
-                Comparaison détaillée des formules
+                Detailed plan comparison
               </h2>
               <table className="w-full comparison-table">
                 <thead>
                   <tr className="border-b border-slate-200">
-                    <th className="text-left text-slate-700">Fonctionnalité</th>
+                    <th className="text-left text-slate-700">Feature</th>
                     <th className="text-left text-slate-700">Indie</th>
                     <th className="text-left text-slate-700">Startup</th>
                     <th className="text-left text-slate-700">Scale</th>
                     <th className="text-left text-slate-700">Enterprise</th>
-                  </tr>
+                   </tr>
                 </thead>
                 <tbody>
                   {detailedComparison.map((row, idx) => (
@@ -498,12 +544,12 @@
                 </tbody>
               </table>
               <p className="text-slate-500 text-sm mt-8 border-t border-slate-100 pt-6">
-                * Les générations sont comptabilisées par requête complète (analyse + génération). Tous les plans incluent la sauvegarde locale automatique et le chiffrement AES-256.
+                * Generations are counted per complete request (analysis + generation). All plans include automatic local backup and AES-256 encryption.
               </p>
             </div>
           </section>
 
-          {/* === CARTES DE PRIX === */}
+          {/* SECTION 2 : PRICE CARDS */}
           <section id="pricing-cards" className="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
             <div className="grid lg:grid-cols-4 gap-6">
               {plans.map((plan, idx) => (
@@ -513,13 +559,13 @@
                 >
                   {plan.popular && (
                     <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-1.5 rounded-full text-sm font-semibold text-white shadow-lg whitespace-nowrap">
-                      <i data-lucide="crown" className="w-3 h-3 inline mr-1"></i> Populaire
+                      <i data-lucide="crown" className="w-3 h-3 inline mr-1"></i> Most Popular
                     </div>
                   )}
                   <h3 className="text-2xl font-bold mb-2 text-slate-900">{plan.name}</h3>
                   <div className="text-3xl font-black mb-4">
                     {plan.price}
-                    <span className="text-base font-normal text-slate-500 ml-1">/mois</span>
+                    {plan.name !== 'Enterprise' && <span className="text-base font-normal text-slate-500 ml-1">/month</span>}
                   </div>
                   <p className="text-slate-500 text-sm mb-6">{plan.description}</p>
                   <ul className="space-y-3 mb-8">
@@ -538,7 +584,7 @@
                         : 'btn-secondary'
                     }`}
                   >
-                    {plan.name === 'Enterprise' ? 'Contacter les ventes' : 'Souscrire'}
+                    {plan.name === 'Enterprise' ? 'Contact sales' : 'Subscribe'}
                   </button>
                 </div>
               ))}
@@ -547,32 +593,32 @@
             <div className="flex justify-center mt-12">
               <div className="bg-blue-50 border border-blue-200 rounded-full px-6 py-3 inline-flex items-center text-sm text-slate-700">
                 <i data-lucide="shield" className="w-4 h-4 mr-2 text-blue-500"></i>
-                Paiement sécurisé via Lemon Squeezy · TVA applicable · Facture fournie
+                Secure payment via Lemon Squeezy · VAT applicable · Invoice provided
               </div>
             </div>
           </section>
 
-          {/* === SECTION 2 : FAQ TARIFS === */}
-          <section id="faq-tarifs" className="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32 bg-slate-50/50 rounded-3xl">
+          {/* SECTION 3 : PRICING FAQ */}
+          <section id="faq-pricing" className="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32 bg-slate-50/50 rounded-3xl">
             <div className="text-center mb-16">
               <div className="inline-flex items-center px-4 py-2 bg-indigo-50 rounded-full text-indigo-700 text-sm font-medium mb-4 border border-indigo-200">
                 <i data-lucide="help-circle" className="w-4 h-4 mr-2"></i>
-                Questions fréquentes
+                Frequently Asked Questions
               </div>
-              <h2 className="section-title font-bold mb-4 text-[clamp(2rem,7vw,3rem)]">
-                Tarifs <span className="text-gradient-modern">éclaircis</span>
+              <h2 className="section-title font-bold mb-4">
+                Pricing <span className="text-gradient-modern">clarified</span>
               </h2>
-              <p className="text-lg md:text-xl text-slate-600">Tout ce que vous devez savoir avant de souscrire</p>
+              <p className="text-lg md:text-xl text-slate-600">Everything you need to know before subscribing</p>
             </div>
             
             <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
               {[
-                { q: 'Comment sont facturées les générations ?', a: 'Une génération correspond à une session complète où Forge analyse votre contexte et produit du code. Les petites corrections itératives dans une même session ne comptent pas comme une nouvelle génération. Les générations inutilisées ne sont pas reportées.' },
-                { q: 'Puis-je changer de plan à tout moment ?', a: 'Oui, l’upgrade est instantanée (au prorata temporis). Le downgrade prend effet en fin de cycle. Vous conservez toutes vos données et historique.' },
-                { q: 'Comment fonctionne le plan Enterprise ?', a: 'Le plan Enterprise est entièrement personnalisable : volume, sièges, on‑premise, SLA, onboarding technique, intégration avec vos outils internes. Contactez-nous pour un devis.' },
-                { q: 'TVA et facturation ?', a: 'Nous facturons la TVA applicable selon le pays. Vous recevez une facture détaillée par email. Tous nos prix sont indiqués hors taxes (HT).' },
-                { q: 'Quels moyens de paiement ?', a: 'Carte bancaire (Visa, Mastercard, Amex), Apple Pay, Google Pay, et virement pour les contrats Enterprise. Option annuelle (2 mois offerts) sur demande.' },
-                { q: 'Y a-t-il un essai gratuit ?', a: 'Oui, nous offrons 50 générations de découverte sans engagement, sans carte bancaire. Créez simplement un compte.' }
+                { q: 'How are generations billed?', a: 'One generation equals a complete session where Forge analyzes your context and produces code. Small iterative corrections within the same session don\'t count as a new generation. Unused generations are not carried over.' },
+                { q: 'Can I change my plan at any time?', a: 'Yes, upgrades are instant (prorated). Downgrades take effect at the end of the cycle. You keep all your data and history.' },
+                { q: 'How does the Enterprise plan work?', a: 'The Enterprise plan is fully customizable: volume, seats, on-premise, SLA, technical onboarding, integration with your internal tools. Contact us for a quote.' },
+                { q: 'VAT and invoicing?', a: 'We charge applicable VAT based on your country. You receive a detailed invoice by email. All our prices are shown exclusive of tax (excl. VAT).' },
+                { q: 'What payment methods?', a: 'Credit card (Visa, Mastercard, Amex), Apple Pay, Google Pay, and wire transfer for Enterprise contracts. Annual option (2 months free) available upon request.' },
+                { q: 'Is there a free trial?', a: 'Yes, we offer 50 discovery generations with no commitment, no credit card required. Simply create an account.' }
               ].map((item, idx) => (
                 <div key={idx} className="card-corporate rounded-xl p-6 border border-slate-200">
                   <h3 className="text-lg font-semibold mb-2 text-slate-900 flex items-start">
@@ -585,80 +631,80 @@
             </div>
           </section>
 
-          {/* === SECTION 3 : INFORMATIONS LÉGALES === */}
+          {/* SECTION 4 : LEGAL INFORMATION */}
           <section id="legal-info" className="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
             <div className="gradient-border rounded-3xl p-8 md:p-12 bg-white">
               <h2 className="text-2xl md:text-3xl font-bold mb-6 flex items-center">
                 <i data-lucide="file-text" className="w-7 h-7 text-emerald-500 mr-3"></i>
-                Informations légales et conditions
+                Legal information & terms
               </h2>
               
               <div className="prose prose-slate max-w-none text-slate-600 space-y-4">
-                <p><span className="font-semibold text-slate-900">1. Modalités de résiliation.</span> Vous pouvez résilier à tout moment depuis votre espace client. La résiliation prend effet en fin de période facturée. Aucun remboursement partiel. En cas de non-paiement, l'accès est suspendu après 10 jours.</p>
-                <p><span className="font-semibold text-slate-900">2. Utilisation responsable.</span> Les générations sont limitées par plan pour garantir la qualité de service. Une utilisation anormale peut entraîner une limitation temporaire.</p>
-                <p><span className="font-semibold text-slate-900">3. Données et confidentialité.</span> Mindus Forge ne stocke jamais votre code de manière permanente. Analyse en mémoire, seuls les métadonnées sont conservées. Conforme RGPD.</p>
-                <p><span className="font-semibold text-slate-900">4. Garantie et SLA.</span> Plans payants : disponibilité 99.5% (hors maintenance). Enterprise : SLA contractuel. L'IA peut générer du code nécessitant une revue humaine.</p>
-                <p><span className="font-semibold text-slate-900">5. Propriété intellectuelle.</span> Vous êtes l'unique propriétaire du code généré. Nous ne revendiquons aucun droit.</p>
+                <p><span className="font-semibold text-slate-900">1. Cancellation terms.</span> You can cancel at any time from your customer area. Cancellation takes effect at the end of the billing period. No partial refunds. In case of non-payment, access is suspended after 10 days.</p>
+                <p><span className="font-semibold text-slate-900">2. Responsible use.</span> Generations are limited per plan to ensure service quality. Abnormal usage may result in temporary limitation.</p>
+                <p><span className="font-semibold text-slate-900">3. Data & privacy.</span> Mindus Forge never permanently stores your code. In-memory analysis, only metadata is retained. GDPR compliant.</p>
+                <p><span className="font-semibold text-slate-900">4. Warranty & SLA.</span> Paid plans: 99.5% availability (excluding maintenance). Enterprise: Contractual SLA. The AI may generate code that requires human review.</p>
+                <p><span className="font-semibold text-slate-900">5. Intellectual property.</span> You are the sole owner of the generated code. We claim no rights.</p>
                 
                 <div className="bg-blue-50/50 p-6 rounded-xl mt-8 border-l-4 border-blue-500">
-                  <p className="italic text-slate-700">"Nous croyons en une tarification éthique : vous payez pour la valeur que vous créez, pas pour du vent. Forgez en confiance."</p>
-                  <p className="mt-2 text-sm text-slate-500">— L'équipe Mindus</p>
+                  <p className="italic text-slate-700">"We believe in ethical pricing: you pay for the value you create, not for hot air. Forge with confidence."</p>
+                  <p className="mt-2 text-sm text-slate-500">— The Mindus Team</p>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* CTA Final (identique à index.html) */}
+          {/* CTA Final */}
           <section className="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
             <div className="gradient-border bg-white p-8 md:p-16 rounded-3xl text-center w-full">
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-slate-900">
-                Prêt à <span className="text-gradient-modern">forger</span> votre avenir ?
+                Ready to <span className="text-gradient-modern">forge</span> your future?
               </h2>
               <p className="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto">
-                Rejoignez les équipes qui utilisent déjà Mindus Forge pour accélérer leur développement.
+                Join the teams already using Mindus Forge to accelerate their development.
               </p>
               <div className="flex flex-col sm:flex-row justify-center gap-4 w-full">
                 <button className="btn-primary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center shadow-lg w-full sm:w-auto">
                   <i data-lucide="zap" className="w-5 h-5 mr-2 flex-shrink-0"></i>
-                  Commencer gratuitement
+                  Start for free
                 </button>
                 <button className="btn-secondary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center w-full sm:w-auto">
                   <i data-lucide="calendar" className="w-5 h-5 mr-2 flex-shrink-0"></i>
-                  Planifier une démo
+                  Schedule a demo
                 </button>
               </div>
               <p className="text-sm text-slate-500 mt-8 flex items-center justify-center">
                 <i data-lucide="shield" className="w-4 h-4 mr-2 flex-shrink-0"></i>
-                Sans engagement, annulation à tout moment
+                No commitment, cancel anytime
               </p>
             </div>
           </section>
 
-          {/* Footer (identique à index.html) */}
+          {/* Footer (identique index.html) */}
           <footer className="border-t border-slate-200 mt-20 pt-16 pb-8 px-4 md:px-6 w-full">
             <div className="max-w-7xl mx-auto">
               <div className="grid md:grid-cols-4 gap-10 md:gap-12 mb-16">
                 <div>
                   <div className="flex items-center space-x-3 mb-6">
-                    <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-md flex-shrink-0"></div>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" style={{ height: '32px', width: 'auto' }} />
                     <span className="font-bold text-xl bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">Mindus Forge</span>
                   </div>
-                  <p className="text-slate-600 text-sm">Génération de code autonome, résiliente et contextuelle.</p>
+                  <p className="text-slate-600 text-sm">Autonomous, resilient, contextual code generation.</p>
                 </div>
                 <div>
-                  <h4 className="font-semibold mb-5 text-lg text-slate-900">Produit</h4>
+                  <h4 className="font-semibold mb-5 text-lg text-slate-900">Product</h4>
                   <ul className="space-y-3 text-slate-600">
-                    <li><a href="/" className="hover:text-blue-600 transition-colors">Accueil</a></li>
-                    <li><a href="/#features" className="hover:text-blue-600 transition-colors">Fonctionnalités</a></li>
-                    <li><a href="/tarifs" className="hover:text-blue-600 transition-colors font-medium">Tarifs</a></li>
+                    <li><a href="/" className="hover:text-blue-600 transition-colors">Home</a></li>
+                    <li><a href="/#features" className="hover:text-blue-600 transition-colors">Features</a></li>
+                    <li><a href="/pricing" className="hover:text-blue-600 transition-colors font-medium text-blue-600">Pricing</a></li>
                   </ul>
                 </div>
                 <div>
-                  <h4 className="font-semibold mb-5 text-lg text-slate-900">Légal</h4>
+                  <h4 className="font-semibold mb-5 text-lg text-slate-900">Legal</h4>
                   <ul className="space-y-3 text-slate-600">
-                    <li><a href="#" className="hover:text-blue-600">Confidentialité</a></li>
-                    <li><a href="#" className="hover:text-blue-600">Conditions</a></li>
-                    <li><a href="#" className="hover:text-blue-600">RGPD</a></li>
+                    <li><a href="#" className="hover:text-blue-600">Privacy</a></li>
+                    <li><a href="#" className="hover:text-blue-600">Terms</a></li>
+                    <li><a href="#" className="hover:text-blue-600">GDPR</a></li>
                   </ul>
                 </div>
                 <div>
@@ -676,7 +722,7 @@
                 </div>
               </div>
               <div className="text-center text-slate-500 text-sm pt-8 border-t border-slate-200">
-                <p>© {new Date().getFullYear()} Mindus Forge. Tous droits réservés.</p>
+                <p>© {new Date().getFullYear()} Mindus Forge. All rights reserved.</p>
               </div>
             </div>
           </footer>
