@@ -242,6 +242,50 @@
     display: none;
   }
 
+  /* ========== NAVIGATION STYLE KOYEB (TRANSPARENTE) ========== */
+  nav {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+    transition: backdrop-filter 0.3s ease, background 0.3s ease;
+  }
+  
+  /* Effet de flou UNIQUEMENT au scroll */
+  nav.scrolled {
+    background: rgba(255, 255, 255, 0.7) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+  }
+  
+  /* Style des liens dans la nav transparente */
+  nav .text-slate-700 {
+    color: #1e293b !important;
+  }
+  
+  nav.scrolled .text-slate-700 {
+    color: #1e293b !important;
+  }
+  
+  /* Style du bouton Connexion */
+  nav .bg-white {
+    background: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(4px);
+  }
+  
+  nav.scrolled .bg-white {
+    background: white !important;
+  }
+  
+  /* Menu mobile transparent */
+  #mobile-menu {
+    background: rgba(255, 255, 255, 0.95) !important;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 0, 0, 0.05) !important;
+  }
+
   .container-safe {
     width: 100%;
     max-width: 100%;
@@ -404,10 +448,6 @@
     .btn-primary, .btn-secondary {
       width: 100%;
       justify-content: center;
-    }
-    .glass-white.fixed .flex.justify-between {
-      padding-left: 4px;
-      padding-right: 4px;
     }
     footer .grid {
       gap: 2rem;
@@ -581,17 +621,23 @@
   footer {
     margin-top: 40px !important;
   }
+  
+  /* Logo image styling */
+  .logo-img {
+    height: 32px;
+    width: auto;
+    display: block;
+  }
   </style>
 </head>
 <body class="antialiased min-h-screen w-full">
 
-<!-- Navigation -->
-<nav class="glass-white fixed top-0 left-0 right-0 z-50 py-4 border-b border-slate-200/40 w-full">
+<!-- Navigation - Style Koyeb (transparent, sans bordure) -->
+<nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
   <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-    <div class="flex items-center space-x-2 md:space-x-3 flex-shrink-0">
-      <div class="w-9 h-9 md:w-10 md:h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-md">
-        <span class="text-white font-bold text-lg md:text-xl">MF</span>
-      </div>
+    <!-- Logo avec image -->
+    <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
       <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
         Mindus Forge
       </span>
@@ -607,7 +653,7 @@
     </div>
 
     <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-      <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm hover:shadow">
+      <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
         <i data-lucide="github" class="w-5 h-5"></i>
         <span class="font-medium">Connexion</span>
       </a>
@@ -618,7 +664,7 @@
     </div>
   </div>
 
-  <div id="mobile-menu" class="hidden md:hidden glass-white mt-4 mx-4 p-4 rounded-xl border border-slate-200 shadow-lg">
+  <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
     <div class="flex flex-col space-y-2">
       <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Accueil</a>
       <a href="#features" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
@@ -1185,7 +1231,7 @@
       <div class="grid md:grid-cols-4 gap-8 md:gap-10 mb-12">
         <div class="w-full">
           <div class="flex items-center space-x-3 mb-6">
-            <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-md flex-shrink-0"></div>
+            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" style="height: 32px; width: auto;">
             <span class="font-bold text-xl bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">
               Mindus Forge
             </span>
@@ -1238,6 +1284,16 @@
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     if (window.lucide) lucide.createIcons();
+    
+    // Gestion du scroll pour la nav transparente
+    const nav = document.getElementById('mainNav');
+    window.addEventListener('scroll', function() {
+      if (window.scrollY > 10) {
+        nav.classList.add('scrolled');
+      } else {
+        nav.classList.remove('scrolled');
+      }
+    });
     
     const menuBtn = document.getElementById('mobile-menu-btn');
     const mobileMenu = document.getElementById('mobile-menu');
