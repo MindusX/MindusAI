@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>À propos | Mindus Forge - L'élite de la génération de code IA</title>
-  <meta name="description" content="Découvrez Mindus, le pionnier de la génération de projet par prompt unique. Fondé en juin 2025, notre mission est de transformer une idée en code robuste.">
+  <title>Mindus Forge | About - Elite AI Code Generation Platform</title>
+  <meta name="description" content="Discover Mindus, the pioneer of single-prompt project generation. Founded in June 2025, our mission is to transform an idea into robust code.">
   
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -21,7 +21,11 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   
   <style>
-    /* Reset & corrections mobiles impératives */
+    :root {
+      --mf-blue-electric: #2979FF;
+      --accent-blue: #2979FF;
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -34,46 +38,44 @@
       position: relative;
     }
 
+    /* ARRIÈRE-PLAN UNIFORME GRAIN (identique à index.html) */
     body {
       font-family: 'Inter', sans-serif;
-      background: #ffffff;
-      color: #0f172a;
+      color: #333333;
       width: 100%;
       overflow-x: hidden;
+      min-height: 100vh;
+      background-color: #f5f5f5;
+      background-image: 
+        linear-gradient(rgba(200, 200, 200, 0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200, 200, 200, 0.3) 1px, transparent 1px);
+      background-size: 30px 30px;
+      position: relative;
     }
 
-    #root, .min-h-screen {
-      max-width: 100vw;
-      overflow-x: hidden;
+    body::before {
+      display: none;
+    }
+
+    .bg-particles {
+      display: none;
     }
 
     /* Conteneurs sécurisés */
-    .container-safe {
+    .container-safe, .max-w-7xl {
       width: 100%;
-      max-width: 100%;
-      padding-left: 20px !important;
-      padding-right: 20px !important;
-      margin-left: auto;
-      margin-right: auto;
-    }
-
-    /* Tous les conteneurs majeurs héritent du padding sécurisé */
-    .max-w-7xl {
       max-width: 1280px;
-      width: 100%;
       margin-left: auto;
       margin-right: auto;
       padding-left: 20px;
       padding-right: 20px;
     }
 
-    /* Suppression scroll horizontal forcé */
     img, video, iframe, canvas, svg, i, .lucide {
       max-width: 100%;
       height: auto;
     }
 
-    /* Titres fluides – correction mobile */
     h1, .section-title, h2, h3 {
       word-break: break-word;
       overflow-wrap: break-word;
@@ -86,130 +88,48 @@
       letter-spacing: -0.02em;
     }
 
-    h1 span, h2 span {
-      display: inline-block;
-      max-width: 100%;
-    }
-
-    /* Glass card sans débordement */
-    .glass-white, .glass-card-white, .card-corporate, .gradient-border {
-      max-width: 100%;
-      box-sizing: border-box;
-    }
-
-    .card-corporate {
-      width: 100%;
-      margin-left: 0;
-      margin-right: 0;
-    }
-
-    /* Pile verticale sur mobile pour les features */
-    @media (max-width: 768px) {
-      .grid.md\:grid-cols-2.lg\:grid-cols-4 {
-        display: flex;
-        flex-direction: column;
-        gap: 1.5rem;
-      }
-
-      /* Boutons pleine largeur */
-      .btn-primary, .btn-secondary {
-        width: 100%;
-        justify-content: center;
-      }
-
-      .flex.flex-wrap.gap-5 {
-        flex-direction: column;
-        width: 100%;
-      }
-
-      /* Éléments réassurance en colonne */
-      .flex.items-center.space-x-8 {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.75rem;
-        margin-top: 1.5rem;
-      }
-
-      .flex.items-center.space-x-8 > div {
-        width: 100%;
-      }
-
-      /* Logo et navigation mieux centrés */
-      .glass-white.fixed .flex.justify-between {
-        padding-left: 4px;
-        padding-right: 4px;
-      }
-
-      /* Éviter chevauchement */
-      .floating-slow {
-        max-width: 100%;
-      }
-
-      /* Footer mobile */
-      footer .grid {
-        gap: 2rem;
-      }
-      
-      /* Tech stack en grille plus serrée */
-      .grid.grid-cols-2.md\:grid-cols-3.lg\:grid-cols-7 {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1.5rem;
-      }
-    }
-
-    /* Très petits écrans */
-    @media (max-width: 480px) {
-      .max-w-7xl {
-        padding-left: 16px;
-        padding-right: 16px;
-      }
-
-      h1 {
-        font-size: clamp(1.8rem, 7vw, 2.2rem);
-      }
-    }
-
-    /* Style élégant */
+    /* Styles glassmorphism identiques à index.html */
     .glass-white {
       background: rgba(255, 255, 255, 0.7);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(37, 99, 235, 0.15);
+      border: 1px solid rgba(37, 99, 235, 0.1);
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.02);
     }
     
     .glass-card-white {
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.85);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(37, 99, 235, 0.1);
-      box-shadow: 0 8px 32px rgba(0, 79, 254, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 10px 40px rgba(37, 99, 235, 0.04);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     
     .glass-card-white:hover {
       background: rgba(255, 255, 255, 0.95);
-      border: 1px solid rgba(37, 99, 235, 0.25);
-      box-shadow: 0 12px 48px rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(37, 99, 235, 0.2);
       transform: translateY(-4px);
     }
     
     .card-corporate {
-      background: white;
-      border: 1px solid #eef2f6;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.01);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     
     .card-corporate:hover {
+      background: white;
       border: 1px solid #3b82f6;
-      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.06);
     }
     
     .gradient-border {
       position: relative;
       border: 1px solid transparent;
-      background: white;
+      background: rgba(255, 255, 255, 0.8);
       background-clip: padding-box;
       border-radius: 1rem;
     }
@@ -235,113 +155,10 @@
     }
     
     .text-gradient-modern {
-      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
+      background: linear-gradient(135deg, #1e40af 0%, #4f46e5 50%, #0891b2 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-    }
-    
-    .bg-particles {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-    
-    .particle {
-      position: absolute;
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      border-radius: 50%;
-      opacity: 0.03;
-      animation: floatParticle 20s infinite;
-    }
-    
-    .particle-1 {
-      width: 400px;
-      height: 400px;
-      top: -100px;
-      left: -100px;
-      filter: blur(80px);
-      animation-delay: 0s;
-    }
-    
-    .particle-2 {
-      width: 500px;
-      height: 500px;
-      bottom: -150px;
-      right: -100px;
-      background: linear-gradient(135deg, #06b6d4, #3b82f6);
-      opacity: 0.02;
-      filter: blur(100px);
-      animation-delay: -5s;
-    }
-    
-    .particle-3 {
-      width: 300px;
-      height: 300px;
-      top: 40%;
-      left: 20%;
-      background: linear-gradient(135deg, #8b5cf6, #ec4899);
-      opacity: 0.02;
-      filter: blur(70px);
-      animation-delay: -10s;
-    }
-    
-    .particle-4 {
-      width: 450px;
-      height: 450px;
-      top: 60%;
-      right: 15%;
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      opacity: 0.02;
-      filter: blur(90px);
-      animation-delay: -15s;
-    }
-    
-    @keyframes floatParticle {
-      0%, 100% { transform: translate(0, 0); }
-      25% { transform: translate(50px, 30px); }
-      50% { transform: translate(20px, 80px); }
-      75% { transform: translate(-30px, 20px); }
-    }
-    
-    .floating-slow {
-      animation: floating 8s ease-in-out infinite;
-    }
-    
-    @keyframes floating {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-15px); }
-    }
-    
-    .pulse-subtle {
-      animation: pulseSubtle 3s ease-in-out infinite;
-    }
-    
-    @keyframes pulseSubtle {
-      0%, 100% { opacity: 0.3; }
-      50% { opacity: 0.4; }
-    }
-    
-    h1, h2, h3, h4 {
-      font-family: 'Poppins', sans-serif;
-    }
-    
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    
-    ::-webkit-scrollbar-track {
-      background: #f8fafc;
-    }
-    
-    ::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-      border-radius: 4px;
     }
     
     .btn-primary {
@@ -353,34 +170,24 @@
     }
     
     .btn-primary:hover {
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      background: linear-gradient(135deg, #1d4ed8, #4338ca);
       box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
       transform: translateY(-2px);
     }
     
     .btn-secondary {
-      background: white;
+      background: rgba(255, 255, 255, 0.8);
       border: 1px solid #e2e8f0;
       color: #1e293b;
       transition: all 0.3s;
+      backdrop-filter: blur(4px);
     }
     
     .btn-secondary:hover {
-      background: #f8fafc;
+      background: #ffffff;
       border-color: #3b82f6;
       color: #2563eb;
       transform: translateY(-2px);
-    }
-    
-    .icon-square {
-      width: 56px;
-      height: 56px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 12px;
-      transition: all 0.3s;
-      flex-shrink: 0;
     }
     
     .animate-enter {
@@ -398,19 +205,79 @@
       }
     }
 
-    /* Force safe padding sur tous les conteneurs principaux */
-    section, footer, nav > div, .gradient-border, .card-corporate {
-      max-width: 100%;
+    /* Style barre horizontale (identique index.html) */
+    .infinite-wrapper {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 30px 0;
+      background: #f5f5f5;
+      border-top: 1px solid rgba(0,0,0,0.05);
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      position: relative;
+      white-space: nowrap;
+      cursor: grab;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
     }
 
-    /* Nouveau bloc de code statique élégant */
+    .infinite-wrapper:active {
+      cursor: grabbing;
+    }
+
+    .infinite-track {
+      display: inline-flex;
+      gap: 20px;
+      padding: 0 20px;
+    }
+
+    .mini-tech-card {
+      width: 180px;
+      height: 80px;
+      flex-shrink: 0;
+      background: white;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 12px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+      transition: transform 0.2s;
+    }
+
+    .mini-tech-card:hover {
+      transform: scale(1.02);
+      border-color: var(--accent-blue);
+    }
+
+    .mono-label {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 12px;
+      color: var(--accent-blue);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .icon-square {
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      transition: all 0.3s;
+      flex-shrink: 0;
+    }
+
     .code-block-premium {
       background: #0b1120;
       border-radius: 20px;
       padding: 28px;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
       border: 1px solid rgba(59, 130, 246, 0.2);
-      font-family: 'Courier New', monospace;
     }
 
     .code-line {
@@ -427,27 +294,89 @@
       font-weight: 600;
     }
 
-    .code-comment {
-      color: #6b7280;
-      font-style: italic;
+    .logo-img {
+      height: 32px;
+      width: auto;
+      display: block;
     }
 
-    .badge-excellence {
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(124, 58, 237, 0.1));
+    /* Navigation transparente style Koyeb */
+    nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    nav .text-slate-700 {
+      color: #1e293b !important;
+    }
+    
+    nav.scrolled .text-slate-700 {
+      color: #1e293b !important;
+    }
+    
+    nav .bg-white {
+      background: rgba(255, 255, 255, 0.9) !important;
       backdrop-filter: blur(4px);
-      border: 1px solid rgba(37, 99, 235, 0.2);
+    }
+
+    @media (max-width: 768px) {
+      .btn-primary, .btn-secondary {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .max-w-7xl {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+      h1 {
+        font-size: clamp(1.8rem, 7vw, 2.2rem);
+      }
     }
   </style>
 </head>
-<body class="bg-white text-slate-900 antialiased min-h-screen w-full overflow-x-hidden">
+<body class="antialiased min-h-screen w-full">
 
-<!-- Particules animées en arrière-plan -->
-<div class="bg-particles">
-  <div class="particle particle-1"></div>
-  <div class="particle particle-2"></div>
-  <div class="particle particle-3"></div>
-  <div class="particle particle-4"></div>
-</div>
+<!-- Navigation (identique index.html) -->
+<nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+    <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+      <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+        Mindus Forge
+      </span>
+    </div>
+
+    <div class="hidden md:flex items-center space-x-10">
+      <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+      <a href="/#features" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
+      <a href="/#how_it_works" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">How it works</a>
+      <a href="/#faq" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
+      <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+      <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">About</a>
+    </div>
+
+    <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+      <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
+        <i data-lucide="github" class="w-5 h-5"></i>
+        <span class="font-medium">Sign in</span>
+      </a>
+    </div>
+  </div>
+</nav>
 
 <div id="root"></div>
 
@@ -458,171 +387,157 @@
     
     React.useEffect(() => {
       if (window.lucide) {
-        setTimeout(() => {
-          lucide.createIcons();
-        }, 10);
+        setTimeout(() => lucide.createIcons(), 10);
       }
+      
+      // Navigation scroll effect
+      const nav = document.getElementById('mainNav');
+      const handleScroll = () => {
+        if (window.scrollY > 10) {
+          nav.classList.add('scrolled');
+        } else {
+          nav.classList.remove('scrolled');
+        }
+      };
+      window.addEventListener('scroll', handleScroll);
+      return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
     React.useEffect(() => {
       if (window.lucide) {
-        setTimeout(() => {
-          lucide.createIcons();
-        }, 10);
+        setTimeout(() => lucide.createIcons(), 10);
       }
     }, [isMobileMenuOpen, openFaqIndex]);
 
     const aboutStory = {
-      title: "Une vision, une date, une révolution",
+      title: "A vision, a date, a revolution",
       paragraphs: [
-        "Mindus a été fondé en juin 2025 avec une ambition claire : devenir le premier éditeur de plateforme de génération de projet par prompt unique au monde. Alors que les assistants de code se contentaient de suggestions ligne par ligne, nos fondateurs ont imaginé un agent autonome capable de comprendre l'intégralité d'un contexte métier et de générer des projets complets, de l'architecture au déploiement.",
-        "Basée à Paris, notre entreprise rassemble des experts en intelligence artificielle, en compilateurs et en expérience développeur. Nous avons conçu Mindus Forge comme un outil qui lit votre dépôt existant, respecte vos conventions de nommage et produit du code prêt à être pushé, testé et déployé.",
-        "En seulement quelques mois, nous avons attiré une communauté de bêta-testeurs exigeants : des startups tech, des ESN et des laboratoires de recherche. Leur retour a forgé notre produit : résilience hors ligne, synchronisation Git automatique, et un prompt enhancer propulsé par Gemini."
+        "Mindus was founded in June 2025 with a clear ambition: to become the world's first platform for single-prompt project generation. While code assistants were limited to line-by-line suggestions, our founders envisioned an autonomous agent capable of understanding entire business contexts and generating complete projects, from architecture to deployment.",
+        "Based in Paris, our company brings together experts in artificial intelligence, compilers, and developer experience. We designed Mindus Forge as a tool that reads your existing repository, respects your naming conventions, and produces code ready to be pushed, tested, and deployed.",
+        "In just a few months, we've attracted a community of demanding beta testers: tech startups, IT services companies, and research labs. Their feedback shaped our product: offline resilience, automatic Git sync, and a Gemini-powered prompt enhancer."
       ]
     };
 
     const missionValues = [
-      { icon: 'gem', title: 'Pionnier du prompt unique', text: 'Mindus est la première maison de logiciels à proposer la génération de projet complète en un seul prompt. Là où les autres complètent du code, nous construisons des dossiers, des tests et des configurations.' },
-      { icon: 'building', title: 'Une entreprise française', text: 'Implantés à Paris, nous développons une technologie souveraine, respectueuse des données et interopérable avec les écosystèmes Git, GitHub et GitLab.' },
-      { icon: 'bot', title: 'Agent, pas un copilote', text: 'Notre IA agit comme un architecte senior. Elle analyse, génère, teste et corrige de manière autonome, libérant les développeurs des tâches répétitives.' },
-      { icon: 'zap', title: 'Génération contextuelle', text: 'Forge ne part jamais de zéro. Il se synchronise avec votre base de code existante et génère dans des sous-dossiers dédiés, sans écraser votre travail.' }
+      { icon: 'gem', title: 'Single-prompt pioneer', text: 'Mindus is the first software company to offer complete project generation in a single prompt. Where others complete code, we build folders, tests, and configurations.' },
+      { icon: 'building', title: 'A French company', text: 'Based in Paris, we develop sovereign technology that respects data and interoperates with Git, GitHub, and GitLab ecosystems.' },
+      { icon: 'bot', title: 'Agent, not a copilot', text: 'Our AI acts as a senior architect. It analyzes, generates, tests, and fixes autonomously, freeing developers from repetitive tasks.' },
+      { icon: 'zap', title: 'Contextual generation', text: 'Forge never starts from scratch. It syncs with your existing codebase and generates in dedicated subfolders without overwriting your work.' }
     ];
 
     const teamFacts = [
-      'Fondateurs issus de Google DeepMind et des plus grandes écoles d\'ingénieurs françaises.',
-      'Une levée de fonds de 12M€ en juillet 2025 pour accélérer la R&D.',
-      'Partenariat stratégique avec Google Cloud pour l\'accès aux modèles Gemini Pro.',
-      'Plus de 500 développeurs en early-access, générant des milliers de projets chaque semaine.'
+      'Founders from Google DeepMind and top French engineering schools.',
+      '€12M funding round in July 2025 to accelerate R&D.',
+      'Strategic partnership with Google Cloud for Gemini Pro models access.',
+      '500+ developers in early-access, generating thousands of projects weekly.'
     ];
 
     const faqItems = [
-      { 
-        q: 'Mindus est-il vraiment le premier à proposer la génération par prompt unique ?', 
-        a: 'Oui, nous détenons un avantage technologique majeur : notre moteur d\'analyse contextuelle et de génération d\'arbres de fichiers permet de créer des projets complets, là où les concurrents ne génèrent que des fragments de code. Mindus Forge est le premier agent de création de projet IA.' 
-      },
-      { 
-        q: 'Comment garantissez-vous la non-destruction du code existant ?', 
-        a: 'Notre algorithme lit votre dépôt, identifie les dossiers, les conventions et génère dans un sous-dossier forge/ (configurable). Aucun fichier n\'est modifié sans validation explicite. Vous gardez le contrôle total.' 
-      },
-      { 
-        q: 'Puis-je utiliser Mindus Forge hors ligne ?', 
-        a: 'Absolument. La résilience est notre marque de fabrique. En cas de coupure réseau, Forge bascule en mode local, enregistre toutes vos modifications et les synchronise automatiquement à la reconnexion.' 
-      },
-      { 
-        q: 'Quels sont les langages supportés nativement ?', 
-        a: 'JavaScript/TypeScript, Python, Java, Go, Rust, PHP, Ruby et C# sont supportés. Nous ajoutons des adaptateurs chaque mois. Le moteur s\'adapte également aux frameworks (React, Spring, Django, etc.).' 
-      },
-      { 
-        q: 'Mindus propose-t-il un support entreprise ?', 
-        a: 'Oui, nous accompagnons les grandes équipes avec des plans dédiés incluant un SLA, une intégration SSO, et un account manager. Contactez-nous pour une démo personnalisée.' 
-      }
+      { q: 'Is Mindus truly the first to offer single-prompt generation?', a: 'Yes, we hold a major technological advantage: our contextual analysis and file tree generation engine allows us to create complete projects, whereas competitors only generate code fragments. Mindus Forge is the first AI project creation agent.' },
+      { q: 'How do you guarantee existing code is not destroyed?', a: 'Our algorithm reads your repository, identifies folders, conventions, and generates in a dedicated forge/ subfolder (configurable). No files are modified without explicit validation. You remain in full control.' },
+      { q: 'Can I use Mindus Forge offline?', a: 'Absolutely. Resilience is our trademark. In case of network interruption, Forge switches to local mode, saves all your modifications, and automatically syncs upon reconnection.' },
+      { q: 'Which languages are natively supported?', a: 'JavaScript/TypeScript, Python, Java, Go, Rust, PHP, Ruby, and C# are supported. We add adapters every month. The engine also adapts to frameworks (React, Spring, Django, etc.).' },
+      { q: 'Does Mindus offer enterprise support?', a: 'Yes, we support large teams with dedicated plans including SLA, SSO integration, and an account manager. Contact us for a personalized demo.' }
     ];
 
     return (
-      <div className="min-h-screen bg-white text-slate-900 relative w-full overflow-x-hidden">
-        {/* Navigation */}
-        <nav className="glass-white fixed top-0 left-0 right-0 z-50 py-4 border-b border-slate-200/50 w-full">
-          <div className="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-            {/* Logo */}
-            <div className="flex items-center space-x-2 md:space-x-3 flex-shrink-0">
-              <div className="w-9 h-9 md:w-10 md:h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-md">
-                <span className="text-white font-bold text-lg md:text-xl">MF</span>
-              </div>
-              <span className="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
-                Mindus Forge
-              </span>
-            </div>
-
-            {/* Desktop Menu */}
-            <div className="hidden md:flex items-center space-x-10">
-              <a href="/" className="text-slate-700 hover:text-blue-600 transition-colors font-medium">Accueil</a>
-              <a href="#story" className="text-blue-600 font-medium border-b-2 border-blue-600 pb-1">À propos</a>
-              <a href="#team" className="text-slate-700 hover:text-blue-600 transition-colors font-medium">Équipe</a>
-              <a href="#faq" className="text-slate-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
-              <a href="/tarifs" className="text-slate-700 hover:text-blue-600 transition-colors font-medium">Tarifs</a>
-            </div>
-
-            {/* Auth Button + Burger */}
-            <div className="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-              <button className="hidden md:flex items-center space-x-2 bg-white border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm hover:shadow">
-                <i data-lucide="github" className="w-5 h-5"></i>
-                <span className="font-medium">Connexion</span>
-              </button>
-              
-              {/* Mobile menu button */}
-              <button 
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden text-slate-700 focus:outline-none p-2 -mr-1"
-              >
-                <i data-lucide={isMobileMenuOpen ? "x" : "menu"} className="w-6 h-6"></i>
-              </button>
-            </div>
+      <div className="min-h-screen w-full overflow-x-hidden">
+        <main className="pt-28 pb-12 relative z-10 w-full overflow-x-hidden">
+          
+          {/* Mobile Menu Toggle Button */}
+          <div className="fixed top-20 right-4 z-50 md:hidden">
+            <button 
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="bg-white/90 backdrop-blur-sm p-3 rounded-full shadow-lg border border-slate-200"
+            >
+              <i data-lucide={isMobileMenuOpen ? "x" : "menu"} className="w-5 h-5 text-slate-700"></i>
+            </button>
           </div>
 
           {/* Mobile Menu */}
           {isMobileMenuOpen && (
-            <div className="md:hidden glass-white mt-4 mx-4 p-4 rounded-xl border border-slate-200 shadow-lg">
+            <div className="fixed top-24 right-4 left-4 z-50 md:hidden glass-white rounded-xl border border-slate-200 shadow-lg p-4">
               <div className="flex flex-col space-y-2">
-                <a href="/" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Accueil</a>
-                <a href="#story" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-blue-600 font-medium">À propos</a>
-                <a href="#team" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Équipe</a>
-                <a href="#faq" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">FAQ</a>
-                <a href="/tarifs" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium">Tarifs</a>
-                <button className="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
+                <a href="/" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+                <a href="/#features" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
+                <a href="/#how_it_works" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">How it works</a>
+                <a href="/#faq" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">FAQ</a>
+                <a href="/pricing" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium">Pricing</a>
+                <a href="/about" className="py-3 px-3 hover:bg-slate-100 rounded-lg text-blue-600 font-medium">About</a>
+                <a href="/connect" className="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
                   <i data-lucide="github" className="w-5 h-5"></i>
                   <span>GitHub Auth</span>
-                </button>
+                </a>
               </div>
             </div>
           )}
-        </nav>
 
-        {/* Main Content */}
-        <main className="pt-28 pb-20 relative z-10 w-full overflow-x-hidden">
-          
-          {/* Hero About - Histoire & Chiffres */}
-          <section id="story" className="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20">
+          {/* Barre horizontale défilante (identique index.html) */}
+          <div className="infinite-wrapper" id="scrollableBar">
+            <div style={{ textAlign: 'center', marginBottom: '15px' }}>
+              <span className="mono-label">[ SUPPORTED_TECHNOLOGIES ]</span>
+            </div>
+            <div className="infinite-track">
+              <div className="mini-tech-card"><b>PYTHON</b><span>v3.12</span></div>
+              <div className="mini-tech-card"><b>RUST</b><span>Safety</span></div>
+              <div className="mini-tech-card"><b>REACT</b><span>Next.js</span></div>
+              <div className="mini-tech-card"><b>GO</b><span>Micro</span></div>
+              <div className="mini-tech-card"><b>TYPESCRIPT</b><span>Strict</span></div>
+              <div className="mini-tech-card"><b>DOCKER</b><span>Deploy</span></div>
+              <div className="mini-tech-card"><b>NODE.JS</b><span>Runtime</span></div>
+              <div className="mini-tech-card"><b>PYTHON</b><span>v3.12</span></div>
+              <div className="mini-tech-card"><b>RUST</b><span>Safety</span></div>
+              <div className="mini-tech-card"><b>REACT</b><span>Next.js</span></div>
+              <div className="mini-tech-card"><b>GO</b><span>Micro</span></div>
+              <div className="mini-tech-card"><b>TYPESCRIPT</b><span>Strict</span></div>
+              <div className="mini-tech-card"><b>DOCKER</b><span>Deploy</span></div>
+              <div className="mini-tech-card"><b>NODE.JS</b><span>Runtime</span></div>
+            </div>
+          </div>
+
+          {/* Hero About - Story & Stats */}
+          <section id="story" className="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-24 animate-enter">
             <div className="text-center mb-16">
               <div className="inline-flex items-center px-4 py-2 bg-indigo-50 rounded-full text-indigo-700 text-sm font-medium mb-4 border border-indigo-200">
                 <i data-lucide="info" className="w-4 h-4 mr-2"></i>
-                Notre histoire
+                Our story
               </div>
-              <h1 className="section-title font-black leading-tight text-[clamp(2.5rem,10vw,4.5rem)] mb-6">
-                Mindus : <span className="text-gradient-modern block mt-2">l'avenir du développement</span>
+              <h1 className="section-title font-black leading-tight mb-6">
+                Mindus: <span className="text-gradient-modern block mt-2">the future of development</span>
               </h1>
               <p className="text-xl text-slate-600 max-w-3xl mx-auto">
-                Fondée en juin 2025, Mindus est la première entreprise à proposer une plateforme de génération de projet 
-                par prompt unique. Nous avons réuni les meilleurs talents pour créer un agent autonome, résilient et contextuel.
+                Founded in June 2025, Mindus is the first company to offer a single-prompt project generation platform. 
+                We brought together the best talent to create an autonomous, resilient, and contextual agent.
               </p>
             </div>
 
-            {/* Bloc texte long - Histoire */}
+            {/* Story text block */}
             <div className="grid lg:grid-cols-2 gap-12 items-start mt-20">
               <div className="prose prose-lg prose-slate max-w-none">
-                <h2 className="text-3xl font-bold mb-6 text-slate-800">Une vision, une date, une révolution</h2>
+                <h2 className="text-3xl font-bold mb-6 text-slate-800">{aboutStory.title}</h2>
                 {aboutStory.paragraphs.map((p, idx) => (
                   <p key={idx} className="text-slate-600 mb-5 leading-relaxed text-lg">{p}</p>
                 ))}
                 <p className="text-slate-600 mb-5 leading-relaxed text-lg">
-                  Nous ne sommes pas un simple outil de complétion. Mindus Forge analyse la structure complète de vos dépôts, 
-                  détecte les frameworks utilisés, et génère du code dans des sous-dossiers appropriés. Le développeur reste 
-                  maître de son architecture, mais gagne un temps considérable sur l'implémentation.
+                  We are not a simple completion tool. Mindus Forge analyzes the complete structure of your repositories, 
+                  detects the frameworks used, and generates code in appropriate subfolders. The developer remains master 
+                  of their architecture but saves considerable time on implementation.
                 </p>
                 <p className="text-slate-600 mb-5 leading-relaxed text-lg">
-                  Aujourd'hui, Mindus c'est une équipe de 35 passionnés, des bureaux à Paris et une communauté de plus de 
-                  2000 développeurs actifs. Nous avons été sélectionnés par Google pour le programme "AI First" et travaillons 
-                  main dans la main avec les équipes de Gemini pour repousser les limites de la génération de code.
+                  Today, Mindus is a team of 35 passionate people, offices in Paris, and a community of over 
+                  2,000 active developers. We were selected by Google for the "AI First" program and work hand in hand 
+                  with the Gemini teams to push the boundaries of code generation.
                 </p>
               </div>
               
-              <div className="bg-slate-50 p-8 rounded-2xl border border-slate-200 space-y-6">
+              <div className="bg-white/80 backdrop-blur-sm p-8 rounded-2xl border border-slate-200 space-y-6 shadow-lg">
                 <div className="flex items-center space-x-4">
                   <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
                     <i data-lucide="calendar" className="w-6 h-6 text-blue-600"></i>
                   </div>
                   <div>
-                    <span className="text-sm text-slate-500 uppercase tracking-wider">Fondation</span>
-                    <p className="text-2xl font-bold text-slate-900">Juin 2025</p>
+                    <span className="text-sm text-slate-500 uppercase tracking-wider">Founded</span>
+                    <p className="text-2xl font-bold text-slate-900">June 2025</p>
                   </div>
                 </div>
                 <div className="flex items-center space-x-4">
@@ -630,8 +545,8 @@
                     <i data-lucide="users" className="w-6 h-6 text-purple-600"></i>
                   </div>
                   <div>
-                    <span className="text-sm text-slate-500 uppercase tracking-wider">Équipe</span>
-                    <p className="text-2xl font-bold text-slate-900">35 experts IA</p>
+                    <span className="text-sm text-slate-500 uppercase tracking-wider">Team</span>
+                    <p className="text-2xl font-bold text-slate-900">35 AI experts</p>
                   </div>
                 </div>
                 <div className="flex items-center space-x-4">
@@ -639,8 +554,8 @@
                     <i data-lucide="git-commit" className="w-6 h-6 text-emerald-600"></i>
                   </div>
                   <div>
-                    <span className="text-sm text-slate-500 uppercase tracking-wider">Projets générés (beta)</span>
-                    <p className="text-2xl font-bold text-slate-900">+15 000</p>
+                    <span className="text-sm text-slate-500 uppercase tracking-wider">Projects generated (beta)</span>
+                    <p className="text-2xl font-bold text-slate-900">+15,000</p>
                   </div>
                 </div>
                 <div className="flex items-center space-x-4">
@@ -648,22 +563,22 @@
                     <i data-lucide="globe" className="w-6 h-6 text-amber-600"></i>
                   </div>
                   <div>
-                    <span className="text-sm text-slate-500 uppercase tracking-wider">Pays</span>
-                    <p className="text-2xl font-bold text-slate-900">France & International</p>
+                    <span className="text-sm text-slate-500 uppercase tracking-wider">Location</span>
+                    <p className="text-2xl font-bold text-slate-900">Paris & International</p>
                   </div>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* Mission & Valeurs (sous forme de texte dense) */}
-          <section id="mission" className="max-w-7xl mx-auto px-4 md:px-6 py-20 bg-slate-50/50 rounded-3xl">
+          {/* Mission & Values */}
+          <section id="mission" className="max-w-7xl mx-auto px-4 md:px-6 py-20 bg-white/40 backdrop-blur-md rounded-3xl border border-slate-200/50">
             <div className="text-center mb-12">
               <span className="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
                 <i data-lucide="target" className="w-4 h-4 mr-2"></i>
-                Mission & Valeurs
+                Mission & Values
               </span>
-              <h2 className="text-4xl md:text-5xl font-bold mb-4">Pourquoi Mindus existe</h2>
+              <h2 className="text-4xl md:text-5xl font-bold mb-4">Why Mindus exists</h2>
             </div>
 
             <div className="grid md:grid-cols-2 gap-10 max-w-4xl mx-auto">
@@ -680,45 +595,42 @@
               ))}
             </div>
 
-            <div className="mt-16 p-8 bg-white rounded-2xl border border-slate-200 max-w-4xl mx-auto">
-              <h3 className="text-2xl font-bold mb-4 text-slate-800">Notre manifeste</h3>
+            <div className="mt-16 p-8 bg-white rounded-2xl border border-slate-200 max-w-4xl mx-auto shadow-sm">
+              <h3 className="text-2xl font-bold mb-4 text-slate-800">Our manifesto</h3>
               <p className="text-slate-600 text-lg leading-relaxed">
-                "Nous croyons que le développeur doit se concentrer sur la conception et l'expérience utilisateur, 
-                pas sur l'écriture répétitive de code. Mindus Forge agit comme un architecte logiciel junior infatigable : 
-                il comprend le contexte, génère les squelettes, les tests, et s'intègre parfaitement à votre Git. 
-                Nous faisons le pari de la résilience : même hors ligne, vous continuez à forger. En juin 2025, 
-                nous avons planté le premier arbre d'une forêt de code intelligente."
+                "We believe developers should focus on design and user experience, not repetitive code writing. 
+                Mindus Forge acts as a tireless junior software architect: it understands context, generates skeletons, 
+                tests, and integrates perfectly with your Git. We bet on resilience: even offline, you keep forging. 
+                In June 2025, we planted the first tree of an intelligent code forest."
               </p>
-              <p className="text-slate-500 mt-4 italic">— Les fondateurs, Paris</p>
+              <p className="text-slate-500 mt-4 italic">— The founders, Paris</p>
             </div>
           </section>
 
-          {/* Section Équipe & Avancées */}
+          {/* Team & Achievements */}
           <section id="team" className="max-w-7xl mx-auto px-4 md:px-6 py-20">
             <div className="text-center mb-16">
               <span className="inline-flex items-center px-4 py-2 bg-slate-100 rounded-full text-slate-700 text-sm font-medium mb-4 border border-slate-200">
                 <i data-lucide="award" className="w-4 h-4 mr-2"></i>
-                L'équipe derrière la forge
+                The team behind the forge
               </span>
-              <h2 className="section-title font-bold mb-4">Des experts au service de l'IA</h2>
+              <h2 className="section-title font-bold mb-4">Experts serving AI</h2>
             </div>
 
             <div className="max-w-3xl mx-auto space-y-6 text-lg text-slate-600">
               <p>
-                Nos fondateurs cumulent plus de 30 ans d'expérience dans l'IA et les compilateurs. 
-                Avant Mindus, ils ont dirigé des équipes chez Google DeepMind, Microsoft Research et 
-                GitHub Next. Leur constat était simple : les assistants de code existants sont réactifs, 
-                pas proactifs. Ils ont donc conçu un agent capable de générer des projets entiers, 
-                de l'architecture aux tests unitaires.
+                Our founders bring over 30 years of combined experience in AI and compilers. 
+                Before Mindus, they led teams at Google DeepMind, Microsoft Research, and GitHub Next. 
+                Their observation was simple: existing code assistants are reactive, not proactive. 
+                So they designed an agent capable of generating entire projects, from architecture to unit tests.
               </p>
               <p>
-                Aujourd'hui, l'équipe technique rassemble des spécialistes en NLP, en analyse statique 
-                et en intégration continue. Nous travaillons en étroite collaboration avec Google 
-                pour intégrer les dernières avancées des modèles Gemini, tout en développant notre 
-                propre couche d'orchestration contextuelle.
+                Today, the technical team brings together specialists in NLP, static analysis, 
+                and continuous integration. We work closely with Google to integrate the latest 
+                advances in Gemini models, while developing our own contextual orchestration layer.
               </p>
-              <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 mt-8">
-                <h3 className="font-bold text-xl text-slate-800 mb-4">Quelques faits marquants</h3>
+              <div className="bg-white/80 backdrop-blur-sm p-6 rounded-xl border border-slate-200 mt-8 shadow-sm">
+                <h3 className="font-bold text-xl text-slate-800 mb-4">Key milestones</h3>
                 <ul className="space-y-3">
                   {teamFacts.map((fact, idx) => (
                     <li key={idx} className="flex items-start">
@@ -731,55 +643,62 @@
             </div>
           </section>
 
-          {/* Section "De l'idée au push" - mais en mode texte, pas de cartes */}
-          <section id="how_it_works" className="max-w-7xl mx-auto px-4 md:px-6 py-20 bg-slate-50/50 rounded-3xl">
+          {/* How it works - From idea to push */}
+          <section id="how_it_works" className="max-w-7xl mx-auto px-4 md:px-6 py-20 bg-white/40 backdrop-blur-md rounded-3xl border border-slate-200/50">
             <div className="text-center mb-16">
               <div className="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
                 <i data-lucide="workflow" className="w-4 h-4 mr-2"></i>
-                Workflow intelligent
+                Intelligent Workflow
               </div>
-              <h2 className="section-title font-bold mb-4">De l'<span className="text-gradient-modern">idée</span> au push</h2>
-              <p className="text-lg md:text-xl text-slate-600">Un workflow sans friction, 4 étapes seulement</p>
+              <h2 className="section-title font-bold mb-4">From <span className="text-gradient-modern">Idea</span> to Push</h2>
+              <p className="text-lg md:text-xl text-slate-600">A frictionless workflow, just 4 steps</p>
             </div>
             
             <div className="max-w-4xl mx-auto space-y-12">
               <div className="border-l-4 border-blue-400 pl-6">
                 <div className="flex items-center mb-3">
                   <span className="bg-blue-100 text-blue-700 font-bold rounded-full w-8 h-8 flex items-center justify-center mr-3">1</span>
-                  <h3 className="text-2xl font-bold text-slate-800">Vous avez une idée</h3>
+                  <h3 className="text-2xl font-bold text-slate-800">You have an idea</h3>
                 </div>
                 <p className="text-slate-600 text-lg ml-12">
-                  Exprimez-la en langage naturel : "Je veux un module d'authentification JWT avec refresh token, stockage en base PostgreSQL, et des routes préfixées par /auth". Forge comprend le contexte, les technologies sous-jacentes et les bonnes pratiques associées.
+                  Express it in natural language: "I want a JWT authentication module with refresh token, PostgreSQL storage, 
+                  and routes prefixed with /auth". Forge understands the context, underlying technologies, and associated best practices.
                 </p>
               </div>
 
               <div className="border-l-4 border-indigo-400 pl-6">
                 <div className="flex items-center mb-3">
                   <span className="bg-indigo-100 text-indigo-700 font-bold rounded-full w-8 h-8 flex items-center justify-center mr-3">2</span>
-                  <h3 className="text-2xl font-bold text-slate-800">Forge analyse votre dépôt</h3>
+                  <h3 className="text-2xl font-bold text-slate-800">Forge analyzes your repository</h3>
                 </div>
                 <p className="text-slate-600 text-lg ml-12">
-                  Notre agent parcourt l'arborescence de votre projet existant, détecte les frameworks (React, Spring, Django, etc.), les conventions de nommage, et identifie les dépendances. Il ne modifie rien, mais construit une carte mentale complète de votre architecture pour générer du code parfaitement adapté.
+                  Our agent traverses your existing project structure, detects frameworks (React, Spring, Django, etc.), 
+                  naming conventions, and identifies dependencies. It modifies nothing but builds a complete mental map 
+                  of your architecture to generate perfectly adapted code.
                 </p>
               </div>
 
               <div className="border-l-4 border-purple-400 pl-6">
                 <div className="flex items-center mb-3">
                   <span className="bg-purple-100 text-purple-700 font-bold rounded-full w-8 h-8 flex items-center justify-center mr-3">3</span>
-                  <h3 className="text-2xl font-bold text-slate-800">Génération dans sous-dossier</h3>
+                  <h3 className="text-2xl font-bold text-slate-800">Generation in subfolder</h3>
                 </div>
                 <p className="text-slate-600 text-lg ml-12">
-                  Forge crée un dossier dédié (par défaut ./forge/[feature]/) et y génère l'intégralité du code : fichiers sources, tests unitaires, documentation, configuration Docker si nécessaire, et même des exemples d'utilisation. Tout est prêt à l'emploi, sans jamais écraser vos fichiers existants.
+                  Forge creates a dedicated folder (default ./forge/[feature]/) and generates all the code: source files, 
+                  unit tests, documentation, Docker configuration if needed, and even usage examples. Everything is ready to use, 
+                  without ever overwriting your existing files.
                 </p>
               </div>
 
               <div className="border-l-4 border-emerald-400 pl-6">
                 <div className="flex items-center mb-3">
                   <span className="bg-emerald-100 text-emerald-700 font-bold rounded-full w-8 h-8 flex items-center justify-center mr-3">4</span>
-                  <h3 className="text-2xl font-bold text-slate-800">Validation et push</h3>
+                  <h3 className="text-2xl font-bold text-slate-800">Review and push</h3>
                 </div>
                 <p className="text-slate-600 text-lg ml-12">
-                  Vous passez en revue le code généré, l'exécutez, le modifiez si besoin. Puis, en une commande, Forge commit et push sur votre dépôt, crée une branche dédiée et ouvre même une Pull Request si vous le souhaitez. L'intégration avec GitHub/GitLab est transparente.
+                  You review the generated code, run it, modify it if needed. Then, with one command, Forge commits and pushes 
+                  to your repository, creates a dedicated branch, and even opens a Pull Request if you wish. GitHub/GitLab 
+                  integration is seamless.
                 </p>
               </div>
             </div>
@@ -790,12 +709,12 @@
             <div className="text-center mb-16">
               <div className="inline-flex items-center px-4 py-2 bg-slate-100 rounded-full text-slate-700 text-sm font-medium mb-4 border border-slate-200">
                 <i data-lucide="help-circle" className="w-4 h-4 mr-2"></i>
-                Questions fréquentes
+                Frequently Asked Questions
               </div>
-              <h2 className="section-title font-bold mb-4 text-[clamp(2rem,7vw,3rem)]">
-                Questions <span className="text-gradient-modern">techniques</span>
+              <h2 className="section-title font-bold mb-4">
+                Technical <span className="text-gradient-modern">Questions</span>
               </h2>
-              <p className="text-lg md:text-xl text-slate-600">Tout ce que vous devez savoir sur Mindus</p>
+              <p className="text-lg md:text-xl text-slate-600">Everything you need to know about Mindus</p>
             </div>
             
             <div className="space-y-4 w-full">
@@ -824,83 +743,79 @@
           <section className="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
             <div className="gradient-border bg-white p-8 md:p-16 rounded-3xl text-center w-full">
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-slate-900">
-                Prêt à <span className="text-gradient-modern">forger</span> avec nous ?
+                Ready to <span className="text-gradient-modern">forge</span> with us?
               </h2>
               <p className="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto">
-                Rejoignez la première plateforme de génération de projet par prompt unique.
+                Join the first single-prompt project generation platform.
               </p>
               <div className="flex flex-col sm:flex-row justify-center gap-4 w-full">
                 <button className="btn-primary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center shadow-lg w-full sm:w-auto">
                   <i data-lucide="zap" className="w-5 h-5 mr-2 flex-shrink-0"></i>
-                  Commencer gratuitement
+                  Start for free
                 </button>
                 <button className="btn-secondary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center w-full sm:w-auto">
                   <i data-lucide="calendar" className="w-5 h-5 mr-2 flex-shrink-0"></i>
-                  Planifier une démo
+                  Schedule a demo
                 </button>
               </div>
               <p className="text-sm text-slate-500 mt-8 flex items-center justify-center">
                 <i data-lucide="shield" className="w-4 h-4 mr-2 flex-shrink-0"></i>
-                Sans engagement, annulation à tout moment
+                No commitment, cancel anytime
               </p>
             </div>
           </section>
 
-          {/* Footer */}
-          <footer id="footer" className="border-t border-slate-200 mt-20 pt-16 pb-8 px-4 md:px-6 w-full">
+          {/* Footer (identique index.html) */}
+          <footer className="border-t border-slate-200 mt-20 pt-16 pb-8 px-4 md:px-6 w-full">
             <div className="max-w-7xl mx-auto">
               <div className="grid md:grid-cols-4 gap-10 md:gap-12 mb-16">
-                <div className="w-full">
+                <div>
                   <div className="flex items-center space-x-3 mb-6">
-                    <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-md flex-shrink-0"></div>
-                    <span className="font-bold text-xl bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">
-                      Mindus Forge
-                    </span>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" style={{ height: '32px', width: 'auto' }} />
+                    <span className="font-bold text-xl bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">Mindus Forge</span>
                   </div>
-                  <p className="text-slate-600 text-sm leading-relaxed">
-                    Première plateforme de génération de projet par prompt unique. Fondée en juin 2025 à Paris.
-                  </p>
+                  <p className="text-slate-600 text-sm">First single-prompt project generation platform. Founded June 2025 in Paris.</p>
                 </div>
                 <div>
-                  <h4 className="font-semibold mb-5 text-lg text-slate-900">Découvrir</h4>
+                  <h4 className="font-semibold mb-5 text-lg text-slate-900">Discover</h4>
                   <ul className="space-y-3 text-slate-600">
-                    <li><a href="#story" className="hover:text-blue-600 transition-colors flex items-center">Notre histoire</a></li>
-                    <li><a href="#mission" className="hover:text-blue-600 transition-colors flex items-center">Mission</a></li>
-                    <li><a href="#team" className="hover:text-blue-600 transition-colors flex items-center">Équipe</a></li>
-                    <li><a href="/tarifs" className="hover:text-blue-600 transition-colors flex items-center font-medium text-blue-600">Tarifs</a></li>
+                    <li><a href="#story" className="hover:text-blue-600 transition-colors">Our story</a></li>
+                    <li><a href="#mission" className="hover:text-blue-600 transition-colors">Mission</a></li>
+                    <li><a href="#team" className="hover:text-blue-600 transition-colors">Team</a></li>
+                    <li><a href="/pricing" className="hover:text-blue-600 transition-colors font-medium text-blue-600">Pricing</a></li>
                   </ul>
                 </div>
                 <div>
-                  <h4 className="font-semibold mb-5 text-lg text-slate-900">Légal</h4>
+                  <h4 className="font-semibold mb-5 text-lg text-slate-900">Legal</h4>
                   <ul className="space-y-3 text-slate-600">
-                    <li><a href="#" className="hover:text-blue-600 transition-colors">Confidentialité</a></li>
-                    <li><a href="#" className="hover:text-blue-600 transition-colors">Conditions d'utilisation</a></li>
-                    <li><a href="#" className="hover:text-blue-600 transition-colors">Sécurité</a></li>
-                    <li><a href="#" className="hover:text-blue-600 transition-colors">RGPD</a></li>
+                    <li><a href="#" className="hover:text-blue-600">Privacy</a></li>
+                    <li><a href="#" className="hover:text-blue-600">Terms of use</a></li>
+                    <li><a href="#" className="hover:text-blue-600">Security</a></li>
+                    <li><a href="#" className="hover:text-blue-600">GDPR</a></li>
                   </ul>
                 </div>
                 <div>
                   <h4 className="font-semibold mb-5 text-lg text-slate-900">Support</h4>
                   <ul className="space-y-3 text-slate-600">
                     <li className="flex items-center">
-                      <i data-lucide="mail" className="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
-                      <a href="mailto:contact@mindusforge.dev" className="hover:text-blue-600 truncate">contact@mindusforge.dev</a>
+                      <i data-lucide="mail" className="w-4 h-4 mr-2 text-slate-500"></i>
+                      <a href="mailto:contact@mindusforge.dev" className="hover:text-blue-600">contact@mindusforge.dev</a>
                     </li>
                     <li className="flex items-center">
-                      <i data-lucide="file-text" className="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
-                      <a href="#" className="hover:text-blue-600">Documentation API</a>
+                      <i data-lucide="file-text" className="w-4 h-4 mr-2 text-slate-500"></i>
+                      <a href="#" className="hover:text-blue-600">API Documentation</a>
                     </li>
                     <li className="flex items-center">
-                      <i data-lucide="message-circle" className="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
+                      <i data-lucide="message-circle" className="w-4 h-4 mr-2 text-slate-500"></i>
                       <a href="#" className="hover:text-blue-600">Forum</a>
                     </li>
                   </ul>
                 </div>
               </div>
               <div className="text-center text-slate-500 text-sm pt-8 border-t border-slate-200">
-                <p>© {new Date().getFullYear()} Mindus Forge. Tous droits réservés.</p>
+                <p>© {new Date().getFullYear()} Mindus Forge. All rights reserved.</p>
                 <p className="mt-3 text-xs text-slate-400">
-                  Conçu avec l'IA pour les développeurs d'exception
+                  Crafted with AI for exceptional developers
                 </p>
               </div>
             </div>
@@ -910,7 +825,6 @@
     );
   };
 
-  // Render the app
   const rootElement = document.getElementById('root');
   if (rootElement) {
     const root = ReactDOM.createRoot(rootElement);
@@ -929,19 +843,6 @@
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
   setTimeout(initLucide, 500);
-  
-  // Smooth scroll
-  document.addEventListener('click', function(e) {
-    const target = e.target.closest('a');
-    if (target && target.hash && target.hash.startsWith('#')) {
-      e.preventDefault();
-      const element = document.querySelector(target.hash);
-      if (element) {
-        element.scrollTop = 0; // Fix pour Firefox
-        element.scrollIntoView({ behavior: 'smooth' });
-      }
-    }
-  });
 </script>
 
 </body>
