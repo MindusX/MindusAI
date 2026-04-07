@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>Mindus Forge | L'élite de la génération de code IA</title>
-  <meta name="description" content="Générez des projets complets et résilients avec Mindus Forge. Intégration Git profonde et monitoring IA avancé.">
+  <title>Mindus Forge | Elite AI Code Generation Platform</title>
+  <meta name="description" content="Generate complete, resilient projects with Mindus Forge. Deep Git integration and advanced AI monitoring.">
   
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@
     --accent-blue: #2979FF;
   }
 
-  /* --- 1. STYLE DÉFILEMENT INFINI (intégré dans le flux) --- */
+  /* --- 1. STYLE DÉFILEMENT INFINI --- */
   .infinite-wrapper {
     overflow-x: auto;
     overflow-y: hidden;
@@ -70,7 +70,7 @@
     border-color: var(--accent-blue);
   }
 
-  /* --- 2. STYLE BENTO GRID OPTIMISÉ MOBILE --- */
+  /* --- 2. STYLE BENTO GRID --- */
   .bento-grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -118,7 +118,7 @@
     .bento-item h3 { font-size: 32px; }
   }
 
-  /* --- 3. STYLE TERMINAL BLACK EDITION --- */
+  /* --- 3. STYLE TERMINAL --- */
   .terminal-box {
     background: #0a0a0a;
     border-radius: 24px;
@@ -219,7 +219,7 @@
     position: relative;
   }
 
-  /* ARRIÈRE-PLAN UNIFORME GRAIN */
+  /* BACKGROUND UNIFORM GRAIN */
   body {
     font-family: 'Inter', sans-serif;
     color: #333333;
@@ -242,7 +242,7 @@
     display: none;
   }
 
-  /* ========== NAVIGATION STYLE KOYEB (TRANSPARENTE) ========== */
+  /* ========== NAVIGATION STYLE KOYEB ========== */
   nav {
     background: transparent !important;
     backdrop-filter: none !important;
@@ -252,7 +252,6 @@
     transition: backdrop-filter 0.3s ease, background 0.3s ease;
   }
   
-  /* Effet de flou UNIQUEMENT au scroll */
   nav.scrolled {
     background: rgba(255, 255, 255, 0.7) !important;
     backdrop-filter: blur(10px) !important;
@@ -260,7 +259,6 @@
     border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
   }
   
-  /* Style des liens dans la nav transparente */
   nav .text-slate-700 {
     color: #1e293b !important;
   }
@@ -269,7 +267,6 @@
     color: #1e293b !important;
   }
   
-  /* Style du bouton Connexion */
   nav .bg-white {
     background: rgba(255, 255, 255, 0.9) !important;
     backdrop-filter: blur(4px);
@@ -279,7 +276,6 @@
     background: white !important;
   }
   
-  /* Menu mobile transparent */
   #mobile-menu {
     background: rgba(255, 255, 255, 0.95) !important;
     backdrop-filter: blur(10px);
@@ -321,92 +317,6 @@
     letter-spacing: -0.02em;
   }
 
-  h1 span, h2 span {
-    display: inline-block;
-    max-width: 100%;
-  }
-
-  .glass-white {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(37, 99, 235, 0.1);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.02);
-  }
-  
-  .glass-card-white {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    box-shadow: 0 10px 40px rgba(37, 99, 235, 0.04);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  
-  .glass-card-white:hover {
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid rgba(37, 99, 235, 0.2);
-    transform: translateY(-4px);
-  }
-  
-  .card-corporate {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(226, 232, 240, 0.8);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.01);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  
-  .card-corporate:hover {
-    background: white;
-    border: 1px solid #3b82f6;
-    box-shadow: 0 20px 40px rgba(59, 130, 246, 0.06);
-  }
-  
-  .gradient-border {
-    position: relative;
-    border: 1px solid transparent;
-    background: rgba(255, 255, 255, 0.8);
-    background-clip: padding-box;
-    border-radius: 1rem;
-  }
-  
-  .gradient-border::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    margin: -1px;
-    border-radius: inherit;
-    background: linear-gradient(135deg, #3b82f6, #8b5cf6, #06b6d4, #3b82f6);
-    background-size: 300% 300%;
-    animation: borderFlow 8s ease infinite;
-    z-index: -1;
-  }
-  
-  @keyframes borderFlow {
-    0%, 100% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-  }
-  
-  .text-gradient-modern {
-    background: linear-gradient(135deg, #1e40af 0%, #4f46e5 50%, #0891b2 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  
-  .floating-slow {
-    animation: floating 8s ease-in-out infinite;
-  }
-  
-  @keyframes floating {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-15px); }
-  }
-  
   .btn-primary {
     background: linear-gradient(135deg, #2563eb, #4f46e5);
     color: white;
@@ -449,9 +359,6 @@
       width: 100%;
       justify-content: center;
     }
-    footer .grid {
-      gap: 2rem;
-    }
   }
 
   @media (max-width: 480px) {
@@ -490,10 +397,6 @@
     }
   }
 
-  section, footer, nav > div, .gradient-border, .card-corporate {
-    max-width: 100%;
-  }
-
   .code-line {
     display: flex;
     align-items: center;
@@ -506,12 +409,6 @@
     color: #38bdf8;
     margin-right: 12px;
     font-weight: 600;
-  }
-
-  .badge-excellence {
-    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(124, 58, 237, 0.1));
-    backdrop-filter: blur(4px);
-    border: 1px solid rgba(37, 99, 235, 0.2);
   }
 
   /* STYLES DES SECTIONS KOYEB */
@@ -617,20 +514,48 @@
     color: #38bdf8;
   }
 
-  /* Logo image styling */
   .logo-img {
     height: 32px;
     width: auto;
     display: block;
   }
+
+  /* Premium card styles */
+  .pillar-card {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+  }
+  
+  .pillar-card:hover {
+    transform: translateY(-8px);
+    border-color: var(--accent-blue);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+  }
+  
+  .workflow-step {
+    background: white;
+    border: 1px solid #e5e7eb;
+    transition: all 0.3s ease;
+  }
+  
+  .workflow-step:hover {
+    border-color: var(--accent-blue);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    transform: translateX(5px);
+  }
+  
+  .step-number {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+  }
   </style>
 </head>
 <body class="antialiased min-h-screen w-full">
 
-<!-- Navigation - Style Koyeb (transparent, sans bordure) -->
+<!-- Navigation -->
 <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
   <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-    <!-- Logo avec image -->
     <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
       <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
       <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
@@ -639,18 +564,18 @@
     </div>
 
     <div class="hidden md:flex items-center space-x-10">
-      <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Accueil</a>
+      <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
       <a href="#features" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-      <a href="#how_it_works" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Fonctionnement</a>
+      <a href="#how_it_works" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">How it works</a>
       <a href="#faq" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
-      <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Tarifs</a>
-      <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">À propos</a>
+      <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+      <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
     </div>
 
     <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
       <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
         <i data-lucide="github" class="w-5 h-5"></i>
-        <span class="font-medium">Connexion</span>
+        <span class="font-medium">Sign in</span>
       </a>
       
       <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
@@ -661,12 +586,12 @@
 
   <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
     <div class="flex flex-col space-y-2">
-      <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Accueil</a>
+      <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
       <a href="#features" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
-      <a href="#how_it_works" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Fonctionnement</a>
+      <a href="#how_it_works" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">How it works</a>
       <a href="#faq" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">FAQ</a>
-      <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Tarifs</a>
-      <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">À propos</a>
+      <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Pricing</a>
+      <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
       <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
         <i data-lucide="github" class="w-5 h-5"></i>
         <span>GitHub Auth</span>
@@ -683,37 +608,37 @@
       <div class="animate-enter w-full">
         <div class="inline-flex items-center px-4 py-2 bg-blue-50/80 backdrop-blur-sm rounded-full text-blue-700 text-sm font-medium mb-6 border border-blue-200">
           <i data-lucide="zap" class="w-4 h-4 mr-2 flex-shrink-0"></i>
-          IA générative nouvelle génération
+          Next-gen generative AI
         </div>
         <h1 class="section-title font-black leading-tight">
-          Forgez votre
+          Forge your
           <span class="text-gradient-modern block mt-2 break-words">
-            code, sans limites
+            code, limitless
           </span>
         </h1>
         <p class="text-lg md:text-xl text-slate-600 mt-6 leading-relaxed max-w-2xl">
-          Mindus Forge est la première plateforme de génération de code autonome et résiliente. 
-          Analysez des dépôts existants, générez des projets complets, et ne perdez jamais une ligne, 
-          même hors ligne.
+          Mindus Forge is the first autonomous and resilient code generation platform. 
+          Analyze existing repositories, generate complete projects, and never lose a line, 
+          even offline.
         </p>
         <div class="flex flex-col sm:flex-row gap-4 mt-10 w-full">
           <a href="/connect" class="btn-primary px-8 py-4 rounded-xl font-semibold text-lg inline-flex items-center justify-center shadow-lg w-full sm:w-auto">
-            <span>Commencer gratuitement</span>
+            <span>Start for free</span>
             <i data-lucide="arrow-right" class="w-5 h-5 ml-2 flex-shrink-0"></i>
           </a>
           <a href="/about" class="btn-secondary px-8 py-4 rounded-xl font-semibold text-lg inline-flex items-center justify-center w-full sm:w-auto">
             <i data-lucide="play" class="w-5 h-5 mr-2 flex-shrink-0"></i>
-            Voir la démo
+            Watch demo
           </a>
         </div>
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-8 mt-8 text-sm text-slate-500">
           <div class="flex items-center">
             <i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 mr-2 flex-shrink-0"></i>
-            <span>Pas de carte bleue</span>
+            <span>No credit card required</span>
           </div>
           <div class="flex items-center">
             <i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 mr-2 flex-shrink-0"></i>
-            <span>Annulation à tout moment</span>
+            <span>Cancel anytime</span>
           </div>
         </div>
       </div>
@@ -734,32 +659,32 @@
             </div>
             <div class="code-line">
               <span class="code-prompt">⟫</span>
-              <span class="text-cyan-400">Analyse du contexte...</span>
+              <span class="text-cyan-400">Context analysis...</span>
             </div>
             <div class="code-line">
               <span class="code-prompt">⟫</span>
-              <span class="text-emerald-400">Dépôt détecté · Architecture: microservices</span>
+              <span class="text-emerald-400">Repository detected · Architecture: microservices</span>
             </div>
             <div class="code-line">
               <span class="code-prompt">⟫</span>
-              <span class="text-purple-400">Génération dans ./forge/auth-module/</span>
+              <span class="text-purple-400">Generation in ./forge/auth-module/</span>
             </div>
             <div class="code-line mt-4">
               <span class="code-prompt">✓</span>
-              <span class="text-white font-medium">Résilience: 3 fichiers en cache local</span>
+              <span class="text-white font-medium">Resilience: 3 files in local cache</span>
             </div>
             <div class="code-line">
               <span class="code-prompt">⚡</span>
-              <span class="text-blue-400">Prêt pour synchronisation Git</span>
+              <span class="text-blue-400">Ready for Git sync</span>
             </div>
           </div>
           
           <div class="mt-6 pt-4 border-t border-slate-700/50 flex items-center justify-between">
             <span class="text-xs text-slate-400 flex items-center">
-              <i data-lucide="shield" class="w-3 h-3 mr-1"></i> Mode résilient
+              <i data-lucide="shield" class="w-3 h-3 mr-1"></i> Resilient mode
             </span>
             <span class="bg-emerald-500/10 text-emerald-400 text-xs px-3 py-1.5 rounded-full border border-emerald-500/20">
-              Actif · Hors ligne
+              Active · Offline
             </span>
           </div>
         </div>
@@ -767,10 +692,10 @@
     </div>
   </section>
 
-  <!-- Barre horizontale défilante (scrollable avec la page) -->
+  <!-- Infinite scroll bar -->
   <div class="infinite-wrapper" id="scrollableBar">
     <div style="text-align: center; margin-bottom: 15px;">
-      <span class="mono-label">[ COMPATIBILITÉ_LANGAGES ]</span>
+      <span class="mono-label">[ LANGUAGE_SUPPORT ]</span>
     </div>
     <div class="infinite-track">
       <div class="mini-tech-card"><b>PYTHON</b><span>v3.12</span></div>
@@ -790,39 +715,41 @@
     </div>
   </div>
 
+  <!-- Bento Architecture -->
   <section class="section-pro">
     <div style="padding: 0 20px;">
       <span class="mono-label">[ SYSTEM_ARCHITECTURE ]</span>
-      <h2 class="huge-title">Designé pour <br>les Experts</h2>
+      <h2 class="huge-title">Designed for <br>Experts</h2>
     </div>
 
     <div class="bento-grid">
       <div class="bento-item bento-large">
-        <h3>Intelligence <br>Contextuelle</h3>
-        <p>Mindus Forge analyse l'intégralité de votre structure de fichiers pour des suggestions 100% cohérentes.</p>
+        <h3>Contextual <br>Intelligence</h3>
+        <p>Mindus Forge analyzes your entire file structure for 100% consistent suggestions.</p>
         <div style="margin-top:auto; height:100px; background:linear-gradient(90deg, #f0f0f0, #fff); border-radius:12px; border:1px dashed #ccc;"></div>
       </div>
       
       <div class="bento-item bento-accent">
         <h3>99.9% Uptime</h3>
-        <p>Infrastructure cloud distribuée mondialement.</p>
+        <p>Globally distributed cloud infrastructure.</p>
       </div>
 
       <div class="bento-item">
         <h3>Edge Latency</h3>
-        <p>Réponse IA en moins de 200ms.</p>
+        <p>AI response in under 200ms.</p>
       </div>
 
       <div class="bento-item bento-wide">
         <div>
-          <h3>Prêt pour l'échelle ?</h3>
-          <p>Solutions Entreprise disponibles.</p>
+          <h3>Ready to scale?</h3>
+          <p>Enterprise solutions available.</p>
         </div>
-        <button style="background:#000; color:#fff; border:none; padding:14px 28px; border-radius:50px; font-weight:bold; cursor:pointer; margin-top:15px;">Démarrer →</button>
+        <button style="background:#000; color:#fff; border:none; padding:14px 28px; border-radius:50px; font-weight:bold; cursor:pointer; margin-top:15px;">Get started →</button>
       </div>
     </div>
   </section>
 
+  <!-- Terminal -->
   <section class="terminal-box">
     <div class="terminal-header">
       <div class="dot dot-red"></div>
@@ -830,180 +757,188 @@
       <div class="dot dot-green"></div>
     </div>
     <div style="font-size: 14px; line-height: 1.6;">
-      <div style="color: #666;">// Initialisation du noyau Mindus...</div>
+      <div style="color: #666;">// Initializing Mindus kernel...</div>
       <div><span style="color: #00E676;">$</span> forge deploy --target production</div>
-      <div style="color: var(--mf-blue-electric);">[OK] Analyse des dépendances terminée.</div>
+      <div style="color: var(--mf-blue-electric);">[OK] Dependency analysis completed.</div>
       <div><span style="color: #00E676;">$</span> forge generate --api-rest</div>
-      <div>[BUILD] Création des endpoints... 92% <span class="cursor"></span></div>
+      <div>[BUILD] Creating endpoints... 92% <span class="cursor"></span></div>
     </div>
   </section>
   
+  <!-- Engine Section -->
   <section class="section-pro">
     <span class="mono-label">[ ENGINE_v2.0 ]</span>
-    <h2 class="huge-title">L'Intelligence <br><span style="color:var(--accent-blue)">Autonome</span></h2>
+    <h2 class="huge-title">Autonomous <br><span style="color:var(--accent-blue)">Intelligence</span></h2>
     <div class="tech-card-container">
       <div class="tech-card">
-        <h3>Auto-Génération</h3>
-        <p>Analyse sémantique de vos dépôts pour générer du code qui respecte votre style et vos conventions.</p>
+        <h3>Auto-Generation</h3>
+        <p>Semantic analysis of your repositories to generate code that respects your style and conventions.</p>
         <div class="ai-loader"><div class="ai-loader-bar"></div></div>
       </div>
       <div class="tech-card">
-        <h3>Résilience Offline</h3>
-        <p>Continuez à forger. Notre moteur local prend le relais quand la connexion tombe. Zéro interruption.</p>
+        <h3>Offline Resilience</h3>
+        <p>Keep forging. Our local engine takes over when connection drops. Zero interruption.</p>
       </div>
     </div>
   </section>
 
+  <!-- Security Section -->
   <section class="section-pro" style="background: rgba(0,0,0,0.02)">
     <span class="mono-label">[ SECURITY_PROTOCOL ]</span>
-    <h2 class="huge-title">Forge <br>Blindée</h2>
+    <h2 class="huge-title">Armored <br>Forge</h2>
     <div class="tech-card-container">
       <div class="tech-card" style="border-left: 4px solid var(--accent-blue)">
         <code style="font-size: 12px; color: #666;">$ verify --encryption aes-256</code>
-        <h4 style="margin-top:15px">Chiffrement de bout en bout</h4>
-        <p>Vos dépôts sont chiffrés avant même de quitter votre environnement local. Personne d'autre ne voit votre code.</p>
+        <h4 style="margin-top:15px">End-to-end encryption</h4>
+        <p>Your repositories are encrypted before leaving your local environment. No one else sees your code.</p>
       </div>
       <div class="tech-card" style="border-left: 4px solid #000">
          <code style="font-size: 12px; color: #666;">$ auth --multi-layer</code>
-         <h4 style="margin-top:15px">Audit de sécurité IA</h4>
-         <p>L'IA scanne en temps réel les vulnérabilités potentielles dans les projets générés.</p>
+         <h4 style="margin-top:15px">AI Security Audit</h4>
+         <p>AI scans potential vulnerabilities in generated projects in real-time.</p>
       </div>
     </div>
   </section>
 
+  <!-- Performance Section -->
   <section class="section-pro">
     <span class="mono-label">[ PERFORMANCE_METRICS ]</span>
-    <h2 class="huge-title">Vitesse <br>Brute</h2>
+    <h2 class="huge-title">Raw <br>Speed</h2>
     <div style="display: flex; gap: 40px; flex-wrap: wrap; margin-top: 40px;">
       <div>
         <div style="font-size: 48px; font-weight: 900; color: var(--accent-blue);">200ms</div>
-        <div class="mono-label">Temps de réponse moyen</div>
+        <div class="mono-label">Average response time</div>
       </div>
       <div>
         <div style="font-size: 48px; font-weight: 900;">99.9%</div>
-        <div class="mono-label">Uptime Infrastructure</div>
+        <div class="mono-label">Infrastructure Uptime</div>
       </div>
       <div>
         <div style="font-size: 48px; font-weight: 900; color: #00E676;">10x</div>
-        <div class="mono-label">Accélération du Workflow</div>
+        <div class="mono-label">Workflow acceleration</div>
       </div>
     </div>
   </section>
 
-  <!-- Features - 4 Piliers -->
+  <!-- Features - 4 Pillars (Premium redesign) -->
   <section id="features" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28">
     <div class="text-center mb-16">
       <div class="inline-flex items-center px-4 py-2 bg-indigo-50 rounded-full text-indigo-700 text-sm font-medium mb-4 border border-indigo-200">
         <i data-lucide="crown" class="w-4 h-4 mr-2"></i>
-        Architecture unique
+        Unique Architecture
       </div>
       <h2 class="section-title font-bold mb-4">
-        Les <span class="text-gradient-modern">4 piliers</span> de Forge
+        The <span class="text-gradient-modern">4 Pillars</span> of Forge
       </h2>
       <p class="text-lg md:text-xl text-slate-600 max-w-3xl mx-auto px-2">
-        Une architecture pensée pour l'autonomie et la résilience
+        An architecture built for autonomy and resilience
       </p>
     </div>
     
-    <div class="flex flex-col md:grid md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-      <div class="card-corporate rounded-2xl p-6 md:p-8 hover:shadow-xl transition-all duration-300 group w-full">
-        <div class="icon-square bg-blue-100 mb-6 group-hover:scale-110 transition-transform">
-          <i data-lucide="bot" class="w-7 h-7 text-blue-600"></i>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="pillar-card rounded-2xl p-6 md:p-8 group">
+        <div class="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform">
+          <i data-lucide="bot" class="w-7 h-7 text-white"></i>
         </div>
-        <h3 class="text-xl font-bold mb-3 text-slate-900">Agent Autonome</h3>
-        <p class="text-slate-600 leading-relaxed text-base">Génère, teste et corrige sans supervision humaine. Architecture complète et tests unitaires inclus.</p>
+        <h3 class="text-xl font-bold mb-3 text-slate-900">Autonomous Agent</h3>
+        <p class="text-slate-500 leading-relaxed">Generates, tests, and fixes without human supervision. Complete architecture and unit tests included.</p>
       </div>
-      <div class="card-corporate rounded-2xl p-6 md:p-8 hover:shadow-xl transition-all duration-300 group w-full">
-        <div class="icon-square bg-purple-100 mb-6 group-hover:scale-110 transition-transform">
-          <i data-lucide="sparkles" class="w-7 h-7 text-purple-600"></i>
+      
+      <div class="pillar-card rounded-2xl p-6 md:p-8 group">
+        <div class="w-14 h-14 bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform">
+          <i data-lucide="sparkles" class="w-7 h-7 text-white"></i>
         </div>
-        <h3 class="text-xl font-bold mb-3 text-slate-900">Prompt Enhancer Gemini</h3>
-        <p class="text-slate-600 leading-relaxed text-base">Amplifie vos requêtes avec l'IA contextuelle de Google. Transformez une idée vague en spécifications techniques précises.</p>
+        <h3 class="text-xl font-bold mb-3 text-slate-900">Prompt Enhancer</h3>
+        <p class="text-slate-500 leading-relaxed">Amplifies your requests with Google's contextual AI. Turn vague ideas into precise technical specs.</p>
       </div>
-      <div class="card-corporate rounded-2xl p-6 md:p-8 hover:shadow-xl transition-all duration-300 group w-full">
-        <div class="icon-square bg-emerald-100 mb-6 group-hover:scale-110 transition-transform">
-          <i data-lucide="git-branch" class="w-7 h-7 text-emerald-600"></i>
+      
+      <div class="pillar-card rounded-2xl p-6 md:p-8 group">
+        <div class="w-14 h-14 bg-gradient-to-br from-emerald-500 to-emerald-700 rounded-xl flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform">
+          <i data-lucide="git-branch" class="w-7 h-7 text-white"></i>
         </div>
         <h3 class="text-xl font-bold mb-3 text-slate-900">Git Sync</h3>
-        <p class="text-slate-600 leading-relaxed text-base">Push automatique vers dépôts existants ou nouveaux. Création de branches dédiées et pull requests automatisées.</p>
+        <p class="text-slate-500 leading-relaxed">Automatic push to existing or new repositories. Dedicated branch creation and automated PRs.</p>
       </div>
-      <div class="card-corporate rounded-2xl p-6 md:p-8 hover:shadow-xl transition-all duration-300 group w-full">
-        <div class="icon-square bg-amber-100 mb-6 group-hover:scale-110 transition-transform">
-          <i data-lucide="refresh-cw" class="w-7 h-7 text-amber-600"></i>
+      
+      <div class="pillar-card rounded-2xl p-6 md:p-8 group">
+        <div class="w-14 h-14 bg-gradient-to-br from-amber-500 to-amber-700 rounded-xl flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform">
+          <i data-lucide="refresh-cw" class="w-7 h-7 text-white"></i>
         </div>
-        <h3 class="text-xl font-bold mb-3 text-slate-900">Bouton Continuer</h3>
-        <p class="text-slate-600 leading-relaxed text-base">Reprenez exactement là où vous vous êtes arrêté. Historique complet et points de restauration.</p>
+        <h3 class="text-xl font-bold mb-3 text-slate-900">Resume Button</h3>
+        <p class="text-slate-500 leading-relaxed">Pick up exactly where you left off. Complete history and restore points.</p>
       </div>
     </div>
   </section>
 
-  <!-- How it works -->
-  <section id="how_it_works" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 bg-white/40 backdrop-blur-md rounded-3xl border border-slate-200/50">
+  <!-- How it works (Premium redesign) -->
+  <section id="how_it_works" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28">
     <div class="text-center mb-16">
       <div class="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
         <i data-lucide="workflow" class="w-4 h-4 mr-2"></i>
-        Workflow intelligent
+        Intelligent Workflow
       </div>
       <h2 class="section-title font-bold mb-4">
-        De l'<span class="text-gradient-modern">idée</span> au push
+        From <span class="text-gradient-modern">Idea</span> to Push
       </h2>
-      <p class="text-lg md:text-xl text-slate-600">Un workflow sans friction, 4 étapes seulement</p>
+      <p class="text-lg md:text-xl text-slate-600">A frictionless workflow, just 4 steps</p>
     </div>
     
-    <div class="relative max-w-4xl mx-auto">
-      <div class="absolute left-8 top-0 bottom-0 w-0.5 bg-gradient-to-b from-blue-400 via-indigo-400 to-cyan-400 hidden md:block opacity-30"></div>
-      
-      <div class="flex items-start mb-12 relative group">
-        <div class="flex-shrink-0 w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-2xl font-bold z-10 shadow-lg text-white group-hover:scale-110 transition-transform">
-          <i data-lucide="lightbulb" class="w-6 h-6 md:w-7 md:h-7"></i>
+    <div class="max-w-4xl mx-auto space-y-6">
+      <!-- Step 1 -->
+      <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
+        <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
+          <i data-lucide="lightbulb" class="w-7 h-7 text-white"></i>
         </div>
-        <div class="ml-5 md:ml-8 pt-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2 text-slate-900">Vous avez une idée</h3>
-          <p class="text-base md:text-lg text-slate-600">Une fonctionnalité, un correctif, un nouveau module. Exprimez-la en langage naturel.</p>
-        </div>
-      </div>
-      
-      <div class="flex items-start mb-12 relative group">
-        <div class="flex-shrink-0 w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-2xl font-bold z-10 shadow-lg text-white group-hover:scale-110 transition-transform">
-          <i data-lucide="search" class="w-6 h-6 md:w-7 md:h-7"></i>
-        </div>
-        <div class="ml-5 md:ml-8 pt-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2 text-slate-900">Forge analyse votre dépôt</h3>
-          <p class="text-base md:text-lg text-slate-600">Lecture complète de l'existant, compréhension du contexte, détection de l'architecture.</p>
+        <div>
+          <h3 class="text-xl font-bold mb-2 text-slate-900">You have an idea</h3>
+          <p class="text-slate-500">A feature, a fix, a new module. Express it in natural language.</p>
         </div>
       </div>
       
-      <div class="flex items-start mb-12 relative group">
-        <div class="flex-shrink-0 w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-2xl font-bold z-10 shadow-lg text-white group-hover:scale-110 transition-transform">
-          <i data-lucide="folder-git" class="w-6 h-6 md:w-7 md:h-7"></i>
+      <!-- Step 2 -->
+      <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
+        <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
+          <i data-lucide="search" class="w-7 h-7 text-white"></i>
         </div>
-        <div class="ml-5 md:ml-8 pt-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2 text-slate-900">Génération dans sous-dossier</h3>
-          <p class="text-base md:text-lg text-slate-600">Création de ./forge/[feature]/ avec code prêt à l'emploi, tests et documentation.</p>
+        <div>
+          <h3 class="text-xl font-bold mb-2 text-slate-900">Forge analyzes your repository</h3>
+          <p class="text-slate-500">Complete reading of existing code, context understanding, architecture detection.</p>
         </div>
       </div>
       
-      <div class="flex items-start mb-12 relative group">
-        <div class="flex-shrink-0 w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-2xl font-bold z-10 shadow-lg text-white group-hover:scale-110 transition-transform">
-          <i data-lucide="git-pull-request" class="w-6 h-6 md:w-7 md:h-7"></i>
+      <!-- Step 3 -->
+      <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
+        <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
+          <i data-lucide="folder-git" class="w-7 h-7 text-white"></i>
         </div>
-        <div class="ml-5 md:ml-8 pt-1">
-          <h3 class="text-xl md:text-2xl font-bold mb-2 text-slate-900">Validation et push</h3>
-          <p class="text-base md:text-lg text-slate-600">Revue rapide, commit automatique, pull request optionnelle. Intégration continue.</p>
+        <div>
+          <h3 class="text-xl font-bold mb-2 text-slate-900">Generation in subfolder</h3>
+          <p class="text-slate-500">Creation of ./forge/[feature]/ with production-ready code, tests, and documentation.</p>
+        </div>
+      </div>
+      
+      <!-- Step 4 -->
+      <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
+        <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
+          <i data-lucide="git-pull-request" class="w-7 h-7 text-white"></i>
+        </div>
+        <div>
+          <h3 class="text-xl font-bold mb-2 text-slate-900">Review and push</h3>
+          <p class="text-slate-500">Quick review, automatic commit, optional pull request. Continuous integration ready.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SECTION MODÈLES D'IA DE POINTE -->
+  <!-- SECTION CUTTING-EDGE AI MODELS -->
   <div class="koyeb-style-section">
     <div class="max-w-7xl mx-auto">
-      <h2 class="massive-heading">MODÈLES D'IA<br>DE POINTE</h2>
-      <p class="body-text">Accédez instantanément à une infrastructure de calcul de classe mondiale pour vos tâches les plus intensives de génération de code. Pas de serveurs à gérer, juste du code.</p>
+      <h2 class="massive-heading">CUTTING-EDGE<br>AI MODELS</h2>
+      <p class="body-text">Instant access to world-class computing infrastructure for your most intensive code generation tasks. No servers to manage, just code.</p>
 
       <div class="tech-illustration">
         <div class="technical-badge">
-          <span class="icon">&#8599;</span> PERFORMANCE EXTRÊME
+          <span class="icon">&#8599;</span> EXTREME PERFORMANCE
         </div>
         <svg width="560" height="280" viewBox="0 0 560 280" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="560" height="280" rx="8" fill="#f8fafc"/>
@@ -1024,17 +959,17 @@
         </svg>
       </div>
 
-      <h3 class="sub-heading">Génération de Code Accélérée</h3>
-      <p class="body-text">Entraînez et exécutez vos modèles sur les derniers processeurs AMD, Intel et Nvidia pour une génération sans latence, même hors ligne.</p>
+      <h3 class="sub-heading">Accelerated Code Generation</h3>
+      <p class="body-text">Train and run your models on the latest AMD, Intel, and Nvidia processors for latency-free generation, even offline.</p>
     </div>
   </div>
 
-  <!-- SECTION GÉNÉRATION SANS LIMITE -->
+  <!-- SECTION UNLIMITED GENERATION -->
   <div class="koyeb-style-section">
     <div class="max-w-7xl mx-auto">
       <div class="tech-illustration">
         <div class="technical-badge">
-          <span class="icon">&#8616;</span> SCALING AUTOMATIQUE
+          <span class="icon">&#8616;</span> AUTOMATIC SCALING
         </div>
         <svg width="560" height="280" viewBox="0 0 560 280" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="560" height="280" rx="8" fill="#f8fafc"/>
@@ -1045,19 +980,19 @@
           <circle cx="330" cy="90" r="5" fill="#6366f1"/>
           <circle cx="260" cy="110" r="4" fill="#8b5cf6"/>
           <text x="50" y="255" fill="#64748b" font-size="10" font-family="monospace">t0</text>
-          <text x="200" y="255" fill="#64748b" font-size="10" font-family="monospace">Charge</text>
-          <text x="400" y="255" fill="#64748b" font-size="10" font-family="monospace">Temps réel</text>
-          <text x="200" y="50" fill="#0f172a" font-size="14" font-weight="bold" font-family="monospace">AUTO-SCALING EN ACTION</text>
+          <text x="200" y="255" fill="#64748b" font-size="10" font-family="monospace">Load</text>
+          <text x="400" y="255" fill="#64748b" font-size="10" font-family="monospace">Real-time</text>
+          <text x="200" y="50" fill="#0f172a" font-size="14" font-weight="bold" font-family="monospace">AUTO-SCALING IN ACTION</text>
           <text x="430" y="70" fill="#00E676" font-size="10" font-family="monospace">Scale</text>
         </svg>
       </div>
 
-      <h3 class="sub-heading">Génération Sans Limite</h3>
-      <p class="body-text">Déployez des projets complets sans configuration. Notre infrastructure s'adapte à votre charge de travail : passez d'une ligne de code à des centaines de projets simultanés en quelques secondes.</p>
+      <h3 class="sub-heading">Unlimited Generation</h3>
+      <p class="body-text">Deploy complete projects without configuration. Our infrastructure adapts to your workload: from a single line of code to hundreds of simultaneous projects in seconds.</p>
     </div>
   </div>
 
-  <!-- SECTION DISPONIBLE PARTOUT, MÊME HORS LIGNE -->
+  <!-- SECTION AVAILABLE EVERYWHERE, EVEN OFFLINE -->
   <div class="koyeb-style-section">
     <div class="max-w-7xl mx-auto">
       <div class="tech-illustration">
@@ -1091,8 +1026,8 @@
         </div>
       </div>
 
-      <h3 class="sub-heading">Disponible Partout, Même Hors Ligne</h3>
-      <p class="body-text">Améliorez la disponibilité et obtenez une latence ultra-faible. Mindus Forge analyse vos dépôts existants et génère des projets complets partout dans le monde, tout en garantissant la résilience hors ligne.</p>
+      <h3 class="sub-heading">Available Everywhere, Even Offline</h3>
+      <p class="body-text">Improve availability and achieve ultra-low latency. Mindus Forge analyzes your existing repositories and generates complete projects worldwide, while guaranteeing offline resilience.</p>
     </div>
   </div>
 
@@ -1102,16 +1037,16 @@
       <div class="flex flex-col lg:flex-row items-center justify-between gap-10">
         <div class="max-w-xl">
           <div class="flex items-center space-x-2 text-emerald-700 font-bold mb-4">
-            <i data-lucide="shield" class="w-5 h-5"></i> <span>Résilience active</span>
+            <i data-lucide="shield" class="w-5 h-5"></i> <span>Active Resilience</span>
           </div>
-          <h2 class="text-3xl font-bold mb-4">Sauvegarde instantanée, même hors ligne</h2>
-          <p class="text-slate-600">Déconnexion ? Forge bascule en mode local et synchronise dès le retour du réseau. Zéro perte.</p>
+          <h2 class="text-3xl font-bold mb-4">Instant backup, even offline</h2>
+          <p class="text-slate-600">Disconnected? Forge switches to local mode and syncs as soon as the network returns. Zero data loss.</p>
         </div>
         <div class="bg-white p-6 rounded-xl shadow-lg w-full lg:w-80 border border-slate-100">
           <div class="flex justify-between items-center mb-4 text-xs font-bold text-slate-400 uppercase">Status</div>
           <div class="space-y-3">
-            <div class="flex justify-between text-sm"><span class="truncate">auth-module/index.js</span> <span class="text-emerald-600">Sauvegardé</span></div>
-            <div class="flex justify-between text-sm"><span class="truncate">auth-module/tests.js</span> <span class="text-amber-600">En attente</span></div>
+            <div class="flex justify-between text-sm"><span class="truncate">auth-module/index.js</span> <span class="text-emerald-600">Backed up</span></div>
+            <div class="flex justify-between text-sm"><span class="truncate">auth-module/tests.js</span> <span class="text-amber-600">Pending</span></div>
           </div>
         </div>
       </div>
@@ -1123,72 +1058,72 @@
     <div class="text-center mb-16">
       <div class="inline-flex items-center px-4 py-2 bg-slate-100 rounded-full text-slate-700 text-sm font-medium mb-4 border border-slate-200">
         <i data-lucide="help-circle" class="w-4 h-4 mr-2"></i>
-        Questions fréquentes
+        Frequently Asked Questions
       </div>
       <h2 class="section-title font-bold mb-4">
-        Questions <span class="text-gradient-modern">techniques</span>
+        Technical <span class="text-gradient-modern">Questions</span>
       </h2>
-      <p class="text-lg md:text-xl text-slate-600">Tout ce que vous devez savoir</p>
+      <p class="text-lg md:text-xl text-slate-600">Everything you need to know</p>
     </div>
     
     <div class="space-y-4 w-full">
       <div class="card-corporate rounded-xl overflow-hidden border border-slate-200 hover:border-blue-200 transition-all w-full">
         <button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left hover:bg-slate-50 transition-colors" data-index="0">
-          <span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Mindus Forge peut-il lire mon dépôt existant ?</span>
+          <span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Can Mindus Forge read my existing repository?</span>
           <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center transition-colors flex-shrink-0 faq-icon">
             <i data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i>
           </div>
         </button>
         <div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 text-slate-600 border-t border-slate-100 bg-slate-50/50 leading-relaxed text-base" data-index="0">
-          Oui, Mindus Forge analyse la structure de votre dépôt GitHub/GitLab existant et génère du code contextuel dans des sous-dossiers appropriés, sans écraser vos fichiers. Notre IA comprend votre architecture et s'y adapte.
+          Yes, Mindus Forge analyzes your existing GitHub/GitLab repository structure and generates contextual code in appropriate subfolders without overwriting your files. Our AI understands your architecture and adapts to it.
         </div>
       </div>
       
       <div class="card-corporate rounded-xl overflow-hidden border border-slate-200 hover:border-blue-200 transition-all w-full">
         <button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left hover:bg-slate-50 transition-colors" data-index="1">
-          <span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Comment fonctionne la résilience hors ligne ?</span>
+          <span class="font-semibold text-base md:text-lg text-slate-900 pr-4">How does offline resilience work?</span>
           <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center transition-colors flex-shrink-0 faq-icon">
             <i data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i>
           </div>
         </button>
         <div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 text-slate-600 border-t border-slate-100 bg-slate-50/50 leading-relaxed text-base" data-index="1">
-          En cas de déconnexion, Forge passe en mode local, sauvegarde votre progression et synchronise automatiquement à la reconnexion. Zéro perte de données. Toutes vos modifications sont versionnées localement.
+          In case of disconnection, Forge switches to local mode, saves your progress, and automatically syncs upon reconnection. Zero data loss. All your changes are versioned locally.
         </div>
       </div>
       
       <div class="card-corporate rounded-xl overflow-hidden border border-slate-200 hover:border-blue-200 transition-all w-full">
         <button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left hover:bg-slate-50 transition-colors" data-index="2">
-          <span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Quelle est la différence avec GitHub Copilot ?</span>
+          <span class="font-semibold text-base md:text-lg text-slate-900 pr-4">What's the difference from GitHub Copilot?</span>
           <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center transition-colors flex-shrink-0 faq-icon">
             <i data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i>
           </div>
         </button>
         <div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 text-slate-600 border-t border-slate-100 bg-slate-50/50 leading-relaxed text-base" data-index="2">
-          Forge ne se contente pas de compléter du code. Il génère des projets entiers, gère l'architecture, analyse votre base de code existante et s'intègre à votre workflow Git de manière autonome. C'est un architecte logiciel, pas un autocomplétion.
+          Forge doesn't just complete code. It generates entire projects, manages architecture, analyzes your existing codebase, and integrates with your Git workflow autonomously. It's a software architect, not an autocomplete.
         </div>
       </div>
       
       <div class="card-corporate rounded-xl overflow-hidden border border-slate-200 hover:border-blue-200 transition-all w-full">
         <button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left hover:bg-slate-50 transition-colors" data-index="3">
-          <span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Puis-je utiliser mon propre modèle Gemini ?</span>
+          <span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Can I use my own Gemini model?</span>
           <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center transition-colors flex-shrink-0 faq-icon">
             <i data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i>
           </div>
         </button>
         <div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 text-slate-600 border-t border-slate-100 bg-slate-50/50 leading-relaxed text-base" data-index="3">
-          Oui, les plans Scale et Enterprise permettent de connecter votre clé API Gemini personnelle pour un contrôle total. Vous bénéficiez ainsi de vos propres quotas et d'une confidentialité maximale.
+          Yes, Scale and Enterprise plans allow you to connect your personal Gemini API key for full control. You benefit from your own quotas and maximum privacy.
         </div>
       </div>
       
       <div class="card-corporate rounded-xl overflow-hidden border border-slate-200 hover:border-blue-200 transition-all w-full">
         <button class="faq-question w-full flex justify-between items-center p-5 md:p-6 text-left hover:bg-slate-50 transition-colors" data-index="4">
-          <span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Quels langages sont supportés ?</span>
+          <span class="font-semibold text-base md:text-lg text-slate-900 pr-4">Which languages are supported?</span>
           <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center transition-colors flex-shrink-0 faq-icon">
             <i data-lucide="chevron-down" class="w-5 h-5 text-slate-700"></i>
           </div>
         </button>
         <div class="faq-answer hidden px-5 md:px-6 pb-6 pt-2 text-slate-600 border-t border-slate-100 bg-slate-50/50 leading-relaxed text-base" data-index="4">
-          Mindus Forge supporte nativement JavaScript/TypeScript, Python, Java, Go, Rust, PHP, Ruby et C#. Notre adaptateur de contexte s'enrichit continuellement.
+          Mindus Forge natively supports JavaScript/TypeScript, Python, Java, Go, Rust, PHP, Ruby, and C#. Our context adapter is continuously growing.
         </div>
       </div>
     </div>
@@ -1196,7 +1131,7 @@
 
 </main>
 
-<!-- NOUVELLE SECTION FEATURES (3 cartes) -->
+<!-- NEW FEATURES SECTION (3 cards) -->
 <section style="padding: 80px 20px; max-width: 1100px; margin: 0 auto;">
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px;">
     
@@ -1204,46 +1139,46 @@
       <div style="width: 40px; height: 40px; background: #f0f7ff; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
         <span style="color: #2563eb; font-weight: bold;">01</span>
       </div>
-      <h3 style="margin-bottom: 15px; color: #111827;">Forge Autonome</h3>
-      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">Générez des projets complets à partir de simples descriptions. Notre IA comprend la structure et la logique métier.</p>
+      <h3 style="margin-bottom: 15px; color: #111827;">Autonomous Forge</h3>
+      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">Generate complete projects from simple descriptions. Our AI understands structure and business logic.</p>
     </div>
 
     <div class="koyeb-card" style="padding: 30px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; transition: border-color 0.3s ease;">
       <div style="width: 40px; height: 40px; background: #f0f7ff; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
         <span style="color: #2563eb; font-weight: bold;">02</span>
       </div>
-      <h3 style="margin-bottom: 15px; color: #111827;">Déploiement Continu</h3>
-      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">Connectez votre repo GitHub et déployez sur Render en un clic. Automatisation totale du workflow de développement.</p>
+      <h3 style="margin-bottom: 15px; color: #111827;">Continuous Deployment</h3>
+      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">Connect your GitHub repo and deploy to Render with one click. Full development workflow automation.</p>
     </div>
 
     <div class="koyeb-card" style="padding: 30px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; transition: border-color 0.3s ease;">
       <div style="width: 40px; height: 40px; background: #f0f7ff; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
         <span style="color: #2563eb; font-weight: bold;">03</span>
       </div>
-      <h3 style="margin-bottom: 15px; color: #111827;">Sécurité & Résilience</h3>
-      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">Une infrastructure robuste conçue pour ne jamais perdre une ligne de code, même en mode déconnecté.</p>
+      <h3 style="margin-bottom: 15px; color: #111827;">Security & Resilience</h3>
+      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">A robust infrastructure designed to never lose a single line of code, even when disconnected.</p>
     </div>
 
   </div>
 </section>
 
-<!-- NOUVEAU FOOTER -->
+<!-- NEW FOOTER -->
 <footer style="border-top: 1px solid #e5e7eb; padding: 60px 20px 30px; background: #fff;">
   <div style="max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 40px;">
     <div style="grid-column: span 2;">
       <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" style="height: 30px; margin-bottom: 15px;">
-      <p style="color: #6b7280; font-size: 0.9rem; max-width: 250px;">La forge de code nouvelle génération pour les développeurs modernes.</p>
+      <p style="color: #6b7280; font-size: 0.9rem; max-width: 250px;">The next-generation code forge for modern developers.</p>
     </div>
     <div>
-      <h4 style="margin-bottom: 20px; font-size: 0.9rem; color: #111827;">Produit</h4>
+      <h4 style="margin-bottom: 20px; font-size: 0.9rem; color: #111827;">Product</h4>
       <ul style="list-style: none; padding: 0; font-size: 0.9rem; color: #6b7280;">
-        <li style="margin-bottom: 10px;">Fonctionnalités</li>
-        <li style="margin-bottom: 10px;">Tarifs</li>
+        <li style="margin-bottom: 10px;">Features</li>
+        <li style="margin-bottom: 10px;">Pricing</li>
         <li>API</li>
       </ul>
     </div>
     <div>
-      <h4 style="margin-bottom: 20px; font-size: 0.9rem; color: #111827;">Ressources</h4>
+      <h4 style="margin-bottom: 20px; font-size: 0.9rem; color: #111827;">Resources</h4>
       <ul style="list-style: none; padding: 0; font-size: 0.9rem; color: #6b7280;">
         <li style="margin-bottom: 10px;">Documentation</li>
         <li style="margin-bottom: 10px;">Blog</li>
@@ -1252,7 +1187,7 @@
     </div>
   </div>
   <div style="max-width: 1100px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center; color: #9ca3af; font-size: 0.85rem;">
-    <p>© 2026 Mindus Forge. Tous droits réservés.</p>
+    <p>© 2026 Mindus Forge. All rights reserved.</p>
     <div style="display: flex; gap: 15px;">
       <span>GitHub</span>
       <span>Twitter</span>
@@ -1268,7 +1203,6 @@
   document.addEventListener('DOMContentLoaded', function() {
     if (window.lucide) lucide.createIcons();
     
-    // Gestion du scroll pour la nav transparente
     const nav = document.getElementById('mainNav');
     window.addEventListener('scroll', function() {
       if (window.scrollY > 10) {
@@ -1327,7 +1261,6 @@
       });
     });
 
-    // Rendre la barre horizontale scrollable avec la souris (drag)
     const scrollableBar = document.getElementById('scrollableBar');
     if (scrollableBar) {
       let isDown = false;
@@ -1373,4 +1306,4 @@
 </script>
 
 </body>
-</html>
+        </html>
