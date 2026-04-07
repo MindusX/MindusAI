@@ -617,11 +617,6 @@
     color: #38bdf8;
   }
 
-  /* Footer plus proche */
-  footer {
-    margin-top: 40px !important;
-  }
-  
   /* Logo image styling */
   .logo-img {
     height: 32px;
@@ -1199,87 +1194,75 @@
     </div>
   </section>
 
-  <!-- CTA Final -->
-  <section class="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
-    <div class="gradient-border p-12 text-center w-full">
-      <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-slate-900">
-        Prêt à <span class="text-gradient-modern">forger</span> votre avenir ?
-      </h2>
-      <p class="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto">
-        Rejoignez les équipes qui utilisent déjà Mindus Forge pour accélérer leur développement.
-      </p>
-      <div class="flex flex-col sm:flex-row justify-center gap-4 w-full">
-        <a href="/connect" class="btn-primary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center shadow-lg w-full sm:w-auto">
-          <i data-lucide="zap" class="w-5 h-5 mr-2 flex-shrink-0"></i>
-          Commencer gratuitement
-        </a>
-        <a href="/about" class="btn-secondary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center w-full sm:w-auto">
-          <i data-lucide="calendar" class="w-5 h-5 mr-2 flex-shrink-0"></i>
-          Planifier une démo
-        </a>
-      </div>
-      <p class="text-sm text-slate-500 mt-8 flex items-center justify-center">
-        <i data-lucide="shield" class="w-4 h-4 mr-2 flex-shrink-0"></i>
-        Sans engagement, annulation à tout moment
-      </p>
-    </div>
-  </section>
-
-  <!-- Footer plus proche -->
-  <footer id="footer" class="border-t border-slate-200 pt-12 pb-8 px-4 md:px-6 w-full">
-    <div class="max-w-7xl mx-auto">
-      <div class="grid md:grid-cols-4 gap-8 md:gap-10 mb-12">
-        <div class="w-full">
-          <div class="flex items-center space-x-3 mb-6">
-            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" style="height: 32px; width: auto;">
-            <span class="font-bold text-xl bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">
-              Mindus Forge
-            </span>
-          </div>
-          <p class="text-slate-600 text-sm leading-relaxed">
-            Génération de code autonome, résiliente et contextuelle. L'IA qui comprend votre existant.
-          </p>
-        </div>
-        <div>
-          <h4 class="font-semibold mb-4 text-lg text-slate-900">Produit</h4>
-          <ul class="space-y-2 text-slate-600">
-            <li><a href="#features" class="hover:text-blue-600 transition-colors">Fonctionnalités</a></li>
-            <li><a href="#how_it_works" class="hover:text-blue-600 transition-colors">Comment ça marche</a></li>
-            <li><a href="/pricing" class="hover:text-blue-600 transition-colors font-medium text-blue-600">Tarifs</a></li>
-            <li><a href="/about" class="hover:text-blue-600 transition-colors">À propos</a></li>
-          </ul>
-        </div>
-        <div>
-          <h4 class="font-semibold mb-4 text-lg text-slate-900">Légal</h4>
-          <ul class="space-y-2 text-slate-600">
-            <li><a href="/privacy" class="hover:text-blue-600 transition-colors">Confidentialité</a></li>
-            <li><a href="/terme" class="hover:text-blue-600 transition-colors">Conditions</a></li>
-            <li><a href="/notice" class="hover:text-blue-600 transition-colors">Sécurité</a></li>
-          </ul>
-        </div>
-        <div>
-          <h4 class="font-semibold mb-4 text-lg text-slate-900">Support</h4>
-          <ul class="space-y-2 text-slate-600">
-            <li class="flex items-center">
-              <i data-lucide="mail" class="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
-              <a href="mailto:contact@mindusforge.dev" class="hover:text-blue-600 truncate">contact@mindusforge.dev</a>
-            </li>
-            <li class="flex items-center">
-              <i data-lucide="file-text" class="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
-              <a href="/notice" class="hover:text-blue-600">Documentation API</a>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div class="text-center text-slate-500 text-sm pt-6 border-t border-slate-200">
-        <p>© 2026 Mindus Forge. Tous droits réservés.</p>
-        <p class="mt-2 text-xs text-slate-400">
-          Conçu avec l'IA pour les développeurs d'exception
-        </p>
-      </div>
-    </div>
-  </footer>
 </main>
+
+<!-- NOUVELLE SECTION FEATURES (3 cartes) -->
+<section style="padding: 80px 20px; max-width: 1100px; margin: 0 auto;">
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px;">
+    
+    <div class="koyeb-card" style="padding: 30px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; transition: border-color 0.3s ease;">
+      <div style="width: 40px; height: 40px; background: #f0f7ff; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+        <span style="color: #2563eb; font-weight: bold;">01</span>
+      </div>
+      <h3 style="margin-bottom: 15px; color: #111827;">Forge Autonome</h3>
+      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">Générez des projets complets à partir de simples descriptions. Notre IA comprend la structure et la logique métier.</p>
+    </div>
+
+    <div class="koyeb-card" style="padding: 30px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; transition: border-color 0.3s ease;">
+      <div style="width: 40px; height: 40px; background: #f0f7ff; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+        <span style="color: #2563eb; font-weight: bold;">02</span>
+      </div>
+      <h3 style="margin-bottom: 15px; color: #111827;">Déploiement Continu</h3>
+      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">Connectez votre repo GitHub et déployez sur Render en un clic. Automatisation totale du workflow de développement.</p>
+    </div>
+
+    <div class="koyeb-card" style="padding: 30px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; transition: border-color 0.3s ease;">
+      <div style="width: 40px; height: 40px; background: #f0f7ff; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+        <span style="color: #2563eb; font-weight: bold;">03</span>
+      </div>
+      <h3 style="margin-bottom: 15px; color: #111827;">Sécurité & Résilience</h3>
+      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">Une infrastructure robuste conçue pour ne jamais perdre une ligne de code, même en mode déconnecté.</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- NOUVEAU FOOTER -->
+<footer style="border-top: 1px solid #e5e7eb; padding: 60px 20px 30px; background: #fff;">
+  <div style="max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 40px;">
+    <div style="grid-column: span 2;">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" style="height: 30px; margin-bottom: 15px;">
+      <p style="color: #6b7280; font-size: 0.9rem; max-width: 250px;">La forge de code nouvelle génération pour les développeurs modernes.</p>
+    </div>
+    <div>
+      <h4 style="margin-bottom: 20px; font-size: 0.9rem; color: #111827;">Produit</h4>
+      <ul style="list-style: none; padding: 0; font-size: 0.9rem; color: #6b7280;">
+        <li style="margin-bottom: 10px;">Fonctionnalités</li>
+        <li style="margin-bottom: 10px;">Tarifs</li>
+        <li>API</li>
+      </ul>
+    </div>
+    <div>
+      <h4 style="margin-bottom: 20px; font-size: 0.9rem; color: #111827;">Ressources</h4>
+      <ul style="list-style: none; padding: 0; font-size: 0.9rem; color: #6b7280;">
+        <li style="margin-bottom: 10px;">Documentation</li>
+        <li style="margin-bottom: 10px;">Blog</li>
+        <li>Support</li>
+      </ul>
+    </div>
+  </div>
+  <div style="max-width: 1100px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center; color: #9ca3af; font-size: 0.85rem;">
+    <p>© 2026 Mindus Forge. Tous droits réservés.</p>
+    <div style="display: flex; gap: 15px;">
+      <span>GitHub</span>
+      <span>Twitter</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .koyeb-card:hover { border-color: #2563eb !important; }
+</style>
 
 <script>
   document.addEventListener('DOMContentLoaded', function() {
