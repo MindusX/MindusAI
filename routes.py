@@ -140,11 +140,11 @@ def create_or_update_user(app, user_data, platform):
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
         
         if existing_user:
-            # Mise à jour
+            # CORRECTION: Utiliser PUT au lieu de PATCH pour Baserow
             row_id = existing_user['id']
             update_url = f"{base_url}{row_id}/"
             
-            response = requests.patch(
+            response = requests.put(
                 update_url,
                 headers=get_baserow_headers(app),
                 json=baserow_data
