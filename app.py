@@ -29,6 +29,9 @@ app.config['BASEROW_API_URL'] = os.environ.get('BASEROW_API_URL')
 app.config['BASEROW_TOKEN'] = os.environ.get('BASEROW_TOKEN')
 app.config['BASEROW_TABLE_ID'] = os.environ.get('BASEROW_TABLE_ID')
 
+# Configuration Gemini (Google AI)
+app.config['GOOGLE_API_KEY'] = os.environ.get('GOOGLE_API_KEY')
+
 # URLs de redirection
 app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'http://localhost:5000')
 app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'http://localhost:5000/dashboard')
@@ -42,6 +45,12 @@ required_vars = ['SECRET_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET',
 missing_vars = [var for var in required_vars if not os.environ.get(var)]
 if missing_vars:
     logger.warning(f"Variables d'environnement manquantes: {missing_vars}")
+
+# Vérification de la clé Gemini
+if not os.environ.get('GOOGLE_API_KEY'):
+    logger.warning("GOOGLE_API_KEY manquante - La fonctionnalité Forge sera désactivée")
+else:
+    logger.info("Clé API Gemini trouvée")
 
 # Initialiser les routes
 init_routes(app)
