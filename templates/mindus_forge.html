@@ -64,6 +64,11 @@
             z-index: 1;
         }
 
+        /* Header flottant au-dessus du grain sans bloc rectangulaire */
+        header {
+            z-index: 10;
+        }
+
         /* Custom scrollbar */
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
@@ -351,23 +356,24 @@
 
     <!-- Main Content -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
-        <!-- Header avec safe area padding -->
-        <header class="flex-none bg-white/80 backdrop-blur-md border-b border-black/5 pt-safe">
+        <!-- Header INVISIBLE (Effet Seamless Grain) -->
+        <!-- Suppression de bg-white/80 et border-b pour un effet flottant -->
+        <header class="flex-none bg-transparent backdrop-blur-sm pt-safe">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
                 <div class="flex items-center gap-2 overflow-hidden">
-                    <button @click="sidebarOpen = !sidebarOpen" class="p-2 hover:bg-black/5 rounded-xl text-gray-600 transition-all">
+                    <button @click="sidebarOpen = !sidebarOpen" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all">
                         <span class="material-symbols-rounded" x-text="sidebarOpen ? 'close' : 'menu'"></span>
                     </button>
-                    <button @click="startNewChat" class="p-2 hover:bg-black/5 rounded-xl text-gray-600 transition-all" title="New chat">
+                    <button @click="startNewChat" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="New chat">
                         <span class="material-symbols-rounded">edit_square</span>
                     </button>
-                    <button @click="openForgeModal" class="p-2 hover:bg-black/5 rounded-xl text-gray-600 transition-all" title="Forge - Generate and push code">
+                    <button @click="openForgeModal" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Forge - Generate and push code">
                         <span class="material-symbols-rounded">build</span>
                     </button>
                     <div class="relative">
                         <button @click="chatManagementOpen = !chatManagementOpen; updateChatMenuPosition($event)" class="flex items-center gap-2 cursor-pointer group truncate px-2 py-1.5 rounded-lg hover:bg-black/5 transition-all">
-                            <span class="font-semibold text-[15px] truncate max-w-[180px] md:max-w-[300px]" x-text="newChatMode ? 'New chat' : currentChatTitle"></span>
-                            <span class="material-symbols-rounded text-gray-400 text-sm transition-transform group-hover:rotate-180">arrow_drop_down</span>
+                            <span class="font-semibold text-[15px] truncate max-w-[180px] md:max-w-[300px] text-gray-800" x-text="newChatMode ? 'New chat' : currentChatTitle"></span>
+                            <span class="material-symbols-rounded text-gray-500 text-sm transition-transform group-hover:rotate-180">arrow_drop_down</span>
                         </button>
                         <div x-show="chatManagementOpen && !newChatMode" @click.outside="chatManagementOpen = false" :style="`left: ${chatManagementPosition.x}px; top: ${chatManagementPosition.y}px`" class="fixed sm:absolute sm:left-0 sm:top-full sm:mt-2 z-50 chat-management-menu rounded-xl" x-cloak>
                             <div class="p-2 min-w-[200px]">
@@ -387,7 +393,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <div class="relative">
-                        <button @click="shareMenuOpen = !shareMenuOpen" class="flex items-center gap-2 border border-black/10 px-3 py-1.5 rounded-xl text-[13px] font-medium hover:bg-black/5 transition-all">
+                        <button @click="shareMenuOpen = !shareMenuOpen" class="flex items-center gap-2 border border-black/10 bg-white/50 backdrop-blur-sm px-3 py-1.5 rounded-xl text-[13px] font-medium hover:bg-white/80 transition-all">
                             <span class="material-symbols-rounded text-sm">share</span> <span class="hidden sm:inline">Share</span>
                         </button>
                         <div x-show="shareMenuOpen" @click.outside="shareMenuOpen = false" class="absolute right-0 top-full mt-2 share-card rounded-2xl z-50" x-cloak>
@@ -609,4 +615,4 @@
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </body>
-                </html>
+                                                                                                                                                                                                                                                                                                                                                            </html>
