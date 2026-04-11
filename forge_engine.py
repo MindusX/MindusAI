@@ -19,19 +19,6 @@ class ForgeEngine:
     Moteur principal pour générer du code via Gemini et le pousser vers les plateformes Git.
     """
     
-    # Liste des modèles à essayer (par ordre de préférence)
-    AVAILABLE_MODELS = [
-        'gemini-2.0-flash-exp',
-        'gemini-1.5-flash-002',
-        'gemini-1.5-flash-001',
-        'gemini-1.5-flash',
-        'gemini-1.5-pro-002',
-        'gemini-1.5-pro-001',
-        'gemini-1.5-pro',
-        'gemini-1.0-pro',
-        'gemini-pro'
-    ]
-    
     def __init__(self, api_key: str):
         """
         Initialise le moteur de forge avec la clé API Gemini.
@@ -40,7 +27,7 @@ class ForgeEngine:
             api_key: Clé API Google Gemini
         """
         self.api_key = api_key
-        self.api_url = "https://generativelanguage.googleapis.com/v1beta/models"
+        self.base_url = "https://generativelanguage.googleapis.com/v1beta"
         self.model_name = None
         
         # Trouver un modèle disponible
@@ -58,7 +45,7 @@ class ForgeEngine:
         """
         try:
             # Appeler l'API pour lister les modèles
-            url = f"{self.api_url}?key={self.api_key}"
+            url = f"{self.base_url}/models?key={self.api_key}"
             response = requests.get(url, timeout=10)
             
             if response.status_code == 200:
@@ -66,39 +53,40 @@ class ForgeEngine:
                 available_models = [m['name'] for m in data.get('models', [])]
                 logger.info(f"Modèles disponibles: {available_models}")
                 
-                # Chercher un modèle compatible
-                for model in self.AVAILABLE_MODELS:
-                    full_name = f"models/{model}"
-                    if full_name in available_models or model in str(available_models):
+                # Liste des modèles à essayer (avec le bon format)
+                models_to_try = [
+                    'models/gemini-2.0-flash',
+                    'models/gemini-2.0-flash-001',
+                    'models/gemini-2.5-flash',
+                    'models/gemini-2.5-pro',
+                    'models/gemini-flash-latest',
+                    'models/gemini-pro-latest',
+                    'models/gemini-1.5-flash',
+                    'models/gemini-1.5-pro'
+                ]
+                
+                # Chercher un modèle disponible
+                for model in models_to_try:
+                    if model in available_models:
                         self.model_name = model
                         logger.info(f"Modèle trouvé: {self.model_name}")
                         return
                 
-                # Si aucun modèle trouvé, prendre le premier disponible
-                if available_models:
-                    first_model = available_models[0].replace('models/', '')
-                    self.model_name = first_model
-                    logger.info(f"Utilisation du premier modèle disponible: {self.model_name}")
-                    return
+                # Si aucun modèle trouvé, prendre le premier qui contient 'flash' ou 'pro'
+                for model in available_models:
+                    if 'flash' in model.lower() or 'pro' in model.lower():
+                        if 'embedding' not in model.lower() and 'imagen' not in model.lower():
+                            self.model_name = model
+                            logger.info(f"Utilisation du modèle: {self.model_name}")
+                            return
             
-            # Fallback: essayer les modèles connus
-            for model in self.AVAILABLE_MODELS:
-                try:
-                    test_url = f"{self.api_url}/{model}:generateContent?key={self.api_key}"
-                    test_response = requests.post(test_url, json={"contents": [{"parts": [{"text": "test"}]}]}, timeout=5)
-                    if test_response.status_code != 404:
-                        self.model_name = model
-                        logger.info(f"Modèle confirmé fonctionnel: {self.model_name}")
-                        return
-                except:
-                    continue
+            # Fallback
+            self.model_name = 'models/gemini-2.0-flash'
+            logger.warning(f"Utilisation du modèle par défaut: {self.model_name}")
                     
         except Exception as e:
             logger.error(f"Erreur lors de la recherche des modèles: {str(e)}")
-        
-        # Dernier recours
-        self.model_name = 'gemini-1.5-flash'
-        logger.warning(f"Utilisation du modèle par défaut: {self.model_name}")
+            self.model_name = 'models/gemini-2.0-flash'
     
     def _call_gemini_api(self, prompt: str) -> str:
         """
@@ -110,7 +98,7 @@ class ForgeEngine:
         Returns:
             La réponse texte de l'API
         """
-        url = f"{self.api_url}/{self.model_name}:generateContent?key={self.api_key}"
+        url = f"{self.base_url}/{self.model_name}:generateContent?key={self.api_key}"
         
         payload = {
             "contents": [
@@ -124,43 +112,36 @@ class ForgeEngine:
                 "temperature": 0.7,
                 "topP": 0.95,
                 "topK": 40,
-                "maxOutputTokens": 8192,
-                "responseMimeType": "text/plain"
+                "maxOutputTokens": 8192
             },
             "safetySettings": [
-                {
-                    "category": "HARM_CATEGORY_HARASSMENT",
-                    "threshold": "BLOCK_MEDIUM_AND_ABOVE"
-                },
-                {
-                    "category": "HARM_CATEGORY_HATE_SPEECH",
-                    "threshold": "BLOCK_MEDIUM_AND_ABOVE"
-                },
-                {
-                    "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-                    "threshold": "BLOCK_MEDIUM_AND_ABOVE"
-                },
-                {
-                    "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
-                    "threshold": "BLOCK_MEDIUM_AND_ABOVE"
-                }
+                {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_MEDIUM_AND_ABOVE"},
+                {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_MEDIUM_AND_ABOVE"},
+                {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_MEDIUM_AND_ABOVE"},
+                {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_MEDIUM_AND_ABOVE"}
             ]
         }
         
+        logger.info(f"Appel à l'API Gemini: {url[:100]}...")
+        
         try:
             response = requests.post(url, json=payload, timeout=60)
+            
+            logger.info(f"Réponse API Gemini: status {response.status_code}")
             
             if response.status_code == 200:
                 data = response.json()
                 # Extraire le texte de la réponse
                 try:
                     text = data['candidates'][0]['content']['parts'][0]['text']
+                    logger.info(f"Réponse reçue: {len(text)} caractères")
                     return text
                 except (KeyError, IndexError) as e:
                     logger.error(f"Erreur d'extraction de la réponse: {str(e)}")
+                    logger.error(f"Structure de la réponse: {json.dumps(data, indent=2)[:500]}")
                     return ""
             else:
-                logger.error(f"Erreur API Gemini: {response.status_code} - {response.text}")
+                logger.error(f"Erreur API Gemini: {response.status_code} - {response.text[:500]}")
                 return ""
                 
         except requests.exceptions.Timeout:
@@ -173,36 +154,25 @@ class ForgeEngine:
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
         """
         Génère du code via Gemini à partir du prompt utilisateur.
-        
-        Args:
-            user_prompt: Description du code à générer
-            project_context: Contexte additionnel sur le projet (structure, technologies, etc.)
-        
-        Returns:
-            Dict avec la structure {"files": [{"path": "...", "content": "..."}]}
         """
         try:
-            # Construction du prompt pour Gemini
-            system_prompt = """Tu es un assistant expert en développement logiciel. Tu dois générer du code complet et fonctionnel en fonction de la demande de l'utilisateur.
+            # Construction du prompt
+            system_prompt = """Tu es un assistant expert en développement logiciel. Tu dois générer du code complet et fonctionnel.
 
 RÈGLES IMPORTANTES :
 1. Tu DOIS répondre UNIQUEMENT avec un objet JSON valide
-2. Le format JSON doit être strictement : {"files": [{"path": "chemin/du/fichier.py", "content": "le code..."}]}
-3. Si l'utilisateur demande plusieurs fichiers, inclus-les tous dans le tableau "files"
-4. Respecte les chemins de fichiers exacts demandés (ex: src/main.py, backend/api/users.py)
-5. Pour un nouveau projet complet, génère une structure organisée avec les fichiers appropriés
-6. Le contenu des fichiers doit être du code propre, bien indenté et commenté en français
-7. Ne JAMAIS inclure de texte explicatif avant ou après le JSON
-8. N'utilise PAS de backticks ou de markdown autour du JSON
+2. Le format JSON doit être : {"files": [{"path": "fichier.py", "content": "le code..."}]}
+3. Le contenu des fichiers doit être du code propre, bien indenté
+4. Ne JAMAIS inclure de texte explicatif avant ou après le JSON
+5. N'utilise PAS de backticks ou de markdown autour du JSON
 
-Exemple de réponse valide :
-{"files": [{"path": "main.py", "content": "print('Hello World')\\n"}]}"""
+Exemple : {"files": [{"path": "main.py", "content": "print('Hello World')\\n"}]}"""
             
             full_prompt = system_prompt + "\n\n" + user_prompt
             if project_context:
                 full_prompt += f"\n\nContexte du projet : {project_context}"
             
-            # Appel à l'API Gemini
+            # Appel à l'API
             response_text = self._call_gemini_api(full_prompt)
             
             if not response_text:
@@ -211,10 +181,10 @@ Exemple de réponse valide :
             # Nettoyer la réponse
             response_text = response_text.strip()
             
-            # Supprimer les backticks et markdown
+            # Supprimer les backticks
             if response_text.startswith('```json'):
                 response_text = response_text[7:]
-            elif response_text.startswith('```'):
+            if response_text.startswith('```'):
                 response_text = response_text[3:]
             if response_text.endswith('```'):
                 response_text = response_text[:-3]
@@ -224,128 +194,136 @@ Exemple de réponse valide :
             json_match = re.search(r'\{.*\}', response_text, re.DOTALL)
             if not json_match:
                 logger.error(f"Format de réponse invalide : {response_text[:200]}")
+                # Essayer de réparer la réponse
+                if '{"files":' in response_text:
+                    start = response_text.find('{"files":')
+                    end = response_text.rfind('}')
+                    if end > start:
+                        json_str = response_text[start:end+1]
+                        try:
+                            result = json.loads(json_str)
+                            if "files" in result:
+                                logger.info("JSON extrait manuellement avec succès")
+                                return result
+                        except:
+                            pass
                 return {"error": "Format de réponse invalide", "files": []}
             
             json_str = json_match.group()
             result = json.loads(json_str)
             
-            # Validation de la structure
+            # Validation
             if "files" not in result:
                 result = {"files": []}
             
-            logger.info(f"Génération réussie : {len(result['files'])} fichier(s) créé(s)")
+            # Nettoyer le contenu des fichiers (enlever les backticks internes)
+            for file in result.get("files", []):
+                if "content" in file:
+                    content = file["content"]
+                    # Enlever les backticks de début/fin si présents
+                    if content.startswith('```') and content.endswith('```'):
+                        content = content[3:-3]
+                        # Enlever aussi le langage specifié
+                        if content.startswith('python\n') or content.startswith('python '):
+                            content = content[7:]
+                        elif content.startswith('javascript\n') or content.startswith('javascript '):
+                            content = content[11:]
+                        elif content.startswith('html\n') or content.startswith('html '):
+                            content = content[5:]
+                        file["content"] = content.strip()
+            
+            logger.info(f"Génération réussie : {len(result['files'])} fichier(s)")
             return result
             
         except json.JSONDecodeError as e:
             logger.error(f"Erreur de parsing JSON : {str(e)}")
-            return {"error": f"Erreur de parsing JSON : {str(e)}", "files": []}
+            return {"error": f"Erreur de parsing JSON: {str(e)}", "files": []}
         except Exception as e:
             logger.error(f"Erreur lors de la génération : {str(e)}")
             return {"error": str(e), "files": []}
     
     def push_to_github(self, access_token: str, repo_owner: str, repo_name: str, 
                        files: List[Dict], branch: str = "main", commit_message: str = "AI-generated code") -> Dict[str, Any]:
-        """
-        Push des fichiers vers un dépôt GitHub.
-        """
+        """Push des fichiers vers GitHub."""
         try:
-            headers = {
-                "Authorization": f"token {access_token}",
-                "Accept": "application/vnd.github.v3+json"
-            }
-            
+            headers = {"Authorization": f"token {access_token}", "Accept": "application/vnd.github.v3+json"}
             base_url = f"https://api.github.com/repos/{repo_owner}/{repo_name}"
             
             # Obtenir la référence de la branche
             branch_response = requests.get(f"{base_url}/git/ref/heads/{branch}", headers=headers)
             if branch_response.status_code != 200:
-                return {"success": False, "error": f"Impossible d'accéder à la branche {branch}"}
+                return {"success": False, "error": f"Branche {branch} inaccessible"}
             
-            branch_data = branch_response.json()
-            latest_commit_sha = branch_data["object"]["sha"]
+            latest_commit_sha = branch_response.json()["object"]["sha"]
             
             # Obtenir l'arbre actuel
             tree_response = requests.get(f"{base_url}/git/commits/{latest_commit_sha}", headers=headers)
             if tree_response.status_code != 200:
-                return {"success": False, "error": "Impossible de récupérer l'arbre des commits"}
+                return {"success": False, "error": "Impossible de récupérer l'arbre"}
             
             base_tree_sha = tree_response.json()["tree"]["sha"]
             
             # Création des blobs
             tree_items = []
             for file_info in files:
-                path = file_info["path"]
-                content = file_info["content"]
-                
                 blob_response = requests.post(f"{base_url}/git/blobs", headers=headers,
-                                              json={"content": content, "encoding": "utf-8"})
+                                              json={"content": file_info["content"], "encoding": "utf-8"})
                 if blob_response.status_code == 201:
                     tree_items.append({
-                        "path": path,
+                        "path": file_info["path"],
                         "mode": "100644",
                         "type": "blob",
                         "sha": blob_response.json()["sha"]
                     })
-                else:
-                    logger.error(f"Erreur création blob pour {path}: {blob_response.text}")
             
             if not tree_items:
-                return {"success": False, "error": "Aucun fichier n'a pu être créé"}
+                return {"success": False, "error": "Aucun fichier créé"}
             
-            # Création du nouvel arbre
-            new_tree_response = requests.post(f"{base_url}/git/trees", headers=headers,
-                                              json={"base_tree": base_tree_sha, "tree": tree_items})
-            if new_tree_response.status_code != 201:
-                return {"success": False, "error": "Impossible de créer l'arbre Git"}
+            # Créer l'arbre
+            new_tree = requests.post(f"{base_url}/git/trees", headers=headers,
+                                     json={"base_tree": base_tree_sha, "tree": tree_items})
+            if new_tree.status_code != 201:
+                return {"success": False, "error": "Erreur création arbre"}
             
-            new_tree_sha = new_tree_response.json()["sha"]
+            # Créer le commit
+            commit = requests.post(f"{base_url}/git/commits", headers=headers,
+                                   json={"message": commit_message, "tree": new_tree.json()["sha"], "parents": [latest_commit_sha]})
+            if commit.status_code != 201:
+                return {"success": False, "error": "Erreur création commit"}
             
-            # Création du commit
-            commit_response = requests.post(f"{base_url}/git/commits", headers=headers,
-                                            json={"message": commit_message, "tree": new_tree_sha, "parents": [latest_commit_sha]})
-            if commit_response.status_code != 201:
-                return {"success": False, "error": "Impossible de créer le commit"}
+            # Mettre à jour la branche
+            update = requests.patch(f"{base_url}/git/refs/heads/{branch}", headers=headers,
+                                    json={"sha": commit.json()["sha"], "force": False})
             
-            new_commit_sha = commit_response.json()["sha"]
+            if update.status_code == 200:
+                return {"success": True, "files_count": len(tree_items), "branch": branch}
+            return {"success": False, "error": "Erreur mise à jour branche"}
             
-            # Mise à jour de la branche
-            update_response = requests.patch(f"{base_url}/git/refs/heads/{branch}", headers=headers,
-                                             json={"sha": new_commit_sha, "force": False})
-            
-            if update_response.status_code == 200:
-                logger.info(f"Push GitHub réussi : {len(tree_items)} fichier(s) sur {branch}")
-                return {"success": True, "commit_sha": new_commit_sha, "files_count": len(tree_items), "branch": branch}
-            else:
-                return {"success": False, "error": "Impossible de mettre à jour la branche"}
-                
         except Exception as e:
-            logger.error(f"Erreur push GitHub : {str(e)}")
+            logger.error(f"GitHub error: {str(e)}")
             return {"success": False, "error": str(e)}
     
     def push_to_gitlab(self, access_token: str, project_id: str, files: List[Dict],
                        branch: str = "main", commit_message: str = "AI-generated code") -> Dict[str, Any]:
-        """Push des fichiers vers GitLab."""
+        """Push vers GitLab."""
         try:
             headers = {"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"}
             actions = [{"action": "create", "file_path": f["path"], "content": f["content"], "encoding": "text"} for f in files]
             
-            commit_data = {"branch": branch, "commit_message": commit_message, "actions": actions}
             encoded_id = quote(project_id, safe="")
             url = f"https://gitlab.com/api/v4/projects/{encoded_id}/repository/commits"
+            response = requests.post(url, headers=headers, json={"branch": branch, "commit_message": commit_message, "actions": actions})
             
-            response = requests.post(url, headers=headers, json=commit_data)
             if response.status_code == 201:
                 return {"success": True, "files_count": len(files), "branch": branch}
-            else:
-                error_msg = response.json().get("message", "Erreur inconnue")
-                return {"success": False, "error": error_msg}
+            return {"success": False, "error": response.json().get("message", "Erreur inconnue")}
         except Exception as e:
             return {"success": False, "error": str(e)}
     
     def push_to_bitbucket(self, access_token: str, workspace: str, repo_slug: str,
                           files: List[Dict], branch: str = "main",
                           commit_message: str = "AI-generated code") -> Dict[str, Any]:
-        """Push des fichiers vers Bitbucket."""
+        """Push vers Bitbucket."""
         try:
             headers = {"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"}
             success_count = 0
@@ -360,55 +338,38 @@ Exemple de réponse valide :
                     errors.append(file_info["path"])
             
             if success_count > 0:
-                return {"success": True, "files_count": success_count, "branch": branch, "errors": errors if errors else None}
-            else:
-                return {"success": False, "error": "; ".join(errors)}
+                return {"success": True, "files_count": success_count, "branch": branch}
+            return {"success": False, "error": "; ".join(errors)}
         except Exception as e:
             return {"success": False, "error": str(e)}
     
     def execute_forge(self, user_prompt: str, platform: str, access_token: str,
                       repo_identifier: Dict[str, str], project_context: Optional[str] = None,
                       branch: str = "main", commit_message: Optional[str] = None) -> Dict[str, Any]:
-        """
-        Exécute le processus complet de forge : génération et push du code.
-        """
+        """Exécute le processus complet de forge."""
         if not commit_message:
-            commit_message = f"AI-generated code: {user_prompt[:50]}..."
+            commit_message = f"AI-generated: {user_prompt[:50]}..."
         
-        logger.info(f"Démarrage de la forge sur {platform} pour : {user_prompt[:100]}")
-        generation_result = self.generate_code(user_prompt, project_context)
+        logger.info(f"Forge sur {platform}: {user_prompt[:100]}")
+        generation = self.generate_code(user_prompt, project_context)
         
-        if "error" in generation_result:
-            return {"success": False, "step": "generation", "error": generation_result["error"]}
+        if "error" in generation:
+            return {"success": False, "step": "generation", "error": generation["error"]}
         
-        files = generation_result.get("files", [])
+        files = generation.get("files", [])
         if not files:
-            return {"success": False, "step": "generation", "error": "Aucun fichier n'a été généré"}
+            return {"success": False, "step": "generation", "error": "Aucun fichier généré"}
         
-        # Push vers la plateforme
+        # Push selon plateforme
         if platform == "github":
-            push_result = self.push_to_github(access_token, repo_identifier.get("owner"), repo_identifier.get("repo"), files, branch, commit_message)
+            result = self.push_to_github(access_token, repo_identifier.get("owner"), repo_identifier.get("repo"), files, branch, commit_message)
         elif platform == "gitlab":
-            push_result = self.push_to_gitlab(access_token, repo_identifier.get("project_id"), files, branch, commit_message)
+            result = self.push_to_gitlab(access_token, repo_identifier.get("project_id"), files, branch, commit_message)
         elif platform == "bitbucket":
-            push_result = self.push_to_bitbucket(access_token, repo_identifier.get("workspace"), repo_identifier.get("repo_slug"), files, branch, commit_message)
+            result = self.push_to_bitbucket(access_token, repo_identifier.get("workspace"), repo_identifier.get("repo_slug"), files, branch, commit_message)
         else:
-            return {"success": False, "step": "platform", "error": f"Plateforme non supportée : {platform}"}
+            return {"success": False, "error": f"Plateforme non supportée: {platform}"}
         
-        if push_result and push_result.get("success"):
-            return {
-                "success": True,
-                "step": "complete",
-                "files_count": len(files),
-                "files": [f["path"] for f in files],
-                "push_details": push_result,
-                "generation_details": generation_result
-            }
-        else:
-            return {
-                "success": False,
-                "step": "push",
-                "error": push_result.get("error", "Erreur lors du push"),
-                "files_generated": len(files),
-                "generation_details": generation_result
-            }
+        if result.get("success"):
+            return {"success": True, "files_count": len(files), "files": [f["path"] for f in files], "push_details": result}
+        return {"success": False, "step": "push", "error": result.get("error", "Erreur push")}
