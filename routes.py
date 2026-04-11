@@ -320,6 +320,125 @@ def get_user_repositories(platform, access_token, username):
         logger.error(f"Erreur récupération dépôts {platform}: {str(e)}")
         return []
 
+def get_user_repos(platform, access_token, limit=6):
+    """
+    Récupère les dépôts récents de l'utilisateur depuis l'API de la plateforme.
+    
+    Args:
+        platform (str): 'github', 'gitlab', ou 'bitbucket'
+        access_token (str): Token d'accès OAuth
+        limit (int): Nombre maximum de dépôts à retourner (défaut: 6)
+    
+    Returns:
+        list: Liste des dépôts formatés pour l'affichage
+    """
+    try:
+        repositories = []
+        
+        if platform == 'github':
+            # Récupérer les dépôts GitHub récents
+            repos_url = 'https://api.github.com/user/repos'
+            headers = {
+                'Authorization': f'token {access_token}',
+                'Accept': 'application/vnd.github.v3+json'
+            }
+            params = {
+                'sort': 'updated',
+                'per_page': limit,
+                'affiliation': 'owner,collaborator,organization_member',
+                'direction': 'desc'
+            }
+            
+            response = requests.get(repos_url, headers=headers, params=params, timeout=10)
+            
+            if response.status_code == 200:
+                repos = response.json()
+                for repo in repos[:limit]:
+                    repositories.append({
+                        'id': repo.get('id'),
+                        'name': repo.get('name', 'Sans nom'),
+                        'description': repo.get('description', 'Aucune description'),
+                        'url': repo.get('html_url', '#'),
+                        'private': repo.get('private', True),
+                        'language': repo.get('language', 'N/A'),
+                        'updated_at': repo.get('updated_at', ''),
+                        'stars': repo.get('stargazers_count', 0),
+                        'forks': repo.get('forks_count', 0)
+                    })
+            else:
+                logger.error(f"Erreur API GitHub: {response.status_code} - {response.text}")
+                
+        elif platform == 'gitlab':
+            # Récupérer les projets GitLab récents
+            repos_url = 'https://gitlab.com/api/v4/projects'
+            headers = {'Authorization': f'Bearer {access_token}'}
+            params = {
+                'membership': True,
+                'per_page': limit,
+                'order_by': 'updated_at',
+                'sort': 'desc'
+            }
+            
+            response = requests.get(repos_url, headers=headers, params=params, timeout=10)
+            
+            if response.status_code == 200:
+                repos = response.json()
+                for repo in repos[:limit]:
+                    repositories.append({
+                        'id': repo.get('id'),
+                        'name': repo.get('name', 'Sans nom'),
+                        'description': repo.get('description', 'Aucune description'),
+                        'url': repo.get('web_url', '#'),
+                        'private': repo.get('visibility') == 'private',
+                        'language': repo.get('primary_language', 'N/A'),
+                        'updated_at': repo.get('last_activity_at', ''),
+                        'stars': repo.get('star_count', 0),
+                        'forks': repo.get('forks_count', 0)
+                    })
+            else:
+                logger.error(f"Erreur API GitLab: {response.status_code} - {response.text}")
+                
+        elif platform == 'bitbucket':
+            # Récupérer les dépôts Bitbucket récents
+            repos_url = 'https://api.bitbucket.org/2.0/repositories'
+            params = {
+                'role': 'member',
+                'pagelen': limit,
+                'sort': '-updated_on'
+            }
+            headers = {'Authorization': f'Bearer {access_token}'}
+            
+            response = requests.get(repos_url, headers=headers, params=params, timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                for repo in data.get('values', [])[:limit]:
+                    repositories.append({
+                        'id': repo.get('uuid'),
+                        'name': repo.get('name', 'Sans nom'),
+                        'description': repo.get('description', 'Aucune description'),
+                        'url': repo.get('links', {}).get('html', {}).get('href', '#'),
+                        'private': repo.get('is_private', True),
+                        'language': repo.get('language', 'N/A'),
+                        'updated_at': repo.get('updated_on', ''),
+                        'stars': 0,
+                        'forks': 0
+                    })
+            else:
+                logger.error(f"Erreur API Bitbucket: {response.status_code} - {response.text}")
+        
+        return repositories
+        
+    except requests.exceptions.Timeout:
+        logger.error(f"Timeout lors de l'appel API {platform}")
+        return []
+    except requests.exceptions.RequestException as e:
+        logger.error(f"Erreur réseau pour {platform}: {str(e)}")
+        return []
+    except Exception as e:
+        logger.error(f"Exception inattendue dans get_user_repos {platform}: {str(e)}")
+        return []
+
 def init_routes(app):
     """Initialise toutes les routes de l'application"""
     
@@ -527,6 +646,7 @@ def init_routes(app):
                 session['user_name'] = user_data.get('name', user_data.get('username'))
                 session['user_platform'] = platform
                 session['user_avatar'] = user_data.get('avatar_url')
+                session['access_token'] = access_token  # Stocker le token pour les appels API
                 session['logged_in'] = True
                 session.permanent = True
                 
@@ -552,14 +672,49 @@ def init_routes(app):
     @app.route('/dashboard')
     @login_required
     def dashboard():
-        """Page dashboard après connexion"""
+        """Page dashboard après connexion avec récupération dynamique des projets"""
+        # Récupérer les informations utilisateur de la session
         user_info = {
             'email': session.get('user_email'),
             'name': session.get('user_name'),
             'platform': session.get('user_platform'),
-            'avatar': session.get('user_avatar')
+            'avatar': session.get('user_avatar'),
+            'username': session.get('username')
         }
-        return render_template('dashboard.html', user=user_info)
+        
+        # Récupérer le token d'accès
+        access_token = session.get('access_token')
+        platform = session.get('user_platform')
+        
+        # Récupérer les dépôts récents (limite à 6 pour le dashboard)
+        repos = []
+        if access_token and platform:
+            repos = get_user_repos(platform, access_token, limit=6)
+            logger.info(f"Dépôts récupérés pour {user_info.get('email')}: {len(repos)} projets")
+        else:
+            logger.warning(f"Token ou plateforme manquant pour {user_info.get('email')}")
+        
+        # Compter les statistiques
+        stats = {
+            'total': len(repos),
+            'public': len([r for r in repos if not r.get('private', True)]),
+            'private': len([r for r in repos if r.get('private', False)]),
+            'languages': {}
+        }
+        
+        # Compter les languages
+        for repo in repos:
+            lang = repo.get('language', 'N/A')
+            if lang not in stats['languages']:
+                stats['languages'][lang] = 0
+            stats['languages'][lang] += 1
+        
+        return render_template(
+            'dashboard.html', 
+            user=user_info,
+            repos=repos,
+            stats=stats
+        )
     
     @app.route('/mindus_forge')
     @login_required
@@ -600,7 +755,7 @@ def init_routes(app):
                     access_token = results[0].get('Access_Token')
             
             if access_token:
-                # Récupérer les dépôts
+                # Récupérer tous les dépôts (sans limite)
                 repositories = get_user_repositories(
                     user_info['platform'], 
                     access_token,
