@@ -29,7 +29,21 @@ class ForgeEngine:
         """
         self.api_key = api_key
         genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel('gemini-1.5-pro')
+        
+        # CORRECTION: Utiliser un modèle valide pour l'API v1beta
+        # gemini-1.5-pro n'existe pas, il faut utiliser gemini-1.5-pro-latest ou gemini-1.5-flash
+        try:
+            self.model = genai.GenerativeModel('gemini-1.5-flash')
+            logger.info("ForgeEngine initialisé avec gemini-1.5-flash")
+        except Exception as e:
+            logger.warning(f"gemini-1.5-flash non disponible: {e}, tentative avec gemini-1.5-pro-latest")
+            try:
+                self.model = genai.GenerativeModel('gemini-1.5-pro-latest')
+                logger.info("ForgeEngine initialisé avec gemini-1.5-pro-latest")
+            except Exception as e2:
+                logger.error(f"Impossible d'initialiser Gemini: {e2}")
+                raise
+        
         logger.info("ForgeEngine initialisé avec succès")
     
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
@@ -67,9 +81,29 @@ Exemple de réponse valide :
             if project_context:
                 full_prompt += f"\n\nContexte du projet : {project_context}"
             
+            # Configuration de génération
+            generation_config = {
+                "temperature": 0.7,
+                "top_p": 0.95,
+                "top_k": 40,
+                "max_output_tokens": 8192,
+            }
+            
             # Appel à l'API Gemini
-            response = self.model.generate_content(full_prompt)
+            response = self.model.generate_content(
+                full_prompt,
+                generation_config=generation_config
+            )
             response_text = response.text.strip()
+            
+            # Nettoyer les backticks si présents
+            if response_text.startswith('```json'):
+                response_text = response_text[7:]
+            if response_text.startswith('```'):
+                response_text = response_text[3:]
+            if response_text.endswith('```'):
+                response_text = response_text[:-3]
+            response_text = response_text.strip()
             
             # Extraction du JSON
             json_match = re.search(r'\{.*\}', response_text, re.DOTALL)
@@ -178,6 +212,9 @@ Exemple de réponse valide :
                     "sha": blob_sha
                 })
             
+            if not tree_items:
+                return {"success": False, "error": "Aucun fichier n'a pu être créé"}
+            
             # Création du nouvel arbre
             tree_data = {
                 "base_tree": base_tree_sha,
@@ -226,11 +263,11 @@ Exemple de réponse valide :
             )
             
             if update_response.status_code == 200:
-                logger.info(f"Push GitHub réussi : {len(files)} fichier(s) sur {branch}")
+                logger.info(f"Push GitHub réussi : {len(tree_items)} fichier(s) sur {branch}")
                 return {
                     "success": True,
                     "commit_sha": new_commit_sha,
-                    "files_count": len(files),
+                    "files_count": len(tree_items),
                     "branch": branch
                 }
             else:
@@ -349,7 +386,11 @@ Exemple de réponse valide :
                 if response.status_code in [200, 201]:
                     success_count += 1
                 else:
-                    errors.append(f"{path}: {response.json().get('error', {}).get('message', 'Erreur inconnue')}")
+                    try:
+                        error_msg = response.json().get('error', {}).get('message', 'Erreur inconnue')
+                    except:
+                        error_msg = response.text
+                    errors.append(f"{path}: {error_msg}")
             
             if success_count > 0:
                 logger.info(f"Push Bitbucket réussi : {success_count}/{len(files)} fichier(s)")
