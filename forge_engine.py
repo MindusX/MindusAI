@@ -160,15 +160,33 @@ class ForgeEngine:
         except Exception as e:
             return {"success": False, "error": str(e)}
 
-    def execute_forge(self, user_prompt: str, platform: str, access_token: str,
+        def execute_forge(self, user_prompt: str, platform: str, access_token: str,
                       repo_identifier: Dict[str, str], project_context: Optional[str] = None,
-                      branch: str = "main") -> Dict[str, Any]:
-        """Lance le cycle complet."""
+                      branch: str = "main", commit_message: Optional[str] = None) -> Dict[str, Any]:
+        """Lance le cycle complet de génération et de push."""
+        
+        # Si aucun message n'est fourni, on en crée un par défaut
+        if not commit_message:
+            commit_message = f"AI Update: {user_prompt[:30]}..."
+
+        # 1. Génération du code
         gen = self.generate_code(user_prompt, project_context)
-        if "error" in gen: return {"success": False, "error": gen["error"]}
+        if "error" in gen: 
+            return {"success": False, "error": gen["error"]}
         
         files = gen.get("files", [])
+        if not files:
+            return {"success": False, "error": "Aucun fichier n'a été généré"}
+
+        # 2. Push vers la plateforme
         if platform == "github":
-            return self.push_to_github(access_token, repo_identifier['owner'], repo_identifier['repo'], files, branch)
+            return self.push_to_github(
+                access_token, 
+                repo_identifier['owner'], 
+                repo_identifier['repo'], 
+                files, 
+                branch,
+                commit_message # On passe maintenant le message ici
+            )
         
-        return {"success": False, "error": "Plateforme non supportée"}
+        return {"success": False, "error": f"Plateforme {platform} non supportée"}
