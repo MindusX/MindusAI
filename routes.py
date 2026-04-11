@@ -9,6 +9,7 @@ import logging
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import json
+from forge_engine import ForgeEngine
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)
@@ -21,7 +22,7 @@ OAUTH_CONFIG = {
         'token_url': 'https://github.com/login/oauth/access_token',
         'userinfo_url': 'https://api.github.com/user',
         'emails_url': 'https://api.github.com/user/emails',
-        'scope': 'user:email',
+        'scope': 'user:email repo',
         'client_id': None,
         'client_secret': None
     },
@@ -29,7 +30,7 @@ OAUTH_CONFIG = {
         'authorize_url': 'https://gitlab.com/oauth/authorize',
         'token_url': 'https://gitlab.com/oauth/token',
         'userinfo_url': 'https://gitlab.com/api/v4/user',
-        'scope': 'read_user',
+        'scope': 'read_user api',
         'client_id': None,
         'client_secret': None
     },
@@ -38,15 +39,20 @@ OAUTH_CONFIG = {
         'token_url': 'https://bitbucket.org/site/oauth2/access_token',
         'userinfo_url': 'https://api.bitbucket.org/2.0/user',
         'emails_url': 'https://api.bitbucket.org/2.0/user/emails',
-        'scope': 'account email',
+        'scope': 'account email repository',
         'client_id': None,
         'client_secret': None
     }
 }
 
+# Variable globale pour le moteur de forge
+forge_engine = None
+
+
 def generate_state_token():
     """Génère un token d'état pour la sécurité OAuth"""
     return secrets.token_urlsafe(32)
+
 
 def validate_state_token(state):
     """Valide le token d'état de la session"""
@@ -54,6 +60,7 @@ def validate_state_token(state):
     if not saved_state or saved_state != state:
         return False
     return True
+
 
 def login_required(f):
     """Décorateur pour protéger les routes qui nécessitent une authentification"""
@@ -65,12 +72,14 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
+
 def get_baserow_headers(app):
     """Retourne les headers pour l'API Baserow"""
     return {
         'Authorization': f"Token {app.config['BASEROW_TOKEN']}",
         'Content-Type': 'application/json'
     }
+
 
 def find_user_by_platform_id(app, platform, platform_id):
     """Recherche un utilisateur dans Baserow par sa plateforme et son ID"""
@@ -100,6 +109,7 @@ def find_user_by_platform_id(app, platform, platform_id):
     except Exception as e:
         logger.error(f"Exception recherche utilisateur: {str(e)}")
         return None
+
 
 def create_or_update_user(app, user_data, platform):
     """Crée ou met à jour un utilisateur dans Baserow"""
@@ -163,6 +173,7 @@ def create_or_update_user(app, user_data, platform):
         logger.error(f"Exception Baserow: {str(e)}")
         return None
 
+
 def get_user_email(platform, access_token):
     """Récupère l'email de l'utilisateur depuis la plateforme"""
     try:
@@ -198,6 +209,7 @@ def get_user_email(platform, access_token):
     except Exception as e:
         logger.error(f"Erreur récupération email {platform}: {str(e)}")
         return None
+
 
 def get_user_repositories(platform, access_token, username):
     """Récupère tous les dépôts de l'utilisateur selon la plateforme"""
@@ -320,6 +332,7 @@ def get_user_repositories(platform, access_token, username):
         logger.error(f"Erreur récupération dépôts {platform}: {str(e)}")
         return []
 
+
 def get_user_repos(platform, access_token, limit=6):
     """
     Récupère les dépôts récents de l'utilisateur depuis l'API de la plateforme.
@@ -439,8 +452,18 @@ def get_user_repos(platform, access_token, limit=6):
         logger.error(f"Exception inattendue dans get_user_repos {platform}: {str(e)}")
         return []
 
+
 def init_routes(app):
     """Initialise toutes les routes de l'application"""
+    global forge_engine
+    
+    # Initialisation du moteur de forge avec la clé Gemini
+    gemini_api_key = app.config.get('GOOGLE_API_KEY')
+    if gemini_api_key:
+        forge_engine = ForgeEngine(gemini_api_key)
+        logger.info("Moteur de forge initialisé avec succès")
+    else:
+        logger.warning("Clé API Gemini manquante - fonctionnalité de forge désactivée")
     
     # Configuration OAuth avec les valeurs de l'application
     OAUTH_CONFIG['github']['client_id'] = app.config['GITHUB_CLIENT_ID']
@@ -840,3 +863,180 @@ def init_routes(app):
                 'avatar': session.get('user_avatar')
             } if session.get('logged_in') else None
         })
+    
+    # NOUVELLE ROUTE : API Forge pour générer et pousser du code
+    @app.route('/api/forge/execute', methods=['POST'])
+    @login_required
+    def forge_execute():
+        """
+        Exécute la génération de code par l'IA et le push vers le dépôt.
+        Body JSON attendu :
+        {
+            "prompt": "Crée une API REST avec Flask",
+            "platform": "github",
+            "repository": {
+                "owner": "username",
+                "repo": "repo-name"
+            },
+            "branch": "main",
+            "project_context": "Optionnel"
+        }
+        """
+        if not forge_engine:
+            return jsonify({
+                'success': False,
+                'error': 'Moteur de forge non disponible - Clé API Gemini manquante'
+            }), 503
+        
+        try:
+            data = request.get_json()
+            
+            # Validation des paramètres
+            required_fields = ['prompt', 'platform', 'repository']
+            for field in required_fields:
+                if field not in data:
+                    return jsonify({
+                        'success': False,
+                        'error': f'Champ manquant : {field}'
+                    }), 400
+            
+            prompt = data['prompt']
+            platform = data['platform']
+            repository = data['repository']
+            branch = data.get('branch', 'main')
+            project_context = data.get('project_context')
+            commit_message = data.get('commit_message')
+            
+            # Vérifier que la plateforme est supportée
+            if platform not in ['github', 'gitlab', 'bitbucket']:
+                return jsonify({
+                    'success': False,
+                    'error': f'Plateforme non supportée : {platform}'
+                }), 400
+            
+            # Récupérer le token d'accès de l'utilisateur
+            access_token = session.get('access_token')
+            if not access_token:
+                return jsonify({
+                    'success': False,
+                    'error': 'Utilisateur non authentifié'
+                }), 401
+            
+            # Construire l'identifiant du dépôt selon la plateforme
+            repo_identifier = {}
+            if platform == 'github':
+                repo_identifier = {
+                    'owner': repository.get('owner'),
+                    'repo': repository.get('repo')
+                }
+            elif platform == 'gitlab':
+                repo_identifier = {
+                    'project_id': repository.get('project_id') or f"{repository.get('owner')}/{repository.get('repo')}"
+                }
+            elif platform == 'bitbucket':
+                repo_identifier = {
+                    'workspace': repository.get('workspace'),
+                    'repo_slug': repository.get('repo_slug')
+                }
+            
+            # Vérifier les identifiants requis
+            required_identifiers = {
+                'github': ['owner', 'repo'],
+                'gitlab': ['project_id'],
+                'bitbucket': ['workspace', 'repo_slug']
+            }
+            
+            for req in required_identifiers[platform]:
+                if req not in repo_identifier or not repo_identifier[req]:
+                    return jsonify({
+                        'success': False,
+                        'error': f'Identifiant manquant pour {platform} : {req}'
+                    }), 400
+            
+            # Exécuter la forge
+            result = forge_engine.execute_forge(
+                user_prompt=prompt,
+                platform=platform,
+                access_token=access_token,
+                repo_identifier=repo_identifier,
+                project_context=project_context,
+                branch=branch,
+                commit_message=commit_message
+            )
+            
+            if result.get('success'):
+                return jsonify(result), 200
+            else:
+                return jsonify(result), 400
+                
+        except Exception as e:
+            logger.error(f"Erreur dans forge_execute : {str(e)}")
+            return jsonify({
+                'success': False,
+                'error': str(e)
+            }), 500
+    
+    # Route pour lister les dépôts de l'utilisateur (API)
+    @app.route('/api/forge/repositories')
+    @login_required
+    def forge_repositories():
+        """
+        Récupère la liste des dépôts de l'utilisateur connecté.
+        """
+        try:
+            platform = session.get('user_platform')
+            access_token = session.get('access_token')
+            
+            if not platform or not access_token:
+                return jsonify({
+                    'success': False,
+                    'error': 'Utilisateur non authentifié'
+                }), 401
+            
+            repositories = get_user_repositories(platform, access_token, session.get('user_name'))
+            
+            # Formater la réponse selon la plateforme
+            formatted_repos = []
+            for repo in repositories:
+                if platform == 'github':
+                    formatted_repos.append({
+                        'id': repo['id'],
+                        'name': repo['name'],
+                        'full_name': repo['full_name'],
+                        'default_branch': repo.get('default_branch', 'main'),
+                        'private': repo['private'],
+                        'url': repo['url']
+                    })
+                elif platform == 'gitlab':
+                    formatted_repos.append({
+                        'id': repo['id'],
+                        'name': repo['name'],
+                        'full_name': repo['full_name'],
+                        'default_branch': repo.get('default_branch', 'main'),
+                        'private': repo['private'],
+                        'url': repo['url']
+                    })
+                elif platform == 'bitbucket':
+                    formatted_repos.append({
+                        'id': repo['id'],
+                        'name': repo['name'],
+                        'full_name': repo['full_name'],
+                        'default_branch': repo.get('default_branch', 'main'),
+                        'private': repo['private'],
+                        'url': repo['url'],
+                        'workspace': repo['full_name'].split('/')[0] if '/' in repo['full_name'] else None,
+                        'repo_slug': repo['name']
+                    })
+            
+            return jsonify({
+                'success': True,
+                'platform': platform,
+                'repositories': formatted_repos
+            }), 200
+            
+        except Exception as e:
+            logger.error(f"Erreur dans forge_repositories : {str(e)}")
+            return jsonify({
+                'success': False,
+                'error': str(e)
+            }), 500
