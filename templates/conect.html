@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>Mindus Forge · Connexion</title>
-  <meta name="description" content="Connectez‑vous à Mindus Forge avec GitHub, GitLab ou Bitbucket et commencez à forger votre code.">
+  <title>Mindus Forge · Sign In</title>
+  <meta name="description" content="Sign in to Mindus Forge with GitHub, GitLab or Bitbucket and start forging your code.">
   
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -25,30 +25,64 @@
     html, body {
       max-width: 100%;
       overflow-x: hidden;
-      background: #ffffff;
-      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
     }
 
     body {
-      color: #0f172a;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 1rem;
+      position: relative;
+    }
+
+    /* Texture grain en arrière-plan - exactement comme le dashboard */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Grille discrète - exactement comme le dashboard */
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
     }
 
     .auth-container {
       width: 100%;
       max-width: 500px;
       margin: 0 auto;
+      position: relative;
+      z-index: 1;
     }
 
     /* Style des boutons sans carte */
     .btn-oauth {
       transition: all 0.2s ease;
-      border: 1px solid #e2e8f0;
-      background: white;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
       font-weight: 500;
       display: flex;
       align-items: center;
@@ -62,7 +96,7 @@
 
     .btn-oauth:hover {
       border-color: #3b82f6;
-      background: #f8fafc;
+      background: rgba(255, 255, 255, 0.95);
       transform: translateY(-2px);
       box-shadow: 0 8px 20px rgba(37, 99, 235, 0.1);
     }
@@ -90,28 +124,6 @@
       animation: fadeSlide 0.5s ease-out;
     }
 
-    .bg-particles {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .particle {
-      position: absolute;
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      border-radius: 50%;
-      opacity: 0.03;
-      filter: blur(60px);
-    }
-
-    .particle-1 { width: 400px; height: 400px; top: -100px; left: -100px; }
-    .particle-2 { width: 500px; height: 500px; bottom: -150px; right: -100px; background: #06b6d4; opacity: 0.02; }
-    .particle-3 { width: 350px; height: 350px; top: 20%; right: 10%; background: #8b5cf6; opacity: 0.02; }
-
     /* Style pour les messages d'erreur */
     .error-message {
       background: #fee2e2;
@@ -122,20 +134,22 @@
       margin-bottom: 1rem;
       font-size: 0.875rem;
     }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
   </style>
 </head>
 <body class="antialiased">
 
-<!-- Arrière-plan doux -->
-<div class="bg-particles">
-  <div class="particle particle-1"></div>
-  <div class="particle particle-2"></div>
-  <div class="particle particle-3"></div>
-</div>
-
 <div class="auth-container animate-content">
-  <!-- Logo + titre -->
+  <!-- Logo + titre - avec le même logo que index.html -->
   <div class="text-center mb-8">
+    <div class="flex items-center justify-center mb-4">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+    </div>
     <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl shadow-lg mb-4 mx-auto">
       <span class="text-white font-bold text-2xl">MF</span>
     </div>
@@ -143,83 +157,87 @@
       Mindus <span class="text-gradient-modern">Forge</span>
     </h1>
     <p class="text-slate-500 mt-3 text-base">
-      Connectez-vous avec votre compte professionnel
+      Sign in with your professional account
     </p>
   </div>
 
-  <!-- Message d'erreur si présent -->
+  <!-- Error message if present -->
   {% if request.args.get('error') %}
   <div class="error-message" id="error-message">
     {% if request.args.get('error') == 'access_denied' %}
-      Connexion annulée. Veuillez réessayer.
+      Access denied. Please try again.
     {% elif request.args.get('error') == 'token_error' %}
-      Erreur lors de l'authentification. Veuillez réessayer.
+      Authentication error. Please try again.
     {% elif request.args.get('error') == 'userinfo_error' %}
-      Impossible de récupérer vos informations. Veuillez réessayer.
+      Unable to retrieve your information. Please try again.
     {% elif request.args.get('error') == 'database_error' %}
-      Erreur de sauvegarde. Veuillez contacter le support.
+      Database error. Please contact support.
     {% elif request.args.get('error') == 'server_error' %}
-      Erreur serveur. Veuillez réessayer plus tard.
+      Server error. Please try again later.
+    {% elif request.args.get('error') == 'no_code' %}
+      No authorization code received. Please try again.
+    {% elif request.args.get('error') == 'invalid_state' %}
+      Security validation failed. Please try again.
     {% else %}
-      Une erreur est survenue. Veuillez réessayer.
+      An error occurred. Please try again.
     {% endif %}
   </div>
   {% endif %}
 
-  <!-- BOUTONS DIRECTEMENT DANS L'INTERFACE -->
+  <!-- AUTH BUTTONS -->
   <div class="space-y-3">
     <!-- GitHub -->
     <a href="/auth/github" class="btn-oauth group no-underline">
       <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" alt="GitHub logo" class="w-7 h-7">
-      <span class="flex-1 text-left text-slate-800 group-hover:text-blue-700 transition-colors">Continuer avec GitHub</span>
+      <span class="flex-1 text-left text-slate-800 group-hover:text-blue-700 transition-colors">Continue with GitHub</span>
     </a>
 
     <!-- GitLab -->
     <a href="/auth/gitlab" class="btn-oauth group no-underline">
       <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/gitlab/gitlab-original.svg" alt="GitLab logo" class="w-7 h-7">
-      <span class="flex-1 text-left text-slate-800 group-hover:text-orange-700 transition-colors">Continuer avec GitLab</span>
+      <span class="flex-1 text-left text-slate-800 group-hover:text-orange-700 transition-colors">Continue with GitLab</span>
     </a>
 
     <!-- Bitbucket -->
     <a href="/auth/bitbucket" class="btn-oauth group no-underline">
       <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bitbucket/bitbucket-original.svg" alt="Bitbucket logo" class="w-7 h-7">
-      <span class="flex-1 text-left text-slate-800 group-hover:text-blue-700 transition-colors">Continuer avec Bitbucket</span>
+      <span class="flex-1 text-left text-slate-800 group-hover:text-blue-700 transition-colors">Continue with Bitbucket</span>
     </a>
   </div>
 
-  <!-- Séparateur "ou" élégant -->
+  <!-- Elegant separator -->
   <div class="flex items-center my-8">
     <div class="flex-1 h-px bg-slate-200"></div>
-    <span class="px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Connexion sécurisée</span>
+    <span class="px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Secure connection</span>
     <div class="flex-1 h-px bg-slate-200"></div>
   </div>
 
-  <!-- Message secondaire + rappel inscription -->
+  <!-- Secondary message + terms -->
   <div class="text-center text-sm text-slate-500">
-    <p class="mb-3">En continuant, vous acceptez nos</p>
+    <p class="mb-3">By continuing, you agree to our</p>
     <div class="flex justify-center space-x-3 text-xs">
-      <a href="/terme" class="text-blue-600 hover:underline">Conditions d'utilisation</a>
+      <a href="/terme" class="text-blue-600 hover:underline">Terms of Service</a>
       <span class="text-slate-300">•</span>
-      <a href="/privacy" class="text-blue-600 hover:underline">Politique de confidentialité</a>
+      <a href="/privacy" class="text-blue-600 hover:underline">Privacy Policy</a>
     </div>
   </div>
 
-  <!-- Lien vers la page principale -->
+  <!-- Link back to homepage -->
   <div class="mt-8 text-center">
     <a href="/" class="text-xs text-slate-400 hover:text-blue-600 transition-colors inline-flex items-center">
       <i data-lucide="arrow-left" class="w-3 h-3 mr-1"></i>
-      Retour à l'accueil
+      Back to home
     </a>
   </div>
 </div>
 
-<!-- Badge "productivité" tout en bas -->
-<p class="fixed bottom-4 text-xs text-slate-400 text-center w-full left-0 px-4">
-  Mindus Forge — L'IA qui comprend votre code
+<!-- Productivity badge at bottom -->
+<p class="fixed bottom-4 text-xs text-slate-400 text-center w-full left-0 px-4 z-10">
+  Mindus Forge — The AI that understands your code
 </p>
 
 <script>
-  // Initialisation des icônes Lucide
+  // Initialize Lucide icons
   function initLucide() {
     if (window.lucide) {
       lucide.createIcons();
@@ -230,7 +248,7 @@
   setTimeout(initLucide, 50);
   setTimeout(initLucide, 150);
 
-  // Auto-cacher le message d'erreur après 5 secondes
+  // Auto-hide error message after 5 seconds
   const errorMessage = document.getElementById('error-message');
   if (errorMessage) {
     setTimeout(() => {
