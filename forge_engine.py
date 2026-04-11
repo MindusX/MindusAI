@@ -40,53 +40,38 @@ class ForgeEngine:
         logger.info(f"ForgeEngine initialisé avec le modèle: {self.model_name}")
     
     def _find_available_model(self):
-        """
-        Trouve un modèle disponible en appelant l'API ListModels.
-        """
-        try:
-            # Appeler l'API pour lister les modèles
-            url = f"{self.base_url}/models?key={self.api_key}"
-            response = requests.get(url, timeout=10)
+    try:
+        url = f"{self.base_url}/models?key={self.api_key}"
+        response = requests.get(url, timeout=10)
+        
+        if response.status_code == 200:
+            data = response.json()
+            available_models = [m['name'] for m in data.get('models', [])]
             
-            if response.status_code == 200:
-                data = response.json()
-                available_models = [m['name'] for m in data.get('models', [])]
-                logger.info(f"Modèles disponibles: {available_models}")
-                
-                # Liste des modèles à essayer (avec le bon format)
-                models_to_try = [
-                    'models/gemini-2.0-flash',
-                    'models/gemini-2.0-flash-001',
-                    'models/gemini-2.5-flash',
-                    'models/gemini-2.5-pro',
-                    'models/gemini-flash-latest',
-                    'models/gemini-pro-latest',
-                    'models/gemini-1.5-flash',
-                    'models/gemini-1.5-pro'
-                ]
-                
-                # Chercher un modèle disponible
-                for model in models_to_try:
-                    if model in available_models:
-                        self.model_name = model
-                        logger.info(f"Modèle trouvé: {self.model_name}")
-                        return
-                
-                # Si aucun modèle trouvé, prendre le premier qui contient 'flash' ou 'pro'
-                for model in available_models:
-                    if 'flash' in model.lower() or 'pro' in model.lower():
-                        if 'embedding' not in model.lower() and 'imagen' not in model.lower():
-                            self.model_name = model
-                            logger.info(f"Utilisation du modèle: {self.model_name}")
-                            return
+            # Priorité aux modèles flash pour la rapidité sur Render
+            models_to_try = [
+                'models/gemini-2.0-flash',
+                'models/gemini-1.5-flash',
+                'models/gemini-pro-latest'
+            ]
             
-            # Fallback
-            self.model_name = 'models/gemini-2.0-flash'
-            logger.warning(f"Utilisation du modèle par défaut: {self.model_name}")
-                    
-        except Exception as e:
-            logger.error(f"Erreur lors de la recherche des modèles: {str(e)}")
-            self.model_name = 'models/gemini-2.0-flash'
+            for model in models_to_try:
+                if model in available_models:
+                    self.model_name = model # Garde le format 'models/...'
+                    return
+
+            # Fallback intelligent : prend le premier modèle flash disponible
+            for model in available_models:
+                if 'flash' in model.lower() and 'embedding' not in model.lower():
+                    self.model_name = model
+                    return
+        
+        # Fallback ultime en dur (format complet requis)
+        self.model_name = 'models/gemini-1.5-flash'
+                
+    except Exception as e:
+        self.model_name = 'models/gemini-1.5-flash'
+
     
     def _call_gemini_api(self, prompt: str) -> str:
         """
