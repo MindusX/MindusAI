@@ -17,6 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py .
 COPY routes.py .
 COPY forge_engine.py .
+COPY chat_engine.py .
 COPY templates/ ./templates/
 
 # Exposer le port
