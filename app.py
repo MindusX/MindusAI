@@ -48,7 +48,7 @@ if missing_vars:
 
 # Vérification de la clé Gemini
 if not os.environ.get('GOOGLE_API_KEY'):
-    logger.warning("GOOGLE_API_KEY manquante - La fonctionnalité Forge sera désactivée")
+    logger.warning("GOOGLE_API_KEY manquante - La fonctionnalité de chat sera désactivée")
 else:
     logger.info("Clé API Gemini trouvée")
 
