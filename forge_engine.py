@@ -12,7 +12,7 @@ from typing import Dict, List, Optional, Any, Tuple
 from urllib.parse import quote
 
 # Utilisation de l'API OpenAI compatible avec DeepSeek
-from openai import OpenAI
+import openai
 
 logger = logging.getLogger(__name__)
 
@@ -30,11 +30,9 @@ class ForgeEngine:
         self.base_url = "https://api.deepseek.com/v1"
         self.model_name = "deepseek-chat"
         
-        # Initialiser le client OpenAI compatible
-        self.client = OpenAI(
-            api_key=self.api_key,
-            base_url=self.base_url
-        )
+        # Configuration directe de l'API OpenAI sans le client HTTP problématique
+        openai.api_key = self.api_key
+        openai.base_url = self.base_url
         
         logger.info(f"ForgeEngine initialisé avec DeepSeek, modèle: {self.model_name}")
     
@@ -57,7 +55,8 @@ class ForgeEngine:
             try:
                 logger.info(f"Appel API DeepSeek avec modèle: {self.model_name}")
                 
-                response = self.client.chat.completions.create(
+                # Utilisation directe de l'API OpenAI
+                response = openai.chat.completions.create(
                     model=self.model_name,
                     messages=messages,
                     temperature=0.7,
