@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import json
 import uuid
+import time
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
 
@@ -89,7 +90,6 @@ def find_user_by_platform_id(app, platform, platform_id):
     try:
         url = app.config['BASEROW_API_URL']
         
-        # Construire l'URL de recherche
         params = {
             'filters__ID_Plateforme__equal': platform_id,
             'filters__Plateforme__equal': platform
@@ -117,13 +117,10 @@ def find_user_by_platform_id(app, platform, platform_id):
 def create_or_update_user(app, user_data, platform):
     """Crée ou met à jour un utilisateur dans Baserow"""
     try:
-        # Vérifier si l'utilisateur existe déjà
         existing_user = find_user_by_platform_id(app, platform, user_data.get('platform_id'))
         
-        # URL de l'API Baserow
         base_url = app.config['BASEROW_API_URL']
         
-        # Préparer les données pour Baserow
         baserow_data = {
             'Email': user_data.get('email', ''),
             'Nom': user_data.get('name', user_data.get('username', '')),
@@ -138,7 +135,6 @@ def create_or_update_user(app, user_data, platform):
             'Est_Actif': True
         }
         
-        # Ajouter la date de création si c'est un nouvel utilisateur
         if not existing_user:
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
         
@@ -158,7 +154,6 @@ def create_or_update_user(app, user_data, platform):
                 logger.error(f"Erreur mise à jour Baserow: {response.status_code} - {response.text}")
                 return existing_user
         else:
-            # Création
             response = requests.post(
                 base_url,
                 headers=get_baserow_headers(app),
@@ -436,20 +431,17 @@ def get_user_repos(platform, access_token, limit=6):
         return []
 
 
-# ==================== FONCTIONS CHAT BASEROW ====================
-
-# Dans la section des fonctions Baserow pour le chat, remplacez les URLs :
+# ==================== FONCTIONS CHAT BASEROW (CORRIGÉES) ====================
 
 def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
     """Sauvegarde un message dans Baserow - Table chat_messages"""
     try:
-        # Utiliser l'URL de base sans user_field_names pour la table chat
         base_url = "https://api.baserow.io/api/database/rows/table/"
-        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '926214')  # À remplacer par votre ID
+        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
         chat_table_url = f"{base_url}{chat_table_id}/"
         
         message_data = {
-            'user_id': user_id,
+            'user_id': str(user_id),
             'conversation_id': conversation_id,
             'role': role,
             'content': content,
@@ -467,6 +459,7 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
             logger.error(f"Erreur sauvegarde message: {response.status_code} - {response.text}")
             return None
         
+        logger.info(f"Message sauvegardé: conv={conversation_id}, role={role}")
         return response.json()
         
     except Exception as e:
@@ -475,24 +468,14 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
 
 
 def get_conversation_history(app, user_id: str, conversation_id: str, limit: int = 50):
-    """
-    Récupère l'historique d'une conversation depuis Baserow.
-    
-    Args:
-        app: Application Flask
-        user_id: ID de l'utilisateur
-        conversation_id: ID de la conversation
-        limit: Nombre maximum de messages
-    
-    Returns:
-        Liste des messages triés par timestamp
-    """
+    """Récupère l'historique d'une conversation depuis Baserow"""
     try:
-        base_url = app.config['BASEROW_API_URL']
-        chat_table_url = f"{base_url.rstrip('/')}/chat_messages/"
+        base_url = "https://api.baserow.io/api/database/rows/table/"
+        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
+        chat_table_url = f"{base_url}{chat_table_id}/"
         
         params = {
-            'user_id__equal': user_id,
+            'user_id__equal': str(user_id),
             'conversation_id__equal': conversation_id,
             'order_by': '-timestamp',
             'size': limit
@@ -507,11 +490,10 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         if response.status_code == 200:
             data = response.json()
             messages = data.get('results', [])
-            # Trier par timestamp ascendant pour l'ordre chronologique
             messages.sort(key=lambda x: x.get('timestamp', ''))
             return messages
         else:
-            logger.error(f"Erreur récupération historique: {response.status_code}")
+            logger.error(f"Erreur récupération historique: {response.status_code} - {response.text}")
             return []
             
     except Exception as e:
@@ -520,25 +502,16 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
 
 
 def get_user_conversations(app, user_id: str, limit: int = 20):
-    """
-    Récupère la liste des conversations d'un utilisateur.
-    
-    Args:
-        app: Application Flask
-        user_id: ID de l'utilisateur
-        limit: Nombre maximum de conversations
-    
-    Returns:
-        Liste des conversations avec titre et dernière activité
-    """
+    """Récupère la liste des conversations d'un utilisateur"""
     try:
-        base_url = app.config['BASEROW_API_URL']
-        chat_table_url = f"{base_url.rstrip('/')}/chat_messages/"
+        base_url = "https://api.baserow.io/api/database/rows/table/"
+        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
+        chat_table_url = f"{base_url}{chat_table_id}/"
         
         params = {
-            'user_id__equal': user_id,
+            'user_id__equal': str(user_id),
             'order_by': '-timestamp',
-            'size': 1000  # Récupérer beaucoup pour grouper
+            'size': 1000
         }
         
         response = requests.get(
@@ -551,27 +524,25 @@ def get_user_conversations(app, user_id: str, limit: int = 20):
             data = response.json()
             messages = data.get('results', [])
             
-            # Grouper par conversation_id
             conversations = {}
             for msg in messages:
                 conv_id = msg.get('conversation_id')
                 if conv_id not in conversations:
                     conversations[conv_id] = {
                         'id': conv_id,
-                        'title': f"Conversation {conv_id[:8]}",
+                        'title': msg.get('content', 'New chat')[:40] if msg.get('role') == 'user' else f"Chat {conv_id[:8]}",
                         'last_message': msg.get('content', '')[:50],
                         'updated_at': msg.get('timestamp'),
                         'message_count': 0
                     }
                 conversations[conv_id]['message_count'] += 1
             
-            # Convertir en liste et trier par dernière activité
             conv_list = list(conversations.values())
             conv_list.sort(key=lambda x: x.get('updated_at', ''), reverse=True)
             
             return conv_list[:limit]
         else:
-            logger.error(f"Erreur récupération conversations: {response.status_code}")
+            logger.error(f"Erreur récupération conversations: {response.status_code} - {response.text}")
             return []
             
     except Exception as e:
@@ -580,24 +551,14 @@ def get_user_conversations(app, user_id: str, limit: int = 20):
 
 
 def delete_conversation(app, user_id: str, conversation_id: str):
-    """
-    Supprime une conversation et tous ses messages.
-    
-    Args:
-        app: Application Flask
-        user_id: ID de l'utilisateur
-        conversation_id: ID de la conversation
-    
-    Returns:
-        bool: Succès ou échec
-    """
+    """Supprime une conversation et tous ses messages"""
     try:
-        base_url = app.config['BASEROW_API_URL']
-        chat_table_url = f"{base_url.rstrip('/')}/chat_messages/"
+        base_url = "https://api.baserow.io/api/database/rows/table/"
+        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
+        chat_table_url = f"{base_url}{chat_table_id}/"
         
-        # Récupérer tous les messages de la conversation
         params = {
-            'user_id__equal': user_id,
+            'user_id__equal': str(user_id),
             'conversation_id__equal': conversation_id
         }
         
@@ -611,7 +572,6 @@ def delete_conversation(app, user_id: str, conversation_id: str):
             data = response.json()
             messages = data.get('results', [])
             
-            # Supprimer chaque message
             for msg in messages:
                 msg_id = msg.get('id')
                 delete_url = f"{chat_table_url}{msg_id}/"
@@ -629,22 +589,13 @@ def delete_conversation(app, user_id: str, conversation_id: str):
 
 
 def delete_all_user_conversations(app, user_id: str):
-    """
-    Supprime toutes les conversations d'un utilisateur.
-    
-    Args:
-        app: Application Flask
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        bool: Succès ou échec
-    """
+    """Supprime toutes les conversations d'un utilisateur"""
     try:
-        base_url = app.config['BASEROW_API_URL']
-        chat_table_url = f"{base_url.rstrip('/')}/chat_messages/"
+        base_url = "https://api.baserow.io/api/database/rows/table/"
+        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
+        chat_table_url = f"{base_url}{chat_table_id}/"
         
-        # Récupérer tous les messages de l'utilisateur
-        params = {'user_id__equal': user_id}
+        params = {'user_id__equal': str(user_id)}
         
         response = requests.get(
             chat_table_url,
@@ -656,13 +607,12 @@ def delete_all_user_conversations(app, user_id: str):
             data = response.json()
             messages = data.get('results', [])
             
-            # Supprimer chaque message
             for msg in messages:
                 msg_id = msg.get('id')
                 delete_url = f"{chat_table_url}{msg_id}/"
                 requests.delete(delete_url, headers=get_baserow_headers(app))
             
-            logger.info(f"Toutes les conversations supprimées pour user {user_id}, {len(messages)} messages")
+            logger.info(f"Toutes conversations supprimées pour user {user_id}, {len(messages)} messages")
             return True
         else:
             logger.error(f"Erreur suppression toutes conversations: {response.status_code}")
@@ -677,7 +627,7 @@ def init_routes(app):
     """Initialise toutes les routes de l'application"""
     global forge_engine, chat_engine
     
-    # Initialisation du moteur de forge avec la clé Gemini
+    # Initialisation des moteurs avec la clé Gemini
     gemini_api_key = app.config.get('GOOGLE_API_KEY')
     if gemini_api_key:
         forge_engine = ForgeEngine(gemini_api_key)
@@ -686,7 +636,7 @@ def init_routes(app):
     else:
         logger.warning("Clé API Gemini manquante - fonctionnalités de forge et chat désactivées")
     
-    # Configuration OAuth avec les valeurs de l'application
+    # Configuration OAuth
     OAUTH_CONFIG['github']['client_id'] = app.config['GITHUB_CLIENT_ID']
     OAUTH_CONFIG['github']['client_secret'] = app.config['GITHUB_CLIENT_SECRET']
     OAUTH_CONFIG['gitlab']['client_id'] = app.config['GITLAB_CLIENT_ID']
@@ -726,7 +676,6 @@ def init_routes(app):
     # Routes OAuth
     @app.route('/auth/<platform>')
     def oauth_login(platform):
-        """Redirige vers la plateforme OAuth pour l'authentification"""
         if platform not in OAUTH_CONFIG:
             abort(404)
         
@@ -754,7 +703,6 @@ def init_routes(app):
     
     @app.route('/auth/<platform>/callback')
     def oauth_callback(platform):
-        """Callback après authentification OAuth"""
         if platform not in OAUTH_CONFIG:
             abort(404)
         
@@ -1057,15 +1005,8 @@ def init_routes(app):
     @app.route('/api/gemini/chat/message', methods=['POST'])
     @login_required
     def chat_message():
-        """
-        Envoie un message à l'IA et retourne la réponse.
-        Body JSON: { "prompt": "message", "conversation_id": "uuid" }
-        """
         if not chat_engine:
-            return jsonify({
-                'success': False,
-                'error': 'Moteur de chat non disponible'
-            }), 503
+            return jsonify({'success': False, 'error': 'Moteur de chat non disponible'}), 503
         
         try:
             data = request.get_json()
@@ -1080,13 +1021,10 @@ def init_routes(app):
             
             user_id = str(session.get('user_id'))
             
-            # Sauvegarder le message utilisateur
             save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
             
-            # Récupérer l'historique de la conversation
             history_messages = get_conversation_history(app, user_id, conversation_id, limit=20)
             
-            # Formater pour l'IA
             ai_history = []
             for msg in history_messages:
                 ai_history.append({
@@ -1094,13 +1032,13 @@ def init_routes(app):
                     'content': msg.get('content', '')
                 })
             
-            # Appeler l'IA
+            # Petit délai pour éviter rate limiting
+            time.sleep(0.5)
+            
             result = chat_engine.send_message(prompt, ai_history)
             
             if result.get('success'):
                 ai_response = result.get('response', '')
-                
-                # Sauvegarder la réponse IA
                 save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
                 
                 return jsonify({
@@ -1121,10 +1059,6 @@ def init_routes(app):
     @app.route('/api/gemini/chat/message_with_files', methods=['POST'])
     @login_required
     def chat_message_with_files():
-        """
-        Envoie un message avec des fichiers à l'IA.
-        FormData: prompt, conversation_id, files[]
-        """
         if not chat_engine:
             return jsonify({'success': False, 'error': 'Moteur de chat non disponible'}), 503
         
@@ -1141,7 +1075,6 @@ def init_routes(app):
             
             user_id = str(session.get('user_id'))
             
-            # Lire le contenu des fichiers
             files_data = []
             files_content = []
             for file in files:
@@ -1158,10 +1091,8 @@ def init_routes(app):
                         'type': file.content_type
                     })
             
-            # Sauvegarder le message utilisateur avec les fichiers
             save_chat_message(app, user_id, conversation_id, 'user', prompt, json.dumps(files_data))
             
-            # Récupérer l'historique
             history_messages = get_conversation_history(app, user_id, conversation_id, limit=20)
             
             ai_history = []
@@ -1171,7 +1102,9 @@ def init_routes(app):
                     'content': msg.get('content', '')
                 })
             
-            # Appeler l'IA avec les fichiers
+            # Petit délai pour éviter rate limiting
+            time.sleep(0.5)
+            
             result = chat_engine.send_message(prompt, ai_history, files_content)
             
             if result.get('success'):
@@ -1193,12 +1126,10 @@ def init_routes(app):
     @app.route('/api/gemini/chat/history/<conversation_id>')
     @login_required
     def chat_history(conversation_id):
-        """Récupère l'historique d'une conversation"""
         try:
             user_id = str(session.get('user_id'))
             messages = get_conversation_history(app, user_id, conversation_id, limit=100)
             
-            # Formater pour l'affichage
             formatted_messages = []
             for msg in messages:
                 formatted_messages.append({
@@ -1221,7 +1152,6 @@ def init_routes(app):
     @app.route('/api/gemini/chat/save', methods=['POST'])
     @login_required
     def chat_save():
-        """Sauvegarde un tour de conversation"""
         try:
             data = request.get_json()
             conversation_id = data.get('conversation_id')
@@ -1245,7 +1175,6 @@ def init_routes(app):
     @app.route('/api/gemini/chat/list')
     @login_required
     def chat_list():
-        """Liste toutes les conversations de l'utilisateur"""
         try:
             user_id = str(session.get('user_id'))
             conversations = get_user_conversations(app, user_id, limit=50)
@@ -1262,7 +1191,6 @@ def init_routes(app):
     @app.route('/api/gemini/chat/delete/<conversation_id>', methods=['DELETE'])
     @login_required
     def chat_delete(conversation_id):
-        """Supprime une conversation"""
         try:
             user_id = str(session.get('user_id'))
             success = delete_conversation(app, user_id, conversation_id)
@@ -1279,7 +1207,6 @@ def init_routes(app):
     @app.route('/api/gemini/chat/delete_all', methods=['DELETE'])
     @login_required
     def chat_delete_all():
-        """Supprime toutes les conversations de l'utilisateur"""
         try:
             user_id = str(session.get('user_id'))
             success = delete_all_user_conversations(app, user_id)
@@ -1298,7 +1225,6 @@ def init_routes(app):
     @app.route('/api/forge/execute', methods=['POST'])
     @login_required
     def forge_execute():
-        """Exécute la génération de code par l'IA et le push vers le dépôt"""
         if not forge_engine:
             return jsonify({
                 'success': False,
@@ -1390,7 +1316,6 @@ def init_routes(app):
     @app.route('/api/forge/repositories')
     @login_required
     def forge_repositories():
-        """Récupère la liste des dépôts de l'utilisateur connecté"""
         try:
             platform = session.get('user_platform')
             access_token = session.get('access_token')
