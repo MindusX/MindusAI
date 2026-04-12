@@ -1,133 +1,95 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
-Gère l'intégration Gemini, la création de fichiers et le push multi-plateforme.
+Gère l'intégration DeepSeek, la création de fichiers et le push multi-plateforme.
 """
 
 import json
 import logging
 import requests
 import re
+import time
 from typing import Dict, List, Optional, Any, Tuple
 from urllib.parse import quote
 
-# Configuration du logging
+# Utilisation de l'API OpenAI compatible avec DeepSeek
+from openai import OpenAI
+
 logger = logging.getLogger(__name__)
 
 
 class ForgeEngine:
     """
-    Moteur principal pour générer du code via Gemini et le pousser vers les plateformes Git.
+    Moteur principal pour générer du code via DeepSeek et le pousser vers les plateformes Git.
     """
     
     def __init__(self, api_key: str):
         """
-        Initialise le moteur de forge avec la clé API Gemini.
+        Initialise le moteur de forge avec la clé API DeepSeek.
         """
         self.api_key = api_key
-        self.base_url = "https://generativelanguage.googleapis.com/v1beta"
-        self.model_name = None
+        self.base_url = "https://api.deepseek.com/v1"
+        self.model_name = "deepseek-chat"
         
-        # Trouver un modèle disponible
-        self._find_available_model()
+        # Initialiser le client OpenAI compatible
+        self.client = OpenAI(
+            api_key=self.api_key,
+            base_url=self.base_url
+        )
         
-        if not self.model_name:
-            logger.error("Aucun modèle Gemini disponible")
-            raise Exception("Aucun modèle Gemini disponible")
-        
-        logger.info(f"ForgeEngine initialisé avec le modèle: {self.model_name}")
+        logger.info(f"ForgeEngine initialisé avec DeepSeek, modèle: {self.model_name}")
     
-    def _find_available_model(self):
+    def _call_deepseek_api(self, prompt: str, max_retries: int = 3) -> str:
         """
-        Trouve un modèle disponible en appelant l'API ListModels.
-        """
-        try:
-            url = f"{self.base_url}/models?key={self.api_key}"
-            response = requests.get(url, timeout=10)
-            
-            if response.status_code == 200:
-                data = response.json()
-                available_models = [m['name'] for m in data.get('models', [])]
-                
-                # Priorité aux modèles flash
-                models_to_try = [
-                    'models/gemini-2.0-flash-exp',
-                    'models/gemini-2.0-flash',
-                    'models/gemini-1.5-flash',
-                    'models/gemini-1.5-pro',
-                    'models/gemini-pro'
-                ]
-                
-                for model in models_to_try:
-                    if model in available_models:
-                        self.model_name = model
-                        logger.info(f"Modèle trouvé: {model}")
-                        return
-
-                # Fallback : prend le premier modèle disponible
-                for model in available_models:
-                    if 'gemini' in model.lower() and 'embedding' not in model.lower():
-                        self.model_name = model
-                        logger.info(f"Modèle de fallback: {model}")
-                        return
-            
-            # Fallback ultime
-            self.model_name = 'models/gemini-1.5-flash'
-            logger.warning("Fallback au modèle par défaut: models/gemini-1.5-flash")
-                    
-        except Exception as e:
-            logger.error(f"Erreur recherche modèles: {str(e)}")
-            self.model_name = 'models/gemini-1.5-flash'
-    
-    def _call_gemini_api(self, prompt: str) -> str:
-        """
-        Appelle l'API Gemini avec le prompt donné.
-        Retourne le texte de la réponse ou une chaîne vide en cas d'erreur.
-        """
-        # Sécurité : s'assurer que le nom commence par models/
-        model_path = self.model_name if self.model_name.startswith('models/') else f"models/{self.model_name}"
-        url = f"{self.base_url}/{model_path}:generateContent?key={self.api_key}"
+        Appelle l'API DeepSeek avec le prompt donné.
         
-        payload = {
-            "contents": [{
-                "parts": [{"text": prompt}]
-            }],
-            "generationConfig": {
-                "temperature": 0.7,
-                "maxOutputTokens": 8192,
-                "topP": 0.95
-            }
-        }
+        Args:
+            prompt: Le prompt à envoyer
+            max_retries: Nombre de tentatives en cas d'erreur
         
-        try:
-            logger.info(f"Appel API Gemini avec modèle: {model_path}")
-            response = requests.post(url, json=payload, timeout=60)
-            
-            if response.status_code == 200:
-                data = response.json()
+        Returns:
+            Réponse texte de l'API
+        """
+        messages = [
+            {"role": "user", "content": prompt}
+        ]
+        
+        for attempt in range(max_retries):
+            try:
+                logger.info(f"Appel API DeepSeek avec modèle: {self.model_name}")
                 
-                # Vérifier la structure de la réponse
-                if 'candidates' in data and len(data['candidates']) > 0:
-                    candidate = data['candidates'][0]
-                    if 'content' in candidate and 'parts' in candidate['content']:
-                        parts = candidate['content']['parts']
-                        if len(parts) > 0 and 'text' in parts[0]:
-                            return parts[0]['text']
+                response = self.client.chat.completions.create(
+                    model=self.model_name,
+                    messages=messages,
+                    temperature=0.7,
+                    max_tokens=8192,
+                    top_p=0.95
+                )
                 
-                logger.error(f"Structure de réponse inattendue: {json.dumps(data)[:500]}")
-                return ""
-            else:
-                logger.error(f"Erreur API Gemini: {response.status_code} - {response.text[:500]}")
+                if response.choices and len(response.choices) > 0:
+                    content = response.choices[0].message.content
+                    if content:
+                        return content
+                
+                logger.error("Structure de réponse inattendue")
                 return ""
                 
-        except requests.exceptions.Timeout:
-            logger.error("Timeout lors de l'appel API Gemini")
-            return ""
-        except Exception as e:
-            logger.error(f"Erreur lors de l'appel API: {str(e)}")
-            return ""
+            except Exception as e:
+                error_msg = str(e)
+                logger.error(f"Erreur API DeepSeek (tentative {attempt + 1}/{max_retries}): {error_msg}")
+                
+                if "rate_limit" in error_msg.lower() or "429" in error_msg:
+                    wait_time = (attempt + 1) * 2
+                    logger.info(f"Rate limit atteint, attente de {wait_time} secondes...")
+                    time.sleep(wait_time)
+                    continue
+                
+                if attempt == max_retries - 1:
+                    return ""
+        
+        return ""
 
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
-        """Génère du code via Gemini."""
+        """Génère du code via DeepSeek."""
         try:
             system_prompt = """Tu es un assistant expert en développement. Tu dois générer du code fonctionnel et bien structuré.
 
@@ -147,23 +109,21 @@ Exemple de réponse valide:
             
             full_prompt += "\n\nGénère maintenant le code demandé au format JSON."
             
-            response_text = self._call_gemini_api(full_prompt)
+            response_text = self._call_deepseek_api(full_prompt)
             
             if not response_text:
-                return {"error": "Pas de réponse de l'API Gemini", "files": []}
+                return {"error": "Pas de réponse de l'API DeepSeek", "files": []}
             
-            logger.info(f"Réponse reçue de Gemini ({len(response_text)} caractères)")
+            logger.info(f"Réponse reçue de DeepSeek ({len(response_text)} caractères)")
             logger.debug(f"Début de la réponse: {response_text[:200]}...")
             
             # Nettoyage: enlever les backticks et le texte autour
-            # Supprimer les marqueurs de code Markdown
             clean_text = re.sub(r'```json\s*', '', response_text)
             clean_text = re.sub(r'```\s*$', '', clean_text)
-            clean_text = re.sub(r'^[^{]*', '', clean_text)  # Supprimer tout avant le premier {
-            clean_text = re.sub(r'[^}]*$', '', clean_text)  # Supprimer tout après le dernier }
+            clean_text = re.sub(r'^[^{]*', '', clean_text)
+            clean_text = re.sub(r'[^}]*$', '', clean_text)
             clean_text = clean_text.strip()
             
-            # Essayer de trouver un JSON valide
             json_match = re.search(r'\{.*\}', clean_text, re.DOTALL)
             
             if json_match:
@@ -171,7 +131,6 @@ Exemple de réponse valide:
                 try:
                     result = json.loads(json_str)
                     
-                    # Vérifier le format
                     if 'files' in result and isinstance(result['files'], list):
                         files_count = len(result['files'])
                         logger.info(f"JSON valide: {files_count} fichier(s) généré(s)")
@@ -205,7 +164,6 @@ Exemple de réponse valide:
             
             logger.info(f"Push vers GitHub: {repo_owner}/{repo_name}, branche: {branch}")
             
-            # 1. Récupérer la référence de la branche
             ref_res = requests.get(f"{base_url}/git/ref/heads/{branch}", headers=headers)
             
             if ref_res.status_code != 200:
@@ -216,7 +174,6 @@ Exemple de réponse valide:
             sha_latest_commit = ref_res.json()["object"]["sha"]
             logger.info(f"Dernier commit SHA: {sha_latest_commit}")
             
-            # 2. Récupérer l'arbre du dernier commit
             commit_res = requests.get(f"{base_url}/git/commits/{sha_latest_commit}", headers=headers)
             
             if commit_res.status_code != 200:
@@ -227,7 +184,6 @@ Exemple de réponse valide:
             sha_base_tree = commit_res.json()["tree"]["sha"]
             logger.info(f"Arbre de base SHA: {sha_base_tree}")
             
-            # 3. Créer un nouvel arbre avec les fichiers
             tree_data = []
             for f in files:
                 tree_data.append({
@@ -251,7 +207,6 @@ Exemple de réponse valide:
             sha_new_tree = new_tree_res.json()["sha"]
             logger.info(f"Nouvel arbre SHA: {sha_new_tree}")
             
-            # 4. Créer un nouveau commit
             new_commit_res = requests.post(
                 f"{base_url}/git/commits",
                 headers=headers,
@@ -270,7 +225,6 @@ Exemple de réponse valide:
             sha_new_commit = new_commit_res.json()["sha"]
             logger.info(f"Nouveau commit SHA: {sha_new_commit}")
             
-            # 5. Mettre à jour la référence de la branche
             patch_res = requests.patch(
                 f"{base_url}/git/refs/heads/{branch}",
                 headers=headers,
@@ -296,12 +250,10 @@ Exemple de réponse valide:
         
         logger.info(f"Début execution forge: platform={platform}, branch={branch}")
         
-        # Si aucun message n'est fourni, on en crée un par défaut
         if not commit_message:
             commit_message = f"🤖 AI Update: {user_prompt[:50]}..."
         
-        # 1. Génération du code
-        logger.info("Génération du code avec Gemini...")
+        logger.info("Génération du code avec DeepSeek...")
         gen_result = self.generate_code(user_prompt, project_context)
         
         if "error" in gen_result and gen_result.get("error"):
@@ -315,7 +267,6 @@ Exemple de réponse valide:
         
         logger.info(f"{len(files)} fichier(s) généré(s): {[f['path'] for f in files]}")
         
-        # 2. Push vers la plateforme
         if platform == "github":
             owner = repo_identifier.get('owner')
             repo = repo_identifier.get('repo')
@@ -340,17 +291,16 @@ Exemple de réponse valide:
                     "files_count": len(files),
                     "commit_sha": result.get("commit_sha"),
                     "branch": branch,
-                    "platform": platform
+                    "platform": platform,
+                    "provider": "deepseek"
                 }
             else:
                 return result
         
         elif platform == "gitlab":
-            # TODO: Implémenter GitLab
             return {"success": False, "error": "GitLab pas encore implémenté"}
         
         elif platform == "bitbucket":
-            # TODO: Implémenter Bitbucket
             return {"success": False, "error": "Bitbucket pas encore implémenté"}
         
         else:
