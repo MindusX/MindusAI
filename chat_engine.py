@@ -11,7 +11,7 @@ from typing import List, Dict, Any, Optional, Tuple
 from datetime import datetime
 
 # Utilisation de l'API OpenAI compatible avec DeepSeek
-from openai import OpenAI
+import openai
 
 logger = logging.getLogger(__name__)
 
@@ -33,11 +33,9 @@ class ChatEngine:
         self.base_url = "https://api.deepseek.com/v1"
         self.model_name = "deepseek-chat"  # Modèle par défaut
         
-        # Initialiser le client OpenAI compatible
-        self.client = OpenAI(
-            api_key=self.api_key,
-            base_url=self.base_url
-        )
+        # Configuration directe de l'API OpenAI
+        openai.api_key = self.api_key
+        openai.base_url = self.base_url
         
         logger.info(f"ChatEngine initialisé avec DeepSeek, modèle: {self.model_name}")
     
@@ -113,7 +111,7 @@ class ChatEngine:
             try:
                 logger.info(f"Appel API DeepSeek avec modèle: {self.model_name}")
                 
-                response = self.client.chat.completions.create(
+                response = openai.chat.completions.create(
                     model=self.model_name,
                     messages=messages,
                     temperature=0.7,
@@ -242,7 +240,7 @@ class ChatEngine:
                 })
             
             # Streaming
-            stream = self.client.chat.completions.create(
+            stream = openai.chat.completions.create(
                 model=self.model_name,
                 messages=messages,
                 temperature=0.7,
