@@ -3,18 +3,16 @@ from routes import init_routes
 import os
 import logging
 
-# Configuration du logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
-# Configuration de l'application
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-key-change-in-production')
 app.config['SESSION_COOKIE_SECURE'] = True
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-app.config['PERMANENT_SESSION_LIFETIME'] = 3600 * 24 * 7  # 7 jours
+app.config['PERMANENT_SESSION_LIFETIME'] = 3600 * 24 * 7
 
 # Configuration OAuth
 app.config['GITHUB_CLIENT_ID'] = os.environ.get('GITHUB_CLIENT_ID')
@@ -30,8 +28,8 @@ app.config['BASEROW_TOKEN'] = os.environ.get('BASEROW_TOKEN')
 app.config['BASEROW_TABLE_ID'] = os.environ.get('BASEROW_TABLE_ID')
 app.config['BASEROW_CHAT_TABLE_ID'] = os.environ.get('BASEROW_CHAT_TABLE_ID', '928131')
 
-# Configuration Gemini (Google AI)
-app.config['GOOGLE_API_KEY'] = os.environ.get('GOOGLE_API_KEY')
+# Configuration DeepSeek (remplace Gemini)
+app.config['DEEPSEEK_API_KEY'] = os.environ.get('DEEPSEEK_API_KEY')
 
 # URLs de redirection
 app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'http://localhost:5000')
@@ -47,11 +45,11 @@ missing_vars = [var for var in required_vars if not os.environ.get(var)]
 if missing_vars:
     logger.warning(f"Variables d'environnement manquantes: {missing_vars}")
 
-# Vérification de la clé Gemini
-if not os.environ.get('GOOGLE_API_KEY'):
-    logger.warning("GOOGLE_API_KEY manquante - La fonctionnalité de chat sera désactivée")
+# Vérification de la clé DeepSeek
+if not os.environ.get('DEEPSEEK_API_KEY'):
+    logger.warning("DEEPSEEK_API_KEY manquante - La fonctionnalité de chat sera désactivée")
 else:
-    logger.info("Clé API Gemini trouvée")
+    logger.info("Clé API DeepSeek trouvée")
 
 # Initialiser les routes
 init_routes(app)
