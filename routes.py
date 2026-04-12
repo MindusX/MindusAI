@@ -519,6 +519,93 @@ def get_user_conversations(app, user_id: str, limit: int = 20):
             headers=get_baserow_headers(app),
             params=params
         )
+
+def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
+    """Sauvegarde un message dans Baserow - Table chat_messages"""
+    try:
+        base_url = "https://api.baserow.io/api/database/rows/table/"
+        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
+        chat_table_url = f"{base_url}{chat_table_id}/"
+        
+        message_data = {
+            'user_id': str(user_id),
+            'conversation_id': conversation_id,
+            'role': role,
+            'content': content,
+            'files_data': files_data
+            # Pas besoin de timestamp - Baserow ajoute automatiquement "Created on"
+        }
+        
+        response = requests.post(
+            chat_table_url,
+            headers=get_baserow_headers(app),
+            json=message_data
+        )
+        
+        if response.status_code not in [200, 201]:
+            logger.error(f"Erreur sauvegarde message: {response.status_code} - {response.text}")
+            return None
+        
+        logger.info(f"Message sauvegardé: conv={conversation_id}, role={role}")
+        return response.json()
+        
+    except Exception as e:
+        logger.error(f"Exception sauvegarde message: {str(e)}")
+        return None
+
+
+def get_conversation_history(app, user_id: str, conversation_id: str, limit: int = 50):
+    """Récupère l'historique d'une conversation depuis Baserow"""
+    try:
+        base_url = "https://api.baserow.io/api/database/rows/table/"
+        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
+        chat_table_url = f"{base_url}{chat_table_id}/"
+        
+        params = {
+            'user_id__equal': str(user_id),
+            'conversation_id__equal': conversation_id,
+            'order_by': '-Created on',  # Utiliser "Created on" au lieu de "timestamp"
+            'size': limit
+        }
+        
+        response = requests.get(
+            chat_table_url,
+            headers=get_baserow_headers(app),
+            params=params
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            messages = data.get('results', [])
+            messages.sort(key=lambda x: x.get('Created on', ''))
+            return messages
+        else:
+            logger.error(f"Erreur récupération historique: {response.status_code} - {response.text}")
+            return []
+            
+    except Exception as e:
+        logger.error(f"Exception récupération historique: {str(e)}")
+        return []
+
+
+def get_user_conversations(app, user_id: str, limit: int = 20):
+    """Récupère la liste des conversations d'un utilisateur"""
+    try:
+        base_url = "https://api.baserow.io/api/database/rows/table/"
+        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
+        chat_table_url = f"{base_url}{chat_table_id}/"
+        
+        params = {
+            'user_id__equal': str(user_id),
+            'order_by': '-Created on',  # Utiliser "Created on" au lieu de "timestamp"
+            'size': 1000
+        }
+        
+        response = requests.get(
+            chat_table_url,
+            headers=get_baserow_headers(app),
+            params=params
+        )
         
         if response.status_code == 200:
             data = response.json()
@@ -532,7 +619,7 @@ def get_user_conversations(app, user_id: str, limit: int = 20):
                         'id': conv_id,
                         'title': msg.get('content', 'New chat')[:40] if msg.get('role') == 'user' else f"Chat {conv_id[:8]}",
                         'last_message': msg.get('content', '')[:50],
-                        'updated_at': msg.get('timestamp'),
+                        'updated_at': msg.get('Created on'),
                         'message_count': 0
                     }
                 conversations[conv_id]['message_count'] += 1
