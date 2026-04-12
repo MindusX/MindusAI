@@ -1,4 +1,4 @@
-from flask import render_template, redirect, url_for, session, request, jsonify, abort
+from flask import render_template, redirect, url_for, session, request, jsonify, abort, Response, stream_with_context
 from functools import wraps
 import os
 import requests
@@ -9,7 +9,9 @@ import logging
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import json
+import uuid
 from forge_engine import ForgeEngine
+from chat_engine import ChatEngine, format_conversation_for_ai
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)
@@ -45,8 +47,9 @@ OAUTH_CONFIG = {
     }
 }
 
-# Variable globale pour le moteur de forge
+# Variables globales
 forge_engine = None
+chat_engine = None
 
 
 def generate_state_token():
@@ -140,7 +143,6 @@ def create_or_update_user(app, user_data, platform):
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
         
         if existing_user:
-            # CORRECTION: Utiliser PUT au lieu de PATCH pour Baserow
             row_id = existing_user['id']
             update_url = f"{base_url}{row_id}/"
             
@@ -184,11 +186,9 @@ def get_user_email(platform, access_token):
             )
             if emails_response.status_code == 200:
                 emails = emails_response.json()
-                # Chercher l'email principal
                 for email in emails:
                     if email.get('primary') and email.get('verified'):
                         return email.get('email')
-                # Sinon prendre le premier email vérifié
                 for email in emails:
                     if email.get('verified'):
                         return email.get('email')
@@ -217,7 +217,6 @@ def get_user_repositories(platform, access_token, username):
         repositories = []
         
         if platform == 'github':
-            # Récupérer les dépôts GitHub (y compris ceux où l'utilisateur contribue)
             repos_url = 'https://api.github.com/user/repos'
             headers = {
                 'Authorization': f'token {access_token}',
@@ -253,7 +252,6 @@ def get_user_repositories(platform, access_token, username):
                     })
                     
         elif platform == 'gitlab':
-            # Récupérer les projets GitLab
             repos_url = 'https://gitlab.com/api/v4/projects'
             headers = {'Authorization': f'Bearer {access_token}'}
             params = {
@@ -287,7 +285,6 @@ def get_user_repositories(platform, access_token, username):
                     })
                     
         elif platform == 'bitbucket':
-            # Récupérer les dépôts Bitbucket
             repos_url = 'https://api.bitbucket.org/2.0/repositories'
             params = {
                 'role': 'member',
@@ -300,7 +297,6 @@ def get_user_repositories(platform, access_token, username):
             if response.status_code == 200:
                 data = response.json()
                 for repo in data.get('values', []):
-                    # Récupérer le language principal
                     main_language = 'N/A'
                     if repo.get('language'):
                         main_language = repo['language']
@@ -316,7 +312,7 @@ def get_user_repositories(platform, access_token, username):
                         'private': repo.get('is_private', False),
                         'fork': False,
                         'language': main_language,
-                        'stars': 0,  # Bitbucket n'a pas de stars
+                        'stars': 0,
                         'forks': 0,
                         'updated_at': repo.get('updated_on'),
                         'created_at': repo.get('created_on'),
@@ -334,22 +330,11 @@ def get_user_repositories(platform, access_token, username):
 
 
 def get_user_repos(platform, access_token, limit=6):
-    """
-    Récupère les dépôts récents de l'utilisateur depuis l'API de la plateforme.
-    
-    Args:
-        platform (str): 'github', 'gitlab', ou 'bitbucket'
-        access_token (str): Token d'accès OAuth
-        limit (int): Nombre maximum de dépôts à retourner (défaut: 6)
-    
-    Returns:
-        list: Liste des dépôts formatés pour l'affichage
-    """
+    """Récupère les dépôts récents de l'utilisateur"""
     try:
         repositories = []
         
         if platform == 'github':
-            # Récupérer les dépôts GitHub récents
             repos_url = 'https://api.github.com/user/repos'
             headers = {
                 'Authorization': f'token {access_token}',
@@ -382,7 +367,6 @@ def get_user_repos(platform, access_token, limit=6):
                 logger.error(f"Erreur API GitHub: {response.status_code} - {response.text}")
                 
         elif platform == 'gitlab':
-            # Récupérer les projets GitLab récents
             repos_url = 'https://gitlab.com/api/v4/projects'
             headers = {'Authorization': f'Bearer {access_token}'}
             params = {
@@ -412,7 +396,6 @@ def get_user_repos(platform, access_token, limit=6):
                 logger.error(f"Erreur API GitLab: {response.status_code} - {response.text}")
                 
         elif platform == 'bitbucket':
-            # Récupérer les dépôts Bitbucket récents
             repos_url = 'https://api.bitbucket.org/2.0/repositories'
             params = {
                 'role': 'member',
@@ -453,17 +436,265 @@ def get_user_repos(platform, access_token, limit=6):
         return []
 
 
+# ==================== FONCTIONS CHAT BASEROW ====================
+
+def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
+    """
+    Sauvegarde un message dans Baserow.
+    
+    Args:
+        app: Application Flask
+        user_id: ID de l'utilisateur
+        conversation_id: ID unique de la conversation
+        role: 'user' ou 'assistant'
+        content: Contenu du message
+        files_data: Données des fichiers joints (JSON string)
+    """
+    try:
+        base_url = app.config['BASEROW_API_URL']
+        
+        # Utiliser la table spécifique pour les conversations
+        # Note: Baserow nécessite une table séparée pour les conversations
+        chat_table_url = f"{base_url.rstrip('/')}/chat_messages/"
+        
+        message_data = {
+            'user_id': user_id,
+            'conversation_id': conversation_id,
+            'role': role,
+            'content': content,
+            'files_data': files_data,
+            'timestamp': datetime.utcnow().isoformat()
+        }
+        
+        response = requests.post(
+            chat_table_url,
+            headers=get_baserow_headers(app),
+            json=message_data
+        )
+        
+        if response.status_code not in [200, 201]:
+            logger.error(f"Erreur sauvegarde message: {response.status_code} - {response.text}")
+            return None
+        
+        logger.info(f"Message sauvegardé: conversation={conversation_id}, role={role}")
+        return response.json()
+        
+    except Exception as e:
+        logger.error(f"Exception sauvegarde message: {str(e)}")
+        return None
+
+
+def get_conversation_history(app, user_id: str, conversation_id: str, limit: int = 50):
+    """
+    Récupère l'historique d'une conversation depuis Baserow.
+    
+    Args:
+        app: Application Flask
+        user_id: ID de l'utilisateur
+        conversation_id: ID de la conversation
+        limit: Nombre maximum de messages
+    
+    Returns:
+        Liste des messages triés par timestamp
+    """
+    try:
+        base_url = app.config['BASEROW_API_URL']
+        chat_table_url = f"{base_url.rstrip('/')}/chat_messages/"
+        
+        params = {
+            'user_id__equal': user_id,
+            'conversation_id__equal': conversation_id,
+            'order_by': '-timestamp',
+            'size': limit
+        }
+        
+        response = requests.get(
+            chat_table_url,
+            headers=get_baserow_headers(app),
+            params=params
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            messages = data.get('results', [])
+            # Trier par timestamp ascendant pour l'ordre chronologique
+            messages.sort(key=lambda x: x.get('timestamp', ''))
+            return messages
+        else:
+            logger.error(f"Erreur récupération historique: {response.status_code}")
+            return []
+            
+    except Exception as e:
+        logger.error(f"Exception récupération historique: {str(e)}")
+        return []
+
+
+def get_user_conversations(app, user_id: str, limit: int = 20):
+    """
+    Récupère la liste des conversations d'un utilisateur.
+    
+    Args:
+        app: Application Flask
+        user_id: ID de l'utilisateur
+        limit: Nombre maximum de conversations
+    
+    Returns:
+        Liste des conversations avec titre et dernière activité
+    """
+    try:
+        base_url = app.config['BASEROW_API_URL']
+        chat_table_url = f"{base_url.rstrip('/')}/chat_messages/"
+        
+        params = {
+            'user_id__equal': user_id,
+            'order_by': '-timestamp',
+            'size': 1000  # Récupérer beaucoup pour grouper
+        }
+        
+        response = requests.get(
+            chat_table_url,
+            headers=get_baserow_headers(app),
+            params=params
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            messages = data.get('results', [])
+            
+            # Grouper par conversation_id
+            conversations = {}
+            for msg in messages:
+                conv_id = msg.get('conversation_id')
+                if conv_id not in conversations:
+                    conversations[conv_id] = {
+                        'id': conv_id,
+                        'title': f"Conversation {conv_id[:8]}",
+                        'last_message': msg.get('content', '')[:50],
+                        'updated_at': msg.get('timestamp'),
+                        'message_count': 0
+                    }
+                conversations[conv_id]['message_count'] += 1
+            
+            # Convertir en liste et trier par dernière activité
+            conv_list = list(conversations.values())
+            conv_list.sort(key=lambda x: x.get('updated_at', ''), reverse=True)
+            
+            return conv_list[:limit]
+        else:
+            logger.error(f"Erreur récupération conversations: {response.status_code}")
+            return []
+            
+    except Exception as e:
+        logger.error(f"Exception récupération conversations: {str(e)}")
+        return []
+
+
+def delete_conversation(app, user_id: str, conversation_id: str):
+    """
+    Supprime une conversation et tous ses messages.
+    
+    Args:
+        app: Application Flask
+        user_id: ID de l'utilisateur
+        conversation_id: ID de la conversation
+    
+    Returns:
+        bool: Succès ou échec
+    """
+    try:
+        base_url = app.config['BASEROW_API_URL']
+        chat_table_url = f"{base_url.rstrip('/')}/chat_messages/"
+        
+        # Récupérer tous les messages de la conversation
+        params = {
+            'user_id__equal': user_id,
+            'conversation_id__equal': conversation_id
+        }
+        
+        response = requests.get(
+            chat_table_url,
+            headers=get_baserow_headers(app),
+            params=params
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            messages = data.get('results', [])
+            
+            # Supprimer chaque message
+            for msg in messages:
+                msg_id = msg.get('id')
+                delete_url = f"{chat_table_url}{msg_id}/"
+                requests.delete(delete_url, headers=get_baserow_headers(app))
+            
+            logger.info(f"Conversation supprimée: {conversation_id}, {len(messages)} messages")
+            return True
+        else:
+            logger.error(f"Erreur suppression conversation: {response.status_code}")
+            return False
+            
+    except Exception as e:
+        logger.error(f"Exception suppression conversation: {str(e)}")
+        return False
+
+
+def delete_all_user_conversations(app, user_id: str):
+    """
+    Supprime toutes les conversations d'un utilisateur.
+    
+    Args:
+        app: Application Flask
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        bool: Succès ou échec
+    """
+    try:
+        base_url = app.config['BASEROW_API_URL']
+        chat_table_url = f"{base_url.rstrip('/')}/chat_messages/"
+        
+        # Récupérer tous les messages de l'utilisateur
+        params = {'user_id__equal': user_id}
+        
+        response = requests.get(
+            chat_table_url,
+            headers=get_baserow_headers(app),
+            params=params
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            messages = data.get('results', [])
+            
+            # Supprimer chaque message
+            for msg in messages:
+                msg_id = msg.get('id')
+                delete_url = f"{chat_table_url}{msg_id}/"
+                requests.delete(delete_url, headers=get_baserow_headers(app))
+            
+            logger.info(f"Toutes les conversations supprimées pour user {user_id}, {len(messages)} messages")
+            return True
+        else:
+            logger.error(f"Erreur suppression toutes conversations: {response.status_code}")
+            return False
+            
+    except Exception as e:
+        logger.error(f"Exception suppression toutes conversations: {str(e)}")
+        return False
+
+
 def init_routes(app):
     """Initialise toutes les routes de l'application"""
-    global forge_engine
+    global forge_engine, chat_engine
     
     # Initialisation du moteur de forge avec la clé Gemini
     gemini_api_key = app.config.get('GOOGLE_API_KEY')
     if gemini_api_key:
         forge_engine = ForgeEngine(gemini_api_key)
-        logger.info("Moteur de forge initialisé avec succès")
+        chat_engine = ChatEngine(gemini_api_key)
+        logger.info("Moteurs de forge et chat initialisés avec succès")
     else:
-        logger.warning("Clé API Gemini manquante - fonctionnalité de forge désactivée")
+        logger.warning("Clé API Gemini manquante - fonctionnalités de forge et chat désactivées")
     
     # Configuration OAuth avec les valeurs de l'application
     OAUTH_CONFIG['github']['client_id'] = app.config['GITHUB_CLIENT_ID']
@@ -509,11 +740,9 @@ def init_routes(app):
         if platform not in OAUTH_CONFIG:
             abort(404)
         
-        # Générer un état pour la sécurité
         state = generate_state_token()
         session['oauth_state'] = state
         
-        # Construire l'URL de redirection
         config = OAUTH_CONFIG[platform]
         redirect_uri = f"{app.config['OAUTH_REDIRECT_BASE']}/auth/{platform}/callback"
         
@@ -525,7 +754,6 @@ def init_routes(app):
             'response_type': 'code'
         }
         
-        # Paramètres supplémentaires pour certaines plateformes
         if platform == 'bitbucket':
             params['response_type'] = 'code'
         
@@ -540,7 +768,6 @@ def init_routes(app):
         if platform not in OAUTH_CONFIG:
             abort(404)
         
-        # Vérifier les paramètres
         code = request.args.get('code')
         state = request.args.get('state')
         error = request.args.get('error')
@@ -553,7 +780,6 @@ def init_routes(app):
             logger.error(f"Pas de code OAuth pour {platform}")
             return redirect(url_for('connect', error='no_code'))
         
-        # Valider l'état
         if not validate_state_token(state):
             logger.error(f"État OAuth invalide pour {platform}")
             return redirect(url_for('connect', error='invalid_state'))
@@ -562,7 +788,6 @@ def init_routes(app):
             config = OAUTH_CONFIG[platform]
             redirect_uri = f"{app.config['OAUTH_REDIRECT_BASE']}/auth/{platform}/callback"
             
-            # Échanger le code contre un token
             token_data = {
                 'client_id': config['client_id'],
                 'client_secret': config['client_secret'],
@@ -573,7 +798,6 @@ def init_routes(app):
             
             headers = {'Accept': 'application/json'}
             
-            # Format spécifique pour Bitbucket
             if platform == 'bitbucket':
                 token_response = requests.post(
                     config['token_url'],
@@ -600,7 +824,6 @@ def init_routes(app):
                 logger.error(f"Pas de token d'accès pour {platform}")
                 return redirect(url_for('connect', error='no_token'))
             
-            # Récupérer les informations de l'utilisateur
             if platform == 'bitbucket':
                 user_response = requests.get(
                     config['userinfo_url'],
@@ -618,7 +841,6 @@ def init_routes(app):
             
             user_info = user_response.json()
             
-            # Extraire les données selon la plateforme
             user_data = {}
             
             if platform == 'github':
@@ -631,7 +853,6 @@ def init_routes(app):
                     'access_token': access_token,
                     'refresh_token': refresh_token
                 }
-                # Récupérer l'email
                 user_data['email'] = get_user_email(platform, access_token)
                 
             elif platform == 'gitlab':
@@ -656,26 +877,22 @@ def init_routes(app):
                     'access_token': access_token,
                     'refresh_token': refresh_token
                 }
-                # Récupérer l'email
                 user_data['email'] = get_user_email(platform, access_token)
             
-            # Créer ou mettre à jour l'utilisateur dans Baserow
             baserow_user = create_or_update_user(app, user_data, platform)
             
             if baserow_user:
-                # Stocker les informations dans la session
                 session['user_id'] = baserow_user.get('id')
                 session['user_email'] = user_data.get('email')
                 session['user_name'] = user_data.get('name', user_data.get('username'))
                 session['user_platform'] = platform
                 session['user_avatar'] = user_data.get('avatar_url')
-                session['access_token'] = access_token  # Stocker le token pour les appels API
+                session['access_token'] = access_token
                 session['logged_in'] = True
                 session.permanent = True
                 
                 logger.info(f"Connexion réussie: {user_data.get('email')} via {platform}")
                 
-                # Rediriger vers le dashboard
                 return redirect(app.config['DASHBOARD_URL'])
             else:
                 logger.error(f"Erreur sauvegarde Baserow pour {platform}")
@@ -687,7 +904,6 @@ def init_routes(app):
     
     @app.route('/auth/logout')
     def logout():
-        """Déconnexion"""
         session.clear()
         return redirect(url_for('index'))
     
@@ -695,8 +911,6 @@ def init_routes(app):
     @app.route('/dashboard')
     @login_required
     def dashboard():
-        """Page dashboard après connexion avec récupération dynamique des projets"""
-        # Récupérer les informations utilisateur de la session
         user_info = {
             'email': session.get('user_email'),
             'name': session.get('user_name'),
@@ -705,11 +919,9 @@ def init_routes(app):
             'username': session.get('username')
         }
         
-        # Récupérer le token d'accès
         access_token = session.get('access_token')
         platform = session.get('user_platform')
         
-        # Récupérer les dépôts récents (limite à 6 pour le dashboard)
         repos = []
         if access_token and platform:
             repos = get_user_repos(platform, access_token, limit=6)
@@ -717,7 +929,6 @@ def init_routes(app):
         else:
             logger.warning(f"Token ou plateforme manquant pour {user_info.get('email')}")
         
-        # Compter les statistiques
         stats = {
             'total': len(repos),
             'public': len([r for r in repos if not r.get('private', True)]),
@@ -725,7 +936,6 @@ def init_routes(app):
             'languages': {}
         }
         
-        # Compter les languages
         for repo in repos:
             lang = repo.get('language', 'N/A')
             if lang not in stats['languages']:
@@ -747,9 +957,7 @@ def init_routes(app):
     @app.route('/all_project')
     @login_required
     def all_project():
-        """Page affichant tous les dépôts de l'utilisateur"""
         try:
-            # Récupérer les informations utilisateur de la session
             user_info = {
                 'email': session.get('user_email'),
                 'name': session.get('user_name'),
@@ -758,11 +966,9 @@ def init_routes(app):
                 'username': session.get('username')
             }
             
-            # Récupérer l'utilisateur de Baserow pour obtenir le token
             baserow_url = app.config['BASEROW_API_URL']
             headers = {'Authorization': f"Token {app.config['BASEROW_TOKEN']}"}
             
-            # Chercher l'utilisateur dans Baserow
             params = {
                 'filters__Email__equal': user_info['email'],
                 'filters__Plateforme__equal': user_info['platform']
@@ -778,7 +984,6 @@ def init_routes(app):
                     access_token = results[0].get('Access_Token')
             
             if access_token:
-                # Récupérer tous les dépôts (sans limite)
                 repositories = get_user_repositories(
                     user_info['platform'], 
                     access_token,
@@ -788,7 +993,6 @@ def init_routes(app):
                 repositories = []
                 logger.warning(f"Token non trouvé pour {user_info['email']}")
             
-            # Statistiques
             stats = {
                 'total': len(repositories),
                 'public': len([r for r in repositories if not r.get('private', True)]),
@@ -796,7 +1000,6 @@ def init_routes(app):
                 'languages': {}
             }
             
-            # Compter les languages
             for repo in repositories:
                 lang = repo.get('language', 'N/A')
                 if lang not in stats['languages']:
@@ -817,7 +1020,6 @@ def init_routes(app):
     @app.route('/api-keys')
     @login_required
     def api_keys():
-        """Page de gestion des clés API"""
         user_info = {
             'email': session.get('user_email'),
             'name': session.get('user_name'),
@@ -829,7 +1031,6 @@ def init_routes(app):
     @app.route('/documentation')
     @login_required
     def documentation():
-        """Page de documentation"""
         user_info = {
             'email': session.get('user_email'),
             'name': session.get('user_name'),
@@ -841,7 +1042,6 @@ def init_routes(app):
     @app.route('/api-docs')
     @login_required
     def api_docs():
-        """Page de documentation API"""
         user_info = {
             'email': session.get('user_email'),
             'name': session.get('user_name'),
@@ -850,10 +1050,8 @@ def init_routes(app):
         }
         return render_template('api_docs.html', user=user_info)
     
-    # Route pour vérifier l'état de la session (API)
     @app.route('/api/session-status')
     def session_status():
-        """Vérifie si l'utilisateur est connecté"""
         return jsonify({
             'logged_in': session.get('logged_in', False),
             'user': {
@@ -864,24 +1062,253 @@ def init_routes(app):
             } if session.get('logged_in') else None
         })
     
-    # NOUVELLE ROUTE : API Forge pour générer et pousser du code
+    # ==================== API CHAT ====================
+    
+    @app.route('/api/gemini/chat/message', methods=['POST'])
+    @login_required
+    def chat_message():
+        """
+        Envoie un message à l'IA et retourne la réponse.
+        Body JSON: { "prompt": "message", "conversation_id": "uuid" }
+        """
+        if not chat_engine:
+            return jsonify({
+                'success': False,
+                'error': 'Moteur de chat non disponible'
+            }), 503
+        
+        try:
+            data = request.get_json()
+            prompt = data.get('prompt', '')
+            conversation_id = data.get('conversation_id')
+            
+            if not prompt:
+                return jsonify({'success': False, 'error': 'Message vide'}), 400
+            
+            if not conversation_id:
+                conversation_id = str(uuid.uuid4())
+            
+            user_id = str(session.get('user_id'))
+            
+            # Sauvegarder le message utilisateur
+            save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
+            
+            # Récupérer l'historique de la conversation
+            history_messages = get_conversation_history(app, user_id, conversation_id, limit=20)
+            
+            # Formater pour l'IA
+            ai_history = []
+            for msg in history_messages:
+                ai_history.append({
+                    'role': 'user' if msg.get('role') == 'user' else 'model',
+                    'content': msg.get('content', '')
+                })
+            
+            # Appeler l'IA
+            result = chat_engine.send_message(prompt, ai_history)
+            
+            if result.get('success'):
+                ai_response = result.get('response', '')
+                
+                # Sauvegarder la réponse IA
+                save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
+                
+                return jsonify({
+                    'success': True,
+                    'response': ai_response,
+                    'conversation_id': conversation_id
+                })
+            else:
+                return jsonify({
+                    'success': False,
+                    'error': result.get('error', 'Erreur IA')
+                }), 500
+                
+        except Exception as e:
+            logger.error(f"Erreur chat_message: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/message_with_files', methods=['POST'])
+    @login_required
+    def chat_message_with_files():
+        """
+        Envoie un message avec des fichiers à l'IA.
+        FormData: prompt, conversation_id, files[]
+        """
+        if not chat_engine:
+            return jsonify({'success': False, 'error': 'Moteur de chat non disponible'}), 503
+        
+        try:
+            prompt = request.form.get('prompt', '')
+            conversation_id = request.form.get('conversation_id')
+            files = request.files.getlist('files')
+            
+            if not prompt and not files:
+                return jsonify({'success': False, 'error': 'Aucun message ou fichier'}), 400
+            
+            if not conversation_id:
+                conversation_id = str(uuid.uuid4())
+            
+            user_id = str(session.get('user_id'))
+            
+            # Lire le contenu des fichiers
+            files_data = []
+            files_content = []
+            for file in files:
+                if file and file.filename:
+                    content = file.read().decode('utf-8', errors='ignore')
+                    files_data.append({
+                        'name': file.filename,
+                        'type': file.content_type,
+                        'size': len(content)
+                    })
+                    files_content.append({
+                        'name': file.filename,
+                        'content': content,
+                        'type': file.content_type
+                    })
+            
+            # Sauvegarder le message utilisateur avec les fichiers
+            save_chat_message(app, user_id, conversation_id, 'user', prompt, json.dumps(files_data))
+            
+            # Récupérer l'historique
+            history_messages = get_conversation_history(app, user_id, conversation_id, limit=20)
+            
+            ai_history = []
+            for msg in history_messages:
+                ai_history.append({
+                    'role': 'user' if msg.get('role') == 'user' else 'model',
+                    'content': msg.get('content', '')
+                })
+            
+            # Appeler l'IA avec les fichiers
+            result = chat_engine.send_message(prompt, ai_history, files_content)
+            
+            if result.get('success'):
+                ai_response = result.get('response', '')
+                save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
+                
+                return jsonify({
+                    'success': True,
+                    'response': ai_response,
+                    'conversation_id': conversation_id
+                })
+            else:
+                return jsonify({'success': False, 'error': result.get('error', 'Erreur IA')}), 500
+                
+        except Exception as e:
+            logger.error(f"Erreur chat_message_with_files: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/history/<conversation_id>')
+    @login_required
+    def chat_history(conversation_id):
+        """Récupère l'historique d'une conversation"""
+        try:
+            user_id = str(session.get('user_id'))
+            messages = get_conversation_history(app, user_id, conversation_id, limit=100)
+            
+            # Formater pour l'affichage
+            formatted_messages = []
+            for msg in messages:
+                formatted_messages.append({
+                    'type': msg.get('role'),
+                    'content': msg.get('content', ''),
+                    'timestamp': msg.get('timestamp'),
+                    'files': json.loads(msg.get('files_data', '[]')) if msg.get('files_data') else []
+                })
+            
+            return jsonify({
+                'success': True,
+                'history': formatted_messages,
+                'conversation_id': conversation_id
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur chat_history: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/save', methods=['POST'])
+    @login_required
+    def chat_save():
+        """Sauvegarde un tour de conversation"""
+        try:
+            data = request.get_json()
+            conversation_id = data.get('conversation_id')
+            prompt = data.get('prompt', '')
+            ai_response = data.get('ai_response', '')
+            
+            if not conversation_id:
+                return jsonify({'success': False, 'error': 'ID conversation manquant'}), 400
+            
+            user_id = str(session.get('user_id'))
+            
+            save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
+            save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
+            
+            return jsonify({'success': True})
+            
+        except Exception as e:
+            logger.error(f"Erreur chat_save: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/list')
+    @login_required
+    def chat_list():
+        """Liste toutes les conversations de l'utilisateur"""
+        try:
+            user_id = str(session.get('user_id'))
+            conversations = get_user_conversations(app, user_id, limit=50)
+            
+            return jsonify({
+                'success': True,
+                'chats': conversations
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur chat_list: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/delete/<conversation_id>', methods=['DELETE'])
+    @login_required
+    def chat_delete(conversation_id):
+        """Supprime une conversation"""
+        try:
+            user_id = str(session.get('user_id'))
+            success = delete_conversation(app, user_id, conversation_id)
+            
+            if success:
+                return jsonify({'success': True})
+            else:
+                return jsonify({'success': False, 'error': 'Erreur suppression'}), 500
+                
+        except Exception as e:
+            logger.error(f"Erreur chat_delete: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/delete_all', methods=['DELETE'])
+    @login_required
+    def chat_delete_all():
+        """Supprime toutes les conversations de l'utilisateur"""
+        try:
+            user_id = str(session.get('user_id'))
+            success = delete_all_user_conversations(app, user_id)
+            
+            if success:
+                return jsonify({'success': True})
+            else:
+                return jsonify({'success': False, 'error': 'Erreur suppression'}), 500
+                
+        except Exception as e:
+            logger.error(f"Erreur chat_delete_all: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ==================== API FORGE ====================
+    
     @app.route('/api/forge/execute', methods=['POST'])
     @login_required
     def forge_execute():
-        """
-        Exécute la génération de code par l'IA et le push vers le dépôt.
-        Body JSON attendu :
-        {
-            "prompt": "Crée une API REST avec Flask",
-            "platform": "github",
-            "repository": {
-                "owner": "username",
-                "repo": "repo-name"
-            },
-            "branch": "main",
-            "project_context": "Optionnel"
-        }
-        """
+        """Exécute la génération de code par l'IA et le push vers le dépôt"""
         if not forge_engine:
             return jsonify({
                 'success': False,
@@ -891,7 +1318,6 @@ def init_routes(app):
         try:
             data = request.get_json()
             
-            # Validation des paramètres
             required_fields = ['prompt', 'platform', 'repository']
             for field in required_fields:
                 if field not in data:
@@ -907,14 +1333,12 @@ def init_routes(app):
             project_context = data.get('project_context')
             commit_message = data.get('commit_message')
             
-            # Vérifier que la plateforme est supportée
             if platform not in ['github', 'gitlab', 'bitbucket']:
                 return jsonify({
                     'success': False,
                     'error': f'Plateforme non supportée : {platform}'
                 }), 400
             
-            # Récupérer le token d'accès de l'utilisateur
             access_token = session.get('access_token')
             if not access_token:
                 return jsonify({
@@ -922,7 +1346,6 @@ def init_routes(app):
                     'error': 'Utilisateur non authentifié'
                 }), 401
             
-            # Construire l'identifiant du dépôt selon la plateforme
             repo_identifier = {}
             if platform == 'github':
                 repo_identifier = {
@@ -939,7 +1362,6 @@ def init_routes(app):
                     'repo_slug': repository.get('repo_slug')
                 }
             
-            # Vérifier les identifiants requis
             required_identifiers = {
                 'github': ['owner', 'repo'],
                 'gitlab': ['project_id'],
@@ -953,7 +1375,6 @@ def init_routes(app):
                         'error': f'Identifiant manquant pour {platform} : {req}'
                     }), 400
             
-            # Exécuter la forge
             result = forge_engine.execute_forge(
                 user_prompt=prompt,
                 platform=platform,
@@ -976,13 +1397,10 @@ def init_routes(app):
                 'error': str(e)
             }), 500
     
-    # Route pour lister les dépôts de l'utilisateur (API)
     @app.route('/api/forge/repositories')
     @login_required
     def forge_repositories():
-        """
-        Récupère la liste des dépôts de l'utilisateur connecté.
-        """
+        """Récupère la liste des dépôts de l'utilisateur connecté"""
         try:
             platform = session.get('user_platform')
             access_token = session.get('access_token')
@@ -995,7 +1413,6 @@ def init_routes(app):
             
             repositories = get_user_repositories(platform, access_token, session.get('user_name'))
             
-            # Formater la réponse selon la plateforme
             formatted_repos = []
             for repo in repositories:
                 if platform == 'github':
