@@ -54,12 +54,10 @@ chat_engine = None
 
 
 def generate_state_token():
-    """Génère un token d'état pour la sécurité OAuth"""
     return secrets.token_urlsafe(32)
 
 
 def validate_state_token(state):
-    """Valide le token d'état de la session"""
     saved_state = session.pop('oauth_state', None)
     if not saved_state or saved_state != state:
         return False
@@ -67,7 +65,6 @@ def validate_state_token(state):
 
 
 def login_required(f):
-    """Décorateur pour protéger les routes qui nécessitent une authentification"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not session.get('user_id'):
@@ -78,7 +75,6 @@ def login_required(f):
 
 
 def get_baserow_headers(app):
-    """Retourne les headers pour l'API Baserow"""
     return {
         'Authorization': f"Token {app.config['BASEROW_TOKEN']}",
         'Content-Type': 'application/json'
@@ -86,7 +82,6 @@ def get_baserow_headers(app):
 
 
 def find_user_by_platform_id(app, platform, platform_id):
-    """Recherche un utilisateur dans Baserow par sa plateforme et son ID"""
     try:
         url = app.config['BASEROW_API_URL']
         
@@ -115,7 +110,6 @@ def find_user_by_platform_id(app, platform, platform_id):
 
 
 def create_or_update_user(app, user_data, platform):
-    """Crée ou met à jour un utilisateur dans Baserow"""
     try:
         existing_user = find_user_by_platform_id(app, platform, user_data.get('platform_id'))
         
@@ -172,7 +166,6 @@ def create_or_update_user(app, user_data, platform):
 
 
 def get_user_email(platform, access_token):
-    """Récupère l'email de l'utilisateur depuis la plateforme"""
     try:
         if platform == 'github':
             emails_response = requests.get(
@@ -207,7 +200,6 @@ def get_user_email(platform, access_token):
 
 
 def get_user_repositories(platform, access_token, username):
-    """Récupère tous les dépôts de l'utilisateur selon la plateforme"""
     try:
         repositories = []
         
@@ -325,7 +317,6 @@ def get_user_repositories(platform, access_token, username):
 
 
 def get_user_repos(platform, access_token, limit=6):
-    """Récupère les dépôts récents de l'utilisateur"""
     try:
         repositories = []
         
@@ -445,95 +436,7 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
             'conversation_id': conversation_id,
             'role': role,
             'content': content,
-            'files_data': files_data,
-            'timestamp': datetime.utcnow().isoformat()
-        }
-        
-        response = requests.post(
-            chat_table_url,
-            headers=get_baserow_headers(app),
-            json=message_data
-        )
-        
-        if response.status_code not in [200, 201]:
-            logger.error(f"Erreur sauvegarde message: {response.status_code} - {response.text}")
-            return None
-        
-        logger.info(f"Message sauvegardé: conv={conversation_id}, role={role}")
-        return response.json()
-        
-    except Exception as e:
-        logger.error(f"Exception sauvegarde message: {str(e)}")
-        return None
-
-
-def get_conversation_history(app, user_id: str, conversation_id: str, limit: int = 50):
-    """Récupère l'historique d'une conversation depuis Baserow"""
-    try:
-        base_url = "https://api.baserow.io/api/database/rows/table/"
-        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
-        chat_table_url = f"{base_url}{chat_table_id}/"
-        
-        params = {
-            'user_id__equal': str(user_id),
-            'conversation_id__equal': conversation_id,
-            'order_by': '-timestamp',
-            'size': limit
-        }
-        
-        response = requests.get(
-            chat_table_url,
-            headers=get_baserow_headers(app),
-            params=params
-        )
-        
-        if response.status_code == 200:
-            data = response.json()
-            messages = data.get('results', [])
-            messages.sort(key=lambda x: x.get('timestamp', ''))
-            return messages
-        else:
-            logger.error(f"Erreur récupération historique: {response.status_code} - {response.text}")
-            return []
-            
-    except Exception as e:
-        logger.error(f"Exception récupération historique: {str(e)}")
-        return []
-
-
-def get_user_conversations(app, user_id: str, limit: int = 20):
-    """Récupère la liste des conversations d'un utilisateur"""
-    try:
-        base_url = "https://api.baserow.io/api/database/rows/table/"
-        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
-        chat_table_url = f"{base_url}{chat_table_id}/"
-        
-        params = {
-            'user_id__equal': str(user_id),
-            'order_by': '-timestamp',
-            'size': 1000
-        }
-        
-        response = requests.get(
-            chat_table_url,
-            headers=get_baserow_headers(app),
-            params=params
-        )
-
-def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
-    """Sauvegarde un message dans Baserow - Table chat_messages"""
-    try:
-        base_url = "https://api.baserow.io/api/database/rows/table/"
-        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
-        chat_table_url = f"{base_url}{chat_table_id}/"
-        
-        message_data = {
-            'user_id': str(user_id),
-            'conversation_id': conversation_id,
-            'role': role,
-            'content': content,
             'files_data': files_data
-            # Pas besoin de timestamp - Baserow ajoute automatiquement "Created on"
         }
         
         response = requests.post(
@@ -564,7 +467,7 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         params = {
             'user_id__equal': str(user_id),
             'conversation_id__equal': conversation_id,
-            'order_by': '-Created on',  # Utiliser "Created on" au lieu de "timestamp"
+            'order_by': '-id',
             'size': limit
         }
         
@@ -577,7 +480,6 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         if response.status_code == 200:
             data = response.json()
             messages = data.get('results', [])
-            messages.sort(key=lambda x: x.get('Created on', ''))
             return messages
         else:
             logger.error(f"Erreur récupération historique: {response.status_code} - {response.text}")
@@ -597,7 +499,7 @@ def get_user_conversations(app, user_id: str, limit: int = 20):
         
         params = {
             'user_id__equal': str(user_id),
-            'order_by': '-Created on',  # Utiliser "Created on" au lieu de "timestamp"
+            'order_by': '-id',
             'size': 1000
         }
         
@@ -619,14 +521,11 @@ def get_user_conversations(app, user_id: str, limit: int = 20):
                         'id': conv_id,
                         'title': msg.get('content', 'New chat')[:40] if msg.get('role') == 'user' else f"Chat {conv_id[:8]}",
                         'last_message': msg.get('content', '')[:50],
-                        'updated_at': msg.get('Created on'),
                         'message_count': 0
                     }
                 conversations[conv_id]['message_count'] += 1
             
             conv_list = list(conversations.values())
-            conv_list.sort(key=lambda x: x.get('updated_at', ''), reverse=True)
-            
             return conv_list[:limit]
         else:
             logger.error(f"Erreur récupération conversations: {response.status_code} - {response.text}")
@@ -714,14 +613,14 @@ def init_routes(app):
     """Initialise toutes les routes de l'application"""
     global forge_engine, chat_engine
     
-    # Initialisation des moteurs avec la clé Gemini
-    gemini_api_key = app.config.get('GOOGLE_API_KEY')
-    if gemini_api_key:
-        forge_engine = ForgeEngine(gemini_api_key)
-        chat_engine = ChatEngine(gemini_api_key)
-        logger.info("Moteurs de forge et chat initialisés avec succès")
+    # Initialisation des moteurs avec DeepSeek
+    deepseek_api_key = app.config.get('DEEPSEEK_API_KEY')
+    if deepseek_api_key:
+        forge_engine = ForgeEngine(deepseek_api_key)
+        chat_engine = ChatEngine(deepseek_api_key)
+        logger.info("Moteurs de forge et chat initialisés avec DeepSeek")
     else:
-        logger.warning("Clé API Gemini manquante - fonctionnalités de forge et chat désactivées")
+        logger.warning("Clé API DeepSeek manquante - fonctionnalités de forge et chat désactivées")
     
     # Configuration OAuth
     OAUTH_CONFIG['github']['client_id'] = app.config['GITHUB_CLIENT_ID']
@@ -1115,12 +1014,9 @@ def init_routes(app):
             ai_history = []
             for msg in history_messages:
                 ai_history.append({
-                    'role': 'user' if msg.get('role') == 'user' else 'model',
+                    'role': 'user' if msg.get('role') == 'user' else 'assistant',
                     'content': msg.get('content', '')
                 })
-            
-            # Petit délai pour éviter rate limiting
-            time.sleep(0.5)
             
             result = chat_engine.send_message(prompt, ai_history)
             
@@ -1131,7 +1027,8 @@ def init_routes(app):
                 return jsonify({
                     'success': True,
                     'response': ai_response,
-                    'conversation_id': conversation_id
+                    'conversation_id': conversation_id,
+                    'provider': 'deepseek'
                 })
             else:
                 return jsonify({
@@ -1185,12 +1082,9 @@ def init_routes(app):
             ai_history = []
             for msg in history_messages:
                 ai_history.append({
-                    'role': 'user' if msg.get('role') == 'user' else 'model',
+                    'role': 'user' if msg.get('role') == 'user' else 'assistant',
                     'content': msg.get('content', '')
                 })
-            
-            # Petit délai pour éviter rate limiting
-            time.sleep(0.5)
             
             result = chat_engine.send_message(prompt, ai_history, files_content)
             
@@ -1201,7 +1095,8 @@ def init_routes(app):
                 return jsonify({
                     'success': True,
                     'response': ai_response,
-                    'conversation_id': conversation_id
+                    'conversation_id': conversation_id,
+                    'provider': 'deepseek'
                 })
             else:
                 return jsonify({'success': False, 'error': result.get('error', 'Erreur IA')}), 500
@@ -1222,7 +1117,6 @@ def init_routes(app):
                 formatted_messages.append({
                     'type': msg.get('role'),
                     'content': msg.get('content', ''),
-                    'timestamp': msg.get('timestamp'),
                     'files': json.loads(msg.get('files_data', '[]')) if msg.get('files_data') else []
                 })
             
@@ -1315,7 +1209,7 @@ def init_routes(app):
         if not forge_engine:
             return jsonify({
                 'success': False,
-                'error': 'Moteur de forge non disponible - Clé API Gemini manquante'
+                'error': 'Moteur de forge non disponible - Clé API DeepSeek manquante'
             }), 503
         
         try:
