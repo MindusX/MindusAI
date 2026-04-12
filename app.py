@@ -28,6 +28,7 @@ app.config['BITBUCKET_CLIENT_SECRET'] = os.environ.get('BITBUCKET_CLIENT_SECRET'
 app.config['BASEROW_API_URL'] = os.environ.get('BASEROW_API_URL')
 app.config['BASEROW_TOKEN'] = os.environ.get('BASEROW_TOKEN')
 app.config['BASEROW_TABLE_ID'] = os.environ.get('BASEROW_TABLE_ID')
+app.config['BASEROW_CHAT_TABLE_ID'] = os.environ.get('BASEROW_CHAT_TABLE_ID', '928131')
 
 # Configuration Gemini (Google AI)
 app.config['GOOGLE_API_KEY'] = os.environ.get('GOOGLE_API_KEY')
