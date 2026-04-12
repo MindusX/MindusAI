@@ -438,24 +438,15 @@ def get_user_repos(platform, access_token, limit=6):
 
 # ==================== FONCTIONS CHAT BASEROW ====================
 
+# Dans la section des fonctions Baserow pour le chat, remplacez les URLs :
+
 def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
-    """
-    Sauvegarde un message dans Baserow.
-    
-    Args:
-        app: Application Flask
-        user_id: ID de l'utilisateur
-        conversation_id: ID unique de la conversation
-        role: 'user' ou 'assistant'
-        content: Contenu du message
-        files_data: Données des fichiers joints (JSON string)
-    """
+    """Sauvegarde un message dans Baserow - Table chat_messages"""
     try:
-        base_url = app.config['BASEROW_API_URL']
-        
-        # Utiliser la table spécifique pour les conversations
-        # Note: Baserow nécessite une table séparée pour les conversations
-        chat_table_url = f"{base_url.rstrip('/')}/chat_messages/"
+        # Utiliser l'URL de base sans user_field_names pour la table chat
+        base_url = "https://api.baserow.io/api/database/rows/table/"
+        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '926214')  # À remplacer par votre ID
+        chat_table_url = f"{base_url}{chat_table_id}/"
         
         message_data = {
             'user_id': user_id,
@@ -476,7 +467,6 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
             logger.error(f"Erreur sauvegarde message: {response.status_code} - {response.text}")
             return None
         
-        logger.info(f"Message sauvegardé: conversation={conversation_id}, role={role}")
         return response.json()
         
     except Exception as e:
