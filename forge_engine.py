@@ -29,12 +29,8 @@ class ForgeEngine:
         self.base_url = "https://api.deepseek.com/v1"
         self.model_name = "deepseek-chat"
         
-        # Création d'un client HTTP sans proxy
-        self.http_client = httpx.Client(
-            timeout=httpx.Timeout(60.0),
-            follow_redirects=True,
-            proxies=None  # Désactive explicitement les proxies
-        )
+        # Création d'un client HTTP simple (sans paramètre proxies)
+        self.http_client = httpx.Client(timeout=60.0)
         
         logger.info(f"ForgeEngine initialisé avec DeepSeek, modèle: {self.model_name}")
     
