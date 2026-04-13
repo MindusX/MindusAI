@@ -25,7 +25,7 @@ class ChatEngine:
         """
         self.api_key = api_key
         self.base_url = "https://openrouter.ai/api/v1"
-        self.model_name = "deepseek/deepseek-chat:free"  # Modèle gratuit
+        self.model_name = "openrouter/free"  # Modèle gratuit automatique ✅
         
         # Création d'un client HTTP simple
         self.http_client = httpx.Client(timeout=120.0)
