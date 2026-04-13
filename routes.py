@@ -86,8 +86,8 @@ def find_user_by_platform_id(app, platform, platform_id):
         url = app.config['BASEROW_API_URL']
         
         params = {
-            'filters__ID_Plateforme__equal': platform_id,
-            'filters__Plateforme__equal': platform
+            'user_id__platform_id__equal': platform_id,
+            'user_id__platform__equal': platform
         }
         
         response = requests.get(
@@ -131,34 +131,27 @@ def create_or_update_user(app, user_data, platform):
         
         if not existing_user:
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
-        
-        if existing_user:
-            row_id = existing_user['id']
-            update_url = f"{base_url}{row_id}/"
-            
-            response = requests.put(
-                update_url,
-                headers=get_baserow_headers(app),
-                json=baserow_data
-            )
-            
-            if response.status_code == 200:
-                return response.json()
-            else:
-                logger.error(f"Erreur mise à jour Baserow: {response.status_code} - {response.text}")
-                return existing_user
-        else:
             response = requests.post(
                 base_url,
                 headers=get_baserow_headers(app),
                 json=baserow_data
             )
-            
-            if response.status_code in [200, 201]:
-                return response.json()
-            else:
-                logger.error(f"Erreur création Baserow: {response.status_code} - {response.text}")
-                return None
+        else:
+            row_id = existing_user['id']
+            update_url = f"{base_url}{row_id}/"
+            # Utiliser PATCH au lieu de PUT
+            response = requests.patch(
+                update_url,
+                headers=get_baserow_headers(app),
+                json=baserow_data
+            )
+        
+        if response.status_code in [200, 201]:
+            logger.info(f"Utilisateur sauvegardé avec succès: {response.json().get('id')}")
+            return response.json()
+        else:
+            logger.error(f"Erreur sauvegarde utilisateur: {response.status_code} - {response.text}")
+            return None
                 
     except Exception as e:
         logger.error(f"Exception Baserow: {str(e)}")
@@ -473,10 +466,13 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
         chat_table_url = f"{base_url}{chat_table_id}/"
         
+        # Limiter à 200 max (limite de l'API)
+        actual_limit = min(limit, 200)
+        
         params = {
             'user_id__equal': str(user_id),
             'conversation_id__equal': str(conversation_id),
-            'size': limit
+            'size': actual_limit
         }
         
         logger.info(f"Fetching conversation history: user={user_id}, conv={conversation_id}")
@@ -518,7 +514,7 @@ def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, li
                 'content': content
             })
     
-    logger.info(f"Formatted {len(formatted_messages)} messages for AI context")
+    logger.info(f"Formatted {len(formatted_messages)} messages for AI context (total messages in DB: {len(messages)})")
     return formatted_messages
 
 
@@ -531,7 +527,7 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
         
         params = {
             'user_id__equal': str(user_id),
-            'size': 1000
+            'size': 200  # Limite maximale autorisée
         }
         
         response = requests.get(
@@ -601,7 +597,8 @@ def delete_conversation(app, user_id: str, conversation_id: str):
         
         params = {
             'user_id__equal': str(user_id),
-            'conversation_id__equal': str(conversation_id)
+            'conversation_id__equal': str(conversation_id),
+            'size': 200
         }
         
         response = requests.get(
@@ -642,7 +639,7 @@ def delete_all_user_conversations(app, user_id: str):
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
         chat_table_url = f"{base_url}{chat_table_id}/"
         
-        params = {'user_id__equal': str(user_id)}
+        params = {'user_id__equal': str(user_id), 'size': 200}
         
         response = requests.get(
             chat_table_url,
@@ -676,18 +673,11 @@ def delete_all_user_conversations(app, user_id: str):
 
 
 def update_conversation_title(app, user_id: str, conversation_id: str, new_title: str):
-    """Met à jour le titre d'une conversation (utilise le premier message)"""
-    try:
-        # Récupérer le premier message de la conversation
-        messages = get_conversation_history(app, user_id, conversation_id, limit=1)
-        if messages and messages[0].get('role') == 'user':
-            # Le titre est géré par le frontend, pas besoin de stocker séparément
-            logger.info(f"Title update requested for {conversation_id}: {new_title}")
-            return True
-        return False
-    except Exception as e:
-        logger.error(f"Exception mise à jour titre: {str(e)}")
-        return False
+    """Met à jour le titre d'une conversation (stocké dans le premier message)"""
+    # Le titre est géré par le frontend via le premier message
+    # Pas besoin de stockage séparé pour l'instant
+    logger.info(f"Title update requested for {conversation_id}: {new_title}")
+    return True
 
 
 def init_routes(app):
