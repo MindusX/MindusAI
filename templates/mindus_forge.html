@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+   <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -8,7 +8,24 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    
+    <!-- CodeMirror CSS and JS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/dracula.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/material-darker.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/htmlmixed/htmlmixed.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/shell/shell.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/yaml/yaml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/markdown/markdown.min.js"></script>
+    
+    <!-- Font Awesome for copy icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
         * {
@@ -137,6 +154,118 @@
         }
         .message-expanded .message-gradient { display: none; }
 
+        /* Code block styles - Fix overflow issues */
+        .markdown-content {
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        
+        .markdown-content pre {
+            background: #1e1e2e;
+            border-radius: 12px;
+            margin: 1rem 0;
+            position: relative;
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        
+        .markdown-content pre code {
+            display: block;
+            padding: 1rem;
+            font-family: 'Monaco', 'Menlo', 'Fira Code', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #f8f8f2;
+            background: transparent;
+            white-space: pre;
+            word-break: normal;
+            overflow-x: auto;
+        }
+        
+        /* CodeMirror wrapper styles */
+        .cm-editor-wrapper {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+        
+        .cm-editor-wrapper .cm-editor {
+            border-radius: 12px;
+            font-size: 13px;
+        }
+        
+        .cm-editor-wrapper .cm-scroller {
+            overflow: auto;
+        }
+        
+        /* Copy button for code blocks */
+        .code-block-wrapper {
+            position: relative;
+        }
+        
+        .code-copy-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(4px);
+            border: none;
+            border-radius: 8px;
+            padding: 6px 10px;
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.2s ease;
+            z-index: 10;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .code-block-wrapper:hover .code-copy-btn {
+            opacity: 1;
+        }
+        
+        .code-copy-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            color: white;
+        }
+        
+        .code-copy-btn.copied {
+            background: #10b981;
+            color: white;
+            opacity: 1;
+        }
+        
+        /* Message container fixes */
+        .assistant-message-container {
+            width: 100%;
+            overflow-x: hidden;
+        }
+        
+        .assistant-message-container .markdown-content {
+            width: 100%;
+            overflow-x: hidden;
+        }
+        
+        /* Table styles */
+        .markdown-content table {
+            display: block;
+            overflow-x: auto;
+            white-space: nowrap;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+        
+        .markdown-content th,
+        .markdown-content td {
+            border: 1px solid #e5e7eb;
+            padding: 0.5rem 1rem;
+        }
+        
         .file-preview-card {
             background: white;
             border: 1px solid #e5e7eb;
@@ -172,15 +301,10 @@
         .markdown-content p { margin-bottom: 1rem; line-height: 1.6; }
         .markdown-content ul, .markdown-content ol { margin-left: 1.5rem; margin-bottom: 1rem; }
         .markdown-content li { margin-bottom: 0.25rem; }
-        .markdown-content code {
+        .markdown-content code:not(pre code) {
             background-color: #f3f4f6; padding: 0.2rem 0.4rem; border-radius: 0.25rem;
             font-family: 'Monaco', 'Menlo', monospace; font-size: 0.875em;
         }
-        .markdown-content pre {
-            background-color: #1f2937; color: #f9fafb; padding: 1rem; border-radius: 0.5rem;
-            overflow-x: auto; margin-bottom: 1rem;
-        }
-        .markdown-content pre code { background-color: transparent; padding: 0; color: inherit; }
         .markdown-content blockquote {
             border-left: 4px solid #d1d5db; padding-left: 1rem; margin-left: 0;
             margin-bottom: 1rem; color: #6b7280; font-style: italic;
@@ -446,10 +570,10 @@
                             </div>
                         </template>
                         <template x-if="message.type === 'assistant'">
-                            <div class="flex gap-3 w-full">
+                            <div class="flex gap-3 w-full assistant-message-container">
                                 <div class="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center shrink-0 border border-black/10"><span class="material-symbols-rounded text-gray-500 text-xl">smart_toy</span></div>
-                                <div class="flex-1 space-y-4 text-gray-800 leading-relaxed text-[15px]" :class="message.needsExpansion && !message.expanded ? 'message-collapsed' : 'message-expanded'">
-                                    <div class="relative markdown-content"><template x-if="message.isStreaming"><div class="typing-animation"><div class="typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><span>Gitforge is thinking...</span></div></template><template x-if="!message.isStreaming"><div x-html="convertMarkdown(message.content)"></div></template></div>
+                                <div class="flex-1 space-y-4 text-gray-800 leading-relaxed text-[15px] min-w-0" :class="message.needsExpansion && !message.expanded ? 'message-collapsed' : 'message-expanded'">
+                                    <div class="relative markdown-content" x-html="convertMarkdownWithCodeMirror(message.content, message.type)"></div>
                                     <template x-if="message.type === 'assistant' && message.content.includes('```')"><button @click="quickForge(message.content)" class="flex items-center gap-2 text-sm text-gray-600 hover:text-black mt-2 transition-colors"><span class="material-symbols-rounded text-sm">build</span> Push this code to repository</button></template>
                                     <template x-if="message.needsExpansion"><button @click="toggleMessageExpand(index)" class="flex items-center gap-1 text-[12px] text-gray-500 hover:text-gray-700 font-medium"><span x-text="message.expanded ? 'Show less' : 'Show more'"></span><span class="material-symbols-rounded text-sm transition-transform" :class="message.expanded ? 'rotate-180' : ''">expand_more</span></button></template>
                                 </div>
@@ -462,7 +586,7 @@
             </div>
         </div>
 
-        <!-- Footer avec Input -->
+        <!-- Footer with Input -->
         <footer class="flex-none sticky bottom-0 bg-gradient-to-t from-white/95 via-white/90 to-transparent backdrop-blur-sm border-t border-black/5 pb-safe z-20">
             <div class="max-w-3xl mx-auto relative px-4 md:px-6 py-3">
                 
@@ -540,12 +664,51 @@
                 forgeModalOpen: false, forgePlatform: 'github', forgeRepository: '', forgeBranch: 'main',
                 forgePrompt: '', forgeContext: '', forgeExecuting: false, forgeStatus: '',
                 forgeStatusType: '', forgeRepositories: [], forgeGeneratedFiles: [],
+                codeMirrorInstances: new Map(),
 
                 init() { this.setupDragAndDrop(); this.loadConversationId(); this.loadRecentChats(); this.handleResize(); window.addEventListener('resize', () => this.handleResize()); },
+                
                 openForgeModal() { this.forgeModalOpen = true; this.loadRepositories(); },
-                async loadRepositories() { try { const response = await fetch(this.API_FORGE_REPOSITORIES_URL); if (response.ok) { const data = await response.json(); if (data.success) this.forgeRepositories = data.repositories; } } catch (error) { console.error('Error loading repositories:', error); } },
-                async executeForge() { if (!this.forgePrompt.trim()) { this.showForgeStatus('Please enter a prompt describing the code you want to generate', 'error'); return; } if (!this.forgeRepository) { this.showForgeStatus('Please select a repository', 'error'); return; } this.forgeExecuting = true; this.showForgeStatus('Generating code with AI...', 'info'); this.forgeGeneratedFiles = []; try { let repoObj; try { repoObj = JSON.parse(this.forgeRepository); } catch (e) { this.showForgeStatus('Invalid repository selection', 'error'); this.forgeExecuting = false; return; } let repository = {}; if (this.forgePlatform === 'github') { repository = { owner: repoObj.full_name.split('/')[0], repo: repoObj.name }; } else if (this.forgePlatform === 'gitlab') { repository = { project_id: repoObj.id }; } else if (this.forgePlatform === 'bitbucket') { repository = { workspace: repoObj.full_name.split('/')[0], repo_slug: repoObj.name }; } const requestBody = { prompt: this.forgePrompt, platform: this.forgePlatform, repository: repository, branch: this.forgeBranch || 'main' }; if (this.forgeContext) requestBody.project_context = this.forgeContext; const response = await fetch(this.API_FORGE_EXECUTE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) }); const result = await response.json(); if (result.success) { this.forgeGeneratedFiles = result.files || []; this.showForgeStatus(`Success! ${result.files_count} file(s) created and pushed to ${this.forgeBranch} branch.`, 'success'); this.messages.push({ type: 'assistant', content: `✅ **Forge completed successfully!**\n\nI've generated and pushed ${result.files_count} file(s) to your repository:\n\n${this.forgeGeneratedFiles.map(f => `- \`${f}\``).join('\n')}\n\nYou can now pull the changes to see the generated code.`, expanded: true, needsExpansion: false, isStreaming: false }); setTimeout(() => { this.forgeModalOpen = false; this.forgePrompt = ''; this.forgeContext = ''; this.forgeStatus = ''; }, 3000); } else { this.showForgeStatus(`Error: ${result.error}`, 'error'); } } catch (error) { console.error('Forge error:', error); this.showForgeStatus(`Error: ${error.message}`, 'error'); } finally { this.forgeExecuting = false; } },
+                
+                async loadRepositories() { 
+                    try { 
+                        const response = await fetch(this.API_FORGE_REPOSITORIES_URL); 
+                        if (response.ok) { 
+                            const data = await response.json(); 
+                            if (data.success) this.forgeRepositories = data.repositories; 
+                        } 
+                    } catch (error) { 
+                        console.error('Error loading repositories:', error); 
+                    } 
+                },
+                
+                async executeForge() { 
+                    if (!this.forgePrompt.trim()) { this.showForgeStatus('Please enter a prompt describing the code you want to generate', 'error'); return; } 
+                    if (!this.forgeRepository) { this.showForgeStatus('Please select a repository', 'error'); return; } 
+                    this.forgeExecuting = true; this.showForgeStatus('Generating code with AI...', 'info'); this.forgeGeneratedFiles = []; 
+                    try { 
+                        let repoObj; 
+                        try { repoObj = JSON.parse(this.forgeRepository); } catch (e) { this.showForgeStatus('Invalid repository selection', 'error'); this.forgeExecuting = false; return; } 
+                        let repository = {}; 
+                        if (this.forgePlatform === 'github') { repository = { owner: repoObj.full_name.split('/')[0], repo: repoObj.name }; } 
+                        else if (this.forgePlatform === 'gitlab') { repository = { project_id: repoObj.id }; } 
+                        else if (this.forgePlatform === 'bitbucket') { repository = { workspace: repoObj.full_name.split('/')[0], repo_slug: repoObj.name }; } 
+                        const requestBody = { prompt: this.forgePrompt, platform: this.forgePlatform, repository: repository, branch: this.forgeBranch || 'main' }; 
+                        if (this.forgeContext) requestBody.project_context = this.forgeContext; 
+                        const response = await fetch(this.API_FORGE_EXECUTE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) }); 
+                        const result = await response.json(); 
+                        if (result.success) { 
+                            this.forgeGeneratedFiles = result.files || []; 
+                            this.showForgeStatus(`Success! ${result.files_count} file(s) created and pushed to ${this.forgeBranch} branch.`, 'success'); 
+                            this.messages.push({ type: 'assistant', content: `✅ **Forge completed successfully!**\n\nI've generated and pushed ${result.files_count} file(s) to your repository:\n\n${this.forgeGeneratedFiles.map(f => `- \`${f}\``).join('\n')}\n\nYou can now pull the changes to see the generated code.`, expanded: true, needsExpansion: false, isStreaming: false }); 
+                            setTimeout(() => { this.forgeModalOpen = false; this.forgePrompt = ''; this.forgeContext = ''; this.forgeStatus = ''; }, 3000); 
+                        } else { this.showForgeStatus(`Error: ${result.error}`, 'error'); } 
+                    } catch (error) { console.error('Forge error:', error); this.showForgeStatus(`Error: ${error.message}`, 'error'); } 
+                    finally { this.forgeExecuting = false; } 
+                },
+                
                 showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
+                
                 quickForge(aiResponse) { const codeBlockMatch = aiResponse.match(/```[\s\S]*?```/g); if (codeBlockMatch) { this.forgePrompt = `Create files with the following code:\n\n${codeBlockMatch.join('\n\n')}`; } else { this.forgePrompt = aiResponse.substring(0, 500); } this.openForgeModal(); },
                 
                 async loadConversation(conversationId) {
@@ -647,6 +810,8 @@
                             this.messages[aiMessageIndex].isStreaming = false; 
                             this.saveConversationTurn(message, result.response); 
                             this.loadRecentChats(); 
+                            // Reinitialize CodeMirror for new content
+                            this.$nextTick(() => this.initializeCodeMirrorForMessages());
                         } else { 
                             this.messages[aiMessageIndex].content = `Error: ${result.error}`; 
                             this.messages[aiMessageIndex].isStreaming = false; 
@@ -659,6 +824,51 @@
                         this.isGenerating = false; 
                         this.scrollToNewMessage(); 
                     } 
+                },
+                
+                initializeCodeMirrorForMessages() {
+                    setTimeout(() => {
+                        document.querySelectorAll('.markdown-content pre code').forEach((codeElement, idx) => {
+                            const preElement = codeElement.parentElement;
+                            if (!preElement.hasAttribute('data-cm-initialized')) {
+                                preElement.setAttribute('data-cm-initialized', 'true');
+                                const wrapper = document.createElement('div');
+                                wrapper.className = 'code-block-wrapper';
+                                preElement.parentNode.insertBefore(wrapper, preElement);
+                                wrapper.appendChild(preElement);
+                                
+                                const copyBtn = document.createElement('button');
+                                copyBtn.className = 'code-copy-btn';
+                                copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+                                wrapper.appendChild(copyBtn);
+                                
+                                copyBtn.addEventListener('click', () => {
+                                    const code = codeElement.textContent;
+                                    navigator.clipboard.writeText(code).then(() => {
+                                        copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                                        copyBtn.classList.add('copied');
+                                        setTimeout(() => {
+                                            copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+                                            copyBtn.classList.remove('copied');
+                                        }, 2000);
+                                    });
+                                });
+                            }
+                        });
+                    }, 100);
+                },
+                
+                convertMarkdownWithCodeMirror(text, messageType) {
+                    if (!text) return '';
+                    try {
+                        let html = marked.parse(text, { breaks: true, highlight: function(code, lang) {
+                            return `<pre><code class="language-${lang || 'plaintext'}">${escapeHtml(code)}</code></pre>`;
+                        } });
+                        return html;
+                    } catch (error) {
+                        console.error('Error converting markdown:', error);
+                        return text;
+                    }
                 },
                 
                 async saveConversationTurn(userPrompt, aiResponse) { 
@@ -746,7 +956,6 @@
                 async renameChat(chatId) {
                     const newTitle = prompt('Rename conversation:', '');
                     if (newTitle && newTitle.trim()) {
-                        // Note: Rename functionality would need backend support
                         alert('Rename feature - would update conversation title');
                     }
                     this.activeChatMenu = null;
@@ -850,11 +1059,21 @@
                 },
                 handleResize() { const isMobile = window.innerWidth < 1024; },
                 get chatInputValue() { const input = document.getElementById('chatInput'); return input ? input.value : ''; },
-                convertMarkdown(text) { if (!text) return ''; try { const html = marked.parse(text, { breaks: true }); const tempDiv = document.createElement('div'); tempDiv.innerHTML = html; tempDiv.querySelectorAll('pre code').forEach(codeElement => { hljs.highlightElement(codeElement); }); return tempDiv.innerHTML; } catch (error) { console.error('Error converting markdown:', error); return text; } }
+                convertMarkdown(text) { return this.convertMarkdownWithCodeMirror(text, ''); }
             }));
         });
-        window.addEventListener('load', () => { const app = Alpine.$data(document.body); if (app && app.adjustTextareaHeight) app.adjustTextareaHeight(); });
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        window.addEventListener('load', () => { 
+            const app = Alpine.$data(document.body); 
+            if (app && app.adjustTextareaHeight) app.adjustTextareaHeight(); 
+        });
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </body>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      </html>
+</html>                                       
