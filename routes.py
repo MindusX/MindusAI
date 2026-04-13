@@ -464,10 +464,11 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
         chat_table_url = f"{base_url}{chat_table_id}/"
         
+        # CORRECTION: Suppression de order_by car le champ 'id' n'existe pas dans la table
         params = {
             'user_id__equal': str(user_id),
             'conversation_id__equal': conversation_id,
-            'order_by': '-id',
+            # 'order_by': '-id',  # ← COMMENTÉ - cause l'erreur
             'size': limit
         }
         
@@ -480,6 +481,8 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         if response.status_code == 200:
             data = response.json()
             messages = data.get('results', [])
+            # Inverser l'ordre pour avoir les plus anciens d'abord (optionnel)
+            # messages.reverse()
             return messages
         else:
             logger.error(f"Erreur récupération historique: {response.status_code} - {response.text}")
@@ -497,9 +500,10 @@ def get_user_conversations(app, user_id: str, limit: int = 20):
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
         chat_table_url = f"{base_url}{chat_table_id}/"
         
+        # CORRECTION: Suppression de order_by car le champ 'id' n'existe pas dans la table
         params = {
             'user_id__equal': str(user_id),
-            'order_by': '-id',
+            # 'order_by': '-id',  # ← COMMENTÉ - cause l'erreur
             'size': 1000
         }
         
@@ -516,16 +520,27 @@ def get_user_conversations(app, user_id: str, limit: int = 20):
             conversations = {}
             for msg in messages:
                 conv_id = msg.get('conversation_id')
-                if conv_id not in conversations:
+                if conv_id and conv_id not in conversations:
+                    # Chercher le premier message utilisateur pour le titre
+                    title = "Nouvelle conversation"
+                    if msg.get('role') == 'user' and msg.get('content'):
+                        title = msg.get('content', '')[:40]
+                    elif msg.get('role') == 'assistant' and msg.get('content'):
+                        title = f"Chat {conv_id[:8]}"
+                    
                     conversations[conv_id] = {
                         'id': conv_id,
-                        'title': msg.get('content', 'New chat')[:40] if msg.get('role') == 'user' else f"Chat {conv_id[:8]}",
+                        'title': title,
                         'last_message': msg.get('content', '')[:50],
-                        'message_count': 0
+                        'message_count': 0,
+                        'updated_at': msg.get('updated_at', datetime.utcnow().isoformat())
                     }
-                conversations[conv_id]['message_count'] += 1
+                if conv_id in conversations:
+                    conversations[conv_id]['message_count'] += 1
             
             conv_list = list(conversations.values())
+            # Trier par updated_at (optionnel, si le champ existe)
+            # conv_list.sort(key=lambda x: x.get('updated_at', ''), reverse=True)
             return conv_list[:limit]
         else:
             logger.error(f"Erreur récupération conversations: {response.status_code} - {response.text}")
@@ -560,8 +575,9 @@ def delete_conversation(app, user_id: str, conversation_id: str):
             
             for msg in messages:
                 msg_id = msg.get('id')
-                delete_url = f"{chat_table_url}{msg_id}/"
-                requests.delete(delete_url, headers=get_baserow_headers(app))
+                if msg_id:
+                    delete_url = f"{chat_table_url}{msg_id}/"
+                    requests.delete(delete_url, headers=get_baserow_headers(app))
             
             logger.info(f"Conversation supprimée: {conversation_id}, {len(messages)} messages")
             return True
@@ -595,8 +611,9 @@ def delete_all_user_conversations(app, user_id: str):
             
             for msg in messages:
                 msg_id = msg.get('id')
-                delete_url = f"{chat_table_url}{msg_id}/"
-                requests.delete(delete_url, headers=get_baserow_headers(app))
+                if msg_id:
+                    delete_url = f"{chat_table_url}{msg_id}/"
+                    requests.delete(delete_url, headers=get_baserow_headers(app))
             
             logger.info(f"Toutes conversations supprimées pour user {user_id}, {len(messages)} messages")
             return True
@@ -613,12 +630,12 @@ def init_routes(app):
     """Initialise toutes les routes de l'application"""
     global forge_engine, chat_engine
     
-    # Initialisation des moteurs avec DeepSeek
+    # Initialisation des moteurs avec OpenRouter (via DeepSeek)
     deepseek_api_key = app.config.get('DEEPSEEK_API_KEY')
     if deepseek_api_key:
         forge_engine = ForgeEngine(deepseek_api_key)
         chat_engine = ChatEngine(deepseek_api_key)
-        logger.info("Moteurs de forge et chat initialisés avec DeepSeek")
+        logger.info("Moteurs de forge et chat initialisés avec OpenRouter")
     else:
         logger.warning("Clé API DeepSeek manquante - fonctionnalités de forge et chat désactivées")
     
