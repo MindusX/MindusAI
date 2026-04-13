@@ -11,8 +11,7 @@ import time
 from typing import Dict, List, Optional, Any, Tuple
 from urllib.parse import quote
 
-# Utilisation de l'API OpenAI compatible avec DeepSeek
-import openai
+import httpx
 
 logger = logging.getLogger(__name__)
 
@@ -30,9 +29,12 @@ class ForgeEngine:
         self.base_url = "https://api.deepseek.com/v1"
         self.model_name = "deepseek-chat"
         
-        # Configuration directe de l'API OpenAI sans le client HTTP problématique
-        openai.api_key = self.api_key
-        openai.base_url = self.base_url
+        # Création d'un client HTTP sans proxy
+        self.http_client = httpx.Client(
+            timeout=httpx.Timeout(60.0),
+            follow_redirects=True,
+            proxies=None  # Désactive explicitement les proxies
+        )
         
         logger.info(f"ForgeEngine initialisé avec DeepSeek, modèle: {self.model_name}")
     
@@ -51,27 +53,50 @@ class ForgeEngine:
             {"role": "user", "content": prompt}
         ]
         
+        # Construction de la requête
+        payload = {
+            "model": self.model_name,
+            "messages": messages,
+            "temperature": 0.7,
+            "max_tokens": 8192,
+            "top_p": 0.95
+        }
+        
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}"
+        }
+        
         for attempt in range(max_retries):
             try:
                 logger.info(f"Appel API DeepSeek avec modèle: {self.model_name}")
                 
-                # Utilisation directe de l'API OpenAI
-                response = openai.chat.completions.create(
-                    model=self.model_name,
-                    messages=messages,
-                    temperature=0.7,
-                    max_tokens=8192,
-                    top_p=0.95
+                response = self.http_client.post(
+                    f"{self.base_url}/chat/completions",
+                    json=payload,
+                    headers=headers
                 )
                 
-                if response.choices and len(response.choices) > 0:
-                    content = response.choices[0].message.content
-                    if content:
-                        return content
-                
-                logger.error("Structure de réponse inattendue")
-                return ""
-                
+                if response.status_code == 200:
+                    data = response.json()
+                    if data.get("choices") and len(data["choices"]) > 0:
+                        content = data["choices"][0].get("message", {}).get("content", "")
+                        if content:
+                            return content
+                    
+                    logger.error("Structure de réponse inattendue")
+                    return ""
+                else:
+                    logger.error(f"Erreur API: {response.status_code} - {response.text}")
+                    if response.status_code == 429:  # Rate limit
+                        wait_time = (attempt + 1) * 2
+                        logger.info(f"Rate limit atteint, attente de {wait_time} secondes...")
+                        time.sleep(wait_time)
+                        continue
+                    
+                    if attempt == max_retries - 1:
+                        return ""
+                        
             except Exception as e:
                 error_msg = str(e)
                 logger.error(f"Erreur API DeepSeek (tentative {attempt + 1}/{max_retries}): {error_msg}")
@@ -114,7 +139,6 @@ Exemple de réponse valide:
                 return {"error": "Pas de réponse de l'API DeepSeek", "files": []}
             
             logger.info(f"Réponse reçue de DeepSeek ({len(response_text)} caractères)")
-            logger.debug(f"Début de la réponse: {response_text[:200]}...")
             
             # Nettoyage: enlever les backticks et le texte autour
             clean_text = re.sub(r'```json\s*', '', response_text)
@@ -140,11 +164,9 @@ Exemple de réponse valide:
                         
                 except json.JSONDecodeError as e:
                     logger.error(f"Erreur de parsing JSON: {str(e)}")
-                    logger.error(f"Chaîne JSON problématique: {json_str[:200]}")
                     return {"error": f"JSON invalide: {str(e)}", "files": []}
             else:
                 logger.error("Aucun JSON trouvé dans la réponse")
-                logger.error(f"Réponse complète: {response_text[:500]}")
                 return {"error": "Aucune réponse JSON valide reçue", "files": []}
             
         except Exception as e:
