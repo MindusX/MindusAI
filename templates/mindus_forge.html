@@ -101,7 +101,6 @@
             30% { transform: translateY(-6px); }
         }
 
-        /* Animation de streaming - curseur clignotant */
         .streaming-cursor {
             display: inline-block;
             width: 2px;
@@ -170,7 +169,6 @@
         }
         .message-expanded .message-gradient { display: none; }
 
-        /* Code block styles - Fix overflow issues */
         .markdown-content {
             word-wrap: break-word;
             overflow-wrap: break-word;
@@ -199,7 +197,6 @@
             overflow-x: auto;
         }
         
-        /* CodeMirror wrapper styles */
         .cm-editor-wrapper {
             position: relative;
             border-radius: 12px;
@@ -216,7 +213,6 @@
             overflow: auto;
         }
         
-        /* Copy button for code blocks */
         .code-block-wrapper {
             position: relative;
         }
@@ -256,7 +252,6 @@
             opacity: 1;
         }
         
-        /* Message container fixes */
         .assistant-message-container {
             width: 100%;
             overflow-x: hidden;
@@ -267,7 +262,6 @@
             overflow-x: hidden;
         }
         
-        /* Table styles */
         .markdown-content table {
             display: block;
             overflow-x: auto;
@@ -368,13 +362,11 @@
         
         [x-cloak] { display: none !important; }
         
-        /* Active conversation highlight */
         .chat-item-active {
             background-color: #f3f4f6 !important;
             font-weight: 500;
         }
         
-        /* Streaming animation for assistant message */
         .streaming-active {
             border-left: 3px solid #3b82f6;
             padding-left: 12px;
@@ -420,7 +412,6 @@
             <div class="mt-8 pt-4">
                 <p class="px-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-3">My Conversations</p>
                 <div class="space-y-1">
-                    <!-- Affichage des conversations de l'utilisateur -->
                     <template x-for="conv in userConversations" :key="conv.id">
                         <div class="chat-item px-3 py-2 text-[14px] text-gray-600 hover:bg-gray-50 rounded-lg cursor-pointer truncate" :class="{'chat-item-active bg-gray-100': currentConversationId === conv.id}">
                             <div class="flex items-center justify-between">
@@ -693,6 +684,7 @@
                 API_LIST_URL: "/api/gemini/chat/list",
                 API_DELETE_SINGLE_URL: "/api/gemini/chat/delete",
                 API_DELETE_ALL_URL: "/api/gemini/chat/delete_all",
+                API_RENAME_URL: "/api/gemini/chat/rename",
                 API_FORGE_EXECUTE_URL: "/api/forge/execute",
                 API_FORGE_REPOSITORIES_URL: "/api/forge/repositories",
                 FRONTEND_BASE_PATH: "/mindus_forge",
@@ -738,6 +730,25 @@
                     }
                 },
                 
+                async refreshConversations() {
+                    // Force reload conversations from Baserow
+                    this.loadingConversations = true;
+                    try {
+                        const response = await fetch(this.API_CONVERSATIONS_URL);
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success) {
+                                this.userConversations = data.conversations || [];
+                                console.log(`Sidebar refreshed: ${this.userConversations.length} conversations loaded`);
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error refreshing conversations:', error);
+                    } finally {
+                        this.loadingConversations = false;
+                    }
+                },
+                
                 async selectConversation(conversationId) {
                     if (this.isStreaming) {
                         this.stopStreaming();
@@ -778,6 +789,7 @@
                         } else if (response.status === 404) {
                             this.messages = [];
                             this.newChatMode = true;
+                            this.currentChatTitle = 'New chat';
                         }
                     } catch (error) {
                         console.error('Error loading conversation:', error);
@@ -800,23 +812,24 @@
                     const message = input.value.trim();
                     if (!message && this.importedFiles.length === 0) return;
                     
-                    if (this.newChatMode || !this.currentConversationId) {
+                    const isNewChat = this.newChatMode || !this.currentConversationId;
+                    if (isNewChat) {
                         this.currentConversationId = this.generateUUID();
                         this.currentChatTitle = message.substring(0, 40) + (message.length > 40 ? '...' : '') || 'New chat';
                         this.newChatMode = false;
                         history.replaceState(null, '', `${this.FRONTEND_BASE_PATH}/${this.currentConversationId}`);
                     }
                     
-                    // Ajouter le message utilisateur
-                    this.messages.push({ 
+                    // Add user message to display
+                    const userMessageIndex = this.messages.push({ 
                         type: 'user', 
                         content: message, 
                         expanded: true, 
                         needsExpansion: false, 
                         files: [...this.importedFiles] 
-                    });
+                    }) - 1;
                     
-                    // Préparer le message assistant avec streaming
+                    // Prepare assistant message with streaming
                     const aiMessageIndex = this.messages.push({ 
                         type: 'assistant', 
                         content: '', 
@@ -864,14 +877,15 @@
                                             this.scrollToNewMessage();
                                         } else if (data.done) {
                                             this.messages[aiMessageIndex].isStreaming = false;
-                                            this.loadUserConversations();
+                                            // Refresh sidebar after successful save
+                                            await this.refreshConversations();
                                             this.$nextTick(() => this.initializeCodeMirrorForMessages());
                                         } else if (data.error) {
                                             this.messages[aiMessageIndex].content = `Error: ${data.error}`;
                                             this.messages[aiMessageIndex].isStreaming = false;
                                         }
                                     } catch (e) {
-                                        // Ignorer les erreurs de parsing
+                                        console.error('Parse error:', e);
                                     }
                                 }
                             }
@@ -883,6 +897,7 @@
                     } finally {
                         this.isStreaming = false;
                         this.scrollToNewMessage();
+                        await this.refreshConversations();
                     }
                 },
                 
@@ -1009,7 +1024,7 @@
                     this.chatManagementOpen = false; 
                     history.replaceState(null, '', this.FRONTEND_BASE_PATH); 
                     this.scrollToTop(); 
-                    this.loadUserConversations();
+                    this.refreshConversations();
                 },
                 
                 async deleteChat(chatId) {
@@ -1020,8 +1035,10 @@
                             if (this.currentConversationId === chatId) {
                                 this.startNewChat();
                             }
-                            await this.loadUserConversations();
+                            await this.refreshConversations();
                             alert('Chat deleted successfully!');
+                        } else {
+                            alert('Error deleting chat');
                         }
                     } catch (error) {
                         console.error('Error deleting chat:', error);
@@ -1033,12 +1050,24 @@
                 async renameChat(chatId, currentTitle) {
                     const newTitle = prompt('Rename conversation:', currentTitle);
                     if (newTitle && newTitle.trim()) {
-                        // TODO: Implement rename in backend
-                        alert('Rename feature - would update conversation title');
-                        if (this.currentConversationId === chatId) {
-                            this.currentChatTitle = newTitle.trim();
+                        try {
+                            const response = await fetch(this.API_RENAME_URL, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    conversation_id: chatId,
+                                    new_title: newTitle.trim()
+                                })
+                            });
+                            if (response.ok) {
+                                if (this.currentConversationId === chatId) {
+                                    this.currentChatTitle = newTitle.trim();
+                                }
+                                await this.refreshConversations();
+                            }
+                        } catch (error) {
+                            console.error('Error renaming chat:', error);
                         }
-                        await this.loadUserConversations();
                     }
                     this.activeChatMenu = null;
                 },
@@ -1046,8 +1075,22 @@
                 async renameCurrentChat() { 
                     const newTitle = prompt('Rename chat:', this.currentChatTitle); 
                     if (newTitle && newTitle.trim()) {
-                        this.currentChatTitle = newTitle.trim();
-                        await this.loadUserConversations();
+                        try {
+                            const response = await fetch(this.API_RENAME_URL, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    conversation_id: this.currentConversationId,
+                                    new_title: newTitle.trim()
+                                })
+                            });
+                            if (response.ok) {
+                                this.currentChatTitle = newTitle.trim();
+                                await this.refreshConversations();
+                            }
+                        } catch (error) {
+                            console.error('Error renaming chat:', error);
+                        }
                     }
                     this.chatManagementOpen = false; 
                 },
@@ -1059,9 +1102,11 @@
                             const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${this.currentConversationId}`, { method: 'DELETE' }); 
                             if (response.ok) { 
                                 this.startNewChat(); 
-                                await this.loadUserConversations();
+                                await this.refreshConversations();
                                 alert('Chat deleted successfully!'); 
-                            } 
+                            } else {
+                                alert('Error deleting chat');
+                            }
                         } catch (error) { 
                             console.error('Error deleting chat:', error); 
                             alert('Error deleting chat'); 
@@ -1079,7 +1124,9 @@
                             this.userConversations = []; 
                             this.profileMenuOpen = false; 
                             alert('All history cleared successfully!'); 
-                        } 
+                        } else {
+                            alert('Error clearing history');
+                        }
                     } catch (error) { 
                         console.error('Error clearing history:', error); 
                         alert('Error clearing history'); 
@@ -1198,4 +1245,4 @@
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </body>
-</html>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        </html>
