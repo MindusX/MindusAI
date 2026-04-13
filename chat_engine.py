@@ -4,14 +4,12 @@ Gère la génération de texte, l'envoi de fichiers et l'historique des conversa
 """
 
 import logging
-import requests
 import json
 import time
 from typing import List, Dict, Any, Optional, Tuple
 from datetime import datetime
 
-# Utilisation de l'API OpenAI compatible avec DeepSeek
-import openai
+import httpx
 
 logger = logging.getLogger(__name__)
 
@@ -19,23 +17,22 @@ logger = logging.getLogger(__name__)
 class ChatEngine:
     """
     Moteur de chat utilisant l'API DeepSeek pour les conversations IA.
-    DeepSeek est compatible avec l'API OpenAI, ce qui simplifie l'intégration.
     """
     
     def __init__(self, api_key: str):
         """
         Initialise le moteur de chat avec la clé API DeepSeek.
-        
-        Args:
-            api_key: Clé API DeepSeek (récupérable sur platform.deepseek.com)
         """
         self.api_key = api_key
         self.base_url = "https://api.deepseek.com/v1"
-        self.model_name = "deepseek-chat"  # Modèle par défaut
+        self.model_name = "deepseek-chat"
         
-        # Configuration directe de l'API OpenAI
-        openai.api_key = self.api_key
-        openai.base_url = self.base_url
+        # Création d'un client HTTP sans proxy
+        self.http_client = httpx.Client(
+            timeout=httpx.Timeout(60.0),
+            follow_redirects=True,
+            proxies=None  # Désactive explicitement les proxies
+        )
         
         logger.info(f"ChatEngine initialisé avec DeepSeek, modèle: {self.model_name}")
     
@@ -48,15 +45,6 @@ class ChatEngine:
     ) -> str:
         """
         Appelle l'API DeepSeek avec le prompt et l'historique donnés.
-        
-        Args:
-            prompt: Message utilisateur actuel
-            conversation_history: Historique des messages précédents
-            files: Liste des fichiers joints
-            max_retries: Nombre de tentatives en cas d'erreur rate limit
-        
-        Returns:
-            Réponse texte de l'API
         """
         # Construire les messages pour l'API
         messages = []
@@ -82,7 +70,7 @@ class ChatEngine:
                 "text": prompt
             })
         
-        # Fichiers joints (DeepSeek ne supporte pas nativement les images, mais on peut inclure le texte)
+        # Fichiers joints
         if files:
             for file_data in files:
                 file_content = file_data.get('content', '')
@@ -96,51 +84,78 @@ class ChatEngine:
         
         # Ajouter le message utilisateur
         if current_content:
-            messages.append({
-                "role": "user",
-                "content": current_content if len(current_content) > 1 else current_content[0]["text"]
-            })
+            if len(current_content) == 1:
+                messages.append({
+                    "role": "user",
+                    "content": current_content[0]["text"]
+                })
+            else:
+                messages.append({
+                    "role": "user",
+                    "content": current_content
+                })
         else:
             messages.append({
                 "role": "user",
                 "content": prompt
             })
         
-        # Configuration de génération
+        # Construction de la requête
+        payload = {
+            "model": self.model_name,
+            "messages": messages,
+            "temperature": 0.7,
+            "max_tokens": 8192,
+            "top_p": 0.95,
+            "stream": False
+        }
+        
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}"
+        }
+        
         for attempt in range(max_retries):
             try:
                 logger.info(f"Appel API DeepSeek avec modèle: {self.model_name}")
                 
-                response = openai.chat.completions.create(
-                    model=self.model_name,
-                    messages=messages,
-                    temperature=0.7,
-                    max_tokens=8192,
-                    top_p=0.95,
-                    stream=False
+                response = self.http_client.post(
+                    f"{self.base_url}/chat/completions",
+                    json=payload,
+                    headers=headers
                 )
                 
-                # Extraire le texte de la réponse
-                if response.choices and len(response.choices) > 0:
-                    content = response.choices[0].message.content
-                    if content:
-                        return content
-                
-                logger.error(f"Structure de réponse inattendue: {response}")
-                return "Je n'ai pas pu générer une réponse correcte. Veuillez réessayer."
-                
+                if response.status_code == 200:
+                    data = response.json()
+                    if data.get("choices") and len(data["choices"]) > 0:
+                        content = data["choices"][0].get("message", {}).get("content", "")
+                        if content:
+                            return content
+                    
+                    logger.error("Structure de réponse inattendue")
+                    return "Je n'ai pas pu générer une réponse correcte. Veuillez réessayer."
+                else:
+                    logger.error(f"Erreur API: {response.status_code} - {response.text}")
+                    
+                    if response.status_code == 429:  # Rate limit
+                        wait_time = (attempt + 1) * 2
+                        logger.info(f"Rate limit atteint, attente de {wait_time} secondes...")
+                        time.sleep(wait_time)
+                        continue
+                    
+                    if attempt == max_retries - 1:
+                        return f"Désolé, une erreur est survenue (Code: {response.status_code})"
+                        
             except Exception as e:
                 error_msg = str(e)
                 logger.error(f"Erreur API DeepSeek (tentative {attempt + 1}/{max_retries}): {error_msg}")
                 
-                # Vérifier si c'est une erreur de rate limit
                 if "rate_limit" in error_msg.lower() or "429" in error_msg:
-                    wait_time = (attempt + 1) * 2  # 2, 4, 6 secondes
+                    wait_time = (attempt + 1) * 2
                     logger.info(f"Rate limit atteint, attente de {wait_time} secondes...")
                     time.sleep(wait_time)
                     continue
                 
-                # Pour les autres erreurs, on arrête
                 if attempt == max_retries - 1:
                     return f"Désolé, une erreur est survenue: {error_msg}"
         
@@ -154,14 +169,6 @@ class ChatEngine:
     ) -> Dict[str, Any]:
         """
         Envoie un message à l'IA et retourne la réponse.
-        
-        Args:
-            prompt: Message utilisateur
-            conversation_history: Historique des messages précédents (optionnel)
-            files: Liste des fichiers joints (optionnel)
-        
-        Returns:
-            Dictionnaire contenant la réponse et les métadonnées
         """
         try:
             response_text = self._call_deepseek_api(prompt, conversation_history, files)
@@ -188,14 +195,6 @@ class ChatEngine:
     ):
         """
         Générateur pour le streaming des réponses.
-        
-        Args:
-            prompt: Message utilisateur
-            conversation_history: Historique des messages précédents
-            files: Liste des fichiers joints
-        
-        Yields:
-            Chunks de texte au fur et à mesure
         """
         try:
             # Construire les messages pour l'API
@@ -229,31 +228,56 @@ class ChatEngine:
                         })
             
             if current_content:
-                messages.append({
-                    "role": "user",
-                    "content": current_content if len(current_content) > 1 else current_content[0]["text"]
-                })
+                if len(current_content) == 1:
+                    messages.append({
+                        "role": "user",
+                        "content": current_content[0]["text"]
+                    })
+                else:
+                    messages.append({
+                        "role": "user",
+                        "content": current_content
+                    })
             else:
                 messages.append({
                     "role": "user",
                     "content": prompt
                 })
             
-            # Streaming
-            stream = openai.chat.completions.create(
-                model=self.model_name,
-                messages=messages,
-                temperature=0.7,
-                max_tokens=8192,
-                top_p=0.95,
-                stream=True
-            )
+            payload = {
+                "model": self.model_name,
+                "messages": messages,
+                "temperature": 0.7,
+                "max_tokens": 8192,
+                "top_p": 0.95,
+                "stream": True
+            }
             
-            for chunk in stream:
-                if chunk.choices and len(chunk.choices) > 0:
-                    delta = chunk.choices[0].delta
-                    if delta.content:
-                        yield delta.content
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}"
+            }
+            
+            with self.http_client.stream(
+                "POST",
+                f"{self.base_url}/chat/completions",
+                json=payload,
+                headers=headers
+            ) as response:
+                for line in response.iter_lines():
+                    if line:
+                        line = line.decode('utf-8') if isinstance(line, bytes) else line
+                        if line.startswith("data: "):
+                            data = line[6:]
+                            if data != "[DONE]":
+                                try:
+                                    chunk_data = json.loads(data)
+                                    if chunk_data.get("choices") and len(chunk_data["choices"]) > 0:
+                                        delta = chunk_data["choices"][0].get("delta", {})
+                                        if delta.get("content"):
+                                            yield delta["content"]
+                                except json.JSONDecodeError:
+                                    continue
                         
         except Exception as e:
             logger.error(f"Erreur dans stream_message: {str(e)}")
@@ -263,12 +287,6 @@ class ChatEngine:
 def format_conversation_for_ai(messages: List[Dict[str, Any]]) -> List[Dict[str, str]]:
     """
     Formate les messages de l'historique pour l'API DeepSeek.
-    
-    Args:
-        messages: Liste des messages de l'historique
-    
-    Returns:
-        Liste formatée pour l'API
     """
     formatted = []
     for msg in messages:
