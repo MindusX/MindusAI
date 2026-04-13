@@ -1,5 +1,5 @@
 """
-Moteur de chat pour l'intégration avec l'API DeepSeek.
+Moteur de chat pour l'intégration avec l'API OpenRouter.
 Gère la génération de texte, l'envoi de fichiers et l'historique des conversations.
 """
 
@@ -16,21 +16,21 @@ logger = logging.getLogger(__name__)
 
 class ChatEngine:
     """
-    Moteur de chat utilisant l'API DeepSeek pour les conversations IA.
+    Moteur de chat utilisant l'API OpenRouter pour les conversations IA.
     """
     
     def __init__(self, api_key: str):
         """
-        Initialise le moteur de chat avec la clé API DeepSeek.
+        Initialise le moteur de chat avec la clé API OpenRouter.
         """
         self.api_key = api_key
-        self.base_url = "https://api.deepseek.com/v1"
-        self.model_name = "deepseek-chat"
+        self.base_url = "https://openrouter.ai/api/v1"
+        self.model_name = "deepseek/deepseek-chat:free"  # Modèle gratuit
         
-        # Création d'un client HTTP simple (sans paramètre proxies)
-        self.http_client = httpx.Client(timeout=60.0)
+        # Création d'un client HTTP simple
+        self.http_client = httpx.Client(timeout=120.0)
         
-        logger.info(f"ChatEngine initialisé avec DeepSeek, modèle: {self.model_name}")
+        logger.info(f"ChatEngine initialisé avec OpenRouter, modèle: {self.model_name}")
     
     def _call_deepseek_api(
         self, 
@@ -40,7 +40,7 @@ class ChatEngine:
         max_retries: int = 3
     ) -> str:
         """
-        Appelle l'API DeepSeek avec le prompt et l'historique donnés.
+        Appelle l'API OpenRouter avec le prompt et l'historique donnés.
         """
         # Construire les messages pour l'API
         messages = []
@@ -113,7 +113,7 @@ class ChatEngine:
         
         for attempt in range(max_retries):
             try:
-                logger.info(f"Appel API DeepSeek avec modèle: {self.model_name}")
+                logger.info(f"Appel API OpenRouter avec modèle: {self.model_name}")
                 
                 response = self.http_client.post(
                     f"{self.base_url}/chat/completions",
@@ -144,7 +144,7 @@ class ChatEngine:
                         
             except Exception as e:
                 error_msg = str(e)
-                logger.error(f"Erreur API DeepSeek (tentative {attempt + 1}/{max_retries}): {error_msg}")
+                logger.error(f"Erreur API OpenRouter (tentative {attempt + 1}/{max_retries}): {error_msg}")
                 
                 if "rate_limit" in error_msg.lower() or "429" in error_msg:
                     wait_time = (attempt + 1) * 2
@@ -173,7 +173,7 @@ class ChatEngine:
                 'success': True,
                 'response': response_text,
                 'model': self.model_name,
-                'provider': 'deepseek'
+                'provider': 'openrouter'
             }
         except Exception as e:
             logger.error(f"Erreur dans send_message: {str(e)}")
@@ -282,7 +282,7 @@ class ChatEngine:
 
 def format_conversation_for_ai(messages: List[Dict[str, Any]]) -> List[Dict[str, str]]:
     """
-    Formate les messages de l'historique pour l'API DeepSeek.
+    Formate les messages de l'historique pour l'API OpenRouter.
     """
     formatted = []
     for msg in messages:
