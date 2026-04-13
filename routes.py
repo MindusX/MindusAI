@@ -422,7 +422,7 @@ def get_user_repos(platform, access_token, limit=6):
         return []
 
 
-# ==================== FONCTIONS CHAT BASEROW (CORRIGÉES) ====================
+# ==================== FONCTIONS CHAT BASEROW ====================
 
 def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
     """Sauvegarde un message dans Baserow - Table chat_messages"""
@@ -436,7 +436,8 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
             'conversation_id': conversation_id,
             'role': role,
             'content': content,
-            'files_data': files_data
+            'files_data': files_data,
+            'timestamp': datetime.utcnow().isoformat()
         }
         
         response = requests.post(
@@ -457,18 +458,16 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
         return None
 
 
-def get_conversation_history(app, user_id: str, conversation_id: str, limit: int = 50):
+def get_conversation_history(app, user_id: str, conversation_id: str, limit: int = 100):
     """Récupère l'historique d'une conversation depuis Baserow"""
     try:
         base_url = "https://api.baserow.io/api/database/rows/table/"
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
         chat_table_url = f"{base_url}{chat_table_id}/"
         
-        # CORRECTION: Suppression de order_by car le champ 'id' n'existe pas dans la table
         params = {
             'user_id__equal': str(user_id),
             'conversation_id__equal': conversation_id,
-            # 'order_by': '-id',  # ← COMMENTÉ - cause l'erreur
             'size': limit
         }
         
@@ -481,8 +480,8 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         if response.status_code == 200:
             data = response.json()
             messages = data.get('results', [])
-            # Inverser l'ordre pour avoir les plus anciens d'abord (optionnel)
-            # messages.reverse()
+            # Trier par timestamp croissant pour avoir l'ordre chronologique
+            messages.sort(key=lambda x: x.get('timestamp', ''))
             return messages
         else:
             logger.error(f"Erreur récupération historique: {response.status_code} - {response.text}")
@@ -493,17 +492,15 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         return []
 
 
-def get_user_conversations(app, user_id: str, limit: int = 20):
+def get_user_conversations(app, user_id: str, limit: int = 50):
     """Récupère la liste des conversations d'un utilisateur"""
     try:
         base_url = "https://api.baserow.io/api/database/rows/table/"
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
         chat_table_url = f"{base_url}{chat_table_id}/"
         
-        # CORRECTION: Suppression de order_by car le champ 'id' n'existe pas dans la table
         params = {
             'user_id__equal': str(user_id),
-            # 'order_by': '-id',  # ← COMMENTÉ - cause l'erreur
             'size': 1000
         }
         
@@ -525,22 +522,30 @@ def get_user_conversations(app, user_id: str, limit: int = 20):
                     title = "Nouvelle conversation"
                     if msg.get('role') == 'user' and msg.get('content'):
                         title = msg.get('content', '')[:40]
-                    elif msg.get('role') == 'assistant' and msg.get('content'):
-                        title = f"Chat {conv_id[:8]}"
+                        if len(msg.get('content', '')) > 40:
+                            title += '...'
                     
                     conversations[conv_id] = {
                         'id': conv_id,
                         'title': title,
-                        'last_message': msg.get('content', '')[:50],
-                        'message_count': 0,
-                        'updated_at': msg.get('updated_at', datetime.utcnow().isoformat())
+                        'last_message': msg.get('content', '')[:50] if msg.get('content') else '',
+                        'message_count': 1,
+                        'updated_at': msg.get('timestamp', datetime.utcnow().isoformat())
                     }
-                if conv_id in conversations:
+                elif conv_id in conversations:
                     conversations[conv_id]['message_count'] += 1
+                    # Mettre à jour updated_at avec le message le plus récent
+                    msg_time = msg.get('timestamp', '')
+                    if msg_time and msg_time > conversations[conv_id]['updated_at']:
+                        conversations[conv_id]['updated_at'] = msg_time
+                        if msg.get('role') == 'user' and msg.get('content'):
+                            conversations[conv_id]['title'] = msg.get('content', '')[:40]
+                            if len(msg.get('content', '')) > 40:
+                                conversations[conv_id]['title'] += '...'
             
+            # Trier par updated_at décroissant
             conv_list = list(conversations.values())
-            # Trier par updated_at (optionnel, si le champ existe)
-            # conv_list.sort(key=lambda x: x.get('updated_at', ''), reverse=True)
+            conv_list.sort(key=lambda x: x.get('updated_at', ''), reverse=True)
             return conv_list[:limit]
         else:
             logger.error(f"Erreur récupération conversations: {response.status_code} - {response.text}")
@@ -549,6 +554,44 @@ def get_user_conversations(app, user_id: str, limit: int = 20):
     except Exception as e:
         logger.error(f"Exception récupération conversations: {str(e)}")
         return []
+
+
+def get_conversation_details(app, user_id: str, conversation_id: str):
+    """Récupère les détails d'une conversation (titre, date, nombre de messages)"""
+    try:
+        base_url = "https://api.baserow.io/api/database/rows/table/"
+        chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
+        chat_table_url = f"{base_url}{chat_table_id}/"
+        
+        params = {
+            'user_id__equal': str(user_id),
+            'conversation_id__equal': conversation_id,
+            'size': 1
+        }
+        
+        response = requests.get(
+            chat_table_url,
+            headers=get_baserow_headers(app),
+            params=params
+        )
+        
+        if response.status_code == 200:
+            data = response.json()
+            messages = data.get('results', [])
+            if messages:
+                first_msg = messages[0]
+                return {
+                    'id': conversation_id,
+                    'title': first_msg.get('content', 'Nouvelle conversation')[:50],
+                    'created_at': first_msg.get('timestamp', datetime.utcnow().isoformat()),
+                    'message_count': len(messages)
+                }
+        
+        return None
+            
+    except Exception as e:
+        logger.error(f"Exception récupération détails conversation: {str(e)}")
+        return None
 
 
 def delete_conversation(app, user_id: str, conversation_id: str):
@@ -630,7 +673,7 @@ def init_routes(app):
     """Initialise toutes les routes de l'application"""
     global forge_engine, chat_engine
     
-    # Initialisation des moteurs avec OpenRouter (via DeepSeek)
+    # Initialisation des moteurs avec OpenRouter
     deepseek_api_key = app.config.get('DEEPSEEK_API_KEY')
     if deepseek_api_key:
         forge_engine = ForgeEngine(deepseek_api_key)
@@ -895,6 +938,12 @@ def init_routes(app):
     def mindus_forge():
         return render_template('mindus_forge.html')
     
+    @app.route('/mindus_forge/<conversation_id>')
+    @login_required
+    def mindus_forge_conversation(conversation_id):
+        """Route pour charger une conversation spécifique"""
+        return render_template('mindus_forge.html')
+    
     @app.route('/all_project')
     @login_required
     def all_project():
@@ -1057,6 +1106,74 @@ def init_routes(app):
             logger.error(f"Erreur chat_message: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
+    @app.route('/api/gemini/chat/message/stream', methods=['POST'])
+    @login_required
+    def chat_message_stream():
+        """Route pour le streaming des messages IA"""
+        if not chat_engine:
+            return jsonify({'success': False, 'error': 'Moteur de chat non disponible'}), 503
+        
+        try:
+            data = request.get_json()
+            prompt = data.get('prompt', '')
+            conversation_id = data.get('conversation_id')
+            
+            if not prompt:
+                return jsonify({'success': False, 'error': 'Message vide'}), 400
+            
+            if not conversation_id:
+                conversation_id = str(uuid.uuid4())
+            
+            user_id = str(session.get('user_id'))
+            
+            # Sauvegarder le message utilisateur
+            save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
+            
+            # Récupérer l'historique
+            history_messages = get_conversation_history(app, user_id, conversation_id, limit=20)
+            
+            ai_history = []
+            for msg in history_messages:
+                if msg.get('role') != 'user':
+                    continue
+                ai_history.append({
+                    'role': 'user',
+                    'content': msg.get('content', '')
+                })
+                # Ajouter la réponse assistant associée
+                # (optionnel selon le besoin)
+            
+            def generate():
+                full_response = ""
+                try:
+                    for chunk in chat_engine.stream_message_realtime(prompt, ai_history):
+                        if chunk:
+                            full_response += chunk
+                            yield f"data: {json.dumps({'chunk': chunk, 'conversation_id': conversation_id})}\n\n"
+                    
+                    # Sauvegarder la réponse complète
+                    if full_response:
+                        save_chat_message(app, user_id, conversation_id, 'assistant', full_response, '')
+                    
+                    yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id})}\n\n"
+                    
+                except Exception as e:
+                    logger.error(f"Erreur dans le stream: {str(e)}")
+                    yield f"data: {json.dumps({'error': str(e)})}\n\n"
+            
+            return Response(
+                stream_with_context(generate()),
+                mimetype='text/event-stream',
+                headers={
+                    'Cache-Control': 'no-cache',
+                    'X-Accel-Buffering': 'no'
+                }
+            )
+                
+        except Exception as e:
+            logger.error(f"Erreur chat_message_stream: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
     @app.route('/api/gemini/chat/message_with_files', methods=['POST'])
     @login_required
     def chat_message_with_files():
@@ -1134,7 +1251,8 @@ def init_routes(app):
                 formatted_messages.append({
                     'type': msg.get('role'),
                     'content': msg.get('content', ''),
-                    'files': json.loads(msg.get('files_data', '[]')) if msg.get('files_data') else []
+                    'files': json.loads(msg.get('files_data', '[]')) if msg.get('files_data') else [],
+                    'timestamp': msg.get('timestamp')
                 })
             
             return jsonify({
@@ -1145,6 +1263,46 @@ def init_routes(app):
             
         except Exception as e:
             logger.error(f"Erreur chat_history: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/conversations')
+    @login_required
+    def chat_conversations():
+        """Récupère toutes les conversations de l'utilisateur"""
+        try:
+            user_id = str(session.get('user_id'))
+            conversations = get_user_conversations(app, user_id, limit=50)
+            
+            return jsonify({
+                'success': True,
+                'conversations': conversations
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur chat_conversations: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/conversation/<conversation_id>')
+    @login_required
+    def chat_conversation_details(conversation_id):
+        """Récupère les détails d'une conversation spécifique"""
+        try:
+            user_id = str(session.get('user_id'))
+            details = get_conversation_details(app, user_id, conversation_id)
+            
+            if details:
+                return jsonify({
+                    'success': True,
+                    'conversation': details
+                })
+            else:
+                return jsonify({
+                    'success': False,
+                    'error': 'Conversation non trouvée'
+                }), 404
+            
+        except Exception as e:
+            logger.error(f"Erreur chat_conversation_details: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/gemini/chat/save', methods=['POST'])
