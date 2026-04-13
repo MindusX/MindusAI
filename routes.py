@@ -139,7 +139,6 @@ def create_or_update_user(app, user_data, platform):
         else:
             row_id = existing_user['id']
             update_url = f"{base_url}{row_id}/"
-            # Utiliser PATCH au lieu de PUT
             response = requests.patch(
                 update_url,
                 headers=get_baserow_headers(app),
@@ -428,6 +427,12 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
         if content is None:
             content = ''
         
+        # Important: Vérifier que le contenu n'est pas vide
+        if not content or len(content.strip()) == 0:
+            logger.warning(f"Tentative de sauvegarde d'un message vide pour {conversation_id}, role={role}")
+            # Ne pas sauvegarder les messages vides
+            return None
+        
         message_data = {
             'user_id': str(user_id),
             'conversation_id': str(conversation_id),
@@ -437,7 +442,7 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
             'timestamp': datetime.utcnow().isoformat()
         }
         
-        logger.info(f"Saving message to Baserow: conv={conversation_id}, role={role}, content_len={len(content)}")
+        logger.info(f"Saving message to Baserow: conv={conversation_id}, role={role}, content_len={len(content)}, preview={content[:50]}")
         
         response = requests.post(
             chat_table_url,
@@ -487,6 +492,11 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         if response.status_code == 200:
             data = response.json()
             messages = data.get('results', [])
+            
+            # Afficher les premiers messages pour debug
+            for msg in messages[:3]:
+                logger.info(f"DEBUG - Message from Baserow: id={msg.get('id')}, role={msg.get('role')}, content_preview={str(msg.get('content', ''))[:100]}")
+            
             # Trier par timestamp croissant pour avoir l'ordre chronologique
             messages.sort(key=lambda x: x.get('timestamp', ''))
             logger.info(f"Récupéré {len(messages)} messages pour conversation {conversation_id}")
@@ -506,13 +516,22 @@ def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, li
     
     formatted_messages = []
     for msg in messages:
-        role = msg.get('role', 'user')
-        content = msg.get('content', '')
-        if content:  # Ne pas inclure les messages vides
+        # Vérifier les différents noms de champs possibles dans Baserow
+        role = msg.get('role') or msg.get('Role') or msg.get('type')
+        content = msg.get('content') or msg.get('Content') or msg.get('message') or ''
+        
+        if not role:
+            logger.warning(f"Message sans role: {msg}")
+            continue
+            
+        if content and len(str(content).strip()) > 0:
             formatted_messages.append({
                 'role': role,
-                'content': content
+                'content': str(content)
             })
+            logger.info(f"AI Context - Added message: role={role}, content_len={len(str(content))}")
+        else:
+            logger.warning(f"Message vide ignoré pour AI context: role={role}, content={content}")
     
     logger.info(f"Formatted {len(formatted_messages)} messages for AI context (total messages in DB: {len(messages)})")
     return formatted_messages
@@ -527,7 +546,7 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
         
         params = {
             'user_id__equal': str(user_id),
-            'size': 200  # Limite maximale autorisée
+            'size': 200
         }
         
         response = requests.get(
@@ -545,10 +564,9 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
             for msg in messages:
                 conv_id = msg.get('conversation_id')
                 if conv_id and conv_id not in conversations:
-                    # Chercher le premier message utilisateur pour le titre
                     title = "Nouvelle conversation"
-                    if msg.get('role') == 'user' and msg.get('content'):
-                        content = msg.get('content', '')
+                    content = msg.get('content') or msg.get('Content') or ''
+                    if msg.get('role') == 'user' and content:
                         title = content[:40] if len(content) > 40 else content
                         if len(content) > 40:
                             title += '...'
@@ -556,24 +574,21 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                     conversations[conv_id] = {
                         'id': conv_id,
                         'title': title,
-                        'last_message': msg.get('content', '')[:50] if msg.get('content') else '',
+                        'last_message': content[:50] if content else '',
                         'message_count': 1,
-                        'updated_at': msg.get('timestamp', datetime.utcnow().isoformat())
+                        'updated_at': msg.get('timestamp') or msg.get('Timestamp') or datetime.utcnow().isoformat()
                     }
                 elif conv_id in conversations:
                     conversations[conv_id]['message_count'] += 1
-                    # Mettre à jour updated_at avec le message le plus récent
-                    msg_time = msg.get('timestamp', '')
+                    msg_time = msg.get('timestamp') or msg.get('Timestamp') or ''
                     if msg_time and msg_time > conversations[conv_id]['updated_at']:
                         conversations[conv_id]['updated_at'] = msg_time
-                        # Mettre à jour le titre avec le dernier message utilisateur
-                        if msg.get('role') == 'user' and msg.get('content'):
-                            content = msg.get('content', '')
+                        content = msg.get('content') or msg.get('Content') or ''
+                        if msg.get('role') == 'user' and content:
                             conversations[conv_id]['title'] = content[:40] if len(content) > 40 else content
                             if len(content) > 40:
                                 conversations[conv_id]['title'] += '...'
             
-            # Trier par updated_at décroissant
             conv_list = list(conversations.values())
             conv_list.sort(key=lambda x: x.get('updated_at', ''), reverse=True)
             result = conv_list[:limit]
@@ -673,9 +688,7 @@ def delete_all_user_conversations(app, user_id: str):
 
 
 def update_conversation_title(app, user_id: str, conversation_id: str, new_title: str):
-    """Met à jour le titre d'une conversation (stocké dans le premier message)"""
-    # Le titre est géré par le frontend via le premier message
-    # Pas besoin de stockage séparé pour l'instant
+    """Met à jour le titre d'une conversation"""
     logger.info(f"Title update requested for {conversation_id}: {new_title}")
     return True
 
@@ -952,7 +965,6 @@ def init_routes(app):
     @app.route('/mindus_forge/<conversation_id>')
     @login_required
     def mindus_forge_conversation(conversation_id):
-        """Route pour charger une conversation spécifique"""
         return render_template('mindus_forge.html')
     
     @app.route('/all_project')
@@ -1068,7 +1080,6 @@ def init_routes(app):
     @app.route('/api/gemini/chat/message', methods=['POST'])
     @login_required
     def chat_message():
-        """Envoie un message avec historique complet pour contexte IA"""
         if not chat_engine:
             return jsonify({'success': False, 'error': 'Moteur de chat non disponible'}), 503
         
@@ -1085,23 +1096,19 @@ def init_routes(app):
             
             user_id = str(session.get('user_id'))
             
-            # 1. Sauvegarder le message utilisateur d'abord
             user_msg_saved = save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
             if not user_msg_saved:
                 logger.error("Échec de la sauvegarde du message utilisateur")
                 return jsonify({'success': False, 'error': 'Échec de sauvegarde du message'}), 500
             
-            # 2. Récupérer l'historique COMPLET de la conversation pour le contexte IA
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
             logger.info(f"Contexte IA: {len(ai_history)} messages pour conversation {conversation_id}")
             
-            # 3. Appeler l'API IA avec l'historique complet
             result = chat_engine.send_message(prompt, ai_history)
             
             if result.get('success'):
                 ai_response = result.get('response', '')
                 
-                # 4. Sauvegarder la réponse de l'IA
                 ai_msg_saved = save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
                 if not ai_msg_saved:
                     logger.warning("Échec de la sauvegarde de la réponse IA")
@@ -1126,7 +1133,6 @@ def init_routes(app):
     @app.route('/api/gemini/chat/message/stream', methods=['POST'])
     @login_required
     def chat_message_stream():
-        """Route pour le streaming des messages IA avec mémoire complète"""
         if not chat_engine:
             return jsonify({'success': False, 'error': 'Moteur de chat non disponible'}), 503
         
@@ -1143,26 +1149,21 @@ def init_routes(app):
             
             user_id = str(session.get('user_id'))
             
-            # 1. Sauvegarder le message utilisateur immédiatement
             user_msg_saved = save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
             if not user_msg_saved:
                 logger.error("Échec de la sauvegarde du message utilisateur pour stream")
-                # Continue quand même, mais log l'erreur
             
-            # 2. Récupérer l'historique complet pour le contexte
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
             logger.info(f"Stream - Contexte IA: {len(ai_history)} messages")
             
             def generate():
                 full_response = ""
                 try:
-                    # Streaming avec l'historique complet
                     for chunk in chat_engine.stream_message_realtime(prompt, ai_history):
                         if chunk:
                             full_response += chunk
                             yield f"data: {json.dumps({'chunk': chunk, 'conversation_id': conversation_id})}\n\n"
                     
-                    # 3. Sauvegarder la réponse complète après le stream
                     if full_response:
                         saved = save_chat_message(app, user_id, conversation_id, 'assistant', full_response, '')
                         logger.info(f"Réponse IA sauvegardée: {saved is not None}, longueur: {len(full_response)}")
@@ -1221,10 +1222,8 @@ def init_routes(app):
                         'type': file.content_type
                     })
             
-            # Sauvegarder le message utilisateur avec fichiers
             save_chat_message(app, user_id, conversation_id, 'user', prompt, json.dumps(files_data))
             
-            # Récupérer l'historique complet pour le contexte
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
             
             result = chat_engine.send_message(prompt, ai_history, files_content)
@@ -1249,18 +1248,21 @@ def init_routes(app):
     @app.route('/api/gemini/chat/history/<conversation_id>')
     @login_required
     def chat_history(conversation_id):
-        """Récupère l'historique complet d'une conversation"""
         try:
             user_id = str(session.get('user_id'))
             messages = get_conversation_history(app, user_id, conversation_id, limit=100)
             
             formatted_messages = []
             for msg in messages:
+                content = msg.get('content') or msg.get('Content') or ''
+                role = msg.get('role') or msg.get('Role') or ''
+                files_data = msg.get('files_data') or msg.get('Files_data') or '[]'
+                
                 formatted_messages.append({
-                    'type': msg.get('role'),
-                    'content': msg.get('content', ''),
-                    'files': json.loads(msg.get('files_data', '[]')) if msg.get('files_data') else [],
-                    'timestamp': msg.get('timestamp')
+                    'type': role,
+                    'content': content,
+                    'files': json.loads(files_data) if files_data else [],
+                    'timestamp': msg.get('timestamp') or msg.get('Timestamp')
                 })
             
             return jsonify({
@@ -1277,7 +1279,6 @@ def init_routes(app):
     @app.route('/api/gemini/chat/conversations')
     @login_required
     def chat_conversations():
-        """Récupère toutes les conversations de l'utilisateur"""
         try:
             user_id = str(session.get('user_id'))
             conversations = get_user_conversations(app, user_id, limit=50)
@@ -1294,7 +1295,6 @@ def init_routes(app):
     @app.route('/api/gemini/chat/conversation/<conversation_id>')
     @login_required
     def chat_conversation_details(conversation_id):
-        """Récupère les détails d'une conversation spécifique"""
         try:
             user_id = str(session.get('user_id'))
             messages = get_conversation_history(app, user_id, conversation_id, limit=1)
