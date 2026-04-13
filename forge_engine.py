@@ -1,6 +1,6 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
-Gère l'intégration DeepSeek, la création de fichiers et le push multi-plateforme.
+Gère l'intégration DeepSeek/OpenRouter, la création de fichiers et le push multi-plateforme.
 """
 
 import json
@@ -18,32 +18,26 @@ logger = logging.getLogger(__name__)
 
 class ForgeEngine:
     """
-    Moteur principal pour générer du code via DeepSeek et le pousser vers les plateformes Git.
+    Moteur principal pour générer du code via DeepSeek (via OpenRouter) et le pousser vers les plateformes Git.
     """
     
     def __init__(self, api_key: str):
         """
-        Initialise le moteur de forge avec la clé API DeepSeek.
+        Initialise le moteur de forge avec la clé API OpenRouter.
         """
         self.api_key = api_key
-        self.base_url = "https://api.deepseek.com/v1"
-        self.model_name = "deepseek-chat"
+        # Utiliser OpenRouter au lieu de DeepSeek direct
+        self.base_url = "https://openrouter.ai/api/v1"
+        self.model_name = "deepseek/deepseek-chat:free"  # Modèle gratuit
         
-        # Création d'un client HTTP simple (sans paramètre proxies)
-        self.http_client = httpx.Client(timeout=60.0)
+        # Création d'un client HTTP simple
+        self.http_client = httpx.Client(timeout=120.0)
         
-        logger.info(f"ForgeEngine initialisé avec DeepSeek, modèle: {self.model_name}")
+        logger.info(f"ForgeEngine initialisé avec OpenRouter, modèle: {self.model_name}")
     
     def _call_deepseek_api(self, prompt: str, max_retries: int = 3) -> str:
         """
-        Appelle l'API DeepSeek avec le prompt donné.
-        
-        Args:
-            prompt: Le prompt à envoyer
-            max_retries: Nombre de tentatives en cas d'erreur
-        
-        Returns:
-            Réponse texte de l'API
+        Appelle l'API OpenRouter avec le prompt donné.
         """
         messages = [
             {"role": "user", "content": prompt}
@@ -65,7 +59,7 @@ class ForgeEngine:
         
         for attempt in range(max_retries):
             try:
-                logger.info(f"Appel API DeepSeek avec modèle: {self.model_name}")
+                logger.info(f"Appel API OpenRouter avec modèle: {self.model_name}")
                 
                 response = self.http_client.post(
                     f"{self.base_url}/chat/completions",
@@ -95,7 +89,7 @@ class ForgeEngine:
                         
             except Exception as e:
                 error_msg = str(e)
-                logger.error(f"Erreur API DeepSeek (tentative {attempt + 1}/{max_retries}): {error_msg}")
+                logger.error(f"Erreur API OpenRouter (tentative {attempt + 1}/{max_retries}): {error_msg}")
                 
                 if "rate_limit" in error_msg.lower() or "429" in error_msg:
                     wait_time = (attempt + 1) * 2
@@ -109,7 +103,7 @@ class ForgeEngine:
         return ""
 
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
-        """Génère du code via DeepSeek."""
+        """Génère du code via OpenRouter."""
         try:
             system_prompt = """Tu es un assistant expert en développement. Tu dois générer du code fonctionnel et bien structuré.
 
@@ -132,9 +126,9 @@ Exemple de réponse valide:
             response_text = self._call_deepseek_api(full_prompt)
             
             if not response_text:
-                return {"error": "Pas de réponse de l'API DeepSeek", "files": []}
+                return {"error": "Pas de réponse de l'API OpenRouter", "files": []}
             
-            logger.info(f"Réponse reçue de DeepSeek ({len(response_text)} caractères)")
+            logger.info(f"Réponse reçue d'OpenRouter ({len(response_text)} caractères)")
             
             # Nettoyage: enlever les backticks et le texte autour
             clean_text = re.sub(r'```json\s*', '', response_text)
@@ -270,7 +264,7 @@ Exemple de réponse valide:
         if not commit_message:
             commit_message = f"🤖 AI Update: {user_prompt[:50]}..."
         
-        logger.info("Génération du code avec DeepSeek...")
+        logger.info("Génération du code avec OpenRouter...")
         gen_result = self.generate_code(user_prompt, project_context)
         
         if "error" in gen_result and gen_result.get("error"):
@@ -309,7 +303,7 @@ Exemple de réponse valide:
                     "commit_sha": result.get("commit_sha"),
                     "branch": branch,
                     "platform": platform,
-                    "provider": "deepseek"
+                    "provider": "openrouter"
                 }
             else:
                 return result
