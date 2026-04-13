@@ -6,7 +6,7 @@ Gère la génération de texte, l'envoi de fichiers et l'historique des conversa
 import logging
 import json
 import time
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Optional, Generator
 from datetime import datetime
 
 import httpx
@@ -27,7 +27,7 @@ class ChatEngine:
         self.base_url = "https://openrouter.ai/api/v1"
         self.model_name = "openrouter/free"  # Modèle gratuit automatique ✅
         
-        # Création d'un client HTTP simple
+        # Création d'un client HTTP
         self.http_client = httpx.Client(timeout=120.0)
         
         logger.info(f"ChatEngine initialisé avec OpenRouter, modèle: {self.model_name}")
@@ -42,61 +42,8 @@ class ChatEngine:
         """
         Appelle l'API OpenRouter avec le prompt et l'historique donnés.
         """
-        # Construire les messages pour l'API
-        messages = []
+        messages = self._build_messages(prompt, conversation_history, files)
         
-        # Ajouter l'historique des conversations précédentes
-        if conversation_history:
-            for msg in conversation_history:
-                role = msg.get('role', 'user')
-                content = msg.get('content', '')
-                if content:
-                    messages.append({
-                        "role": role,
-                        "content": content
-                    })
-        
-        # Construire le message actuel avec les fichiers
-        current_content = []
-        
-        # Texte du message
-        if prompt:
-            current_content.append({
-                "type": "text",
-                "text": prompt
-            })
-        
-        # Fichiers joints
-        if files:
-            for file_data in files:
-                file_content = file_data.get('content', '')
-                file_name = file_data.get('name', 'fichier')
-                
-                if file_content:
-                    current_content.append({
-                        "type": "text",
-                        "text": f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```\n"
-                    })
-        
-        # Ajouter le message utilisateur
-        if current_content:
-            if len(current_content) == 1:
-                messages.append({
-                    "role": "user",
-                    "content": current_content[0]["text"]
-                })
-            else:
-                messages.append({
-                    "role": "user",
-                    "content": current_content
-                })
-        else:
-            messages.append({
-                "role": "user",
-                "content": prompt
-            })
-        
-        # Construction de la requête
         payload = {
             "model": self.model_name,
             "messages": messages,
@@ -157,6 +104,68 @@ class ChatEngine:
         
         return "Désolé, la requête a échoué après plusieurs tentatives. Veuillez réessayer plus tard."
     
+    def _build_messages(
+        self,
+        prompt: str,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        files: Optional[List[Dict[str, Any]]] = None
+    ) -> List[Dict[str, Any]]:
+        """Construit les messages pour l'API."""
+        messages = []
+        
+        # Ajouter l'historique des conversations précédentes
+        if conversation_history:
+            for msg in conversation_history:
+                role = msg.get('role', 'user')
+                content = msg.get('content', '')
+                if content:
+                    messages.append({
+                        "role": role,
+                        "content": content
+                    })
+        
+        # Construire le message actuel avec les fichiers
+        current_content = []
+        
+        # Texte du message
+        if prompt:
+            current_content.append({
+                "type": "text",
+                "text": prompt
+            })
+        
+        # Fichiers joints
+        if files:
+            for file_data in files:
+                file_content = file_data.get('content', '')
+                file_name = file_data.get('name', 'fichier')
+                
+                if file_content:
+                    current_content.append({
+                        "type": "text",
+                        "text": f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```\n"
+                    })
+        
+        # Ajouter le message utilisateur
+        if current_content:
+            if len(current_content) == 1:
+                messages.append({
+                    "role": "user",
+                    "content": current_content[0]["text"]
+                })
+            else:
+                messages.append({
+                    "role": "user",
+                    "content": current_content
+                })
+        else:
+            messages.append({
+                "role": "user",
+                "content": prompt
+            })
+        
+        return messages
+    
     def send_message(
         self,
         prompt: str,
@@ -188,57 +197,39 @@ class ChatEngine:
         prompt: str,
         conversation_history: Optional[List[Dict[str, str]]] = None,
         files: Optional[List[Dict[str, Any]]] = None
-    ):
+    ) -> Generator[str, None, None]:
         """
-        Générateur pour le streaming des réponses.
+        Générateur pour le streaming des réponses (caractère par caractère simulé).
+        OpenRouter ne supporte pas toujours le streaming, donc on simule un délai.
         """
         try:
-            # Construire les messages pour l'API
-            messages = []
+            # Récupérer la réponse complète d'abord
+            response_text = self._call_deepseek_api(prompt, conversation_history, files)
             
-            if conversation_history:
-                for msg in conversation_history:
-                    role = msg.get('role', 'user')
-                    content = msg.get('content', '')
-                    if content:
-                        messages.append({
-                            "role": role,
-                            "content": content
-                        })
+            if not response_text:
+                yield "Désolé, je n'ai pas pu générer de réponse."
+                return
             
-            current_content = []
-            if prompt:
-                current_content.append({
-                    "type": "text",
-                    "text": prompt
-                })
-            
-            if files:
-                for file_data in files:
-                    file_content = file_data.get('content', '')
-                    file_name = file_data.get('name', 'fichier')
-                    if file_content:
-                        current_content.append({
-                            "type": "text",
-                            "text": f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```\n"
-                        })
-            
-            if current_content:
-                if len(current_content) == 1:
-                    messages.append({
-                        "role": "user",
-                        "content": current_content[0]["text"]
-                    })
-                else:
-                    messages.append({
-                        "role": "user",
-                        "content": current_content
-                    })
-            else:
-                messages.append({
-                    "role": "user",
-                    "content": prompt
-                })
+            # Simuler le streaming caractère par caractère
+            for char in response_text:
+                yield char
+                time.sleep(0.01)  # Petit délai pour l'effet de streaming
+                
+        except Exception as e:
+            logger.error(f"Erreur dans stream_message: {str(e)}")
+            yield f"Erreur: {str(e)}"
+    
+    def stream_message_realtime(
+        self,
+        prompt: str,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        files: Optional[List[Dict[str, Any]]] = None
+    ) -> Generator[str, None, None]:
+        """
+        Streaming en temps réel via l'API OpenRouter si supporté.
+        """
+        try:
+            messages = self._build_messages(prompt, conversation_history, files)
             
             payload = {
                 "model": self.model_name,
@@ -260,6 +251,10 @@ class ChatEngine:
                 json=payload,
                 headers=headers
             ) as response:
+                if response.status_code != 200:
+                    yield f"Erreur API: {response.status_code}"
+                    return
+                
                 for line in response.iter_lines():
                     if line:
                         line = line.decode('utf-8') if isinstance(line, bytes) else line
@@ -276,7 +271,7 @@ class ChatEngine:
                                     continue
                         
         except Exception as e:
-            logger.error(f"Erreur dans stream_message: {str(e)}")
+            logger.error(f"Erreur dans stream_message_realtime: {str(e)}")
             yield f"Erreur: {str(e)}"
 
 
