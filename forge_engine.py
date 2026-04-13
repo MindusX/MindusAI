@@ -1,6 +1,6 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
-Gère l'intégration DeepSeek/OpenRouter, la création de fichiers et le push multi-plateforme.
+Gère l'intégration OpenRouter, la création de fichiers et le push multi-plateforme.
 """
 
 import json
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 class ForgeEngine:
     """
-    Moteur principal pour générer du code via DeepSeek (via OpenRouter) et le pousser vers les plateformes Git.
+    Moteur principal pour générer du code via OpenRouter et le pousser vers les plateformes Git.
     """
     
     def __init__(self, api_key: str):
@@ -26,9 +26,9 @@ class ForgeEngine:
         Initialise le moteur de forge avec la clé API OpenRouter.
         """
         self.api_key = api_key
-        # Utiliser OpenRouter au lieu de DeepSeek direct
+        # Utiliser OpenRouter avec le routeur automatique gratuit
         self.base_url = "https://openrouter.ai/api/v1"
-        self.model_name = "deepseek/deepseek-chat:free"  # Modèle gratuit
+        self.model_name = "openrouter/free"  # Modèle gratuit automatique ✅
         
         # Création d'un client HTTP simple
         self.http_client = httpx.Client(timeout=120.0)
