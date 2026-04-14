@@ -18,14 +18,14 @@ from chat_engine import ChatEngine, format_conversation_for_ai
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Configuration OAuth
+# Configuration OAuth - SCOPES CORRIGÉS pour permettre le push
 OAUTH_CONFIG = {
     'github': {
         'authorize_url': 'https://github.com/login/oauth/authorize',
         'token_url': 'https://github.com/login/oauth/access_token',
         'userinfo_url': 'https://api.github.com/user',
         'emails_url': 'https://api.github.com/user/emails',
-        'scope': 'user:email repo',
+        'scope': 'repo workflow user:email',  # Scope complet pour push
         'client_id': None,
         'client_secret': None
     },
@@ -33,7 +33,7 @@ OAUTH_CONFIG = {
         'authorize_url': 'https://gitlab.com/oauth/authorize',
         'token_url': 'https://gitlab.com/oauth/token',
         'userinfo_url': 'https://gitlab.com/api/v4/user',
-        'scope': 'read_user api',
+        'scope': 'read_user api write_repository',  # Scope pour push
         'client_id': None,
         'client_secret': None
     },
@@ -42,7 +42,7 @@ OAUTH_CONFIG = {
         'token_url': 'https://bitbucket.org/site/oauth2/access_token',
         'userinfo_url': 'https://api.bitbucket.org/2.0/user',
         'emails_url': 'https://api.bitbucket.org/2.0/user/emails',
-        'scope': 'account email repository',
+        'scope': 'account email repository write',  # Scope pour push
         'client_id': None,
         'client_secret': None
     }
@@ -162,7 +162,7 @@ def get_user_email(platform, access_token):
         if platform == 'github':
             emails_response = requests.get(
                 OAUTH_CONFIG['github']['emails_url'],
-                headers={'Authorization': f'token {access_token}'}
+                headers={'Authorization': f'Bearer {access_token}'}
             )
             if emails_response.status_code == 200:
                 emails = emails_response.json()
@@ -198,7 +198,7 @@ def get_user_repositories(platform, access_token, username):
         if platform == 'github':
             repos_url = 'https://api.github.com/user/repos'
             headers = {
-                'Authorization': f'token {access_token}',
+                'Authorization': f'Bearer {access_token}',
                 'Accept': 'application/vnd.github.v3+json'
             }
             params = {
@@ -315,7 +315,7 @@ def get_user_repos(platform, access_token, limit=6):
         if platform == 'github':
             repos_url = 'https://api.github.com/user/repos'
             headers = {
-                'Authorization': f'token {access_token}',
+                'Authorization': f'Bearer {access_token}',
                 'Accept': 'application/vnd.github.v3+json'
             }
             params = {
@@ -423,14 +423,11 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
         chat_table_url = f"{base_url}{chat_table_id}/"
         
-        # S'assurer que le contenu est une chaîne valide
         if content is None:
             content = ''
         
-        # Important: Vérifier que le contenu n'est pas vide
         if not content or len(content.strip()) == 0:
             logger.warning(f"Tentative de sauvegarde d'un message vide pour {conversation_id}, role={role}")
-            # Ne pas sauvegarder les messages vides
             return None
         
         message_data = {
@@ -442,7 +439,7 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
             'timestamp': datetime.utcnow().isoformat()
         }
         
-        logger.info(f"Saving message to Baserow: conv={conversation_id}, role={role}, content_len={len(content)}, preview={content[:50]}")
+        logger.info(f"Saving message to Baserow: conv={conversation_id}, role={role}, content_len={len(content)}")
         
         response = requests.post(
             chat_table_url,
@@ -456,7 +453,7 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
             return None
         
         saved_msg = response.json()
-        logger.info(f"Message sauvegardé avec succès: id={saved_msg.get('id')}, conv={conversation_id}, role={role}")
+        logger.info(f"Message sauvegardé avec succès: id={saved_msg.get('id')}")
         return saved_msg
         
     except Exception as e:
@@ -471,7 +468,6 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
         chat_table_url = f"{base_url}{chat_table_id}/"
         
-        # Limiter à 200 max (limite de l'API)
         actual_limit = min(limit, 200)
         
         params = {
@@ -492,12 +488,6 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
         if response.status_code == 200:
             data = response.json()
             messages = data.get('results', [])
-            
-            # Afficher les premiers messages pour debug
-            for msg in messages[:3]:
-                logger.info(f"DEBUG - Message from Baserow: id={msg.get('id')}, role={msg.get('role')}, content_preview={str(msg.get('content', ''))[:100]}")
-            
-            # Trier par timestamp croissant pour avoir l'ordre chronologique
             messages.sort(key=lambda x: x.get('timestamp', ''))
             logger.info(f"Récupéré {len(messages)} messages pour conversation {conversation_id}")
             return messages
@@ -511,17 +501,15 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
 
 
 def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, limit: int = 50):
-    """Récupère l'historique formaté pour l'IA (liste de messages user/assistant)"""
+    """Récupère l'historique formaté pour l'IA"""
     messages = get_conversation_history(app, user_id, conversation_id, limit)
     
     formatted_messages = []
     for msg in messages:
-        # Vérifier les différents noms de champs possibles dans Baserow
         role = msg.get('role') or msg.get('Role') or msg.get('type')
         content = msg.get('content') or msg.get('Content') or msg.get('message') or ''
         
         if not role:
-            logger.warning(f"Message sans role: {msg}")
             continue
             
         if content and len(str(content).strip()) > 0:
@@ -529,16 +517,13 @@ def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, li
                 'role': role,
                 'content': str(content)
             })
-            logger.info(f"AI Context - Added message: role={role}, content_len={len(str(content))}")
-        else:
-            logger.warning(f"Message vide ignoré pour AI context: role={role}, content={content}")
     
-    logger.info(f"Formatted {len(formatted_messages)} messages for AI context (total messages in DB: {len(messages)})")
+    logger.info(f"Formatted {len(formatted_messages)} messages for AI context")
     return formatted_messages
 
 
 def get_user_conversations(app, user_id: str, limit: int = 50):
-    """Récupère la liste des conversations d'un utilisateur avec titres"""
+    """Récupère la liste des conversations d'un utilisateur"""
     try:
         base_url = "https://api.baserow.io/api/database/rows/table/"
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
@@ -583,11 +568,6 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                     msg_time = msg.get('timestamp') or msg.get('Timestamp') or ''
                     if msg_time and msg_time > conversations[conv_id]['updated_at']:
                         conversations[conv_id]['updated_at'] = msg_time
-                        content = msg.get('content') or msg.get('Content') or ''
-                        if msg.get('role') == 'user' and content:
-                            conversations[conv_id]['title'] = content[:40] if len(content) > 40 else content
-                            if len(content) > 40:
-                                conversations[conv_id]['title'] += '...'
             
             conv_list = list(conversations.values())
             conv_list.sort(key=lambda x: x.get('updated_at', ''), reverse=True)
@@ -595,7 +575,7 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
             logger.info(f"Récupéré {len(result)} conversations pour user {user_id}")
             return result
         else:
-            logger.error(f"Erreur récupération conversations: {response.status_code} - {response.text}")
+            logger.error(f"Erreur récupération conversations: {response.status_code}")
             return []
             
     except Exception as e:
@@ -743,6 +723,17 @@ def init_routes(app):
     def connect():
         return render_template('conect.html')
     
+    # Route de reconnexion pour forcer l'obtention de nouveaux scopes
+    @app.route('/auth/reconnect')
+    @login_required
+    def reconnect():
+        """Force la reconnexion pour obtenir un nouveau token avec les bons scopes"""
+        platform = session.get('user_platform')
+        if platform:
+            session.clear()
+            return redirect(url_for('oauth_login', platform=platform))
+        return redirect(url_for('connect'))
+    
     # Routes OAuth
     @app.route('/auth/<platform>')
     def oauth_login(platform):
@@ -832,16 +823,11 @@ def init_routes(app):
                 logger.error(f"Pas de token d'accès pour {platform}")
                 return redirect(url_for('connect', error='no_token'))
             
-            if platform == 'bitbucket':
-                user_response = requests.get(
-                    config['userinfo_url'],
-                    headers={'Authorization': f'Bearer {access_token}'}
-                )
-            else:
-                user_response = requests.get(
-                    config['userinfo_url'],
-                    headers={'Authorization': f'token {access_token}'}
-                )
+            # Utiliser Bearer token pour tous (plus standard)
+            user_response = requests.get(
+                config['userinfo_url'],
+                headers={'Authorization': f'Bearer {access_token}'}
+            )
             
             if user_response.status_code != 200:
                 logger.error(f"Erreur récupération user {platform}: {user_response.text}")
@@ -934,8 +920,6 @@ def init_routes(app):
         if access_token and platform:
             repos = get_user_repos(platform, access_token, limit=6)
             logger.info(f"Dépôts récupérés pour {user_info.get('email')}: {len(repos)} projets")
-        else:
-            logger.warning(f"Token ou plateforme manquant pour {user_info.get('email')}")
         
         stats = {
             'total': len(repos),
@@ -1102,23 +1086,18 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': 'Échec de sauvegarde du message'}), 500
             
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
-            logger.info(f"Contexte IA: {len(ai_history)} messages pour conversation {conversation_id}")
             
             result = chat_engine.send_message(prompt, ai_history)
             
             if result.get('success'):
                 ai_response = result.get('response', '')
-                
-                ai_msg_saved = save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
-                if not ai_msg_saved:
-                    logger.warning("Échec de la sauvegarde de la réponse IA")
+                save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
                 
                 return jsonify({
                     'success': True,
                     'response': ai_response,
                     'conversation_id': conversation_id,
-                    'provider': 'deepseek',
-                    'message_saved': ai_msg_saved is not None
+                    'provider': 'deepseek'
                 })
             else:
                 return jsonify({
@@ -1149,12 +1128,8 @@ def init_routes(app):
             
             user_id = str(session.get('user_id'))
             
-            user_msg_saved = save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
-            if not user_msg_saved:
-                logger.error("Échec de la sauvegarde du message utilisateur pour stream")
-            
+            save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
-            logger.info(f"Stream - Contexte IA: {len(ai_history)} messages")
             
             def generate():
                 full_response = ""
@@ -1165,8 +1140,7 @@ def init_routes(app):
                             yield f"data: {json.dumps({'chunk': chunk, 'conversation_id': conversation_id})}\n\n"
                     
                     if full_response:
-                        saved = save_chat_message(app, user_id, conversation_id, 'assistant', full_response, '')
-                        logger.info(f"Réponse IA sauvegardée: {saved is not None}, longueur: {len(full_response)}")
+                        save_chat_message(app, user_id, conversation_id, 'assistant', full_response, '')
                     
                     yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id})}\n\n"
                     
@@ -1223,9 +1197,7 @@ def init_routes(app):
                     })
             
             save_chat_message(app, user_id, conversation_id, 'user', prompt, json.dumps(files_data))
-            
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
-            
             result = chat_engine.send_message(prompt, ai_history, files_content)
             
             if result.get('success'):
@@ -1282,80 +1254,9 @@ def init_routes(app):
         try:
             user_id = str(session.get('user_id'))
             conversations = get_user_conversations(app, user_id, limit=50)
-            
-            return jsonify({
-                'success': True,
-                'conversations': conversations
-            })
-            
+            return jsonify({'success': True, 'conversations': conversations})
         except Exception as e:
             logger.error(f"Erreur chat_conversations: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/conversation/<conversation_id>')
-    @login_required
-    def chat_conversation_details(conversation_id):
-        try:
-            user_id = str(session.get('user_id'))
-            messages = get_conversation_history(app, user_id, conversation_id, limit=1)
-            
-            if messages:
-                return jsonify({
-                    'success': True,
-                    'conversation': {
-                        'id': conversation_id,
-                        'title': messages[0].get('content', 'Nouvelle conversation')[:50],
-                        'created_at': messages[0].get('timestamp'),
-                        'message_count': len(get_conversation_history(app, user_id, conversation_id))
-                    }
-                })
-            else:
-                return jsonify({
-                    'success': False,
-                    'error': 'Conversation non trouvée'
-                }), 404
-            
-        except Exception as e:
-            logger.error(f"Erreur chat_conversation_details: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/save', methods=['POST'])
-    @login_required
-    def chat_save():
-        try:
-            data = request.get_json()
-            conversation_id = data.get('conversation_id')
-            prompt = data.get('prompt', '')
-            ai_response = data.get('ai_response', '')
-            
-            if not conversation_id:
-                return jsonify({'success': False, 'error': 'ID conversation manquant'}), 400
-            
-            user_id = str(session.get('user_id'))
-            
-            save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
-            save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
-            
-            return jsonify({'success': True})
-            
-        except Exception as e:
-            logger.error(f"Erreur chat_save: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/list')
-    @login_required
-    def chat_list():
-        try:
-            user_id = str(session.get('user_id'))
-            conversations = get_user_conversations(app, user_id, limit=50)
-            
-            return jsonify({
-                'success': True,
-                'chats': conversations
-            })
-            
-        except Exception as e:
-            logger.error(f"Erreur chat_list: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/gemini/chat/delete/<conversation_id>', methods=['DELETE'])
@@ -1364,12 +1265,7 @@ def init_routes(app):
         try:
             user_id = str(session.get('user_id'))
             success = delete_conversation(app, user_id, conversation_id)
-            
-            if success:
-                return jsonify({'success': True})
-            else:
-                return jsonify({'success': False, 'error': 'Erreur suppression'}), 500
-                
+            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Erreur suppression'}), 500
         except Exception as e:
             logger.error(f"Erreur chat_delete: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
@@ -1380,12 +1276,7 @@ def init_routes(app):
         try:
             user_id = str(session.get('user_id'))
             success = delete_all_user_conversations(app, user_id)
-            
-            if success:
-                return jsonify({'success': True})
-            else:
-                return jsonify({'success': False, 'error': 'Erreur suppression'}), 500
-                
+            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Erreur suppression'}), 500
         except Exception as e:
             logger.error(f"Erreur chat_delete_all: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
@@ -1403,9 +1294,7 @@ def init_routes(app):
             
             user_id = str(session.get('user_id'))
             success = update_conversation_title(app, user_id, conversation_id, new_title)
-            
             return jsonify({'success': success})
-            
         except Exception as e:
             logger.error(f"Erreur chat_rename: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
