@@ -82,23 +82,41 @@ def get_baserow_headers(app):
 
 
 def find_user_by_platform_id(app, platform, platform_id):
+    """
+    Recherche un utilisateur existant dans Baserow par sa plateforme et son ID.
+    CORRECTION: Utilisation correcte de l'URL Baserow avec les paramètres de filtre.
+    """
     try:
-        url = app.config['BASEROW_API_URL']
+        base_url = app.config['BASEROW_API_URL']
         
+        # Nettoyer l'URL pour éviter les doubles slashes
+        if base_url.endswith('/'):
+            base_url = base_url.rstrip('/')
+        
+        # URL de la table (sans l'ID de ligne)
+        search_url = f"{base_url}/"
+        
+        # Paramètres de recherche Baserow
+        # Note: Baserow utilise la syntaxe field__operator=value
         params = {
             'user_id__platform_id__equal': platform_id,
-            'user_id__platform__equal': platform
+            'user_id__platform__equal': platform,
+            'size': 10  # Limiter les résultats
         }
         
+        logger.info(f"Recherche utilisateur - URL: {search_url}, params: {params}")
+        
         response = requests.get(
-            url,
+            search_url,
             headers=get_baserow_headers(app),
-            params=params
+            params=params,
+            timeout=30
         )
         
         if response.status_code == 200:
             data = response.json()
             results = data.get('results', [])
+            logger.info(f"Recherche terminée: {len(results)} résultat(s) trouvé(s)")
             return results[0] if results else None
         else:
             logger.error(f"Erreur recherche utilisateur: {response.status_code} - {response.text}")
@@ -110,11 +128,21 @@ def find_user_by_platform_id(app, platform, platform_id):
 
 
 def create_or_update_user(app, user_data, platform):
+    """
+    Crée ou met à jour un utilisateur dans Baserow.
+    CORRECTION: Utilisation de PUT au lieu de PATCH (méthode non supportée par Baserow)
+    CORRECTION: Gestion correcte des URLs avec et sans slash
+    """
     try:
         existing_user = find_user_by_platform_id(app, platform, user_data.get('platform_id'))
         
         base_url = app.config['BASEROW_API_URL']
         
+        # Nettoyer l'URL de base
+        if base_url.endswith('/'):
+            base_url = base_url.rstrip('/')
+        
+        # Préparer les données Baserow
         baserow_data = {
             'Email': user_data.get('email', ''),
             'Nom': user_data.get('name', user_data.get('username', '')),
@@ -130,26 +158,44 @@ def create_or_update_user(app, user_data, platform):
         }
         
         if not existing_user:
+            # CRÉATION: Méthode POST
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
+            create_url = f"{base_url}/"
+            
+            logger.info(f"Création utilisateur - URL: {create_url}")
+            logger.info(f"Données: {baserow_data}")
+            
             response = requests.post(
-                base_url,
+                create_url,
                 headers=get_baserow_headers(app),
-                json=baserow_data
+                json=baserow_data,
+                timeout=30
             )
         else:
+            # MISE À JOUR: Utiliser PUT au lieu de PATCH (PATCH n'est pas supporté par l'API Baserow)
             row_id = existing_user['id']
-            update_url = f"{base_url}{row_id}/"
-            response = requests.patch(
+            update_url = f"{base_url}/{row_id}/"
+            
+            logger.info(f"Mise à jour utilisateur - URL: {update_url}, row_id: {row_id}")
+            logger.info(f"Données: {baserow_data}")
+            
+            # CHANGEMENT CLÉ: Utiliser PUT au lieu de PATCH
+            response = requests.put(
                 update_url,
                 headers=get_baserow_headers(app),
-                json=baserow_data
+                json=baserow_data,
+                timeout=30
             )
         
+        # Vérifier la réponse
         if response.status_code in [200, 201]:
-            logger.info(f"Utilisateur sauvegardé avec succès: {response.json().get('id')}")
-            return response.json()
+            saved_user = response.json()
+            logger.info(f"Utilisateur sauvegardé avec succès: ID={saved_user.get('id')}")
+            return saved_user
         else:
             logger.error(f"Erreur sauvegarde utilisateur: {response.status_code} - {response.text}")
+            logger.error(f"URL utilisée: {response.request.url}")
+            logger.error(f"Méthode: {response.request.method}")
             return None
                 
     except Exception as e:
@@ -158,11 +204,13 @@ def create_or_update_user(app, user_data, platform):
 
 
 def get_user_email(platform, access_token):
+    """Récupère l'email de l'utilisateur depuis la plateforme."""
     try:
         if platform == 'github':
             emails_response = requests.get(
                 OAUTH_CONFIG['github']['emails_url'],
-                headers={'Authorization': f'Bearer {access_token}'}
+                headers={'Authorization': f'Bearer {access_token}'},
+                timeout=10
             )
             if emails_response.status_code == 200:
                 emails = emails_response.json()
@@ -176,7 +224,8 @@ def get_user_email(platform, access_token):
         elif platform == 'bitbucket':
             emails_response = requests.get(
                 OAUTH_CONFIG['bitbucket']['emails_url'],
-                headers={'Authorization': f'Bearer {access_token}'}
+                headers={'Authorization': f'Bearer {access_token}'},
+                timeout=10
             )
             if emails_response.status_code == 200:
                 emails = emails_response.json().get('values', [])
@@ -192,6 +241,7 @@ def get_user_email(platform, access_token):
 
 
 def get_user_repositories(platform, access_token, username):
+    """Récupère la liste des dépôts de l'utilisateur."""
     try:
         repositories = []
         
@@ -207,7 +257,7 @@ def get_user_repositories(platform, access_token, username):
                 'affiliation': 'owner,collaborator,organization_member'
             }
             
-            response = requests.get(repos_url, headers=headers, params=params)
+            response = requests.get(repos_url, headers=headers, params=params, timeout=30)
             if response.status_code == 200:
                 repos = response.json()
                 for repo in repos:
@@ -240,7 +290,7 @@ def get_user_repositories(platform, access_token, username):
                 'sort': 'desc'
             }
             
-            response = requests.get(repos_url, headers=headers, params=params)
+            response = requests.get(repos_url, headers=headers, params=params, timeout=30)
             if response.status_code == 200:
                 repos = response.json()
                 for repo in repos:
@@ -272,7 +322,7 @@ def get_user_repositories(platform, access_token, username):
             }
             headers = {'Authorization': f'Bearer {access_token}'}
             
-            response = requests.get(repos_url, headers=headers, params=params)
+            response = requests.get(repos_url, headers=headers, params=params, timeout=30)
             if response.status_code == 200:
                 data = response.json()
                 for repo in data.get('values', []):
@@ -309,6 +359,7 @@ def get_user_repositories(platform, access_token, username):
 
 
 def get_user_repos(platform, access_token, limit=6):
+    """Récupère les derniers dépôts de l'utilisateur (version simplifiée)."""
     try:
         repositories = []
         
@@ -802,13 +853,15 @@ def init_routes(app):
                     config['token_url'],
                     data=token_data,
                     headers=headers,
-                    auth=(config['client_id'], config['client_secret'])
+                    auth=(config['client_id'], config['client_secret']),
+                    timeout=30
                 )
             else:
                 token_response = requests.post(
                     config['token_url'],
                     data=token_data,
-                    headers=headers
+                    headers=headers,
+                    timeout=30
                 )
             
             if token_response.status_code != 200:
@@ -826,7 +879,8 @@ def init_routes(app):
             # Utiliser Bearer token pour tous (plus standard)
             user_response = requests.get(
                 config['userinfo_url'],
-                headers={'Authorization': f'Bearer {access_token}'}
+                headers={'Authorization': f'Bearer {access_token}'},
+                timeout=30
             )
             
             if user_response.status_code != 200:
@@ -873,6 +927,7 @@ def init_routes(app):
                 }
                 user_data['email'] = get_user_email(platform, access_token)
             
+            # Sauvegarde dans Baserow avec les corrections
             baserow_user = create_or_update_user(app, user_data, platform)
             
             if baserow_user:
@@ -966,12 +1021,16 @@ def init_routes(app):
             baserow_url = app.config['BASEROW_API_URL']
             headers = {'Authorization': f"Token {app.config['BASEROW_TOKEN']}"}
             
+            # Nettoyer l'URL
+            if baserow_url.endswith('/'):
+                baserow_url = baserow_url.rstrip('/')
+            
             params = {
-                'filters__Email__equal': user_info['email'],
-                'filters__Plateforme__equal': user_info['platform']
+                'Email__equal': user_info['email'],
+                'Plateforme__equal': user_info['platform']
             }
             
-            response = requests.get(baserow_url, headers=headers, params=params)
+            response = requests.get(f"{baserow_url}/", headers=headers, params=params, timeout=30)
             access_token = None
             
             if response.status_code == 200:
