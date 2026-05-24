@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 import json
 import uuid
 from functools import wraps
-from flask import session, redirect, url_for
+from flask import session, redirect, url_for, request
 
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
@@ -123,9 +123,7 @@ def get_baserow_headers(app):
 
 
 def find_user_by_platform_id(app, platform, platform_id):
-    """
-    Recherche un utilisateur existant dans Baserow par sa plateforme et son ID.
-    """
+    """Recherche un utilisateur existant dans Baserow par sa plateforme et son ID."""
     try:
         base_url = app.config['BASEROW_API_URL']
         
@@ -164,9 +162,7 @@ def find_user_by_platform_id(app, platform, platform_id):
 
 
 def create_or_update_user(app, user_data, platform):
-    """
-    Crée ou met à jour un utilisateur dans Baserow.
-    """
+    """Crée ou met à jour un utilisateur dans Baserow."""
     try:
         existing_user = find_user_by_platform_id(app, platform, user_data.get('platform_id'))
         
@@ -261,6 +257,57 @@ def get_user_email(platform, access_token):
         
     except Exception as e:
         logger.error(f"Erreur récupération email {platform}: {str(e)}")
+        return None
+
+
+def get_user_info_from_platform(platform, access_token):
+    """Récupère les informations utilisateur depuis la plateforme."""
+    try:
+        config = OAUTH_CONFIG[platform]
+        user_response = requests.get(
+            config['userinfo_url'],
+            headers={'Authorization': f'Bearer {access_token}'},
+            timeout=30
+        )
+        
+        if user_response.status_code != 200:
+            logger.error(f"Erreur récupération user {platform}: {user_response.status_code}")
+            return None
+        
+        user_info = user_response.json()
+        
+        if platform == 'github':
+            return {
+                'platform_id': str(user_info.get('id')),
+                'username': user_info.get('login'),
+                'name': user_info.get('name'),
+                'avatar_url': user_info.get('avatar_url'),
+                'profile_url': user_info.get('html_url'),
+                'email': get_user_email(platform, access_token)
+            }
+        elif platform == 'gitlab':
+            return {
+                'platform_id': str(user_info.get('id')),
+                'username': user_info.get('username'),
+                'name': user_info.get('name'),
+                'email': user_info.get('email'),
+                'avatar_url': user_info.get('avatar_url'),
+                'profile_url': user_info.get('web_url')
+            }
+        elif platform == 'bitbucket':
+            return {
+                'platform_id': user_info.get('uuid'),
+                'username': user_info.get('username'),
+                'name': user_info.get('display_name'),
+                'avatar_url': user_info.get('links', {}).get('avatar', {}).get('href'),
+                'profile_url': user_info.get('links', {}).get('html', {}).get('href'),
+                'email': get_user_email(platform, access_token)
+            }
+        
+        return None
+        
+    except Exception as e:
+        logger.error(f"Exception get_user_info_from_platform {platform}: {str(e)}")
         return None
 
 
