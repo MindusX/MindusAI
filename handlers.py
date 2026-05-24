@@ -122,22 +122,12 @@ def get_baserow_headers(app):
     }
 
 
-def get_baserow_table_url(app):
-    """Construit l'URL correcte de la table Baserow sans paramètres."""
-    base_url = app.config['BASEROW_API_URL']
-    table_id = app.config['BASEROW_TABLE_ID']
-    
-    # Nettoyer l'URL de base
-    base_url = base_url.rstrip('/')
-    
-    # Construire l'URL complète
-    return f"{base_url}/"
-
-
 def find_user_by_platform_id(app, platform, platform_id):
     """Recherche un utilisateur existant dans Baserow par sa plateforme et son ID."""
     try:
-        table_url = get_baserow_table_url(app)
+        table_id = app.config['BASEROW_TABLE_ID']
+        # URL complète avec user_field_names=true
+        search_url = f"https://api.baserow.io/api/database/rows/table/{table_id}/?user_field_names=true"
         
         # Paramètres de recherche Baserow
         params = {
@@ -146,10 +136,10 @@ def find_user_by_platform_id(app, platform, platform_id):
             'size': 10
         }
         
-        logger.info(f"Recherche utilisateur - URL: {table_url}, params: {params}")
+        logger.info(f"Recherche utilisateur - URL: {search_url}, params: {params}")
         
         response = requests.get(
-            table_url,
+            search_url,
             headers=get_baserow_headers(app),
             params=params,
             timeout=30
@@ -174,7 +164,8 @@ def create_or_update_user(app, user_data, platform):
     try:
         existing_user = find_user_by_platform_id(app, platform, user_data.get('platform_id'))
         
-        table_url = get_baserow_table_url(app)
+        table_id = app.config['BASEROW_TABLE_ID']
+        base_url = f"https://api.baserow.io/api/database/rows/table/{table_id}/?user_field_names=true"
         
         baserow_data = {
             'Email': user_data.get('email', ''),
@@ -194,11 +185,11 @@ def create_or_update_user(app, user_data, platform):
             # CRÉATION: méthode POST
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
             
-            logger.info(f"Création utilisateur - URL: {table_url}")
+            logger.info(f"Création utilisateur - URL: {base_url}")
             logger.info(f"Données: {baserow_data}")
             
             response = requests.post(
-                table_url,
+                base_url,
                 headers=get_baserow_headers(app),
                 json=baserow_data,
                 timeout=30
@@ -214,9 +205,8 @@ def create_or_update_user(app, user_data, platform):
         else:
             # MISE À JOUR: méthode PATCH sur l'URL avec l'ID de la ligne
             row_id = existing_user['id']
-            # L'URL doit être: /api/database/rows/table/{table_id}/{row_id}/
-            # Sans paramètre user_field_names dans l'URL
-            update_url = table_url.rstrip('/') + f"/{row_id}/"
+            # URL correcte: /api/database/rows/table/{table_id}/{row_id}/?user_field_names=true
+            update_url = f"https://api.baserow.io/api/database/rows/table/{table_id}/{row_id}/?user_field_names=true"
             
             logger.info(f"Mise à jour utilisateur - URL: {update_url}, row_id: {row_id}")
             logger.info(f"Données: {baserow_data}")
@@ -234,23 +224,7 @@ def create_or_update_user(app, user_data, platform):
                 return saved_user
             else:
                 logger.error(f"Erreur mise à jour utilisateur: {response.status_code} - {response.text}")
-                
-                # Tentative avec PUT si PATCH échoue
-                logger.info("Tentative avec PUT...")
-                response_put = requests.put(
-                    update_url,
-                    headers=get_baserow_headers(app),
-                    json=baserow_data,
-                    timeout=30
-                )
-                
-                if response_put.status_code in [200, 201]:
-                    saved_user = response_put.json()
-                    logger.info(f"Utilisateur mis à jour avec succès (PUT): ID={saved_user.get('id')}")
-                    return saved_user
-                else:
-                    logger.error(f"Erreur mise à jour utilisateur (PUT): {response_put.status_code} - {response_put.text}")
-                    return None
+                return None
                 
     except Exception as e:
         logger.error(f"Exception Baserow: {str(e)}")
@@ -569,9 +543,8 @@ def get_user_repos(platform, access_token, limit=6):
 def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
     """Sauvegarde un message dans Baserow - Table chat_messages"""
     try:
-        base_url = "https://api.baserow.io/api/database/rows/table/"
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
-        chat_table_url = f"{base_url}{chat_table_id}/"
+        chat_table_url = f"https://api.baserow.io/api/database/rows/table/{chat_table_id}/?user_field_names=true"
         
         if content is None:
             content = ''
@@ -610,9 +583,8 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
 def get_conversation_history(app, user_id: str, conversation_id: str, limit: int = 100):
     """Récupère l'historique complet d'une conversation depuis Baserow"""
     try:
-        base_url = "https://api.baserow.io/api/database/rows/table/"
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
-        chat_table_url = f"{base_url}{chat_table_id}/"
+        chat_table_url = f"https://api.baserow.io/api/database/rows/table/{chat_table_id}/?user_field_names=true"
         
         actual_limit = min(limit, 200)
         
@@ -667,9 +639,8 @@ def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, li
 def get_user_conversations(app, user_id: str, limit: int = 50):
     """Récupère la liste des conversations d'un utilisateur"""
     try:
-        base_url = "https://api.baserow.io/api/database/rows/table/"
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
-        chat_table_url = f"{base_url}{chat_table_id}/"
+        chat_table_url = f"https://api.baserow.io/api/database/rows/table/{chat_table_id}/?user_field_names=true"
         
         params = {
             'user_id__equal': str(user_id),
@@ -725,9 +696,8 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
 def delete_conversation(app, user_id: str, conversation_id: str):
     """Supprime une conversation et tous ses messages"""
     try:
-        base_url = "https://api.baserow.io/api/database/rows/table/"
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
-        chat_table_url = f"{base_url}{chat_table_id}/"
+        chat_table_url = f"https://api.baserow.io/api/database/rows/table/{chat_table_id}/?user_field_names=true"
         
         params = {
             'user_id__equal': str(user_id),
@@ -749,7 +719,7 @@ def delete_conversation(app, user_id: str, conversation_id: str):
             for msg in messages:
                 msg_id = msg.get('id')
                 if msg_id:
-                    delete_url = f"{chat_table_url}{msg_id}/"
+                    delete_url = f"https://api.baserow.io/api/database/rows/table/{chat_table_id}/{msg_id}/?user_field_names=true"
                     requests.delete(delete_url, headers=get_baserow_headers(app), timeout=30)
             
             return True
@@ -764,9 +734,8 @@ def delete_conversation(app, user_id: str, conversation_id: str):
 def delete_all_user_conversations(app, user_id: str):
     """Supprime toutes les conversations d'un utilisateur"""
     try:
-        base_url = "https://api.baserow.io/api/database/rows/table/"
         chat_table_id = app.config.get('BASEROW_CHAT_TABLE_ID', '928131')
-        chat_table_url = f"{base_url}{chat_table_id}/"
+        chat_table_url = f"https://api.baserow.io/api/database/rows/table/{chat_table_id}/?user_field_names=true"
         
         params = {'user_id__equal': str(user_id), 'size': 200}
         
@@ -784,7 +753,7 @@ def delete_all_user_conversations(app, user_id: str):
             for msg in messages:
                 msg_id = msg.get('id')
                 if msg_id:
-                    delete_url = f"{chat_table_url}{msg_id}/"
+                    delete_url = f"https://api.baserow.io/api/database/rows/table/{chat_table_id}/{msg_id}/?user_field_names=true"
                     requests.delete(delete_url, headers=get_baserow_headers(app), timeout=30)
             
             return True
