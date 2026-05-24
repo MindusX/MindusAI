@@ -122,16 +122,22 @@ def get_baserow_headers(app):
     }
 
 
+def get_baserow_table_url(app):
+    """Construit l'URL correcte de la table Baserow sans paramètres."""
+    base_url = app.config['BASEROW_API_URL']
+    table_id = app.config['BASEROW_TABLE_ID']
+    
+    # Nettoyer l'URL de base
+    base_url = base_url.rstrip('/')
+    
+    # Construire l'URL complète
+    return f"{base_url}/"
+
+
 def find_user_by_platform_id(app, platform, platform_id):
     """Recherche un utilisateur existant dans Baserow par sa plateforme et son ID."""
     try:
-        base_url = app.config['BASEROW_API_URL']
-        
-        # Nettoyer l'URL
-        base_url = base_url.rstrip('/')
-        
-        # Construire l'URL de la table
-        table_url = f"{base_url}/"
+        table_url = get_baserow_table_url(app)
         
         # Paramètres de recherche Baserow
         params = {
@@ -168,8 +174,7 @@ def create_or_update_user(app, user_data, platform):
     try:
         existing_user = find_user_by_platform_id(app, platform, user_data.get('platform_id'))
         
-        base_url = app.config['BASEROW_API_URL']
-        base_url = base_url.rstrip('/')
+        table_url = get_baserow_table_url(app)
         
         baserow_data = {
             'Email': user_data.get('email', ''),
@@ -188,13 +193,12 @@ def create_or_update_user(app, user_data, platform):
         if not existing_user:
             # CRÉATION: méthode POST
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
-            create_url = f"{base_url}/"
             
-            logger.info(f"Création utilisateur - URL: {create_url}")
+            logger.info(f"Création utilisateur - URL: {table_url}")
             logger.info(f"Données: {baserow_data}")
             
             response = requests.post(
-                create_url,
+                table_url,
                 headers=get_baserow_headers(app),
                 json=baserow_data,
                 timeout=30
@@ -208,14 +212,15 @@ def create_or_update_user(app, user_data, platform):
                 logger.error(f"Erreur création utilisateur: {response.status_code} - {response.text}")
                 return None
         else:
-            # MISE À JOUR: méthode PATCH (PUT n'est pas supporté par Baserow)
+            # MISE À JOUR: méthode PATCH sur l'URL avec l'ID de la ligne
             row_id = existing_user['id']
-            update_url = f"{base_url}/{row_id}/"
+            # L'URL doit être: /api/database/rows/table/{table_id}/{row_id}/
+            # Sans paramètre user_field_names dans l'URL
+            update_url = table_url.rstrip('/') + f"/{row_id}/"
             
             logger.info(f"Mise à jour utilisateur - URL: {update_url}, row_id: {row_id}")
             logger.info(f"Données: {baserow_data}")
             
-            # CORRECTION: Utilisation de PATCH au lieu de PUT
             response = requests.patch(
                 update_url,
                 headers=get_baserow_headers(app),
@@ -229,7 +234,23 @@ def create_or_update_user(app, user_data, platform):
                 return saved_user
             else:
                 logger.error(f"Erreur mise à jour utilisateur: {response.status_code} - {response.text}")
-                return None
+                
+                # Tentative avec PUT si PATCH échoue
+                logger.info("Tentative avec PUT...")
+                response_put = requests.put(
+                    update_url,
+                    headers=get_baserow_headers(app),
+                    json=baserow_data,
+                    timeout=30
+                )
+                
+                if response_put.status_code in [200, 201]:
+                    saved_user = response_put.json()
+                    logger.info(f"Utilisateur mis à jour avec succès (PUT): ID={saved_user.get('id')}")
+                    return saved_user
+                else:
+                    logger.error(f"Erreur mise à jour utilisateur (PUT): {response_put.status_code} - {response_put.text}")
+                    return None
                 
     except Exception as e:
         logger.error(f"Exception Baserow: {str(e)}")
