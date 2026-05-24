@@ -4,20 +4,21 @@ Contient uniquement les routes qui communiquent avec l'interface.
 La logique métier est dans handlers.py
 """
 
-from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context
+from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
 from datetime import datetime
 import json
 import uuid
 import logging
+import requests
+from urllib.parse import urlencode
 
 from handlers import (
     login_required, get_oauth_config, generate_state_token, validate_state_token,
-    get_user_info_from_platform, create_or_update_user, get_user_email,
-    get_user_repos, get_user_repositories, init_engines, get_forge_engine,
-    get_chat_engine, update_oauth_config, get_baserow_headers,
+    create_or_update_user, get_user_email, get_user_repos, get_user_repositories,
+    init_engines, get_forge_engine, get_chat_engine, update_oauth_config,
     save_chat_message, get_conversation_history, get_conversation_messages_for_ai,
     get_user_conversations, delete_conversation, delete_all_user_conversations,
-    update_conversation_title, OAUTH_CONFIG
+    update_conversation_title, OAUTH_CONFIG, get_user_info_from_platform
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -97,7 +98,6 @@ def init_routes(app):
         if platform == 'bitbucket':
             params['response_type'] = 'code'
         
-        from urllib.parse import urlencode
         auth_url = f"{config['authorize_url']}?{urlencode(params)}"
         
         logger.info(f"Redirection OAuth {platform}: {auth_url}")
@@ -138,7 +138,6 @@ def init_routes(app):
             
             headers = {'Accept': 'application/json'}
             
-            import requests
             if platform == 'bitbucket':
                 token_response = requests.post(
                     config['token_url'],
@@ -167,55 +166,14 @@ def init_routes(app):
                 logger.error(f"Pas de token d'accès pour {platform}")
                 return redirect(url_for('connect', error='no_token'))
             
-            user_response = requests.get(
-                config['userinfo_url'],
-                headers={'Authorization': f'Bearer {access_token}'},
-                timeout=30
-            )
+            user_data = get_user_info_from_platform(platform, access_token)
             
-            if user_response.status_code != 200:
-                logger.error(f"Erreur récupération user {platform}")
+            if not user_data:
+                logger.error(f"Erreur récupération infos user {platform}")
                 return redirect(url_for('connect', error='userinfo_error'))
             
-            user_info = user_response.json()
-            
-            user_data = {}
-            
-            if platform == 'github':
-                user_data = {
-                    'platform_id': str(user_info.get('id')),
-                    'username': user_info.get('login'),
-                    'name': user_info.get('name'),
-                    'avatar_url': user_info.get('avatar_url'),
-                    'profile_url': user_info.get('html_url'),
-                    'access_token': access_token,
-                    'refresh_token': refresh_token
-                }
-                user_data['email'] = get_user_email(platform, access_token)
-                
-            elif platform == 'gitlab':
-                user_data = {
-                    'platform_id': str(user_info.get('id')),
-                    'username': user_info.get('username'),
-                    'name': user_info.get('name'),
-                    'email': user_info.get('email'),
-                    'avatar_url': user_info.get('avatar_url'),
-                    'profile_url': user_info.get('web_url'),
-                    'access_token': access_token,
-                    'refresh_token': refresh_token
-                }
-                
-            elif platform == 'bitbucket':
-                user_data = {
-                    'platform_id': user_info.get('uuid'),
-                    'username': user_info.get('username'),
-                    'name': user_info.get('display_name'),
-                    'avatar_url': user_info.get('links', {}).get('avatar', {}).get('href'),
-                    'profile_url': user_info.get('links', {}).get('html', {}).get('href'),
-                    'access_token': access_token,
-                    'refresh_token': refresh_token
-                }
-                user_data['email'] = get_user_email(platform, access_token)
+            user_data['access_token'] = access_token
+            user_data['refresh_token'] = refresh_token
             
             baserow_user = create_or_update_user(app, user_data, platform)
             
@@ -306,7 +264,6 @@ def init_routes(app):
                 'username': session.get('username')
             }
             
-            import requests
             baserow_url = app.config['BASEROW_API_URL']
             headers = {'Authorization': f"Token {app.config['BASEROW_TOKEN']}"}
             
