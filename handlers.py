@@ -127,21 +127,23 @@ def find_user_by_platform_id(app, platform, platform_id):
     try:
         base_url = app.config['BASEROW_API_URL']
         
-        if base_url.endswith('/'):
-            base_url = base_url.rstrip('/')
+        # Nettoyer l'URL
+        base_url = base_url.rstrip('/')
         
-        search_url = f"{base_url}/"
+        # Construire l'URL de la table
+        table_url = f"{base_url}/"
         
+        # Paramètres de recherche Baserow
         params = {
             'user_id__platform_id__equal': platform_id,
             'user_id__platform__equal': platform,
             'size': 10
         }
         
-        logger.info(f"Recherche utilisateur - URL: {search_url}, params: {params}")
+        logger.info(f"Recherche utilisateur - URL: {table_url}, params: {params}")
         
         response = requests.get(
-            search_url,
+            table_url,
             headers=get_baserow_headers(app),
             params=params,
             timeout=30
@@ -167,9 +169,7 @@ def create_or_update_user(app, user_data, platform):
         existing_user = find_user_by_platform_id(app, platform, user_data.get('platform_id'))
         
         base_url = app.config['BASEROW_API_URL']
-        
-        if base_url.endswith('/'):
-            base_url = base_url.rstrip('/')
+        base_url = base_url.rstrip('/')
         
         baserow_data = {
             'Email': user_data.get('email', ''),
@@ -186,10 +186,12 @@ def create_or_update_user(app, user_data, platform):
         }
         
         if not existing_user:
+            # CRÉATION: méthode POST
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
             create_url = f"{base_url}/"
             
             logger.info(f"Création utilisateur - URL: {create_url}")
+            logger.info(f"Données: {baserow_data}")
             
             response = requests.post(
                 create_url,
@@ -197,26 +199,37 @@ def create_or_update_user(app, user_data, platform):
                 json=baserow_data,
                 timeout=30
             )
+            
+            if response.status_code in [200, 201]:
+                saved_user = response.json()
+                logger.info(f"Utilisateur créé avec succès: ID={saved_user.get('id')}")
+                return saved_user
+            else:
+                logger.error(f"Erreur création utilisateur: {response.status_code} - {response.text}")
+                return None
         else:
+            # MISE À JOUR: méthode PATCH (PUT n'est pas supporté par Baserow)
             row_id = existing_user['id']
             update_url = f"{base_url}/{row_id}/"
             
             logger.info(f"Mise à jour utilisateur - URL: {update_url}, row_id: {row_id}")
+            logger.info(f"Données: {baserow_data}")
             
-            response = requests.put(
+            # CORRECTION: Utilisation de PATCH au lieu de PUT
+            response = requests.patch(
                 update_url,
                 headers=get_baserow_headers(app),
                 json=baserow_data,
                 timeout=30
             )
-        
-        if response.status_code in [200, 201]:
-            saved_user = response.json()
-            logger.info(f"Utilisateur sauvegardé avec succès: ID={saved_user.get('id')}")
-            return saved_user
-        else:
-            logger.error(f"Erreur sauvegarde utilisateur: {response.status_code} - {response.text}")
-            return None
+            
+            if response.status_code in [200, 201]:
+                saved_user = response.json()
+                logger.info(f"Utilisateur mis à jour avec succès: ID={saved_user.get('id')}")
+                return saved_user
+            else:
+                logger.error(f"Erreur mise à jour utilisateur: {response.status_code} - {response.text}")
+                return None
                 
     except Exception as e:
         logger.error(f"Exception Baserow: {str(e)}")
