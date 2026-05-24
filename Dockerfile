@@ -18,6 +18,7 @@ COPY app.py .
 COPY routes.py .
 COPY forge_engine.py .
 COPY chat_engine.py .
+COPY handlers.py .
 COPY templates/ ./templates/
 
 # Exposer le port
