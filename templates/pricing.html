@@ -35,19 +35,52 @@
       max-width: 100%;
       overflow-x: hidden;
       position: relative;
+      min-height: 100vh;
     }
 
     body {
       font-family: 'Inter', sans-serif;
-      background: #ffffff;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
       color: #0f172a;
       width: 100%;
       overflow-x: hidden;
     }
 
+    /* Texture grain en arrière-plan - EXACTEMENT comme conect.html */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Grille discrète - EXACTEMENT comme conect.html */
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
     #root, .min-h-screen {
       max-width: 100vw;
       overflow-x: hidden;
+      position: relative;
+      z-index: 1;
     }
 
     /* Conteneurs sécurisés */
@@ -77,7 +110,7 @@
       letter-spacing: -0.02em;
     }
 
-    /* Styles identiques à index.html */
+    /* Styles glass */
     .glass-white {
       background: rgba(255, 255, 255, 0.7);
       backdrop-filter: blur(12px);
@@ -149,73 +182,6 @@
       background-clip: text;
     }
     
-    .bg-particles {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-    
-    .particle {
-      position: absolute;
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      border-radius: 50%;
-      opacity: 0.03;
-      animation: floatParticle 20s infinite;
-    }
-    
-    .particle-1 {
-      width: 400px;
-      height: 400px;
-      top: -100px;
-      left: -100px;
-      filter: blur(80px);
-      animation-delay: 0s;
-    }
-    
-    .particle-2 {
-      width: 500px;
-      height: 500px;
-      bottom: -150px;
-      right: -100px;
-      background: linear-gradient(135deg, #06b6d4, #3b82f6);
-      opacity: 0.02;
-      filter: blur(100px);
-      animation-delay: -5s;
-    }
-    
-    .particle-3 {
-      width: 300px;
-      height: 300px;
-      top: 40%;
-      left: 20%;
-      background: linear-gradient(135deg, #8b5cf6, #ec4899);
-      opacity: 0.02;
-      filter: blur(70px);
-      animation-delay: -10s;
-    }
-    
-    .particle-4 {
-      width: 450px;
-      height: 450px;
-      top: 60%;
-      right: 15%;
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      opacity: 0.02;
-      filter: blur(90px);
-      animation-delay: -15s;
-    }
-    
-    @keyframes floatParticle {
-      0%, 100% { transform: translate(0, 0); }
-      25% { transform: translate(50px, 30px); }
-      50% { transform: translate(20px, 80px); }
-      75% { transform: translate(-30px, 20px); }
-    }
-    
     h1, h2, h3, h4 {
       font-family: 'Poppins', sans-serif;
     }
@@ -277,19 +243,6 @@
       }
     }
 
-    /* Tableau responsive */
-    .comparison-table th {
-      background: rgba(241, 245, 249, 0.5);
-      padding: 1rem;
-      text-align: left;
-      font-weight: 600;
-    }
-    
-    .comparison-table td {
-      padding: 1rem;
-      border-bottom: 1px solid rgba(0,0,0,0.03);
-    }
-
     @media (max-width: 768px) {
       .grid.lg\:grid-cols-4 {
         display: flex;
@@ -306,15 +259,7 @@
     }
   </style>
 </head>
-<body class="bg-white text-slate-900 antialiased min-h-screen w-full overflow-x-hidden">
-
-<!-- Particules animées en arrière-plan (copiées de index.html) -->
-<div class="bg-particles">
-  <div class="particle particle-1"></div>
-  <div class="particle particle-2"></div>
-  <div class="particle particle-3"></div>
-  <div class="particle particle-4"></div>
-</div>
+<body class="antialiased min-h-screen w-full overflow-x-hidden">
 
 <div id="root"></div>
 
@@ -403,18 +348,6 @@
       }
     ];
 
-    // Comparaison détaillée
-    const detailedComparison = [
-      { feature: 'Générations mensuelles', indie: '100', startup: '500', scale: '2000', enterprise: 'Illimité' },
-      { feature: 'Dépôts Git actifs', indie: '1', startup: '5', scale: 'Illimité', enterprise: 'Illimité' },
-      { feature: 'Résilience hors ligne', indie: 'Basique', startup: 'Standard', scale: 'Avancée', enterprise: 'Temps réel' },
-      { feature: 'Gemini Prompt Enhancer', indie: 'Non', startup: 'Oui', scale: 'Oui', enterprise: 'Oui + clé perso' },
-      { feature: 'API publique', indie: 'Non', startup: 'Lecture seule', scale: 'Lecture/écriture', enterprise: 'Dédiée' },
-      { feature: 'Support', indie: 'Communauté', startup: 'Prioritaire (24h)', scale: 'Prioritaire (4h)', enterprise: 'Dédié 24/7' },
-      { feature: 'Historique versions', indie: '7 jours', startup: '30 jours', scale: '90 jours', enterprise: 'Illimité' },
-      { feature: 'Déploiement on-premise', indie: 'Non', startup: 'Non', scale: 'Option', enterprise: 'Oui' },
-    ];
-
     const handlePayment = (url) => {
       if (window.LemonSqueezy) {
         window.LemonSqueezy.Url.Open(url);
@@ -424,15 +357,13 @@
     };
 
     return (
-      <div className="min-h-screen bg-white text-slate-900 relative w-full overflow-x-hidden">
+      <div className="min-h-screen text-slate-900 relative w-full overflow-x-hidden">
         
-        {/* Navigation (identique à index.html) */}
+        {/* Navigation avec le vrai logo comme sur conect.html */}
         <nav className="glass-white fixed top-0 left-0 right-0 z-50 py-4 border-b border-slate-200/50 w-full">
           <div className="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
             <div className="flex items-center space-x-2 md:space-x-3 flex-shrink-0">
-              <div className="w-9 h-9 md:w-10 md:h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-md">
-                <span className="text-white font-bold text-lg md:text-xl">MF</span>
-              </div>
+              <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" className="h-9 md:h-10 w-auto">
               <span className="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
                 Mindus Forge
               </span>
@@ -445,18 +376,18 @@
               <a href="/tarifs" className="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Tarifs</a>
             </div>
             <div className="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-              <button className="hidden md:flex items-center space-x-2 bg-white border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm hover:shadow">
+              <a href="/conect.html" className="hidden md:flex items-center space-x-2 bg-white border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm hover:shadow">
                 <i data-lucide="github" className="w-5 h-5"></i>
                 <span className="font-medium">Connexion</span>
-              </button>
+              </a>
             </div>
           </div>
         </nav>
 
         <main className="pt-28 pb-20 relative z-10 w-full overflow-x-hidden">
           
-          {/* === SECTION 1 : TABLEAU COMPARATIF DÉTAILLÉ === */}
-          <section id="comparaison" className="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-24 animate-enter">
+          {/* === SECTION 1 : CARTES DE PRIX (sans la comparaison) === */}
+          <section id="pricing-cards" className="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-24 animate-enter">
             <div className="text-center mb-16">
               <div className="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
                 <i data-lucide="scale" className="w-4 h-4 mr-2"></i>
@@ -470,41 +401,6 @@
               </p>
             </div>
 
-            <div className="card-corporate rounded-3xl p-8 md:p-12 border border-slate-200 overflow-x-auto">
-              <h2 className="text-2xl md:text-3xl font-bold mb-8 flex items-center">
-                <i data-lucide="table" className="w-7 h-7 text-blue-500 mr-3"></i>
-                Comparaison détaillée des formules
-              </h2>
-              <table className="w-full comparison-table">
-                <thead>
-                  <tr className="border-b border-slate-200">
-                    <th className="text-left text-slate-700">Fonctionnalité</th>
-                    <th className="text-left text-slate-700">Indie</th>
-                    <th className="text-left text-slate-700">Startup</th>
-                    <th className="text-left text-slate-700">Scale</th>
-                    <th className="text-left text-slate-700">Enterprise</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {detailedComparison.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
-                      <td className="font-medium text-slate-800">{row.feature}</td>
-                      <td className="text-slate-600">{row.indie}</td>
-                      <td className="text-slate-600">{row.startup}</td>
-                      <td className="text-slate-600">{row.scale}</td>
-                      <td className="text-slate-600">{row.enterprise}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="text-slate-500 text-sm mt-8 border-t border-slate-100 pt-6">
-                * Les générations sont comptabilisées par requête complète (analyse + génération). Tous les plans incluent la sauvegarde locale automatique et le chiffrement AES-256.
-              </p>
-            </div>
-          </section>
-
-          {/* === CARTES DE PRIX === */}
-          <section id="pricing-cards" className="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
             <div className="grid lg:grid-cols-4 gap-6">
               {plans.map((plan, idx) => (
                 <div 
@@ -553,7 +449,7 @@
           </section>
 
           {/* === SECTION 2 : FAQ TARIFS === */}
-          <section id="faq-tarifs" className="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32 bg-slate-50/50 rounded-3xl">
+          <section id="faq-tarifs" className="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
             <div className="text-center mb-16">
               <div className="inline-flex items-center px-4 py-2 bg-indigo-50 rounded-full text-indigo-700 text-sm font-medium mb-4 border border-indigo-200">
                 <i data-lucide="help-circle" className="w-4 h-4 mr-2"></i>
@@ -608,7 +504,7 @@
             </div>
           </section>
 
-          {/* CTA Final (identique à index.html) */}
+          {/* CTA Final */}
           <section className="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
             <div className="gradient-border bg-white p-8 md:p-16 rounded-3xl text-center w-full">
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-slate-900">
@@ -634,13 +530,13 @@
             </div>
           </section>
 
-          {/* Footer (identique à index.html) */}
+          {/* Footer */}
           <footer className="border-t border-slate-200 mt-20 pt-16 pb-8 px-4 md:px-6 w-full">
             <div className="max-w-7xl mx-auto">
               <div className="grid md:grid-cols-4 gap-10 md:gap-12 mb-16">
                 <div>
                   <div className="flex items-center space-x-3 mb-6">
-                    <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-md flex-shrink-0"></div>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" className="h-10 w-auto">
                     <span className="font-bold text-xl bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">Mindus Forge</span>
                   </div>
                   <p className="text-slate-600 text-sm">Génération de code autonome, résiliente et contextuelle.</p>
