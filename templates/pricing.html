@@ -34,19 +34,20 @@
     html, body {
       max-width: 100%;
       overflow-x: hidden;
-      position: relative;
       min-height: 100vh;
+      position: relative;
     }
 
     body {
       font-family: 'Inter', sans-serif;
+      /* EXACT BACKGROUND FROM CONECT.HTML (radial-gradient + grain + grid) */
       background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-      color: #0f172a;
       width: 100%;
       overflow-x: hidden;
+      position: relative;
     }
 
-    /* Texture grain en arrière-plan - EXACTEMENT comme conect.html */
+    /* Texture grain en arrière-plan - exactement comme conect.html */
     body::before {
       content: "";
       position: fixed;
@@ -60,7 +61,7 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
     }
 
-    /* Grille discrète - EXACTEMENT comme conect.html */
+    /* Grille discrète - exactement comme conect.html */
     body::after {
       content: "";
       position: fixed;
@@ -110,13 +111,13 @@
       letter-spacing: -0.02em;
     }
 
-    /* Styles glass */
+    /* Glass styles modernes (inspirés de index mais adaptés) */
     .glass-white {
-      background: rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.85);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(37, 99, 235, 0.15);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.02);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
     }
     
     .glass-card-white {
@@ -136,21 +137,23 @@
     }
     
     .card-corporate {
-      background: white;
-      border: 1px solid #eef2f6;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.6);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02);
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     
     .card-corporate:hover {
-      border: 1px solid #3b82f6;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      background: rgba(255, 255, 255, 0.95);
       box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
     }
     
     .gradient-border {
       position: relative;
       border: 1px solid transparent;
-      background: white;
+      background: rgba(255,255,255,0.9);
       background-clip: padding-box;
       border-radius: 1rem;
     }
@@ -180,24 +183,6 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-    }
-    
-    h1, h2, h3, h4 {
-      font-family: 'Poppins', sans-serif;
-    }
-    
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    
-    ::-webkit-scrollbar-track {
-      background: #f8fafc;
-    }
-    
-    ::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-      border-radius: 4px;
     }
     
     .btn-primary {
@@ -243,23 +228,31 @@
       }
     }
 
+    /* Logo styling */
+    .logo-img {
+      height: 44px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+
     @media (max-width: 768px) {
       .grid.lg\:grid-cols-4 {
         display: flex;
         flex-direction: column;
         gap: 1.5rem;
       }
-      .grid.md\:grid-cols-2 {
-        grid-template-columns: 1fr;
-      }
       .btn-primary, .btn-secondary {
         width: 100%;
         justify-content: center;
       }
+      .logo-img {
+        height: 36px;
+      }
     }
   </style>
 </head>
-<body class="antialiased min-h-screen w-full overflow-x-hidden">
+<body class="antialiased">
 
 <div id="root"></div>
 
@@ -282,10 +275,11 @@
       window.createLemonSqueezy();
       if (window.lucide) {
         setTimeout(() => lucide.createIcons(), 10);
+        setTimeout(() => lucide.createIcons(), 200);
       }
     }, []);
 
-    // Plans tarifaires
+    // Plans tarifaires (sans la section comparatif détaillée)
     const plans = [
       { 
         name: 'Indie', 
@@ -357,13 +351,14 @@
     };
 
     return (
-      <div className="min-h-screen text-slate-900 relative w-full overflow-x-hidden">
+      <div className="min-h-screen bg-transparent text-slate-900 relative w-full overflow-x-hidden">
         
-        {/* Navigation avec le vrai logo comme sur conect.html */}
-        <nav className="glass-white fixed top-0 left-0 right-0 z-50 py-4 border-b border-slate-200/50 w-full">
+        {/* Navigation (identique à index.html mais avec logo réel) */}
+        <nav className="glass-white fixed top-0 left-0 right-0 z-50 py-4 border-b border-slate-200/60 w-full">
           <div className="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
             <div className="flex items-center space-x-2 md:space-x-3 flex-shrink-0">
-              <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" className="h-9 md:h-10 w-auto">
+              {/* VRAI LOGO comme sur conect.html */}
+              <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" className="logo-img">
               <span className="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
                 Mindus Forge
               </span>
@@ -386,14 +381,14 @@
 
         <main className="pt-28 pb-20 relative z-10 w-full overflow-x-hidden">
           
-          {/* === SECTION 1 : CARTES DE PRIX (sans la comparaison) === */}
-          <section id="pricing-cards" className="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-24 animate-enter">
+          {/* === SECTION HERO : TARIFS === */}
+          <section className="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20 animate-enter">
             <div className="text-center mb-16">
-              <div className="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
+              <div className="inline-flex items-center px-4 py-2 bg-blue-50/70 backdrop-blur-sm rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
                 <i data-lucide="scale" className="w-4 h-4 mr-2"></i>
                 Tarifs transparents
               </div>
-              <h1 className="section-title font-black leading-tight text-[clamp(2rem,8vw,3.5rem)]">
+              <h1 className="section-title font-black leading-tight">
                 Choisissez votre <span className="text-gradient-modern">forge</span>
               </h1>
               <p className="text-lg md:text-xl text-slate-600 mt-4 max-w-3xl mx-auto">
@@ -401,11 +396,12 @@
               </p>
             </div>
 
+            <!-- CARTES DE PRIX UNIQUEMENT (Tableau comparatif supprimé) -->
             <div className="grid lg:grid-cols-4 gap-6">
               {plans.map((plan, idx) => (
                 <div 
                   key={idx} 
-                  className={`card-corporate rounded-2xl p-6 hover:shadow-xl transition-all duration-300 group w-full relative ${plan.popular ? 'border-2 border-blue-300' : ''}`}
+                  className={`card-corporate rounded-2xl p-6 hover:shadow-xl transition-all duration-300 group w-full relative ${plan.popular ? 'border-2 border-blue-400/60 shadow-blue-100' : 'border border-slate-200/60'}`}
                 >
                   {plan.popular && (
                     <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-1.5 rounded-full text-sm font-semibold text-white shadow-lg whitespace-nowrap">
@@ -441,21 +437,21 @@
             </div>
             
             <div className="flex justify-center mt-12">
-              <div className="bg-blue-50 border border-blue-200 rounded-full px-6 py-3 inline-flex items-center text-sm text-slate-700">
+              <div className="bg-blue-50/70 backdrop-blur-sm border border-blue-200 rounded-full px-6 py-3 inline-flex items-center text-sm text-slate-700">
                 <i data-lucide="shield" className="w-4 h-4 mr-2 text-blue-500"></i>
                 Paiement sécurisé via Lemon Squeezy · TVA applicable · Facture fournie
               </div>
             </div>
           </section>
 
-          {/* === SECTION 2 : FAQ TARIFS === */}
-          <section id="faq-tarifs" className="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
+          {/* === SECTION FAQ TARIFS === */}
+          <section id="faq-tarifs" className="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24">
             <div className="text-center mb-16">
-              <div className="inline-flex items-center px-4 py-2 bg-indigo-50 rounded-full text-indigo-700 text-sm font-medium mb-4 border border-indigo-200">
+              <div className="inline-flex items-center px-4 py-2 bg-indigo-50/70 backdrop-blur-sm rounded-full text-indigo-700 text-sm font-medium mb-4 border border-indigo-200">
                 <i data-lucide="help-circle" className="w-4 h-4 mr-2"></i>
                 Questions fréquentes
               </div>
-              <h2 className="section-title font-bold mb-4 text-[clamp(2rem,7vw,3rem)]">
+              <h2 className="section-title font-bold mb-4">
                 Tarifs <span className="text-gradient-modern">éclaircis</span>
               </h2>
               <p className="text-lg md:text-xl text-slate-600">Tout ce que vous devez savoir avant de souscrire</p>
@@ -470,7 +466,7 @@
                 { q: 'Quels moyens de paiement ?', a: 'Carte bancaire (Visa, Mastercard, Amex), Apple Pay, Google Pay, et virement pour les contrats Enterprise. Option annuelle (2 mois offerts) sur demande.' },
                 { q: 'Y a-t-il un essai gratuit ?', a: 'Oui, nous offrons 50 générations de découverte sans engagement, sans carte bancaire. Créez simplement un compte.' }
               ].map((item, idx) => (
-                <div key={idx} className="card-corporate rounded-xl p-6 border border-slate-200">
+                <div key={idx} className="card-corporate rounded-xl p-6 border border-slate-200/60 bg-white/80 backdrop-blur-sm">
                   <h3 className="text-lg font-semibold mb-2 text-slate-900 flex items-start">
                     <i data-lucide="circle-help" className="w-5 h-5 text-blue-500 mr-2 flex-shrink-0 mt-0.5"></i>
                     <span>{item.q}</span>
@@ -481,9 +477,9 @@
             </div>
           </section>
 
-          {/* === SECTION 3 : INFORMATIONS LÉGALES === */}
-          <section id="legal-info" className="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
-            <div className="gradient-border rounded-3xl p-8 md:p-12 bg-white">
+          {/* === SECTION : INFORMATIONS LÉGALES === */}
+          <section id="legal-info" className="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24">
+            <div className="gradient-border rounded-3xl p-8 md:p-12 bg-white/90 backdrop-blur-sm">
               <h2 className="text-2xl md:text-3xl font-bold mb-6 flex items-center">
                 <i data-lucide="file-text" className="w-7 h-7 text-emerald-500 mr-3"></i>
                 Informations légales et conditions
@@ -496,7 +492,7 @@
                 <p><span className="font-semibold text-slate-900">4. Garantie et SLA.</span> Plans payants : disponibilité 99.5% (hors maintenance). Enterprise : SLA contractuel. L'IA peut générer du code nécessitant une revue humaine.</p>
                 <p><span className="font-semibold text-slate-900">5. Propriété intellectuelle.</span> Vous êtes l'unique propriétaire du code généré. Nous ne revendiquons aucun droit.</p>
                 
-                <div className="bg-blue-50/50 p-6 rounded-xl mt-8 border-l-4 border-blue-500">
+                <div className="bg-blue-50/70 backdrop-blur-sm p-6 rounded-xl mt-8 border-l-4 border-blue-500">
                   <p className="italic text-slate-700">"Nous croyons en une tarification éthique : vous payez pour la valeur que vous créez, pas pour du vent. Forgez en confiance."</p>
                   <p className="mt-2 text-sm text-slate-500">— L'équipe Mindus</p>
                 </div>
@@ -505,8 +501,8 @@
           </section>
 
           {/* CTA Final */}
-          <section className="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
-            <div className="gradient-border bg-white p-8 md:p-16 rounded-3xl text-center w-full">
+          <section className="max-w-5xl mx-auto px-4 md:px-6 py-12 md:py-20">
+            <div className="gradient-border bg-white/90 backdrop-blur-sm p-8 md:p-16 rounded-3xl text-center w-full">
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-slate-900">
                 Prêt à <span className="text-gradient-modern">forger</span> votre avenir ?
               </h2>
@@ -514,10 +510,10 @@
                 Rejoignez les équipes qui utilisent déjà Mindus Forge pour accélérer leur développement.
               </p>
               <div className="flex flex-col sm:flex-row justify-center gap-4 w-full">
-                <button className="btn-primary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center shadow-lg w-full sm:w-auto">
+                <a href="/conect.html" className="btn-primary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center shadow-lg w-full sm:w-auto">
                   <i data-lucide="zap" className="w-5 h-5 mr-2 flex-shrink-0"></i>
                   Commencer gratuitement
-                </button>
+                </a>
                 <button className="btn-secondary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center w-full sm:w-auto">
                   <i data-lucide="calendar" className="w-5 h-5 mr-2 flex-shrink-0"></i>
                   Planifier une démo
@@ -530,13 +526,13 @@
             </div>
           </section>
 
-          {/* Footer */}
-          <footer className="border-t border-slate-200 mt-20 pt-16 pb-8 px-4 md:px-6 w-full">
+          {/* Footer (identique à l'esprit index.html) */}
+          <footer className="border-t border-slate-200/50 mt-16 pt-16 pb-8 px-4 md:px-6 w-full bg-white/30 backdrop-blur-sm">
             <div className="max-w-7xl mx-auto">
               <div className="grid md:grid-cols-4 gap-10 md:gap-12 mb-16">
                 <div>
                   <div className="flex items-center space-x-3 mb-6">
-                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" className="h-10 w-auto">
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" className="logo-img h-10 w-auto">
                     <span className="font-bold text-xl bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">Mindus Forge</span>
                   </div>
                   <p className="text-slate-600 text-sm">Génération de code autonome, résiliente et contextuelle.</p>
@@ -571,7 +567,7 @@
                   </ul>
                 </div>
               </div>
-              <div className="text-center text-slate-500 text-sm pt-8 border-t border-slate-200">
+              <div className="text-center text-slate-500 text-sm pt-8 border-t border-slate-200/50">
                 <p>© {new Date().getFullYear()} Mindus Forge. Tous droits réservés.</p>
               </div>
             </div>
