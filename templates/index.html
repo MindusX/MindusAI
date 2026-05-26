@@ -23,54 +23,7 @@
     --accent-blue: #2979FF;
   }
 
-  /* --- 1. STYLE DÉFILEMENT INFINI --- */
-  .infinite-wrapper {
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 30px 0;
-    background: #f5f5f5;
-    border-top: 1px solid rgba(0,0,0,0.05);
-    border-bottom: 1px solid rgba(0,0,0,0.05);
-    position: relative;
-    white-space: nowrap;
-    cursor: grab;
-    scrollbar-width: thin;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .infinite-wrapper:active {
-    cursor: grabbing;
-  }
-
-  .infinite-track {
-    display: inline-flex;
-    gap: 20px;
-    padding: 0 20px;
-  }
-
-  .mini-tech-card {
-    width: 180px;
-    height: 80px;
-    flex-shrink: 0;
-    background: white;
-    border: 1px solid rgba(0,0,0,0.08);
-    border-radius: 12px;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 12px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.02);
-    transition: transform 0.2s;
-  }
-
-  .mini-tech-card:hover {
-    transform: scale(1.02);
-    border-color: var(--accent-blue);
-  }
-
-  /* --- 2. STYLE BENTO GRID --- */
+  /* Bento Grid */
   .bento-grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -118,7 +71,7 @@
     .bento-item h3 { font-size: 32px; }
   }
 
-  /* --- 3. STYLE TERMINAL --- */
+  /* Terminal */
   .terminal-box {
     background: #0a0a0a;
     border-radius: 24px;
@@ -242,7 +195,7 @@
     display: none;
   }
 
-  /* ========== NAVIGATION STYLE KOYEB ========== */
+  /* Navigation */
   nav {
     background: transparent !important;
     backdrop-filter: none !important;
@@ -411,7 +364,7 @@
     font-weight: 600;
   }
 
-  /* STYLES DES SECTIONS KOYEB */
+  /* Section styles */
   .koyeb-style-section {
     background-color: #f5f5f5;
     background-image: 
@@ -520,7 +473,7 @@
     display: block;
   }
 
-  /* Premium card styles */
+  /* Premium card styles - Style ARMORED FORGE */
   .pillar-card {
     background: rgba(255, 255, 255, 0.8);
     backdrop-filter: blur(12px);
@@ -548,6 +501,105 @@
   
   .step-number {
     background: linear-gradient(135deg, #2563eb, #4f46e5);
+  }
+
+  /* Section header style uniform */
+  .section-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+
+  .section-badge {
+    display: inline-flex;
+    align-items: center;
+    background-color: #000000;
+    color: white;
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+  }
+
+  .section-badge i {
+    margin-right: 8px;
+    width: 14px;
+    height: 14px;
+  }
+
+  .section-heading {
+    font-family: 'Impact', 'Inter Tight', 'Helvetica Neue', sans-serif;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(32px, 6vw, 48px);
+    line-height: 0.95;
+    color: #000000;
+    margin-top: 0;
+    margin-bottom: 20px;
+    letter-spacing: -1px;
+  }
+
+  .section-description {
+    font-size: 16px;
+    line-height: 1.6;
+    max-width: 600px;
+    margin: 0 auto;
+    color: #666;
+  }
+
+  /* Cards grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    margin-top: 40px;
+  }
+
+  .premium-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 28px;
+    transition: all 0.3s ease;
+  }
+
+  .premium-card:hover {
+    border-color: var(--accent-blue);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05);
+    transform: translateY(-4px);
+  }
+
+  .premium-card .card-icon {
+    width: 48px;
+    height: 48px;
+    background: #f0f7ff;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .premium-card h3 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #111827;
+  }
+
+  .premium-card p {
+    color: #6b7280;
+    line-height: 1.5;
+    font-size: 14px;
+  }
+
+  .text-gradient-modern {
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
   </style>
 </head>
@@ -594,7 +646,7 @@
       <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
       <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
         <i data-lucide="github" class="w-5 h-5"></i>
-        <span>GitHub Auth</span>
+        <span>Sign in</span>
       </a>
     </div>
   </div>
@@ -692,59 +744,48 @@
     </div>
   </section>
 
-  <!-- Infinite scroll bar -->
-  <div class="infinite-wrapper" id="scrollableBar">
-    <div style="text-align: center; margin-bottom: 15px;">
-      <span class="mono-label">[ LANGUAGE_SUPPORT ]</span>
-    </div>
-    <div class="infinite-track">
-      <div class="mini-tech-card"><b>PYTHON</b><span>v3.12</span></div>
-      <div class="mini-tech-card"><b>RUST</b><span>Safety</span></div>
-      <div class="mini-tech-card"><b>REACT</b><span>Next.js</span></div>
-      <div class="mini-tech-card"><b>GO</b><span>Micro</span></div>
-      <div class="mini-tech-card"><b>TYPESCRIPT</b><span>Strict</span></div>
-      <div class="mini-tech-card"><b>DOCKER</b><span>Deploy</span></div>
-      <div class="mini-tech-card"><b>NODE.JS</b><span>Runtime</span></div>
-      <div class="mini-tech-card"><b>PYTHON</b><span>v3.12</span></div>
-      <div class="mini-tech-card"><b>RUST</b><span>Safety</span></div>
-      <div class="mini-tech-card"><b>REACT</b><span>Next.js</span></div>
-      <div class="mini-tech-card"><b>GO</b><span>Micro</span></div>
-      <div class="mini-tech-card"><b>TYPESCRIPT</b><span>Strict</span></div>
-      <div class="mini-tech-card"><b>DOCKER</b><span>Deploy</span></div>
-      <div class="mini-tech-card"><b>NODE.JS</b><span>Runtime</span></div>
-    </div>
-  </div>
-
-  <!-- Bento Architecture -->
+  <!-- Bento Architecture - DESIGNED FOR EXPERTS (améliorée) -->
   <section class="section-pro">
-    <div style="padding: 0 20px;">
-      <span class="mono-label">[ SYSTEM_ARCHITECTURE ]</span>
-      <h2 class="huge-title">Designed for <br>Experts</h2>
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="cpu"></i>
+        <span>SYSTEM_ARCHITECTURE</span>
+      </div>
+      <h2 class="section-heading">Designed for <br>Experts</h2>
+      <p class="section-description">Enterprise-grade architecture built for performance and reliability</p>
     </div>
 
-    <div class="bento-grid">
-      <div class="bento-item bento-large">
-        <h3>Contextual <br>Intelligence</h3>
-        <p>Mindus Forge analyzes your entire file structure for 100% consistent suggestions.</p>
-        <div style="margin-top:auto; height:100px; background:linear-gradient(90deg, #f0f0f0, #fff); border-radius:12px; border:1px dashed #ccc;"></div>
+    <div class="cards-grid">
+      <div class="premium-card">
+        <div class="card-icon">
+          <i data-lucide="brain" class="w-6 h-6 text-blue-600"></i>
+        </div>
+        <h3>Contextual Intelligence</h3>
+        <p>Mindus Forge analyzes your entire file structure for 100% consistent suggestions and deep code understanding.</p>
       </div>
       
-      <div class="bento-item bento-accent">
-        <h3>99.9% Uptime</h3>
-        <p>Globally distributed cloud infrastructure.</p>
-      </div>
-
-      <div class="bento-item">
-        <h3>Edge Latency</h3>
-        <p>AI response in under 200ms.</p>
-      </div>
-
-      <div class="bento-item bento-wide">
-        <div>
-          <h3>Ready to scale?</h3>
-          <p>Enterprise solutions available.</p>
+      <div class="premium-card">
+        <div class="card-icon">
+          <i data-lucide="globe" class="w-6 h-6 text-blue-600"></i>
         </div>
-        <button style="background:#000; color:#fff; border:none; padding:14px 28px; border-radius:50px; font-weight:bold; cursor:pointer; margin-top:15px;">Get started →</button>
+        <h3>99.9% Uptime</h3>
+        <p>Globally distributed cloud infrastructure ensuring maximum availability and reliability for your critical tasks.</p>
+      </div>
+
+      <div class="premium-card">
+        <div class="card-icon">
+          <i data-lucide="zap" class="w-6 h-6 text-blue-600"></i>
+        </div>
+        <h3>Edge Latency</h3>
+        <p>AI response in under 200ms with our optimized edge network spanning 5 continents.</p>
+      </div>
+
+      <div class="premium-card">
+        <div class="card-icon">
+          <i data-lucide="trending-up" class="w-6 h-6 text-blue-600"></i>
+        </div>
+        <h3>Ready to scale</h3>
+        <p>Enterprise solutions available with dedicated infrastructure and priority support.</p>
       </div>
     </div>
   </section>
@@ -766,73 +807,99 @@
   </section>
   
   <!-- Engine Section -->
-  <section class="section-pro">
-    <span class="mono-label">[ ENGINE_v2.0 ]</span>
-    <h2 class="huge-title">Autonomous <br><span style="color:var(--accent-blue)">Intelligence</span></h2>
-    <div class="tech-card-container">
-      <div class="tech-card">
-        <h3>Auto-Generation</h3>
-        <p>Semantic analysis of your repositories to generate code that respects your style and conventions.</p>
-        <div class="ai-loader"><div class="ai-loader-bar"></div></div>
+  <div class="koyeb-style-section">
+    <div class="max-w-7xl mx-auto">
+      <div class="section-badge">
+        <i data-lucide="bot"></i>
+        <span>ENGINE_v2.0</span>
       </div>
-      <div class="tech-card">
-        <h3>Offline Resilience</h3>
-        <p>Keep forging. Our local engine takes over when connection drops. Zero interruption.</p>
+      <h2 class="massive-heading">Autonomous <br>Intelligence</h2>
+      
+      <div class="cards-grid">
+        <div class="premium-card">
+          <div class="card-icon">
+            <i data-lucide="code-2" class="w-6 h-6 text-blue-600"></i>
+          </div>
+          <h3>Auto-Generation</h3>
+          <p>Semantic analysis of your repositories to generate code that respects your style and conventions.</p>
+          <div class="ai-loader mt-4"><div class="ai-loader-bar"></div></div>
+        </div>
+        <div class="premium-card">
+          <div class="card-icon">
+            <i data-lucide="wifi-off" class="w-6 h-6 text-blue-600"></i>
+          </div>
+          <h3>Offline Resilience</h3>
+          <p>Keep forging. Our local engine takes over when connection drops. Zero interruption, zero data loss.</p>
+        </div>
       </div>
     </div>
-  </section>
+  </div>
 
-  <!-- Security Section -->
-  <section class="section-pro" style="background: rgba(0,0,0,0.02)">
-    <span class="mono-label">[ SECURITY_PROTOCOL ]</span>
-    <h2 class="huge-title">Armored <br>Forge</h2>
-    <div class="tech-card-container">
-      <div class="tech-card" style="border-left: 4px solid var(--accent-blue)">
-        <code style="font-size: 12px; color: #666;">$ verify --encryption aes-256</code>
-        <h4 style="margin-top:15px">End-to-end encryption</h4>
-        <p>Your repositories are encrypted before leaving your local environment. No one else sees your code.</p>
+  <!-- Security Section - ARMORED FORGE -->
+  <div class="koyeb-style-section">
+    <div class="max-w-7xl mx-auto">
+      <div class="section-badge">
+        <i data-lucide="shield"></i>
+        <span>SECURITY_PROTOCOL</span>
       </div>
-      <div class="tech-card" style="border-left: 4px solid #000">
-         <code style="font-size: 12px; color: #666;">$ auth --multi-layer</code>
-         <h4 style="margin-top:15px">AI Security Audit</h4>
-         <p>AI scans potential vulnerabilities in generated projects in real-time.</p>
+      <h2 class="massive-heading">Armored <br>Forge</h2>
+      
+      <div class="cards-grid">
+        <div class="premium-card">
+          <div class="card-icon">
+            <i data-lucide="lock" class="w-6 h-6 text-blue-600"></i>
+          </div>
+          <h3>End-to-end encryption</h3>
+          <p>Your repositories are encrypted before leaving your local environment. No one else sees your code.</p>
+          <code class="block mt-3 text-xs text-slate-400 bg-slate-50 p-2 rounded">$ verify --encryption aes-256</code>
+        </div>
+        <div class="premium-card">
+          <div class="card-icon">
+            <i data-lucide="scan" class="w-6 h-6 text-blue-600"></i>
+          </div>
+          <h3>AI Security Audit</h3>
+          <p>AI scans potential vulnerabilities in generated projects in real-time before any commit.</p>
+          <code class="block mt-3 text-xs text-slate-400 bg-slate-50 p-2 rounded">$ auth --multi-layer</code>
+        </div>
       </div>
     </div>
-  </section>
+  </div>
 
   <!-- Performance Section -->
-  <section class="section-pro">
-    <span class="mono-label">[ PERFORMANCE_METRICS ]</span>
-    <h2 class="huge-title">Raw <br>Speed</h2>
-    <div style="display: flex; gap: 40px; flex-wrap: wrap; margin-top: 40px;">
-      <div>
-        <div style="font-size: 48px; font-weight: 900; color: var(--accent-blue);">200ms</div>
-        <div class="mono-label">Average response time</div>
+  <div class="koyeb-style-section">
+    <div class="max-w-7xl mx-auto">
+      <div class="section-badge">
+        <i data-lucide="gauge"></i>
+        <span>PERFORMANCE_METRICS</span>
       </div>
-      <div>
-        <div style="font-size: 48px; font-weight: 900;">99.9%</div>
-        <div class="mono-label">Infrastructure Uptime</div>
-      </div>
-      <div>
-        <div style="font-size: 48px; font-weight: 900; color: #00E676;">10x</div>
-        <div class="mono-label">Workflow acceleration</div>
+      <h2 class="massive-heading">Raw <br>Speed</h2>
+      
+      <div class="cards-grid">
+        <div class="premium-card text-center">
+          <div class="text-5xl font-black text-blue-600 mb-2">200ms</div>
+          <div class="font-mono text-xs text-slate-500 uppercase tracking-wide">Average response time</div>
+        </div>
+        <div class="premium-card text-center">
+          <div class="text-5xl font-black text-blue-600 mb-2">99.9%</div>
+          <div class="font-mono text-xs text-slate-500 uppercase tracking-wide">Infrastructure Uptime</div>
+        </div>
+        <div class="premium-card text-center">
+          <div class="text-5xl font-black text-emerald-500 mb-2">10x</div>
+          <div class="font-mono text-xs text-slate-500 uppercase tracking-wide">Workflow acceleration</div>
+        </div>
       </div>
     </div>
-  </section>
+  </div>
 
-  <!-- Features - 4 Pillars (Premium redesign) -->
+  <!-- Features - 4 Pillars -->
   <section id="features" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28">
-    <div class="text-center mb-16">
-      <div class="inline-flex items-center px-4 py-2 bg-indigo-50 rounded-full text-indigo-700 text-sm font-medium mb-4 border border-indigo-200">
-        <i data-lucide="crown" class="w-4 h-4 mr-2"></i>
-        Unique Architecture
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="crown"></i>
+        <span>UNIQUE_ARCHITECTURE</span>
       </div>
-      <h2 class="section-title font-bold mb-4">
-        The <span class="text-gradient-modern">4 Pillars</span> of Forge
-      </h2>
-      <p class="text-lg md:text-xl text-slate-600 max-w-3xl mx-auto px-2">
-        An architecture built for autonomy and resilience
-      </p>
+      <h2 class="section-heading">The <span class="text-gradient-modern">4 Pillars</span> of Forge</h2>
+      <p class="section-description">An architecture built for autonomy and resilience</p>
     </div>
     
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -870,21 +937,18 @@
     </div>
   </section>
 
-  <!-- How it works (Premium redesign) -->
+  <!-- How it works -->
   <section id="how_it_works" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28">
-    <div class="text-center mb-16">
-      <div class="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
-        <i data-lucide="workflow" class="w-4 h-4 mr-2"></i>
-        Intelligent Workflow
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="workflow"></i>
+        <span>INTELLIGENT_WORKFLOW</span>
       </div>
-      <h2 class="section-title font-bold mb-4">
-        From <span class="text-gradient-modern">Idea</span> to Push
-      </h2>
-      <p class="text-lg md:text-xl text-slate-600">A frictionless workflow, just 4 steps</p>
+      <h2 class="section-heading">From <span class="text-gradient-modern">Idea</span> to Push</h2>
+      <p class="section-description">A frictionless workflow, just 4 steps</p>
     </div>
     
     <div class="max-w-4xl mx-auto space-y-6">
-      <!-- Step 1 -->
       <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
         <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
           <i data-lucide="lightbulb" class="w-7 h-7 text-white"></i>
@@ -895,7 +959,6 @@
         </div>
       </div>
       
-      <!-- Step 2 -->
       <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
         <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
           <i data-lucide="search" class="w-7 h-7 text-white"></i>
@@ -906,7 +969,6 @@
         </div>
       </div>
       
-      <!-- Step 3 -->
       <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
         <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
           <i data-lucide="folder-git" class="w-7 h-7 text-white"></i>
@@ -917,7 +979,6 @@
         </div>
       </div>
       
-      <!-- Step 4 -->
       <div class="workflow-step rounded-2xl p-6 flex items-start gap-5">
         <div class="step-number w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
           <i data-lucide="git-pull-request" class="w-7 h-7 text-white"></i>
@@ -930,16 +991,17 @@
     </div>
   </section>
 
-  <!-- SECTION CUTTING-EDGE AI MODELS -->
+  <!-- CUTTING-EDGE AI MODELS -->
   <div class="koyeb-style-section">
     <div class="max-w-7xl mx-auto">
+      <div class="section-badge">
+        <i data-lucide="cpu"></i>
+        <span>EXTREME PERFORMANCE</span>
+      </div>
       <h2 class="massive-heading">CUTTING-EDGE<br>AI MODELS</h2>
       <p class="body-text">Instant access to world-class computing infrastructure for your most intensive code generation tasks. No servers to manage, just code.</p>
 
       <div class="tech-illustration">
-        <div class="technical-badge">
-          <span class="icon">&#8599;</span> EXTREME PERFORMANCE
-        </div>
         <svg width="560" height="280" viewBox="0 0 560 280" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="560" height="280" rx="8" fill="#f8fafc"/>
           <rect x="40" y="200" width="60" height="40" fill="#2563eb" rx="4"/>
@@ -964,13 +1026,17 @@
     </div>
   </div>
 
-  <!-- SECTION UNLIMITED GENERATION -->
+  <!-- UNLIMITED GENERATION -->
   <div class="koyeb-style-section">
     <div class="max-w-7xl mx-auto">
+      <div class="section-badge">
+        <i data-lucide="infinity"></i>
+        <span>AUTOMATIC SCALING</span>
+      </div>
+      <h2 class="massive-heading">Unlimited Generation</h2>
+      <p class="body-text">Deploy complete projects without configuration. Our infrastructure adapts to your workload: from a single line of code to hundreds of simultaneous projects in seconds.</p>
+
       <div class="tech-illustration">
-        <div class="technical-badge">
-          <span class="icon">&#8616;</span> AUTOMATIC SCALING
-        </div>
         <svg width="560" height="280" viewBox="0 0 560 280" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="560" height="280" rx="8" fill="#f8fafc"/>
           <path d="M50 230 L120 180 L190 140 L260 110 L330 90 L400 80 L470 85" stroke="#3b82f6" stroke-width="3" fill="none"/>
@@ -986,19 +1052,20 @@
           <text x="430" y="70" fill="#00E676" font-size="10" font-family="monospace">Scale</text>
         </svg>
       </div>
-
-      <h3 class="sub-heading">Unlimited Generation</h3>
-      <p class="body-text">Deploy complete projects without configuration. Our infrastructure adapts to your workload: from a single line of code to hundreds of simultaneous projects in seconds.</p>
     </div>
   </div>
 
-  <!-- SECTION AVAILABLE EVERYWHERE, EVEN OFFLINE -->
+  <!-- AVAILABLE EVERYWHERE, EVEN OFFLINE -->
   <div class="koyeb-style-section">
     <div class="max-w-7xl mx-auto">
+      <div class="section-badge">
+        <i data-lucide="globe"></i>
+        <span>GLOBAL_NETWORK</span>
+      </div>
+      <h2 class="massive-heading">Available Everywhere,<br>Even Offline</h2>
+      <p class="body-text">Improve availability and achieve ultra-low latency. Mindus Forge analyzes your existing repositories and generates complete projects worldwide, while guaranteeing offline resilience.</p>
+
       <div class="tech-illustration">
-        <div class="technical-badge">
-          <span class="icon">&#127760;</span> GLOBAL
-        </div>
         <svg width="560" height="300" viewBox="0 0 560 300" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="560" height="300" rx="8" fill="#f8fafc"/>
           <circle cx="140" cy="130" r="50" fill="#e0e7ff" stroke="#3b82f6" stroke-width="2"/>
@@ -1025,9 +1092,6 @@
           <span class="command-flag">--instance</span> <span class="command-value">high-perf</span>
         </div>
       </div>
-
-      <h3 class="sub-heading">Available Everywhere, Even Offline</h3>
-      <p class="body-text">Improve availability and achieve ultra-low latency. Mindus Forge analyzes your existing repositories and generates complete projects worldwide, while guaranteeing offline resilience.</p>
     </div>
   </div>
 
@@ -1055,15 +1119,13 @@
 
   <!-- FAQ -->
   <section id="faq" class="max-w-4xl mx-auto px-4 md:px-6 py-20 md:py-28">
-    <div class="text-center mb-16">
-      <div class="inline-flex items-center px-4 py-2 bg-slate-100 rounded-full text-slate-700 text-sm font-medium mb-4 border border-slate-200">
-        <i data-lucide="help-circle" class="w-4 h-4 mr-2"></i>
-        Frequently Asked Questions
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="help-circle"></i>
+        <span>FREQUENTLY_ASKED_QUESTIONS</span>
       </div>
-      <h2 class="section-title font-bold mb-4">
-        Technical <span class="text-gradient-modern">Questions</span>
-      </h2>
-      <p class="text-lg md:text-xl text-slate-600">Everything you need to know</p>
+      <h2 class="section-heading">Technical <span class="text-gradient-modern">Questions</span></h2>
+      <p class="section-description">Everything you need to know</p>
     </div>
     
     <div class="space-y-4 w-full">
@@ -1131,38 +1193,7 @@
 
 </main>
 
-<!-- NEW FEATURES SECTION (3 cards) -->
-<section style="padding: 80px 20px; max-width: 1100px; margin: 0 auto;">
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px;">
-    
-    <div class="koyeb-card" style="padding: 30px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; transition: border-color 0.3s ease;">
-      <div style="width: 40px; height: 40px; background: #f0f7ff; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
-        <span style="color: #2563eb; font-weight: bold;">01</span>
-      </div>
-      <h3 style="margin-bottom: 15px; color: #111827;">Autonomous Forge</h3>
-      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">Generate complete projects from simple descriptions. Our AI understands structure and business logic.</p>
-    </div>
-
-    <div class="koyeb-card" style="padding: 30px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; transition: border-color 0.3s ease;">
-      <div style="width: 40px; height: 40px; background: #f0f7ff; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
-        <span style="color: #2563eb; font-weight: bold;">02</span>
-      </div>
-      <h3 style="margin-bottom: 15px; color: #111827;">Continuous Deployment</h3>
-      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">Connect your GitHub repo and deploy to Render with one click. Full development workflow automation.</p>
-    </div>
-
-    <div class="koyeb-card" style="padding: 30px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; transition: border-color 0.3s ease;">
-      <div style="width: 40px; height: 40px; background: #f0f7ff; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px;">
-        <span style="color: #2563eb; font-weight: bold;">03</span>
-      </div>
-      <h3 style="margin-bottom: 15px; color: #111827;">Security & Resilience</h3>
-      <p style="color: #6b7280; line-height: 1.6; font-size: 0.95rem;">A robust infrastructure designed to never lose a single line of code, even when disconnected.</p>
-    </div>
-
-  </div>
-</section>
-
-<!-- NEW FOOTER -->
+<!-- Footer -->
 <footer style="border-top: 1px solid #e5e7eb; padding: 60px 20px 30px; background: #fff;">
   <div style="max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 40px;">
     <div style="grid-column: span 2;">
@@ -1172,31 +1203,45 @@
     <div>
       <h4 style="margin-bottom: 20px; font-size: 0.9rem; color: #111827;">Product</h4>
       <ul style="list-style: none; padding: 0; font-size: 0.9rem; color: #6b7280;">
-        <li style="margin-bottom: 10px;">Features</li>
-        <li style="margin-bottom: 10px;">Pricing</li>
-        <li>API</li>
+        <li style="margin-bottom: 10px;"><a href="#features" class="hover:text-blue-600 transition-colors">Features</a></li>
+        <li style="margin-bottom: 10px;"><a href="/pricing" class="hover:text-blue-600 transition-colors">Pricing</a></li>
+        <li><a href="#" class="hover:text-blue-600 transition-colors">API</a></li>
       </ul>
     </div>
     <div>
       <h4 style="margin-bottom: 20px; font-size: 0.9rem; color: #111827;">Resources</h4>
       <ul style="list-style: none; padding: 0; font-size: 0.9rem; color: #6b7280;">
-        <li style="margin-bottom: 10px;">Documentation</li>
-        <li style="margin-bottom: 10px;">Blog</li>
-        <li>Support</li>
+        <li style="margin-bottom: 10px;"><a href="#" class="hover:text-blue-600 transition-colors">Documentation</a></li>
+        <li style="margin-bottom: 10px;"><a href="#" class="hover:text-blue-600 transition-colors">Blog</a></li>
+        <li><a href="#" class="hover:text-blue-600 transition-colors">Support</a></li>
       </ul>
     </div>
   </div>
   <div style="max-width: 1100px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center; color: #9ca3af; font-size: 0.85rem;">
     <p>© 2026 Mindus Forge. All rights reserved.</p>
     <div style="display: flex; gap: 15px;">
-      <span>GitHub</span>
-      <span>Twitter</span>
+      <a href="#" class="hover:text-blue-600 transition-colors">GitHub</a>
+      <a href="#" class="hover:text-blue-600 transition-colors">Twitter</a>
     </div>
   </div>
 </footer>
 
 <style>
-  .koyeb-card:hover { border-color: #2563eb !important; }
+  .card-corporate {
+    background: white;
+    border: 1px solid #eef2f6;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .card-corporate:hover {
+    border: 1px solid #3b82f6;
+    box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
+  }
+
+  .faq-answer.hidden {
+    display: none;
+  }
 </style>
 
 <script>
@@ -1233,21 +1278,9 @@
       question.addEventListener('click', function() {
         const index = this.getAttribute('data-index');
         const answer = document.querySelector(`.faq-answer[data-index="${index}"]`);
-        const icon = this.querySelector('.faq-icon i');
         
         if (answer) {
-          if (answer.classList.contains('hidden')) {
-            answer.classList.remove('hidden');
-            if (icon) {
-              icon.setAttribute('data-lucide', 'chevron-up');
-            }
-          } else {
-            answer.classList.add('hidden');
-            if (icon) {
-              icon.setAttribute('data-lucide', 'chevron-down');
-            }
-          }
-          if (window.lucide) lucide.createIcons();
+          answer.classList.toggle('hidden');
         }
       });
     });
@@ -1260,35 +1293,6 @@
         if (targetElement) targetElement.scrollIntoView({ behavior: 'smooth' });
       });
     });
-
-    const scrollableBar = document.getElementById('scrollableBar');
-    if (scrollableBar) {
-      let isDown = false;
-      let startX;
-      let scrollLeft;
-      
-      scrollableBar.addEventListener('mousedown', (e) => {
-        isDown = true;
-        startX = e.pageX - scrollableBar.offsetLeft;
-        scrollLeft = scrollableBar.scrollLeft;
-      });
-      
-      scrollableBar.addEventListener('mouseleave', () => {
-        isDown = false;
-      });
-      
-      scrollableBar.addEventListener('mouseup', () => {
-        isDown = false;
-      });
-      
-      scrollableBar.addEventListener('mousemove', (e) => {
-        if (!isDown) return;
-        e.preventDefault();
-        const x = e.pageX - scrollableBar.offsetLeft;
-        const walk = (x - startX) * 2;
-        scrollableBar.scrollLeft = scrollLeft - walk;
-      });
-    }
   });
 </script>
 
@@ -1306,4 +1310,4 @@
 </script>
 
 </body>
-        </html>
+</html>
