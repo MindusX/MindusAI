@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>Politique de confidentialité | Mindus Forge</title>
-  <meta name="description" content="Politique de confidentialité de Mindus Forge : protection des données, conformité RGPD, sécurité des projets générés par IA.">
+  <title>Privacy Policy | Mindus Forge</title>
+  <meta name="description" content="Mindus Forge Privacy Policy: data protection, GDPR compliance, AI code generation security.">
   
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -16,7 +16,6 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   
   <style>
-    /* Reset & corrections mobiles impératives */
     * {
       margin: 0;
       padding: 0;
@@ -26,30 +25,51 @@
     html, body {
       max-width: 100%;
       overflow-x: hidden;
-      position: relative;
+      min-height: 100vh;
     }
 
     body {
       font-family: 'Inter', sans-serif;
-      background: #ffffff;
-      color: #0f172a;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      min-height: 100vh;
       width: 100%;
       overflow-x: hidden;
+      position: relative;
     }
 
-    .min-h-screen {
-      max-width: 100vw;
-      overflow-x: hidden;
-    }
-
-    /* Conteneurs sécurisés */
-    .container-safe {
+    /* Texture grain en arrière-plan */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
       width: 100%;
-      max-width: 100%;
-      padding-left: 20px !important;
-      padding-right: 20px !important;
-      margin-left: auto;
-      margin-right: auto;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Grille discrète */
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .content-wrapper {
+      position: relative;
+      z-index: 1;
     }
 
     .max-w-7xl {
@@ -61,13 +81,11 @@
       padding-right: 20px;
     }
 
-    /* Suppression scroll horizontal forcé */
     img, video, iframe, canvas, svg, i, .lucide {
       max-width: 100%;
       height: auto;
     }
 
-    /* Titres fluides */
     h1, .section-title, h2, h3 {
       word-break: break-word;
       overflow-wrap: break-word;
@@ -80,12 +98,29 @@
       letter-spacing: -0.02em;
     }
 
-    h1 span, h2 span {
-      display: inline-block;
-      max-width: 100%;
+    /* Navigation styles */
+    nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    #mobile-menu {
+      background: rgba(255, 255, 255, 0.95) !important;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 0, 0, 0.05) !important;
     }
 
-    /* Style élégant */
     .glass-white {
       background: rgba(255, 255, 255, 0.7);
       backdrop-filter: blur(12px);
@@ -113,116 +148,18 @@
       background-clip: text;
     }
     
-    .bg-particles {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-    }
-    
-    .particle {
-      position: absolute;
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      border-radius: 50%;
-      opacity: 0.03;
-      animation: floatParticle 20s infinite;
-    }
-    
-    .particle-1 {
-      width: 400px;
-      height: 400px;
-      top: -100px;
-      left: -100px;
-      filter: blur(80px);
-      animation-delay: 0s;
-    }
-    
-    .particle-2 {
-      width: 500px;
-      height: 500px;
-      bottom: -150px;
-      right: -100px;
-      background: linear-gradient(135deg, #06b6d4, #3b82f6);
-      opacity: 0.02;
-      filter: blur(100px);
-      animation-delay: -5s;
-    }
-    
-    .particle-3 {
-      width: 300px;
-      height: 300px;
-      top: 40%;
-      left: 20%;
-      background: linear-gradient(135deg, #8b5cf6, #ec4899);
-      opacity: 0.02;
-      filter: blur(70px);
-      animation-delay: -10s;
-    }
-    
-    .particle-4 {
-      width: 450px;
-      height: 450px;
-      top: 60%;
-      right: 15%;
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      opacity: 0.02;
-      filter: blur(90px);
-      animation-delay: -15s;
-    }
-    
-    @keyframes floatParticle {
-      0%, 100% { transform: translate(0, 0); }
-      25% { transform: translate(50px, 30px); }
-      50% { transform: translate(20px, 80px); }
-      75% { transform: translate(-30px, 20px); }
-    }
-    
-    h1, h2, h3, h4 {
-      font-family: 'Poppins', sans-serif;
-    }
-    
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    
-    ::-webkit-scrollbar-track {
-      background: #f8fafc;
-    }
-    
-    ::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, #3b82f6, #8b5cf6);
-      border-radius: 4px;
-    }
-    
     .btn-primary {
       background: linear-gradient(135deg, #2563eb, #4f46e5);
       color: white;
       border: none;
       box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
       transition: all 0.3s;
+      cursor: pointer;
     }
     
     .btn-primary:hover {
       background: linear-gradient(135deg, #3b82f6, #6366f1);
       box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
-      transform: translateY(-2px);
-    }
-    
-    .btn-secondary {
-      background: white;
-      border: 1px solid #e2e8f0;
-      color: #1e293b;
-      transition: all 0.3s;
-    }
-    
-    .btn-secondary:hover {
-      background: #f8fafc;
-      border-color: #3b82f6;
-      color: #2563eb;
       transform: translateY(-2px);
     }
     
@@ -241,8 +178,10 @@
       }
     }
 
-    section, footer, nav > div, .card-corporate {
-      max-width: 100%;
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
     }
 
     .legal-section {
@@ -251,6 +190,12 @@
       padding: 32px;
       border: 1px solid #eef2f6;
       margin-bottom: 24px;
+      transition: all 0.3s ease;
+    }
+
+    .legal-section:hover {
+      border-color: #3b82f6;
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
     }
 
     .legal-section h2 {
@@ -297,383 +242,361 @@
       color: #0369a1;
     }
 
-    /* Menu mobile */
     @media (max-width: 768px) {
-      .flex.justify-between.items-center {
-        padding-left: 4px;
-        padding-right: 4px;
+      .legal-section {
+        padding: 20px;
+      }
+      .legal-section h2 {
+        font-size: 1.5rem;
+      }
+      .legal-section h3 {
+        font-size: 1.2rem;
       }
     }
   </style>
 </head>
-<body class="bg-white text-slate-900 antialiased min-h-screen w-full overflow-x-hidden">
+<body>
 
-<!-- Particules animées en arrière-plan -->
-<div class="bg-particles">
-  <div class="particle particle-1"></div>
-  <div class="particle particle-2"></div>
-  <div class="particle particle-3"></div>
-  <div class="particle particle-4"></div>
-</div>
-
-<div class="min-h-screen bg-white text-slate-900 relative w-full overflow-x-hidden">
+<div class="content-wrapper">
+  
   <!-- Navigation -->
-  <nav class="glass-white fixed top-0 left-0 right-0 z-50 py-4 border-b border-slate-200/50 w-full">
+  <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
     <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-      <!-- Logo -->
-      <div class="flex items-center space-x-2 md:space-x-3 flex-shrink-0">
-        <div class="w-9 h-9 md:w-10 md:h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-md">
-          <span class="text-white font-bold text-lg md:text-xl">MF</span>
-        </div>
+      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
         <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
           Mindus Forge
         </span>
       </div>
 
-      <!-- Desktop Menu -->
       <div class="hidden md:flex items-center space-x-10">
-        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Accueil</a>
-        <a href="/privacy" class="text-blue-600 font-medium border-b-2 border-blue-600 pb-1">Confidentialité</a>
-        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Tarifs</a>
-        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">À propos</a>
+        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+        <a href="/privacy" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Privacy</a>
       </div>
 
-      <!-- Auth Button + Burger -->
       <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-        <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm hover:shadow">
+        <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
           <i data-lucide="github" class="w-5 h-5"></i>
-          <span class="font-medium">Connexion</span>
+          <span class="font-medium">Sign in</span>
         </a>
         
-        <!-- Mobile menu button -->
-        <button id="mobileMenuBtn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
-          <i data-lucide="menu" class="w-6 h-6" id="menuIcon"></i>
+        <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
+          <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
         </button>
       </div>
     </div>
 
-    <!-- Mobile Menu (hidden by default) -->
-    <div id="mobileMenu" class="hidden md:hidden glass-white mt-4 mx-4 p-4 rounded-xl border border-slate-200 shadow-lg">
+    <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
       <div class="flex flex-col space-y-2">
-        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Accueil</a>
-        <a href="/privacy" class="py-3 px-3 bg-blue-50 text-blue-700 rounded-lg font-medium">Confidentialité</a>
-        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Tarifs</a>
-        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">À propos</a>
+        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+        <a href="/privacy" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Privacy</a>
         <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
           <i data-lucide="github" class="w-5 h-5"></i>
-          <span>Connexion</span>
+          <span>Sign in</span>
         </a>
       </div>
     </div>
   </nav>
 
-  <!-- Main Content -->
-  <main class="pt-28 pb-20 relative z-10 w-full overflow-x-hidden">
+  <main class="pt-28 pb-20 relative w-full overflow-x-hidden">
+    
     <!-- Header -->
-    <section class="max-w-5xl mx-auto px-4 md:px-6 py-12 md:py-16 text-center">
+    <section class="max-w-5xl mx-auto px-4 md:px-6 py-12 md:py-16 text-center animate-enter">
       <div class="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-6 border border-blue-200">
         <i data-lucide="shield" class="w-4 h-4 mr-2"></i>
-        Protection des données
+        Data Protection
       </div>
-      <h1 class="section-title font-black leading-tight text-[clamp(2.5rem,10vw,4.5rem)] mb-6">
-        Politique de <span class="text-gradient-modern">confidentialité</span>
+      <h1 class="section-title font-black leading-tight mb-6">
+        Privacy <span class="text-gradient-modern">Policy</span>
       </h1>
       <p class="text-lg md:text-xl text-slate-600 max-w-3xl mx-auto">
-        Dernière mise à jour : 15 mars 2025
+        Last updated: May 24, 2026
       </p>
       <div class="mt-8 flex flex-wrap justify-center gap-3">
-        <span class="badge-legal"><i data-lucide="check-circle" class="w-4 h-4 mr-1"></i> RGPD compliant</span>
+        <span class="badge-legal"><i data-lucide="check-circle" class="w-4 h-4 mr-1"></i> GDPR compliant</span>
         <span class="badge-legal"><i data-lucide="check-circle" class="w-4 h-4 mr-1"></i> ISO 27001</span>
         <span class="badge-legal"><i data-lucide="check-circle" class="w-4 h-4 mr-1"></i> SOC2 Type II</span>
       </div>
     </section>
 
-    <!-- Contenu légal détaillé -->
+    <!-- Legal Content -->
     <section class="max-w-4xl mx-auto px-4 md:px-6 py-8">
+      
       <!-- Introduction -->
       <div class="legal-section animate-enter">
         <p class="text-lg font-medium text-slate-700 mb-4">
-          Chez <strong>Mindus Forge</strong> (anciennement "Mindus AI"), nous considérons que la protection de vos données est aussi fondamentale que la génération de code elle-même. En tant que première plateforme de génération de projet complète par IA, nous traitons des informations sensibles — code source, clés API, architectures logicielles — et nous nous engageons à une transparence totale.
+          At <strong>Mindus Forge</strong>, we believe that protecting your data is as fundamental as code generation itself. As the first complete AI project generation platform, we process sensitive information — source code, API keys, software architectures — and we are committed to full transparency.
         </p>
         <p>
-          La présente politique décrit comment nous collectons, utilisons, partageons et protégeons vos données lorsque vous utilisez Mindus Forge, nos API, notre CLI, notre interface web et nos services associés. Elle s'applique à tous les utilisateurs, qu'ils soient développeurs individuels, équipes ou entreprises.
+          This policy describes how we collect, use, share, and protect your data when you use Mindus Forge, our APIs, CLI, web interface, and related services. It applies to all users, whether individual developers, teams, or enterprises.
         </p>
       </div>
 
-      <!-- 1. Données collectées -->
+      <!-- 1. Data Collected -->
       <div class="legal-section animate-enter">
-        <h2>1. Données que nous collectons</h2>
+        <h2>1. Data We Collect</h2>
         
-        <h3>1.1 Données de compte</h3>
+        <h3>1.1 Account Data</h3>
         <p>
-          Lors de la création d'un compte Mindus Forge, nous collectons : adresse e-mail, nom d'utilisateur, identifiants GitHub/GitLab (si vous choisissez l'authentification OAuth), informations de facturation (adresse, identifiant TVA), et préférences de communication.
+          When creating a Mindus Forge account, we collect: email address, username, GitHub/GitLab identifiers (if you choose OAuth authentication), billing information (address, VAT ID), and communication preferences.
         </p>
 
-        <h3>1.2 Projets et code source</h3>
+        <h3>1.2 Projects and Source Code</h3>
         <p>
-          Mindus Forge est conçu pour analyser et générer du code. Nous collectons :
+          Mindus Forge is designed to analyze and generate code. We collect:
         </p>
         <ul>
-          <li><strong>Dépôts connectés</strong> : lorsque vous autorisez l'accès à un dépôt GitHub/GitLab, nous lisons la structure, les fichiers (publics ou privés selon vos droits) pour comprendre le contexte. Nous ne stockons pas l'intégralité de votre code source sauf pour la durée nécessaire à la génération et à la synchronisation.</li>
-          <li><strong>Code généré</strong> : les fichiers créés par Forge sont stockés temporairement pour permettre la révision et le push. Vous gardez la pleine propriété de tout code généré.</li>
-          <li><strong>Métadonnées de projet</strong> : langages utilisés, frameworks, architecture détectée, pour améliorer les suggestions futures.</li>
+          <li><strong>Connected repositories</strong>: when you authorize access to a GitHub/GitLab repository, we read the structure and files (public or private based on your permissions) to understand context. We do not store your entire source code except for the duration necessary for generation and synchronization.</li>
+          <li><strong>Generated code</strong>: files created by Forge are temporarily stored to enable review and push. You retain full ownership of all generated code.</li>
+          <li><strong>Project metadata</strong>: languages used, frameworks, detected architecture, to improve future suggestions.</li>
         </ul>
 
-        <h3>1.3 Données d'utilisation</h3>
+        <h3>1.3 Usage Data</h3>
         <p>
-          Nous collectons des informations sur la façon dont vous interagissez avec Forge : fonctionnalités utilisées, fréquence des générations, erreurs rencontrées, performances de l'IA. Ces données sont anonymisées lorsque possible et servent à améliorer nos modèles.
+          We collect information about how you interact with Forge: features used, generation frequency, errors encountered, AI performance. This data is anonymized when possible and used to improve our models.
         </p>
 
-        <h3>1.4 Données techniques</h3>
+        <h3>1.4 Technical Data</h3>
         <p>
-          Adresse IP, type de navigateur, système d'exploitation, pages visitées, horodatage, identifiants uniques de session. Ces données sont nécessaires à la sécurité et au fonctionnement du service.
+          IP address, browser type, operating system, pages visited, timestamps, unique session identifiers. This data is necessary for service security and operation.
         </p>
       </div>
 
-      <!-- 2. Base légale et finalités -->
+      <!-- 2. Legal Basis -->
       <div class="legal-section animate-enter">
-        <h2>2. Base légale et finalités du traitement</h2>
+        <h2>2. Legal Basis and Processing Purposes</h2>
         <p>
-          Nous traitons vos données sur les bases légales suivantes :
+          We process your data on the following legal bases:
         </p>
         <ul>
-          <li><strong>Exécution du contrat</strong> : fournir le service de génération de code, analyser vos dépôts, synchroniser avec Git, facturation.</li>
-          <li><strong>Intérêt légitime</strong> : améliorer nos modèles d'IA, prévenir les fraudes, sécuriser la plateforme, analyser les performances.</li>
-          <li><strong>Consentement</strong> : pour certaines communications marketing ou l'utilisation de cookies non essentiels.</li>
-          <li><strong>Obligation légale</strong> : conservation des factures, réponse aux autorités judiciaires.</li>
+          <li><strong>Contract execution</strong>: provide code generation service, analyze your repositories, sync with Git, billing.</li>
+          <li><strong>Legitimate interest</strong>: improve our AI models, prevent fraud, secure the platform, analyze performance.</li>
+          <li><strong>Consent</strong>: for certain marketing communications or non-essential cookies.</li>
+          <li><strong>Legal obligation</strong>: invoice retention, response to judicial authorities.</li>
         </ul>
         <p>
-          En clair, nous utilisons vos données pour :
+          In plain terms, we use your data to:
         </p>
         <ul>
-          <li>Permettre la génération contextuelle de code dans vos dépôts</li>
-          <li>Assurer la résilience hors ligne et la synchronisation</li>
-          <li>Facturer les abonnements et gérer votre compte</li>
-          <li>Améliorer continuellement l'IA de Forge</li>
-          <li>Communiquer sur les évolutions majeures</li>
-          <li>Respecter nos obligations légales et fiscales</li>
+          <li>Enable contextual code generation in your repositories</li>
+          <li>Ensure offline resilience and synchronization</li>
+          <li>Manage subscriptions and billing</li>
+          <li>Continuously improve Forge's AI</li>
+          <li>Communicate about major updates</li>
+          <li>Comply with legal and tax obligations</li>
         </ul>
       </div>
 
-      <!-- 3. Partage des données -->
+      <!-- 3. Data Sharing -->
       <div class="legal-section animate-enter">
-        <h2>3. Partage des données avec des tiers</h2>
+        <h2>3. Data Sharing with Third Parties</h2>
         <p>
-          Mindus Forge ne vend pas vos données personnelles. Nous pouvons partager certaines informations avec des sous-traitants sélectionnés pour la fourniture du service :
+          Mindus Forge does not sell your personal data. We may share certain information with selected subcontractors for service provision:
         </p>
         <ul>
-          <li><strong>Hébergement et infrastructure</strong> : OVHcloud (France), AWS (UE) pour les données de production, garantissant que vos données restent dans l'Union Européenne par défaut.</li>
-          <li><strong>Paiement</strong> : Stripe (certifié PCI DSS) pour le traitement des cartes bancaires. Nous ne stockons pas vos numéros de carte.</li>
-          <li><strong>Analyse et support</strong> : Sentry (erreurs), Google Analytics (anonymisé), Crisp (chat support).</li>
-          <li><strong>IA et modèles</strong> : Google Cloud (Vertex AI, Gemini) pour l'exécution des modèles. Aucun code source n'est utilisé pour entraîner les modèles publics sans anonymisation stricte.</li>
+          <li><strong>Hosting and infrastructure</strong>: OVHcloud (France), AWS (EU) for production data, ensuring your data remains within the European Union by default.</li>
+          <li><strong>Payments</strong>: Stripe (PCI DSS certified) for credit card processing. We do not store your card numbers.</li>
+          <li><strong>Analytics and support</strong>: Sentry (errors), Matomo (self-hosted analytics), Crisp (chat support).</li>
+          <li><strong>AI and models</strong>: Google Cloud (Vertex AI, Gemini) for model execution. No source code is used to train public models without strict anonymization.</li>
         </ul>
         <p>
-          Tous nos sous-traitants sont contractuellement tenus de respecter le RGPD et de garantir un niveau de sécurité équivalent au nôtre.
+          All our subcontractors are contractually bound to comply with GDPR and guarantee a security level equivalent to ours.
         </p>
       </div>
 
-      <!-- 4. Sécurité -->
+      <!-- 4. Security -->
       <div class="legal-section animate-enter">
-        <h2>4. Mesures de sécurité</h2>
+        <h2>4. Security Measures</h2>
         <p>
-          Nous déployons des mesures techniques et organisationnelles avancées pour protéger vos données :
+          We deploy advanced technical and organizational measures to protect your data:
         </p>
         <ul>
-          <li>Chiffrement AES-256 au repos pour toutes les bases de données contenant du code ou des données personnelles.</li>
-          <li>Chiffrement TLS 1.3 en transit.</li>
-          <li>Authentification multi-facteurs obligatoire pour les comptes organisation.</li>
-          <li>Isolation stricte des environnements (conteneurs, réseaux privés).</li>
-          <li>Audits de sécurité réguliers et tests d'intrusion.</li>
-          <li>Politique de gestion des accès internes (moindre privilège, journalisation).</li>
-          <li>Sauvegardes chiffrées quotidiennes avec rétention limitée.</li>
+          <li>AES-256 encryption at rest for all databases containing code or personal data.</li>
+          <li>TLS 1.3 encryption in transit.</li>
+          <li>Mandatory multi-factor authentication for organization accounts.</li>
+          <li>Strict environment isolation (containers, private networks).</li>
+          <li>Regular security audits and penetration tests.</li>
+          <li>Internal access management policy (least privilege, logging).</li>
+          <li>Encrypted daily backups with limited retention.</li>
         </ul>
         <p>
-          En cas d'incident de sécurité affectant vos données, nous nous engageons à vous notifier dans les 72 heures conformément au RGPD.
+          In the event of a security incident affecting your data, we commit to notifying you within 72 hours as required by GDPR.
         </p>
       </div>
 
-      <!-- 5. Conservation -->
+      <!-- 5. Retention -->
       <div class="legal-section animate-enter">
-        <h2>5. Durée de conservation</h2>
+        <h2>5. Data Retention Period</h2>
         <p>
-          Nous conservons vos données aussi longtemps que nécessaire pour fournir le service et respecter nos obligations légales :
+          We retain your data as long as necessary to provide the service and comply with legal obligations:
         </p>
         <ul>
-          <li><strong>Données de compte</strong> : jusqu'à la fermeture du compte, puis suppression sous 30 jours (hors contraintes légales).</li>
-          <li><strong>Projets et code généré</strong> : conservés pendant la durée de votre abonnement. Vous pouvez exporter ou supprimer vos projets à tout moment.</li>
-          <li><strong>Logs techniques</strong> : 6 mois maximum.</li>
-          <li><strong>Factures et données fiscales</strong> : 10 ans (obligation légale).</li>
-          <li><strong>Données anonymisées</strong> : indéfiniment pour améliorer nos modèles, sans possibilité de ré-identification.</li>
+          <li><strong>Account data</strong>: until account closure, then deletion within 30 days (excluding legal constraints).</li>
+          <li><strong>Projects and generated code</strong>: retained for the duration of your subscription. You can export or delete your projects at any time.</li>
+          <li><strong>Technical logs</strong>: maximum 6 months.</li>
+          <li><strong>Invoices and tax data</strong>: 10 years (legal obligation).</li>
+          <li><strong>Anonymized data</strong>: indefinitely to improve our models, with no possibility of re-identification.</li>
         </ul>
       </div>
 
-      <!-- 6. Vos droits -->
+      <!-- 6. Your Rights -->
       <div class="legal-section animate-enter">
-        <h2>6. Vos droits (RGPD & CCPA)</h2>
+        <h2>6. Your Rights (GDPR & CCPA)</h2>
         <p>
-          En tant qu'utilisateur, vous disposez de droits étendus sur vos données :
+          As a user, you have extensive rights over your data:
         </p>
         <ul>
-          <li><strong>Droit d'accès</strong> : obtenir une copie de vos données personnelles.</li>
-          <li><strong>Droit de rectification</strong> : corriger des informations inexactes.</li>
-          <li><strong>Droit à l'effacement</strong> : demander la suppression de vos données (sauf conservation légale).</li>
-          <li><strong>Droit à la limitation</strong> : restreindre temporairement le traitement.</li>
-          <li><strong>Droit à la portabilité</strong> : recevoir vos données dans un format structuré (JSON).</li>
-          <li><strong>Droit d'opposition</strong> : vous opposer au traitement pour prospection ou intérêt légitime.</li>
-          <li><strong>Retrait du consentement</strong> : à tout moment pour les traitements basés sur le consentement.</li>
+          <li><strong>Right of access</strong>: obtain a copy of your personal data.</li>
+          <li><strong>Right of rectification</strong>: correct inaccurate information.</li>
+          <li><strong>Right to erasure</strong>: request deletion of your data (subject to legal retention).</li>
+          <li><strong>Right to restriction</strong>: temporarily restrict processing.</li>
+          <li><strong>Right to portability</strong>: receive your data in a structured format (JSON).</li>
+          <li><strong>Right to object</strong>: object to processing for marketing or legitimate interest.</li>
+          <li><strong>Withdrawal of consent</strong>: at any time for consent-based processing.</li>
         </ul>
         <p>
-          Pour exercer ces droits, contactez notre Délégué à la Protection des Données (DPO) à <strong>dpo@mindusforge.dev</strong>. Nous répondons sous 30 jours.
+          To exercise these rights, contact our Data Protection Officer (DPO) at <strong>dpo@mindusforge.dev</strong>. We respond within 30 days.
         </p>
       </div>
 
       <!-- 7. Cookies -->
       <div class="legal-section animate-enter">
-        <h2>7. Cookies et traceurs</h2>
+        <h2>7. Cookies and Trackers</h2>
         <p>
-          Mindus Forge utilise des cookies strictement nécessaires au fonctionnement (authentification, session, sécurité). Nous utilisons également des cookies analytiques (Matomo auto-hébergé) pour comprendre l'utilisation, sans partage avec des tiers. Vous pouvez paramétrer vos préférences via notre bannière de cookies.
+          Mindus Forge uses strictly necessary cookies for operation (authentication, session, security). We also use analytical cookies (self-hosted Matomo) to understand usage, without sharing with third parties. You can set your preferences via our cookie banner.
         </p>
         <p>
-          Aucun cookie publicitaire n'est déposé.
+          No advertising cookies are placed.
         </p>
       </div>
 
-      <!-- 8. Spécificités IA -->
+      <!-- 8. AI Specifics -->
       <div class="legal-section animate-enter">
-        <h2>8. IA générative et données d'entraînement</h2>
+        <h2>8. Generative AI and Training Data</h2>
         <p>
-          Mindus Forge utilise des modèles propriétaires et des modèles de fondation (Gemini, etc.). Nous tenons à clarifier :
+          Mindus Forge uses proprietary models and foundation models (Gemini, etc.). We want to clarify:
         </p>
         <ul>
-          <li>Votre code source n'est pas utilisé pour entraîner les modèles publics de Google sans votre consentement explicite.</li>
-          <li>Les prompts et le code généré peuvent être analysés pour améliorer nos modèles internes, mais après anonymisation stricte (suppression des identifiants, noms de variables, commentaires sensibles).</li>
-          <li>Vous pouvez désactiver l'amélioration basée sur vos données dans les paramètres de confidentialité de votre compte.</li>
-          <li>En cas d'utilisation de votre propre clé API Gemini (plans Scale/Enterprise), aucune donnée n'est partagée avec nous ; l'échange est direct entre vous et Google.</li>
+          <li>Your source code is not used to train public Google models without your explicit consent.</li>
+          <li>Prompts and generated code may be analyzed to improve our internal models, but only after strict anonymization (removal of identifiers, variable names, sensitive comments).</li>
+          <li>You can disable improvement based on your data in your account privacy settings.</li>
+          <li>If you use your own Gemini API key (Scale/Enterprise plans), no data is shared with us; the exchange is direct between you and Google.</li>
         </ul>
       </div>
 
-      <!-- 9. Transferts hors UE -->
+      <!-- 9. International Transfers -->
       <div class="legal-section animate-enter">
-        <h2>9. Transferts de données hors Union Européenne</h2>
+        <h2>9. Data Transfers Outside the EU</h2>
         <p>
-          Nous privilégions des infrastructures localisées en UE. Toutefois, certains sous-traitants (ex: Stripe, Google Cloud) peuvent traiter des données en dehors de l'UE. Dans ce cas, nous nous assurons que des garanties adéquates sont prises :
+          We prioritize infrastructure located within the EU. However, some subcontractors (e.g., Stripe, Google Cloud) may process data outside the EU. In such cases, we ensure adequate safeguards are in place:
         </p>
         <ul>
-          <li>Clauses contractuelles types de la Commission européenne.</li>
-          <li>Respect du cadre Privacy Shield (pour les transferts US-RGPD).</li>
-          <li>Engagements de confidentialité renforcés.</li>
+          <li>Standard contractual clauses of the European Commission.</li>
+          <li>Compliance with the Privacy Shield framework (for US-GDPR transfers).</li>
+          <li>Enhanced confidentiality commitments.</li>
         </ul>
         <p>
-          Vous pouvez obtenir une copie de ces garanties sur demande.
+          You can obtain a copy of these safeguards upon request.
         </p>
       </div>
 
-      <!-- 10. Responsabilité du traitement -->
+      <!-- 10. Data Controller -->
       <div class="legal-section animate-enter">
-        <h2>10. Responsable du traitement</h2>
+        <h2>10. Data Controller</h2>
         <p>
-          Le responsable du traitement est Mindus AI SAS, société immatriculée au RCS de Lyon sous le numéro 928 374 837, dont le siège social est situé 15 rue de la République, 69001 Lyon, France.
+          The data controller is Mindus AI SAS, registered with the Lyon Trade and Companies Register under number 928 374 837, with registered office at 15 rue de la République, 69001 Lyon, France.
         </p>
         <p>
-          Notre représentant légal est M. Alexandre Moreau, CEO. Pour toute question relative à la protection des données, vous pouvez également contacter notre DPO à dpo@mindusforge.dev ou par courrier à l'adresse ci-dessus (à l'attention du DPO).
+          Our legal representative is Alexandre Moreau, CEO. For any questions regarding data protection, you can also contact our DPO at dpo@mindusforge.dev or by mail at the above address (attn: DPO).
         </p>
       </div>
 
-      <!-- 11. Réclamations -->
+      <!-- 11. Complaints -->
       <div class="legal-section animate-enter">
-        <h2>11. Réclamations</h2>
+        <h2>11. Complaints</h2>
         <p>
-          Si vous estimez que nous n'avons pas respecté vos droits, vous avez le droit d'introduire une réclamation auprès de la CNIL (autorité française de protection des données) : <a href="https://www.cnil.fr" target="_blank" rel="noopener" class="text-blue-600 underline">www.cnil.fr</a>.
+          If you believe we have not respected your rights, you have the right to lodge a complaint with the CNIL (French data protection authority): <a href="https://www.cnil.fr" target="_blank" rel="noopener" class="text-blue-600 underline">www.cnil.fr</a>.
         </p>
       </div>
 
-      <!-- 12. Modifications -->
+      <!-- 12. Policy Changes -->
       <div class="legal-section animate-enter">
-        <h2>12. Modifications de la politique</h2>
+        <h2>12. Policy Changes</h2>
         <p>
-          Nous pouvons être amenés à modifier cette politique pour refléter l'évolution de nos services ou des exigences légales. Toute modification significative vous sera notifiée par email ou via une notification dans l'application. La version en vigueur est toujours disponible sur cette page.
+          We may modify this policy to reflect changes in our services or legal requirements. Any material changes will be notified to you by email or via an in-app notification. The current version is always available on this page.
         </p>
       </div>
 
-      <!-- Contact spécifique -->
+      <!-- Contact DPO -->
       <div class="legal-section animate-enter bg-gradient-to-br from-blue-50/50 to-indigo-50/50 border-blue-200">
         <h2 class="flex items-center">
           <i data-lucide="mail" class="w-8 h-8 text-blue-600 mr-3"></i>
-          Contacter notre DPO
+          Contact Our DPO
         </h2>
         <p>
-          Pour toute question relative à vos données personnelles, à l'exercice de vos droits, ou pour signaler un problème de sécurité, notre Délégué à la Protection des Données est à votre disposition :
+          For any questions regarding your personal data, exercising your rights, or reporting a security issue, our Data Protection Officer is available:
         </p>
         <div class="mt-6 p-4 bg-white rounded-xl border border-slate-200">
-          <p><strong>Email :</strong> dpo@mindusforge.dev</p>
-          <p><strong>Courrier :</strong> Mindus AI SAS - DPO, 15 rue de la République, 69001 Lyon, France</p>
-          <p><strong>Tél. (standard) :</strong> +33 4 81 68 11 22</p>
+          <p><strong>Email:</strong> dpo@mindusforge.dev</p>
+          <p><strong>Mail:</strong> Mindus AI SAS - DPO, 15 rue de la République, 69001 Lyon, France</p>
+          <p><strong>Phone:</strong> +33 4 81 68 11 22</p>
         </div>
         <p class="mt-4 text-sm">
-          Nous traitons toutes les demandes dans un délai maximum d'un mois.
+          We process all requests within a maximum of one month.
         </p>
       </div>
 
-      <!-- Clause de non-responsabilité -->
       <p class="text-xs text-slate-400 mt-12 text-center italic">
-        Cette politique de confidentialité est fournie à titre informatif et ne constitue pas un conseil juridique. Pour une conformité totale, veuillez consulter votre propre conseil.
+        This privacy policy is provided for informational purposes and does not constitute legal advice. For full compliance, please consult your own legal counsel.
       </p>
     </section>
 
     <!-- Footer -->
-    <footer id="footer" class="border-t border-slate-200 mt-20 pt-16 pb-8 px-4 md:px-6 w-full">
+    <footer class="border-t border-slate-200 mt-20 pt-16 pb-8 px-4 md:px-6 w-full">
       <div class="max-w-7xl mx-auto">
         <div class="grid md:grid-cols-4 gap-10 md:gap-12 mb-16">
-          <div class="w-full">
+          <div>
             <div class="flex items-center space-x-3 mb-6">
-              <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl shadow-md flex-shrink-0"></div>
-              <span class="font-bold text-xl bg-gradient-to-r from-blue-700 to-indigo-700 bg-clip-text text-transparent">
-                Mindus Forge
-              </span>
+              <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
             </div>
-            <p class="text-slate-600 text-sm leading-relaxed">
-              Génération de code autonome, résiliente et contextuelle. L'IA qui comprend votre existant.
-            </p>
+            <p class="text-slate-600 text-sm">Autonomous, resilient, contextual code generation.</p>
           </div>
           <div>
-            <h4 class="font-semibold mb-5 text-lg text-slate-900">Produit</h4>
+            <h4 class="font-semibold mb-5 text-lg text-slate-900">Product</h4>
             <ul class="space-y-3 text-slate-600">
-              <li><a href="/" class="hover:text-blue-600 transition-colors flex items-center">Accueil</a></li>
-              <li><a href="/pricing" class="hover:text-blue-600 transition-colors flex items-center">Tarifs</a></li>
-              <li><a href="/about" class="hover:text-blue-600 transition-colors flex items-center">À propos</a></li>
+              <li><a href="/" class="hover:text-blue-600 transition-colors">Home</a></li>
+              <li><a href="/pricing" class="hover:text-blue-600 transition-colors">Pricing</a></li>
+              <li><a href="/about" class="hover:text-blue-600 transition-colors">About</a></li>
             </ul>
           </div>
           <div>
-            <h4 class="font-semibold mb-5 text-lg text-slate-900">Légal</h4>
+            <h4 class="font-semibold mb-5 text-lg text-slate-900">Legal</h4>
             <ul class="space-y-3 text-slate-600">
-              <li><a href="/privacy" class="text-blue-600 transition-colors">Confidentialité</a></li>
-              <li><a href="/terme" class="hover:text-blue-600 transition-colors">Conditions d'utilisation</a></li>
-              <li><a href="/notice" class="hover:text-blue-600 transition-colors">Mentions légales</a></li>
+              <li><a href="/privacy" class="text-blue-600 transition-colors">Privacy Policy</a></li>
+              <li><a href="/terme" class="hover:text-blue-600 transition-colors">Terms of Service</a></li>
+              <li><a href="/notice" class="hover:text-blue-600 transition-colors">Legal Notice</a></li>
             </ul>
           </div>
           <div>
             <h4 class="font-semibold mb-5 text-lg text-slate-900">Support</h4>
             <ul class="space-y-3 text-slate-600">
               <li class="flex items-center">
-                <i data-lucide="mail" class="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
-                <a href="mailto:contact@mindusforge.dev" class="hover:text-blue-600 truncate">contact@mindusforge.dev</a>
+                <i data-lucide="mail" class="w-4 h-4 mr-2 text-slate-500"></i>
+                <a href="mailto:contact@mindusforge.dev" class="hover:text-blue-600">contact@mindusforge.dev</a>
               </li>
               <li class="flex items-center">
-                <i data-lucide="file-text" class="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
-                <a href="#" class="hover:text-blue-600">Documentation API</a>
-              </li>
-              <li class="flex items-center">
-                <i data-lucide="message-circle" class="w-4 h-4 mr-2 text-slate-500 flex-shrink-0"></i>
-                <a href="#" class="hover:text-blue-600">Forum</a>
+                <i data-lucide="file-text" class="w-4 h-4 mr-2 text-slate-500"></i>
+                <a href="#" class="hover:text-blue-600">API Documentation</a>
               </li>
             </ul>
           </div>
         </div>
         <div class="text-center text-slate-500 text-sm pt-8 border-t border-slate-200">
-          <p>© 2025 Mindus Forge. Tous droits réservés.</p>
-          <p class="mt-3 text-xs text-slate-400">
-            Conçu avec l'IA pour les développeurs d'exception
-          </p>
+          <p>© <span id="current-year"></span> Mindus Forge. All rights reserved.</p>
         </div>
       </div>
     </footer>
@@ -681,49 +604,59 @@
 </div>
 
 <script>
-  // Fonction pour initialiser Lucide icons
+  // Current year
+  document.getElementById('current-year').innerText = new Date().getFullYear();
+
+  // Initialize Lucide icons
   function initLucide() {
     if (window.lucide) {
       lucide.createIcons();
     }
   }
   
-  // Gestionnaire du menu mobile
-  document.addEventListener('DOMContentLoaded', function() {
-    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-    const mobileMenu = document.getElementById('mobileMenu');
-    const menuIcon = document.getElementById('menuIcon');
-    
-    if (mobileMenuBtn) {
-      mobileMenuBtn.addEventListener('click', function() {
-        if (mobileMenu.classList.contains('hidden')) {
-          mobileMenu.classList.remove('hidden');
-          menuIcon.setAttribute('data-lucide', 'x');
-        } else {
-          mobileMenu.classList.add('hidden');
-          menuIcon.setAttribute('data-lucide', 'menu');
-        }
-        initLucide();
-      });
+  // Mobile menu toggle
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function() {
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+  
+  // Navbar scroll effect
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) {
+      nav.classList.add('scrolled');
+    } else {
+      nav.classList.remove('scrolled');
     }
-    
-    // Initialiser les icônes
-    initLucide();
-    setTimeout(initLucide, 100);
-    setTimeout(initLucide, 300);
   });
   
-  // Smooth scroll
-  document.addEventListener('click', function(e) {
-    const target = e.target.closest('a');
-    if (target && target.hash && target.hash.startsWith('#')) {
-      e.preventDefault();
-      const element = document.querySelector(target.hash);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth' });
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function (e) {
+      const href = this.getAttribute('href');
+      if (href && href !== '#') {
+        e.preventDefault();
+        const target = document.querySelector(href);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth' });
+        }
       }
-    }
+    });
   });
+  
+  window.addEventListener('load', initLucide);
+  setTimeout(initLucide, 100);
+  setTimeout(initLucide, 300);
 </script>
 
 </body>
