@@ -235,6 +235,7 @@ def get_user_email(platform, access_token):
     """Récupère l'email de l'utilisateur depuis la plateforme."""
     try:
         if platform == 'github':
+            # Tentative 1: API emails
             emails_response = requests.get(
                 OAUTH_CONFIG['github']['emails_url'],
                 headers={'Authorization': f'Bearer {access_token}'},
@@ -242,14 +243,40 @@ def get_user_email(platform, access_token):
             )
             if emails_response.status_code == 200:
                 emails = emails_response.json()
+                # Chercher email principal vérifié
                 for email in emails:
                     if email.get('primary') and email.get('verified'):
                         return email.get('email')
+                # Sinon prendre le premier email vérifié
                 for email in emails:
                     if email.get('verified'):
                         return email.get('email')
+            
+            # Tentative 2: depuis user info si pas d'email dans /emails
+            user_response = requests.get(
+                OAUTH_CONFIG['github']['userinfo_url'],
+                headers={'Authorization': f'Bearer {access_token}'},
+                timeout=10
+            )
+            if user_response.status_code == 200:
+                user_data = user_response.json()
+                if user_data.get('email'):
+                    return user_data.get('email')
+                        
+        elif platform == 'gitlab':
+            # GitLab retourne l'email directement dans user info
+            user_response = requests.get(
+                OAUTH_CONFIG['gitlab']['userinfo_url'],
+                headers={'Authorization': f'Bearer {access_token}'},
+                timeout=10
+            )
+            if user_response.status_code == 200:
+                user_data = user_response.json()
+                if user_data.get('email'):
+                    return user_data.get('email')
                         
         elif platform == 'bitbucket':
+            # Bitbucket: email dans /user/emails
             emails_response = requests.get(
                 OAUTH_CONFIG['bitbucket']['emails_url'],
                 headers={'Authorization': f'Bearer {access_token}'},
@@ -260,11 +287,68 @@ def get_user_email(platform, access_token):
                 for email in emails:
                     if email.get('is_primary') and email.get('is_confirmed'):
                         return email.get('email')
+                for email in emails:
+                    if email.get('is_confirmed'):
+                        return email.get('email')
                         
         return None
         
     except Exception as e:
         logger.error(f"Erreur récupération email {platform}: {str(e)}")
+        return None
+
+
+def get_user_info_from_platform(platform, access_token):
+    """Récupère les informations utilisateur depuis la plateforme."""
+    try:
+        config = OAUTH_CONFIG[platform]
+        user_response = requests.get(
+            config['userinfo_url'],
+            headers={'Authorization': f'Bearer {access_token}'},
+            timeout=30
+        )
+        
+        if user_response.status_code != 200:
+            logger.error(f"Erreur récupération user {platform}: {user_response.status_code}")
+            return None
+        
+        user_info = user_response.json()
+        
+        # Récupérer l'email via la fonction dédiée
+        email = get_user_email(platform, access_token)
+        
+        if platform == 'github':
+            return {
+                'platform_id': str(user_info.get('id')),
+                'username': user_info.get('login'),
+                'name': user_info.get('name') or user_info.get('login'),
+                'avatar_url': user_info.get('avatar_url'),
+                'profile_url': user_info.get('html_url'),
+                'email': email or user_info.get('email')
+            }
+        elif platform == 'gitlab':
+            return {
+                'platform_id': str(user_info.get('id')),
+                'username': user_info.get('username'),
+                'name': user_info.get('name') or user_info.get('username'),
+                'email': email or user_info.get('email'),
+                'avatar_url': user_info.get('avatar_url'),
+                'profile_url': user_info.get('web_url')
+            }
+        elif platform == 'bitbucket':
+            return {
+                'platform_id': user_info.get('uuid'),
+                'username': user_info.get('username'),
+                'name': user_info.get('display_name') or user_info.get('username'),
+                'email': email,
+                'avatar_url': user_info.get('links', {}).get('avatar', {}).get('href'),
+                'profile_url': user_info.get('links', {}).get('html', {}).get('href')
+            }
+        
+        return None
+        
+    except Exception as e:
+        logger.error(f"Exception get_user_info_from_platform {platform}: {str(e)}")
         return None
 
 
