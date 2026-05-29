@@ -155,7 +155,7 @@ def init_routes(app):
                 )
             
             if token_response.status_code != 200:
-                logger.error(f"Erreur récupération token {platform}")
+                logger.error(f"Erreur récupération token {platform}: {token_response.status_code}")
                 return redirect(url_for('connect', error='token_error'))
             
             token_json = token_response.json()
@@ -166,20 +166,42 @@ def init_routes(app):
                 logger.error(f"Pas de token d'accès pour {platform}")
                 return redirect(url_for('connect', error='no_token'))
             
+            # Récupérer les informations utilisateur
             user_data = get_user_info_from_platform(platform, access_token)
             
             if not user_data:
                 logger.error(f"Erreur récupération infos user {platform}")
                 return redirect(url_for('connect', error='userinfo_error'))
             
+            # LOG pour déboguer - afficher l'email récupéré
+            logger.info(f"User data récupéré: platform_id={user_data.get('platform_id')}, username={user_data.get('username')}, email={user_data.get('email')}")
+            
             user_data['access_token'] = access_token
             user_data['refresh_token'] = refresh_token
             
+            # Sauvegarder dans Baserow
             baserow_user = create_or_update_user(app, user_data, platform)
             
             if baserow_user:
+                # Récupérer l'email de manière fiable
+                user_email = user_data.get('email')
+                
+                # Si l'email est None ou vide, essayer de le récupérer depuis la session précédente
+                if not user_email or user_email == '':
+                    # Utiliser un email par défaut basé sur le username pour GitHub
+                    if platform == 'github':
+                        user_email = f"{user_data.get('username')}@users.noreply.github.com"
+                        logger.info(f"Email GitHub privé, utilisation: {user_email}")
+                    elif platform == 'gitlab':
+                        user_email = f"{user_data.get('username')}@gitlab.com"
+                    elif platform == 'bitbucket':
+                        user_email = f"{user_data.get('username')}@bitbucket.org"
+                    else:
+                        user_email = f"{user_data.get('username')}@mindusforge.dev"
+                
+                # Stocker dans la session
                 session['user_id'] = baserow_user.get('id')
-                session['user_email'] = user_data.get('email')
+                session['user_email'] = user_email
                 session['user_name'] = user_data.get('name', user_data.get('username'))
                 session['user_platform'] = platform
                 session['user_avatar'] = user_data.get('avatar_url')
@@ -187,7 +209,8 @@ def init_routes(app):
                 session['logged_in'] = True
                 session.permanent = True
                 
-                logger.info(f"Connexion réussie: {user_data.get('email')} via {platform}")
+                logger.info(f"Connexion réussie: {user_email} via {platform}")
+                logger.info(f"Session user_email: {session.get('user_email')}")
                 
                 return redirect(app.config['DASHBOARD_URL'])
             else:
@@ -203,15 +226,40 @@ def init_routes(app):
         session.clear()
         return redirect(url_for('index'))
     
+    # Route de debug pour vérifier les données de session
+    @app.route('/api/debug/session')
+    @login_required
+    def debug_session():
+        """Route de debug pour vérifier les données de session"""
+        return jsonify({
+            'user_id': session.get('user_id'),
+            'user_email': session.get('user_email'),
+            'user_name': session.get('user_name'),
+            'user_platform': session.get('user_platform'),
+            'user_avatar': session.get('user_avatar'),
+            'logged_in': session.get('logged_in'),
+            'session_keys': list(session.keys())
+        })
+    
     # Routes protégées
     @app.route('/dashboard')
     @login_required
     def dashboard():
+        # Récupérer les informations de session avec logs de debug
+        user_email = session.get('user_email')
+        user_name = session.get('user_name')
+        user_platform = session.get('user_platform')
+        user_avatar = session.get('user_avatar')
+        
+        logger.info(f"Dashboard - Email récupéré de session: {user_email}")
+        logger.info(f"Dashboard - Name récupéré de session: {user_name}")
+        logger.info(f"Dashboard - Platform récupéré de session: {user_platform}")
+        
         user_info = {
-            'email': session.get('user_email'),
-            'name': session.get('user_name'),
-            'platform': session.get('user_platform'),
-            'avatar': session.get('user_avatar'),
+            'email': user_email,
+            'name': user_name,
+            'platform': user_platform,
+            'avatar': user_avatar,
             'username': session.get('username')
         }
         
