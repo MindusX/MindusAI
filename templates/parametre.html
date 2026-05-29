@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>Paramètres · Mindus Forge</title>
-  <meta name="description" content="Gérez vos paramètres utilisateur, sécurité et préférences">
+  <title>Settings · Mindus Forge</title>
+  <meta name="description" content="Manage your user settings, security and preferences">
   
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -25,7 +25,7 @@
       position: relative;
     }
 
-    /* Texture grain en arrière-plan (pas de bleu) */
+    /* Texture grain en arrière-plan */
     body::before {
       content: "";
       position: fixed;
@@ -161,6 +161,24 @@
     .btn-secondary:hover {
       background: rgba(0, 0, 0, 0.1);
     }
+
+    .email-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .email-status-valid {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .email-status-warning {
+      background: #fef3c7;
+      color: #92400e;
+    }
   </style>
 </head>
 <body>
@@ -181,7 +199,7 @@
         <div class="w-px h-5 bg-gray-300"></div>
         <a href="/auth/logout" class="text-gray-500 hover:text-red-600 text-sm transition-colors">
           <i data-lucide="log-out" class="w-4 h-4 inline mr-1"></i>
-          Déconnexion
+          Logout
         </a>
       </div>
     </div>
@@ -190,8 +208,8 @@
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
   <div class="mb-6">
-    <h1 class="text-2xl font-bold text-gray-900">Paramètres</h1>
-    <p class="text-gray-600 text-sm mt-1">Gérez votre compte, votre sécurité et vos préférences</p>
+    <h1 class="text-2xl font-bold text-gray-900">Settings</h1>
+    <p class="text-gray-600 text-sm mt-1">Manage your account, security and preferences</p>
   </div>
 
   <div class="flex flex-col md:flex-row gap-6">
@@ -201,15 +219,15 @@
         <div class="settings-sidebar">
           <div class="nav-item active px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="profile">
             <i data-lucide="user" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Profil</span>
+            <span class="font-medium">Profile</span>
           </div>
           <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="security">
             <i data-lucide="shield" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Sécurité</span>
+            <span class="font-medium">Security</span>
           </div>
           <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="api">
             <i data-lucide="key" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Clés API</span>
+            <span class="font-medium">API Keys</span>
           </div>
           <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="notifications">
             <i data-lucide="bell" class="w-5 h-5 text-gray-700"></i>
@@ -217,7 +235,7 @@
           </div>
           <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="accounts">
             <i data-lucide="link" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Comptes liés</span>
+            <span class="font-medium">Connected Accounts</span>
           </div>
           <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="sessions">
             <i data-lucide="monitor" class="w-5 h-5 text-gray-700"></i>
@@ -225,114 +243,140 @@
           </div>
           <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="data">
             <i data-lucide="database" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Données</span>
+            <span class="font-medium">Data</span>
           </div>
           <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3 text-red-600" data-tab="danger">
             <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-            <span class="font-medium">Zone dangereuse</span>
+            <span class="font-medium">Danger Zone</span>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Contenu principal -->
+    <!-- Main Content -->
     <div class="flex-1">
-      <!-- Onglet Profil -->
+      <!-- Profile Tab -->
       <div id="tab-profile" class="settings-tab">
         <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Informations personnelles</h2>
+          <h2 class="text-xl font-semibold mb-4">Personal Information</h2>
+          
+          <!-- Email Section - NEW -->
+          <div class="setting-group">
+            <h3 class="font-medium mb-3 flex items-center">
+              <i data-lucide="mail" class="w-5 h-5 mr-2 text-gray-600"></i>
+              Email Address
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Email address</label>
+                <div class="flex gap-2">
+                  <input type="email" id="user-email" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="your@email.com">
+                  <button onclick="updateEmail()" class="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">
+                  <i data-lucide="info" class="w-3 h-3 inline mr-1"></i>
+                  Your email will be used for important notifications and account recovery.
+                </p>
+              </div>
+              <div id="email-status-container" class="flex items-start justify-end">
+                <div id="email-status-badge" class="email-status-badge email-status-warning">
+                  <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                  <span>Checking...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="setting-group">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Nom complet</label>
-                <input type="text" id="fullname" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Votre nom">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                <input type="text" id="fullname" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Your name">
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Nom d'utilisateur</label>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
                 <input type="text" id="username" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="username">
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                <input type="email" id="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50" disabled>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Plateforme</label>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Platform</label>
                 <input type="text" id="platform" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50" disabled>
               </div>
               <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Bio</label>
-                <textarea id="bio" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Parlez-nous de vous..."></textarea>
+                <textarea id="bio" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Tell us about yourself..."></textarea>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Site web</label>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Website</label>
                 <input type="url" id="website" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="https://">
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Entreprise</label>
-                <input type="text" id="company" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Votre entreprise">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Company</label>
+                <input type="text" id="company" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Your company">
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Localisation</label>
-                <input type="text" id="location" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Ville, Pays">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                <input type="text" id="location" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="City, Country">
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Téléphone</label>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
                 <input type="tel" id="phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="+33...">
               </div>
             </div>
             <div class="mt-4">
               <button onclick="saveProfile()" class="px-6 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">
-                Enregistrer les modifications
+                Save Changes
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Onglet Sécurité -->
+      <!-- Security Tab -->
       <div id="tab-security" class="settings-tab hidden">
         <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Sécurité du compte</h2>
+          <h2 class="text-xl font-semibold mb-4">Account Security</h2>
           
           <div class="setting-group">
-            <h3 class="font-medium mb-3">Changer le mot de passe</h3>
+            <h3 class="font-medium mb-3">Change Password</h3>
             <div class="space-y-3">
-              <input type="password" id="current-password" placeholder="Mot de passe actuel" class="w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg">
-              <input type="password" id="new-password" placeholder="Nouveau mot de passe" class="w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg">
-              <input type="password" id="confirm-password" placeholder="Confirmer le mot de passe" class="w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg">
+              <input type="password" id="current-password" placeholder="Current password" class="w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg">
+              <input type="password" id="new-password" placeholder="New password" class="w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg">
+              <input type="password" id="confirm-password" placeholder="Confirm new password" class="w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg">
               <div>
                 <button onclick="changePassword()" class="px-6 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">
-                  Changer le mot de passe
+                  Change Password
                 </button>
               </div>
             </div>
           </div>
 
           <div class="setting-group">
-            <h3 class="font-medium mb-3">Authentification à deux facteurs (2FA)</h3>
+            <h3 class="font-medium mb-3">Two-Factor Authentication (2FA)</h3>
             <div class="flex items-center justify-between flex-wrap gap-4">
               <div>
-                <p class="text-sm text-gray-600 mb-2">Sécurisez votre compte avec une authentification à deux facteurs</p>
+                <p class="text-sm text-gray-600 mb-2">Secure your account with two-factor authentication</p>
                 <div class="flex items-center space-x-3">
-                  <span id="2fa-status" class="text-sm px-2 py-1 bg-gray-100 rounded-full">Désactivé</span>
+                  <span id="2fa-status" class="text-sm px-2 py-1 bg-gray-100 rounded-full">Disabled</span>
                 </div>
               </div>
               <button id="2fa-setup-btn" onclick="setup2FA()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                Configurer 2FA
+                Setup 2FA
               </button>
             </div>
             <div id="2fa-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
               <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4">
-                <h3 class="font-semibold text-lg mb-3">Configurer 2FA</h3>
-                <p class="text-sm text-gray-600 mb-3">Scannez ce QR code avec Google Authenticator ou une application similaire</p>
+                <h3 class="font-semibold text-lg mb-3">Setup 2FA</h3>
+                <p class="text-sm text-gray-600 mb-3">Scan this QR code with Google Authenticator or similar app</p>
                 <div id="2fa-qrcode" class="bg-gray-100 h-40 flex items-center justify-center rounded-lg mb-3">
                   <span class="text-gray-400">QR Code</span>
                 </div>
                 <p id="2fa-secret" class="text-xs font-mono bg-gray-100 p-2 rounded mb-3 text-center"></p>
-                <input type="text" id="2fa-code" placeholder="Code à 6 chiffres" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-3">
+                <input type="text" id="2fa-code" placeholder="6-digit code" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-3">
                 <div class="flex space-x-3">
-                  <button onclick="enable2FA()" class="flex-1 bg-black text-white py-2 rounded-lg">Activer</button>
-                  <button onclick="close2FAModal()" class="flex-1 border border-gray-300 py-2 rounded-lg">Annuler</button>
+                  <button onclick="enable2FA()" class="flex-1 bg-black text-white py-2 rounded-lg">Enable</button>
+                  <button onclick="close2FAModal()" class="flex-1 border border-gray-300 py-2 rounded-lg">Cancel</button>
                 </div>
               </div>
             </div>
@@ -340,32 +384,32 @@
         </div>
       </div>
 
-      <!-- Onglet Clés API -->
+      <!-- API Keys Tab -->
       <div id="tab-api" class="settings-tab hidden">
         <div class="settings-card p-6">
           <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
-            <h2 class="text-xl font-semibold">Clés API</h2>
+            <h2 class="text-xl font-semibold">API Keys</h2>
             <button onclick="createApiKey()" class="px-4 py-2 bg-black text-white rounded-lg text-sm hover:bg-gray-800 transition-colors">
               <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i>
-              Nouvelle clé
+              New Key
             </button>
           </div>
-          <p class="text-sm text-gray-600 mb-4">Gérez vos clés d'API pour accéder à l'API Mindus Forge</p>
+          <p class="text-sm text-gray-600 mb-4">Manage your API keys to access the Mindus Forge API</p>
           <div id="api-keys-list" class="space-y-2">
-            <div class="text-center text-gray-500 py-8">Chargement des clés API...</div>
+            <div class="text-center text-gray-500 py-8">Loading API keys...</div>
           </div>
         </div>
       </div>
 
-      <!-- Onglet Notifications -->
+      <!-- Notifications Tab -->
       <div id="tab-notifications" class="settings-tab hidden">
         <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Préférences de notifications</h2>
+          <h2 class="text-xl font-semibold mb-4">Notification Preferences</h2>
           <div class="setting-group">
             <div class="flex items-center justify-between py-3">
               <div>
-                <p class="font-medium">Notifications par email</p>
-                <p class="text-sm text-gray-500">Recevez des emails sur l'activité de votre compte</p>
+                <p class="font-medium">Email Notifications</p>
+                <p class="text-sm text-gray-500">Receive emails about account activity</p>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" id="email-notif" class="sr-only peer">
@@ -374,8 +418,8 @@
             </div>
             <div class="flex items-center justify-between py-3">
               <div>
-                <p class="font-medium">Notifications push</p>
-                <p class="text-sm text-gray-500">Notifications sur le bureau</p>
+                <p class="font-medium">Push Notifications</p>
+                <p class="text-sm text-gray-500">Browser notifications</p>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" id="push-notif" class="sr-only peer">
@@ -384,66 +428,66 @@
             </div>
             <div class="mt-4">
               <button onclick="saveNotifications()" class="px-6 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">
-                Enregistrer
+                Save
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Onglet Comptes liés -->
+      <!-- Connected Accounts Tab -->
       <div id="tab-accounts" class="settings-tab hidden">
         <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Comptes connectés</h2>
-          <p class="text-sm text-gray-600 mb-4">Gérez les plateformes liées à votre compte Mindus Forge</p>
+          <h2 class="text-xl font-semibold mb-4">Connected Accounts</h2>
+          <p class="text-sm text-gray-600 mb-4">Manage platforms linked to your Mindus Forge account</p>
           <div id="connected-accounts" class="space-y-3">
-            <div class="text-center text-gray-500 py-8">Chargement...</div>
+            <div class="text-center text-gray-500 py-8">Loading...</div>
           </div>
         </div>
       </div>
 
-      <!-- Onglet Sessions -->
+      <!-- Sessions Tab -->
       <div id="tab-sessions" class="settings-tab hidden">
         <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Sessions actives</h2>
-          <p class="text-sm text-gray-600 mb-4">Gérez les appareils connectés à votre compte</p>
+          <h2 class="text-xl font-semibold mb-4">Active Sessions</h2>
+          <p class="text-sm text-gray-600 mb-4">Manage devices connected to your account</p>
           <div id="sessions-list" class="space-y-3">
-            <div class="text-center text-gray-500 py-8">Chargement...</div>
+            <div class="text-center text-gray-500 py-8">Loading...</div>
           </div>
         </div>
       </div>
 
-      <!-- Onglet Données -->
+      <!-- Data Tab -->
       <div id="tab-data" class="settings-tab hidden">
         <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Gestion des données</h2>
+          <h2 class="text-xl font-semibold mb-4">Data Management</h2>
           <div class="setting-group">
             <div class="flex items-center justify-between flex-wrap gap-4 py-3">
               <div>
-                <p class="font-medium">Exporter mes données</p>
-                <p class="text-sm text-gray-500">Téléchargez toutes vos données au format JSON</p>
+                <p class="font-medium">Export my data</p>
+                <p class="text-sm text-gray-500">Download all your data in JSON format</p>
               </div>
               <button onclick="exportData()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                Exporter
+                Export
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Onglet Zone dangereuse -->
+      <!-- Danger Zone Tab -->
       <div id="tab-danger" class="settings-tab hidden">
         <div class="danger-zone p-6">
-          <h2 class="text-xl font-semibold text-red-600 mb-4">⚠️ Zone dangereuse</h2>
-          <p class="text-sm text-gray-600 mb-4">Ces actions sont irréversibles. Soyez prudent.</p>
+          <h2 class="text-xl font-semibold text-red-600 mb-4">⚠️ Danger Zone</h2>
+          <p class="text-sm text-gray-600 mb-4">These actions are irreversible. Please be careful.</p>
           
           <div class="border-t border-red-200 pt-4 mt-2">
-            <h3 class="font-medium mb-2">Supprimer mon compte</h3>
-            <p class="text-sm text-gray-500 mb-3">Cette action supprime définitivement votre compte et toutes vos données.</p>
+            <h3 class="font-medium mb-2">Delete my account</h3>
+            <p class="text-sm text-gray-500 mb-3">This action permanently deletes your account and all your data.</p>
             <div class="flex flex-col sm:flex-row gap-3 items-start">
-              <input type="text" id="delete-confirm" placeholder='Tapez "SUPPRIMER" pour confirmer' class="px-4 py-2 border border-red-300 rounded-lg w-full sm:w-64">
+              <input type="text" id="delete-confirm" placeholder='Type "DELETE" to confirm' class="px-4 py-2 border border-red-300 rounded-lg w-full sm:w-64">
               <button onclick="deleteAccount()" class="btn-danger px-6 py-2 rounded-lg">
-                Supprimer mon compte
+                Delete Account
               </button>
             </div>
           </div>
@@ -455,7 +499,7 @@
 
 <footer class="border-t border-black/5 mt-12 py-6 px-4">
   <div class="max-w-7xl mx-auto text-center">
-    <p class="text-xs text-gray-500">© 2025 Mindus Forge. Tous droits réservés.</p>
+    <p class="text-xs text-gray-500">© 2025 Mindus Forge. All rights reserved.</p>
   </div>
 </footer>
 
@@ -481,12 +525,69 @@
       });
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Erreur serveur');
+        throw new Error(error.error || 'Server error');
       }
       return await response.json();
     } catch (error) {
       showToast(error.message, true);
       throw error;
+    }
+  }
+
+  // ==================== EMAIL FUNCTIONS ====================
+  
+  async function updateEmail() {
+    const emailInput = document.getElementById('user-email');
+    const email = emailInput.value.trim();
+    
+    if (!email || !email.includes('@')) {
+      showToast('Please enter a valid email address', true);
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/user/email', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email })
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast('Email updated successfully');
+        await loadUserEmail();
+        // Update email display in dashboard sidebar
+        const emailDisplay = document.getElementById('email');
+        if (emailDisplay) emailDisplay.value = email;
+      } else {
+        showToast(data.error || 'Error updating email', true);
+      }
+    } catch (error) {
+      showToast('Error updating email', true);
+    }
+  }
+
+  async function loadUserEmail() {
+    try {
+      const response = await fetch('/api/user/email');
+      const data = await response.json();
+      const emailInput = document.getElementById('user-email');
+      const statusBadge = document.getElementById('email-status-badge');
+      
+      if (data.success) {
+        if (data.email && data.email !== 'None' && !data.email.includes('@users.noreply.github.com')) {
+          emailInput.value = data.email;
+          statusBadge.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>Email configured ✓</span>';
+          statusBadge.className = 'email-status-badge email-status-valid';
+        } else {
+          emailInput.placeholder = 'No email configured - add one';
+          statusBadge.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i><span>Email required ⚠</span>';
+          statusBadge.className = 'email-status-badge email-status-warning';
+        }
+      }
+      if (window.lucide) lucide.createIcons();
+    } catch (error) {
+      console.error('Error loading email:', error);
     }
   }
 
@@ -496,7 +597,6 @@
       userData = data;
       document.getElementById('fullname').value = data.name || '';
       document.getElementById('username').value = data.username || '';
-      document.getElementById('email').value = data.email || '';
       document.getElementById('platform').value = data.platform || '';
       document.getElementById('bio').value = data.bio || '';
       document.getElementById('website').value = data.website || '';
@@ -511,11 +611,14 @@
       
       const twoFAStatus = document.getElementById('2fa-status');
       if (twoFAStatus) {
-        twoFAStatus.textContent = data.two_factor_enabled ? 'Activé' : 'Désactivé';
+        twoFAStatus.textContent = data.two_factor_enabled ? 'Enabled' : 'Disabled';
         twoFAStatus.className = `text-sm px-2 py-1 rounded-full ${data.two_factor_enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100'}`;
       }
+      
+      // Load email separately
+      await loadUserEmail();
     } catch (error) {
-      console.error('Erreur chargement profil:', error);
+      console.error('Error loading profile:', error);
     }
   }
 
@@ -531,7 +634,7 @@
     };
     try {
       await apiRequest('/api/user/profile', { method: 'PUT', body: JSON.stringify(profileData) });
-      showToast('Profil mis à jour avec succès');
+      showToast('Profile updated successfully');
     } catch (error) {}
   }
 
@@ -541,11 +644,11 @@
     const confirm = document.getElementById('confirm-password').value;
     
     if (!current || !newPass) {
-      showToast('Veuillez remplir tous les champs', true);
+      showToast('Please fill all fields', true);
       return;
     }
     if (newPass !== confirm) {
-      showToast('Les mots de passe ne correspondent pas', true);
+      showToast('Passwords do not match', true);
       return;
     }
     try {
@@ -553,7 +656,7 @@
         method: 'POST',
         body: JSON.stringify({ current_password: current, new_password: newPass, confirm_password: confirm })
       });
-      showToast('Mot de passe modifié avec succès');
+      showToast('Password changed successfully');
       document.getElementById('current-password').value = '';
       document.getElementById('new-password').value = '';
       document.getElementById('confirm-password').value = '';
@@ -566,7 +669,7 @@
       const data = await apiRequest('/api/user/api-keys');
       const keys = data.api_keys || [];
       if (keys.length === 0) {
-        container.innerHTML = '<div class="text-center text-gray-500 py-8">Aucune clé API. Créez votre première clé.</div>';
+        container.innerHTML = '<div class="text-center text-gray-500 py-8">No API keys. Create your first key.</div>';
         return;
       }
       container.innerHTML = keys.map(key => `
@@ -574,7 +677,7 @@
           <div>
             <p class="font-medium text-sm">${escapeHtml(key.name)}</p>
             <p class="text-xs font-mono text-gray-500">${escapeHtml(key.key)}</p>
-            <p class="text-xs text-gray-400">Créée le ${new Date(key.created_at).toLocaleDateString()}</p>
+            <p class="text-xs text-gray-400">Created ${new Date(key.created_at).toLocaleDateString()}</p>
           </div>
           <button onclick="deleteApiKey('${key.id}')" class="text-red-600 hover:text-red-800 text-sm">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -583,27 +686,27 @@
       `).join('');
       if (window.lucide) lucide.createIcons();
     } catch (error) {
-      container.innerHTML = '<div class="text-center text-red-500 py-8">Erreur de chargement</div>';
+      container.innerHTML = '<div class="text-center text-red-500 py-8">Error loading keys</div>';
     }
   }
 
   async function createApiKey() {
-    const name = prompt('Nom de la clé API (ex: "Production", "Développement")');
+    const name = prompt('API key name (e.g., "Production", "Development")');
     if (!name) return;
     try {
       const data = await apiRequest('/api/user/api-keys', { method: 'POST', body: JSON.stringify({ name }) });
       if (data.success && data.api_key) {
-        showToast(`Clé créée: ${data.api_key.key} - Conservez-la précieusement`);
+        showToast(`Key created: ${data.api_key.key} - Save it securely`);
         loadApiKeys();
       }
     } catch (error) {}
   }
 
   async function deleteApiKey(keyId) {
-    if (!confirm('Supprimer cette clé API ? Cette action est irréversible.')) return;
+    if (!confirm('Delete this API key? This action is irreversible.')) return;
     try {
       await apiRequest(`/api/user/api-keys/${keyId}`, { method: 'DELETE' });
-      showToast('Clé supprimée');
+      showToast('Key deleted');
       loadApiKeys();
     } catch (error) {}
   }
@@ -620,12 +723,12 @@
   async function enable2FA() {
     const code = document.getElementById('2fa-code').value;
     if (!code || code.length !== 6) {
-      showToast('Code invalide', true);
+      showToast('Invalid code', true);
       return;
     }
     try {
       await apiRequest('/api/user/2fa/enable', { method: 'POST', body: JSON.stringify({ code, secret: current2FASecret }) });
-      showToast('2FA activée avec succès');
+      showToast('2FA enabled successfully');
       close2FAModal();
       loadUserProfile();
     } catch (error) {}
@@ -644,7 +747,7 @@
     };
     try {
       await apiRequest('/api/user/profile', { method: 'PUT', body: JSON.stringify(data) });
-      showToast('Préférences enregistrées');
+      showToast('Preferences saved');
     } catch (error) {}
   }
 
@@ -654,7 +757,7 @@
       const data = await apiRequest('/api/user/connected-accounts');
       const accounts = data.accounts || [];
       if (accounts.length === 0) {
-        container.innerHTML = '<div class="text-center text-gray-500 py-8">Aucun compte connecté</div>';
+        container.innerHTML = '<div class="text-center text-gray-500 py-8">No connected accounts</div>';
         return;
       }
       container.innerHTML = accounts.map(acc => `
@@ -668,7 +771,7 @@
               <p class="text-xs text-gray-500">${acc.email || acc.username}</p>
             </div>
           </div>
-          ${!acc.primary ? `<button onclick="disconnectAccount('${acc.platform}')" class="text-red-600 text-sm">Déconnecter</button>` : '<span class="text-xs text-gray-400">Principal</span>'}
+          ${!acc.primary ? `<button onclick="disconnectAccount('${acc.platform}')" class="text-red-600 text-sm">Disconnect</button>` : '<span class="text-xs text-gray-400">Primary</span>'}
         </div>
       `).join('');
       if (window.lucide) lucide.createIcons();
@@ -676,10 +779,10 @@
   }
 
   async function disconnectAccount(platform) {
-    if (!confirm(`Déconnecter le compte ${platform} ?`)) return;
+    if (!confirm(`Disconnect ${platform} account?`)) return;
     try {
       await apiRequest('/api/user/disconnect-account', { method: 'POST', body: JSON.stringify({ platform }) });
-      showToast(`Compte ${platform} déconnecté`);
+      showToast(`${platform} account disconnected`);
       loadConnectedAccounts();
     } catch (error) {}
   }
@@ -690,7 +793,7 @@
       const data = await apiRequest('/api/user/sessions');
       const sessions = data.sessions || [];
       if (sessions.length === 0) {
-        container.innerHTML = '<div class="text-center text-gray-500 py-8">Aucune session active</div>';
+        container.innerHTML = '<div class="text-center text-gray-500 py-8">No active sessions</div>';
         return;
       }
       container.innerHTML = sessions.map(session => `
@@ -698,19 +801,19 @@
           <div>
             <p class="font-medium">${escapeHtml(session.device)}</p>
             <p class="text-xs text-gray-500">${session.browser} · ${session.os} · IP: ${session.ip}</p>
-            <p class="text-xs text-gray-400">Dernière activité: ${new Date(session.last_active).toLocaleString()}</p>
+            <p class="text-xs text-gray-400">Last activity: ${new Date(session.last_active).toLocaleString()}</p>
           </div>
-          ${!session.current ? `<button onclick="revokeSession('${session.id}')" class="text-red-600 text-sm">Révoquer</button>` : '<span class="text-xs text-green-600">Session actuelle</span>'}
+          ${!session.current ? `<button onclick="revokeSession('${session.id}')" class="text-red-600 text-sm">Revoke</button>` : '<span class="text-xs text-green-600">Current session</span>'}
         </div>
       `).join('');
     } catch (error) {}
   }
 
   async function revokeSession(sessionId) {
-    if (!confirm('Révoquer cette session ? L\'appareil sera déconnecté.')) return;
+    if (!confirm('Revoke this session? The device will be disconnected.')) return;
     try {
       await apiRequest('/api/user/revoke-session', { method: 'POST', body: JSON.stringify({ session_id: sessionId }) });
-      showToast('Session révoquée');
+      showToast('Session revoked');
       loadSessions();
     } catch (error) {}
   }
@@ -720,20 +823,20 @@
       const data = await apiRequest('/api/user/data-export', { method: 'POST' });
       if (data.download_url) {
         window.location.href = data.download_url;
-        showToast('Export lancé');
+        showToast('Export started');
       }
     } catch (error) {}
   }
 
   async function deleteAccount() {
     const confirmation = document.getElementById('delete-confirm').value;
-    if (confirmation !== 'SUPPRIMER') {
-      showToast('Tapez "SUPPRIMER" pour confirmer', true);
+    if (confirmation !== 'DELETE') {
+      showToast('Type "DELETE" to confirm', true);
       return;
     }
-    if (!confirm('⚠️ SUPPRESSION DÉFINITIVE. Toutes vos données seront perdues. Confirmez ?')) return;
+    if (!confirm('⚠️ PERMANENT DELETION. All your data will be lost. Confirm?')) return;
     try {
-      const data = await apiRequest('/api/user/delete-account', { method: 'POST', body: JSON.stringify({ confirmation: 'SUPPRIMER' }) });
+      const data = await apiRequest('/api/user/delete-account', { method: 'POST', body: JSON.stringify({ confirmation: 'DELETE' }) });
       if (data.redirect) {
         window.location.href = data.redirect;
       }
@@ -747,7 +850,7 @@
     return div.innerHTML;
   }
 
-  // Navigation entre onglets
+  // Tab navigation
   document.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', () => {
       const tabId = item.dataset.tab;
@@ -756,7 +859,6 @@
       document.querySelectorAll('.settings-tab').forEach(tab => tab.classList.add('hidden'));
       document.getElementById(`tab-${tabId}`).classList.remove('hidden');
       
-      // Charger les données spécifiques à l'onglet
       if (tabId === 'api') loadApiKeys();
       if (tabId === 'accounts') loadConnectedAccounts();
       if (tabId === 'sessions') loadSessions();
@@ -764,6 +866,7 @@
   });
 
   function initLucide() { if (window.lucide) lucide.createIcons(); }
+  
   window.addEventListener('load', () => {
     initLucide();
     loadUserProfile();
@@ -772,6 +875,7 @@
     loadSessions();
   });
   setTimeout(initLucide, 100);
+  setTimeout(initLucide, 300);
 </script>
 </body>
 </html>
