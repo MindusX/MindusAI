@@ -24,7 +24,6 @@
       overflow-x: hidden;
     }
 
-    /* Texture grain en arrière-plan */
     body::before {
       content: "";
       position: fixed;
@@ -38,7 +37,6 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
     }
 
-    /* Grille discrète */
     body::after {
       content: "";
       position: fixed;
@@ -149,7 +147,6 @@
     }
     .footer-link:hover { color: #2563eb; }
 
-    /* Carte projet */
     .project-card {
       background: rgba(255, 255, 255, 0.85);
       backdrop-filter: blur(12px);
@@ -167,6 +164,80 @@
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+
+    /* Notification Banner Styles */
+    .email-notification {
+      background: linear-gradient(135deg, #fef3c7 0%, #fffbeb 100%);
+      border-left: 4px solid #f59e0b;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .email-notification-content {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex: 1;
+    }
+    .email-notification-icon {
+      background: #f59e0b;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .email-notification-text {
+      color: #92400e;
+      font-size: 0.875rem;
+    }
+    .email-notification-text strong {
+      font-weight: 600;
+    }
+    .email-notification-btn {
+      background: #f59e0b;
+      color: white;
+      padding: 0.5rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .email-notification-btn:hover {
+      background: #d97706;
+      transform: translateY(-1px);
+    }
+    .email-notification-dismiss {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #92400e;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+      padding: 0.25rem;
+    }
+    .email-notification-dismiss:hover {
+      opacity: 1;
+    }
+    @media (max-width: 640px) {
+      .email-notification {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .email-notification-btn {
+        align-self: flex-start;
+      }
     }
   </style>
 </head>
@@ -200,10 +271,10 @@
     <div class="flex-1 min-w-0">
       <p class="text-sm font-medium text-gray-900 truncate">{{ user.name if user and user.name else 'User' }}</p>
       <p class="text-xs text-gray-500 truncate">
-        {% if user and user.email and user.email != '' and user.email != 'None' %}
+        {% if user and user.email and user.email != '' and user.email != 'None' and '@users.noreply.github.com' not in user.email %}
           {{ user.email }}
         {% else %}
-          Email not available
+          <span class="text-amber-600">Email required</span>
         {% endif %}
       </p>
     </div>
@@ -271,6 +342,28 @@
     <p class="text-gray-600 text-sm mt-1">Welcome to your Mindus Forge workspace</p>
   </div>
 
+  <!-- Email Notification Banner -->
+  <div id="emailNotification" class="email-notification hidden">
+    <div class="email-notification-content">
+      <div class="email-notification-icon">
+        <i data-lucide="mail" class="w-4 h-4 text-white"></i>
+      </div>
+      <div class="email-notification-text">
+        <strong>Email required</strong><br>
+        <span>Please add your email address to receive important notifications and updates.</span>
+      </div>
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <a href="/parametre" class="email-notification-btn">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        Add Email
+      </a>
+      <button onclick="dismissEmailNotification()" class="email-notification-dismiss" title="Dismiss">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </div>
+
   <div class="dashboard-card p-5 mb-6">
     <div class="flex items-start space-x-5">
       <div class="flex-shrink-0">
@@ -292,10 +385,10 @@
         </div>
         <p class="text-gray-600 text-sm mb-1">
           <i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>
-          {% if user and user.email and user.email != '' and user.email != 'None' %}
+          {% if user and user.email and user.email != '' and user.email != 'None' and '@users.noreply.github.com' not in user.email %}
             {{ user.email }}
           {% else %}
-            <span class="text-amber-600">Email not available from provider</span>
+            <span class="text-amber-600">No email configured - <a href="/parametre" class="text-blue-600 hover:underline">Add one</a></span>
           {% endif %}
         </p>
         <p class="text-xs text-gray-500">
@@ -516,9 +609,49 @@
     document.getElementById('sidebarOverlay').classList.remove('open');
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+  
   function initLucide() { if (window.lucide) lucide.createIcons(); }
-  window.addEventListener('load', initLucide);
+  
+  // Check if user needs email
+  async function checkEmailStatus() {
+    try {
+      const response = await fetch('/api/user/check-email');
+      const data = await response.json();
+      
+      if (data.needs_email === true) {
+        document.getElementById('emailNotification').classList.remove('hidden');
+      } else {
+        document.getElementById('emailNotification').classList.add('hidden');
+      }
+    } catch (error) {
+      console.error('Error checking email status:', error);
+    }
+  }
+  
+  function dismissEmailNotification() {
+    document.getElementById('emailNotification').classList.add('hidden');
+    // Store in localStorage that user dismissed
+    localStorage.setItem('email_notification_dismissed', 'true');
+  }
+  
+  // Check if notification was dismissed before
+  function shouldShowNotification() {
+    const dismissed = localStorage.getItem('email_notification_dismissed');
+    if (dismissed === 'true') {
+      // Check if it's been more than 7 days
+      return false;
+    }
+    return true;
+  }
+  
+  window.addEventListener('load', () => {
+    initLucide();
+    if (shouldShowNotification()) {
+      checkEmailStatus();
+    }
+  });
   setTimeout(initLucide, 50);
+  setTimeout(initLucide, 100);
 </script>
 </body>
 </html>
