@@ -126,13 +126,11 @@ def find_user_by_platform_id(app, platform, platform_id):
     """Recherche un utilisateur existant dans Baserow par sa plateforme et son ID."""
     try:
         table_id = app.config['BASEROW_TABLE_ID']
-        # URL complète avec user_field_names=true
         search_url = f"https://api.baserow.io/api/database/rows/table/{table_id}/?user_field_names=true"
         
-        # Paramètres de recherche Baserow
         params = {
-            'user_id__platform_id__equal': platform_id,
-            'user_id__platform__equal': platform,
+            'ID_Plateforme__equal': platform_id,
+            'Plateforme__equal': platform,
             'size': 10
         }
         
@@ -169,6 +167,8 @@ def create_or_update_user(app, user_data, platform):
         
         baserow_data = {
             'Email': user_data.get('email', ''),
+            'Email_Configured': user_data.get('has_custom_email', False),
+            'Custom_Email': user_data.get('custom_email', ''),
             'Nom': user_data.get('name', user_data.get('username', '')),
             'Pseudo': user_data.get('username', ''),
             'Plateforme': platform,
@@ -182,7 +182,6 @@ def create_or_update_user(app, user_data, platform):
         }
         
         if not existing_user:
-            # CRÉATION: méthode POST
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
             
             logger.info(f"Création utilisateur - URL: {base_url}")
@@ -203,9 +202,7 @@ def create_or_update_user(app, user_data, platform):
                 logger.error(f"Erreur création utilisateur: {response.status_code} - {response.text}")
                 return None
         else:
-            # MISE À JOUR: méthode PATCH sur l'URL avec l'ID de la ligne
             row_id = existing_user['id']
-            # URL correcte: /api/database/rows/table/{table_id}/{row_id}/?user_field_names=true
             update_url = f"https://api.baserow.io/api/database/rows/table/{table_id}/{row_id}/?user_field_names=true"
             
             logger.info(f"Mise à jour utilisateur - URL: {update_url}, row_id: {row_id}")
@@ -235,24 +232,22 @@ def get_user_email(platform, access_token):
     """Récupère l'email de l'utilisateur depuis la plateforme."""
     try:
         if platform == 'github':
-            # Tentative 1: API emails
             emails_response = requests.get(
                 OAUTH_CONFIG['github']['emails_url'],
-                headers={'Authorization': f'Bearer {access_token}'},
+                headers={'Authorization': f'Bearer {access_token}', 'Accept': 'application/vnd.github.v3+json'},
                 timeout=10
             )
             if emails_response.status_code == 200:
                 emails = emails_response.json()
-                # Chercher email principal vérifié
                 for email in emails:
                     if email.get('primary') and email.get('verified'):
                         return email.get('email')
-                # Sinon prendre le premier email vérifié
                 for email in emails:
                     if email.get('verified'):
                         return email.get('email')
+                if emails:
+                    return emails[0].get('email')
             
-            # Tentative 2: depuis user info si pas d'email dans /emails
             user_response = requests.get(
                 OAUTH_CONFIG['github']['userinfo_url'],
                 headers={'Authorization': f'Bearer {access_token}'},
@@ -264,7 +259,6 @@ def get_user_email(platform, access_token):
                     return user_data.get('email')
                         
         elif platform == 'gitlab':
-            # GitLab retourne l'email directement dans user info
             user_response = requests.get(
                 OAUTH_CONFIG['gitlab']['userinfo_url'],
                 headers={'Authorization': f'Bearer {access_token}'},
@@ -276,7 +270,6 @@ def get_user_email(platform, access_token):
                     return user_data.get('email')
                         
         elif platform == 'bitbucket':
-            # Bitbucket: email dans /user/emails
             emails_response = requests.get(
                 OAUTH_CONFIG['bitbucket']['emails_url'],
                 headers={'Authorization': f'Bearer {access_token}'},
@@ -313,8 +306,6 @@ def get_user_info_from_platform(platform, access_token):
             return None
         
         user_info = user_response.json()
-        
-        # Récupérer l'email via la fonction dédiée
         email = get_user_email(platform, access_token)
         
         if platform == 'github':
@@ -343,57 +334,6 @@ def get_user_info_from_platform(platform, access_token):
                 'email': email,
                 'avatar_url': user_info.get('links', {}).get('avatar', {}).get('href'),
                 'profile_url': user_info.get('links', {}).get('html', {}).get('href')
-            }
-        
-        return None
-        
-    except Exception as e:
-        logger.error(f"Exception get_user_info_from_platform {platform}: {str(e)}")
-        return None
-
-
-def get_user_info_from_platform(platform, access_token):
-    """Récupère les informations utilisateur depuis la plateforme."""
-    try:
-        config = OAUTH_CONFIG[platform]
-        user_response = requests.get(
-            config['userinfo_url'],
-            headers={'Authorization': f'Bearer {access_token}'},
-            timeout=30
-        )
-        
-        if user_response.status_code != 200:
-            logger.error(f"Erreur récupération user {platform}: {user_response.status_code}")
-            return None
-        
-        user_info = user_response.json()
-        
-        if platform == 'github':
-            return {
-                'platform_id': str(user_info.get('id')),
-                'username': user_info.get('login'),
-                'name': user_info.get('name'),
-                'avatar_url': user_info.get('avatar_url'),
-                'profile_url': user_info.get('html_url'),
-                'email': get_user_email(platform, access_token)
-            }
-        elif platform == 'gitlab':
-            return {
-                'platform_id': str(user_info.get('id')),
-                'username': user_info.get('username'),
-                'name': user_info.get('name'),
-                'email': user_info.get('email'),
-                'avatar_url': user_info.get('avatar_url'),
-                'profile_url': user_info.get('web_url')
-            }
-        elif platform == 'bitbucket':
-            return {
-                'platform_id': user_info.get('uuid'),
-                'username': user_info.get('username'),
-                'name': user_info.get('display_name'),
-                'avatar_url': user_info.get('links', {}).get('avatar', {}).get('href'),
-                'profile_url': user_info.get('links', {}).get('html', {}).get('href'),
-                'email': get_user_email(platform, access_token)
             }
         
         return None
