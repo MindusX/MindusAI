@@ -68,7 +68,6 @@ def init_routes(app):
     @app.route('/auth/reconnect')
     @login_required
     def reconnect():
-        """Force la reconnexion pour obtenir un nouveau token avec les bons scopes"""
         platform = session.get('user_platform')
         if platform:
             session.clear()
@@ -166,29 +165,23 @@ def init_routes(app):
                 logger.error(f"Pas de token d'accès pour {platform}")
                 return redirect(url_for('connect', error='no_token'))
             
-            # Récupérer les informations utilisateur
             user_data = get_user_info_from_platform(platform, access_token)
             
             if not user_data:
                 logger.error(f"Erreur récupération infos user {platform}")
                 return redirect(url_for('connect', error='userinfo_error'))
             
-            # LOG pour déboguer - afficher l'email récupéré
             logger.info(f"User data récupéré: platform_id={user_data.get('platform_id')}, username={user_data.get('username')}, email={user_data.get('email')}")
             
             user_data['access_token'] = access_token
             user_data['refresh_token'] = refresh_token
             
-            # Sauvegarder dans Baserow
             baserow_user = create_or_update_user(app, user_data, platform)
             
             if baserow_user:
-                # Récupérer l'email de manière fiable
                 user_email = user_data.get('email')
                 
-                # Si l'email est None ou vide, essayer de le récupérer depuis la session précédente
                 if not user_email or user_email == '':
-                    # Utiliser un email par défaut basé sur le username pour GitHub
                     if platform == 'github':
                         user_email = f"{user_data.get('username')}@users.noreply.github.com"
                         logger.info(f"Email GitHub privé, utilisation: {user_email}")
@@ -199,7 +192,6 @@ def init_routes(app):
                     else:
                         user_email = f"{user_data.get('username')}@mindusforge.dev"
                 
-                # Stocker dans la session
                 session['user_id'] = baserow_user.get('id')
                 session['user_email'] = user_email
                 session['user_name'] = user_data.get('name', user_data.get('username'))
@@ -207,10 +199,10 @@ def init_routes(app):
                 session['user_avatar'] = user_data.get('avatar_url')
                 session['access_token'] = access_token
                 session['logged_in'] = True
+                session['has_custom_email'] = False
                 session.permanent = True
                 
                 logger.info(f"Connexion réussie: {user_email} via {platform}")
-                logger.info(f"Session user_email: {session.get('user_email')}")
                 
                 return redirect(app.config['DASHBOARD_URL'])
             else:
@@ -226,11 +218,87 @@ def init_routes(app):
         session.clear()
         return redirect(url_for('index'))
     
+    # ==================== ROUTES EMAIL UTILISATEUR ====================
+    
+    @app.route('/api/user/email', methods=['GET', 'PUT'])
+    @login_required
+    def user_email():
+        """Récupère ou met à jour l'email de l'utilisateur"""
+        if request.method == 'GET':
+            user_email = session.get('user_email', '')
+            is_noreply = '@users.noreply.github.com' in user_email if user_email else False
+            
+            return jsonify({
+                'success': True,
+                'email': user_email if not is_noreply else None,
+                'has_custom_email': session.get('has_custom_email', False),
+                'needs_update': is_noreply or not user_email
+            })
+        
+        # PUT - Mettre à jour l'email
+        try:
+            data = request.get_json()
+            new_email = data.get('email', '').strip()
+            
+            if not new_email or '@' not in new_email:
+                return jsonify({'success': False, 'error': 'Email invalide'}), 400
+            
+            old_email = session.get('user_email', '')
+            session['user_email'] = new_email
+            session['has_custom_email'] = True
+            
+            # Mettre à jour Baserow
+            user_id = session.get('user_id')
+            platform = session.get('user_platform')
+            access_token = session.get('access_token')
+            
+            if user_id and platform:
+                user_data = {
+                    'platform_id': session.get('platform_id'),
+                    'username': session.get('user_name'),
+                    'name': session.get('user_name'),
+                    'avatar_url': session.get('user_avatar'),
+                    'profile_url': session.get('profile_url'),
+                    'email': new_email,
+                    'has_custom_email': True,
+                    'custom_email': new_email,
+                    'access_token': access_token,
+                    'refresh_token': session.get('refresh_token')
+                }
+                
+                baserow_user = create_or_update_user(app, user_data, platform)
+                if baserow_user:
+                    logger.info(f"Email mis à jour pour l'utilisateur {user_id}: {old_email} -> {new_email}")
+                    return jsonify({'success': True, 'email': new_email})
+                else:
+                    return jsonify({'success': False, 'error': 'Erreur lors de la sauvegarde'}), 500
+            
+            return jsonify({'success': True, 'email': new_email})
+            
+        except Exception as e:
+            logger.error(f"Erreur mise à jour email: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/user/check-email')
+    @login_required
+    def check_user_email():
+        """Vérifie si l'utilisateur a un email valide"""
+        user_email = session.get('user_email', '')
+        has_custom_email = session.get('has_custom_email', False)
+        
+        is_noreply = '@users.noreply.github.com' in user_email if user_email else False
+        needs_email = is_noreply or not user_email or user_email == ''
+        
+        return jsonify({
+            'needs_email': needs_email,
+            'has_custom_email': has_custom_email,
+            'current_email': user_email if user_email and not is_noreply else None
+        })
+    
     # Route de debug pour vérifier les données de session
     @app.route('/api/debug/session')
     @login_required
     def debug_session():
-        """Route de debug pour vérifier les données de session"""
         return jsonify({
             'user_id': session.get('user_id'),
             'user_email': session.get('user_email'),
@@ -238,6 +306,7 @@ def init_routes(app):
             'user_platform': session.get('user_platform'),
             'user_avatar': session.get('user_avatar'),
             'logged_in': session.get('logged_in'),
+            'has_custom_email': session.get('has_custom_email', False),
             'session_keys': list(session.keys())
         })
     
@@ -245,15 +314,12 @@ def init_routes(app):
     @app.route('/dashboard')
     @login_required
     def dashboard():
-        # Récupérer les informations de session avec logs de debug
         user_email = session.get('user_email')
         user_name = session.get('user_name')
         user_platform = session.get('user_platform')
         user_avatar = session.get('user_avatar')
         
         logger.info(f"Dashboard - Email récupéré de session: {user_email}")
-        logger.info(f"Dashboard - Name récupéré de session: {user_name}")
-        logger.info(f"Dashboard - Platform récupéré de session: {user_platform}")
         
         user_info = {
             'email': user_email,
@@ -289,6 +355,17 @@ def init_routes(app):
             repos=repos,
             stats=stats
         )
+    
+    @app.route('/parametre')
+    @login_required
+    def parametre():
+        user_info = {
+            'email': session.get('user_email'),
+            'name': session.get('user_name'),
+            'platform': session.get('user_platform'),
+            'avatar': session.get('user_avatar')
+        }
+        return render_template('parametre.html', user=user_info)
     
     @app.route('/mindus_forge')
     @login_required
