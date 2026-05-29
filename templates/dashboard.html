@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
   <title>Mindus Forge · Dashboard</title>
-  <meta name="description" content="Votre espace personnel Mindus Forge">
+  <meta name="description" content="Your personal Mindus Forge workspace">
   
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -198,8 +198,14 @@
       {% endif %}
     </div>
     <div class="flex-1 min-w-0">
-      <p class="text-sm font-medium text-gray-900 truncate">{{ user.name if user and user.name else 'Utilisateur' }}</p>
-      <p class="text-xs text-gray-500 truncate">{{ user.email if user and user.email else 'email@example.com' }}</p>
+      <p class="text-sm font-medium text-gray-900 truncate">{{ user.name if user and user.name else 'User' }}</p>
+      <p class="text-xs text-gray-500 truncate">
+        {% if user and user.email and user.email != '' and user.email != 'None' %}
+          {{ user.email }}
+        {% else %}
+          Email not available
+        {% endif %}
+      </p>
     </div>
   </div>
 
@@ -211,10 +217,10 @@
       <i data-lucide="hammer" class="w-5 h-5"></i><span class="text-sm font-medium">Mindus Forge</span>
     </a>
     <a href="/all_project" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-      <i data-lucide="folder" class="w-5 h-5"></i><span class="text-sm font-medium">Mes Projets</span>
+      <i data-lucide="folder" class="w-5 h-5"></i><span class="text-sm font-medium">My Projects</span>
     </a>
     <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-      <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Paramètres</span>
+      <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
     </a>
     <a href="/api-keys" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
       <i data-lucide="key" class="w-5 h-5"></i><span class="text-sm font-medium">API Keys</span>
@@ -223,16 +229,16 @@
       <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Documentation</span>
     </a>
     <a href="/about" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-      <i data-lucide="info" class="w-5 h-5"></i><span class="text-sm font-medium">À propos</span>
+      <i data-lucide="info" class="w-5 h-5"></i><span class="text-sm font-medium">About</span>
     </a>
     <a href="/pricing" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-      <i data-lucide="credit-card" class="w-5 h-5"></i><span class="text-sm font-medium">Tarifs</span>
+      <i data-lucide="credit-card" class="w-5 h-5"></i><span class="text-sm font-medium">Pricing</span>
     </a>
   </div>
 
   <div class="absolute bottom-8 left-6 right-6">
     <a href="/auth/logout" class="flex items-center space-x-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
-      <i data-lucide="log-out" class="w-5 h-5"></i><span class="text-sm font-medium">Déconnexion</span>
+      <i data-lucide="log-out" class="w-5 h-5"></i><span class="text-sm font-medium">Logout</span>
     </a>
   </div>
 </div>
@@ -261,8 +267,8 @@
 
 <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
   <div class="mb-6">
-    <h1 class="text-2xl font-bold text-gray-900">Tableau de bord</h1>
-    <p class="text-gray-600 text-sm mt-1">Bienvenue dans votre espace personnel Mindus Forge</p>
+    <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+    <p class="text-gray-600 text-sm mt-1">Welcome to your Mindus Forge workspace</p>
   </div>
 
   <div class="dashboard-card p-5 mb-6">
@@ -278,7 +284,7 @@
       </div>
       <div class="flex-1">
         <div class="flex items-center space-x-2 mb-1 flex-wrap gap-2">
-          <h2 class="text-xl font-semibold text-gray-900">{{ user.name if user and user.name else 'Utilisateur' }}</h2>
+          <h2 class="text-xl font-semibold text-gray-900">{{ user.name if user and user.name else 'User' }}</h2>
           <span class="platform-badge platform-{{ user.platform if user and user.platform else 'github' }} text-xs">
             <i data-lucide="git-branch" class="w-3 h-3 mr-1"></i>
             {{ user.platform|capitalize if user and user.platform else 'GitHub' }}
@@ -286,22 +292,26 @@
         </div>
         <p class="text-gray-600 text-sm mb-1">
           <i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>
-          {{ user.email if user and user.email else 'email@example.com' }}
+          {% if user and user.email and user.email != '' and user.email != 'None' %}
+            {{ user.email }}
+          {% else %}
+            <span class="text-amber-600">Email not available from provider</span>
+          {% endif %}
         </p>
         <p class="text-xs text-gray-500">
           <i data-lucide="check-circle" class="w-3.5 h-3.5 inline mr-1.5 text-green-500"></i>
-          Connexion réussie
+          Connected successfully
         </p>
       </div>
     </div>
   </div>
 
-  <!-- Section Projets Récents -->
+  <!-- Recent Projects Section -->
   <div class="mb-8">
     <div class="flex justify-between items-center mb-4">
-      <h3 class="text-lg font-semibold text-gray-900">Projets récents</h3>
+      <h3 class="text-lg font-semibold text-gray-900">Recent Projects</h3>
       <a href="/all_project" class="text-sm text-gray-600 hover:text-black transition-colors flex items-center">
-        Voir tous les projets
+        View all projects
         <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
       </a>
     </div>
@@ -316,11 +326,11 @@
                 {% if repo.description %}
                   <p class="project-description text-gray-600 text-xs mt-1">{{ repo.description }}</p>
                 {% else %}
-                  <p class="text-gray-400 text-xs mt-1 italic">Aucune description</p>
+                  <p class="text-gray-400 text-xs mt-1 italic">No description</p>
                 {% endif %}
               </div>
               <span class="ml-2 flex-shrink-0 text-2xs px-2 py-0.5 rounded-full {% if repo.private %}bg-red-100 text-red-700{% else %}bg-green-100 text-green-700{% endif %}">
-                {% if repo.private %}Privé{% else %}Public{% endif %}
+                {% if repo.private %}Private{% else %}Public{% endif %}
               </span>
             </div>
 
@@ -346,7 +356,7 @@
               {% if repo.updated_at %}
                 <span class="flex items-center">
                   <i data-lucide="calendar" class="w-3 h-3 mr-0.5"></i>
-                  Mis à jour récemment
+                  Recently updated
                 </span>
               {% endif %}
             </div>
@@ -354,7 +364,7 @@
             <div class="mt-3 pt-3 border-t border-gray-100">
               <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer" 
                  class="text-black text-xs font-medium inline-flex items-center hover:underline">
-                Voir sur {{ user.platform|capitalize if user else 'la plateforme' }}
+                View on {{ user.platform|capitalize if user else 'platform' }}
                 <i data-lucide="external-link" class="w-3 h-3 ml-1"></i>
               </a>
             </div>
@@ -366,27 +376,27 @@
         <div class="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
           <i data-lucide="folder-open" class="w-8 h-8 text-gray-400"></i>
         </div>
-        <h4 class="text-base font-medium text-gray-900 mb-1">Aucun projet trouvé</h4>
+        <h4 class="text-base font-medium text-gray-900 mb-1">No projects found</h4>
         <p class="text-gray-500 text-sm mb-4">
-          Vous n'avez pas encore de dépôts sur {{ user.platform|capitalize if user else 'votre plateforme' }}.
+          You don't have any repositories on {{ user.platform|capitalize if user else 'your platform' }}.
         </p>
         {% if user and user.platform == 'github' %}
           <a href="https://github.com/new" target="_blank" 
              class="inline-flex items-center px-4 py-2 bg-black text-white text-sm rounded-lg hover:bg-gray-800 transition-colors">
             <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
-            Créer un dépôt GitHub
+            Create GitHub repository
           </a>
         {% elif user and user.platform == 'gitlab' %}
           <a href="https://gitlab.com/projects/new" target="_blank" 
              class="inline-flex items-center px-4 py-2 bg-black text-white text-sm rounded-lg hover:bg-gray-800 transition-colors">
             <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
-            Créer un projet GitLab
+            Create GitLab project
           </a>
         {% elif user and user.platform == 'bitbucket' %}
           <a href="https://bitbucket.org/repo/create" target="_blank" 
              class="inline-flex items-center px-4 py-2 bg-black text-white text-sm rounded-lg hover:bg-gray-800 transition-colors">
             <i data-lucide="plus" class="w-4 h-4 mr-2"></i>
-            Créer un dépôt Bitbucket
+            Create Bitbucket repository
           </a>
         {% endif %}
       </div>
@@ -399,26 +409,26 @@
         <i data-lucide="hammer" class="w-5 h-5 text-white"></i>
       </div>
       <h3 class="text-base font-semibold text-gray-900 mb-1">Mindus Forge</h3>
-      <p class="text-gray-600 text-xs mb-3">Accédez à l'IA qui comprend et améliore votre code.</p>
-      <span class="text-black text-xs font-medium inline-flex items-center">Accéder <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+      <p class="text-gray-600 text-xs mb-3">Access the AI that understands and improves your code.</p>
+      <span class="text-black text-xs font-medium inline-flex items-center">Access <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
 
     <a href="/all_project" class="dashboard-card p-5 block no-underline">
       <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-3">
         <i data-lucide="folder" class="w-5 h-5 text-white"></i>
       </div>
-      <h3 class="text-base font-semibold text-gray-900 mb-1">Mes Projets</h3>
-      <p class="text-gray-600 text-xs mb-3">Gérez vos projets et dépôts connectés.</p>
-      <span class="text-black text-xs font-medium inline-flex items-center">Voir les projets <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+      <h3 class="text-base font-semibold text-gray-900 mb-1">My Projects</h3>
+      <p class="text-gray-600 text-xs mb-3">Manage your projects and connected repositories.</p>
+      <span class="text-black text-xs font-medium inline-flex items-center">View projects <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
 
     <a href="/parametre" class="dashboard-card p-5 block no-underline">
       <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-3">
         <i data-lucide="settings" class="w-5 h-5 text-white"></i>
       </div>
-      <h3 class="text-base font-semibold text-gray-900 mb-1">Paramètres</h3>
-      <p class="text-gray-600 text-xs mb-3">Gérez votre compte, sécurité et préférences.</p>
-      <span class="text-black text-xs font-medium inline-flex items-center">Configurer <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+      <h3 class="text-base font-semibold text-gray-900 mb-1">Settings</h3>
+      <p class="text-gray-600 text-xs mb-3">Manage your account, security, and preferences.</p>
+      <span class="text-black text-xs font-medium inline-flex items-center">Configure <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
 
     <a href="/api-keys" class="dashboard-card p-5 block no-underline">
@@ -426,8 +436,8 @@
         <i data-lucide="key" class="w-5 h-5 text-white"></i>
       </div>
       <h3 class="text-base font-semibold text-gray-900 mb-1">API Keys</h3>
-      <p class="text-gray-600 text-xs mb-3">Gérez vos clés d'API et accès développeur.</p>
-      <span class="text-black text-xs font-medium inline-flex items-center">Gérer les clés <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+      <p class="text-gray-600 text-xs mb-3">Manage your API keys and developer access.</p>
+      <span class="text-black text-xs font-medium inline-flex items-center">Manage keys <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
 
     <a href="/documentation" class="dashboard-card p-5 block no-underline">
@@ -435,38 +445,38 @@
         <i data-lucide="book-open" class="w-5 h-5 text-white"></i>
       </div>
       <h3 class="text-base font-semibold text-gray-900 mb-1">Documentation</h3>
-      <p class="text-gray-600 text-xs mb-3">Consultez notre documentation technique.</p>
-      <span class="text-black text-xs font-medium inline-flex items-center">Lire la doc <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+      <p class="text-gray-600 text-xs mb-3">Browse our technical documentation.</p>
+      <span class="text-black text-xs font-medium inline-flex items-center">Read docs <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
 
     <a href="/about" class="dashboard-card p-5 block no-underline">
       <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center mb-3">
         <i data-lucide="info" class="w-5 h-5 text-white"></i>
       </div>
-      <h3 class="text-base font-semibold text-gray-900 mb-1">À propos</h3>
-      <p class="text-gray-600 text-xs mb-3">Découvrez Mindus Forge et notre équipe.</p>
-      <span class="text-black text-xs font-medium inline-flex items-center">En savoir plus <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+      <h3 class="text-base font-semibold text-gray-900 mb-1">About</h3>
+      <p class="text-gray-600 text-xs mb-3">Discover Mindus Forge and our team.</p>
+      <span class="text-black text-xs font-medium inline-flex items-center">Learn more <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
   </div>
 
   <div class="mt-6">
-    <h3 class="text-base font-semibold text-gray-900 mb-3">Activité récente</h3>
+    <h3 class="text-base font-semibold text-gray-900 mb-3">Recent Activity</h3>
     <div class="dashboard-card p-4">
       <div class="space-y-3">
         <div class="flex items-center space-x-2 text-xs">
           <div class="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-          <span class="text-gray-600">Connexion réussie via {{ user.platform|capitalize if user and user.platform else 'GitHub' }}</span>
-          <span class="text-gray-400 text-2xs">À l'instant</span>
+          <span class="text-gray-600">Successfully connected via {{ user.platform|capitalize if user and user.platform else 'GitHub' }}</span>
+          <span class="text-gray-400 text-2xs">Just now</span>
         </div>
         <div class="flex items-center space-x-2 text-xs">
           <div class="w-1.5 h-1.5 bg-black rounded-full"></div>
-          <span class="text-gray-600">Compte créé sur Mindus Forge</span>
-          <span class="text-gray-400 text-2xs">Aujourd'hui</span>
+          <span class="text-gray-600">Account created on Mindus Forge</span>
+          <span class="text-gray-400 text-2xs">Today</span>
         </div>
         <div class="flex items-center space-x-2 text-xs">
           <div class="w-1.5 h-1.5 bg-gray-500 rounded-full"></div>
-          <span class="text-gray-600">{{ repos|length }} projet(s) synchronisé(s)</span>
-          <span class="text-gray-400 text-2xs">Aujourd'hui</span>
+          <span class="text-gray-600">{{ repos|length }} project(s) synchronized</span>
+          <span class="text-gray-400 text-2xs">Today</span>
         </div>
       </div>
     </div>
@@ -476,22 +486,22 @@
 <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
-      <a href="/all_project" class="footer-link">Tous les projets</a>
+      <a href="/all_project" class="footer-link">All Projects</a>
       <span class="text-gray-300">•</span>
-      <a href="/parametre" class="footer-link">Paramètres</a>
+      <a href="/parametre" class="footer-link">Settings</a>
       <span class="text-gray-300">•</span>
-      <a href="/api-keys" class="footer-link">Clés API</a>
+      <a href="/api-keys" class="footer-link">API Keys</a>
       <span class="text-gray-300">•</span>
       <a href="/documentation" class="footer-link">Documentation</a>
       <span class="text-gray-300">•</span>
       <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
       <span class="text-gray-300">•</span>
-      <a href="/about" class="footer-link">À propos</a>
+      <a href="/about" class="footer-link">About</a>
       <span class="text-gray-300">•</span>
-      <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Déconnexion</a>
+      <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
     </div>
     <div class="text-center mt-3">
-      <p class="text-2xs text-gray-400">© 2025 Mindus Forge. Tous droits réservés.</p>
+      <p class="text-2xs text-gray-400">© 2025 Mindus Forge. All rights reserved.</p>
     </div>
   </div>
 </footer>
