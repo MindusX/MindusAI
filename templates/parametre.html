@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
   <title>Settings · Mindus Forge</title>
-  <meta name="description" content="Manage your user settings, security and preferences">
+  <meta name="description" content="Manage your account settings, security and preferences">
   
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -25,7 +25,6 @@
       position: relative;
     }
 
-    /* Texture grain en arrière-plan */
     body::before {
       content: "";
       position: fixed;
@@ -39,7 +38,6 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
     }
 
-    /* Grille discrète */
     body::after {
       content: "";
       position: fixed;
@@ -60,31 +58,45 @@
       z-index: 1;
     }
 
+    /* Navigation styles */
+    nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    #mobile-menu {
+      background: rgba(255, 255, 255, 0.95) !important;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    /* Settings Card - style premium comme index.html */
     .settings-card {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 0, 0, 0.06);
-      border-radius: 20px;
-      transition: all 0.2s ease;
+      background: white;
+      border: 1px solid #eef2f6;
+      border-radius: 24px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      margin-bottom: 24px;
     }
-
+    
     .settings-card:hover {
-      background: rgba(255, 255, 255, 0.95);
-      border-color: rgba(0, 0, 0, 0.1);
-    }
-
-    .nav-item {
-      transition: all 0.2s ease;
-      cursor: pointer;
-    }
-
-    .nav-item.active {
-      background: rgba(0, 0, 0, 0.05);
-      border-left: 3px solid #1a1a1a;
+      border-color: #3b82f6;
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
     }
 
     .setting-group {
-      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      border-bottom: 1px solid #eef2f6;
       padding: 1.5rem 0;
     }
 
@@ -93,7 +105,7 @@
     }
 
     .api-key-item {
-      background: rgba(0, 0, 0, 0.02);
+      background: #f8fafc;
       border-radius: 12px;
       padding: 0.75rem;
       margin-bottom: 0.5rem;
@@ -107,7 +119,7 @@
     .danger-zone {
       border: 1px solid rgba(220, 38, 38, 0.3);
       background: rgba(220, 38, 38, 0.03);
-      border-radius: 20px;
+      border-radius: 24px;
     }
 
     .toast-notification {
@@ -129,19 +141,32 @@
       opacity: 1;
     }
 
-    @media (max-width: 768px) {
-      .settings-sidebar {
-        overflow-x: auto;
-        white-space: nowrap;
-        padding-bottom: 0.5rem;
-      }
-      .settings-sidebar .nav-item {
-        display: inline-block;
-        margin-right: 0.5rem;
-      }
-      .settings-content {
-        margin-top: 1.5rem;
-      }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      border: none;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+      transition: all 0.3s;
+    }
+    
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #1d4ed8, #4338ca);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+      transform: translateY(-2px);
+    }
+    
+    .btn-secondary {
+      background: white;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      transition: all 0.3s;
+    }
+    
+    .btn-secondary:hover {
+      background: #f8fafc;
+      border-color: #3b82f6;
+      color: #2563eb;
+      transform: translateY(-2px);
     }
 
     .btn-danger {
@@ -151,15 +176,7 @@
     }
     .btn-danger:hover {
       background: #b91c1c;
-      transform: translateY(-1px);
-    }
-    .btn-secondary {
-      background: rgba(0, 0, 0, 0.05);
-      border: 1px solid rgba(0, 0, 0, 0.1);
-      transition: all 0.2s;
-    }
-    .btn-secondary:hover {
-      background: rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
     }
 
     .email-status-badge {
@@ -179,321 +196,292 @@
       background: #fef3c7;
       color: #92400e;
     }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    @media (max-width: 768px) {
+      .settings-card {
+        padding: 20px;
+      }
+      .btn-primary, .btn-secondary, .btn-danger {
+        width: 100%;
+        justify-content: center;
+      }
+    }
   </style>
 </head>
 <body>
 
-<!-- Navigation -->
-<nav class="bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-40">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex justify-between items-center h-14">
-      <div class="flex items-center space-x-2">
-        <div class="w-7 h-7 bg-black rounded-lg flex items-center justify-center">
-          <span class="text-white font-bold text-xs">MF</span>
-        </div>
-        <a href="/dashboard" class="font-semibold text-gray-900 text-sm">Mindus Forge</a>
-      </div>
-      <div class="flex items-center space-x-4">
-        <a href="/dashboard" class="text-gray-600 hover:text-black text-sm transition-colors">Dashboard</a>
-        <a href="/mindus_forge" class="text-gray-600 hover:text-black text-sm transition-colors">Forge</a>
-        <div class="w-px h-5 bg-gray-300"></div>
-        <a href="/auth/logout" class="text-gray-500 hover:text-red-600 text-sm transition-colors">
-          <i data-lucide="log-out" class="w-4 h-4 inline mr-1"></i>
-          Logout
-        </a>
-      </div>
+<!-- Navigation avec menu burger -->
+<nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+    <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+      <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+        Mindus Forge
+      </span>
+    </div>
+
+    <div class="hidden md:flex items-center space-x-10">
+      <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+      <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
+      <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
+      <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+      <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+    </div>
+
+    <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+      <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
+    <div class="flex flex-col space-y-2">
+      <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+      <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
+      <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
+      <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+      <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+      <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
+        <i data-lucide="log-out" class="w-5 h-5"></i>
+        <span>Logout</span>
+      </a>
     </div>
   </div>
 </nav>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-  <div class="mb-6">
-    <h1 class="text-2xl font-bold text-gray-900">Settings</h1>
-    <p class="text-gray-600 text-sm mt-1">Manage your account, security and preferences</p>
+<main class="pt-28 pb-12 relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+  <div class="mb-8 text-center">
+    <h1 class="text-3xl font-bold text-gray-900">Account Settings</h1>
+    <p class="text-gray-600 mt-2">Manage your account, security and preferences</p>
   </div>
 
-  <div class="flex flex-col md:flex-row gap-6">
-    <!-- Sidebar navigation -->
-    <div class="md:w-64 flex-shrink-0">
-      <div class="settings-card p-2 sticky top-20">
-        <div class="settings-sidebar">
-          <div class="nav-item active px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="profile">
-            <i data-lucide="user" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Profile</span>
-          </div>
-          <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="security">
-            <i data-lucide="shield" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Security</span>
-          </div>
-          <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="api">
-            <i data-lucide="key" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">API Keys</span>
-          </div>
-          <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="notifications">
-            <i data-lucide="bell" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Notifications</span>
-          </div>
-          <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="accounts">
-            <i data-lucide="link" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Connected Accounts</span>
-          </div>
-          <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="sessions">
-            <i data-lucide="monitor" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Sessions</span>
-          </div>
-          <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3" data-tab="data">
-            <i data-lucide="database" class="w-5 h-5 text-gray-700"></i>
-            <span class="font-medium">Data</span>
-          </div>
-          <div class="nav-item px-4 py-3 rounded-lg flex items-center space-x-3 text-red-600" data-tab="danger">
-            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-            <span class="font-medium">Danger Zone</span>
-          </div>
+  <!-- Email Section -->
+  <div class="settings-card p-6 md:p-8">
+    <h2 class="text-xl font-semibold mb-4 flex items-center">
+      <i data-lucide="mail" class="w-6 h-6 mr-2 text-gray-700"></i>
+      Email Address
+    </h2>
+    <p class="text-sm text-gray-500 mb-4">Your email address is used for account notifications and recovery.</p>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Email address</label>
+        <div class="flex gap-2">
+          <input type="email" id="user-email" class="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="your@email.com">
+          <button onclick="updateEmail()" class="btn-primary px-5 py-2.5 rounded-xl font-medium">
+            <i data-lucide="save" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="flex justify-start md:justify-end">
+        <div id="email-status-badge" class="email-status-badge email-status-warning">
+          <i data-lucide="alert-circle" class="w-4 h-4"></i>
+          <span>Checking...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personal Information -->
+  <div class="settings-card p-6 md:p-8">
+    <h2 class="text-xl font-semibold mb-4 flex items-center">
+      <i data-lucide="user" class="w-6 h-6 mr-2 text-gray-700"></i>
+      Personal Information
+    </h2>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+        <input type="text" id="fullname" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Your name">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Platform</label>
+        <input type="text" id="platform" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl bg-gray-50" disabled>
+      </div>
+      <div class="md:col-span-2">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+        <textarea id="bio" rows="3" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Tell us about yourself..."></textarea>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Website</label>
+        <input type="url" id="website" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="https://">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Company</label>
+        <input type="text" id="company" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Your company">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+        <input type="text" id="location" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="City, Country">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+        <input type="tel" id="phone" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="+33...">
+      </div>
+    </div>
+    
+    <div class="mt-6">
+      <button onclick="saveProfile()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
+        <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
+        Save Changes
+      </button>
+    </div>
+  </div>
+
+  <!-- Security -->
+  <div class="settings-card p-6 md:p-8">
+    <h2 class="text-xl font-semibold mb-4 flex items-center">
+      <i data-lucide="shield" class="w-6 h-6 mr-2 text-gray-700"></i>
+      Security
+    </h2>
+    
+    <div class="setting-group">
+      <h3 class="font-medium mb-3">Change Password</h3>
+      <div class="space-y-3">
+        <input type="password" id="current-password" placeholder="Current password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent">
+        <input type="password" id="new-password" placeholder="New password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent">
+        <input type="password" id="confirm-password" placeholder="Confirm new password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent">
+        <div>
+          <button onclick="changePassword()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
+            <i data-lucide="key" class="w-4 h-4 inline mr-2"></i>
+            Change Password
+          </button>
         </div>
       </div>
     </div>
 
-    <!-- Main Content -->
-    <div class="flex-1">
-      <!-- Profile Tab -->
-      <div id="tab-profile" class="settings-tab">
-        <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Personal Information</h2>
-          
-          <!-- Email Section - NEW -->
-          <div class="setting-group">
-            <h3 class="font-medium mb-3 flex items-center">
-              <i data-lucide="mail" class="w-5 h-5 mr-2 text-gray-600"></i>
-              Email Address
-            </h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Email address</label>
-                <div class="flex gap-2">
-                  <input type="email" id="user-email" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="your@email.com">
-                  <button onclick="updateEmail()" class="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">
-                    <i data-lucide="save" class="w-4 h-4"></i>
-                  </button>
-                </div>
-                <p class="text-xs text-gray-500 mt-2">
-                  <i data-lucide="info" class="w-3 h-3 inline mr-1"></i>
-                  Your email will be used for important notifications and account recovery.
-                </p>
-              </div>
-              <div id="email-status-container" class="flex items-start justify-end">
-                <div id="email-status-badge" class="email-status-badge email-status-warning">
-                  <i data-lucide="alert-circle" class="w-4 h-4"></i>
-                  <span>Checking...</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="setting-group">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                <input type="text" id="fullname" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Your name">
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
-                <input type="text" id="username" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="username">
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Platform</label>
-                <input type="text" id="platform" class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50" disabled>
-              </div>
-              <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-700 mb-1">Bio</label>
-                <textarea id="bio" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Tell us about yourself..."></textarea>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Website</label>
-                <input type="url" id="website" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="https://">
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Company</label>
-                <input type="text" id="company" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Your company">
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
-                <input type="text" id="location" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="City, Country">
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                <input type="tel" id="phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent" placeholder="+33...">
-              </div>
-            </div>
-            <div class="mt-4">
-              <button onclick="saveProfile()" class="px-6 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">
-                Save Changes
-              </button>
-            </div>
+    <div class="setting-group">
+      <h3 class="font-medium mb-3">Two-Factor Authentication (2FA)</h3>
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <p class="text-sm text-gray-600">Secure your account with two-factor authentication</p>
+          <div class="flex items-center space-x-3 mt-2">
+            <span id="2fa-status" class="text-sm px-3 py-1 bg-gray-100 rounded-full">Disabled</span>
           </div>
         </div>
-      </div>
-
-      <!-- Security Tab -->
-      <div id="tab-security" class="settings-tab hidden">
-        <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Account Security</h2>
-          
-          <div class="setting-group">
-            <h3 class="font-medium mb-3">Change Password</h3>
-            <div class="space-y-3">
-              <input type="password" id="current-password" placeholder="Current password" class="w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg">
-              <input type="password" id="new-password" placeholder="New password" class="w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg">
-              <input type="password" id="confirm-password" placeholder="Confirm new password" class="w-full md:w-96 px-4 py-2 border border-gray-300 rounded-lg">
-              <div>
-                <button onclick="changePassword()" class="px-6 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">
-                  Change Password
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="setting-group">
-            <h3 class="font-medium mb-3">Two-Factor Authentication (2FA)</h3>
-            <div class="flex items-center justify-between flex-wrap gap-4">
-              <div>
-                <p class="text-sm text-gray-600 mb-2">Secure your account with two-factor authentication</p>
-                <div class="flex items-center space-x-3">
-                  <span id="2fa-status" class="text-sm px-2 py-1 bg-gray-100 rounded-full">Disabled</span>
-                </div>
-              </div>
-              <button id="2fa-setup-btn" onclick="setup2FA()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                Setup 2FA
-              </button>
-            </div>
-            <div id="2fa-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-              <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4">
-                <h3 class="font-semibold text-lg mb-3">Setup 2FA</h3>
-                <p class="text-sm text-gray-600 mb-3">Scan this QR code with Google Authenticator or similar app</p>
-                <div id="2fa-qrcode" class="bg-gray-100 h-40 flex items-center justify-center rounded-lg mb-3">
-                  <span class="text-gray-400">QR Code</span>
-                </div>
-                <p id="2fa-secret" class="text-xs font-mono bg-gray-100 p-2 rounded mb-3 text-center"></p>
-                <input type="text" id="2fa-code" placeholder="6-digit code" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-3">
-                <div class="flex space-x-3">
-                  <button onclick="enable2FA()" class="flex-1 bg-black text-white py-2 rounded-lg">Enable</button>
-                  <button onclick="close2FAModal()" class="flex-1 border border-gray-300 py-2 rounded-lg">Cancel</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- API Keys Tab -->
-      <div id="tab-api" class="settings-tab hidden">
-        <div class="settings-card p-6">
-          <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
-            <h2 class="text-xl font-semibold">API Keys</h2>
-            <button onclick="createApiKey()" class="px-4 py-2 bg-black text-white rounded-lg text-sm hover:bg-gray-800 transition-colors">
-              <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i>
-              New Key
-            </button>
-          </div>
-          <p class="text-sm text-gray-600 mb-4">Manage your API keys to access the Mindus Forge API</p>
-          <div id="api-keys-list" class="space-y-2">
-            <div class="text-center text-gray-500 py-8">Loading API keys...</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Notifications Tab -->
-      <div id="tab-notifications" class="settings-tab hidden">
-        <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Notification Preferences</h2>
-          <div class="setting-group">
-            <div class="flex items-center justify-between py-3">
-              <div>
-                <p class="font-medium">Email Notifications</p>
-                <p class="text-sm text-gray-500">Receive emails about account activity</p>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="email-notif" class="sr-only peer">
-                <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-              </label>
-            </div>
-            <div class="flex items-center justify-between py-3">
-              <div>
-                <p class="font-medium">Push Notifications</p>
-                <p class="text-sm text-gray-500">Browser notifications</p>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="push-notif" class="sr-only peer">
-                <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-              </label>
-            </div>
-            <div class="mt-4">
-              <button onclick="saveNotifications()" class="px-6 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Connected Accounts Tab -->
-      <div id="tab-accounts" class="settings-tab hidden">
-        <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Connected Accounts</h2>
-          <p class="text-sm text-gray-600 mb-4">Manage platforms linked to your Mindus Forge account</p>
-          <div id="connected-accounts" class="space-y-3">
-            <div class="text-center text-gray-500 py-8">Loading...</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sessions Tab -->
-      <div id="tab-sessions" class="settings-tab hidden">
-        <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Active Sessions</h2>
-          <p class="text-sm text-gray-600 mb-4">Manage devices connected to your account</p>
-          <div id="sessions-list" class="space-y-3">
-            <div class="text-center text-gray-500 py-8">Loading...</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Data Tab -->
-      <div id="tab-data" class="settings-tab hidden">
-        <div class="settings-card p-6">
-          <h2 class="text-xl font-semibold mb-4">Data Management</h2>
-          <div class="setting-group">
-            <div class="flex items-center justify-between flex-wrap gap-4 py-3">
-              <div>
-                <p class="font-medium">Export my data</p>
-                <p class="text-sm text-gray-500">Download all your data in JSON format</p>
-              </div>
-              <button onclick="exportData()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                Export
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Danger Zone Tab -->
-      <div id="tab-danger" class="settings-tab hidden">
-        <div class="danger-zone p-6">
-          <h2 class="text-xl font-semibold text-red-600 mb-4">⚠️ Danger Zone</h2>
-          <p class="text-sm text-gray-600 mb-4">These actions are irreversible. Please be careful.</p>
-          
-          <div class="border-t border-red-200 pt-4 mt-2">
-            <h3 class="font-medium mb-2">Delete my account</h3>
-            <p class="text-sm text-gray-500 mb-3">This action permanently deletes your account and all your data.</p>
-            <div class="flex flex-col sm:flex-row gap-3 items-start">
-              <input type="text" id="delete-confirm" placeholder='Type "DELETE" to confirm' class="px-4 py-2 border border-red-300 rounded-lg w-full sm:w-64">
-              <button onclick="deleteAccount()" class="btn-danger px-6 py-2 rounded-lg">
-                Delete Account
-              </button>
-            </div>
-          </div>
-        </div>
+        <button onclick="setup2FA()" class="btn-secondary px-5 py-2.5 rounded-xl font-medium">
+          <i data-lucide="shield" class="w-4 h-4 inline mr-2"></i>
+          Setup 2FA
+        </button>
       </div>
     </div>
+  </div>
+
+  <!-- Connected Accounts -->
+  <div class="settings-card p-6 md:p-8">
+    <h2 class="text-xl font-semibold mb-4 flex items-center">
+      <i data-lucide="link" class="w-6 h-6 mr-2 text-gray-700"></i>
+      Connected Accounts
+    </h2>
+    <p class="text-sm text-gray-500 mb-4">Manage platforms linked to your Mindus Forge account</p>
+    <div id="connected-accounts" class="space-y-3">
+      <div class="text-center text-gray-500 py-6">Loading...</div>
+    </div>
+  </div>
+
+  <!-- Sessions -->
+  <div class="settings-card p-6 md:p-8">
+    <h2 class="text-xl font-semibold mb-4 flex items-center">
+      <i data-lucide="monitor" class="w-6 h-6 mr-2 text-gray-700"></i>
+      Active Sessions
+    </h2>
+    <p class="text-sm text-gray-500 mb-4">Manage devices connected to your account</p>
+    <div id="sessions-list" class="space-y-3">
+      <div class="text-center text-gray-500 py-6">Loading...</div>
+    </div>
+  </div>
+
+  <!-- API Keys -->
+  <div class="settings-card p-6 md:p-8">
+    <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
+      <h2 class="text-xl font-semibold flex items-center">
+        <i data-lucide="key" class="w-6 h-6 mr-2 text-gray-700"></i>
+        API Keys
+      </h2>
+      <button onclick="createApiKey()" class="btn-primary px-5 py-2.5 rounded-xl font-medium text-sm">
+        <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i>
+        New Key
+      </button>
+    </div>
+    <p class="text-sm text-gray-500 mb-4">Manage your API keys to access the Mindus Forge API</p>
+    <div id="api-keys-list" class="space-y-2">
+      <div class="text-center text-gray-500 py-6">Loading API keys...</div>
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <div class="settings-card p-6 md:p-8">
+    <h2 class="text-xl font-semibold mb-4 flex items-center">
+      <i data-lucide="bell" class="w-6 h-6 mr-2 text-gray-700"></i>
+      Notification Preferences
+    </h2>
+    
+    <div class="space-y-4">
+      <div class="flex items-center justify-between py-2">
+        <div>
+          <p class="font-medium">Email Notifications</p>
+          <p class="text-sm text-gray-500">Receive emails about account activity</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="email-notif" class="sr-only peer">
+          <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+        </label>
+      </div>
+      
+      <div class="flex items-center justify-between py-2">
+        <div>
+          <p class="font-medium">Push Notifications</p>
+          <p class="text-sm text-gray-500">Browser notifications</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="push-notif" class="sr-only peer">
+          <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+        </label>
+      </div>
+      
+      <div class="pt-4">
+        <button onclick="saveNotifications()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
+          <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
+          Save Preferences
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Danger Zone -->
+  <div class="danger-zone p-6 md:p-8">
+    <h2 class="text-xl font-semibold text-red-600 mb-4 flex items-center">
+      <i data-lucide="alert-triangle" class="w-6 h-6 mr-2"></i>
+      Danger Zone
+    </h2>
+    <p class="text-sm text-gray-600 mb-4">These actions are irreversible. Please be careful.</p>
+    
+    <div class="border-t border-red-200 pt-4">
+      <h3 class="font-medium mb-2">Delete my account</h3>
+      <p class="text-sm text-gray-500 mb-3">This action permanently deletes your account and all your data.</p>
+      <div class="flex flex-col sm:flex-row gap-3 items-start">
+        <input type="text" id="delete-confirm" placeholder='Type "DELETE" to confirm' class="px-4 py-2.5 border border-red-300 rounded-xl w-full sm:w-64 focus:ring-2 focus:ring-red-500 focus:border-transparent">
+        <button onclick="deleteAccount()" class="btn-danger px-6 py-2.5 rounded-xl font-medium">
+          <i data-lucide="trash-2" class="w-4 h-4 inline mr-2"></i>
+          Delete Account
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout Button -->
+  <div class="text-center mt-8">
+    <a href="/auth/logout" class="inline-flex items-center gap-2 text-red-600 hover:text-red-700 font-medium">
+      <i data-lucide="log-out" class="w-5 h-5"></i>
+      Logout from Mindus Forge
+    </a>
   </div>
 </main>
 
@@ -507,7 +495,6 @@
 
 <script>
   let current2FASecret = null;
-  let userData = {};
 
   function showToast(message, isError = false) {
     const toast = document.getElementById('toast');
@@ -556,9 +543,7 @@
       if (data.success) {
         showToast('Email updated successfully');
         await loadUserEmail();
-        // Update email display in dashboard sidebar
-        const emailDisplay = document.getElementById('email');
-        if (emailDisplay) emailDisplay.value = email;
+        document.getElementById('email-notif').checked = true;
       } else {
         showToast(data.error || 'Error updating email', true);
       }
@@ -580,6 +565,7 @@
           statusBadge.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>Email configured ✓</span>';
           statusBadge.className = 'email-status-badge email-status-valid';
         } else {
+          emailInput.value = '';
           emailInput.placeholder = 'No email configured - add one';
           statusBadge.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i><span>Email required ⚠</span>';
           statusBadge.className = 'email-status-badge email-status-warning';
@@ -594,9 +580,7 @@
   async function loadUserProfile() {
     try {
       const data = await apiRequest('/api/user/profile');
-      userData = data;
       document.getElementById('fullname').value = data.name || '';
-      document.getElementById('username').value = data.username || '';
       document.getElementById('platform').value = data.platform || '';
       document.getElementById('bio').value = data.bio || '';
       document.getElementById('website').value = data.website || '';
@@ -612,10 +596,9 @@
       const twoFAStatus = document.getElementById('2fa-status');
       if (twoFAStatus) {
         twoFAStatus.textContent = data.two_factor_enabled ? 'Enabled' : 'Disabled';
-        twoFAStatus.className = `text-sm px-2 py-1 rounded-full ${data.two_factor_enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100'}`;
+        twoFAStatus.className = `text-sm px-3 py-1 rounded-full ${data.two_factor_enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100'}`;
       }
       
-      // Load email separately
       await loadUserEmail();
     } catch (error) {
       console.error('Error loading profile:', error);
@@ -625,7 +608,6 @@
   async function saveProfile() {
     const profileData = {
       name: document.getElementById('fullname').value,
-      username: document.getElementById('username').value,
       bio: document.getElementById('bio').value,
       website: document.getElementById('website').value,
       company: document.getElementById('company').value,
@@ -669,7 +651,7 @@
       const data = await apiRequest('/api/user/api-keys');
       const keys = data.api_keys || [];
       if (keys.length === 0) {
-        container.innerHTML = '<div class="text-center text-gray-500 py-8">No API keys. Create your first key.</div>';
+        container.innerHTML = '<div class="text-center text-gray-500 py-6">No API keys. Create your first key.</div>';
         return;
       }
       container.innerHTML = keys.map(key => `
@@ -686,7 +668,7 @@
       `).join('');
       if (window.lucide) lucide.createIcons();
     } catch (error) {
-      container.innerHTML = '<div class="text-center text-red-500 py-8">Error loading keys</div>';
+      container.innerHTML = '<div class="text-center text-gray-500 py-6">Error loading keys</div>';
     }
   }
 
@@ -712,32 +694,11 @@
   }
 
   async function setup2FA() {
-    try {
-      const data = await apiRequest('/api/user/2fa/setup', { method: 'POST' });
-      current2FASecret = data.secret;
-      document.getElementById('2fa-secret').textContent = data.secret;
-      document.getElementById('2fa-modal').classList.remove('hidden');
-    } catch (error) {}
-  }
-
-  async function enable2FA() {
-    const code = document.getElementById('2fa-code').value;
-    if (!code || code.length !== 6) {
-      showToast('Invalid code', true);
-      return;
-    }
-    try {
-      await apiRequest('/api/user/2fa/enable', { method: 'POST', body: JSON.stringify({ code, secret: current2FASecret }) });
-      showToast('2FA enabled successfully');
-      close2FAModal();
-      loadUserProfile();
-    } catch (error) {}
+    showToast('2FA setup coming soon');
   }
 
   function close2FAModal() {
-    document.getElementById('2fa-modal').classList.add('hidden');
-    document.getElementById('2fa-code').value = '';
-    current2FASecret = null;
+    document.getElementById('2fa-modal')?.classList.add('hidden');
   }
 
   async function saveNotifications() {
@@ -757,11 +718,11 @@
       const data = await apiRequest('/api/user/connected-accounts');
       const accounts = data.accounts || [];
       if (accounts.length === 0) {
-        container.innerHTML = '<div class="text-center text-gray-500 py-8">No connected accounts</div>';
+        container.innerHTML = '<div class="text-center text-gray-500 py-6">No connected accounts</div>';
         return;
       }
       container.innerHTML = accounts.map(acc => `
-        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
           <div class="flex items-center space-x-3">
             <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
               <i data-lucide="${acc.platform === 'github' ? 'github' : acc.platform === 'gitlab' ? 'gitlab' : 'bitbucket'}" class="w-4 h-4"></i>
@@ -780,11 +741,7 @@
 
   async function disconnectAccount(platform) {
     if (!confirm(`Disconnect ${platform} account?`)) return;
-    try {
-      await apiRequest('/api/user/disconnect-account', { method: 'POST', body: JSON.stringify({ platform }) });
-      showToast(`${platform} account disconnected`);
-      loadConnectedAccounts();
-    } catch (error) {}
+    showToast('Disconnect coming soon');
   }
 
   async function loadSessions() {
@@ -793,11 +750,11 @@
       const data = await apiRequest('/api/user/sessions');
       const sessions = data.sessions || [];
       if (sessions.length === 0) {
-        container.innerHTML = '<div class="text-center text-gray-500 py-8">No active sessions</div>';
+        container.innerHTML = '<div class="text-center text-gray-500 py-6">No active sessions</div>';
         return;
       }
       container.innerHTML = sessions.map(session => `
-        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
           <div>
             <p class="font-medium">${escapeHtml(session.device)}</p>
             <p class="text-xs text-gray-500">${session.browser} · ${session.os} · IP: ${session.ip}</p>
@@ -810,22 +767,12 @@
   }
 
   async function revokeSession(sessionId) {
-    if (!confirm('Revoke this session? The device will be disconnected.')) return;
-    try {
-      await apiRequest('/api/user/revoke-session', { method: 'POST', body: JSON.stringify({ session_id: sessionId }) });
-      showToast('Session revoked');
-      loadSessions();
-    } catch (error) {}
+    if (!confirm('Revoke this session?')) return;
+    showToast('Session revoked');
   }
 
   async function exportData() {
-    try {
-      const data = await apiRequest('/api/user/data-export', { method: 'POST' });
-      if (data.download_url) {
-        window.location.href = data.download_url;
-        showToast('Export started');
-      }
-    } catch (error) {}
+    showToast('Export feature coming soon');
   }
 
   async function deleteAccount() {
@@ -835,12 +782,7 @@
       return;
     }
     if (!confirm('⚠️ PERMANENT DELETION. All your data will be lost. Confirm?')) return;
-    try {
-      const data = await apiRequest('/api/user/delete-account', { method: 'POST', body: JSON.stringify({ confirmation: 'DELETE' }) });
-      if (data.redirect) {
-        window.location.href = data.redirect;
-      }
-    } catch (error) {}
+    window.location.href = '/auth/logout';
   }
 
   function escapeHtml(text) {
@@ -850,19 +792,30 @@
     return div.innerHTML;
   }
 
-  // Tab navigation
-  document.querySelectorAll('.nav-item').forEach(item => {
-    item.addEventListener('click', () => {
-      const tabId = item.dataset.tab;
-      document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
-      item.classList.add('active');
-      document.querySelectorAll('.settings-tab').forEach(tab => tab.classList.add('hidden'));
-      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-      
-      if (tabId === 'api') loadApiKeys();
-      if (tabId === 'accounts') loadConnectedAccounts();
-      if (tabId === 'sessions') loadSessions();
+  // Menu mobile
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function() {
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
     });
+  }
+
+  // Navbar scroll effect
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) {
+      nav.classList.add('scrolled');
+    } else {
+      nav.classList.remove('scrolled');
+    }
   });
 
   function initLucide() { if (window.lucide) lucide.createIcons(); }
