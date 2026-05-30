@@ -27,6 +27,7 @@ app.config['BASEROW_API_URL'] = os.environ.get('BASEROW_API_URL')
 app.config['BASEROW_TOKEN'] = os.environ.get('BASEROW_TOKEN')
 app.config['BASEROW_TABLE_ID'] = os.environ.get('BASEROW_TABLE_ID')
 app.config['BASEROW_CHAT_TABLE_ID'] = os.environ.get('BASEROW_CHAT_TABLE_ID', '928131')
+app.config['BASEROW_API_KEYS_TABLE_ID'] = os.environ.get('BASEROW_API_KEYS_TABLE_ID')  # NOUVEAU
 
 # Configuration DeepSeek (remplace Gemini)
 app.config['DEEPSEEK_API_KEY'] = os.environ.get('DEEPSEEK_API_KEY')
@@ -44,6 +45,12 @@ required_vars = ['SECRET_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET',
 missing_vars = [var for var in required_vars if not os.environ.get(var)]
 if missing_vars:
     logger.warning(f"Variables d'environnement manquantes: {missing_vars}")
+
+# Vérification de la configuration API Keys
+if not app.config.get('BASEROW_API_KEYS_TABLE_ID'):
+    logger.warning("BASEROW_API_KEYS_TABLE_ID manquante - La gestion des clés API sera limitée")
+else:
+    logger.info("Configuration des clés API trouvée")
 
 # Vérification de la clé DeepSeek
 if not os.environ.get('DEEPSEEK_API_KEY'):
