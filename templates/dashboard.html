@@ -342,7 +342,7 @@
     <p class="text-gray-600 text-sm mt-1">Welcome to your Mindus Forge workspace</p>
   </div>
 
-  <!-- Email Notification Banner -->
+  <!-- Email Notification Banner - Only shows if email is NOT configured -->
   <div id="emailNotification" class="email-notification hidden">
     <div class="email-notification-content">
       <div class="email-notification-icon">
@@ -612,12 +612,13 @@
   
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
-  // Check if user needs email
+  // Check if user needs email (only if email is missing or is noreply)
   async function checkEmailStatus() {
     try {
       const response = await fetch('/api/user/check-email');
       const data = await response.json();
       
+      // Show notification only if needs_email is true
       if (data.needs_email === true) {
         document.getElementById('emailNotification').classList.remove('hidden');
       } else {
@@ -630,28 +631,28 @@
   
   function dismissEmailNotification() {
     document.getElementById('emailNotification').classList.add('hidden');
-    // Store in localStorage that user dismissed
-    localStorage.setItem('email_notification_dismissed', 'true');
+    // Store in sessionStorage that user dismissed (not localStorage - so it reappears after new login if email still missing)
+    sessionStorage.setItem('email_notification_dismissed', 'true');
   }
   
-  // Check if notification was dismissed before
+  // Check if notification was dismissed in this session
   function shouldShowNotification() {
-    const dismissed = localStorage.getItem('email_notification_dismissed');
-    if (dismissed === 'true') {
-      // Check if it's been more than 7 days
-      return false;
-    }
-    return true;
+    const dismissed = sessionStorage.getItem('email_notification_dismissed');
+    return dismissed !== 'true';
   }
   
   window.addEventListener('load', () => {
     initLucide();
-    if (shouldShowNotification()) {
-      checkEmailStatus();
-    }
+    // Always check email status from server - don't rely solely on localStorage
+    checkEmailStatus();
   });
   setTimeout(initLucide, 50);
   setTimeout(initLucide, 100);
+  
+  // Refresh notification when user comes back from settings page
+  window.addEventListener('pageshow', function() {
+    checkEmailStatus();
+  });
 </script>
 </body>
 </html>
