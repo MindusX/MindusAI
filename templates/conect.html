@@ -33,14 +33,10 @@
       font-family: 'Inter', sans-serif;
       background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
       position: relative;
     }
 
-    /* Texture grain en arrière-plan - exactement comme le dashboard */
+    /* Texture grain en arrière-plan */
     body::before {
       content: "";
       position: fixed;
@@ -54,7 +50,7 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
     }
 
-    /* Grille discrète - exactement comme le dashboard */
+    /* Grille discrète */
     body::after {
       content: "";
       position: fixed;
@@ -70,15 +66,43 @@
       background-size: 40px 40px;
     }
 
-    .auth-container {
-      width: 100%;
-      max-width: 500px;
-      margin: 0 auto;
+    main, nav, footer {
       position: relative;
       z-index: 1;
     }
 
-    /* Style des boutons sans carte */
+    /* Navigation styles */
+    nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    #mobile-menu {
+      background: rgba(255, 255, 255, 0.95) !important;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .auth-container {
+      width: 100%;
+      max-width: 500px;
+      margin: 80px auto 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Style des boutons */
     .btn-oauth {
       transition: all 0.2s ease;
       border: 1px solid rgba(0, 0, 0, 0.08);
@@ -115,7 +139,6 @@
       background-clip: text;
     }
 
-    /* Animation subtile */
     @keyframes fadeSlide {
       0% { opacity: 0; transform: translateY(10px); }
       100% { opacity: 1; transform: translateY(0); }
@@ -125,7 +148,6 @@
       animation: fadeSlide 0.5s ease-out;
     }
 
-    /* Style pour les messages d'erreur */
     .error-message {
       background: #fee2e2;
       border: 1px solid #ef4444;
@@ -141,101 +163,207 @@
       width: auto;
       display: block;
     }
+
+    /* Footer Styles */
+    .footer-dark {
+      background: #0a0a0a;
+      border-top: 1px solid #1f1f1f;
+      margin-top: 60px;
+    }
+    
+    .footer-dark a {
+      transition: color 0.2s ease;
+    }
+    
+    .footer-dark a:hover {
+      color: #3b82f6 !important;
+    }
+
+    @media (max-width: 768px) {
+      .auth-container {
+        margin-top: 60px;
+        padding: 0 20px;
+      }
+    }
   </style>
 </head>
-<body class="antialiased">
+<body>
 
-<div class="auth-container animate-content">
-  <!-- Logo + titre - avec le même logo que index.html -->
-  <div class="text-center mb-8">
-    <div class="flex items-center justify-center mb-4">
+<!-- Navigation avec menu burger -->
+<nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+    <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
       <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+      <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+        Mindus Forge
+      </span>
     </div>
-    <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl shadow-lg mb-4 mx-auto">
-      <span class="text-white font-bold text-2xl">MF</span>
+
+    <div class="hidden md:flex items-center space-x-10">
+      <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+      <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+      <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
     </div>
-    <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-900">
-      Mindus <span class="text-gradient-modern">Forge</span>
-    </h1>
-    <p class="text-slate-500 mt-3 text-base">
-      Sign in with your professional account
-    </p>
+
+    <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+      <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
   </div>
 
-  <!-- Error message if present -->
-  {% if request.args.get('error') %}
-  <div class="error-message" id="error-message">
-    {% if request.args.get('error') == 'access_denied' %}
-      Access denied. Please try again.
-    {% elif request.args.get('error') == 'token_error' %}
-      Authentication error. Please try again.
-    {% elif request.args.get('error') == 'userinfo_error' %}
-      Unable to retrieve your information. Please try again.
-    {% elif request.args.get('error') == 'database_error' %}
-      Database error. Please contact support.
-    {% elif request.args.get('error') == 'server_error' %}
-      Server error. Please try again later.
-    {% elif request.args.get('error') == 'no_code' %}
-      No authorization code received. Please try again.
-    {% elif request.args.get('error') == 'invalid_state' %}
-      Security validation failed. Please try again.
-    {% else %}
-      An error occurred. Please try again.
+  <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
+    <div class="flex flex-col space-y-2">
+      <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+      <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+      <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+      <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
+        <i data-lucide="github" class="w-5 h-5"></i>
+        <span>Sign in</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<main class="min-h-screen">
+  <div class="auth-container animate-content">
+    <!-- Logo + titre -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl shadow-lg mb-4 mx-auto">
+        <span class="text-white font-bold text-2xl">MF</span>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-900">
+        Mindus <span class="text-gradient-modern">Forge</span>
+      </h1>
+      <p class="text-slate-500 mt-3 text-base">
+        Sign in with your professional account
+      </p>
+    </div>
+
+    <!-- Error message if present -->
+    {% if request.args.get('error') %}
+    <div class="error-message" id="error-message">
+      {% if request.args.get('error') == 'access_denied' %}
+        Access denied. Please try again.
+      {% elif request.args.get('error') == 'token_error' %}
+        Authentication error. Please try again.
+      {% elif request.args.get('error') == 'userinfo_error' %}
+        Unable to retrieve your information. Please try again.
+      {% elif request.args.get('error') == 'database_error' %}
+        Database error. Please contact support.
+      {% elif request.args.get('error') == 'server_error' %}
+        Server error. Please try again later.
+      {% elif request.args.get('error') == 'no_code' %}
+        No authorization code received. Please try again.
+      {% elif request.args.get('error') == 'invalid_state' %}
+        Security validation failed. Please try again.
+      {% else %}
+        An error occurred. Please try again.
+      {% endif %}
+    </div>
     {% endif %}
-  </div>
-  {% endif %}
 
-  <!-- AUTH BUTTONS -->
-  <div class="space-y-3">
-    <!-- GitHub -->
-    <a href="/auth/github" class="btn-oauth group no-underline">
-      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" alt="GitHub logo" class="w-7 h-7">
-      <span class="flex-1 text-left text-slate-800 group-hover:text-blue-700 transition-colors">Continue with GitHub</span>
-    </a>
+    <!-- AUTH BUTTONS -->
+    <div class="space-y-3">
+      <!-- GitHub -->
+      <a href="/auth/github" class="btn-oauth group no-underline">
+        <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" alt="GitHub logo" class="w-7 h-7">
+        <span class="flex-1 text-left text-slate-800 group-hover:text-blue-700 transition-colors">Continue with GitHub</span>
+      </a>
 
-    <!-- GitLab -->
-    <a href="/auth/gitlab" class="btn-oauth group no-underline">
-      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/gitlab/gitlab-original.svg" alt="GitLab logo" class="w-7 h-7">
-      <span class="flex-1 text-left text-slate-800 group-hover:text-orange-700 transition-colors">Continue with GitLab</span>
-    </a>
+      <!-- GitLab -->
+      <a href="/auth/gitlab" class="btn-oauth group no-underline">
+        <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/gitlab/gitlab-original.svg" alt="GitLab logo" class="w-7 h-7">
+        <span class="flex-1 text-left text-slate-800 group-hover:text-orange-700 transition-colors">Continue with GitLab</span>
+      </a>
 
-    <!-- Bitbucket -->
-    <a href="/auth/bitbucket" class="btn-oauth group no-underline">
-      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bitbucket/bitbucket-original.svg" alt="Bitbucket logo" class="w-7 h-7">
-      <span class="flex-1 text-left text-slate-800 group-hover:text-blue-700 transition-colors">Continue with Bitbucket</span>
-    </a>
-  </div>
+      <!-- Bitbucket -->
+      <a href="/auth/bitbucket" class="btn-oauth group no-underline">
+        <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bitbucket/bitbucket-original.svg" alt="Bitbucket logo" class="w-7 h-7">
+        <span class="flex-1 text-left text-slate-800 group-hover:text-blue-700 transition-colors">Continue with Bitbucket</span>
+      </a>
+    </div>
 
-  <!-- Elegant separator -->
-  <div class="flex items-center my-8">
-    <div class="flex-1 h-px bg-slate-200"></div>
-    <span class="px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Secure connection</span>
-    <div class="flex-1 h-px bg-slate-200"></div>
-  </div>
+    <!-- Elegant separator -->
+    <div class="flex items-center my-8">
+      <div class="flex-1 h-px bg-slate-200"></div>
+      <span class="px-4 text-xs font-medium text-slate-400 uppercase tracking-wider">Secure connection</span>
+      <div class="flex-1 h-px bg-slate-200"></div>
+    </div>
 
-  <!-- Secondary message + terms -->
-  <div class="text-center text-sm text-slate-500">
-    <p class="mb-3">By continuing, you agree to our</p>
-    <div class="flex justify-center space-x-3 text-xs">
-      <a href="/terme" class="text-blue-600 hover:underline">Terms of Service</a>
-      <span class="text-slate-300">•</span>
-      <a href="/privacy" class="text-blue-600 hover:underline">Privacy Policy</a>
+    <!-- Secondary message + terms -->
+    <div class="text-center text-sm text-slate-500">
+      <p class="mb-3">By continuing, you agree to our</p>
+      <div class="flex justify-center space-x-3 text-xs">
+        <a href="/terme" class="text-blue-600 hover:underline">Terms of Service</a>
+        <span class="text-slate-300">•</span>
+        <a href="/privacy" class="text-blue-600 hover:underline">Privacy Policy</a>
+      </div>
+    </div>
+
+    <!-- Link back to homepage -->
+    <div class="mt-8 text-center">
+      <a href="/" class="text-xs text-slate-400 hover:text-blue-600 transition-colors inline-flex items-center">
+        <i data-lucide="arrow-left" class="w-3 h-3 mr-1"></i>
+        Back to home
+      </a>
     </div>
   </div>
+</main>
 
-  <!-- Link back to homepage -->
-  <div class="mt-8 text-center">
-    <a href="/" class="text-xs text-slate-400 hover:text-blue-600 transition-colors inline-flex items-center">
-      <i data-lucide="arrow-left" class="w-3 h-3 mr-1"></i>
-      Back to home
-    </a>
+<!-- Footer - Dark Professional -->
+<footer class="footer-dark">
+  <div class="max-w-7xl mx-auto px-4 md:px-6 py-12">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-8">
+      
+      <!-- Brand Column -->
+      <div class="lg:col-span-2">
+        <div class="flex items-center space-x-3 mb-4">
+          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
+          <span class="font-bold text-lg bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+            Mindus Forge
+          </span>
+        </div>
+        <p class="text-slate-400 text-xs leading-relaxed max-w-md">
+          The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
+        </p>
+      </div>
+      
+      <!-- Platform Column -->
+      <div>
+        <h4 class="text-white font-semibold text-sm mb-3">Platform</h4>
+        <ul class="space-y-2">
+          <li><a href="/" class="text-slate-400 hover:text-blue-400 transition-colors text-xs">Home</a></li>
+          <li><a href="/pricing" class="text-slate-400 hover:text-blue-400 transition-colors text-xs">Pricing</a></li>
+          <li><a href="/about" class="text-slate-400 hover:text-blue-400 transition-colors text-xs">About</a></li>
+          <li><a href="/mindus_forge" class="text-slate-400 hover:text-blue-400 transition-colors text-xs">Mindus Forge</a></li>
+        </ul>
+      </div>
+      
+      <!-- Legal Column -->
+      <div>
+        <h4 class="text-white font-semibold text-sm mb-3">Legal</h4>
+        <ul class="space-y-2">
+          <li><a href="/privacy" class="text-slate-400 hover:text-blue-400 transition-colors text-xs">Privacy Policy</a></li>
+          <li><a href="/terme" class="text-slate-400 hover:text-blue-400 transition-colors text-xs">Terms of Service</a></li>
+          <li><a href="/notice" class="text-slate-400 hover:text-blue-400 transition-colors text-xs">Legal Notice</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <!-- Bottom Bar -->
+    <div class="pt-4 border-t border-slate-800 flex flex-col md:flex-row justify-between items-center gap-3">
+      <p class="text-slate-500 text-2xs">
+        © 2026 Mindus Forge. All rights reserved.
+      </p>
+      <div class="flex space-x-5">
+        <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-2xs">Privacy</a>
+        <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-2xs">Terms</a>
+        <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-2xs">Legal</a>
+      </div>
+    </div>
   </div>
-</div>
-
-<!-- Productivity badge at bottom -->
-<p class="fixed bottom-4 text-xs text-slate-400 text-center w-full left-0 px-4 z-10">
-  Mindus Forge — The AI that understands your code
-</p>
+</footer>
 
 <script>
   // Initialize Lucide icons
@@ -244,6 +372,32 @@
       lucide.createIcons();
     }
   }
+  
+  // Mobile menu toggle
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function() {
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+  
+  // Navbar scroll effect
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) {
+      nav.classList.add('scrolled');
+    } else {
+      nav.classList.remove('scrolled');
+    }
+  });
   
   window.addEventListener('load', initLucide);
   setTimeout(initLucide, 50);
