@@ -58,7 +58,6 @@
       z-index: 1;
     }
 
-    /* Navigation styles */
     nav {
       background: transparent !important;
       backdrop-filter: none !important;
@@ -81,7 +80,6 @@
       border: 1px solid rgba(0, 0, 0, 0.05) !important;
     }
 
-    /* Settings Card - style premium comme index.html */
     .settings-card {
       background: white;
       border: 1px solid #eef2f6;
@@ -203,6 +201,26 @@
       display: block;
     }
 
+    /* Preference select styles */
+    .preference-select {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      color: #1e293b;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .preference-select:hover {
+      border-color: #3b82f6;
+    }
+    .preference-select:focus {
+      outline: none;
+      border-color: #3b82f6;
+      ring: 2px solid #3b82f6;
+    }
+
     @media (max-width: 768px) {
       .settings-card {
         padding: 20px;
@@ -210,6 +228,9 @@
       .btn-primary, .btn-secondary, .btn-danger {
         width: 100%;
         justify-content: center;
+      }
+      .preference-select {
+        width: 100%;
       }
     }
   </style>
@@ -331,6 +352,81 @@
       <button onclick="saveProfile()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
         <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
         Save Changes
+      </button>
+    </div>
+  </div>
+
+  <!-- Preferences -->
+  <div class="settings-card p-6 md:p-8">
+    <h2 class="text-xl font-semibold mb-4 flex items-center">
+      <i data-lucide="sliders" class="w-6 h-6 mr-2 text-gray-700"></i>
+      Preferences
+    </h2>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Default AI Model</label>
+        <select id="default-model" class="preference-select w-full">
+          <option value="openrouter/free">OpenRouter Free</option>
+          <option value="openrouter/gpt-4">GPT-4</option>
+          <option value="openrouter/gpt-3.5-turbo">GPT-3.5 Turbo</option>
+          <option value="openrouter/claude-2">Claude 2</option>
+          <option value="openrouter/llama-2">Llama 2</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Theme</label>
+        <select id="theme" class="preference-select w-full">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="system">System</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Language</label>
+        <select id="language" class="preference-select w-full">
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+          <option value="es">Español</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Code Editor Theme</label>
+        <select id="code-editor-theme" class="preference-select w-full">
+          <option value="vs-dark">VS Code Dark</option>
+          <option value="vs-light">VS Code Light</option>
+          <option value="monokai">Monokai</option>
+          <option value="github">GitHub</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Max Tokens</label>
+        <input type="number" id="max-tokens" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="4096" value="4096" step="512" min="512" max="16384">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Temperature (Creativity)</label>
+        <input type="range" id="temperature" min="0" max="2" step="0.1" class="w-full">
+        <div class="flex justify-between text-xs text-gray-500 mt-1">
+          <span>Precise</span>
+          <span>Balanced</span>
+          <span>Creative</span>
+        </div>
+        <span id="temperature-value" class="text-sm text-gray-600 block text-center mt-1">0.7</span>
+      </div>
+      <div class="md:col-span-2">
+        <label class="flex items-center gap-3 cursor-pointer">
+          <input type="checkbox" id="auto-save" class="w-5 h-5 rounded border-gray-300 text-black focus:ring-black">
+          <span class="text-sm font-medium text-gray-700">Auto-save messages</span>
+        </label>
+        <p class="text-xs text-gray-500 mt-1 ml-8">Automatically save your chat messages and conversations</p>
+      </div>
+    </div>
+    
+    <div class="mt-6">
+      <button onclick="savePreferences()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
+        <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
+        Save Preferences
       </button>
     </div>
   </div>
@@ -543,7 +639,7 @@
       if (data.success) {
         showToast('Email updated successfully');
         await loadUserEmail();
-        document.getElementById('email-notif').checked = true;
+        await loadUserProfile();
       } else {
         showToast(data.error || 'Error updating email', true);
       }
@@ -577,6 +673,8 @@
     }
   }
 
+  // ==================== PROFILE FUNCTIONS ====================
+  
   async function loadUserProfile() {
     try {
       const data = await apiRequest('/api/user/profile');
@@ -588,10 +686,19 @@
       document.getElementById('location').value = data.location || '';
       document.getElementById('phone').value = data.phone || '';
       
-      const emailNotif = document.getElementById('email-notif');
-      const pushNotif = document.getElementById('push-notif');
-      if (emailNotif) emailNotif.checked = data.email_notifications !== false;
-      if (pushNotif) pushNotif.checked = data.push_notifications !== false;
+      document.getElementById('email-notif').checked = data.email_notifications !== false;
+      document.getElementById('push-notif').checked = data.push_notifications !== false;
+      
+      document.getElementById('default-model').value = data.default_model || 'openrouter/free';
+      document.getElementById('theme').value = data.theme || 'light';
+      document.getElementById('language').value = data.language || 'en';
+      document.getElementById('code-editor-theme').value = data.code_editor_theme || 'vs-dark';
+      document.getElementById('auto-save').checked = data.auto_save !== false;
+      document.getElementById('max-tokens').value = data.max_tokens || 4096;
+      
+      const temp = data.temperature !== undefined ? data.temperature : 0.7;
+      document.getElementById('temperature').value = temp;
+      document.getElementById('temperature-value').textContent = temp;
       
       const twoFAStatus = document.getElementById('2fa-status');
       if (twoFAStatus) {
@@ -620,6 +727,32 @@
     } catch (error) {}
   }
 
+  async function savePreferences() {
+    const preferencesData = {
+      default_model: document.getElementById('default-model').value,
+      theme: document.getElementById('theme').value,
+      language: document.getElementById('language').value,
+      code_editor_theme: document.getElementById('code-editor-theme').value,
+      auto_save: document.getElementById('auto-save').checked,
+      max_tokens: parseInt(document.getElementById('max-tokens').value),
+      temperature: parseFloat(document.getElementById('temperature').value)
+    };
+    try {
+      await apiRequest('/api/user/preferences', { method: 'PUT', body: JSON.stringify(preferencesData) });
+      showToast('Preferences saved successfully');
+    } catch (error) {}
+  }
+
+  // Temperature slider display
+  const temperatureSlider = document.getElementById('temperature');
+  if (temperatureSlider) {
+    temperatureSlider.addEventListener('input', function() {
+      document.getElementById('temperature-value').textContent = this.value;
+    });
+  }
+
+  // ==================== PASSWORD FUNCTIONS ====================
+  
   async function changePassword() {
     const current = document.getElementById('current-password').value;
     const newPass = document.getElementById('new-password').value;
@@ -631,6 +764,10 @@
     }
     if (newPass !== confirm) {
       showToast('Passwords do not match', true);
+      return;
+    }
+    if (newPass.length < 8) {
+      showToast('Password must be at least 8 characters', true);
       return;
     }
     try {
@@ -645,6 +782,8 @@
     } catch (error) {}
   }
 
+  // ==================== API KEYS FUNCTIONS ====================
+  
   async function loadApiKeys() {
     const container = document.getElementById('api-keys-list');
     try {
@@ -658,10 +797,12 @@
         <div class="api-key-item">
           <div>
             <p class="font-medium text-sm">${escapeHtml(key.name)}</p>
-            <p class="text-xs font-mono text-gray-500">${escapeHtml(key.key)}</p>
+            <p class="text-xs font-mono text-gray-500">ID: ${escapeHtml(key.id)}</p>
             <p class="text-xs text-gray-400">Created ${new Date(key.created_at).toLocaleDateString()}</p>
+            ${key.last_used ? `<p class="text-xs text-gray-400">Last used: ${new Date(key.last_used).toLocaleDateString()}</p>` : ''}
+            <p class="text-xs text-gray-400">Scopes: ${escapeHtml(key.scopes || 'read')}</p>
           </div>
-          <button onclick="deleteApiKey('${key.id}')" class="text-red-600 hover:text-red-800 text-sm">
+          <button onclick="deleteApiKey('${key.id}')" class="text-red-600 hover:text-red-800 text-sm p-2">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
         </div>
@@ -675,43 +816,55 @@
   async function createApiKey() {
     const name = prompt('API key name (e.g., "Production", "Development")');
     if (!name) return;
+    
+    const scopes = prompt('Enter scopes (read, write, admin) - default: read', 'read');
+    if (!scopes) return;
+    
     try {
-      const data = await apiRequest('/api/user/api-keys', { method: 'POST', body: JSON.stringify({ name }) });
+      const response = await fetch('/api/user/api-keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name, scopes: scopes })
+      });
+      const data = await response.json();
+      
       if (data.success && data.api_key) {
-        showToast(`Key created: ${data.api_key.key} - Save it securely`);
+        showToast(`Key created: ${data.api_key.key} - Save it securely!`);
         loadApiKeys();
+      } else {
+        showToast(data.error || 'Error creating API key', true);
       }
-    } catch (error) {}
+    } catch (error) {
+      showToast('Error creating API key', true);
+    }
   }
 
   async function deleteApiKey(keyId) {
     if (!confirm('Delete this API key? This action is irreversible.')) return;
     try {
-      await apiRequest(`/api/user/api-keys/${keyId}`, { method: 'DELETE' });
+      await fetch(`/api/user/api-keys/${keyId}`, { method: 'DELETE' });
       showToast('Key deleted');
       loadApiKeys();
-    } catch (error) {}
+    } catch (error) {
+      showToast('Error deleting key', true);
+    }
   }
 
-  async function setup2FA() {
-    showToast('2FA setup coming soon');
-  }
-
-  function close2FAModal() {
-    document.getElementById('2fa-modal')?.classList.add('hidden');
-  }
-
+  // ==================== NOTIFICATIONS ====================
+  
   async function saveNotifications() {
     const data = {
       email_notifications: document.getElementById('email-notif').checked,
       push_notifications: document.getElementById('push-notif').checked
     };
     try {
-      await apiRequest('/api/user/profile', { method: 'PUT', body: JSON.stringify(data) });
+      await apiRequest('/api/user/notifications', { method: 'PUT', body: JSON.stringify(data) });
       showToast('Preferences saved');
     } catch (error) {}
   }
 
+  // ==================== CONNECTED ACCOUNTS ====================
+  
   async function loadConnectedAccounts() {
     const container = document.getElementById('connected-accounts');
     try {
@@ -730,20 +883,25 @@
             <div>
               <p class="font-medium capitalize">${acc.platform}</p>
               <p class="text-xs text-gray-500">${acc.email || acc.username}</p>
+              <p class="text-xs text-gray-400">Connected: ${new Date(acc.connected_at).toLocaleDateString()}</p>
             </div>
           </div>
           ${!acc.primary ? `<button onclick="disconnectAccount('${acc.platform}')" class="text-red-600 text-sm">Disconnect</button>` : '<span class="text-xs text-gray-400">Primary</span>'}
         </div>
       `).join('');
       if (window.lucide) lucide.createIcons();
-    } catch (error) {}
+    } catch (error) {
+      container.innerHTML = '<div class="text-center text-gray-500 py-6">Error loading accounts</div>';
+    }
   }
 
   async function disconnectAccount(platform) {
     if (!confirm(`Disconnect ${platform} account?`)) return;
-    showToast('Disconnect coming soon');
+    showToast('Disconnect feature coming soon');
   }
 
+  // ==================== SESSIONS ====================
+  
   async function loadSessions() {
     const container = document.getElementById('sessions-list');
     try {
@@ -763,16 +921,31 @@
           ${!session.current ? `<button onclick="revokeSession('${session.id}')" class="text-red-600 text-sm">Revoke</button>` : '<span class="text-xs text-green-600">Current session</span>'}
         </div>
       `).join('');
-    } catch (error) {}
+    } catch (error) {
+      container.innerHTML = '<div class="text-center text-gray-500 py-6">Error loading sessions</div>';
+    }
   }
 
   async function revokeSession(sessionId) {
-    if (!confirm('Revoke this session?')) return;
-    showToast('Session revoked');
+    if (!confirm('Revoke this session? The device will be disconnected.')) return;
+    try {
+      await apiRequest('/api/user/revoke-session', { method: 'POST', body: JSON.stringify({ session_id: sessionId }) });
+      showToast('Session revoked');
+      loadSessions();
+    } catch (error) {
+      showToast('Error revoking session', true);
+    }
   }
 
+  // ==================== DATA MANAGEMENT ====================
+  
   async function exportData() {
-    showToast('Export feature coming soon');
+    try {
+      showToast('Exporting your data...');
+      window.location.href = '/api/user/data-export';
+    } catch (error) {
+      showToast('Error exporting data', true);
+    }
   }
 
   async function deleteAccount() {
@@ -782,7 +955,24 @@
       return;
     }
     if (!confirm('⚠️ PERMANENT DELETION. All your data will be lost. Confirm?')) return;
-    window.location.href = '/auth/logout';
+    
+    try {
+      const response = await fetch('/api/user/delete-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation: 'DELETE' })
+      });
+      const data = await response.json();
+      if (data.redirect) {
+        window.location.href = data.redirect;
+      }
+    } catch (error) {
+      showToast('Error deleting account', true);
+    }
+  }
+
+  function setup2FA() {
+    showToast('2FA setup coming soon');
   }
 
   function escapeHtml(text) {
@@ -820,6 +1010,7 @@
 
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
+  // Load all data on page load
   window.addEventListener('load', () => {
     initLucide();
     loadUserProfile();
