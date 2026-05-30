@@ -19,6 +19,13 @@ COPY routes.py .
 COPY forge_engine.py .
 COPY chat_engine.py .
 COPY handlers.py .
+
+# Nouveaux modules pour la gestion dynamique des paramètres et clés API
+COPY api_keys_routes.py .
+COPY api_keys_handlers.py .
+COPY settings_routes.py .
+COPY settings_handlers.py .
+
 COPY templates/ ./templates/
 
 # Exposer le port
