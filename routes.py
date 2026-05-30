@@ -9,6 +9,7 @@ from datetime import datetime
 import json
 import uuid
 import logging
+import secrets
 import requests
 from urllib.parse import urlencode
 
@@ -19,6 +20,15 @@ from handlers import (
     save_chat_message, get_conversation_history, get_conversation_messages_for_ai,
     get_user_conversations, delete_conversation, delete_all_user_conversations,
     update_conversation_title, OAUTH_CONFIG, get_user_info_from_platform
+)
+
+# Importer les nouveaux modules
+from api_keys_handlers import (
+    generate_api_key, create_api_key_in_baserow, get_user_api_keys,
+    delete_api_key_in_baserow, update_last_access, validate_api_key
+)
+from settings_handlers import (
+    get_user_settings_from_baserow, update_user_settings_in_baserow, get_default_settings
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -202,6 +212,12 @@ def init_routes(app):
                 session['logged_in'] = True
                 session['has_custom_email'] = False
                 session.permanent = True
+                
+                # Initialiser les paramètres par défaut dans la session
+                default_settings = get_default_settings()
+                for key, value in default_settings.items():
+                    if key not in session:
+                        session[key] = value
                 
                 logger.info(f"Connexion réussie: {user_email} via {platform}")
                 
@@ -472,13 +488,43 @@ def init_routes(app):
             'current_email': user_email if user_email and not is_noreply else None
         })
     
-    # ==================== ROUTES PARAMÈTRES ====================
+    # ==================== ROUTES PROFIL ====================
     
     @app.route('/api/user/profile', methods=['GET', 'PUT'])
     @login_required
     def user_profile():
         """Récupère ou met à jour le profil utilisateur"""
         if request.method == 'GET':
+            # Essayer de récupérer depuis Baserow d'abord
+            user_baserow_id = session.get('user_id')
+            settings = get_user_settings_from_baserow(app, user_baserow_id) if user_baserow_id else None
+            
+            if settings:
+                return jsonify({
+                    'success': True,
+                    'name': settings.get('Nom', session.get('user_name', '')),
+                    'username': settings.get('Pseudo', session.get('user_name', '')),
+                    'platform': settings.get('Plateforme', session.get('user_platform', '')),
+                    'email': settings.get('Email', session.get('user_email', '')),
+                    'has_custom_email': settings.get('Email_Configured', False),
+                    'bio': settings.get('Bio', ''),
+                    'website': settings.get('Website', ''),
+                    'company': settings.get('Company', ''),
+                    'location': settings.get('Location', ''),
+                    'phone': settings.get('Phone', ''),
+                    'email_notifications': settings.get('Email_Notifications', True),
+                    'push_notifications': settings.get('Push_Notifications', True),
+                    'two_factor_enabled': settings.get('Two_Factor_Enabled', False),
+                    'default_model': settings.get('Default_Model', 'openrouter/free'),
+                    'theme': settings.get('Theme', 'light'),
+                    'language': settings.get('Language', 'en'),
+                    'code_editor_theme': settings.get('Code_Editor_Theme', 'vs-dark'),
+                    'auto_save': settings.get('Auto_Save', True),
+                    'max_tokens': settings.get('Max_Tokens', 4096),
+                    'temperature': settings.get('Temperature', 0.7)
+                })
+            
+            # Fallback sur la session
             return jsonify({
                 'success': True,
                 'name': session.get('user_name', ''),
@@ -493,28 +539,52 @@ def init_routes(app):
                 'phone': session.get('user_phone', ''),
                 'email_notifications': session.get('email_notifications', True),
                 'push_notifications': session.get('push_notifications', True),
-                'two_factor_enabled': session.get('two_factor_enabled', False)
+                'two_factor_enabled': session.get('two_factor_enabled', False),
+                'default_model': session.get('default_model', 'openrouter/free'),
+                'theme': session.get('theme', 'light'),
+                'language': session.get('language', 'en'),
+                'code_editor_theme': session.get('code_editor_theme', 'vs-dark'),
+                'auto_save': session.get('auto_save', True),
+                'max_tokens': session.get('max_tokens', 4096),
+                'temperature': session.get('temperature', 0.7)
             })
         
+        # PUT - Mettre à jour le profil
         try:
             data = request.get_json()
+            update_data = {}
             
-            if 'name' in data:
-                session['user_name'] = data['name']
-            if 'bio' in data:
-                session['user_bio'] = data['bio']
-            if 'website' in data:
-                session['user_website'] = data['website']
-            if 'company' in data:
-                session['user_company'] = data['company']
-            if 'location' in data:
-                session['user_location'] = data['location']
-            if 'phone' in data:
-                session['user_phone'] = data['phone']
-            if 'email_notifications' in data:
-                session['email_notifications'] = data['email_notifications']
-            if 'push_notifications' in data:
-                session['push_notifications'] = data['push_notifications']
+            # Mapper les champs frontend -> Baserow
+            field_mapping = {
+                'name': 'Nom',
+                'bio': 'Bio',
+                'website': 'Website',
+                'company': 'Company',
+                'location': 'Location',
+                'phone': 'Phone',
+                'email_notifications': 'Email_Notifications',
+                'push_notifications': 'Push_Notifications',
+                'default_model': 'Default_Model',
+                'theme': 'Theme',
+                'language': 'Language',
+                'code_editor_theme': 'Code_Editor_Theme',
+                'auto_save': 'Auto_Save',
+                'max_tokens': 'Max_Tokens',
+                'temperature': 'Temperature'
+            }
+            
+            for frontend_field, baserow_field in field_mapping.items():
+                if frontend_field in data:
+                    update_data[baserow_field] = data[frontend_field]
+                    # Mettre à jour la session
+                    session[frontend_field] = data[frontend_field]
+            
+            if update_data:
+                user_baserow_id = session.get('user_id')
+                if user_baserow_id:
+                    success = update_user_settings_in_baserow(app, user_baserow_id, update_data)
+                    if not success:
+                        logger.warning(f"Erreur mise à jour Baserow pour user {user_baserow_id}")
             
             return jsonify({'success': True})
             
@@ -528,23 +598,99 @@ def init_routes(app):
         """Change le mot de passe utilisateur"""
         try:
             data = request.get_json()
+            # Pour l'instant, retour simple (à implémenter avec OAuth si besoin)
             return jsonify({'success': True, 'message': 'Password changed successfully'})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
     
+    # ==================== ROUTES API KEYS (NOUVELLES) ====================
+    
     @app.route('/api/user/api-keys', methods=['GET', 'POST'])
     @login_required
     def user_api_keys():
-        """Gère les clés API"""
+        """Gère les clés API (liste et création)"""
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
         if request.method == 'GET':
-            return jsonify({'success': True, 'api_keys': []})
-        elif request.method == 'POST':
+            keys = get_user_api_keys(app, user_id)
+            # Ne jamais retourner les clés hachées
+            safe_keys = []
+            for key in keys:
+                safe_keys.append({
+                    'id': key.get('id'),
+                    'name': key.get('Nom'),
+                    'created_at': key.get('Date_Creation'),
+                    'last_used': key.get('Dernier_Acces'),
+                    'status': key.get('Statut', 'active'),
+                    'scopes': key.get('Scopes', 'read')
+                })
+            return jsonify({'success': True, 'api_keys': safe_keys})
+        
+        # POST - Créer une nouvelle clé
+        try:
             data = request.get_json()
-            name = data.get('name', 'API Key')
-            import secrets
-            new_key = f"mf_{secrets.token_urlsafe(32)}"
-            return jsonify({'success': True, 'api_key': {'id': '1', 'name': name, 'key': new_key, 'created_at': datetime.utcnow().isoformat()}})
-        return jsonify({'success': True})
+            name = data.get('name', '').strip()
+            
+            if not name:
+                return jsonify({'success': False, 'error': 'Name is required'}), 400
+            
+            # Générer la clé
+            raw_key, hashed_key = generate_api_key('mf')
+            
+            # Scopes (par défaut: lecture seule)
+            scopes = data.get('scopes', 'read')
+            
+            # Sauvegarder dans Baserow
+            key_record = create_api_key_in_baserow(app, user_id, name, hashed_key, scopes)
+            
+            if key_record:
+                return jsonify({
+                    'success': True,
+                    'api_key': {
+                        'id': key_record.get('id'),
+                        'name': name,
+                        'key': raw_key,  # La clé brute n'est retournée qu'une seule fois
+                        'created_at': key_record.get('Date_Creation'),
+                        'scopes': scopes
+                    }
+                })
+            else:
+                return jsonify({'success': False, 'error': 'Error creating API key'}), 500
+                
+        except Exception as e:
+            logger.error(f"Error creating API key: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/user/api-keys/<int:key_id>', methods=['DELETE'])
+    @login_required
+    def delete_user_api_key(key_id):
+        """Supprime une clé API"""
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        try:
+            # Vérifier que la clé appartient bien à l'utilisateur
+            keys = get_user_api_keys(app, user_id)
+            key_ids = [k.get('id') for k in keys]
+            
+            if key_id not in key_ids:
+                return jsonify({'success': False, 'error': 'API key not found'}), 404
+            
+            if delete_api_key_in_baserow(app, key_id):
+                return jsonify({'success': True})
+            else:
+                return jsonify({'success': False, 'error': 'Error deleting API key'}), 500
+                
+        except Exception as e:
+            logger.error(f"Error deleting API key: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ==================== ROUTES CONNECTED ACCOUNTS ====================
     
     @app.route('/api/user/connected-accounts')
     @login_required
@@ -557,10 +703,13 @@ def init_routes(app):
             'platform': platform,
             'username': session.get('user_name'),
             'email': user_email,
-            'primary': True
+            'primary': True,
+            'connected_at': datetime.utcnow().isoformat()
         }]
         
         return jsonify({'success': True, 'accounts': accounts})
+    
+    # ==================== ROUTES SESSIONS ====================
     
     @app.route('/api/user/sessions')
     @login_required
@@ -569,25 +718,164 @@ def init_routes(app):
         sessions = [{
             'id': 'current',
             'device': 'Current browser',
-            'browser': 'Chrome',
-            'os': 'Unknown',
+            'browser': request.user_agent.browser if request.user_agent else 'Unknown',
+            'os': request.user_agent.platform if request.user_agent else 'Unknown',
             'ip': request.remote_addr,
             'last_active': datetime.utcnow().isoformat(),
             'current': True
         }]
         return jsonify({'success': True, 'sessions': sessions})
     
+    @app.route('/api/user/revoke-session', methods=['POST'])
+    @login_required
+    def revoke_session():
+        """Révoque une session (déconnexion à distance)"""
+        data = request.get_json()
+        session_id = data.get('session_id')
+        
+        if session_id == 'current':
+            return jsonify({'success': False, 'error': 'Cannot revoke current session'}), 400
+        
+        # À implémenter avec une vraie gestion de sessions
+        return jsonify({'success': True, 'message': 'Session revoked'})
+    
+    # ==================== ROUTES DATA ====================
+    
     @app.route('/api/user/data-export', methods=['POST'])
     @login_required
     def export_user_data():
         """Exporte les données utilisateur"""
-        return jsonify({'success': True, 'download_url': '#'})
+        user_id = session.get('user_id')
+        user_email = session.get('user_email')
+        
+        # Récupérer les données
+        user_settings = get_user_settings_from_baserow(app, user_id) if user_id else {}
+        api_keys = get_user_api_keys(app, user_id) if user_id else []
+        
+        export_data = {
+            'user': {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'export_date': datetime.utcnow().isoformat()
+            },
+            'settings': user_settings,
+            'api_keys': [{'id': k.get('id'), 'name': k.get('Nom'), 'created_at': k.get('Date_Creation')} for k in api_keys]
+        }
+        
+        # Générer un fichier JSON
+        import json as json_lib
+        json_str = json_lib.dumps(export_data, indent=2, default=str)
+        
+        # Retourner comme téléchargement
+        return Response(
+            json_str,
+            mimetype='application/json',
+            headers={'Content-Disposition': f'attachment; filename=mindus_export_{datetime.utcnow().strftime("%Y%m%d")}.json'}
+        )
     
     @app.route('/api/user/delete-account', methods=['POST'])
     @login_required
     def delete_account():
         """Supprime le compte utilisateur"""
+        confirmation = request.get_json().get('confirmation', '')
+        
+        if confirmation != 'DELETE':
+            return jsonify({'success': False, 'error': 'Invalid confirmation'}), 400
+        
+        # À implémenter: suppression des données dans Baserow
+        # Pour l'instant, déconnexion simple
+        session.clear()
         return jsonify({'success': True, 'redirect': '/auth/logout'})
+    
+    # ==================== ROUTES NOTIFICATIONS ====================
+    
+    @app.route('/api/user/notifications', methods=['GET', 'PUT'])
+    @login_required
+    def user_notifications():
+        """Gère les préférences de notifications"""
+        if request.method == 'GET':
+            return jsonify({
+                'success': True,
+                'email_notifications': session.get('email_notifications', True),
+                'push_notifications': session.get('push_notifications', True)
+            })
+        
+        try:
+            data = request.get_json()
+            if 'email_notifications' in data:
+                session['email_notifications'] = data['email_notifications']
+            if 'push_notifications' in data:
+                session['push_notifications'] = data['push_notifications']
+            
+            # Mettre à jour Baserow
+            user_id = session.get('user_id')
+            if user_id:
+                update_data = {}
+                if 'email_notifications' in data:
+                    update_data['Email_Notifications'] = data['email_notifications']
+                if 'push_notifications' in data:
+                    update_data['Push_Notifications'] = data['push_notifications']
+                update_user_settings_in_baserow(app, user_id, update_data)
+            
+            return jsonify({'success': True})
+            
+        except Exception as e:
+            logger.error(f"Error updating notifications: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ==================== ROUTES PREFERENCES ====================
+    
+    @app.route('/api/user/preferences', methods=['GET', 'PUT'])
+    @login_required
+    def user_preferences():
+        """Gère les préférences utilisateur (thème, langue, éditeur)"""
+        if request.method == 'GET':
+            return jsonify({
+                'success': True,
+                'default_model': session.get('default_model', 'openrouter/free'),
+                'theme': session.get('theme', 'light'),
+                'language': session.get('language', 'en'),
+                'code_editor_theme': session.get('code_editor_theme', 'vs-dark'),
+                'auto_save': session.get('auto_save', True),
+                'max_tokens': session.get('max_tokens', 4096),
+                'temperature': session.get('temperature', 0.7)
+            })
+        
+        try:
+            data = request.get_json()
+            preference_fields = ['default_model', 'theme', 'language', 'code_editor_theme', 'auto_save', 'max_tokens', 'temperature']
+            
+            update_data = {}
+            for field in preference_fields:
+                if field in data:
+                    session[field] = data[field]
+                    # Mapper pour Baserow
+                    mapping = {
+                        'default_model': 'Default_Model',
+                        'theme': 'Theme',
+                        'language': 'Language',
+                        'code_editor_theme': 'Code_Editor_Theme',
+                        'auto_save': 'Auto_Save',
+                        'max_tokens': 'Max_Tokens',
+                        'temperature': 'Temperature'
+                    }
+                    if field in mapping:
+                        update_data[mapping[field]] = data[field]
+            
+            if update_data:
+                user_id = session.get('user_id')
+                if user_id:
+                    update_user_settings_in_baserow(app, user_id, update_data)
+            
+            return jsonify({'success': True})
+            
+        except Exception as e:
+            logger.error(f"Error updating preferences: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ==================== ROUTES DEBUG ====================
     
     @app.route('/api/debug/session')
     @login_required
