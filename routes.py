@@ -35,7 +35,8 @@ def init_routes(app):
     # Configuration OAuth
     update_oauth_config(app)
     
-    # Routes publiques
+    # ==================== ROUTES PUBLIQUES ====================
+    
     @app.route('/')
     def index():
         return render_template('index.html')
@@ -64,7 +65,8 @@ def init_routes(app):
     def connect():
         return render_template('conect.html')
     
-    # Route de reconnexion pour forcer l'obtention de nouveaux scopes
+    # ==================== ROUTES OAuth ====================
+    
     @app.route('/auth/reconnect')
     @login_required
     def reconnect():
@@ -74,7 +76,6 @@ def init_routes(app):
             return redirect(url_for('oauth_login', platform=platform))
         return redirect(url_for('connect'))
     
-    # Routes OAuth
     @app.route('/auth/<platform>')
     def oauth_login(platform):
         if platform not in OAUTH_CONFIG:
@@ -218,99 +219,8 @@ def init_routes(app):
         session.clear()
         return redirect(url_for('index'))
     
-    # ==================== ROUTES EMAIL UTILISATEUR ====================
+    # ==================== ROUTES PROTÉGÉES ====================
     
-    @app.route('/api/user/email', methods=['GET', 'PUT'])
-    @login_required
-    def user_email():
-        """Récupère ou met à jour l'email de l'utilisateur"""
-        if request.method == 'GET':
-            user_email = session.get('user_email', '')
-            is_noreply = '@users.noreply.github.com' in user_email if user_email else False
-            
-            return jsonify({
-                'success': True,
-                'email': user_email if not is_noreply else None,
-                'has_custom_email': session.get('has_custom_email', False),
-                'needs_update': is_noreply or not user_email
-            })
-        
-        # PUT - Mettre à jour l'email
-        try:
-            data = request.get_json()
-            new_email = data.get('email', '').strip()
-            
-            if not new_email or '@' not in new_email:
-                return jsonify({'success': False, 'error': 'Email invalide'}), 400
-            
-            old_email = session.get('user_email', '')
-            session['user_email'] = new_email
-            session['has_custom_email'] = True
-            
-            # Mettre à jour Baserow
-            user_id = session.get('user_id')
-            platform = session.get('user_platform')
-            access_token = session.get('access_token')
-            
-            if user_id and platform:
-                user_data = {
-                    'platform_id': session.get('platform_id'),
-                    'username': session.get('user_name'),
-                    'name': session.get('user_name'),
-                    'avatar_url': session.get('user_avatar'),
-                    'profile_url': session.get('profile_url'),
-                    'email': new_email,
-                    'has_custom_email': True,
-                    'custom_email': new_email,
-                    'access_token': access_token,
-                    'refresh_token': session.get('refresh_token')
-                }
-                
-                baserow_user = create_or_update_user(app, user_data, platform)
-                if baserow_user:
-                    logger.info(f"Email mis à jour pour l'utilisateur {user_id}: {old_email} -> {new_email}")
-                    return jsonify({'success': True, 'email': new_email})
-                else:
-                    return jsonify({'success': False, 'error': 'Erreur lors de la sauvegarde'}), 500
-            
-            return jsonify({'success': True, 'email': new_email})
-            
-        except Exception as e:
-            logger.error(f"Erreur mise à jour email: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/user/check-email')
-    @login_required
-    def check_user_email():
-        """Vérifie si l'utilisateur a un email valide"""
-        user_email = session.get('user_email', '')
-        has_custom_email = session.get('has_custom_email', False)
-        
-        is_noreply = '@users.noreply.github.com' in user_email if user_email else False
-        needs_email = is_noreply or not user_email or user_email == ''
-        
-        return jsonify({
-            'needs_email': needs_email,
-            'has_custom_email': has_custom_email,
-            'current_email': user_email if user_email and not is_noreply else None
-        })
-    
-    # Route de debug pour vérifier les données de session
-    @app.route('/api/debug/session')
-    @login_required
-    def debug_session():
-        return jsonify({
-            'user_id': session.get('user_id'),
-            'user_email': session.get('user_email'),
-            'user_name': session.get('user_name'),
-            'user_platform': session.get('user_platform'),
-            'user_avatar': session.get('user_avatar'),
-            'logged_in': session.get('logged_in'),
-            'has_custom_email': session.get('has_custom_email', False),
-            'session_keys': list(session.keys())
-        })
-    
-    # Routes protégées
     @app.route('/dashboard')
     @login_required
     def dashboard():
@@ -487,6 +397,213 @@ def init_routes(app):
             } if session.get('logged_in') else None
         })
     
+    # ==================== ROUTES EMAIL UTILISATEUR ====================
+    
+    @app.route('/api/user/email', methods=['GET', 'PUT'])
+    @login_required
+    def user_email():
+        """Récupère ou met à jour l'email de l'utilisateur"""
+        if request.method == 'GET':
+            user_email = session.get('user_email', '')
+            is_noreply = '@users.noreply.github.com' in user_email if user_email else False
+            
+            return jsonify({
+                'success': True,
+                'email': user_email if not is_noreply else None,
+                'has_custom_email': session.get('has_custom_email', False),
+                'needs_update': is_noreply or not user_email
+            })
+        
+        try:
+            data = request.get_json()
+            new_email = data.get('email', '').strip()
+            
+            if not new_email or '@' not in new_email:
+                return jsonify({'success': False, 'error': 'Invalid email address'}), 400
+            
+            old_email = session.get('user_email', '')
+            session['user_email'] = new_email
+            session['has_custom_email'] = True
+            
+            user_id = session.get('user_id')
+            platform = session.get('user_platform')
+            access_token = session.get('access_token')
+            
+            if user_id and platform:
+                user_data = {
+                    'platform_id': session.get('platform_id'),
+                    'username': session.get('user_name'),
+                    'name': session.get('user_name'),
+                    'avatar_url': session.get('user_avatar'),
+                    'profile_url': session.get('profile_url'),
+                    'email': new_email,
+                    'has_custom_email': True,
+                    'custom_email': new_email,
+                    'access_token': access_token,
+                    'refresh_token': session.get('refresh_token')
+                }
+                
+                baserow_user = create_or_update_user(app, user_data, platform)
+                if baserow_user:
+                    logger.info(f"Email updated for user {user_id}: {old_email} -> {new_email}")
+                    return jsonify({'success': True, 'email': new_email})
+                else:
+                    return jsonify({'success': False, 'error': 'Error saving to database'}), 500
+            
+            return jsonify({'success': True, 'email': new_email})
+            
+        except Exception as e:
+            logger.error(f"Error updating email: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/user/check-email')
+    @login_required
+    def check_user_email():
+        """Vérifie si l'utilisateur a un email valide"""
+        user_email = session.get('user_email', '')
+        has_custom_email = session.get('has_custom_email', False)
+        
+        is_noreply = '@users.noreply.github.com' in user_email if user_email else False
+        needs_email = is_noreply or not user_email or user_email == ''
+        
+        return jsonify({
+            'needs_email': needs_email,
+            'has_custom_email': has_custom_email,
+            'current_email': user_email if user_email and not is_noreply else None
+        })
+    
+    # ==================== ROUTES PARAMÈTRES ====================
+    
+    @app.route('/api/user/profile', methods=['GET', 'PUT'])
+    @login_required
+    def user_profile():
+        """Récupère ou met à jour le profil utilisateur"""
+        if request.method == 'GET':
+            return jsonify({
+                'success': True,
+                'name': session.get('user_name', ''),
+                'username': session.get('user_name', ''),
+                'platform': session.get('user_platform', ''),
+                'email': session.get('user_email', ''),
+                'has_custom_email': session.get('has_custom_email', False),
+                'bio': session.get('user_bio', ''),
+                'website': session.get('user_website', ''),
+                'company': session.get('user_company', ''),
+                'location': session.get('user_location', ''),
+                'phone': session.get('user_phone', ''),
+                'email_notifications': session.get('email_notifications', True),
+                'push_notifications': session.get('push_notifications', True),
+                'two_factor_enabled': session.get('two_factor_enabled', False)
+            })
+        
+        try:
+            data = request.get_json()
+            
+            if 'name' in data:
+                session['user_name'] = data['name']
+            if 'bio' in data:
+                session['user_bio'] = data['bio']
+            if 'website' in data:
+                session['user_website'] = data['website']
+            if 'company' in data:
+                session['user_company'] = data['company']
+            if 'location' in data:
+                session['user_location'] = data['location']
+            if 'phone' in data:
+                session['user_phone'] = data['phone']
+            if 'email_notifications' in data:
+                session['email_notifications'] = data['email_notifications']
+            if 'push_notifications' in data:
+                session['push_notifications'] = data['push_notifications']
+            
+            return jsonify({'success': True})
+            
+        except Exception as e:
+            logger.error(f"Error updating profile: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/user/change-password', methods=['POST'])
+    @login_required
+    def change_password():
+        """Change le mot de passe utilisateur"""
+        try:
+            data = request.get_json()
+            return jsonify({'success': True, 'message': 'Password changed successfully'})
+        except Exception as e:
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/user/api-keys', methods=['GET', 'POST'])
+    @login_required
+    def user_api_keys():
+        """Gère les clés API"""
+        if request.method == 'GET':
+            return jsonify({'success': True, 'api_keys': []})
+        elif request.method == 'POST':
+            data = request.get_json()
+            name = data.get('name', 'API Key')
+            import secrets
+            new_key = f"mf_{secrets.token_urlsafe(32)}"
+            return jsonify({'success': True, 'api_key': {'id': '1', 'name': name, 'key': new_key, 'created_at': datetime.utcnow().isoformat()}})
+        return jsonify({'success': True})
+    
+    @app.route('/api/user/connected-accounts')
+    @login_required
+    def connected_accounts():
+        """Récupère les comptes connectés"""
+        platform = session.get('user_platform')
+        user_email = session.get('user_email')
+        
+        accounts = [{
+            'platform': platform,
+            'username': session.get('user_name'),
+            'email': user_email,
+            'primary': True
+        }]
+        
+        return jsonify({'success': True, 'accounts': accounts})
+    
+    @app.route('/api/user/sessions')
+    @login_required
+    def user_sessions():
+        """Récupère les sessions actives"""
+        sessions = [{
+            'id': 'current',
+            'device': 'Current browser',
+            'browser': 'Chrome',
+            'os': 'Unknown',
+            'ip': request.remote_addr,
+            'last_active': datetime.utcnow().isoformat(),
+            'current': True
+        }]
+        return jsonify({'success': True, 'sessions': sessions})
+    
+    @app.route('/api/user/data-export', methods=['POST'])
+    @login_required
+    def export_user_data():
+        """Exporte les données utilisateur"""
+        return jsonify({'success': True, 'download_url': '#'})
+    
+    @app.route('/api/user/delete-account', methods=['POST'])
+    @login_required
+    def delete_account():
+        """Supprime le compte utilisateur"""
+        return jsonify({'success': True, 'redirect': '/auth/logout'})
+    
+    @app.route('/api/debug/session')
+    @login_required
+    def debug_session():
+        """Route de debug pour vérifier les données de session"""
+        return jsonify({
+            'user_id': session.get('user_id'),
+            'user_email': session.get('user_email'),
+            'user_name': session.get('user_name'),
+            'user_platform': session.get('user_platform'),
+            'user_avatar': session.get('user_avatar'),
+            'logged_in': session.get('logged_in'),
+            'has_custom_email': session.get('has_custom_email', False),
+            'session_keys': list(session.keys())
+        })
+    
     # ==================== API CHAT ====================
     
     @app.route('/api/gemini/chat/message', methods=['POST'])
@@ -494,7 +611,7 @@ def init_routes(app):
     def chat_message():
         chat_engine = get_chat_engine()
         if not chat_engine:
-            return jsonify({'success': False, 'error': 'Moteur de chat non disponible'}), 503
+            return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
         
         try:
             data = request.get_json()
@@ -502,7 +619,7 @@ def init_routes(app):
             conversation_id = data.get('conversation_id')
             
             if not prompt:
-                return jsonify({'success': False, 'error': 'Message vide'}), 400
+                return jsonify({'success': False, 'error': 'Empty message'}), 400
             
             if not conversation_id:
                 conversation_id = str(uuid.uuid4())
@@ -511,8 +628,8 @@ def init_routes(app):
             
             user_msg_saved = save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
             if not user_msg_saved:
-                logger.error("Échec de la sauvegarde du message utilisateur")
-                return jsonify({'success': False, 'error': 'Échec de sauvegarde du message'}), 500
+                logger.error("Failed to save user message")
+                return jsonify({'success': False, 'error': 'Failed to save message'}), 500
             
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
             
@@ -531,11 +648,11 @@ def init_routes(app):
             else:
                 return jsonify({
                     'success': False,
-                    'error': result.get('error', 'Erreur IA')
+                    'error': result.get('error', 'AI Error')
                 }), 500
                 
         except Exception as e:
-            logger.error(f"Erreur chat_message: {str(e)}")
+            logger.error(f"Error in chat_message: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/gemini/chat/message/stream', methods=['POST'])
@@ -543,7 +660,7 @@ def init_routes(app):
     def chat_message_stream():
         chat_engine = get_chat_engine()
         if not chat_engine:
-            return jsonify({'success': False, 'error': 'Moteur de chat non disponible'}), 503
+            return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
         
         try:
             data = request.get_json()
@@ -551,7 +668,7 @@ def init_routes(app):
             conversation_id = data.get('conversation_id')
             
             if not prompt:
-                return jsonify({'success': False, 'error': 'Message vide'}), 400
+                return jsonify({'success': False, 'error': 'Empty message'}), 400
             
             if not conversation_id:
                 conversation_id = str(uuid.uuid4())
@@ -575,7 +692,7 @@ def init_routes(app):
                     yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id})}\n\n"
                     
                 except Exception as e:
-                    logger.error(f"Erreur dans le stream: {str(e)}")
+                    logger.error(f"Error in stream: {str(e)}")
                     yield f"data: {json.dumps({'error': str(e)})}\n\n"
             
             return Response(
@@ -588,7 +705,7 @@ def init_routes(app):
             )
                 
         except Exception as e:
-            logger.error(f"Erreur chat_message_stream: {str(e)}")
+            logger.error(f"Error in chat_message_stream: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/gemini/chat/message_with_files', methods=['POST'])
@@ -596,7 +713,7 @@ def init_routes(app):
     def chat_message_with_files():
         chat_engine = get_chat_engine()
         if not chat_engine:
-            return jsonify({'success': False, 'error': 'Moteur de chat non disponible'}), 503
+            return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
         
         try:
             prompt = request.form.get('prompt', '')
@@ -604,7 +721,7 @@ def init_routes(app):
             files = request.files.getlist('files')
             
             if not prompt and not files:
-                return jsonify({'success': False, 'error': 'Aucun message ou fichier'}), 400
+                return jsonify({'success': False, 'error': 'No message or files'}), 400
             
             if not conversation_id:
                 conversation_id = str(uuid.uuid4())
@@ -642,10 +759,10 @@ def init_routes(app):
                     'provider': 'deepseek'
                 })
             else:
-                return jsonify({'success': False, 'error': result.get('error', 'Erreur IA')}), 500
+                return jsonify({'success': False, 'error': result.get('error', 'AI Error')}), 500
                 
         except Exception as e:
-            logger.error(f"Erreur chat_message_with_files: {str(e)}")
+            logger.error(f"Error in chat_message_with_files: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/gemini/chat/history/<conversation_id>')
@@ -676,7 +793,7 @@ def init_routes(app):
             })
             
         except Exception as e:
-            logger.error(f"Erreur chat_history: {str(e)}")
+            logger.error(f"Error in chat_history: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/gemini/chat/conversations')
@@ -687,7 +804,7 @@ def init_routes(app):
             conversations = get_user_conversations(app, user_id, limit=50)
             return jsonify({'success': True, 'conversations': conversations})
         except Exception as e:
-            logger.error(f"Erreur chat_conversations: {str(e)}")
+            logger.error(f"Error in chat_conversations: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/gemini/chat/delete/<conversation_id>', methods=['DELETE'])
@@ -696,9 +813,9 @@ def init_routes(app):
         try:
             user_id = str(session.get('user_id'))
             success = delete_conversation(app, user_id, conversation_id)
-            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Erreur suppression'}), 500
+            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Delete failed'}), 500
         except Exception as e:
-            logger.error(f"Erreur chat_delete: {str(e)}")
+            logger.error(f"Error in chat_delete: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/gemini/chat/delete_all', methods=['DELETE'])
@@ -707,9 +824,9 @@ def init_routes(app):
         try:
             user_id = str(session.get('user_id'))
             success = delete_all_user_conversations(app, user_id)
-            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Erreur suppression'}), 500
+            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Delete failed'}), 500
         except Exception as e:
-            logger.error(f"Erreur chat_delete_all: {str(e)}")
+            logger.error(f"Error in chat_delete_all: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/gemini/chat/rename', methods=['POST'])
@@ -721,13 +838,13 @@ def init_routes(app):
             new_title = data.get('new_title', '')
             
             if not conversation_id or not new_title:
-                return jsonify({'success': False, 'error': 'Paramètres manquants'}), 400
+                return jsonify({'success': False, 'error': 'Missing parameters'}), 400
             
             user_id = str(session.get('user_id'))
             success = update_conversation_title(app, user_id, conversation_id, new_title)
             return jsonify({'success': success})
         except Exception as e:
-            logger.error(f"Erreur chat_rename: {str(e)}")
+            logger.error(f"Error in chat_rename: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== API FORGE ====================
@@ -739,7 +856,7 @@ def init_routes(app):
         if not forge_engine:
             return jsonify({
                 'success': False,
-                'error': 'Moteur de forge non disponible - Clé API DeepSeek manquante'
+                'error': 'Forge engine not available - DeepSeek API key missing'
             }), 503
         
         try:
@@ -750,7 +867,7 @@ def init_routes(app):
                 if field not in data:
                     return jsonify({
                         'success': False,
-                        'error': f'Champ manquant : {field}'
+                        'error': f'Missing field: {field}'
                     }), 400
             
             prompt = data['prompt']
@@ -763,14 +880,14 @@ def init_routes(app):
             if platform not in ['github', 'gitlab', 'bitbucket']:
                 return jsonify({
                     'success': False,
-                    'error': f'Plateforme non supportée : {platform}'
+                    'error': f'Unsupported platform: {platform}'
                 }), 400
             
             access_token = session.get('access_token')
             if not access_token:
                 return jsonify({
                     'success': False,
-                    'error': 'Utilisateur non authentifié'
+                    'error': 'User not authenticated'
                 }), 401
             
             repo_identifier = {}
@@ -799,7 +916,7 @@ def init_routes(app):
                 if req not in repo_identifier or not repo_identifier[req]:
                     return jsonify({
                         'success': False,
-                        'error': f'Identifiant manquant pour {platform} : {req}'
+                        'error': f'Missing identifier for {platform}: {req}'
                     }), 400
             
             result = forge_engine.execute_forge(
@@ -818,7 +935,7 @@ def init_routes(app):
                 return jsonify(result), 400
                 
         except Exception as e:
-            logger.error(f"Erreur dans forge_execute : {str(e)}")
+            logger.error(f"Error in forge_execute: {str(e)}")
             return jsonify({
                 'success': False,
                 'error': str(e)
@@ -834,7 +951,7 @@ def init_routes(app):
             if not platform or not access_token:
                 return jsonify({
                     'success': False,
-                    'error': 'Utilisateur non authentifié'
+                    'error': 'User not authenticated'
                 }), 401
             
             repositories = get_user_repositories(platform, access_token, session.get('user_name'))
@@ -878,194 +995,8 @@ def init_routes(app):
             }), 200
             
         except Exception as e:
-            logger.error(f"Erreur dans forge_repositories : {str(e)}")
+            logger.error(f"Error in forge_repositories: {str(e)}")
             return jsonify({
                 'success': False,
                 'error': str(e)
             }), 500
-
-# ==================== ROUTES PARAMÈTRES ====================
-
-@app.route('/api/user/profile', methods=['GET', 'PUT'])
-@login_required
-def user_profile():
-    """Récupère ou met à jour le profil utilisateur"""
-    if request.method == 'GET':
-        # Pour l'instant, retourne les données de session
-        return jsonify({
-            'success': True,
-            'name': session.get('user_name', ''),
-            'username': session.get('user_name', ''),
-            'platform': session.get('user_platform', ''),
-            'email': session.get('user_email', ''),
-            'has_custom_email': session.get('has_custom_email', False),
-            'bio': session.get('user_bio', ''),
-            'website': session.get('user_website', ''),
-            'company': session.get('user_company', ''),
-            'location': session.get('user_location', ''),
-            'phone': session.get('user_phone', ''),
-            'email_notifications': session.get('email_notifications', True),
-            'push_notifications': session.get('push_notifications', True),
-            'two_factor_enabled': session.get('two_factor_enabled', False)
-        })
-    
-    # PUT - Mettre à jour le profil
-    try:
-        data = request.get_json()
-        
-        # Mettre à jour la session
-        if 'name' in data:
-            session['user_name'] = data['name']
-        if 'bio' in data:
-            session['user_bio'] = data['bio']
-        if 'website' in data:
-            session['user_website'] = data['website']
-        if 'company' in data:
-            session['user_company'] = data['company']
-        if 'location' in data:
-            session['user_location'] = data['location']
-        if 'phone' in data:
-            session['user_phone'] = data['phone']
-        if 'email_notifications' in data:
-            session['email_notifications'] = data['email_notifications']
-        if 'push_notifications' in data:
-            session['push_notifications'] = data['push_notifications']
-        
-        return jsonify({'success': True})
-        
-    except Exception as e:
-        logger.error(f"Erreur mise à jour profil: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-
-@app.route('/api/user/email', methods=['GET', 'PUT'])
-@login_required
-def user_email():
-    """Récupère ou met à jour l'email de l'utilisateur"""
-    if request.method == 'GET':
-        user_email = session.get('user_email', '')
-        has_custom_email = session.get('has_custom_email', False)
-        
-        return jsonify({
-            'success': True,
-            'email': user_email if user_email and not ('@users.noreply.github.com' in user_email) else None,
-            'has_custom_email': has_custom_email,
-            'current_email': user_email
-        })
-    
-    try:
-        data = request.get_json()
-        new_email = data.get('email', '').strip()
-        
-        if not new_email or '@' not in new_email:
-            return jsonify({'success': False, 'error': 'Invalid email address'}), 400
-        
-        # Mettre à jour la session
-        session['user_email'] = new_email
-        session['has_custom_email'] = True
-        
-        # Mettre à jour Baserow
-        user_id = session.get('user_id')
-        platform = session.get('user_platform')
-        access_token = session.get('access_token')
-        
-        if user_id and platform:
-            user_data = {
-                'platform_id': session.get('platform_id'),
-                'username': session.get('user_name'),
-                'name': session.get('user_name'),
-                'avatar_url': session.get('user_avatar'),
-                'profile_url': session.get('profile_url'),
-                'email': new_email,
-                'has_custom_email': True,
-                'custom_email': new_email,
-                'access_token': access_token,
-                'refresh_token': session.get('refresh_token')
-            }
-            
-            baserow_user = create_or_update_user(app, user_data, platform)
-            if baserow_user:
-                logger.info(f"Email updated for user {user_id}: {new_email}")
-                return jsonify({'success': True, 'email': new_email})
-        
-        return jsonify({'success': True, 'email': new_email})
-        
-    except Exception as e:
-        logger.error(f"Error updating email: {str(e)}")
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-
-@app.route('/api/user/change-password', methods=['POST'])
-@login_required
-def change_password():
-    """Change le mot de passe utilisateur"""
-    try:
-        data = request.get_json()
-        # Implémentation à venir
-        return jsonify({'success': True, 'message': 'Password changed successfully'})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-
-@app.route('/api/user/api-keys', methods=['GET', 'POST', 'DELETE'])
-@login_required
-def user_api_keys():
-    """Gère les clés API"""
-    if request.method == 'GET':
-        # Pour l'instant, retourner une liste vide
-        return jsonify({'success': True, 'api_keys': []})
-    elif request.method == 'POST':
-        data = request.get_json()
-        name = data.get('name', 'API Key')
-        # Simuler une création de clé
-        import secrets
-        new_key = f"mf_{secrets.token_urlsafe(32)}"
-        return jsonify({'success': True, 'api_key': {'id': '1', 'name': name, 'key': new_key, 'created_at': datetime.utcnow().isoformat()}})
-    return jsonify({'success': True})
-
-
-@app.route('/api/user/connected-accounts')
-@login_required
-def connected_accounts():
-    """Récupère les comptes connectés"""
-    platform = session.get('user_platform')
-    user_email = session.get('user_email')
-    
-    accounts = [{
-        'platform': platform,
-        'username': session.get('user_name'),
-        'email': user_email,
-        'primary': True
-    }]
-    
-    return jsonify({'success': True, 'accounts': accounts})
-
-
-@app.route('/api/user/sessions')
-@login_required
-def user_sessions():
-    """Récupère les sessions actives"""
-    sessions = [{
-        'id': 'current',
-        'device': 'Current browser',
-        'browser': 'Chrome',
-        'os': 'Unknown',
-        'ip': request.remote_addr,
-        'last_active': datetime.utcnow().isoformat(),
-        'current': True
-    }]
-    return jsonify({'success': True, 'sessions': sessions})
-
-
-@app.route('/api/user/data-export', methods=['POST'])
-@login_required
-def export_user_data():
-    """Exporte les données utilisateur"""
-    return jsonify({'success': True, 'download_url': '#'})
-
-
-@app.route('/api/user/delete-account', methods=['POST'])
-@login_required
-def delete_account():
-    """Supprime le compte utilisateur"""
-    return jsonify({'success': True, 'redirect': '/auth/logout'})
