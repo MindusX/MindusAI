@@ -10,6 +10,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   
+  <!-- Intl Tel Input for country phone codes -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@20.1.0/build/css/intlTelInput.css">
+  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@20.1.0/build/js/intlTelInput.min.js"></script>
+  
   <style>
     * {
       margin: 0;
@@ -201,7 +205,6 @@
       display: block;
     }
 
-    /* Preference select styles */
     .preference-select {
       background-color: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -219,6 +222,52 @@
       outline: none;
       border-color: #3b82f6;
       ring: 2px solid #3b82f6;
+    }
+
+    /* Password visibility toggle */
+    .password-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .password-wrapper input {
+      flex: 1;
+      padding-right: 45px;
+    }
+    .toggle-password {
+      position: absolute;
+      right: 12px;
+      cursor: pointer;
+      color: #64748b;
+      transition: color 0.2s;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+    .toggle-password:hover {
+      color: #2563eb;
+    }
+
+    /* Phone input styling */
+    .iti {
+      width: 100%;
+    }
+    .iti__country-list {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .phone-input {
+      width: 100%;
+      padding: 0.625rem 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      transition: all 0.2s;
+    }
+    .phone-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      ring: 2px solid #2563eb;
     }
 
     @media (max-width: 768px) {
@@ -343,8 +392,8 @@
         <input type="text" id="location" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="City, Country">
       </div>
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-        <input type="tel" id="phone" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="+33...">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+        <input type="tel" id="phone" class="phone-input" placeholder="Phone number">
       </div>
     </div>
     
@@ -441,9 +490,24 @@
     <div class="setting-group">
       <h3 class="font-medium mb-3">Change Password</h3>
       <div class="space-y-3">
-        <input type="password" id="current-password" placeholder="Current password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent">
-        <input type="password" id="new-password" placeholder="New password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent">
-        <input type="password" id="confirm-password" placeholder="Confirm new password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent">
+        <div class="password-wrapper">
+          <input type="password" id="current-password" placeholder="Current password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
+          <button type="button" class="toggle-password" onclick="togglePassword('current-password')">
+            <i data-lucide="eye" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="password-wrapper">
+          <input type="password" id="new-password" placeholder="New password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
+          <button type="button" class="toggle-password" onclick="togglePassword('new-password')">
+            <i data-lucide="eye" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="password-wrapper">
+          <input type="password" id="confirm-password" placeholder="Confirm new password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
+          <button type="button" class="toggle-password" onclick="togglePassword('confirm-password')">
+            <i data-lucide="eye" class="w-5 h-5"></i>
+          </button>
+        </div>
         <div>
           <button onclick="changePassword()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
             <i data-lucide="key" class="w-4 h-4 inline mr-2"></i>
@@ -591,6 +655,7 @@
 
 <script>
   let current2FASecret = null;
+  let phoneInputInstance = null;
 
   function showToast(message, isError = false) {
     const toast = document.getElementById('toast');
@@ -615,6 +680,23 @@
       showToast(error.message, true);
       throw error;
     }
+  }
+
+  // ==================== TOGGLE PASSWORD ====================
+  
+  function togglePassword(inputId) {
+    const input = document.getElementById(inputId);
+    const button = input.nextElementSibling;
+    const icon = button.querySelector('i');
+    
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.setAttribute('data-lucide', 'eye-off');
+    } else {
+      input.type = 'password';
+      icon.setAttribute('data-lucide', 'eye');
+    }
+    if (window.lucide) lucide.createIcons();
   }
 
   // ==================== EMAIL FUNCTIONS ====================
@@ -684,7 +766,34 @@
       document.getElementById('website').value = data.website || '';
       document.getElementById('company').value = data.company || '';
       document.getElementById('location').value = data.location || '';
-      document.getElementById('phone').value = data.phone || '';
+      
+      // Set phone with intl-tel-input
+      const phoneInput = document.getElementById('phone');
+      const phoneNumber = data.phone || '';
+      
+      // Initialize or update intl-tel-input
+      if (phoneInputInstance) {
+        phoneInputInstance.destroy();
+      }
+      phoneInputInstance = window.intlTelInput(phoneInput, {
+        initialCountry: "auto",
+        geoIpLookup: function(callback) {
+          fetch('https://ipapi.co/country')
+            .then(res => res.text())
+            .then(country => callback(country))
+            .catch(() => callback('us'));
+        },
+        utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@20.1.0/build/js/utils.js",
+        separateDialCode: true,
+        preferredCountries: ['us', 'fr', 'gb', 'ca', 'ht', 'de', 'es']
+      });
+      
+      // Set phone number if exists
+      if (phoneNumber && phoneNumber.startsWith('+')) {
+        phoneInputInstance.setNumber(phoneNumber);
+      } else if (phoneNumber) {
+        phoneInput.value = phoneNumber;
+      }
       
       document.getElementById('email-notif').checked = data.email_notifications !== false;
       document.getElementById('push-notif').checked = data.push_notifications !== false;
@@ -713,13 +822,23 @@
   }
 
   async function saveProfile() {
+    // Get phone number with country code
+    let phoneNumber = '';
+    const phoneInput = document.getElementById('phone');
+    if (phoneInputInstance) {
+      phoneNumber = phoneInputInstance.getNumber();
+      if (!phoneNumber) phoneNumber = phoneInput.value;
+    } else {
+      phoneNumber = phoneInput.value;
+    }
+    
     const profileData = {
       name: document.getElementById('fullname').value,
       bio: document.getElementById('bio').value,
       website: document.getElementById('website').value,
       company: document.getElementById('company').value,
       location: document.getElementById('location').value,
-      phone: document.getElementById('phone').value
+      phone: phoneNumber
     };
     try {
       await apiRequest('/api/user/profile', { method: 'PUT', body: JSON.stringify(profileData) });
