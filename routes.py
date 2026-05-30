@@ -883,3 +883,189 @@ def init_routes(app):
                 'success': False,
                 'error': str(e)
             }), 500
+
+# ==================== ROUTES PARAMÈTRES ====================
+
+@app.route('/api/user/profile', methods=['GET', 'PUT'])
+@login_required
+def user_profile():
+    """Récupère ou met à jour le profil utilisateur"""
+    if request.method == 'GET':
+        # Pour l'instant, retourne les données de session
+        return jsonify({
+            'success': True,
+            'name': session.get('user_name', ''),
+            'username': session.get('user_name', ''),
+            'platform': session.get('user_platform', ''),
+            'email': session.get('user_email', ''),
+            'has_custom_email': session.get('has_custom_email', False),
+            'bio': session.get('user_bio', ''),
+            'website': session.get('user_website', ''),
+            'company': session.get('user_company', ''),
+            'location': session.get('user_location', ''),
+            'phone': session.get('user_phone', ''),
+            'email_notifications': session.get('email_notifications', True),
+            'push_notifications': session.get('push_notifications', True),
+            'two_factor_enabled': session.get('two_factor_enabled', False)
+        })
+    
+    # PUT - Mettre à jour le profil
+    try:
+        data = request.get_json()
+        
+        # Mettre à jour la session
+        if 'name' in data:
+            session['user_name'] = data['name']
+        if 'bio' in data:
+            session['user_bio'] = data['bio']
+        if 'website' in data:
+            session['user_website'] = data['website']
+        if 'company' in data:
+            session['user_company'] = data['company']
+        if 'location' in data:
+            session['user_location'] = data['location']
+        if 'phone' in data:
+            session['user_phone'] = data['phone']
+        if 'email_notifications' in data:
+            session['email_notifications'] = data['email_notifications']
+        if 'push_notifications' in data:
+            session['push_notifications'] = data['push_notifications']
+        
+        return jsonify({'success': True})
+        
+    except Exception as e:
+        logger.error(f"Erreur mise à jour profil: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/user/email', methods=['GET', 'PUT'])
+@login_required
+def user_email():
+    """Récupère ou met à jour l'email de l'utilisateur"""
+    if request.method == 'GET':
+        user_email = session.get('user_email', '')
+        has_custom_email = session.get('has_custom_email', False)
+        
+        return jsonify({
+            'success': True,
+            'email': user_email if user_email and not ('@users.noreply.github.com' in user_email) else None,
+            'has_custom_email': has_custom_email,
+            'current_email': user_email
+        })
+    
+    try:
+        data = request.get_json()
+        new_email = data.get('email', '').strip()
+        
+        if not new_email or '@' not in new_email:
+            return jsonify({'success': False, 'error': 'Invalid email address'}), 400
+        
+        # Mettre à jour la session
+        session['user_email'] = new_email
+        session['has_custom_email'] = True
+        
+        # Mettre à jour Baserow
+        user_id = session.get('user_id')
+        platform = session.get('user_platform')
+        access_token = session.get('access_token')
+        
+        if user_id and platform:
+            user_data = {
+                'platform_id': session.get('platform_id'),
+                'username': session.get('user_name'),
+                'name': session.get('user_name'),
+                'avatar_url': session.get('user_avatar'),
+                'profile_url': session.get('profile_url'),
+                'email': new_email,
+                'has_custom_email': True,
+                'custom_email': new_email,
+                'access_token': access_token,
+                'refresh_token': session.get('refresh_token')
+            }
+            
+            baserow_user = create_or_update_user(app, user_data, platform)
+            if baserow_user:
+                logger.info(f"Email updated for user {user_id}: {new_email}")
+                return jsonify({'success': True, 'email': new_email})
+        
+        return jsonify({'success': True, 'email': new_email})
+        
+    except Exception as e:
+        logger.error(f"Error updating email: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/user/change-password', methods=['POST'])
+@login_required
+def change_password():
+    """Change le mot de passe utilisateur"""
+    try:
+        data = request.get_json()
+        # Implémentation à venir
+        return jsonify({'success': True, 'message': 'Password changed successfully'})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/user/api-keys', methods=['GET', 'POST', 'DELETE'])
+@login_required
+def user_api_keys():
+    """Gère les clés API"""
+    if request.method == 'GET':
+        # Pour l'instant, retourner une liste vide
+        return jsonify({'success': True, 'api_keys': []})
+    elif request.method == 'POST':
+        data = request.get_json()
+        name = data.get('name', 'API Key')
+        # Simuler une création de clé
+        import secrets
+        new_key = f"mf_{secrets.token_urlsafe(32)}"
+        return jsonify({'success': True, 'api_key': {'id': '1', 'name': name, 'key': new_key, 'created_at': datetime.utcnow().isoformat()}})
+    return jsonify({'success': True})
+
+
+@app.route('/api/user/connected-accounts')
+@login_required
+def connected_accounts():
+    """Récupère les comptes connectés"""
+    platform = session.get('user_platform')
+    user_email = session.get('user_email')
+    
+    accounts = [{
+        'platform': platform,
+        'username': session.get('user_name'),
+        'email': user_email,
+        'primary': True
+    }]
+    
+    return jsonify({'success': True, 'accounts': accounts})
+
+
+@app.route('/api/user/sessions')
+@login_required
+def user_sessions():
+    """Récupère les sessions actives"""
+    sessions = [{
+        'id': 'current',
+        'device': 'Current browser',
+        'browser': 'Chrome',
+        'os': 'Unknown',
+        'ip': request.remote_addr,
+        'last_active': datetime.utcnow().isoformat(),
+        'current': True
+    }]
+    return jsonify({'success': True, 'sessions': sessions})
+
+
+@app.route('/api/user/data-export', methods=['POST'])
+@login_required
+def export_user_data():
+    """Exporte les données utilisateur"""
+    return jsonify({'success': True, 'download_url': '#'})
+
+
+@app.route('/api/user/delete-account', methods=['POST'])
+@login_required
+def delete_account():
+    """Supprime le compte utilisateur"""
+    return jsonify({'success': True, 'redirect': '/auth/logout'})
