@@ -21,16 +21,22 @@ from chat_engine import ChatEngine, format_conversation_for_ai
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Configuration OAuth - SCOPES CORRIGÉS pour permettre le push
+# Configuration OAuth - CORRIGÉ POUR LES GITHUB APPS
+# GitHub Apps nécessitent une URL d'autorisation spécifique avec le paramètre 'installation_id'
+# Pour les utilisateurs externes, on utilise le flux standard OAuth qui fonctionne avec les GitHub Apps
 OAUTH_CONFIG = {
     'github': {
+        # URL d'autorisation standard - compatible avec les GitHub Apps
         'authorize_url': 'https://github.com/login/oauth/authorize',
         'token_url': 'https://github.com/login/oauth/access_token',
         'userinfo_url': 'https://api.github.com/user',
         'emails_url': 'https://api.github.com/user/emails',
-        'scope': 'repo workflow user:email',
+        # Scopes nécessaires pour GitHub Apps
+        'scope': 'repo workflow user:email read:user',
         'client_id': None,
-        'client_secret': None
+        'client_secret': None,
+        # Pour GitHub Apps, on peut aussi spécifier l'ID de l'installation
+        'allow_signup': True
     },
     'gitlab': {
         'authorize_url': 'https://gitlab.com/oauth/authorize',
@@ -92,6 +98,9 @@ def update_oauth_config(app):
     OAUTH_CONFIG['gitlab']['client_secret'] = app.config['GITLAB_CLIENT_SECRET']
     OAUTH_CONFIG['bitbucket']['client_id'] = app.config['BITBUCKET_CLIENT_ID']
     OAUTH_CONFIG['bitbucket']['client_secret'] = app.config['BITBUCKET_CLIENT_SECRET']
+    
+    # Log pour vérifier la configuration GitHub
+    logger.info(f"Configuration GitHub - Client ID: {app.config['GITHUB_CLIENT_ID'][:10]}..." if app.config['GITHUB_CLIENT_ID'] else "GitHub Client ID non configuré")
 
 
 def generate_state_token():
@@ -232,6 +241,7 @@ def get_user_email(platform, access_token):
     """Récupère l'email de l'utilisateur depuis la plateforme."""
     try:
         if platform == 'github':
+            # Tentative 1: API emails avec scope user:email
             emails_response = requests.get(
                 OAUTH_CONFIG['github']['emails_url'],
                 headers={'Authorization': f'Bearer {access_token}', 'Accept': 'application/vnd.github.v3+json'},
@@ -239,24 +249,40 @@ def get_user_email(platform, access_token):
             )
             if emails_response.status_code == 200:
                 emails = emails_response.json()
+                logger.info(f"GitHub emails response: {emails}")
+                
+                # Chercher email principal vérifié
                 for email in emails:
                     if email.get('primary') and email.get('verified'):
+                        logger.info(f"Email trouvé (primary+verified): {email.get('email')}")
                         return email.get('email')
+                
+                # Sinon chercher un email vérifié
                 for email in emails:
                     if email.get('verified'):
+                        logger.info(f"Email trouvé (verified): {email.get('email')}")
                         return email.get('email')
+                
+                # Si aucun email vérifié, prendre le premier
                 if emails:
+                    logger.info(f"Aucun email vérifié, utilisation du premier: {emails[0].get('email')}")
                     return emails[0].get('email')
             
+            # Tentative 2: depuis user info (peut retourner null si email privé)
             user_response = requests.get(
                 OAUTH_CONFIG['github']['userinfo_url'],
-                headers={'Authorization': f'Bearer {access_token}'},
+                headers={'Authorization': f'Bearer {access_token}', 'Accept': 'application/vnd.github.v3+json'},
                 timeout=10
             )
             if user_response.status_code == 200:
                 user_data = user_response.json()
                 if user_data.get('email'):
+                    logger.info(f"Email trouvé dans user info: {user_data.get('email')}")
                     return user_data.get('email')
+            
+            # Si aucun email trouvé, retourner None
+            logger.warning("Aucun email trouvé pour l'utilisateur GitHub")
+            return None
                         
         elif platform == 'gitlab':
             user_response = requests.get(
