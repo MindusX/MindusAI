@@ -349,19 +349,23 @@ def get_user_info_from_platform(platform, access_token):
 def get_user_full_profile(app, user_id):
     """
     Récupère le profil complet d'un utilisateur depuis Baserow.
-    Retourne un dictionnaire avec toutes les informations.
+    Utilise l'ID de ligne Baserow (user_id stocké en session).
     """
     try:
         table_id = app.config['BASEROW_TABLE_ID']
+        # URL correcte pour récupérer une ligne spécifique
         url = f"https://api.baserow.io/api/database/rows/table/{table_id}/{user_id}/?user_field_names=true"
+        
+        logger.info(f"Récupération profil Baserow - URL: {url}")
         
         response = requests.get(url, headers=get_baserow_headers(app), timeout=30)
         
         if response.status_code == 200:
-            logger.info(f"Profil récupéré depuis Baserow pour user {user_id}")
-            return response.json()
+            data = response.json()
+            logger.info(f"Profil récupéré depuis Baserow: Email={data.get('Email')}, Nom={data.get('Nom')}")
+            return data
         else:
-            logger.error(f"Erreur récupération profil: {response.status_code}")
+            logger.error(f"Erreur récupération profil: {response.status_code} - {response.text}")
             return None
             
     except Exception as e:
@@ -382,16 +386,18 @@ def sync_user_session_with_baserow(app, user_id):
             baserow_email = profile.get('Email', '')
             custom_email = profile.get('Custom_Email', '')
             
+            logger.info(f"Synchronisation - Email Baserow: {baserow_email}, Custom: {custom_email}")
+            
             if custom_email and custom_email != '':
                 session['user_email'] = custom_email
                 session['has_custom_email'] = True
                 logger.info(f"Email chargé depuis Baserow (custom): {custom_email}")
-            elif baserow_email and '@users.noreply.github.com' not in baserow_email:
+            elif baserow_email and baserow_email != '' and '@users.noreply.github.com' not in baserow_email:
                 session['user_email'] = baserow_email
                 session['has_custom_email'] = profile.get('Email_Configured', False)
                 logger.info(f"Email chargé depuis Baserow: {baserow_email}")
             else:
-                logger.info(f"Aucun email valide trouvé dans Baserow pour user {user_id}, email actuel: {session.get('user_email')}")
+                logger.info(f"Aucun email valide trouvé dans Baserow pour user {user_id}")
             
             # Mettre à jour les autres champs du profil
             session['user_name'] = profile.get('Nom', session.get('user_name', ''))
