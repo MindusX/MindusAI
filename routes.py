@@ -1156,6 +1156,7 @@ def init_routes(app):
             def generate():
                 full_response = ""
                 try:
+                    # Utiliser stream_message_realtime (disponible dans chat_engine)
                     for chunk in chat_engine.stream_message_realtime(prompt, ai_history):
                         if chunk:
                             full_response += chunk
@@ -1166,6 +1167,15 @@ def init_routes(app):
                     
                     yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id})}\n\n"
                     
+                except AttributeError:
+                    # Fallback si la méthode n'existe pas
+                    logger.warning("stream_message_realtime not available, using fallback")
+                    result = chat_engine.send_message(prompt, ai_history)
+                    if result.get('success'):
+                        full_response = result.get('response', '')
+                        save_chat_message(app, user_id, conversation_id, 'assistant', full_response, '')
+                        yield f"data: {json.dumps({'chunk': full_response, 'conversation_id': conversation_id})}\n\n"
+                        yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id})}\n\n"
                 except Exception as e:
                     logger.error(f"Error in stream: {str(e)}")
                     yield f"data: {json.dumps({'error': str(e)})}\n\n"
