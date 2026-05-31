@@ -2,7 +2,7 @@
 Routes - Routes de l'application MindusForge
 Contient uniquement les routes qui communiquent avec l'interface.
 La logique métier est dans handlers.py
-Version migrée vers PostgreSQL
+Version migrée vers PostgreSQL avec gestion des sessions de chat
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -34,7 +34,7 @@ from settings_handlers import (
 )
 
 # Importer les modèles PostgreSQL
-from models import db, User
+from models import db, User, ChatSession, ChatMessage
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -1080,7 +1080,7 @@ def init_routes(app):
             'session_email': session.get('user_email')
         })
     
-    # ==================== API CHAT ====================
+    # ==================== API CHAT (LEGACY - Compatibilité) ====================
     
     @app.route('/api/gemini/chat/message', methods=['POST'])
     @login_required
@@ -1320,6 +1320,352 @@ def init_routes(app):
             return jsonify({'success': success})
         except Exception as e:
             logger.error(f"Error in chat_rename: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ==================== NOUVELLES ROUTES CHAT AVEC SESSIONS ====================
+    
+    @app.route('/api/chat/session/new', methods=['POST'])
+    @login_required
+    def create_chat_session():
+        """
+        Crée une nouvelle session de chat pour l'utilisateur connecté.
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            data = request.get_json() or {}
+            title = data.get('title', 'Nouvelle discussion')
+            
+            new_session = ChatSession(
+                user_id=user_id,
+                title=title,
+                is_active=True,
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow()
+            )
+            
+            db.session.add(new_session)
+            db.session.commit()
+            
+            logger.info(f"Nouvelle session de chat créée pour l'utilisateur {user_id}: ID={new_session.id}")
+            
+            return jsonify({
+                'success': True,
+                'session': new_session.to_dict()
+            }), 201
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de la création de session: {str(e)}")
+            db.session.rollback()
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/chat/sessions', methods=['GET'])
+    @login_required
+    def get_chat_sessions():
+        """
+        Récupère toutes les sessions de chat de l'utilisateur connecté.
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            limit = request.args.get('limit', 50, type=int)
+            offset = request.args.get('offset', 0, type=int)
+            
+            sessions = ChatSession.query.filter_by(
+                user_id=user_id,
+                is_active=True
+            ).order_by(ChatSession.updated_at.desc()).offset(offset).limit(limit).all()
+            
+            return jsonify({
+                'success': True,
+                'sessions': [s.to_dict() for s in sessions],
+                'total': ChatSession.query.filter_by(user_id=user_id, is_active=True).count(),
+                'limit': limit,
+                'offset': offset
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de la récupération des sessions: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/chat/session/<int:session_id>', methods=['GET'])
+    @login_required
+    def get_chat_session(session_id):
+        """
+        Récupère une session spécifique avec son historique complet.
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            session_obj = ChatSession.query.filter_by(id=session_id, user_id=user_id).first()
+            
+            if not session_obj:
+                return jsonify({'success': False, 'error': 'Session not found'}), 404
+            
+            # Récupérer tous les messages de la session
+            messages = ChatMessage.query.filter_by(session_id=session_id).order_by(ChatMessage.created_at.asc()).all()
+            
+            return jsonify({
+                'success': True,
+                'session': session_obj.to_dict(),
+                'messages': [m.to_dict() for m in messages]
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de la récupération de la session {session_id}: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/chat/session/<int:session_id>/message', methods=['POST'])
+    @login_required
+    def send_chat_message(session_id):
+        """
+        Envoie un message dans une session spécifique avec mémoire contextuelle.
+        Utilise le nouveau ChatEngine avec sessions.
+        """
+        chat_engine = get_chat_engine()
+        if not chat_engine:
+            return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
+        
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Vérifier que la session appartient à l'utilisateur
+            session_obj = ChatSession.query.filter_by(id=session_id, user_id=user_id).first()
+            if not session_obj:
+                return jsonify({'success': False, 'error': 'Session not found'}), 404
+            
+            data = request.get_json()
+            prompt = data.get('prompt', '').strip()
+            files = data.get('files', [])
+            temperature = data.get('temperature', 0.7)
+            max_tokens = data.get('max_tokens', 8192)
+            
+            if not prompt:
+                return jsonify({'success': False, 'error': 'Empty message'}), 400
+            
+            # Utiliser la nouvelle méthode avec session
+            result = chat_engine.send_message_to_session(
+                session_id=session_id,
+                user_message=prompt,
+                files=files,
+                temperature=temperature,
+                max_tokens=max_tokens
+            )
+            
+            if result.get('success'):
+                return jsonify({
+                    'success': True,
+                    'response': result['response'],
+                    'session_id': session_id,
+                    'message_count': result.get('message_count', 0),
+                    'provider': result.get('provider', 'openrouter')
+                })
+            else:
+                return jsonify({
+                    'success': False,
+                    'error': result.get('error', 'AI Error'),
+                    'response': result.get('response', '')
+                }), 500
+                
+        except Exception as e:
+            logger.error(f"Erreur dans send_chat_message: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/chat/session/<int:session_id>/message/stream', methods=['POST'])
+    @login_required
+    def send_chat_message_stream(session_id):
+        """
+        Envoie un message en streaming dans une session spécifique avec mémoire contextuelle.
+        """
+        chat_engine = get_chat_engine()
+        if not chat_engine:
+            return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
+        
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Vérifier que la session appartient à l'utilisateur
+            session_obj = ChatSession.query.filter_by(id=session_id, user_id=user_id).first()
+            if not session_obj:
+                return jsonify({'success': False, 'error': 'Session not found'}), 404
+            
+            data = request.get_json()
+            prompt = data.get('prompt', '').strip()
+            files = data.get('files', [])
+            temperature = data.get('temperature', 0.7)
+            max_tokens = data.get('max_tokens', 8192)
+            
+            if not prompt:
+                return jsonify({'success': False, 'error': 'Empty message'}), 400
+            
+            def generate():
+                try:
+                    for chunk in chat_engine.stream_message_to_session(
+                        session_id=session_id,
+                        user_message=prompt,
+                        files=files,
+                        temperature=temperature,
+                        max_tokens=max_tokens
+                    ):
+                        if chunk:
+                            yield f"data: {json.dumps({'chunk': chunk, 'session_id': session_id})}\n\n"
+                    
+                    yield f"data: {json.dumps({'done': True, 'session_id': session_id})}\n\n"
+                    
+                except Exception as e:
+                    logger.error(f"Erreur dans le stream: {str(e)}")
+                    yield f"data: {json.dumps({'error': str(e)})}\n\n"
+            
+            return Response(
+                stream_with_context(generate()),
+                mimetype='text/event-stream',
+                headers={
+                    'Cache-Control': 'no-cache',
+                    'X-Accel-Buffering': 'no'
+                }
+            )
+                
+        except Exception as e:
+            logger.error(f"Erreur dans send_chat_message_stream: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/chat/session/<int:session_id>/title', methods=['PUT'])
+    @login_required
+    def update_chat_session_title(session_id):
+        """
+        Met à jour le titre d'une session de chat.
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            session_obj = ChatSession.query.filter_by(id=session_id, user_id=user_id).first()
+            if not session_obj:
+                return jsonify({'success': False, 'error': 'Session not found'}), 404
+            
+            data = request.get_json()
+            new_title = data.get('title', '').strip()
+            
+            if not new_title:
+                return jsonify({'success': False, 'error': 'Title is required'}), 400
+            
+            session_obj.title = new_title
+            db.session.commit()
+            
+            logger.info(f"Titre mis à jour pour la session {session_id}: {new_title}")
+            
+            return jsonify({'success': True, 'session': session_obj.to_dict()})
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de la mise à jour du titre: {str(e)}")
+            db.session.rollback()
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/chat/session/<int:session_id>', methods=['DELETE'])
+    @login_required
+    def delete_chat_session(session_id):
+        """
+        Supprime une session de chat (hard delete avec cascade).
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            session_obj = ChatSession.query.filter_by(id=session_id, user_id=user_id).first()
+            if not session_obj:
+                return jsonify({'success': False, 'error': 'Session not found'}), 404
+            
+            # Hard delete (supprime les messages aussi grâce à cascade)
+            db.session.delete(session_obj)
+            db.session.commit()
+            
+            logger.info(f"Session {session_id} supprimée pour l'utilisateur {user_id}")
+            
+            return jsonify({'success': True})
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de la suppression de la session: {str(e)}")
+            db.session.rollback()
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/chat/migrate-legacy', methods=['POST'])
+    @login_required
+    def migrate_legacy_chats():
+        """
+        Migre les anciennes conversations (sans session) vers le nouveau système de sessions.
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Récupérer toutes les conversations legacy
+            from handlers import get_user_conversations
+            legacy_conversations = get_user_conversations(app, str(user_id), limit=100)
+            
+            migrated_count = 0
+            
+            for conv in legacy_conversations:
+                # Créer une nouvelle session
+                new_session = ChatSession(
+                    user_id=user_id,
+                    title=conv.get('title', 'Conversation migrée'),
+                    is_active=True,
+                    created_at=datetime.utcnow(),
+                    updated_at=datetime.utcnow()
+                )
+                db.session.add(new_session)
+                db.session.flush()
+                
+                # Récupérer les messages de cette conversation
+                from handlers import get_conversation_history
+                messages = get_conversation_history(app, str(user_id), conv.get('id'), limit=200)
+                
+                for msg in messages:
+                    chat_msg = ChatMessage(
+                        session_id=new_session.id,
+                        role=msg.get('role', 'user'),
+                        content=msg.get('content', ''),
+                        files_data=msg.get('files_data', ''),
+                        created_at=datetime.fromisoformat(msg.get('timestamp')) if msg.get('timestamp') else datetime.utcnow()
+                    )
+                    db.session.add(chat_msg)
+                
+                migrated_count += 1
+            
+            db.session.commit()
+            
+            logger.info(f"Migration terminée: {migrated_count} conversations migrées pour l'utilisateur {user_id}")
+            
+            return jsonify({
+                'success': True,
+                'migrated_count': migrated_count,
+                'message': f'{migrated_count} conversations ont été migrées vers le nouveau système'
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de la migration: {str(e)}")
+            db.session.rollback()
             return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== API FORGE ====================
