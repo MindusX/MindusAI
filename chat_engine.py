@@ -115,6 +115,68 @@ class ChatEngine:
         
         return "Désolé, la requête a échoué après plusieurs tentatives. Veuillez réessayer plus tard."
     
+    def _build_messages(
+        self,
+        prompt: str,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        files: Optional[List[Dict[str, Any]]] = None
+    ) -> List[Dict[str, Any]]:
+        """Construit les messages pour l'API (version legacy)."""
+        messages = []
+        
+        # Ajouter l'historique des conversations précédentes
+        if conversation_history:
+            for msg in conversation_history:
+                role = msg.get('role', 'user')
+                content = msg.get('content', '')
+                if content:
+                    messages.append({
+                        "role": role,
+                        "content": content
+                    })
+        
+        # Construire le message actuel avec les fichiers
+        current_content = []
+        
+        # Texte du message
+        if prompt:
+            current_content.append({
+                "type": "text",
+                "text": prompt
+            })
+        
+        # Fichiers joints
+        if files:
+            for file_data in files:
+                file_content = file_data.get('content', '')
+                file_name = file_data.get('name', 'fichier')
+                
+                if file_content:
+                    current_content.append({
+                        "type": "text",
+                        "text": f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```\n"
+                    })
+        
+        # Ajouter le message utilisateur
+        if current_content:
+            if len(current_content) == 1:
+                messages.append({
+                    "role": "user",
+                    "content": current_content[0]["text"]
+                })
+            else:
+                messages.append({
+                    "role": "user",
+                    "content": current_content
+                })
+        else:
+            messages.append({
+                "role": "user",
+                "content": prompt
+            })
+        
+        return messages
+    
     def _get_session_history(self, session_id: int, limit: int = 100) -> List[Dict[str, str]]:
         """
         Récupère l'historique complet des messages d'une session depuis PostgreSQL.
@@ -179,9 +241,9 @@ class ChatEngine:
             db.session.add(assistant_msg)
             
             # Mise à jour de la date de la session
-            session = ChatSession.query.get(session_id)
-            if session:
-                session.updated_at = datetime.utcnow()
+            session_obj = ChatSession.query.get(session_id)
+            if session_obj:
+                session_obj.updated_at = datetime.utcnow()
             
             db.session.commit()
             logger.info(f"Messages sauvegardés pour la session {session_id}")
@@ -223,9 +285,9 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                     title = title[:47] + '...'
                 
                 # Mettre à jour la session
-                session = ChatSession.query.get(session_id)
-                if session:
-                    session.title = title
+                session_obj = ChatSession.query.get(session_id)
+                if session_obj:
+                    session_obj.title = title
                     db.session.commit()
                     logger.info(f"Titre généré pour la session {session_id}: {title}")
                     return title
@@ -235,6 +297,8 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         except Exception as e:
             logger.error(f"Erreur lors de la génération du titre pour session {session_id}: {str(e)}")
             return None
+    
+    # ==================== MÉTHODES PRINCIPALES ====================
     
     def send_message_to_session(
         self,
@@ -259,8 +323,8 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         """
         try:
             # Vérifier que la session existe
-            session = ChatSession.query.get(session_id)
-            if not session:
+            session_obj = ChatSession.query.get(session_id)
+            if not session_obj:
                 logger.error(f"Session {session_id} non trouvée")
                 return {
                     'success': False,
@@ -357,6 +421,91 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                 'response': f"Désolé, une erreur est survenue: {str(e)}"
             }
     
+    def stream_message(
+        self,
+        prompt: str,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        files: Optional[List[Dict[str, Any]]] = None
+    ) -> Generator[str, None, None]:
+        """
+        Générateur pour le streaming des réponses (caractère par caractère simulé).
+        Version legacy pour compatibilité.
+        """
+        try:
+            # Récupérer la réponse complète d'abord
+            response_text = self._call_deepseek_api(
+                (conversation_history or []) + [{"role": "user", "content": prompt}]
+            )
+            
+            if not response_text:
+                yield "Désolé, je n'ai pas pu générer de réponse."
+                return
+            
+            # Simuler le streaming caractère par caractère
+            for char in response_text:
+                yield char
+                time.sleep(0.01)
+                
+        except Exception as e:
+            logger.error(f"Erreur dans stream_message: {str(e)}")
+            yield f"Erreur: {str(e)}"
+    
+    def stream_message_realtime(
+        self,
+        prompt: str,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        files: Optional[List[Dict[str, Any]]] = None
+    ) -> Generator[str, None, None]:
+        """
+        Streaming en temps réel via l'API OpenRouter (version legacy pour compatibilité).
+        Utilisé par les routes existantes.
+        """
+        try:
+            messages = self._build_messages(prompt, conversation_history, files)
+            
+            payload = {
+                "model": self.model_name,
+                "messages": messages,
+                "temperature": 0.7,
+                "max_tokens": 8192,
+                "top_p": 0.95,
+                "stream": True
+            }
+            
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}"
+            }
+            
+            with self.http_client.stream(
+                "POST",
+                f"{self.base_url}/chat/completions",
+                json=payload,
+                headers=headers
+            ) as response:
+                if response.status_code != 200:
+                    yield f"Erreur API: {response.status_code}"
+                    return
+                
+                for line in response.iter_lines():
+                    if line:
+                        line = line.decode('utf-8') if isinstance(line, bytes) else line
+                        if line.startswith("data: "):
+                            data = line[6:]
+                            if data != "[DONE]":
+                                try:
+                                    chunk_data = json.loads(data)
+                                    if chunk_data.get("choices") and len(chunk_data["choices"]) > 0:
+                                        delta = chunk_data["choices"][0].get("delta", {})
+                                        if delta.get("content"):
+                                            yield delta["content"]
+                                except json.JSONDecodeError:
+                                    continue
+                        
+        except Exception as e:
+            logger.error(f"Erreur dans stream_message_realtime: {str(e)}")
+            yield f"Erreur: {str(e)}"
+    
     def stream_message_to_session(
         self,
         session_id: int,
@@ -370,8 +519,8 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         """
         try:
             # Vérifier que la session existe
-            session = ChatSession.query.get(session_id)
-            if not session:
+            session_obj = ChatSession.query.get(session_id)
+            if not session_obj:
                 yield "Erreur: Session non trouvée"
                 return
             
