@@ -101,12 +101,20 @@ def init_routes(app):
     @app.route('/connect')
     def connect():
         return render_template('conect.html')
-
-    # Dans routes.py, ajouter après les autres routes :
-@app.route('/api-keys')
-@login_required
-def api_keys():
-    return render_template('api_keys.html')
+    
+    # ==================== ROUTES API KEYS PAGE ====================
+    
+    @app.route('/api-keys')
+    @login_required
+    def api_keys_page():
+        """Page de gestion des clés API"""
+        user_info = {
+            'email': session.get('user_email'),
+            'name': session.get('user_name'),
+            'platform': session.get('user_platform'),
+            'avatar': session.get('user_avatar')
+        }
+        return render_template('api_keys.html', user=user_info)
     
     # ==================== ROUTES OAuth ====================
     
@@ -294,7 +302,7 @@ def api_keys():
                         user_email = email
                         session['user_email'] = email
                         session['has_custom_email'] = True
-                        session.modified = True  # Force Flask à sauvegarder la session
+                        session.modified = True
                         logger.info(f"Email chargé depuis Baserow: {email}")
                     else:
                         logger.info(f"Aucun email valide dans Baserow pour user {user_id}")
@@ -432,17 +440,6 @@ def api_keys():
             logger.error(f"Erreur dans all_project: {str(e)}")
             return render_template('all_project.html', user=user_info, repositories=[], stats={'total': 0, 'public': 0, 'private': 0, 'languages': {}})
     
-    @app.route('/api-keys')
-    @login_required
-    def api_keys():
-        user_info = {
-            'email': session.get('user_email'),
-            'name': session.get('user_name'),
-            'platform': session.get('user_platform'),
-            'avatar': session.get('user_avatar')
-        }
-        return render_template('api_keys.html', user=user_info)
-    
     @app.route('/documentation')
     @login_required
     def documentation():
@@ -568,7 +565,7 @@ def api_keys():
                 # METTRE À JOUR LA SESSION IMMÉDIATEMENT
                 session['user_email'] = new_email
                 session['has_custom_email'] = True
-                session.modified = True  # Force Flask à sauvegarder le cookie de session
+                session.modified = True
                 
                 logger.info(f"Email mis à jour avec succès pour user {user_id}: {new_email}")
                 return jsonify({'success': True, 'email': new_email})
@@ -710,6 +707,7 @@ def api_keys():
     @app.route('/api/user/api-keys', methods=['GET', 'POST'])
     @login_required
     def user_api_keys():
+        """Gère les clés API (liste et création)"""
         user_id = session.get('user_id')
         
         if not user_id:
@@ -761,6 +759,7 @@ def api_keys():
     @app.route('/api/user/api-keys/<int:key_id>', methods=['DELETE'])
     @login_required
     def delete_user_api_key(key_id):
+        """Supprime une clé API"""
         user_id = session.get('user_id')
         
         if not user_id:
