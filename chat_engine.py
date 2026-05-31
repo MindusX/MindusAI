@@ -1,6 +1,8 @@
 """
 Moteur de chat pour l'intégration avec l'API OpenRouter.
-Gère la génération de texte, l'envoi de fichiers et l'historique des conversations.
+Gère la génération de texte, l'envoi de fichiers, l'historique des conversations,
+les sessions persistantes et la mémoire contextuelle.
+Version avec support complet des sessions PostgreSQL.
 """
 
 import logging
@@ -10,6 +12,7 @@ from typing import List, Dict, Any, Optional, Generator
 from datetime import datetime
 
 import httpx
+from models import db, ChatSession, ChatMessage
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +20,7 @@ logger = logging.getLogger(__name__)
 class ChatEngine:
     """
     Moteur de chat utilisant l'API OpenRouter pour les conversations IA.
+    Gère les sessions persistantes avec mémoire contextuelle.
     """
     
     def __init__(self, api_key: str):
@@ -25,7 +29,7 @@ class ChatEngine:
         """
         self.api_key = api_key
         self.base_url = "https://openrouter.ai/api/v1"
-        self.model_name = "openrouter/free"  # Modèle gratuit automatique ✅
+        self.model_name = "openrouter/free"
         
         # Création d'un client HTTP
         self.http_client = httpx.Client(timeout=120.0)
@@ -34,21 +38,28 @@ class ChatEngine:
     
     def _call_deepseek_api(
         self, 
-        prompt: str, 
-        conversation_history: Optional[List[Dict[str, str]]] = None,
-        files: Optional[List[Dict[str, Any]]] = None,
-        max_retries: int = 3
+        messages: List[Dict[str, str]],
+        max_retries: int = 3,
+        temperature: float = 0.7,
+        max_tokens: int = 8192
     ) -> str:
         """
-        Appelle l'API OpenRouter avec le prompt et l'historique donnés.
-        """
-        messages = self._build_messages(prompt, conversation_history, files)
+        Appelle l'API OpenRouter avec une liste de messages formatée.
         
+        Args:
+            messages: Liste des messages formatés [{"role": "user", "content": "..."}]
+            max_retries: Nombre de tentatives en cas d'erreur
+            temperature: Température pour la génération
+            max_tokens: Nombre maximum de tokens à générer
+        
+        Returns:
+            Réponse textuelle de l'API
+        """
         payload = {
             "model": self.model_name,
             "messages": messages,
-            "temperature": 0.7,
-            "max_tokens": 8192,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
             "top_p": 0.95,
             "stream": False
         }
@@ -60,7 +71,7 @@ class ChatEngine:
         
         for attempt in range(max_retries):
             try:
-                logger.info(f"Appel API OpenRouter avec modèle: {self.model_name}")
+                logger.info(f"Appel API OpenRouter avec modèle: {self.model_name}, {len(messages)} messages")
                 
                 response = self.http_client.post(
                     f"{self.base_url}/chat/completions",
@@ -104,67 +115,217 @@ class ChatEngine:
         
         return "Désolé, la requête a échoué après plusieurs tentatives. Veuillez réessayer plus tard."
     
-    def _build_messages(
-        self,
-        prompt: str,
-        conversation_history: Optional[List[Dict[str, str]]] = None,
-        files: Optional[List[Dict[str, Any]]] = None
-    ) -> List[Dict[str, Any]]:
-        """Construit les messages pour l'API."""
-        messages = []
+    def _get_session_history(self, session_id: int, limit: int = 100) -> List[Dict[str, str]]:
+        """
+        Récupère l'historique complet des messages d'une session depuis PostgreSQL.
         
-        # Ajouter l'historique des conversations précédentes
-        if conversation_history:
-            for msg in conversation_history:
-                role = msg.get('role', 'user')
-                content = msg.get('content', '')
-                if content:
-                    messages.append({
-                        "role": role,
-                        "content": content
+        Args:
+            session_id: ID de la session
+            limit: Nombre maximum de messages à récupérer
+        
+        Returns:
+            Liste des messages formatés pour l'API
+        """
+        try:
+            messages = ChatMessage.query.filter_by(
+                session_id=session_id
+            ).order_by(ChatMessage.created_at.asc()).limit(limit).all()
+            
+            formatted_messages = []
+            for msg in messages:
+                if msg.content and len(msg.content.strip()) > 0:
+                    formatted_messages.append({
+                        "role": msg.role,
+                        "content": msg.content
                     })
+            
+            logger.info(f"Historique chargé pour la session {session_id}: {len(formatted_messages)} messages")
+            return formatted_messages
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de la récupération de l'historique pour session {session_id}: {str(e)}")
+            return []
+    
+    def _save_messages(self, session_id: int, user_message: str, assistant_message: str, files_data: str = '') -> bool:
+        """
+        Sauvegarde les messages utilisateur et assistant dans PostgreSQL.
         
-        # Construire le message actuel avec les fichiers
-        current_content = []
+        Args:
+            session_id: ID de la session
+            user_message: Contenu du message utilisateur
+            assistant_message: Contenu de la réponse assistant
+            files_data: Données des fichiers joints (JSON)
         
-        # Texte du message
-        if prompt:
-            current_content.append({
-                "type": "text",
-                "text": prompt
-            })
+        Returns:
+            True si succès, False sinon
+        """
+        try:
+            # Sauvegarde du message utilisateur
+            user_msg = ChatMessage(
+                session_id=session_id,
+                role='user',
+                content=user_message,
+                files_data=files_data
+            )
+            db.session.add(user_msg)
+            
+            # Sauvegarde du message assistant
+            assistant_msg = ChatMessage(
+                session_id=session_id,
+                role='assistant',
+                content=assistant_message,
+                files_data=''
+            )
+            db.session.add(assistant_msg)
+            
+            # Mise à jour de la date de la session
+            session = ChatSession.query.get(session_id)
+            if session:
+                session.updated_at = datetime.utcnow()
+            
+            db.session.commit()
+            logger.info(f"Messages sauvegardés pour la session {session_id}")
+            return True
+            
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"Erreur lors de la sauvegarde des messages pour session {session_id}: {str(e)}")
+            return False
+    
+    def _generate_session_title(self, user_message: str, session_id: int) -> Optional[str]:
+        """
+        Génère un titre pour la session basé sur le premier message utilisateur.
         
-        # Fichiers joints
-        if files:
-            for file_data in files:
-                file_content = file_data.get('content', '')
-                file_name = file_data.get('name', 'fichier')
+        Args:
+            user_message: Premier message de l'utilisateur
+            session_id: ID de la session à mettre à jour
+        
+        Returns:
+            Titre généré ou None
+        """
+        try:
+            system_prompt = """Tu es un assistant spécialisé dans la génération de titres concis.
+Génère un titre de 3 à 5 mots maximum résumant le message suivant.
+Ne mets pas de guillemets, pas de ponctuation finale, pas de fioritures.
+Réponds UNIQUEMENT par le titre, rien d'autre."""
+            
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_message}
+            ]
+            
+            title = self._call_deepseek_api(messages, max_retries=2, temperature=0.3, max_tokens=50)
+            
+            if title and len(title) > 0:
+                # Nettoyer le titre (supprimer les guillemets, retour à la ligne, etc.)
+                title = title.strip().strip('"').strip("'").replace('\n', ' ')[:50]
+                if len(title) > 50:
+                    title = title[:47] + '...'
                 
-                if file_content:
-                    current_content.append({
-                        "type": "text",
-                        "text": f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```\n"
-                    })
+                # Mettre à jour la session
+                session = ChatSession.query.get(session_id)
+                if session:
+                    session.title = title
+                    db.session.commit()
+                    logger.info(f"Titre généré pour la session {session_id}: {title}")
+                    return title
+            
+            return None
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de la génération du titre pour session {session_id}: {str(e)}")
+            return None
+    
+    def send_message_to_session(
+        self,
+        session_id: int,
+        user_message: str,
+        files: Optional[List[Dict[str, Any]]] = None,
+        temperature: float = 0.7,
+        max_tokens: int = 8192
+    ) -> Dict[str, Any]:
+        """
+        Envoie un message dans une session spécifique avec mémoire contextuelle.
         
-        # Ajouter le message utilisateur
-        if current_content:
-            if len(current_content) == 1:
-                messages.append({
-                    "role": "user",
-                    "content": current_content[0]["text"]
-                })
-            else:
-                messages.append({
-                    "role": "user",
-                    "content": current_content
-                })
-        else:
-            messages.append({
-                "role": "user",
-                "content": prompt
-            })
+        Args:
+            session_id: ID de la session
+            user_message: Message de l'utilisateur
+            files: Liste des fichiers joints (optionnel)
+            temperature: Température pour la génération
+            max_tokens: Nombre maximum de tokens
         
-        return messages
+        Returns:
+            Dictionnaire avec le résultat de l'opération
+        """
+        try:
+            # Vérifier que la session existe
+            session = ChatSession.query.get(session_id)
+            if not session:
+                logger.error(f"Session {session_id} non trouvée")
+                return {
+                    'success': False,
+                    'error': 'Session not found',
+                    'response': 'Désolé, cette session n\'existe pas.'
+                }
+            
+            # Compter les messages existants
+            existing_messages_count = ChatMessage.query.filter_by(session_id=session_id).count()
+            is_first_message = existing_messages_count == 0
+            
+            # Récupérer l'historique de la session
+            conversation_history = self._get_session_history(session_id)
+            
+            # Construire le message utilisateur avec les fichiers
+            formatted_user_message = user_message
+            if files:
+                for file_data in files:
+                    file_content = file_data.get('content', '')
+                    file_name = file_data.get('name', 'fichier')
+                    if file_content:
+                        formatted_user_message += f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```"
+            
+            # Ajouter le message utilisateur à l'historique pour l'appel API
+            messages_for_api = conversation_history.copy()
+            messages_for_api.append({"role": "user", "content": formatted_user_message})
+            
+            logger.info(f"Envoi du message à la session {session_id} - {len(messages_for_api)} messages dans le contexte")
+            
+            # Appeler l'API avec l'historique complet
+            assistant_response = self._call_deepseek_api(
+                messages_for_api,
+                temperature=temperature,
+                max_tokens=max_tokens
+            )
+            
+            # Sauvegarder les messages dans PostgreSQL
+            files_data_json = json.dumps([{
+                'name': f.get('name', ''),
+                'type': f.get('type', ''),
+                'size': len(f.get('content', ''))
+            } for f in files]) if files else ''
+            
+            save_success = self._save_messages(session_id, user_message, assistant_response, files_data_json)
+            
+            # Générer un titre automatique si c'est le premier message
+            if is_first_message and save_success:
+                self._generate_session_title(user_message, session_id)
+            
+            return {
+                'success': True,
+                'response': assistant_response,
+                'session_id': session_id,
+                'message_count': existing_messages_count + 2,
+                'provider': 'openrouter',
+                'model': self.model_name
+            }
+            
+        except Exception as e:
+            logger.error(f"Erreur dans send_message_to_session: {str(e)}")
+            return {
+                'success': False,
+                'error': str(e),
+                'response': f"Désolé, une erreur est survenue: {str(e)}"
+            }
     
     def send_message(
         self,
@@ -173,10 +334,14 @@ class ChatEngine:
         files: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """
-        Envoie un message à l'IA et retourne la réponse.
+        Méthode legacy pour compatibilité avec l'ancienne interface.
+        Envoie un message sans session persistante.
         """
         try:
-            response_text = self._call_deepseek_api(prompt, conversation_history, files)
+            messages = conversation_history or []
+            messages.append({"role": "user", "content": prompt})
+            
+            response_text = self._call_deepseek_api(messages)
             
             return {
                 'success': True,
@@ -192,50 +357,50 @@ class ChatEngine:
                 'response': f"Désolé, une erreur est survenue: {str(e)}"
             }
     
-    def stream_message(
+    def stream_message_to_session(
         self,
-        prompt: str,
-        conversation_history: Optional[List[Dict[str, str]]] = None,
-        files: Optional[List[Dict[str, Any]]] = None
+        session_id: int,
+        user_message: str,
+        files: Optional[List[Dict[str, Any]]] = None,
+        temperature: float = 0.7,
+        max_tokens: int = 8192
     ) -> Generator[str, None, None]:
         """
-        Générateur pour le streaming des réponses (caractère par caractère simulé).
-        OpenRouter ne supporte pas toujours le streaming, donc on simule un délai.
+        Streaming en temps réel d'un message dans une session avec mémoire contextuelle.
         """
         try:
-            # Récupérer la réponse complète d'abord
-            response_text = self._call_deepseek_api(prompt, conversation_history, files)
-            
-            if not response_text:
-                yield "Désolé, je n'ai pas pu générer de réponse."
+            # Vérifier que la session existe
+            session = ChatSession.query.get(session_id)
+            if not session:
+                yield "Erreur: Session non trouvée"
                 return
             
-            # Simuler le streaming caractère par caractère
-            for char in response_text:
-                yield char
-                time.sleep(0.01)  # Petit délai pour l'effet de streaming
-                
-        except Exception as e:
-            logger.error(f"Erreur dans stream_message: {str(e)}")
-            yield f"Erreur: {str(e)}"
-    
-    def stream_message_realtime(
-        self,
-        prompt: str,
-        conversation_history: Optional[List[Dict[str, str]]] = None,
-        files: Optional[List[Dict[str, Any]]] = None
-    ) -> Generator[str, None, None]:
-        """
-        Streaming en temps réel via l'API OpenRouter si supporté.
-        """
-        try:
-            messages = self._build_messages(prompt, conversation_history, files)
+            # Compter les messages existants
+            existing_messages_count = ChatMessage.query.filter_by(session_id=session_id).count()
+            is_first_message = existing_messages_count == 0
             
+            # Récupérer l'historique de la session
+            conversation_history = self._get_session_history(session_id)
+            
+            # Construire le message utilisateur avec les fichiers
+            formatted_user_message = user_message
+            if files:
+                for file_data in files:
+                    file_content = file_data.get('content', '')
+                    file_name = file_data.get('name', 'fichier')
+                    if file_content:
+                        formatted_user_message += f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```"
+            
+            # Ajouter le message utilisateur à l'historique pour l'appel API
+            messages_for_api = conversation_history.copy()
+            messages_for_api.append({"role": "user", "content": formatted_user_message})
+            
+            # Construction du payload pour le streaming
             payload = {
                 "model": self.model_name,
-                "messages": messages,
-                "temperature": 0.7,
-                "max_tokens": 8192,
+                "messages": messages_for_api,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
                 "top_p": 0.95,
                 "stream": True
             }
@@ -244,6 +409,8 @@ class ChatEngine:
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {self.api_key}"
             }
+            
+            full_response = ""
             
             with self.http_client.stream(
                 "POST",
@@ -266,12 +433,28 @@ class ChatEngine:
                                     if chunk_data.get("choices") and len(chunk_data["choices"]) > 0:
                                         delta = chunk_data["choices"][0].get("delta", {})
                                         if delta.get("content"):
-                                            yield delta["content"]
+                                            chunk_content = delta["content"]
+                                            full_response += chunk_content
+                                            yield chunk_content
                                 except json.JSONDecodeError:
                                     continue
-                        
+            
+            # Sauvegarder les messages après le streaming
+            if full_response:
+                files_data_json = json.dumps([{
+                    'name': f.get('name', ''),
+                    'type': f.get('type', ''),
+                    'size': len(f.get('content', ''))
+                } for f in files]) if files else ''
+                
+                self._save_messages(session_id, user_message, full_response, files_data_json)
+                
+                # Générer un titre automatique si c'est le premier message
+                if is_first_message:
+                    self._generate_session_title(user_message, session_id)
+            
         except Exception as e:
-            logger.error(f"Erreur dans stream_message_realtime: {str(e)}")
+            logger.error(f"Erreur dans stream_message_to_session: {str(e)}")
             yield f"Erreur: {str(e)}"
 
 
