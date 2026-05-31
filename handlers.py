@@ -648,7 +648,7 @@ def get_user_repos(platform, access_token, limit=6):
 # ==================== FONCTIONS CHAT POSTGRESQL (CORRIGÉES) ====================
 
 def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
-    """Sauvegarde un message dans PostgreSQL - Table chat_messages"""
+    """Sauvegarde un message dans PostgreSQL - Table chat_messages avec création automatique de session"""
     try:
         if content is None:
             content = ''
@@ -758,7 +758,7 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
 
 
 def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, limit: int = 50):
-    """Récupère l'historique formaté pour l'IA"""
+    """Récupère l'historique formaté pour l'IA avec le bon format"""
     messages = get_conversation_history(app, user_id, conversation_id, limit)
     
     formatted_messages = []
@@ -775,6 +775,7 @@ def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, li
                 'content': str(content)
             })
     
+    logger.info(f"Messages formatés pour IA: {len(formatted_messages)} messages pour {conversation_id}")
     return formatted_messages
 
 
