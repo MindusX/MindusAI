@@ -358,6 +358,7 @@ def get_user_full_profile(app, user_id):
         response = requests.get(url, headers=get_baserow_headers(app), timeout=30)
         
         if response.status_code == 200:
+            logger.info(f"Profil récupéré depuis Baserow pour user {user_id}")
             return response.json()
         else:
             logger.error(f"Erreur récupération profil: {response.status_code}")
@@ -377,11 +378,20 @@ def sync_user_session_with_baserow(app, user_id):
         profile = get_user_full_profile(app, user_id)
         
         if profile:
-            # Mettre à jour l'email depuis Baserow
+            # Récupérer l'email depuis Baserow (priorité au Custom_Email)
             baserow_email = profile.get('Email', '')
-            if baserow_email and '@users.noreply.github.com' not in baserow_email:
+            custom_email = profile.get('Custom_Email', '')
+            
+            if custom_email and custom_email != '':
+                session['user_email'] = custom_email
+                session['has_custom_email'] = True
+                logger.info(f"Email chargé depuis Baserow (custom): {custom_email}")
+            elif baserow_email and '@users.noreply.github.com' not in baserow_email:
                 session['user_email'] = baserow_email
                 session['has_custom_email'] = profile.get('Email_Configured', False)
+                logger.info(f"Email chargé depuis Baserow: {baserow_email}")
+            else:
+                logger.info(f"Aucun email valide trouvé dans Baserow pour user {user_id}, email actuel: {session.get('user_email')}")
             
             # Mettre à jour les autres champs du profil
             session['user_name'] = profile.get('Nom', session.get('user_name', ''))
@@ -402,6 +412,9 @@ def sync_user_session_with_baserow(app, user_id):
             
             logger.info(f"Session synchronisée avec Baserow pour user {user_id}")
             return True
+        else:
+            logger.warning(f"Impossible de récupérer le profil Baserow pour user {user_id}")
+            return False
             
     except Exception as e:
         logger.error(f"Erreur synchronisation session: {str(e)}")
