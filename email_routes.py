@@ -55,11 +55,13 @@ def init_email_routes(app):
             if not user_id or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
+            # Cette fonction met à jour Baserow ET la session
             success = update_user_email(app, session, user_id, platform, new_email)
             
             if success:
                 logger.info(f"Email mis à jour avec succès: {new_email}")
-                return jsonify({'success': True, 'email': new_email})
+                # Retourner l'email depuis la session (qui vient d'être mise à jour)
+                return jsonify({'success': True, 'email': session.get('user_email')})
             else:
                 return jsonify({'success': False, 'error': 'Error saving email'}), 500
                 
@@ -114,7 +116,7 @@ def init_email_routes(app):
     @app.route('/api/user/email/debug')
     @login_required
     def debug_email():
-        """Route de debug pour voir l'email dans Baserow"""
+        """Route de debug pour voir l'email dans Baserow et la session"""
         user_id = session.get('user_id')
         
         if not user_id:
