@@ -1,6 +1,7 @@
 """
 Handlers pour la gestion des clés API.
 Génération, hachage, validation, révocation.
+Version migrée vers PostgreSQL avec SQLAlchemy.
 """
 
 import secrets
@@ -8,7 +9,8 @@ import hashlib
 import logging
 from datetime import datetime
 from typing import Dict, List, Optional, Any
-import requests
+
+from models import db, User, ApiKey
 
 logger = logging.getLogger(__name__)
 
@@ -33,139 +35,66 @@ def hash_api_key(api_key: str) -> str:
 
 
 def get_baserow_headers(app):
-    """Retourne les en-têtes pour les requêtes Baserow."""
+    """Retourne les en-têtes pour les requêtes (conservé pour compatibilité mais non utilisé)."""
     return {
-        'Authorization': f"Token {app.config['BASEROW_TOKEN']}",
+        'Authorization': f"Token {app.config.get('BASEROW_TOKEN', '')}",
         'Content-Type': 'application/json'
     }
 
 
 def get_table_fields(app, table_id: int) -> Optional[List[Dict]]:
     """
-    Récupère la structure des champs d'une table Baserow.
+    Récupère la structure des champs d'une table (conservé pour compatibilité).
+    Retourne None car plus utilisé avec PostgreSQL.
     """
-    try:
-        url = f"https://api.baserow.io/api/database/fields/table/{table_id}/"
-        response = requests.get(url, headers=get_baserow_headers(app), timeout=30)
-        
-        if response.status_code == 200:
-            fields = response.json()
-            logger.info(f"Champs de la table {table_id}: {[f['name'] for f in fields]}")
-            return fields
-        else:
-            logger.error(f"Erreur récupération champs: {response.status_code}")
-            return None
-    except Exception as e:
-        logger.error(f"Exception récupération champs: {str(e)}")
-        return None
+    logger.info(f"get_table_fields appelé avec table_id={table_id} - non utilisé avec PostgreSQL")
+    return None
 
 
 def create_api_key_in_baserow(app, user_id: int, name: str, hashed_key: str, scopes: str = 'read') -> Optional[Dict]:
     """
-    Enregistre une nouvelle clé API dans Baserow.
+    Enregistre une nouvelle clé API dans PostgreSQL.
+    Retourne un dictionnaire simulant l'ancien format Baserow.
     """
     try:
-        api_keys_table_id = app.config.get('BASEROW_API_KEYS_TABLE_ID')
-        if not api_keys_table_id:
-            logger.error("BASEROW_API_KEYS_TABLE_ID non configuré")
+        logger.info(f"Création clé API - User ID: {user_id}, Name: {name}")
+        
+        # Vérifier que l'utilisateur existe
+        user = User.query.get(user_id)
+        if not user:
+            logger.error(f"Utilisateur {user_id} non trouvé")
             return None
         
-        # Convertir en entier si c'est une chaîne
-        if isinstance(api_keys_table_id, str):
-            api_keys_table_id = int(api_keys_table_id)
+        # Créer la nouvelle clé API
+        new_key = ApiKey(
+            user_id=user_id,
+            name=name,
+            hashed_key=hashed_key,
+            scopes=scopes,
+            status='active',
+            created_at=datetime.utcnow(),
+            last_used=None
+        )
         
-        logger.info(f"Création clé API - Table ID: {api_keys_table_id}, User ID: {user_id}, Name: {name}")
+        db.session.add(new_key)
+        db.session.commit()
         
-        # Récupérer d'abord les champs de la table pour comprendre la structure
-        fields = get_table_fields(app, api_keys_table_id)
+        logger.info(f"Clé API créée avec succès: ID={new_key.id}")
         
-        # Déterminer le bon nom de champ pour user_id
-        # Baserow utilise souvent "user_id" comme champ de lien
-        # Le lien doit être envoyé comme un objet avec "id" ou "value"
-        
-        # Format correct pour un champ de lien dans Baserow:
-        # {"user_id": user_id} pour un champ de type "link_row"
-        # ou {"user_id": user_id} pour un champ de type "integer"
-        
-        data = {
-            'user_id': user_id,  # Pour un champ entier
-            'Nom': name,
-            'Hashed_Key': hashed_key,
-            'Scopes': scopes,
-            'Statut': 'active',
-            'Date_Creation': datetime.utcnow().isoformat(),
-            'Dernier_Acces': None
+        # Retourner un dictionnaire compatible avec l'ancien format Baserow
+        return {
+            'id': new_key.id,
+            'user_id': new_key.user_id,
+            'Nom': new_key.name,
+            'Hashed_Key': new_key.hashed_key,
+            'Scopes': new_key.scopes,
+            'Statut': new_key.status,
+            'Date_Creation': new_key.created_at.isoformat() if new_key.created_at else None,
+            'Dernier_Acces': new_key.last_used.isoformat() if new_key.last_used else None
         }
-        
-        # Essayer d'abord avec le format simple
-        url = f"https://api.baserow.io/api/database/rows/table/{api_keys_table_id}/?user_field_names=true"
-        
-        logger.info(f"Tentative 1 - Envoi requête avec données: {data}")
-        
-        response = requests.post(url, headers=get_baserow_headers(app), json=data, timeout=30)
-        
-        if response.status_code in [200, 201]:
-            logger.info(f"Clé API créée avec succès (format 1): ID={response.json().get('id')}")
-            return response.json()
-        
-        # Si ça échoue, essayer avec le format de lien Baserow
-        logger.warning(f"Format 1 échoué: {response.status_code} - {response.text}")
-        
-        # Essayer avec le format de lien (pour les champs link_row)
-        data_link = {
-            'user_id': user_id,  # Baserow accepte directement l'ID pour les liens
-            'Nom': name,
-            'Hashed_Key': hashed_key,
-            'Scopes': scopes,
-            'Statut': 'active',
-            'Date_Creation': datetime.utcnow().isoformat(),
-            'Dernier_Acces': None
-        }
-        
-        logger.info(f"Tentative 2 - Envoi requête avec format lien: {data_link}")
-        
-        # Utiliser l'API sans user_field_names pour avoir les IDs réels
-        url_raw = f"https://api.baserow.io/api/database/rows/table/{api_keys_table_id}/"
-        
-        response2 = requests.post(url_raw, headers=get_baserow_headers(app), json=data_link, timeout=30)
-        
-        if response2.status_code in [200, 201]:
-            logger.info(f"Clé API créée avec succès (format 2): ID={response2.json().get('id')}")
-            return response2.json()
-        
-        # Dernier essai: utiliser le format avec l'objet complet
-        logger.warning(f"Format 2 échoué: {response2.status_code} - {response2.text}")
-        
-        # Essayer de créer sans user_id d'abord pour voir la structure
-        data_no_user = {
-            'Nom': name,
-            'Hashed_Key': hashed_key,
-            'Scopes': scopes,
-            'Statut': 'active',
-            'Date_Creation': datetime.utcnow().isoformat(),
-            'Dernier_Acces': None
-        }
-        
-        logger.info(f"Tentative 3 - Envoi requête sans user_id: {data_no_user}")
-        
-        response3 = requests.post(url_raw, headers=get_baserow_headers(app), json=data_no_user, timeout=30)
-        
-        if response3.status_code in [200, 201]:
-            result = response3.json()
-            logger.info(f"Clé API créée sans user_id, ID: {result.get('id')}")
-            # Maintenant mettre à jour avec le user_id
-            update_url = f"https://api.baserow.io/api/database/rows/table/{api_keys_table_id}/{result['id']}/"
-            update_data = {'user_id': user_id}
-            patch_response = requests.patch(update_url, headers=get_baserow_headers(app), json=update_data, timeout=30)
-            if patch_response.status_code in [200, 201]:
-                logger.info(f"User_id ajouté avec succès à la clé API")
-                return result
-            return result
-        
-        logger.error(f"Tous les formats ont échoué. Dernière erreur: {response3.status_code} - {response3.text}")
-        return None
             
     except Exception as e:
+        db.session.rollback()
         logger.error(f"Exception création clé API: {str(e)}")
         return None
 
@@ -173,47 +102,28 @@ def create_api_key_in_baserow(app, user_id: int, name: str, hashed_key: str, sco
 def get_user_api_keys(app, user_id: int) -> List[Dict]:
     """
     Récupère toutes les clés API d'un utilisateur.
+    Retourne une liste de dictionnaires compatibles avec l'ancien format Baserow.
     """
     try:
-        api_keys_table_id = app.config.get('BASEROW_API_KEYS_TABLE_ID')
-        if not api_keys_table_id:
-            logger.error("BASEROW_API_KEYS_TABLE_ID non configuré")
-            return []
+        logger.info(f"Récupération clés API pour user {user_id}")
         
-        if isinstance(api_keys_table_id, str):
-            api_keys_table_id = int(api_keys_table_id)
+        keys = ApiKey.query.filter_by(user_id=user_id).order_by(ApiKey.created_at.desc()).all()
         
-        # Essayer différents formats de filtre
-        url = f"https://api.baserow.io/api/database/rows/table/{api_keys_table_id}/?user_field_names=true&user_id={user_id}"
+        result = []
+        for key in keys:
+            result.append({
+                'id': key.id,
+                'user_id': key.user_id,
+                'Nom': key.name,
+                'Hashed_Key': key.hashed_key,  # Ne sera pas exposé au frontend
+                'Scopes': key.scopes,
+                'Statut': key.status,
+                'Date_Creation': key.created_at.isoformat() if key.created_at else None,
+                'Dernier_Acces': key.last_used.isoformat() if key.last_used else None
+            })
         
-        logger.info(f"Récupération clés API - URL: {url}")
-        
-        response = requests.get(url, headers=get_baserow_headers(app), timeout=30)
-        
-        if response.status_code == 200:
-            data = response.json()
-            keys = data.get('results', [])
-            logger.info(f"{len(keys)} clé(s) API trouvée(s) pour user {user_id}")
-            for key in keys:
-                key.pop('Hashed_Key', None)
-            return keys
-        else:
-            # Essayer avec filtre différent
-            url2 = f"https://api.baserow.io/api/database/rows/table/{api_keys_table_id}/?user_id={user_id}"
-            response2 = requests.get(url2, headers=get_baserow_headers(app), timeout=30)
-            
-            if response2.status_code == 200:
-                data = response2.json()
-                keys = data.get('results', [])
-                logger.info(f"{len(keys)} clé(s) API trouvée(s) pour user {user_id}")
-                for key in keys:
-                    # Nettoyer les champs pour le frontend
-                    if 'Hashed_Key' in key:
-                        del key['Hashed_Key']
-                return keys
-            else:
-                logger.error(f"Erreur récupération clés API: {response.status_code} - {response.text}")
-                return []
+        logger.info(f"{len(result)} clé(s) API trouvée(s) pour user {user_id}")
+        return result
             
     except Exception as e:
         logger.error(f"Exception récupération clés API: {str(e)}")
@@ -225,27 +135,21 @@ def delete_api_key_in_baserow(app, key_id: int) -> bool:
     Supprime une clé API (révocation).
     """
     try:
-        api_keys_table_id = app.config.get('BASEROW_API_KEYS_TABLE_ID')
-        if not api_keys_table_id:
-            return False
-        
-        if isinstance(api_keys_table_id, str):
-            api_keys_table_id = int(api_keys_table_id)
-        
-        url = f"https://api.baserow.io/api/database/rows/table/{api_keys_table_id}/{key_id}/"
-        
         logger.info(f"Suppression clé API {key_id}")
         
-        response = requests.delete(url, headers=get_baserow_headers(app), timeout=30)
-        
-        if response.status_code in [200, 204]:
-            logger.info(f"Clé API {key_id} supprimée")
-            return True
-        else:
-            logger.error(f"Erreur suppression clé API: {response.status_code} - {response.text}")
+        key = ApiKey.query.get(key_id)
+        if not key:
+            logger.error(f"Clé API {key_id} non trouvée")
             return False
+        
+        db.session.delete(key)
+        db.session.commit()
+        
+        logger.info(f"Clé API {key_id} supprimée")
+        return True
             
     except Exception as e:
+        db.session.rollback()
         logger.error(f"Exception suppression clé API: {str(e)}")
         return False
 
@@ -255,26 +159,19 @@ def update_last_access(app, key_id: int) -> bool:
     Met à jour la date du dernier accès d'une clé API.
     """
     try:
-        api_keys_table_id = app.config.get('BASEROW_API_KEYS_TABLE_ID')
-        if not api_keys_table_id:
+        key = ApiKey.query.get(key_id)
+        if not key:
+            logger.error(f"Clé API {key_id} non trouvée pour mise à jour last_used")
             return False
         
-        if isinstance(api_keys_table_id, str):
-            api_keys_table_id = int(api_keys_table_id)
+        key.last_used = datetime.utcnow()
+        db.session.commit()
         
-        url = f"https://api.baserow.io/api/database/rows/table/{api_keys_table_id}/{key_id}/"
-        
-        data = {'Dernier_Acces': datetime.utcnow().isoformat()}
-        
-        response = requests.patch(url, headers=get_baserow_headers(app), json=data, timeout=30)
-        
-        if response.status_code in [200, 201]:
-            return True
-        else:
-            logger.error(f"Erreur mise à jour dernier accès: {response.status_code} - {response.text}")
-            return False
+        logger.info(f"Dernier accès mis à jour pour clé API {key_id}")
+        return True
         
     except Exception as e:
+        db.session.rollback()
         logger.error(f"Exception mise à jour dernier accès: {str(e)}")
         return False
 
@@ -282,40 +179,61 @@ def update_last_access(app, key_id: int) -> bool:
 def validate_api_key(app, api_key: str) -> Optional[Dict]:
     """
     Valide une clé API et retourne les informations utilisateur associées.
+    Utilisé pour l'authentification API externe.
     """
     try:
         hashed = hash_api_key(api_key)
-        
-        api_keys_table_id = app.config.get('BASEROW_API_KEYS_TABLE_ID')
-        if not api_keys_table_id:
-            return None
-        
-        if isinstance(api_keys_table_id, str):
-            api_keys_table_id = int(api_keys_table_id)
-        
-        url = f"https://api.baserow.io/api/database/rows/table/{api_keys_table_id}/?user_field_names=true&Hashed_Key={hashed}&Statut=active"
-        
         logger.info(f"Validation clé API - Hash: {hashed[:20]}...")
         
-        response = requests.get(url, headers=get_baserow_headers(app), timeout=30)
+        # Rechercher la clé API
+        key = ApiKey.query.filter_by(hashed_key=hashed, status='active').first()
         
-        if response.status_code == 200:
-            data = response.json()
-            results = data.get('results', [])
-            if results:
-                key_info = results[0]
-                logger.info(f"Clé API valide trouvée")
-                update_last_access(app, key_info.get('id'))
-                
-                user_id = key_info.get('user_id')
-                if user_id:
-                    users_table_id = app.config.get('BASEROW_TABLE_ID')
-                    user_url = f"https://api.baserow.io/api/database/rows/table/{users_table_id}/{user_id}/?user_field_names=true"
-                    user_response = requests.get(user_url, headers=get_baserow_headers(app), timeout=30)
-                    if user_response.status_code == 200:
-                        return user_response.json()
-            
-        return None
+        if not key:
+            logger.warning("Aucune clé API valide trouvée")
+            return None
+        
+        logger.info(f"Clé API valide trouvée pour user_id: {key.user_id}")
+        
+        # Mettre à jour le dernier accès
+        update_last_access(app, key.id)
+        
+        # Récupérer l'utilisateur associé
+        user = User.query.get(key.user_id)
+        
+        if not user:
+            logger.error(f"Utilisateur {key.user_id} non trouvé pour la clé API")
+            return None
+        
+        # Retourner les informations utilisateur dans le format attendu
+        return {
+            'id': user.id,
+            'Email': user.email,
+            'Custom_Email': user.custom_email,
+            'Email_Configured': user.email_configured,
+            'Nom': user.name,
+            'Pseudo': user.username,
+            'Plateforme': user.platform,
+            'ID_Plateforme': user.platform_id,
+            'Avatar_URL': user.avatar_url,
+            'Profil_URL': user.profile_url,
+            'Access_Token': user.access_token,
+            'Refresh_Token': user.refresh_token,
+            'Est_Actif': user.is_active,
+            'Bio': user.bio,
+            'Website': user.website,
+            'Company': user.company,
+            'Location': user.location,
+            'Phone': user.phone,
+            'Email_Notifications': user.email_notifications,
+            'Push_Notifications': user.push_notifications,
+            'Default_Model': user.default_model,
+            'Theme': user.theme,
+            'Language': user.language,
+            'Code_Editor_Theme': user.code_editor_theme,
+            'Auto_Save': user.auto_save,
+            'Max_Tokens': user.max_tokens,
+            'Temperature': user.temperature
+        }
         
     except Exception as e:
         logger.error(f"Exception validation clé API: {str(e)}")
@@ -324,31 +242,38 @@ def validate_api_key(app, api_key: str) -> Optional[Dict]:
 
 def get_api_keys_table_structure(app) -> Optional[Dict]:
     """
-    Récupère la structure complète de la table des clés API.
+    Récupère la structure de la table des clés API (conservé pour compatibilité).
+    Retourne des informations sur la structure PostgreSQL.
     """
     try:
-        api_keys_table_id = app.config.get('BASEROW_API_KEYS_TABLE_ID')
-        if not api_keys_table_id:
-            return {'error': 'BASEROW_API_KEYS_TABLE_ID not configured'}
+        # Compter le nombre de clés dans la base
+        key_count = ApiKey.query.count()
         
-        if isinstance(api_keys_table_id, str):
-            api_keys_table_id = int(api_keys_table_id)
-        
-        # Récupérer les champs
-        fields_url = f"https://api.baserow.io/api/database/fields/table/{api_keys_table_id}/"
-        fields_response = requests.get(fields_url, headers=get_baserow_headers(app), timeout=30)
-        
-        # Récupérer un exemple de ligne
-        rows_url = f"https://api.baserow.io/api/database/rows/table/{api_keys_table_id}/?size=1"
-        rows_response = requests.get(rows_url, headers=get_baserow_headers(app), timeout=30)
+        # Récupérer un exemple de clé
+        sample_key = ApiKey.query.first()
         
         return {
-            'table_id': api_keys_table_id,
-            'fields': fields_response.json() if fields_response.status_code == 200 else None,
-            'sample_row': rows_response.json().get('results', [])[0] if rows_response.status_code == 200 else None,
-            'fields_status': fields_response.status_code,
-            'rows_status': rows_response.status_code
+            'table_id': 'postgresql_api_keys',
+            'fields': [
+                {'name': 'id', 'type': 'integer'},
+                {'name': 'user_id', 'type': 'integer'},
+                {'name': 'name', 'type': 'text'},
+                {'name': 'hashed_key', 'type': 'text'},
+                {'name': 'scopes', 'type': 'text'},
+                {'name': 'status', 'type': 'text'},
+                {'name': 'created_at', 'type': 'datetime'},
+                {'name': 'last_used', 'type': 'datetime'}
+            ],
+            'sample_row': {
+                'id': sample_key.id if sample_key else None,
+                'Nom': sample_key.name if sample_key else None,
+                'Statut': sample_key.status if sample_key else None
+            } if sample_key else None,
+            'fields_status': 200,
+            'rows_status': 200,
+            'total_keys': key_count
         }
         
     except Exception as e:
+        logger.error(f"Exception get_api_keys_table_structure: {str(e)}")
         return {'error': str(e)}
