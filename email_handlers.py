@@ -73,6 +73,7 @@ def sync_email_to_session(app, session_obj, user_id):
         if email:
             session_obj['user_email'] = email
             session_obj['has_custom_email'] = True
+            session_obj.modified = True
             logger.info(f"Session synchronisée avec email Baserow: {email}")
             return True
         else:
@@ -111,6 +112,7 @@ def refresh_user_session_email(app, session_obj):
     if email:
         session_obj['user_email'] = email
         session_obj['has_custom_email'] = True
+        session_obj.modified = True
         logger.info(f"Email chargé depuis Baserow: {email}")
         return True
     
@@ -123,11 +125,7 @@ def update_user_email(app, session_obj, user_id, platform, new_email):
     Met à jour l'email dans la session et dans Baserow
     """
     try:
-        # Mettre à jour la session
-        session_obj['user_email'] = new_email
-        session_obj['has_custom_email'] = True
-        
-        # Préparer les données pour Baserow
+        # 1. Mettre à jour Baserow d'abord
         user_data = {
             'email': new_email,
             'has_custom_email': True,
@@ -140,11 +138,15 @@ def update_user_email(app, session_obj, user_id, platform, new_email):
             'refresh_token': session_obj.get('refresh_token')
         }
         
-        # Sauvegarder dans Baserow
         result = create_or_update_user(app, user_data, platform)
         
         if result:
-            logger.info(f"Email mis à jour avec succès: {new_email}")
+            # 2. METTRE À JOUR LA SESSION IMMÉDIATEMENT
+            session_obj['user_email'] = new_email
+            session_obj['has_custom_email'] = True
+            session_obj.modified = True  # Force Flask à sauvegarder le cookie de session
+            
+            logger.info(f"Email mis à jour avec succès dans Baserow ET dans la session: {new_email}")
             return True
         else:
             logger.error(f"Erreur lors de la sauvegarde de l'email dans Baserow")
