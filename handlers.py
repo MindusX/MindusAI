@@ -380,6 +380,7 @@ def get_user_full_profile(app, user_id):
     Retourne un dictionnaire simulant l'ancien format Baserow.
     """
     try:
+        # Utiliser SQLAlchemy au lieu de requests
         user = User.query.get(user_id)
         
         if not user:
@@ -388,6 +389,7 @@ def get_user_full_profile(app, user_id):
         
         logger.info(f"Profil récupéré - Email: {user.email}, Nom: {user.name}")
         
+        # Retourner un dictionnaire compatible avec l'ancien format Baserow
         return {
             'id': user.id,
             'Email': user.email,
@@ -423,7 +425,6 @@ def get_user_full_profile(app, user_id):
     except Exception as e:
         logger.error(f"Exception récupération profil: {str(e)}")
         return None
-
 
 def get_user_repositories(platform, access_token, username):
     """Récupère la liste des dépôts de l'utilisateur."""
