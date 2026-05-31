@@ -22,20 +22,15 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 # Configuration OAuth - CORRIGÉ POUR LES GITHUB APPS
-# GitHub Apps nécessitent une URL d'autorisation spécifique avec le paramètre 'installation_id'
-# Pour les utilisateurs externes, on utilise le flux standard OAuth qui fonctionne avec les GitHub Apps
 OAUTH_CONFIG = {
     'github': {
-        # URL d'autorisation standard - compatible avec les GitHub Apps
         'authorize_url': 'https://github.com/login/oauth/authorize',
         'token_url': 'https://github.com/login/oauth/access_token',
         'userinfo_url': 'https://api.github.com/user',
         'emails_url': 'https://api.github.com/user/emails',
-        # Scopes nécessaires pour GitHub Apps
         'scope': 'repo workflow user:email read:user',
         'client_id': None,
         'client_secret': None,
-        # Pour GitHub Apps, on peut aussi spécifier l'ID de l'installation
         'allow_signup': True
     },
     'gitlab': {
@@ -99,7 +94,6 @@ def update_oauth_config(app):
     OAUTH_CONFIG['bitbucket']['client_id'] = app.config['BITBUCKET_CLIENT_ID']
     OAUTH_CONFIG['bitbucket']['client_secret'] = app.config['BITBUCKET_CLIENT_SECRET']
     
-    # Log pour vérifier la configuration GitHub
     logger.info(f"Configuration GitHub - Client ID: {app.config['GITHUB_CLIENT_ID'][:10]}..." if app.config['GITHUB_CLIENT_ID'] else "GitHub Client ID non configuré")
 
 
@@ -194,7 +188,6 @@ def create_or_update_user(app, user_data, platform):
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
             
             logger.info(f"Création utilisateur - URL: {base_url}")
-            logger.info(f"Données: {baserow_data}")
             
             response = requests.post(
                 base_url,
@@ -215,7 +208,6 @@ def create_or_update_user(app, user_data, platform):
             update_url = f"https://api.baserow.io/api/database/rows/table/{table_id}/{row_id}/?user_field_names=true"
             
             logger.info(f"Mise à jour utilisateur - URL: {update_url}, row_id: {row_id}")
-            logger.info(f"Données: {baserow_data}")
             
             response = requests.patch(
                 update_url,
@@ -241,7 +233,6 @@ def get_user_email(platform, access_token):
     """Récupère l'email de l'utilisateur depuis la plateforme."""
     try:
         if platform == 'github':
-            # Tentative 1: API emails avec scope user:email
             emails_response = requests.get(
                 OAUTH_CONFIG['github']['emails_url'],
                 headers={'Authorization': f'Bearer {access_token}', 'Accept': 'application/vnd.github.v3+json'},
@@ -249,40 +240,24 @@ def get_user_email(platform, access_token):
             )
             if emails_response.status_code == 200:
                 emails = emails_response.json()
-                logger.info(f"GitHub emails response: {emails}")
-                
-                # Chercher email principal vérifié
                 for email in emails:
                     if email.get('primary') and email.get('verified'):
-                        logger.info(f"Email trouvé (primary+verified): {email.get('email')}")
                         return email.get('email')
-                
-                # Sinon chercher un email vérifié
                 for email in emails:
                     if email.get('verified'):
-                        logger.info(f"Email trouvé (verified): {email.get('email')}")
                         return email.get('email')
-                
-                # Si aucun email vérifié, prendre le premier
                 if emails:
-                    logger.info(f"Aucun email vérifié, utilisation du premier: {emails[0].get('email')}")
                     return emails[0].get('email')
             
-            # Tentative 2: depuis user info (peut retourner null si email privé)
             user_response = requests.get(
                 OAUTH_CONFIG['github']['userinfo_url'],
-                headers={'Authorization': f'Bearer {access_token}', 'Accept': 'application/vnd.github.v3+json'},
+                headers={'Authorization': f'Bearer {access_token}'},
                 timeout=10
             )
             if user_response.status_code == 200:
                 user_data = user_response.json()
                 if user_data.get('email'):
-                    logger.info(f"Email trouvé dans user info: {user_data.get('email')}")
                     return user_data.get('email')
-            
-            # Si aucun email trouvé, retourner None
-            logger.warning("Aucun email trouvé pour l'utilisateur GitHub")
-            return None
                         
         elif platform == 'gitlab':
             user_response = requests.get(
@@ -367,6 +342,70 @@ def get_user_info_from_platform(platform, access_token):
     except Exception as e:
         logger.error(f"Exception get_user_info_from_platform {platform}: {str(e)}")
         return None
+
+
+# ==================== FONCTIONS DE SYNCHRONISATION BASEROW ====================
+
+def get_user_full_profile(app, user_id):
+    """
+    Récupère le profil complet d'un utilisateur depuis Baserow.
+    Retourne un dictionnaire avec toutes les informations.
+    """
+    try:
+        table_id = app.config['BASEROW_TABLE_ID']
+        url = f"https://api.baserow.io/api/database/rows/table/{table_id}/{user_id}/?user_field_names=true"
+        
+        response = requests.get(url, headers=get_baserow_headers(app), timeout=30)
+        
+        if response.status_code == 200:
+            return response.json()
+        else:
+            logger.error(f"Erreur récupération profil: {response.status_code}")
+            return None
+            
+    except Exception as e:
+        logger.error(f"Exception récupération profil: {str(e)}")
+        return None
+
+
+def sync_user_session_with_baserow(app, user_id):
+    """
+    Synchronise la session utilisateur avec les données Baserow.
+    Met à jour l'email et les autres champs dans la session.
+    """
+    try:
+        profile = get_user_full_profile(app, user_id)
+        
+        if profile:
+            # Mettre à jour l'email depuis Baserow
+            baserow_email = profile.get('Email', '')
+            if baserow_email and '@users.noreply.github.com' not in baserow_email:
+                session['user_email'] = baserow_email
+                session['has_custom_email'] = profile.get('Email_Configured', False)
+            
+            # Mettre à jour les autres champs du profil
+            session['user_name'] = profile.get('Nom', session.get('user_name', ''))
+            session['user_bio'] = profile.get('Bio', '')
+            session['user_website'] = profile.get('Website', '')
+            session['user_company'] = profile.get('Company', '')
+            session['user_location'] = profile.get('Location', '')
+            session['user_phone'] = profile.get('Phone', '')
+            session['email_notifications'] = profile.get('Email_Notifications', True)
+            session['push_notifications'] = profile.get('Push_Notifications', True)
+            session['default_model'] = profile.get('Default_Model', 'openrouter/free')
+            session['theme'] = profile.get('Theme', 'light')
+            session['language'] = profile.get('Language', 'en')
+            session['code_editor_theme'] = profile.get('Code_Editor_Theme', 'vs-dark')
+            session['auto_save'] = profile.get('Auto_Save', True)
+            session['max_tokens'] = profile.get('Max_Tokens', 4096)
+            session['temperature'] = profile.get('Temperature', 0.7)
+            
+            logger.info(f"Session synchronisée avec Baserow pour user {user_id}")
+            return True
+            
+    except Exception as e:
+        logger.error(f"Erreur synchronisation session: {str(e)}")
+        return False
 
 
 def get_user_repositories(platform, access_token, username):
