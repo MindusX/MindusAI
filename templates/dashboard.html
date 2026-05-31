@@ -285,7 +285,7 @@
     <div class="flex-1 min-w-0">
       <p class="text-sm font-medium text-gray-900 truncate">{{ user.name if user and user.name else 'User' }}</p>
       <p class="text-xs text-gray-500 truncate" id="sidebar-email">
-        {% if user and user.email and user.email != '' and user.email != 'None' and '@users.noreply.github.com' not in user.email %}
+        {% if user and user.email and user.email != '' and user.email != 'None' %}
           {{ user.email }}
         {% else %}
           <span class="text-amber-600">Email required</span>
@@ -403,7 +403,7 @@
         </div>
         <p class="text-gray-600 text-sm mb-1" id="profile-email">
           <i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>
-          {% if user and user.email and user.email != '' and user.email != 'None' and '@users.noreply.github.com' not in user.email %}
+          {% if user and user.email and user.email != '' and user.email != 'None' %}
             {{ user.email }}
           {% else %}
             <span class="text-amber-600">No email configured - <a href="/parametre" class="text-blue-600 hover:underline">Add one</a></span>
@@ -630,7 +630,14 @@
   
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
-  // Check profile completion status
+  function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  // Check profile completion status via API
   async function checkProfileStatus() {
     try {
       const response = await fetch('/api/user/profile-status');
@@ -643,23 +650,23 @@
         const messageSpan = document.getElementById('profile-notification-message');
         const missingBadge = document.getElementById('missing-fields-badge');
         const missingCountSpan = document.getElementById('missing-count');
-        const profileEmail = document.getElementById('profile-email');
-        const sidebarEmail = document.getElementById('sidebar-email');
+        const profileEmailSpan = document.getElementById('profile-email');
+        const sidebarEmailSpan = document.getElementById('sidebar-email');
         
         // Update email display
-        if (data.current_email && data.current_email !== 'None' && !data.current_email.includes('@users.noreply.github.com')) {
-          if (profileEmail) {
-            profileEmail.innerHTML = `<i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>${escapeHtml(data.current_email)}`;
+        if (data.current_email && data.current_email !== 'None') {
+          if (profileEmailSpan) {
+            profileEmailSpan.innerHTML = `<i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>${escapeHtml(data.current_email)}`;
           }
-          if (sidebarEmail) {
-            sidebarEmail.innerHTML = escapeHtml(data.current_email);
+          if (sidebarEmailSpan) {
+            sidebarEmailSpan.innerHTML = escapeHtml(data.current_email);
           }
         } else if (data.needs_email) {
-          if (profileEmail) {
-            profileEmail.innerHTML = `<i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i><span class="text-amber-600">No email configured - <a href="/parametre" class="text-blue-600 hover:underline">Add one</a></span>`;
+          if (profileEmailSpan) {
+            profileEmailSpan.innerHTML = `<i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i><span class="text-amber-600">No email configured - <a href="/parametre" class="text-blue-600 hover:underline">Add one</a></span>`;
           }
-          if (sidebarEmail) {
-            sidebarEmail.innerHTML = '<span class="text-amber-600">Email required</span>';
+          if (sidebarEmailSpan) {
+            sidebarEmailSpan.innerHTML = '<span class="text-amber-600">Email required</span>';
           }
         }
         
@@ -696,13 +703,6 @@
   function dismissProfileNotification() {
     document.getElementById('profileNotification').classList.add('hidden');
     sessionStorage.setItem('profile_notification_dismissed', 'true');
-  }
-  
-  function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
   
   window.addEventListener('load', () => {
