@@ -37,12 +37,6 @@ if database_url:
         database_url = database_url.replace('sslmode=required', 'sslmode=require')
         logger.info("Correction: sslmode=required -> sslmode=require")
     
-    # Correction 3: Supprimer les paramètres SSL problématiques en dernier recours
-    # Certaines versions de psycopg2 ne supportent pas bien tous les paramètres
-    if 'sslmode=require' in database_url:
-        # Garder uniquement le paramètre sslmode, c'est suffisant pour Neon
-        pass
-    
     app.config['SQLALCHEMY_DATABASE_URI'] = database_url
     logger.info(f"Configuration PostgreSQL: {database_url[:60]}...")
 else:
@@ -94,7 +88,7 @@ else:
 # Initialisation de SQLAlchemy
 db.init_app(app)
 
-# Création des tables au démarrage (Neon)
+# Création des tables au démarrage (Neon) - Version sécurisée
 with app.app_context():
     try:
         # Tester d'abord la connexion
@@ -103,7 +97,8 @@ with app.app_context():
             conn.execute(text("SELECT 1"))
             logger.info("Connexion à PostgreSQL réussie !")
         
-        # Créer les tables
+        # Créer les tables uniquement si elles n'existent pas
+        # create_all() est sûr car il ne recrée pas les tables existantes
         db.create_all()
         logger.info("Tables PostgreSQL créées/vérifiées avec succès")
         
@@ -114,8 +109,9 @@ with app.app_context():
         logger.info(f"Tables existantes dans la base: {tables}")
         
     except Exception as e:
-        logger.error(f"Erreur lors de la connexion/création des tables: {str(e)}")
-        logger.error("Vérifie que l'URL DATABASE_URL est correcte et que Neon est accessible")
+        # Ne pas bloquer l'application si les tables existent déjà
+        logger.warning(f"Attention lors de la vérification/création des tables: {str(e)}")
+        logger.info("L'application continue son démarrage...")
 
 # Initialiser les routes
 init_routes(app)
