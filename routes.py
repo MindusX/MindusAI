@@ -288,6 +288,7 @@ def init_routes(app):
                         user_email = email
                         session['user_email'] = email
                         session['has_custom_email'] = True
+                        session.modified = True  # Force Flask à sauvegarder la session
                         logger.info(f"Email chargé depuis Baserow: {email}")
                     else:
                         logger.info(f"Aucun email valide dans Baserow pour user {user_id}")
@@ -558,9 +559,10 @@ def init_routes(app):
             baserow_user = create_or_update_user(app, user_data, platform)
             
             if baserow_user:
-                # Mettre à jour la session
+                # METTRE À JOUR LA SESSION IMMÉDIATEMENT
                 session['user_email'] = new_email
                 session['has_custom_email'] = True
+                session.modified = True  # Force Flask à sauvegarder le cookie de session
                 
                 logger.info(f"Email mis à jour avec succès pour user {user_id}: {new_email}")
                 return jsonify({'success': True, 'email': new_email})
