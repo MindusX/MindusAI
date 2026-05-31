@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>API Keys · Mindus Forge</title>
+  <meta name="description" content="Manage your API keys for Mindus Forge">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    main, nav, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Navigation styles */
+    nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    #mobile-menu {
+      background: rgba(255, 255, 255, 0.95) !important;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .settings-card {
+      background: white;
+      border: 1px solid #eef2f6;
+      border-radius: 24px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      margin-bottom: 24px;
+    }
+    
+    .settings-card:hover {
+      border-color: #3b82f6;
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
+    }
+
+    .api-key-item {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      transition: all 0.2s ease;
+      border: 1px solid #e2e8f0;
+    }
+    
+    .api-key-item:hover {
+      border-color: #3b82f6;
+      background: white;
+    }
+
+    .toast-notification {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1a1a1a;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      z-index: 100;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .toast-notification.show {
+      opacity: 1;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      border: none;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+      transition: all 0.3s;
+    }
+    
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #1d4ed8, #4338ca);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+      transform: translateY(-2px);
+    }
+    
+    .btn-secondary {
+      background: white;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      transition: all 0.3s;
+    }
+    
+    .btn-secondary:hover {
+      background: #f8fafc;
+      border-color: #3b82f6;
+      color: #2563eb;
+      transform: translateY(-2px);
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: white;
+      transition: all 0.2s;
+    }
+    .btn-danger:hover {
+      background: #b91c1c;
+      transform: translateY(-2px);
+    }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-overlay.show {
+      display: flex;
+    }
+    .modal-container {
+      background: white;
+      border-radius: 16px;
+      max-width: 500px;
+      width: 90%;
+      padding: 1.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .modal-header h3 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #111827;
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #9ca3af;
+    }
+    .modal-close:hover {
+      color: #374151;
+    }
+
+    .key-display {
+      background: #0f172a;
+      color: #38bdf8;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 0.75rem;
+      padding: 0.75rem;
+      border-radius: 8px;
+      word-break: break-all;
+    }
+
+    @media (max-width: 768px) {
+      .settings-card {
+        padding: 20px;
+      }
+      .btn-primary, .btn-secondary, .btn-danger {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navigation avec menu burger -->
+<nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+    <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+      <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+        Mindus Forge
+      </span>
+    </div>
+
+    <div class="hidden md:flex items-center space-x-10">
+      <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+      <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
+      <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
+      <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+      <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+      <a href="/parametre" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Settings</a>
+    </div>
+
+    <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+      <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
+    <div class="flex flex-col space-y-2">
+      <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+      <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
+      <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
+      <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+      <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+      <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
+      <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
+        <i data-lucide="log-out" class="w-5 h-5"></i>
+        <span>Logout</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<main class="pt-28 pb-12 relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+  <div class="mb-8 text-center">
+    <h1 class="text-3xl font-bold text-gray-900">API Keys</h1>
+    <p class="text-gray-600 mt-2">Manage your API keys for programmatic access to Mindus Forge</p>
+  </div>
+
+  <!-- API Keys Section -->
+  <div class="settings-card p-6 md:p-8">
+    <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
+      <h2 class="text-xl font-semibold flex items-center">
+        <i data-lucide="key" class="w-6 h-6 mr-2 text-gray-700"></i>
+        Your API Keys
+      </h2>
+      <button onclick="openCreateKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-medium text-sm">
+        <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i>
+        Create New Key
+      </button>
+    </div>
+    <p class="text-sm text-gray-500 mb-6">
+      API keys allow you to authenticate requests to the Mindus Forge API. 
+      Keep them secure and never expose them in client-side code.
+    </p>
+    
+    <div id="api-keys-list" class="space-y-3">
+      <div class="text-center text-gray-500 py-8 flex flex-col items-center gap-3">
+        <i data-lucide="key" class="w-12 h-12 text-gray-300"></i>
+        <span>Loading your API keys...</span>
+      </div>
+    </div>
+    
+    <div class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
+      <div class="flex gap-3">
+        <i data-lucide="info" class="w-5 h-5 text-blue-500 flex-shrink-0"></i>
+        <div class="text-sm text-blue-800">
+          <strong class="font-semibold">Security Notice:</strong>
+          <p class="mt-1">Your API key is shown only once when created. Make sure to copy and store it securely. 
+          If you lose it, you'll need to generate a new key.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Key Modal -->
+  <div id="createKeyModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3>Create New API Key</h3>
+        <button onclick="closeCreateKeyModal()" class="modal-close">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Key Name</label>
+          <input type="text" id="keyName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
+                 placeholder="e.g., Production, Development, CI/CD">
+          <p class="text-xs text-gray-500 mt-1">Give your key a descriptive name to remember its purpose.</p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Permissions (Scopes)</label>
+          <select id="keyScopes" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            <option value="read">Read only</option>
+            <option value="read,write">Read & Write</option>
+            <option value="read,write,admin">Admin</option>
+          </select>
+          <p class="text-xs text-gray-500 mt-1">Choose the level of access for this key.</p>
+        </div>
+        <div class="flex justify-end gap-3 pt-4">
+          <button onclick="closeCreateKeyModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
+          <button onclick="createApiKey()" class="btn-primary px-4 py-2 rounded-lg">Create Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Key Display Modal -->
+  <div id="newKeyModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3>Your New API Key</h3>
+        <button onclick="closeNewKeyModal()" class="modal-close">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-3 rounded">
+          <div class="flex">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-500 mr-2"></i>
+            <p class="text-sm text-yellow-700">This key will only be shown once. Copy it now and store it securely.</p>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Key Name</label>
+          <p id="newKeyName" class="text-gray-900 font-medium"></p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">API Key</label>
+          <div class="flex gap-2">
+            <code id="newKeyValue" class="key-display flex-1"></code>
+            <button onclick="copyNewKey()" class="btn-secondary px-4 py-2 rounded-lg">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button onclick="closeNewKeyModal()" class="btn-primary px-4 py-2 rounded-lg">I've Saved It</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteKeyModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3>Delete API Key</h3>
+        <button onclick="closeDeleteKeyModal()" class="modal-close">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-4">
+        <p class="text-gray-600">Are you sure you want to delete the key <strong id="deleteKeyName"></strong>?</p>
+        <p class="text-sm text-red-600">This action cannot be undone. Any applications using this key will lose access.</p>
+        <div class="flex justify-end gap-3 pt-2">
+          <button onclick="closeDeleteKeyModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
+          <button onclick="confirmDeleteKey()" class="btn-danger px-4 py-2 rounded-lg">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Back to Dashboard Link -->
+  <div class="text-center mt-6">
+    <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-blue-600 font-medium">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i>
+      Back to Dashboard
+    </a>
+  </div>
+</main>
+
+<footer class="border-t border-black/5 mt-12 py-6 px-4">
+  <div class="max-w-7xl mx-auto text-center">
+    <p class="text-xs text-gray-500">© 2025 Mindus Forge. All rights reserved.</p>
+  </div>
+</footer>
+
+<div id="toast" class="toast-notification"></div>
+
+<script>
+  let currentDeleteKeyId = null;
+  let newKeyData = null;
+
+  function showToast(message, isError = false) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.style.background = isError ? '#dc2626' : '#1a1a1a';
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // Format date
+  function formatDate(dateString) {
+    if (!dateString) return 'Never';
+    try {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    } catch {
+      return dateString;
+    }
+  }
+
+  // Load API keys
+  async function loadApiKeys() {
+    const container = document.getElementById('api-keys-list');
+    try {
+      const response = await fetch('/api/user/api-keys');
+      const data = await response.json();
+      
+      if (data.success && data.api_keys) {
+        const keys = data.api_keys;
+        if (keys.length === 0) {
+          container.innerHTML = `
+            <div class="text-center text-gray-500 py-8 flex flex-col items-center gap-3">
+              <i data-lucide="key" class="w-12 h-12 text-gray-300"></i>
+              <span>No API keys yet. Create your first key to get started.</span>
+            </div>
+          `;
+        } else {
+          container.innerHTML = keys.map(key => `
+            <div class="api-key-item">
+              <div class="flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <p class="font-medium text-gray-900">${escapeHtml(key.name)}</p>
+                  <span class="text-xs px-2 py-0.5 rounded-full ${key.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                    ${key.status}
+                  </span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                    ${escapeHtml(key.scopes || 'read')}
+                  </span>
+                </div>
+                <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-500">
+                  <span class="flex items-center gap-1">
+                    <i data-lucide="calendar" class="w-3 h-3"></i>
+                    Created: ${formatDate(key.created_at)}
+                  </span>
+                  <span class="flex items-center gap-1">
+                    <i data-lucide="clock" class="w-3 h-3"></i>
+                    Last used: ${formatDate(key.last_used)}
+                  </span>
+                  <span class="font-mono text-2xs">ID: ${key.id}</span>
+                </div>
+              </div>
+              <button onclick="openDeleteKeyModal(${key.id}, '${escapeHtml(key.name)}')" 
+                      class="text-red-600 hover:text-red-800 transition-colors p-2"
+                      title="Delete key">
+                <i data-lucide="trash-2" class="w-5 h-5"></i>
+              </button>
+            </div>
+          `).join('');
+        }
+      } else {
+        container.innerHTML = `
+          <div class="text-center text-red-500 py-8">Error loading API keys</div>
+        `;
+      }
+      if (window.lucide) lucide.createI
