@@ -521,4 +521,148 @@
           <div class="text-center text-red-500 py-8">Error loading API keys</div>
         `;
       }
-      if (window.lucide) lucide.createI
+      if (window.lucide) lucide.createIcons();
+    } catch (error) {
+      console.error('Error loading API keys:', error);
+      container.innerHTML = `
+        <div class="text-center text-red-500 py-8">Error loading API keys</div>
+      `;
+    }
+  }
+
+  // Create API key
+  async function createApiKey() {
+    const name = document.getElementById('keyName').value.trim();
+    const scopes = document.getElementById('keyScopes').value;
+    
+    if (!name) {
+      showToast('Please enter a key name', true);
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/user/api-keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name, scopes: scopes })
+      });
+      const data = await response.json();
+      
+      if (data.success && data.api_key) {
+        // Store new key data to display in modal
+        newKeyData = {
+          name: data.api_key.name,
+          key: data.api_key.key
+        };
+        document.getElementById('newKeyName').textContent = data.api_key.name;
+        document.getElementById('newKeyValue').textContent = data.api_key.key;
+        closeCreateKeyModal();
+        openNewKeyModal();
+        loadApiKeys();
+      } else {
+        showToast(data.error || 'Error creating API key', true);
+      }
+    } catch (error) {
+      showToast('Error creating API key', true);
+    }
+  }
+
+  // Copy new key
+  function copyNewKey() {
+    if (newKeyData && newKeyData.key) {
+      navigator.clipboard.writeText(newKeyData.key);
+      showToast('Key copied to clipboard!');
+    }
+  }
+
+  // Delete API key
+  async function confirmDeleteKey() {
+    if (!currentDeleteKeyId) return;
+    
+    try {
+      const response = await fetch(`/api/user/api-keys/${currentDeleteKeyId}`, {
+        method: 'DELETE'
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast('API key deleted successfully');
+        closeDeleteKeyModal();
+        loadApiKeys();
+      } else {
+        showToast(data.error || 'Error deleting API key', true);
+      }
+    } catch (error) {
+      showToast('Error deleting API key', true);
+    }
+  }
+
+  // Modal controls
+  function openCreateKeyModal() {
+    document.getElementById('keyName').value = '';
+    document.getElementById('keyScopes').value = 'read';
+    document.getElementById('createKeyModal').classList.add('show');
+  }
+  
+  function closeCreateKeyModal() {
+    document.getElementById('createKeyModal').classList.remove('show');
+  }
+  
+  function openNewKeyModal() {
+    document.getElementById('newKeyModal').classList.add('show');
+  }
+  
+  function closeNewKeyModal() {
+    document.getElementById('newKeyModal').classList.remove('show');
+    newKeyData = null;
+  }
+  
+  function openDeleteKeyModal(keyId, keyName) {
+    currentDeleteKeyId = keyId;
+    document.getElementById('deleteKeyName').textContent = keyName;
+    document.getElementById('deleteKeyModal').classList.add('show');
+  }
+  
+  function closeDeleteKeyModal() {
+    document.getElementById('deleteKeyModal').classList.remove('show');
+    currentDeleteKeyId = null;
+  }
+
+  // Menu mobile
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function() {
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+
+  // Navbar scroll effect
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) {
+      nav.classList.add('scrolled');
+    } else {
+      nav.classList.remove('scrolled');
+    }
+  });
+
+  function initLucide() { if (window.lucide) lucide.createIcons(); }
+  
+  // Load API keys on page load
+  window.addEventListener('load', () => {
+    initLucide();
+    loadApiKeys();
+  });
+  setTimeout(initLucide, 100);
+  setTimeout(initLucide, 300);
+</script>
+</body>
+</html>
