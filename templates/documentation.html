@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>API Documentation · Mindus Forge</title>
+  <meta name="description" content="Complete API documentation for Mindus Forge - Authentication, endpoints, code generation, and more">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    main, nav, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    #mobile-menu {
+      background: rgba(255, 255, 255, 0.95) !important;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .doc-section {
+      background: white;
+      border-radius: 0;
+      padding: 2rem 0;
+      border-bottom: 1px solid #eef2f6;
+    }
+    
+    .doc-section:first-child {
+      padding-top: 0;
+    }
+    
+    .doc-section:last-child {
+      border-bottom: none;
+    }
+
+    .code-block {
+      background: #0f172a;
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin: 1.5rem 0;
+      overflow-x: auto;
+    }
+    
+    .code-block pre {
+      color: #e2e8f0;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      margin: 0;
+    }
+    
+    .code-block code {
+      font-family: 'Roboto Mono', monospace;
+    }
+
+    .inline-code {
+      background: #f1f5f9;
+      color: #1e293b;
+      font-family: 'Roboto Mono', monospace;
+      font-size: 0.85rem;
+      padding: 0.2rem 0.4rem;
+      border-radius: 6px;
+    }
+
+    .endpoint {
+      background: #f8fafc;
+      border-left: 4px solid #3b82f6;
+      padding: 1rem;
+      margin: 1rem 0;
+      font-family: 'Roboto Mono', monospace;
+    }
+    
+    .method-get { border-left-color: #10b981; }
+    .method-post { border-left-color: #3b82f6; }
+    .method-put { border-left-color: #f59e0b; }
+    .method-delete { border-left-color: #ef4444; }
+
+    .parameter-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+    }
+    
+    .parameter-table th,
+    .parameter-table td {
+      padding: 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .parameter-table th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    .toc {
+      position: sticky;
+      top: 100px;
+      background: white;
+      border-radius: 16px;
+      padding: 1.5rem;
+      border: 1px solid #eef2f6;
+    }
+    
+    .toc a {
+      display: block;
+      padding: 0.5rem 0;
+      color: #475569;
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+    
+    .toc a:hover {
+      color: #3b82f6;
+    }
+    
+    .toc .active {
+      color: #3b82f6;
+      font-weight: 600;
+    }
+
+    @media (max-width: 768px) {
+      .toc {
+        display: none;
+      }
+      .doc-section {
+        padding: 1.5rem 0;
+      }
+      .code-block pre {
+        font-size: 0.7rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+    <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+      <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+        Mindus Forge
+      </span>
+    </div>
+
+    <div class="hidden md:flex items-center space-x-10">
+      <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+      <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
+      <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
+      <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+      <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+      <a href="/parametre" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Settings</a>
+    </div>
+
+    <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+      <a href="/api-keys" class="hidden md:flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-blue-700 transition">
+        <i data-lucide="key" class="w-4 h-4"></i>
+        API Keys
+      </a>
+      <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
+    <div class="flex flex-col space-y-2">
+      <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+      <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
+      <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
+      <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+      <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+      <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
+      <a href="/api-keys" class="flex items-center gap-2 bg-blue-600 text-white px-4 py-3 rounded-xl font-medium">
+        <i data-lucide="key" class="w-4 h-4"></i>
+        API Keys
+      </a>
+      <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
+        <i data-lucide="log-out" class="w-5 h-5"></i>
+        <span>Logout</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<main class="pt-28 pb-12 relative z-10">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <!-- Table of Contents Sidebar -->
+      <div class="hidden lg:block">
+        <div class="toc">
+          <h3 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+            Contents
+          </h3>
+          <a href="#introduction" class="toc-link">Introduction</a>
+          <a href="#authentication" class="toc-link">Authentication</a>
+          <a href="#api-keys" class="toc-link">API Keys Management</a>
+          <a href="#forge" class="toc-link">Code Generation (Forge)</a>
+          <a href="#chat" class="toc-link">Chat AI</a>
+          <a href="#repositories" class="toc-link">Repositories</a>
+          <a href="#errors" class="toc-link">Error Handling</a>
+          <a href="#rate-limits" class="toc-link">Rate Limits</a>
+          <a href="#examples" class="toc-link">Code Examples</a>
+          <a href="#sdk" class="toc-link">SDKs & Libraries</a>
+          <a href="#support" class="toc-link">Support</a>
+        </div>
+      </div>
+
+      <!-- Main Documentation Content -->
+      <div class="lg:col-span-3">
+        <!-- Introduction -->
+        <section id="introduction" class="doc-section">
+          <h1 class="text-4xl font-bold text-gray-900 mb-6">API Documentation</h1>
+          <div class="prose prose-lg max-w-none">
+            <p class="text-gray-600 text-lg leading-relaxed">
+              Welcome to the Mindus Forge API documentation. Our RESTful API allows you to integrate powerful AI-driven code generation capabilities into your applications, CI/CD pipelines, and development workflows. With Mindus Forge, you can programmatically generate code, manage conversations with our AI assistant, and push generated code directly to your Git repositories.
+            </p>
+            <p class="text-gray-600 mt-4 leading-relaxed">
+              The Mindus Forge API is built on modern web standards and provides predictable resource-oriented URLs, accepts JSON-encoded request bodies, returns JSON-encoded responses, and uses standard HTTP response codes, authentication, and verbs. Whether you're building a plugin for your IDE, automating code generation in your CI/CD pipeline, or creating a custom development tool, our API provides the flexibility and power you need.
+            </p>
+            <p class="text-gray-600 mt-4 leading-relaxed">
+              Our API is powered by advanced AI models including OpenRouter and DeepSeek, ensuring high-quality code generation that can handle complex programming tasks, understand project context, and generate production-ready code across multiple programming languages and frameworks.
+            </p>
+          </div>
+        </section>
+
+        <!-- Authentication -->
+        <section id="authentication" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Authentication</h2>
+          <div class="prose prose-lg max-w-none">
+            <p class="text-gray-600 leading-relaxed">
+              The Mindus Forge API uses API keys for authentication. All API requests must include your API key in the Authorization header. You can obtain your API keys from the <a href="/api-keys" class="text-blue-600 hover:underline">API Keys page</a> in your dashboard.
+            </p>
+            <div class="code-block">
+              <pre><code>curl -X GET https://api.mindusforge.com/v1/me \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json"</code></pre>
+            </div>
+            <p class="text-gray-600 leading-relaxed mt-4">
+              <strong class="text-gray-900">Security Best Practices:</strong> Never share your API keys publicly, commit them to version control, or expose them in client-side code. Always use environment variables or secure secret management services to store your API keys. Rotate your keys regularly and immediately revoke any keys that may have been compromised.
+            </p>
+            <p class="text-gray-600 leading-relaxed mt-2">
+              Each API key can be configured with specific scopes (read, write, admin) to limit access based on your needs. For example, you might want a read-only key for monitoring, a read-write key for your CI/CD pipeline, and an admin key for full management capabilities.
+            </p>
+          </div>
+        </section>
+
+        <!-- API Keys Management -->
+        <section id="api-keys" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">API Keys Management</h2>
+          <div class="prose prose-lg max-w-none">
+            <p class="text-gray-600 leading-relaxed">
+              Manage your API keys programmatically through our dedicated endpoints. Create, list, and revoke API keys as needed for your applications.
+            </p>
+            
+            <div class="endpoint method-get">
+              <strong>GET</strong> /api/user/api-keys
+            </div>
+            <p class="text-gray-600 mt-2">List all API keys for the authenticated user.</p>
+            
+            <div class="endpoint method-post">
+              <strong>POST</strong> /api/user/api-keys
+            </div>
+            <p class="text-gray-600 mt-2">Create a new API key.</p>
+            <p class="text-gray-600 mt-1"><strong>Request Body:</strong></p>
+            <div class="code-block">
+              <pre><code>{
+  "name": "Production Server",
+  "scopes": "read,write"
+}</code></pre>
+            </div>
+            
+            <div class="endpoint method-delete">
+              <strong>DELETE</strong> /api/user/api-keys/{key_id}
+            </div>
+            <p class="text-gray-600 mt-2">Delete (revoke) a specific API key.</p>
+          </div>
+        </section>
+
+        <!-- Code Generation (Forge) -->
+        <section id="forge" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Code Generation (Forge)</h2>
+          <div class="prose prose-lg max-w-none">
+            <p class="text-gray-600 leading-relaxed">
+              The Forge API is the core of Mindus Forge - it allows you to generate code using AI and push it directly to your Git repositories on GitHub, GitLab, or Bitbucket. This powerful endpoint accepts natural language prompts and converts them into functional code, complete with proper file structure and implementation.
+            </p>
+            
+            <div class="endpoint method-post">
+              <strong>POST</strong> /api/forge/execute
+            </div>
+            
+            <p class="text-gray-600 mt-4"><strong>Request Body:</strong></p>
+            <div class="code-block">
+              <pre><code>{
+  "prompt": "Create a REST API endpoint for user authentication in Python using Flask",
+  "platform": "github",
+  "repository": {
+    "owner": "username",
+    "repo": "my-project"
+  },
+  "branch": "main",
+  "commit_message": "Add authentication endpoint",
+  "project_context": "We're building a web application with Flask and SQLAlchemy"
+}</code></pre>
+            </div>
+            
+            <p class="text-gray-600 mt-4"><strong>Parameters:</strong></p>
+            <table class="parameter-table">
+              <thead>
+                <tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="font-mono">prompt</td><td>string</td><td>Yes</td><td>Natural language description of the code to generate</td></tr>
+                <tr><td class="font-mono">platform</td><td>string</td><td>Yes</td><td>Git platform: "github", "gitlab", or "bitbucket"</td></tr>
+                <tr><td class="font-mono">repository</td><td>object</td><td>Yes</td><td>Repository identifiers (owner/repo for GitHub, project_id for GitLab, workspace/repo_slug for Bitbucket)</td></tr>
+                <tr><td class="font-mono">branch</td><td>string</td><td>No</td><td>Target branch (default: "main")</td></tr>
+                <tr><td class="font-mono">commit_message</td><td>string</td><td>No</td><td>Custom commit message (auto-generated if omitted)</td></tr>
+                <tr><td class="font-mono">project_context</td><td>string</td><td>No</td><td>Additional context about your project for better code generation</td></tr>
+              </tbody>
+            </table>
+            
+            <p class="text-gray-600 mt-4"><strong>Response:</strong></p>
+            <div class="code-block">
+              <pre><code>{
+  "success": true,
+  "files": ["app.py", "auth.py", "models.py"],
+  "files_count": 3,
+  "commit_sha": "a1b2c3d4e5f6...",
+  "branch": "main",
+  "platform": "github",
+  "provider": "openrouter"
+}</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- Chat AI -->
+        <section id="chat" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Chat AI</h2>
+          <div class="prose prose-lg max-w-none">
+            <p class="text-gray-600 leading-relaxed">
+              The Chat API provides access to our AI assistant for interactive conversations, code reviews, debugging assistance, and learning support. You can send messages, receive AI-generated responses, and maintain conversation history across sessions.
+            </p>
+            
+            <div class="endpoint method-post">
+              <strong>POST</strong> /api/gemini/chat/message
+            </div>
+            <p class="text-gray-600 mt-2">Send a message to the AI and receive a response.</p>
+            <div class="code-block">
+              <pre><code>{
+  "prompt": "How do I optimize this Python function?",
+  "conversation_id": "optional-conversation-id"
+}</code></pre>
+            </div>
+            
+            <div class="endpoint method-post">
+              <strong>POST</strong> /api/gemini/chat/message/stream
+            </div>
+            <p class="text-gray-600 mt-2">Stream AI responses in real-time using Server-Sent Events (SSE).</p>
+            
+            <div class="endpoint method-get">
+              <strong>GET</strong> /api/gemini/chat/history/{conversation_id}
+            </div>
+            <p class="text-gray-600 mt-2">Retrieve the complete conversation history.</p>
+            
+            <div class="endpoint method-get">
+              <strong>GET</strong> /api/gemini/chat/conversations
+            </div>
+            <p class="text-gray-600 mt-2">List all conversations for the authenticated user.</p>
+            
+            <div class="endpoint method-delete">
+              <strong>DELETE</strong> /api/gemini/chat/delete/{conversation_id}
+            </div>
+            <p class="text-gray-600 mt-2">Delete a specific conversation and all its messages.</p>
+          </div>
+        </section>
+
+        <!-- Repositories -->
+        <section id="repositories" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Repositories</h2>
+          <div class="prose prose-lg max-w-none">
+            <p class="text-gray-600 leading-relaxed">
+              Access and manage your connected Git repositories through our API. List your repositories, get detailed information about each repository, and use them as targets for code generation.
+            </p>
+            
+            <div class="endpoint method-get">
+              <strong>GET</strong> /api/forge/repositories
+            </div>
+            <p class="text-gray-600 mt-2">List all repositories accessible by the authenticated user across the connected platform.</p>
+            
+            <p class="text-gray-600 mt-4"><strong>Response:</strong></p>
+            <div class="code-block">
+              <pre><code>{
+  "success": true,
+  "platform": "github",
+  "repositories": [
+    {
+      "id": 123456,
+      "name": "my-project",
+      "full_name": "username/my-project",
+      "default_branch": "main",
+      "private": false,
+      "url": "https://github.com/username/my-project"
+    }
+  ]
+}</code></pre>
+            </div>
+            
+            <p class="text-gray-600 mt-4 leading-relaxed">
+              The repositories endpoint automatically detects your connected platform (GitHub, GitLab, or Bitbucket) and returns repositories based on your OAuth authentication. This is particularly useful for building integrations that need to know which repositories are available for code generation.
+            </p>
+          </div>
+        </section>
+
+        <!-- Error Handling -->
+        <section id="errors" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Error Handling</h2>
+          <div class="prose prose-lg max-w-none">
+            <p class="text-gray-600 leading-relaxed">
+              The Mindus Forge API uses conventional HTTP response codes to indicate success or failure of an API request. In general, codes in the 2xx range indicate success, codes in the 4xx range indicate an error due to information provided (e.g., a required parameter missing), and codes in the 5xx range indicate an error with our servers.
+            </p>
+            
+            <table class="parameter-table">
+              <thead>
+                <tr><th>Status Code</th><th>Description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="font-mono">200 OK</td><td>The request was successful</td></tr>
+                <tr><td class="font-mono">201 Created</td><td>The resource was successfully created</td></tr>
+                <tr><td class="font-mono">400 Bad Request</td><td>The request was malformed or missing required parameters</td></tr>
+                <tr><td class="font-mono">401 Unauthorized</td><td>Authentication failed or API key is invalid</td></tr>
+                <tr><td class="font-mono">403 Forbidden</td><td>The API key does not have sufficient permissions</td></tr>
+                <tr><td class="font-mono">404 Not Found</td><td>The requested resource does not exist</td></tr>
+                <tr><td class="font-mono">429 Too Many Requests</td><td>Rate limit exceeded</td></tr>
+                <tr><td class="font-mono">500 Internal Server Error</td><td>An error occurred on our servers</td></tr>
+                <tr><td class="font-mono">503 Service Unavailable</td><td>The service is temporarily unavailable</td></tr>
+              </tbody>
+            </table>
+            
+            <div class="code-block mt-4">
+              <pre><code>{
+  "success": false,
+  "error": "Name is required"
+}</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- Rate Limits -->
+        <section id="rate-limits" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Rate Limits</h2>
+          <div class="prose prose-lg max-w-none">
+            <p class="text-gray-600 leading-relaxed">
+              To ensure fair usage and platform stability, API requests are subject to rate limiting. The current rate limits are based on your subscription tier and are designed to accommodate various use cases from individual developers to large enterprises.
+            </p>
+            <p class="text-gray-600 leading-relaxed mt-2">
+              <strong>Free Tier:</strong> 50 requests per minute, 1,000 requests per day<br>
+              <strong>Pro Tier:</strong> 500 requests per minute, 50,000 requests per day<br>
+              <strong>Enterprise Tier:</strong> Custom limits based on your needs
+            </p>
+            <p class="text-gray-600 leading-relaxed mt-2">
+              When you exceed your rate limit, the API will return a <span class="inline-code">429 Too Many Requests</span> response. We recommend implementing exponential backoff in your client applications to handle rate limit errors gracefully.
+            </p>
+            <p class="text-gray-600 leading-relaxed mt-2">
+              Rate limit information is included in the response headers for every API request, allowing you to monitor your usage programmatically and adjust your request patterns accordingly.
+            </p>
+          </div>
+        </section>
+
+        <!-- Code Examples -->
+        <section id="examples" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Code Examples</h2>
+          <div class="prose prose-lg max-w-none">
+            <h3 class="text-xl font-semibold text-gray-900 mt-4 mb-2">Python Example</h3>
+            <div class="code-block">
+              <pre><code>import requests
+
+API_KEY = "your_api_key_here"
+BASE_URL = "https://api.mindusforge.com"
+
+headers = {
+    "Authorization": f"Bearer {API_KEY}",
+    "Content-Type": "application/json"
+}
+
+# Generate code and push to GitHub
+payload = {
+    "prompt": "Create a FastAPI endpoint that returns a list of users",
+    "platform": "github",
+    "repository": {
+        "owner": "myusername",
+        "repo": "myproject"
+    },
+    "branch": "main"
+}
+
+response = requests.post(
+    f"{BASE_URL}/api/forge/execute",
+    headers=headers,
+    json=payload
+)
+
+if response.status_code == 200:
+    result = response.json()
+    print(f"Generated {result['files_count']} files")
+    print(f"Commit SHA: {result['commit_sha']}")
+else:
+    print(f"Error: {response.json()['error']}")</code></pre>
+            </div>
+            
+            <h3 class="text-xl font-semibold text-gray-900 mt-6 mb-2">JavaScript/Node.js Example</h3>
+            <div class="code-block">
+              <pre><code>const API_KEY = 'your_api_key_here';
+const BASE_URL = 'https://api.mindusforge.com';
+
+async function generateCode() {
+  const response = await fetch(`${BASE_URL}/api/forge/execute`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      prompt: 'Create a React component for a todo list',
+      platform: 'github',
+      repository: {
+        owner: 'myusername',
+        repo: 'myproject'
+      },
+      branch: 'main'
+    })
+  });
+  
+  const data = await response.json();
+  
+  if (data.success) {
+    console.log(`Success! Created ${data.files_count} files`);
+    console.log(`Commit: ${data.commit_sha}`);
+  } else {
+    console.error(`Error: ${data.error}`);
+  }
+}
+
+generateCode();</code></pre>
+            </div>
+            
+            <h3 class="text-xl font-semibold text-gray-900 mt-6 mb-2">cURL Examples</h3>
+            <div class="code-block">
+              <pre><code># List API keys
+curl -X GET https://api.mindusforge.com/api/user/api-keys \
+  -H "Authorization: Bearer YOUR_API_KEY"
+
+# Create a new API key
+curl -X POST https://api.mindusforge.com/api/user/api-keys \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "CI/CD Pipeline", "scopes": "read,write"}'
+
+# Generate code
+curl -X POST https://api.mindusforge.com/api/forge/execute \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Create a Dockerfile for a Node.js application",
+    "platform": "github",
+    "repository": {"owner": "username", "repo": "myapp"}
+  }'</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- SDKs & Libraries -->
+        <section id="sdk" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">SDKs & Libraries</h2>
+          <div class="prose prose-lg max-w-none">
+            <p class="text-gray-600 leading-relaxed">
+              We provide official SDKs and client libraries to make integrating with the Mindus Forge API even easier. These libraries handle authentication, rate limiting, retries, and provide idiomatic interfaces for your preferred programming language.
+            </p>
+            <ul class="list-disc list-inside text-gray-600 mt-2 space-y-1">
+              <li><strong>Python SDK:</strong> <span class="inline-code">pip install mindus-forge</span></li>
+              <li><strong>JavaScript/TypeScript SDK:</strong> <span class="inline-code">npm install @mindus/forge</span></li>
+              <li><strong>Go SDK:</strong> <span class="inline-code">go get github.com/mindus/forge-go</span></li>
+              <li><strong>Ruby Gem:</strong> <span class="inline-code">gem install mindus-forge</span></li>
+              <li><strong>Java SDK:</strong> Available via Maven Central</li>
+              <li><strong>.NET SDK:</strong> Available via NuGet</li>
+            </ul>
+            <p class="text-gray-600 leading-relaxed mt-4">
+              Each SDK is open-source and hosted on GitHub, with comprehensive documentation and examples. We encourage contributions and feedback from the community to help improve and expand our SDK offerings.
+            </p>
+          </div>
+        </section>
+
+        <!-- Support -->
+        <section id="support" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">Support & Resources</h2>
+          <div class="prose prose-lg max-w-none">
+            <p class="text-gray-600 leading-relaxed">
+              We're here to help you succeed with the Mindus Forge API. Here are the resources available to you:
+            </p>
+            <ul class="list-disc list-inside text-gray-600 mt-2 space-y-2">
+              <li><strong>Documentation:</strong> You're reading it! Our comprehensive docs cover everything you need to get started.</li>
+              <li><strong>API Status:</strong> Check our status page at <a href="https://status.mindusforge.com" class="text-blue-600 hover:underline">status.mindusforge.com</a> for real-time system health.</li>
+              <li><strong>Community Forum:</strong> Join our community at <a href="https://community.mindusforge.com" class="text-blue-600 hover:underline">community.mindusforge.com</a> to share ideas and get help.</li>
+              <li><strong>GitHub Issues:</strong> Report bugs or request features on our GitHub repositories.</li>
+              <li><strong>Email Support:</strong> For enterprise customers, contact <a href="mailto:support@mindusforge.com" class="text-blue-600 hover:underline">support@mindusforge.com</a> for priority assistance.</li>
+              <li><strong>Discord Community:</strong> Join our Discord server for real-time chat with other developers and our team.</li>
+            </ul>
+            <p class="text-gray-600 leading-relaxed mt-4">
+              We continuously update our API based on user feedback. If there's a feature you'd like to see or an improvement you'd like to suggest, please don't hesitate to reach out. Your input helps shape the future of Mindus Forge.
+            </p>
+          </div>
+        </section>
+        
+        <!-- Changelog Section -->
+        <section id="changelog" class="doc-section">
+          <h2 class="text-2xl font-bold text-gray-900 mb-4">API Changelog</h2>
+          <div class="prose prose-lg max-w-none">
+            <div class="space-y-4">
+              <div>
+                <h3 class="text-lg font-semibold text-gray-900">v1.0.0 - March 15, 2025</h3>
+                <ul class="list-disc list-inside text-gray-600 mt-1">
+                  <li>Initial release of Mindus Forge API</li>
+                  <li>Support for code generation with OpenRouter AI models</li>
+                  <li>Integration with GitHub, GitLab, and Bitbucket</li>
+                  <li>API key management system</li>
+                  <li>Chat AI endpoints for interactive assistance</li>
+                  <li>Repository listing and management</li>
+                </ul>
+              </div>
+              <div>
+                <h3 class="text-lg font-semibold text-gray-900">v1.1.0 - Coming Soon</h3>
+                <ul class="list-disc list-inside text-gray-600 mt-1">
+                  <li>Webhook support for automated code generation triggers</li>
+                  <li>Batch code generation for multiple files</li>
+                  <li>Custom AI model training based on your codebase</li>
+                  <li>Enhanced rate limiting with burst capacity</li>
+                  <li>GraphQL API alternative</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="border-t border-black/5 mt-12 py-6 px-4">
+  <div class="max-w-7xl mx-auto text-center">
+    <p class="text-xs text-gray-500">© 2025 Mindus Forge. All rights reserved.</p>
+    <div class="flex justify-center gap-6 mt-3">
+      <a href="/terme" class="text-xs text-gray-500 hover:text-blue-600">Terms of Service</a>
+      <a href="/privacy" class="text-xs text-gray-500 hover:text-blue-600">Privacy Policy</a>
+      <a href="/notice" class="text-xs text-gray-500 hover:text-blue-600">Legal Notice</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Menu mobile
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function() {
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+
+  // Navbar scroll effect
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) {
+      nav.classList.add('scrolled');
+    } else {
+      nav.classList.remove('scrolled');
+    }
+  });
+
+  // Active link highlighting in TOC
+  const sections = document.querySelectorAll('section[id]');
+  const tocLinks = document.querySelectorAll('.toc-link');
+  
+  function updateActiveLink() {
+    let current = '';
+    const scrollPosition = window.scrollY + 150;
+    
+    sections.forEach(section => {
+      const sectionTop = section.offsetTop;
+      const sectionBottom = sectionTop + section.offsetHeight;
+      
+      if (scrollPosition >= sectionTop && scrollPosition < sectionBottom) {
+        current = section.getAttribute('id');
+      }
+    });
+    
+    tocLinks.forEach(link => {
+      link.classList.remove('active');
+      const href = link.getAttribute('href');
+      if (href === `#${current}`) {
+        link.classList.add('active');
+      }
+    });
+  }
+  
+  window.addEventListener('scroll', updateActiveLink);
+  window.addEventListener('load', updateActiveLink);
+
+  function initLucide() { 
+    if (window.lucide) lucide.createIcons(); 
+  }
+  
+  window.addEventListener('load', initLucide);
+  setTimeout(initLucide, 100);
+  setTimeout(initLucide, 300);
+</script>
+</body>
+</html>
