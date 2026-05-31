@@ -21,7 +21,7 @@ from chat_engine import ChatEngine, format_conversation_for_ai
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Configuration OAuth - CORRIGÉ POUR LES GITHUB APPS
+# Configuration OAuth
 OAUTH_CONFIG = {
     'github': {
         'authorize_url': 'https://github.com/login/oauth/authorize',
@@ -94,7 +94,7 @@ def update_oauth_config(app):
     OAUTH_CONFIG['bitbucket']['client_id'] = app.config['BITBUCKET_CLIENT_ID']
     OAUTH_CONFIG['bitbucket']['client_secret'] = app.config['BITBUCKET_CLIENT_SECRET']
     
-    logger.info(f"Configuration GitHub - Client ID: {app.config['GITHUB_CLIENT_ID'][:10]}..." if app.config['GITHUB_CLIENT_ID'] else "GitHub Client ID non configuré")
+    logger.info(f"Configuration GitHub - Client ID configuré")
 
 
 def generate_state_token():
@@ -137,7 +137,7 @@ def find_user_by_platform_id(app, platform, platform_id):
             'size': 10
         }
         
-        logger.info(f"Recherche utilisateur - URL: {search_url}, params: {params}")
+        logger.info(f"Recherche utilisateur - URL: {search_url}")
         
         response = requests.get(
             search_url,
@@ -152,7 +152,7 @@ def find_user_by_platform_id(app, platform, platform_id):
             logger.info(f"Recherche terminée: {len(results)} résultat(s) trouvé(s)")
             return results[0] if results else None
         else:
-            logger.error(f"Erreur recherche utilisateur: {response.status_code} - {response.text}")
+            logger.error(f"Erreur recherche utilisateur: {response.status_code}")
             return None
             
     except Exception as e:
@@ -187,7 +187,7 @@ def create_or_update_user(app, user_data, platform):
         if not existing_user:
             baserow_data['Date_Creation'] = datetime.utcnow().isoformat()
             
-            logger.info(f"Création utilisateur - URL: {base_url}")
+            logger.info(f"Création utilisateur")
             
             response = requests.post(
                 base_url,
@@ -201,13 +201,13 @@ def create_or_update_user(app, user_data, platform):
                 logger.info(f"Utilisateur créé avec succès: ID={saved_user.get('id')}")
                 return saved_user
             else:
-                logger.error(f"Erreur création utilisateur: {response.status_code} - {response.text}")
+                logger.error(f"Erreur création utilisateur: {response.status_code}")
                 return None
         else:
             row_id = existing_user['id']
             update_url = f"https://api.baserow.io/api/database/rows/table/{table_id}/{row_id}/?user_field_names=true"
             
-            logger.info(f"Mise à jour utilisateur - URL: {update_url}, row_id: {row_id}")
+            logger.info(f"Mise à jour utilisateur - row_id: {row_id}")
             
             response = requests.patch(
                 update_url,
@@ -221,7 +221,7 @@ def create_or_update_user(app, user_data, platform):
                 logger.info(f"Utilisateur mis à jour avec succès: ID={saved_user.get('id')}")
                 return saved_user
             else:
-                logger.error(f"Erreur mise à jour utilisateur: {response.status_code} - {response.text}")
+                logger.error(f"Erreur mise à jour utilisateur: {response.status_code}")
                 return None
                 
     except Exception as e:
@@ -353,19 +353,19 @@ def get_user_full_profile(app, user_id):
     """
     try:
         table_id = app.config['BASEROW_TABLE_ID']
-        # URL correcte pour récupérer une ligne spécifique
         url = f"https://api.baserow.io/api/database/rows/table/{table_id}/{user_id}/?user_field_names=true"
         
-        logger.info(f"Récupération profil Baserow - URL: {url}")
+        logger.info(f"Récupération profil Baserow - user_id: {user_id}")
         
         response = requests.get(url, headers=get_baserow_headers(app), timeout=30)
         
         if response.status_code == 200:
             data = response.json()
-            logger.info(f"Profil récupéré depuis Baserow: Email={data.get('Email')}, Nom={data.get('Nom')}")
+            # Log seulement l'essentiel
+            logger.info(f"Profil récupéré - Email: {data.get('Email')}, Nom: {data.get('Nom')}")
             return data
         else:
-            logger.error(f"Erreur récupération profil: {response.status_code} - {response.text}")
+            logger.error(f"Erreur récupération profil: {response.status_code}")
             return None
             
     except Exception as e:
@@ -376,50 +376,29 @@ def get_user_full_profile(app, user_id):
 def sync_user_session_with_baserow(app, user_id):
     """
     Synchronise la session utilisateur avec les données Baserow.
-    Met à jour l'email et les autres champs dans la session.
+    Met à jour l'email dans la session.
     """
     try:
         profile = get_user_full_profile(app, user_id)
         
         if profile:
-            # Récupérer l'email depuis Baserow (priorité au Custom_Email)
-            baserow_email = profile.get('Email', '')
-            custom_email = profile.get('Custom_Email', '')
+            # Récupérer l'email - priorité à Custom_Email, sinon Email
+            email = profile.get('Custom_Email', '') or profile.get('Email', '')
             
-            logger.info(f"Synchronisation - Email Baserow: {baserow_email}, Custom: {custom_email}")
-            
-            if custom_email and custom_email != '':
-                session['user_email'] = custom_email
-                session['has_custom_email'] = True
-                logger.info(f"Email chargé depuis Baserow (custom): {custom_email}")
-            elif baserow_email and baserow_email != '' and '@users.noreply.github.com' not in baserow_email:
-                session['user_email'] = baserow_email
-                session['has_custom_email'] = profile.get('Email_Configured', False)
-                logger.info(f"Email chargé depuis Baserow: {baserow_email}")
+            if email and email != '':
+                session['user_email'] = email
+                session['has_custom_email'] = True if profile.get('Custom_Email') else False
+                logger.info(f"Email chargé depuis Baserow: {email}")
             else:
-                logger.info(f"Aucun email valide trouvé dans Baserow pour user {user_id}")
+                logger.info(f"Aucun email trouvé dans Baserow pour user {user_id}")
             
-            # Mettre à jour les autres champs du profil
-            session['user_name'] = profile.get('Nom', session.get('user_name', ''))
-            session['user_bio'] = profile.get('Bio', '')
-            session['user_website'] = profile.get('Website', '')
-            session['user_company'] = profile.get('Company', '')
-            session['user_location'] = profile.get('Location', '')
-            session['user_phone'] = profile.get('Phone', '')
-            session['email_notifications'] = profile.get('Email_Notifications', True)
-            session['push_notifications'] = profile.get('Push_Notifications', True)
-            session['default_model'] = profile.get('Default_Model', 'openrouter/free')
-            session['theme'] = profile.get('Theme', 'light')
-            session['language'] = profile.get('Language', 'en')
-            session['code_editor_theme'] = profile.get('Code_Editor_Theme', 'vs-dark')
-            session['auto_save'] = profile.get('Auto_Save', True)
-            session['max_tokens'] = profile.get('Max_Tokens', 4096)
-            session['temperature'] = profile.get('Temperature', 0.7)
+            # Mettre à jour le nom (optionnel)
+            if profile.get('Nom'):
+                session['user_name'] = profile.get('Nom')
             
-            logger.info(f"Session synchronisée avec Baserow pour user {user_id}")
             return True
         else:
-            logger.warning(f"Impossible de récupérer le profil Baserow pour user {user_id}")
+            logger.warning(f"Profil non trouvé pour user {user_id}")
             return False
             
     except Exception as e:
