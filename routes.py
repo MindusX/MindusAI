@@ -214,7 +214,7 @@ def init_routes(app):
                 session['has_custom_email'] = False
                 session.permanent = True
                 
-                # Synchroniser avec Baserow (charge l'email si déjà configuré)
+                # Synchroniser avec Baserow
                 sync_user_session_with_baserow(app, baserow_user.get('id'))
                 
                 # Initialiser les paramètres par défaut
@@ -244,7 +244,6 @@ def init_routes(app):
     @app.route('/dashboard')
     @login_required
     def dashboard():
-        # Synchroniser la session avec Baserow avant d'afficher
         user_id = session.get('user_id')
         if user_id:
             sync_user_session_with_baserow(app, user_id)
@@ -294,7 +293,6 @@ def init_routes(app):
     @app.route('/parametre')
     @login_required
     def parametre():
-        # Synchroniser avant d'afficher les paramètres
         user_id = session.get('user_id')
         if user_id:
             sync_user_session_with_baserow(app, user_id)
@@ -435,7 +433,6 @@ def init_routes(app):
         """Vérifie si l'utilisateur a complété son profil"""
         user_id = session.get('user_id')
         
-        # Synchroniser avec Baserow
         if user_id:
             sync_user_session_with_baserow(app, user_id)
         
@@ -1023,4 +1020,286 @@ def init_routes(app):
         
         try:
             prompt = request.form.get('prompt', '')
-            conversation_id = request.form.get('conversation_id
+            conversation_id = request.form.get('conversation_id')
+            files = request.files.getlist('files')
+            
+            if not prompt and not files:
+                return jsonify({'success': False, 'error': 'No message or files'}), 400
+            
+            if not conversation_id:
+                conversation_id = str(uuid.uuid4())
+            
+            user_id = str(session.get('user_id'))
+            
+            files_data = []
+            files_content = []
+            for file in files:
+                if file and file.filename:
+                    content = file.read().decode('utf-8', errors='ignore')
+                    files_data.append({
+                        'name': file.filename,
+                        'type': file.content_type,
+                        'size': len(content)
+                    })
+                    files_content.append({
+                        'name': file.filename,
+                        'content': content,
+                        'type': file.content_type
+                    })
+            
+            save_chat_message(app, user_id, conversation_id, 'user', prompt, json.dumps(files_data))
+            ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
+            result = chat_engine.send_message(prompt, ai_history, files_content)
+            
+            if result.get('success'):
+                ai_response = result.get('response', '')
+                save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
+                
+                return jsonify({
+                    'success': True,
+                    'response': ai_response,
+                    'conversation_id': conversation_id,
+                    'provider': 'deepseek'
+                })
+            else:
+                return jsonify({'success': False, 'error': result.get('error', 'AI Error')}), 500
+                
+        except Exception as e:
+            logger.error(f"Error in chat_message_with_files: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/history/<conversation_id>')
+    @login_required
+    def chat_history(conversation_id):
+        try:
+            user_id = str(session.get('user_id'))
+            messages = get_conversation_history(app, user_id, conversation_id, limit=100)
+            
+            formatted_messages = []
+            for msg in messages:
+                content = msg.get('content') or msg.get('Content') or ''
+                role = msg.get('role') or msg.get('Role') or ''
+                files_data = msg.get('files_data') or msg.get('Files_data') or '[]'
+                
+                formatted_messages.append({
+                    'type': role,
+                    'content': content,
+                    'files': json.loads(files_data) if files_data else [],
+                    'timestamp': msg.get('timestamp') or msg.get('Timestamp')
+                })
+            
+            return jsonify({
+                'success': True,
+                'history': formatted_messages,
+                'conversation_id': conversation_id,
+                'message_count': len(formatted_messages)
+            })
+            
+        except Exception as e:
+            logger.error(f"Error in chat_history: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/conversations')
+    @login_required
+    def chat_conversations():
+        try:
+            user_id = str(session.get('user_id'))
+            conversations = get_user_conversations(app, user_id, limit=50)
+            return jsonify({'success': True, 'conversations': conversations})
+        except Exception as e:
+            logger.error(f"Error in chat_conversations: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/delete/<conversation_id>', methods=['DELETE'])
+    @login_required
+    def chat_delete(conversation_id):
+        try:
+            user_id = str(session.get('user_id'))
+            success = delete_conversation(app, user_id, conversation_id)
+            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Delete failed'}), 500
+        except Exception as e:
+            logger.error(f"Error in chat_delete: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/delete_all', methods=['DELETE'])
+    @login_required
+    def chat_delete_all():
+        try:
+            user_id = str(session.get('user_id'))
+            success = delete_all_user_conversations(app, user_id)
+            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Delete failed'}), 500
+        except Exception as e:
+            logger.error(f"Error in chat_delete_all: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/gemini/chat/rename', methods=['POST'])
+    @login_required
+    def chat_rename():
+        try:
+            data = request.get_json()
+            conversation_id = data.get('conversation_id')
+            new_title = data.get('new_title', '')
+            
+            if not conversation_id or not new_title:
+                return jsonify({'success': False, 'error': 'Missing parameters'}), 400
+            
+            user_id = str(session.get('user_id'))
+            success = update_conversation_title(app, user_id, conversation_id, new_title)
+            return jsonify({'success': success})
+        except Exception as e:
+            logger.error(f"Error in chat_rename: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ==================== API FORGE ====================
+    
+    @app.route('/api/forge/execute', methods=['POST'])
+    @login_required
+    def forge_execute():
+        forge_engine = get_forge_engine()
+        if not forge_engine:
+            return jsonify({
+                'success': False,
+                'error': 'Forge engine not available - DeepSeek API key missing'
+            }), 503
+        
+        try:
+            data = request.get_json()
+            
+            required_fields = ['prompt', 'platform', 'repository']
+            for field in required_fields:
+                if field not in data:
+                    return jsonify({
+                        'success': False,
+                        'error': f'Missing field: {field}'
+                    }), 400
+            
+            prompt = data['prompt']
+            platform = data['platform']
+            repository = data['repository']
+            branch = data.get('branch', 'main')
+            project_context = data.get('project_context')
+            commit_message = data.get('commit_message')
+            
+            if platform not in ['github', 'gitlab', 'bitbucket']:
+                return jsonify({
+                    'success': False,
+                    'error': f'Unsupported platform: {platform}'
+                }), 400
+            
+            access_token = session.get('access_token')
+            if not access_token:
+                return jsonify({
+                    'success': False,
+                    'error': 'User not authenticated'
+                }), 401
+            
+            repo_identifier = {}
+            if platform == 'github':
+                repo_identifier = {
+                    'owner': repository.get('owner'),
+                    'repo': repository.get('repo')
+                }
+            elif platform == 'gitlab':
+                repo_identifier = {
+                    'project_id': repository.get('project_id') or f"{repository.get('owner')}/{repository.get('repo')}"
+                }
+            elif platform == 'bitbucket':
+                repo_identifier = {
+                    'workspace': repository.get('workspace'),
+                    'repo_slug': repository.get('repo_slug')
+                }
+            
+            required_identifiers = {
+                'github': ['owner', 'repo'],
+                'gitlab': ['project_id'],
+                'bitbucket': ['workspace', 'repo_slug']
+            }
+            
+            for req in required_identifiers[platform]:
+                if req not in repo_identifier or not repo_identifier[req]:
+                    return jsonify({
+                        'success': False,
+                        'error': f'Missing identifier for {platform}: {req}'
+                    }), 400
+            
+            result = forge_engine.execute_forge(
+                user_prompt=prompt,
+                platform=platform,
+                access_token=access_token,
+                repo_identifier=repo_identifier,
+                project_context=project_context,
+                branch=branch,
+                commit_message=commit_message
+            )
+            
+            if result.get('success'):
+                return jsonify(result), 200
+            else:
+                return jsonify(result), 400
+                
+        except Exception as e:
+            logger.error(f"Error in forge_execute: {str(e)}")
+            return jsonify({
+                'success': False,
+                'error': str(e)
+            }), 500
+    
+    @app.route('/api/forge/repositories')
+    @login_required
+    def forge_repositories():
+        try:
+            platform = session.get('user_platform')
+            access_token = session.get('access_token')
+            
+            if not platform or not access_token:
+                return jsonify({
+                    'success': False,
+                    'error': 'User not authenticated'
+                }), 401
+            
+            repositories = get_user_repositories(platform, access_token, session.get('user_name'))
+            
+            formatted_repos = []
+            for repo in repositories:
+                if platform == 'github':
+                    formatted_repos.append({
+                        'id': repo['id'],
+                        'name': repo['name'],
+                        'full_name': repo['full_name'],
+                        'default_branch': repo.get('default_branch', 'main'),
+                        'private': repo['private'],
+                        'url': repo['url']
+                    })
+                elif platform == 'gitlab':
+                    formatted_repos.append({
+                        'id': repo['id'],
+                        'name': repo['name'],
+                        'full_name': repo['full_name'],
+                        'default_branch': repo.get('default_branch', 'main'),
+                        'private': repo['private'],
+                        'url': repo['url']
+                    })
+                elif platform == 'bitbucket':
+                    formatted_repos.append({
+                        'id': repo['id'],
+                        'name': repo['name'],
+                        'full_name': repo['full_name'],
+                        'default_branch': repo.get('default_branch', 'main'),
+                        'private': repo['private'],
+                        'url': repo['url'],
+                        'workspace': repo['full_name'].split('/')[0] if '/' in repo['full_name'] else None,
+                        'repo_slug': repo['name']
+                    })
+            
+            return jsonify({
+                'success': True,
+                'platform': platform,
+                'repositories': formatted_repos
+            }), 200
+            
+        except Exception as e:
+            logger.error(f"Error in forge_repositories: {str(e)}")
+            return jsonify({
+                'success': False,
+                'error': str(e)
+            }), 500
