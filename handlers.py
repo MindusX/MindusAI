@@ -645,13 +645,10 @@ def get_user_repos(platform, access_token, limit=6):
         return []
 
 
-# ==================== FONCTIONS CHAT LEGACY (pour compatibilité) ====================
+# ==================== FONCTIONS CHAT POSTGRESQL (CORRIGÉES) ====================
 
 def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
-    """
-    Sauvegarde un message dans PostgreSQL - Version legacy pour compatibilité.
-    Utilise la table ChatMessage avec user_id et conversation_id (comme avant).
-    """
+    """Sauvegarde un message dans PostgreSQL - Table chat_messages"""
     try:
         if content is None:
             content = ''
@@ -662,55 +659,65 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
         
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        # Vérifier si une session existe pour cette conversation, sinon en créer une
-        session_obj = ChatSession.query.filter_by(
-            user_id=user_id_int,
-            session_uuid=conversation_id
-        ).first()
-        
-        if not session_obj:
-            # Créer une nouvelle session pour cette conversation legacy
-            session_obj = ChatSession(
-                user_id=user_id_int,
-                session_uuid=conversation_id,
-                title='Nouvelle conversation',
-                is_active=True,
-                created_at=datetime.utcnow(),
-                updated_at=datetime.utcnow()
-            )
-            db.session.add(session_obj)
-            db.session.flush()
-        
+        # Sauvegarder le message
         new_message = ChatMessage(
-            session_id=session_obj.id,
+            user_id=user_id_int,
+            conversation_id=str(conversation_id),
             role=role,
             content=str(content),
             files_data=str(files_data) if files_data else '',
-            created_at=datetime.utcnow()
+            timestamp=datetime.utcnow()
         )
-        
-        # Mettre à jour le titre si c'est le premier message utilisateur
-        if role == 'user' and session_obj.title == 'Nouvelle conversation':
-            title = content[:40] if len(content) > 40 else content
-            if len(content) > 40:
-                title += '...'
-            session_obj.title = title
-        
-        session_obj.updated_at = datetime.utcnow()
         
         db.session.add(new_message)
         db.session.commit()
         
-        logger.info(f"Message sauvegardé (legacy) - conversation: {conversation_id}, role: {role}")
+        # Vérifier si une session existe, sinon en créer une
+        existing_session = ChatSession.query.filter_by(
+            user_id=user_id_int,
+            session_uuid=str(conversation_id)
+        ).first()
+        
+        if not existing_session:
+            # Créer un titre temporaire
+            title = "Nouvelle conversation"
+            if role == 'user':
+                title = content[:40] if len(content) > 40 else content
+                if len(content) > 40:
+                    title += '...'
+            
+            new_session = ChatSession(
+                user_id=user_id_int,
+                session_uuid=str(conversation_id),
+                title=title,
+                is_active=True,
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow()
+            )
+            db.session.add(new_session)
+            db.session.commit()
+            logger.info(f"Nouvelle session créée pour conversation {conversation_id}")
+        else:
+            # Mettre à jour la date de la session
+            existing_session.updated_at = datetime.utcnow()
+            # Mettre à jour le titre si nécessaire
+            if existing_session.title == 'Nouvelle discussion' and role == 'user':
+                title = content[:40] if len(content) > 40 else content
+                if len(content) > 40:
+                    title += '...'
+                existing_session.title = title
+                db.session.commit()
+        
+        logger.info(f"Message sauvegardé - conversation: {conversation_id}, role: {role}")
         
         return {
             'id': new_message.id,
-            'user_id': user_id_int,
-            'conversation_id': session_obj.session_uuid,
+            'user_id': new_message.user_id,
+            'conversation_id': new_message.conversation_id,
             'role': new_message.role,
             'content': new_message.content,
             'files_data': new_message.files_data,
-            'timestamp': new_message.created_at.isoformat() if new_message.created_at else None
+            'timestamp': new_message.timestamp.isoformat() if new_message.timestamp else None
         }
         
     except Exception as e:
@@ -720,41 +727,29 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
 
 
 def get_conversation_history(app, user_id: str, conversation_id: str, limit: int = 100):
-    """
-    Récupère l'historique complet d'une conversation depuis PostgreSQL.
-    Version legacy pour compatibilité.
-    """
+    """Récupère l'historique complet d'une conversation depuis PostgreSQL"""
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         actual_limit = min(limit, 200)
         
-        # Trouver la session par UUID
-        session_obj = ChatSession.query.filter_by(
-            user_id=user_id_int,
-            session_uuid=conversation_id
-        ).first()
-        
-        if not session_obj:
-            logger.info(f"Aucune session trouvée pour conversation_id: {conversation_id}")
-            return []
-        
         messages = ChatMessage.query.filter_by(
-            session_id=session_obj.id
-        ).order_by(ChatMessage.created_at.asc()).limit(actual_limit).all()
+            user_id=user_id_int,
+            conversation_id=str(conversation_id)
+        ).order_by(ChatMessage.timestamp.asc()).limit(actual_limit).all()
         
         result = []
         for msg in messages:
             result.append({
                 'id': msg.id,
-                'user_id': user_id_int,
-                'conversation_id': session_obj.session_uuid,
+                'user_id': msg.user_id,
+                'conversation_id': msg.conversation_id,
                 'role': msg.role,
                 'content': msg.content,
                 'files_data': msg.files_data,
-                'timestamp': msg.created_at.isoformat() if msg.created_at else None
+                'timestamp': msg.timestamp.isoformat() if msg.timestamp else None
             })
         
-        logger.info(f"Historique récupéré (legacy): {len(result)} messages pour {conversation_id}")
+        logger.info(f"Historique récupéré: {len(result)} messages pour {conversation_id}")
         return result
             
     except Exception as e:
@@ -763,7 +758,7 @@ def get_conversation_history(app, user_id: str, conversation_id: str, limit: int
 
 
 def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, limit: int = 50):
-    """Récupère l'historique formaté pour l'IA - Version legacy"""
+    """Récupère l'historique formaté pour l'IA"""
     messages = get_conversation_history(app, user_id, conversation_id, limit)
     
     formatted_messages = []
@@ -785,33 +780,71 @@ def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, li
 
 def get_user_conversations(app, user_id: str, limit: int = 50):
     """
-    Récupère la liste des conversations d'un utilisateur - Version legacy.
-    Utilise les nouvelles sessions pour plus de précision.
+    Récupère la liste des conversations d'un utilisateur
+    à partir des messages existants dans chat_messages
     """
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        sessions = ChatSession.query.filter_by(
-            user_id=user_id_int,
-            is_active=True
-        ).order_by(ChatSession.updated_at.desc()).limit(limit).all()
+        from sqlalchemy import func
+        
+        # Récupérer toutes les conversations uniques depuis chat_messages
+        conversations_data = db.session.query(
+            ChatMessage.conversation_id,
+            func.count(ChatMessage.id).label('message_count'),
+            func.min(ChatMessage.timestamp).label('first_msg'),
+            func.max(ChatMessage.timestamp).label('last_msg')
+        ).filter_by(user_id=user_id_int).group_by(ChatMessage.conversation_id).order_by(func.max(ChatMessage.timestamp).desc()).limit(limit).all()
         
         conversations = []
-        for session_obj in sessions:
-            # Compter les messages
-            message_count = ChatMessage.query.filter_by(session_id=session_obj.id).count()
+        for conv_data in conversations_data:
+            conv_id = conv_data.conversation_id
+            
+            # Récupérer le premier message utilisateur pour le titre
+            first_user_msg = ChatMessage.query.filter_by(
+                user_id=user_id_int,
+                conversation_id=conv_id,
+                role='user'
+            ).order_by(ChatMessage.timestamp.asc()).first()
+            
+            title = "Nouvelle conversation"
+            if first_user_msg and first_user_msg.content:
+                content = first_user_msg.content
+                title = content[:40] if len(content) > 40 else content
+                if len(content) > 40:
+                    title += '...'
             
             # Récupérer le dernier message
             last_msg = ChatMessage.query.filter_by(
-                session_id=session_obj.id
-            ).order_by(ChatMessage.created_at.desc()).first()
+                user_id=user_id_int,
+                conversation_id=conv_id
+            ).order_by(ChatMessage.timestamp.desc()).first()
+            
+            # Vérifier si une session existe, sinon en créer une
+            session = ChatSession.query.filter_by(
+                user_id=user_id_int,
+                session_uuid=conv_id
+            ).first()
+            
+            if not session:
+                # Créer une session pour cette conversation
+                session = ChatSession(
+                    user_id=user_id_int,
+                    session_uuid=conv_id,
+                    title=title,
+                    is_active=True,
+                    created_at=conv_data.first_msg or datetime.utcnow(),
+                    updated_at=conv_data.last_msg or datetime.utcnow()
+                )
+                db.session.add(session)
+                db.session.commit()
             
             conversations.append({
-                'id': session_obj.session_uuid,
-                'title': session_obj.title,
+                'id': conv_id,
+                'title': session.title if session.title != 'Nouvelle discussion' else title,
                 'last_message': (last_msg.content[:50] if last_msg and last_msg.content else '') if last_msg else '',
-                'message_count': message_count,
-                'updated_at': session_obj.updated_at.isoformat() if session_obj.updated_at else datetime.utcnow().isoformat()
+                'message_count': conv_data.message_count,
+                'updated_at': conv_data.last_msg.isoformat() if conv_data.last_msg else datetime.utcnow().isoformat()
             })
         
         logger.info(f"{len(conversations)} conversation(s) trouvée(s) pour user {user_id}")
@@ -823,23 +856,25 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
 
 
 def delete_conversation(app, user_id: str, conversation_id: str):
-    """Supprime une conversation et tous ses messages - Version legacy"""
+    """Supprime une conversation et tous ses messages"""
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        session_obj = ChatSession.query.filter_by(
+        # Supprimer les messages
+        deleted_count = ChatMessage.query.filter_by(
             user_id=user_id_int,
-            session_uuid=conversation_id
-        ).first()
+            conversation_id=str(conversation_id)
+        ).delete()
         
-        if not session_obj:
-            logger.warning(f"Session non trouvée pour suppression: {conversation_id}")
-            return False
+        # Supprimer la session
+        ChatSession.query.filter_by(
+            user_id=user_id_int,
+            session_uuid=str(conversation_id)
+        ).delete()
         
-        db.session.delete(session_obj)
         db.session.commit()
         
-        logger.info(f"Conversation {conversation_id} supprimée")
+        logger.info(f"Conversation {conversation_id} supprimée - {deleted_count} messages affectés")
         return True
         
     except Exception as e:
@@ -849,15 +884,19 @@ def delete_conversation(app, user_id: str, conversation_id: str):
 
 
 def delete_all_user_conversations(app, user_id: str):
-    """Supprime toutes les conversations d'un utilisateur - Version legacy"""
+    """Supprime toutes les conversations d'un utilisateur"""
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        deleted_count = ChatSession.query.filter_by(user_id=user_id_int).delete()
+        # Supprimer tous les messages
+        deleted_messages = ChatMessage.query.filter_by(user_id=user_id_int).delete()
+        
+        # Supprimer toutes les sessions
+        deleted_sessions = ChatSession.query.filter_by(user_id=user_id_int).delete()
         
         db.session.commit()
         
-        logger.info(f"Toutes les conversations supprimées pour user {user_id} - {deleted_count} sessions")
+        logger.info(f"Toutes les conversations supprimées pour user {user_id} - {deleted_messages} messages, {deleted_sessions} sessions")
         return True
         
     except Exception as e:
@@ -868,21 +907,21 @@ def delete_all_user_conversations(app, user_id: str):
 
 def update_conversation_title(app, user_id: str, conversation_id: str, new_title: str):
     """
-    Met à jour le titre d'une conversation - Version legacy.
+    Met à jour le titre d'une conversation.
     """
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        session_obj = ChatSession.query.filter_by(
+        session = ChatSession.query.filter_by(
             user_id=user_id_int,
-            session_uuid=conversation_id
+            session_uuid=str(conversation_id)
         ).first()
         
-        if not session_obj:
+        if not session:
             logger.warning(f"Session non trouvée pour mise à jour titre: {conversation_id}")
             return False
         
-        session_obj.title = new_title
+        session.title = new_title
         db.session.commit()
         
         logger.info(f"Titre mis à jour pour {conversation_id}: {new_title}")
@@ -892,3 +931,65 @@ def update_conversation_title(app, user_id: str, conversation_id: str, new_title
         db.session.rollback()
         logger.error(f"Exception mise à jour titre: {str(e)}")
         return False
+
+
+# ==================== FONCTIONS DE SYNCHRONISATION ====================
+
+def sync_chat_sessions(app, user_id: int):
+    """
+    Synchronise les sessions à partir des messages existants.
+    """
+    try:
+        from sqlalchemy import func
+        
+        user_id_int = int(user_id) if isinstance(user_id, str) else user_id
+        
+        # Récupérer toutes les conversations uniques
+        conversations = db.session.query(
+            ChatMessage.conversation_id,
+            func.count(ChatMessage.id).label('count'),
+            func.min(ChatMessage.timestamp).label('created'),
+            func.max(ChatMessage.timestamp).label('updated')
+        ).filter_by(user_id=user_id_int).group_by(ChatMessage.conversation_id).all()
+        
+        created_count = 0
+        for conv in conversations:
+            existing = ChatSession.query.filter_by(
+                user_id=user_id_int,
+                session_uuid=conv.conversation_id
+            ).first()
+            
+            if not existing:
+                # Récupérer le premier message pour le titre
+                first_msg = ChatMessage.query.filter_by(
+                    user_id=user_id_int,
+                    conversation_id=conv.conversation_id,
+                    role='user'
+                ).order_by(ChatMessage.timestamp.asc()).first()
+                
+                title = "Nouvelle conversation"
+                if first_msg and first_msg.content:
+                    title = first_msg.content[:40]
+                    if len(first_msg.content) > 40:
+                        title += '...'
+                
+                new_session = ChatSession(
+                    user_id=user_id_int,
+                    session_uuid=conv.conversation_id,
+                    title=title,
+                    is_active=True,
+                    created_at=conv.created or datetime.utcnow(),
+                    updated_at=conv.updated or datetime.utcnow()
+                )
+                db.session.add(new_session)
+                created_count += 1
+        
+        db.session.commit()
+        
+        logger.info(f"Synchronisation terminée: {created_count} sessions créées pour user {user_id}")
+        return created_count
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur synchronisation: {str(e)}")
+        return 0
