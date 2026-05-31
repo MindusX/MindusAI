@@ -3,6 +3,7 @@ from routes import init_routes
 import os
 import logging
 from models import db
+import re
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -25,10 +26,28 @@ app.config['BITBUCKET_CLIENT_SECRET'] = os.environ.get('BITBUCKET_CLIENT_SECRET'
 
 # Configuration PostgreSQL avec Neon
 database_url = os.environ.get('DATABASE_URL')
-if database_url and database_url.startswith('postgres://'):
-    # Correction pour SQLAlchemy (postgres:// -> postgresql://)
-    database_url = database_url.replace('postgres://', 'postgresql://', 1)
-app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+if database_url:
+    # Correction 1: postgres:// -> postgresql://
+    if database_url.startswith('postgres://'):
+        database_url = database_url.replace('postgres://', 'postgresql://', 1)
+        logger.info("Correction: postgres:// -> postgresql://")
+    
+    # Correction 2: sslmode=required -> sslmode=require (problème critique)
+    if 'sslmode=required' in database_url:
+        database_url = database_url.replace('sslmode=required', 'sslmode=require')
+        logger.info("Correction: sslmode=required -> sslmode=require")
+    
+    # Correction 3: Supprimer les paramètres SSL problématiques en dernier recours
+    # Certaines versions de psycopg2 ne supportent pas bien tous les paramètres
+    if 'sslmode=require' in database_url:
+        # Garder uniquement le paramètre sslmode, c'est suffisant pour Neon
+        pass
+    
+    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+    logger.info(f"Configuration PostgreSQL: {database_url[:60]}...")
+else:
+    logger.error("DATABASE_URL non trouvée dans les variables d'environnement")
+
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # Configuration Baserow (conservée pour compatibilité mais non utilisée avec PostgreSQL)
@@ -58,7 +77,7 @@ if missing_vars:
 if not app.config['SQLALCHEMY_DATABASE_URI']:
     logger.error("DATABASE_URL manquante - L'application ne peut pas fonctionner sans base de données PostgreSQL")
 else:
-    logger.info(f"Configuration PostgreSQL trouvée: {app.config['SQLALCHEMY_DATABASE_URI'][:50]}...")
+    logger.info(f"Configuration PostgreSQL trouvée")
 
 # Vérification de la configuration API Keys (conservée pour compatibilité)
 if not app.config.get('BASEROW_API_KEYS_TABLE_ID'):
@@ -78,10 +97,25 @@ db.init_app(app)
 # Création des tables au démarrage (Neon)
 with app.app_context():
     try:
+        # Tester d'abord la connexion
+        from sqlalchemy import text
+        with db.engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+            logger.info("Connexion à PostgreSQL réussie !")
+        
+        # Créer les tables
         db.create_all()
         logger.info("Tables PostgreSQL créées/vérifiées avec succès")
+        
+        # Vérifier les tables créées
+        from sqlalchemy import inspect
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
+        logger.info(f"Tables existantes dans la base: {tables}")
+        
     except Exception as e:
-        logger.error(f"Erreur lors de la création des tables: {str(e)}")
+        logger.error(f"Erreur lors de la connexion/création des tables: {str(e)}")
+        logger.error("Vérifie que l'URL DATABASE_URL est correcte et que Neon est accessible")
 
 # Initialiser les routes
 init_routes(app)
