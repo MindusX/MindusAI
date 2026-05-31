@@ -13,7 +13,7 @@ import requests
 logger = logging.getLogger(__name__)
 
 
-def generate_api_key(prefix: str = "mf") -> tuple[str, str]:
+def generate_api_key(prefix: str = "mf") -> tuple:
     """
     Génère une nouvelle clé API et sa version hachée.
     Retourne: (clé_originale, clé_hachée)
@@ -40,7 +40,7 @@ def get_baserow_headers(app):
     }
 
 
-def create_api_key_in_baserow(app, user_id: int, name: str, hashed_key: str, scopes: List[str] = None) -> Optional[Dict]:
+def create_api_key_in_baserow(app, user_id: int, name: str, hashed_key: str, scopes: str = 'read') -> Optional[Dict]:
     """
     Enregistre une nouvelle clé API dans Baserow.
     
@@ -49,7 +49,7 @@ def create_api_key_in_baserow(app, user_id: int, name: str, hashed_key: str, sco
         user_id: ID de l'utilisateur dans Baserow
         name: Nom de la clé
         hashed_key: Clé hachée
-        scopes: Liste des droits (ex: ["read", "write"])
+        scopes: Droits séparés par virgules (ex: "read,write")
     
     Returns:
         Données de la clé créée ou None
@@ -66,7 +66,7 @@ def create_api_key_in_baserow(app, user_id: int, name: str, hashed_key: str, sco
             'user_id': user_id,
             'Nom': name,
             'Hashed_Key': hashed_key,
-            'Scopes': ','.join(scopes or ['read']),
+            'Scopes': scopes,
             'Statut': 'active',
             'Date_Creation': datetime.utcnow().isoformat(),
             'Dernier_Acces': None
