@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Settings · Mindus Forge</title>
   <meta name="description" content="Manage your account settings, security and preferences">
   
@@ -104,18 +105,6 @@
 
     .setting-group:last-child {
       border-bottom: none;
-    }
-
-    .api-key-item {
-      background: #f8fafc;
-      border-radius: 12px;
-      padding: 0.75rem;
-      margin-bottom: 0.5rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
     }
 
     .danger-zone {
@@ -286,7 +275,7 @@
 </head>
 <body>
 
-<!-- Navigation avec menu burger -->
+<!-- Navigation avec menu burger (identique au dashboard) -->
 <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
   <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
     <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
@@ -318,6 +307,7 @@
       <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
       <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
       <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+      <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Settings</a>
       <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
         <i data-lucide="log-out" class="w-5 h-5"></i>
         <span>Logout</span>
@@ -558,22 +548,22 @@
     </div>
   </div>
 
-  <!-- API Keys -->
+  <!-- API Keys Section - Redirige vers la page dédiée -->
   <div class="settings-card p-6 md:p-8">
     <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
       <h2 class="text-xl font-semibold flex items-center">
         <i data-lucide="key" class="w-6 h-6 mr-2 text-gray-700"></i>
         API Keys
       </h2>
-      <button onclick="createApiKey()" class="btn-primary px-5 py-2.5 rounded-xl font-medium text-sm">
-        <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i>
-        New Key
-      </button>
+      <a href="/api-keys" class="btn-primary px-5 py-2.5 rounded-xl font-medium text-sm inline-flex items-center gap-2">
+        <i data-lucide="external-link" class="w-4 h-4"></i>
+        Manage API Keys
+      </a>
     </div>
-    <p class="text-sm text-gray-500 mb-4">Manage your API keys to access the Mindus Forge API</p>
-    <div id="api-keys-list" class="space-y-2">
-      <div class="text-center text-gray-500 py-6">Loading API keys...</div>
-    </div>
+    <p class="text-sm text-gray-500">
+      Manage your API keys for programmatic access to the Mindus Forge API.
+      <a href="/api-keys" class="text-blue-600 hover:underline ml-1">Go to API Keys page →</a>
+    </p>
   </div>
 
   <!-- Notifications -->
@@ -901,74 +891,6 @@
     } catch (error) {}
   }
 
-  // ==================== API KEYS FUNCTIONS ====================
-  
-  async function loadApiKeys() {
-    const container = document.getElementById('api-keys-list');
-    try {
-      const data = await apiRequest('/api/user/api-keys');
-      const keys = data.api_keys || [];
-      if (keys.length === 0) {
-        container.innerHTML = '<div class="text-center text-gray-500 py-6">No API keys. Create your first key.</div>';
-        return;
-      }
-      container.innerHTML = keys.map(key => `
-        <div class="api-key-item">
-          <div>
-            <p class="font-medium text-sm">${escapeHtml(key.name)}</p>
-            <p class="text-xs font-mono text-gray-500">ID: ${escapeHtml(key.id)}</p>
-            <p class="text-xs text-gray-400">Created ${new Date(key.created_at).toLocaleDateString()}</p>
-            ${key.last_used ? `<p class="text-xs text-gray-400">Last used: ${new Date(key.last_used).toLocaleDateString()}</p>` : ''}
-            <p class="text-xs text-gray-400">Scopes: ${escapeHtml(key.scopes || 'read')}</p>
-          </div>
-          <button onclick="deleteApiKey('${key.id}')" class="text-red-600 hover:text-red-800 text-sm p-2">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
-        </div>
-      `).join('');
-      if (window.lucide) lucide.createIcons();
-    } catch (error) {
-      container.innerHTML = '<div class="text-center text-gray-500 py-6">Error loading keys</div>';
-    }
-  }
-
-  async function createApiKey() {
-    const name = prompt('API key name (e.g., "Production", "Development")');
-    if (!name) return;
-    
-    const scopes = prompt('Enter scopes (read, write, admin) - default: read', 'read');
-    if (!scopes) return;
-    
-    try {
-      const response = await fetch('/api/user/api-keys', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name, scopes: scopes })
-      });
-      const data = await response.json();
-      
-      if (data.success && data.api_key) {
-        showToast(`Key created: ${data.api_key.key} - Save it securely!`);
-        loadApiKeys();
-      } else {
-        showToast(data.error || 'Error creating API key', true);
-      }
-    } catch (error) {
-      showToast('Error creating API key', true);
-    }
-  }
-
-  async function deleteApiKey(keyId) {
-    if (!confirm('Delete this API key? This action is irreversible.')) return;
-    try {
-      await fetch(`/api/user/api-keys/${keyId}`, { method: 'DELETE' });
-      showToast('Key deleted');
-      loadApiKeys();
-    } catch (error) {
-      showToast('Error deleting key', true);
-    }
-  }
-
   // ==================== NOTIFICATIONS ====================
   
   async function saveNotifications() {
@@ -1133,7 +1055,6 @@
   window.addEventListener('load', () => {
     initLucide();
     loadUserProfile();
-    loadApiKeys();
     loadConnectedAccounts();
     loadSessions();
   });
