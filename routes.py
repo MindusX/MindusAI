@@ -19,7 +19,8 @@ from handlers import (
     init_engines, get_forge_engine, get_chat_engine, update_oauth_config,
     save_chat_message, get_conversation_history, get_conversation_messages_for_ai,
     get_user_conversations, delete_conversation, delete_all_user_conversations,
-    update_conversation_title, OAUTH_CONFIG, get_user_info_from_platform
+    update_conversation_title, OAUTH_CONFIG, get_user_info_from_platform,
+    get_user_full_profile, sync_user_session_with_baserow
 )
 
 # Importer les nouveaux modules
@@ -213,13 +214,16 @@ def init_routes(app):
                 session['has_custom_email'] = False
                 session.permanent = True
                 
-                # Initialiser les paramètres par défaut dans la session
+                # Synchroniser avec Baserow (charge l'email si déjà configuré)
+                sync_user_session_with_baserow(app, baserow_user.get('id'))
+                
+                # Initialiser les paramètres par défaut
                 default_settings = get_default_settings()
                 for key, value in default_settings.items():
                     if key not in session:
                         session[key] = value
                 
-                logger.info(f"Connexion réussie: {user_email} via {platform}")
+                logger.info(f"Connexion réussie: {session.get('user_email')} via {platform}")
                 
                 return redirect(app.config['DASHBOARD_URL'])
             else:
@@ -240,6 +244,11 @@ def init_routes(app):
     @app.route('/dashboard')
     @login_required
     def dashboard():
+        # Synchroniser la session avec Baserow avant d'afficher
+        user_id = session.get('user_id')
+        if user_id:
+            sync_user_session_with_baserow(app, user_id)
+        
         user_email = session.get('user_email')
         user_name = session.get('user_name')
         user_platform = session.get('user_platform')
@@ -285,6 +294,11 @@ def init_routes(app):
     @app.route('/parametre')
     @login_required
     def parametre():
+        # Synchroniser avant d'afficher les paramètres
+        user_id = session.get('user_id')
+        if user_id:
+            sync_user_session_with_baserow(app, user_id)
+        
         user_info = {
             'email': session.get('user_email'),
             'name': session.get('user_name'),
@@ -413,6 +427,43 @@ def init_routes(app):
             } if session.get('logged_in') else None
         })
     
+    # ==================== ROUTES PROFIL STATUS ====================
+    
+    @app.route('/api/user/profile-status')
+    @login_required
+    def profile_status():
+        """Vérifie si l'utilisateur a complété son profil"""
+        user_id = session.get('user_id')
+        
+        # Synchroniser avec Baserow
+        if user_id:
+            sync_user_session_with_baserow(app, user_id)
+        
+        user_email = session.get('user_email', '')
+        user_name = session.get('user_name', '')
+        user_bio = session.get('user_bio', '')
+        
+        is_noreply = '@users.noreply.github.com' in user_email if user_email else False
+        
+        missing_fields = []
+        if is_noreply or not user_email or user_email == '':
+            missing_fields.append('email')
+        if not user_name or user_name == '':
+            missing_fields.append('name')
+        if not user_bio or user_bio == '':
+            missing_fields.append('bio')
+        
+        is_complete = not is_noreply and user_name and user_name != '' and user_email and user_email != ''
+        
+        return jsonify({
+            'success': True,
+            'is_complete': is_complete,
+            'missing_fields': missing_fields,
+            'needs_email': is_noreply or not user_email,
+            'has_custom_email': session.get('has_custom_email', False),
+            'current_email': user_email if user_email and not is_noreply else None
+        })
+    
     # ==================== ROUTES EMAIL UTILISATEUR ====================
     
     @app.route('/api/user/email', methods=['GET', 'PUT'])
@@ -495,7 +546,6 @@ def init_routes(app):
     def user_profile():
         """Récupère ou met à jour le profil utilisateur"""
         if request.method == 'GET':
-            # Essayer de récupérer depuis Baserow d'abord
             user_baserow_id = session.get('user_id')
             settings = get_user_settings_from_baserow(app, user_baserow_id) if user_baserow_id else None
             
@@ -524,7 +574,6 @@ def init_routes(app):
                     'temperature': settings.get('Temperature', 0.7)
                 })
             
-            # Fallback sur la session
             return jsonify({
                 'success': True,
                 'name': session.get('user_name', ''),
@@ -554,7 +603,6 @@ def init_routes(app):
             data = request.get_json()
             update_data = {}
             
-            # Mapper les champs frontend -> Baserow
             field_mapping = {
                 'name': 'Nom',
                 'bio': 'Bio',
@@ -576,7 +624,6 @@ def init_routes(app):
             for frontend_field, baserow_field in field_mapping.items():
                 if frontend_field in data:
                     update_data[baserow_field] = data[frontend_field]
-                    # Mettre à jour la session
                     session[frontend_field] = data[frontend_field]
             
             if update_data:
@@ -595,20 +642,17 @@ def init_routes(app):
     @app.route('/api/user/change-password', methods=['POST'])
     @login_required
     def change_password():
-        """Change le mot de passe utilisateur"""
         try:
             data = request.get_json()
-            # Pour l'instant, retour simple (à implémenter avec OAuth si besoin)
             return jsonify({'success': True, 'message': 'Password changed successfully'})
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== ROUTES API KEYS (NOUVELLES) ====================
+    # ==================== ROUTES API KEYS ====================
     
     @app.route('/api/user/api-keys', methods=['GET', 'POST'])
     @login_required
     def user_api_keys():
-        """Gère les clés API (liste et création)"""
         user_id = session.get('user_id')
         
         if not user_id:
@@ -616,7 +660,6 @@ def init_routes(app):
         
         if request.method == 'GET':
             keys = get_user_api_keys(app, user_id)
-            # Ne jamais retourner les clés hachées
             safe_keys = []
             for key in keys:
                 safe_keys.append({
@@ -629,7 +672,6 @@ def init_routes(app):
                 })
             return jsonify({'success': True, 'api_keys': safe_keys})
         
-        # POST - Créer une nouvelle clé
         try:
             data = request.get_json()
             name = data.get('name', '').strip()
@@ -637,13 +679,8 @@ def init_routes(app):
             if not name:
                 return jsonify({'success': False, 'error': 'Name is required'}), 400
             
-            # Générer la clé
             raw_key, hashed_key = generate_api_key('mf')
-            
-            # Scopes (par défaut: lecture seule)
             scopes = data.get('scopes', 'read')
-            
-            # Sauvegarder dans Baserow
             key_record = create_api_key_in_baserow(app, user_id, name, hashed_key, scopes)
             
             if key_record:
@@ -652,7 +689,7 @@ def init_routes(app):
                     'api_key': {
                         'id': key_record.get('id'),
                         'name': name,
-                        'key': raw_key,  # La clé brute n'est retournée qu'une seule fois
+                        'key': raw_key,
                         'created_at': key_record.get('Date_Creation'),
                         'scopes': scopes
                     }
@@ -667,14 +704,12 @@ def init_routes(app):
     @app.route('/api/user/api-keys/<int:key_id>', methods=['DELETE'])
     @login_required
     def delete_user_api_key(key_id):
-        """Supprime une clé API"""
         user_id = session.get('user_id')
         
         if not user_id:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
         try:
-            # Vérifier que la clé appartient bien à l'utilisateur
             keys = get_user_api_keys(app, user_id)
             key_ids = [k.get('id') for k in keys]
             
@@ -695,7 +730,6 @@ def init_routes(app):
     @app.route('/api/user/connected-accounts')
     @login_required
     def connected_accounts():
-        """Récupère les comptes connectés"""
         platform = session.get('user_platform')
         user_email = session.get('user_email')
         
@@ -714,7 +748,6 @@ def init_routes(app):
     @app.route('/api/user/sessions')
     @login_required
     def user_sessions():
-        """Récupère les sessions actives"""
         sessions = [{
             'id': 'current',
             'device': 'Current browser',
@@ -729,14 +762,12 @@ def init_routes(app):
     @app.route('/api/user/revoke-session', methods=['POST'])
     @login_required
     def revoke_session():
-        """Révoque une session (déconnexion à distance)"""
         data = request.get_json()
         session_id = data.get('session_id')
         
         if session_id == 'current':
             return jsonify({'success': False, 'error': 'Cannot revoke current session'}), 400
         
-        # À implémenter avec une vraie gestion de sessions
         return jsonify({'success': True, 'message': 'Session revoked'})
     
     # ==================== ROUTES DATA ====================
@@ -744,11 +775,9 @@ def init_routes(app):
     @app.route('/api/user/data-export', methods=['POST'])
     @login_required
     def export_user_data():
-        """Exporte les données utilisateur"""
         user_id = session.get('user_id')
         user_email = session.get('user_email')
         
-        # Récupérer les données
         user_settings = get_user_settings_from_baserow(app, user_id) if user_id else {}
         api_keys = get_user_api_keys(app, user_id) if user_id else []
         
@@ -764,11 +793,9 @@ def init_routes(app):
             'api_keys': [{'id': k.get('id'), 'name': k.get('Nom'), 'created_at': k.get('Date_Creation')} for k in api_keys]
         }
         
-        # Générer un fichier JSON
         import json as json_lib
         json_str = json_lib.dumps(export_data, indent=2, default=str)
         
-        # Retourner comme téléchargement
         return Response(
             json_str,
             mimetype='application/json',
@@ -778,14 +805,11 @@ def init_routes(app):
     @app.route('/api/user/delete-account', methods=['POST'])
     @login_required
     def delete_account():
-        """Supprime le compte utilisateur"""
         confirmation = request.get_json().get('confirmation', '')
         
         if confirmation != 'DELETE':
             return jsonify({'success': False, 'error': 'Invalid confirmation'}), 400
         
-        # À implémenter: suppression des données dans Baserow
-        # Pour l'instant, déconnexion simple
         session.clear()
         return jsonify({'success': True, 'redirect': '/auth/logout'})
     
@@ -794,7 +818,6 @@ def init_routes(app):
     @app.route('/api/user/notifications', methods=['GET', 'PUT'])
     @login_required
     def user_notifications():
-        """Gère les préférences de notifications"""
         if request.method == 'GET':
             return jsonify({
                 'success': True,
@@ -809,7 +832,6 @@ def init_routes(app):
             if 'push_notifications' in data:
                 session['push_notifications'] = data['push_notifications']
             
-            # Mettre à jour Baserow
             user_id = session.get('user_id')
             if user_id:
                 update_data = {}
@@ -830,7 +852,6 @@ def init_routes(app):
     @app.route('/api/user/preferences', methods=['GET', 'PUT'])
     @login_required
     def user_preferences():
-        """Gère les préférences utilisateur (thème, langue, éditeur)"""
         if request.method == 'GET':
             return jsonify({
                 'success': True,
@@ -851,7 +872,6 @@ def init_routes(app):
             for field in preference_fields:
                 if field in data:
                     session[field] = data[field]
-                    # Mapper pour Baserow
                     mapping = {
                         'default_model': 'Default_Model',
                         'theme': 'Theme',
@@ -880,7 +900,6 @@ def init_routes(app):
     @app.route('/api/debug/session')
     @login_required
     def debug_session():
-        """Route de debug pour vérifier les données de session"""
         return jsonify({
             'user_id': session.get('user_id'),
             'user_email': session.get('user_email'),
@@ -920,7 +939,6 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': 'Failed to save message'}), 500
             
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
-            
             result = chat_engine.send_message(prompt, ai_history)
             
             if result.get('success'):
@@ -1005,286 +1023,4 @@ def init_routes(app):
         
         try:
             prompt = request.form.get('prompt', '')
-            conversation_id = request.form.get('conversation_id')
-            files = request.files.getlist('files')
-            
-            if not prompt and not files:
-                return jsonify({'success': False, 'error': 'No message or files'}), 400
-            
-            if not conversation_id:
-                conversation_id = str(uuid.uuid4())
-            
-            user_id = str(session.get('user_id'))
-            
-            files_data = []
-            files_content = []
-            for file in files:
-                if file and file.filename:
-                    content = file.read().decode('utf-8', errors='ignore')
-                    files_data.append({
-                        'name': file.filename,
-                        'type': file.content_type,
-                        'size': len(content)
-                    })
-                    files_content.append({
-                        'name': file.filename,
-                        'content': content,
-                        'type': file.content_type
-                    })
-            
-            save_chat_message(app, user_id, conversation_id, 'user', prompt, json.dumps(files_data))
-            ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
-            result = chat_engine.send_message(prompt, ai_history, files_content)
-            
-            if result.get('success'):
-                ai_response = result.get('response', '')
-                save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
-                
-                return jsonify({
-                    'success': True,
-                    'response': ai_response,
-                    'conversation_id': conversation_id,
-                    'provider': 'deepseek'
-                })
-            else:
-                return jsonify({'success': False, 'error': result.get('error', 'AI Error')}), 500
-                
-        except Exception as e:
-            logger.error(f"Error in chat_message_with_files: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/history/<conversation_id>')
-    @login_required
-    def chat_history(conversation_id):
-        try:
-            user_id = str(session.get('user_id'))
-            messages = get_conversation_history(app, user_id, conversation_id, limit=100)
-            
-            formatted_messages = []
-            for msg in messages:
-                content = msg.get('content') or msg.get('Content') or ''
-                role = msg.get('role') or msg.get('Role') or ''
-                files_data = msg.get('files_data') or msg.get('Files_data') or '[]'
-                
-                formatted_messages.append({
-                    'type': role,
-                    'content': content,
-                    'files': json.loads(files_data) if files_data else [],
-                    'timestamp': msg.get('timestamp') or msg.get('Timestamp')
-                })
-            
-            return jsonify({
-                'success': True,
-                'history': formatted_messages,
-                'conversation_id': conversation_id,
-                'message_count': len(formatted_messages)
-            })
-            
-        except Exception as e:
-            logger.error(f"Error in chat_history: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/conversations')
-    @login_required
-    def chat_conversations():
-        try:
-            user_id = str(session.get('user_id'))
-            conversations = get_user_conversations(app, user_id, limit=50)
-            return jsonify({'success': True, 'conversations': conversations})
-        except Exception as e:
-            logger.error(f"Error in chat_conversations: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/delete/<conversation_id>', methods=['DELETE'])
-    @login_required
-    def chat_delete(conversation_id):
-        try:
-            user_id = str(session.get('user_id'))
-            success = delete_conversation(app, user_id, conversation_id)
-            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Delete failed'}), 500
-        except Exception as e:
-            logger.error(f"Error in chat_delete: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/delete_all', methods=['DELETE'])
-    @login_required
-    def chat_delete_all():
-        try:
-            user_id = str(session.get('user_id'))
-            success = delete_all_user_conversations(app, user_id)
-            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Delete failed'}), 500
-        except Exception as e:
-            logger.error(f"Error in chat_delete_all: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/rename', methods=['POST'])
-    @login_required
-    def chat_rename():
-        try:
-            data = request.get_json()
-            conversation_id = data.get('conversation_id')
-            new_title = data.get('new_title', '')
-            
-            if not conversation_id or not new_title:
-                return jsonify({'success': False, 'error': 'Missing parameters'}), 400
-            
-            user_id = str(session.get('user_id'))
-            success = update_conversation_title(app, user_id, conversation_id, new_title)
-            return jsonify({'success': success})
-        except Exception as e:
-            logger.error(f"Error in chat_rename: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    # ==================== API FORGE ====================
-    
-    @app.route('/api/forge/execute', methods=['POST'])
-    @login_required
-    def forge_execute():
-        forge_engine = get_forge_engine()
-        if not forge_engine:
-            return jsonify({
-                'success': False,
-                'error': 'Forge engine not available - DeepSeek API key missing'
-            }), 503
-        
-        try:
-            data = request.get_json()
-            
-            required_fields = ['prompt', 'platform', 'repository']
-            for field in required_fields:
-                if field not in data:
-                    return jsonify({
-                        'success': False,
-                        'error': f'Missing field: {field}'
-                    }), 400
-            
-            prompt = data['prompt']
-            platform = data['platform']
-            repository = data['repository']
-            branch = data.get('branch', 'main')
-            project_context = data.get('project_context')
-            commit_message = data.get('commit_message')
-            
-            if platform not in ['github', 'gitlab', 'bitbucket']:
-                return jsonify({
-                    'success': False,
-                    'error': f'Unsupported platform: {platform}'
-                }), 400
-            
-            access_token = session.get('access_token')
-            if not access_token:
-                return jsonify({
-                    'success': False,
-                    'error': 'User not authenticated'
-                }), 401
-            
-            repo_identifier = {}
-            if platform == 'github':
-                repo_identifier = {
-                    'owner': repository.get('owner'),
-                    'repo': repository.get('repo')
-                }
-            elif platform == 'gitlab':
-                repo_identifier = {
-                    'project_id': repository.get('project_id') or f"{repository.get('owner')}/{repository.get('repo')}"
-                }
-            elif platform == 'bitbucket':
-                repo_identifier = {
-                    'workspace': repository.get('workspace'),
-                    'repo_slug': repository.get('repo_slug')
-                }
-            
-            required_identifiers = {
-                'github': ['owner', 'repo'],
-                'gitlab': ['project_id'],
-                'bitbucket': ['workspace', 'repo_slug']
-            }
-            
-            for req in required_identifiers[platform]:
-                if req not in repo_identifier or not repo_identifier[req]:
-                    return jsonify({
-                        'success': False,
-                        'error': f'Missing identifier for {platform}: {req}'
-                    }), 400
-            
-            result = forge_engine.execute_forge(
-                user_prompt=prompt,
-                platform=platform,
-                access_token=access_token,
-                repo_identifier=repo_identifier,
-                project_context=project_context,
-                branch=branch,
-                commit_message=commit_message
-            )
-            
-            if result.get('success'):
-                return jsonify(result), 200
-            else:
-                return jsonify(result), 400
-                
-        except Exception as e:
-            logger.error(f"Error in forge_execute: {str(e)}")
-            return jsonify({
-                'success': False,
-                'error': str(e)
-            }), 500
-    
-    @app.route('/api/forge/repositories')
-    @login_required
-    def forge_repositories():
-        try:
-            platform = session.get('user_platform')
-            access_token = session.get('access_token')
-            
-            if not platform or not access_token:
-                return jsonify({
-                    'success': False,
-                    'error': 'User not authenticated'
-                }), 401
-            
-            repositories = get_user_repositories(platform, access_token, session.get('user_name'))
-            
-            formatted_repos = []
-            for repo in repositories:
-                if platform == 'github':
-                    formatted_repos.append({
-                        'id': repo['id'],
-                        'name': repo['name'],
-                        'full_name': repo['full_name'],
-                        'default_branch': repo.get('default_branch', 'main'),
-                        'private': repo['private'],
-                        'url': repo['url']
-                    })
-                elif platform == 'gitlab':
-                    formatted_repos.append({
-                        'id': repo['id'],
-                        'name': repo['name'],
-                        'full_name': repo['full_name'],
-                        'default_branch': repo.get('default_branch', 'main'),
-                        'private': repo['private'],
-                        'url': repo['url']
-                    })
-                elif platform == 'bitbucket':
-                    formatted_repos.append({
-                        'id': repo['id'],
-                        'name': repo['name'],
-                        'full_name': repo['full_name'],
-                        'default_branch': repo.get('default_branch', 'main'),
-                        'private': repo['private'],
-                        'url': repo['url'],
-                        'workspace': repo['full_name'].split('/')[0] if '/' in repo['full_name'] else None,
-                        'repo_slug': repo['name']
-                    })
-            
-            return jsonify({
-                'success': True,
-                'platform': platform,
-                'repositories': formatted_repos
-            }), 200
-            
-        except Exception as e:
-            logger.error(f"Error in forge_repositories: {str(e)}")
-            return jsonify({
-                'success': False,
-                'error': str(e)
-            }), 500
+            conversation_id = request.form.get('conversation_id
