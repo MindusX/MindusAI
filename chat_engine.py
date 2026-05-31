@@ -177,12 +177,13 @@ class ChatEngine:
         
         return messages
     
-    def _get_session_history(self, session_id: int, limit: int = 100) -> List[Dict[str, str]]:
+    def _get_conversation_history(self, user_id: int, conversation_id: str, limit: int = 100) -> List[Dict[str, str]]:
         """
-        Récupère l'historique complet des messages d'une session depuis PostgreSQL.
+        Récupère l'historique complet des messages d'une conversation depuis PostgreSQL.
         
         Args:
-            session_id: ID de la session
+            user_id: ID de l'utilisateur
+            conversation_id: ID de la conversation (UUID)
             limit: Nombre maximum de messages à récupérer
         
         Returns:
@@ -190,8 +191,9 @@ class ChatEngine:
         """
         try:
             messages = ChatMessage.query.filter_by(
-                session_id=session_id
-            ).order_by(ChatMessage.created_at.asc()).limit(limit).all()
+                user_id=user_id,
+                conversation_id=conversation_id
+            ).order_by(ChatMessage.timestamp.asc()).limit(limit).all()
             
             formatted_messages = []
             for msg in messages:
@@ -201,19 +203,20 @@ class ChatEngine:
                         "content": msg.content
                     })
             
-            logger.info(f"Historique chargé pour la session {session_id}: {len(formatted_messages)} messages")
+            logger.info(f"Historique chargé pour la conversation {conversation_id}: {len(formatted_messages)} messages")
             return formatted_messages
             
         except Exception as e:
-            logger.error(f"Erreur lors de la récupération de l'historique pour session {session_id}: {str(e)}")
+            logger.error(f"Erreur lors de la récupération de l'historique pour conversation {conversation_id}: {str(e)}")
             return []
     
-    def _save_messages(self, session_id: int, user_message: str, assistant_message: str, files_data: str = '') -> bool:
+    def _save_messages(self, user_id: int, conversation_id: str, user_message: str, assistant_message: str, files_data: str = '') -> bool:
         """
         Sauvegarde les messages utilisateur et assistant dans PostgreSQL.
         
         Args:
-            session_id: ID de la session
+            user_id: ID de l'utilisateur
+            conversation_id: ID de la conversation
             user_message: Contenu du message utilisateur
             assistant_message: Contenu de la réponse assistant
             files_data: Données des fichiers joints (JSON)
@@ -224,43 +227,51 @@ class ChatEngine:
         try:
             # Sauvegarde du message utilisateur
             user_msg = ChatMessage(
-                session_id=session_id,
+                user_id=user_id,
+                conversation_id=conversation_id,
                 role='user',
                 content=user_message,
-                files_data=files_data
+                files_data=files_data,
+                timestamp=datetime.utcnow()
             )
             db.session.add(user_msg)
             
             # Sauvegarde du message assistant
             assistant_msg = ChatMessage(
-                session_id=session_id,
+                user_id=user_id,
+                conversation_id=conversation_id,
                 role='assistant',
                 content=assistant_message,
-                files_data=''
+                files_data='',
+                timestamp=datetime.utcnow()
             )
             db.session.add(assistant_msg)
             
-            # Mise à jour de la date de la session
-            session_obj = ChatSession.query.get(session_id)
+            # Mettre à jour la date de la session si elle existe
+            session_obj = ChatSession.query.filter_by(
+                user_id=user_id,
+                session_uuid=conversation_id
+            ).first()
             if session_obj:
                 session_obj.updated_at = datetime.utcnow()
             
             db.session.commit()
-            logger.info(f"Messages sauvegardés pour la session {session_id}")
+            logger.info(f"Messages sauvegardés pour la conversation {conversation_id}")
             return True
             
         except Exception as e:
             db.session.rollback()
-            logger.error(f"Erreur lors de la sauvegarde des messages pour session {session_id}: {str(e)}")
+            logger.error(f"Erreur lors de la sauvegarde des messages pour conversation {conversation_id}: {str(e)}")
             return False
     
-    def _generate_session_title(self, user_message: str, session_id: int) -> Optional[str]:
+    def _generate_session_title(self, user_message: str, user_id: int, conversation_id: str) -> Optional[str]:
         """
         Génère un titre pour la session basé sur le premier message utilisateur.
         
         Args:
             user_message: Premier message de l'utilisateur
-            session_id: ID de la session à mettre à jour
+            user_id: ID de l'utilisateur
+            conversation_id: ID de la conversation
         
         Returns:
             Titre généré ou None
@@ -285,34 +296,39 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                     title = title[:47] + '...'
                 
                 # Mettre à jour la session
-                session_obj = ChatSession.query.get(session_id)
+                session_obj = ChatSession.query.filter_by(
+                    user_id=user_id,
+                    session_uuid=conversation_id
+                ).first()
                 if session_obj:
                     session_obj.title = title
                     db.session.commit()
-                    logger.info(f"Titre généré pour la session {session_id}: {title}")
+                    logger.info(f"Titre généré pour la conversation {conversation_id}: {title}")
                     return title
             
             return None
             
         except Exception as e:
-            logger.error(f"Erreur lors de la génération du titre pour session {session_id}: {str(e)}")
+            logger.error(f"Erreur lors de la génération du titre pour conversation {conversation_id}: {str(e)}")
             return None
     
     # ==================== MÉTHODES PRINCIPALES ====================
     
     def send_message_to_session(
         self,
-        session_id: int,
+        user_id: int,
+        conversation_id: str,
         user_message: str,
         files: Optional[List[Dict[str, Any]]] = None,
         temperature: float = 0.7,
         max_tokens: int = 8192
     ) -> Dict[str, Any]:
         """
-        Envoie un message dans une session spécifique avec mémoire contextuelle.
+        Envoie un message dans une conversation spécifique avec mémoire contextuelle.
         
         Args:
-            session_id: ID de la session
+            user_id: ID de l'utilisateur
+            conversation_id: ID de la conversation (UUID)
             user_message: Message de l'utilisateur
             files: Liste des fichiers joints (optionnel)
             temperature: Température pour la génération
@@ -322,22 +338,15 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             Dictionnaire avec le résultat de l'opération
         """
         try:
-            # Vérifier que la session existe
-            session_obj = ChatSession.query.get(session_id)
-            if not session_obj:
-                logger.error(f"Session {session_id} non trouvée")
-                return {
-                    'success': False,
-                    'error': 'Session not found',
-                    'response': 'Désolé, cette session n\'existe pas.'
-                }
-            
             # Compter les messages existants
-            existing_messages_count = ChatMessage.query.filter_by(session_id=session_id).count()
+            existing_messages_count = ChatMessage.query.filter_by(
+                user_id=user_id,
+                conversation_id=conversation_id
+            ).count()
             is_first_message = existing_messages_count == 0
             
-            # Récupérer l'historique de la session
-            conversation_history = self._get_session_history(session_id)
+            # Récupérer l'historique de la conversation
+            conversation_history = self._get_conversation_history(user_id, conversation_id)
             
             # Construire le message utilisateur avec les fichiers
             formatted_user_message = user_message
@@ -352,7 +361,7 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             messages_for_api = conversation_history.copy()
             messages_for_api.append({"role": "user", "content": formatted_user_message})
             
-            logger.info(f"Envoi du message à la session {session_id} - {len(messages_for_api)} messages dans le contexte")
+            logger.info(f"Envoi du message à la conversation {conversation_id} - {len(messages_for_api)} messages dans le contexte")
             
             # Appeler l'API avec l'historique complet
             assistant_response = self._call_deepseek_api(
@@ -368,16 +377,16 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                 'size': len(f.get('content', ''))
             } for f in files]) if files else ''
             
-            save_success = self._save_messages(session_id, user_message, assistant_response, files_data_json)
+            save_success = self._save_messages(user_id, conversation_id, user_message, assistant_response, files_data_json)
             
             # Générer un titre automatique si c'est le premier message
             if is_first_message and save_success:
-                self._generate_session_title(user_message, session_id)
+                self._generate_session_title(user_message, user_id, conversation_id)
             
             return {
                 'success': True,
                 'response': assistant_response,
-                'session_id': session_id,
+                'conversation_id': conversation_id,
                 'message_count': existing_messages_count + 2,
                 'provider': 'openrouter',
                 'model': self.model_name
@@ -399,7 +408,7 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
     ) -> Dict[str, Any]:
         """
         Méthode principale pour envoyer un message avec mémoire contextuelle.
-        Utilisée par les routes legacy et nouvelles.
+        Utilisée par les routes legacy.
         
         Args:
             prompt: Message de l'utilisateur
@@ -572,30 +581,28 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             logger.error(f"Erreur dans stream_message_realtime: {str(e)}")
             yield f"Erreur: {str(e)}"
     
-    def stream_message_to_session(
+    def stream_message_to_conversation(
         self,
-        session_id: int,
+        user_id: int,
+        conversation_id: str,
         user_message: str,
         files: Optional[List[Dict[str, Any]]] = None,
         temperature: float = 0.7,
         max_tokens: int = 8192
     ) -> Generator[str, None, None]:
         """
-        Streaming en temps réel d'un message dans une session avec mémoire contextuelle.
+        Streaming en temps réel d'un message dans une conversation avec mémoire contextuelle.
         """
         try:
-            # Vérifier que la session existe
-            session_obj = ChatSession.query.get(session_id)
-            if not session_obj:
-                yield "Erreur: Session non trouvée"
-                return
-            
             # Compter les messages existants
-            existing_messages_count = ChatMessage.query.filter_by(session_id=session_id).count()
+            existing_messages_count = ChatMessage.query.filter_by(
+                user_id=user_id,
+                conversation_id=conversation_id
+            ).count()
             is_first_message = existing_messages_count == 0
             
-            # Récupérer l'historique de la session
-            conversation_history = self._get_session_history(session_id)
+            # Récupérer l'historique de la conversation
+            conversation_history = self._get_conversation_history(user_id, conversation_id)
             
             # Construire le message utilisateur avec les fichiers
             formatted_user_message = user_message
@@ -662,14 +669,14 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                     'size': len(f.get('content', ''))
                 } for f in files]) if files else ''
                 
-                self._save_messages(session_id, user_message, full_response, files_data_json)
+                self._save_messages(user_id, conversation_id, user_message, full_response, files_data_json)
                 
                 # Générer un titre automatique si c'est le premier message
                 if is_first_message:
-                    self._generate_session_title(user_message, session_id)
+                    self._generate_session_title(user_message, user_id, conversation_id)
             
         except Exception as e:
-            logger.error(f"Erreur dans stream_message_to_session: {str(e)}")
+            logger.error(f"Erreur dans stream_message_to_conversation: {str(e)}")
             yield f"Erreur: {str(e)}"
 
 
