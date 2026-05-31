@@ -1,11 +1,20 @@
+# Framework principal
 Flask==2.3.3
 Flask-CORS==4.0.1
 Flask-Login==0.6.2
-python-dotenv==1.0.0
-gunicorn==21.2.0
-requests==2.31.0
 Werkzeug==2.3.7
-cryptography==41.0.7
-python-dateutil==2.8.2
-Pillow==10.1.0
+gunicorn==21.2.0
+
+# Base de données PostgreSQL
+Flask-SQLAlchemy==3.0.5
+psycopg2-binary==2.9.9
+
+# Clients HTTP
+requests==2.31.0
 httpx==0.24.1
+
+# Utilitaires
+python-dotenv==1.0.0
+python-dateutil==2.8.2
+cryptography==41.0.7
+Pillow==10.1.0
