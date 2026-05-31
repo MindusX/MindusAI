@@ -272,10 +272,31 @@ def init_routes(app):
         user_platform = session.get('user_platform')
         user_avatar = session.get('user_avatar')
         
-        # Récupérer l'email DIRECTEMENT depuis Baserow (pas depuis la session)
-        user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else None
+        # FORCER le rechargement de l'email depuis Baserow à CHAQUE chargement du dashboard
+        user_email = None
+        if user_id:
+            try:
+                table_id = app.config['BASEROW_TABLE_ID']
+                url = f"https://api.baserow.io/api/database/rows/table/{table_id}/{user_id}/?user_field_names=true"
+                headers = {'Authorization': f"Token {app.config['BASEROW_TOKEN']}"}
+                response = requests.get(url, headers=headers, timeout=10)
+                if response.status_code == 200:
+                    data = response.json()
+                    # Priorité à Custom_Email, sinon Email
+                    email = data.get('Custom_Email') or data.get('Email')
+                    if email and email != '' and '@users.noreply.github.com' not in email:
+                        user_email = email
+                        session['user_email'] = email
+                        session['has_custom_email'] = True
+                        logger.info(f"Email chargé depuis Baserow: {email}")
+                    else:
+                        logger.info(f"Aucun email valide dans Baserow pour user {user_id}")
+                else:
+                    logger.error(f"Erreur chargement email: {response.status_code}")
+            except Exception as e:
+                logger.error(f"Exception chargement email: {e}")
         
-        logger.info(f"Dashboard - Email depuis Baserow: {user_email}")
+        logger.info(f"Dashboard - Email final: {user_email}")
         
         user_info = {
             'email': user_email,
