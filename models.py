@@ -1,7 +1,7 @@
 """
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
-Version avec gestion des sessions de chat
+Version avec gestion des sessions de chat et compatibilité existante
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -65,6 +65,7 @@ class User(db.Model):
     # Relations
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    chat_messages = db.relationship('ChatMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
         """Convertit l'objet User en dictionnaire (compatible avec l'ancien format Baserow)"""
@@ -136,7 +137,7 @@ class ApiKey(db.Model):
 
 
 class ChatSession(db.Model):
-    """Modèle des sessions de chat"""
+    """Modèle des sessions de chat - Table pour grouper les conversations"""
     __tablename__ = 'chat_sessions'
     __table_args__ = {'extend_existing': True}
     
@@ -147,9 +148,6 @@ class ChatSession(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    # Relations
-    messages = db.relationship('ChatMessage', backref='session', lazy='dynamic', cascade='all, delete-orphan', order_by='ChatMessage.created_at')
     
     # Index pour optimiser les requêtes
     __table_args__ = (
@@ -169,7 +167,7 @@ class ChatSession(db.Model):
             'is_active': self.is_active,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None,
-            'message_count': self.messages.count()
+            'message_count': ChatMessage.query.filter_by(conversation_id=self.session_uuid).count()
         }
     
     def __repr__(self):
@@ -177,21 +175,22 @@ class ChatSession(db.Model):
 
 
 class ChatMessage(db.Model):
-    """Modèle des messages de chat (lié à une session)"""
+    """Modèle des messages de chat - Structure existante avec user_id et conversation_id"""
     __tablename__ = 'chat_messages'
     __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
-    session_id = db.Column(db.Integer, db.ForeignKey('chat_sessions.id', ondelete='CASCADE'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    conversation_id = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(50), nullable=False)  # 'user' ou 'assistant'
     content = db.Column(db.Text, default='')
     files_data = db.Column(db.Text, default='')  # JSON string of attached files
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     
     # Index pour optimiser les requêtes
     __table_args__ = (
-        db.Index('idx_chat_msg_session', 'session_id'),
-        db.Index('idx_chat_msg_created', 'created_at'),
+        db.Index('idx_chat_user_conv', 'user_id', 'conversation_id'),
+        db.Index('idx_chat_timestamp', 'timestamp'),
         {'extend_existing': True}
     )
     
@@ -199,12 +198,13 @@ class ChatMessage(db.Model):
         """Convertit l'objet ChatMessage en dictionnaire"""
         return {
             'id': self.id,
-            'session_id': self.session_id,
+            'user_id': self.user_id,
+            'conversation_id': self.conversation_id,
             'role': self.role,
             'content': self.content,
             'files_data': self.files_data,
-            'created_at': self.created_at.isoformat() if self.created_at else None
+            'timestamp': self.timestamp.isoformat() if self.timestamp else None
         }
     
     def __repr__(self):
-        return f'<ChatMessage {self.id}: {self.role} in session {self.session_id}>'
+        return f'<ChatMessage {self.id}: {self.role} in {self.conversation_id}>'
