@@ -5,6 +5,7 @@ Définit la structure des tables PostgreSQL pour l'application
 
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
+import uuid
 
 # Initialisation de l'instance SQLAlchemy
 db = SQLAlchemy()
@@ -61,7 +62,7 @@ class User(db.Model):
     
     # Relations
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
-    chat_messages = db.relationship('ChatMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
         """Convertit l'objet User en dictionnaire (compatible avec l'ancien format Baserow)"""
@@ -131,35 +132,72 @@ class ApiKey(db.Model):
         return f'<ApiKey {self.id}: {self.name} (user {self.user_id})>'
 
 
-class ChatMessage(db.Model):
-    """Modèle des messages de chat"""
-    __tablename__ = 'chat_messages'
+class ChatSession(db.Model):
+    """Modèle des sessions de chat"""
+    __tablename__ = 'chat_sessions'
     
     id = db.Column(db.Integer, primary_key=True)
+    session_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    conversation_id = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(50), nullable=False)  # 'user' ou 'assistant'
-    content = db.Column(db.Text, default='')
-    files_data = db.Column(db.Text, default='')  # JSON string of attached files
-    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    title = db.Column(db.String(255), default='Nouvelle discussion')
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relations
+    messages = db.relationship('ChatMessage', backref='session', lazy='dynamic', cascade='all, delete-orphan', order_by='ChatMessage.created_at')
     
     # Index pour optimiser les requêtes
     __table_args__ = (
-        db.Index('idx_chat_user_conv', 'user_id', 'conversation_id'),
-        db.Index('idx_chat_timestamp', 'timestamp'),
+        db.Index('idx_chat_session_user', 'user_id'),
+        db.Index('idx_chat_session_active', 'is_active'),
+        db.Index('idx_chat_session_updated', 'updated_at'),
     )
     
     def to_dict(self):
-        """Convertit l'objet ChatMessage en dictionnaire (compatible avec l'ancien format Baserow)"""
+        """Convertit l'objet ChatSession en dictionnaire"""
         return {
             'id': self.id,
+            'session_uuid': self.session_uuid,
             'user_id': self.user_id,
-            'conversation_id': self.conversation_id,
-            'role': self.role,
-            'content': self.content,
-            'files_data': self.files_data,
-            'timestamp': self.timestamp.isoformat() if self.timestamp else None
+            'title': self.title,
+            'is_active': self.is_active,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'message_count': self.messages.count()
         }
     
     def __repr__(self):
-        return f'<ChatMessage {self.id}: {self.role} in {self.conversation_id}>'
+        return f'<ChatSession {self.id}: {self.title} (user {self.user_id})>'
+
+
+class ChatMessage(db.Model):
+    """Modèle des messages de chat (lié à une session)"""
+    __tablename__ = 'chat_messages'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    session_id = db.Column(db.Integer, db.ForeignKey('chat_sessions.id', ondelete='CASCADE'), nullable=False)
+    role = db.Column(db.String(50), nullable=False)  # 'user' ou 'assistant'
+    content = db.Column(db.Text, default='')
+    files_data = db.Column(db.Text, default='')  # JSON string of attached files
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Index pour optimiser les requêtes
+    __table_args__ = (
+        db.Index('idx_chat_msg_session', 'session_id'),
+        db.Index('idx_chat_msg_created', 'created_at'),
+    )
+    
+    def to_dict(self):
+        """Convertit l'objet ChatMessage en dictionnaire"""
+        return {
+            'id': self.id,
+            'session_id': self.session_id,
+            'role': self.role,
+            'content': self.content,
+            'files_data': self.files_data,
+            'created_at': self.created_at.isoformat() if self.created_at else None
+        }
+    
+    def __repr__(self):
+        return f'<ChatMessage {self.id}: {self.role} in session {self.session_id}>'
