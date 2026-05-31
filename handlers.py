@@ -94,7 +94,7 @@ def update_oauth_config(app):
     OAUTH_CONFIG['bitbucket']['client_id'] = app.config['BITBUCKET_CLIENT_ID']
     OAUTH_CONFIG['bitbucket']['client_secret'] = app.config['BITBUCKET_CLIENT_SECRET']
     
-    logger.info(f"Configuration GitHub - Client ID configuré")
+    logger.info("Configuration OAuth mise à jour")
 
 
 def generate_state_token():
@@ -344,7 +344,7 @@ def get_user_info_from_platform(platform, access_token):
         return None
 
 
-# ==================== FONCTIONS DE SYNCHRONISATION BASEROW ====================
+# ==================== FONCTIONS BASEROW PROFIL ====================
 
 def get_user_full_profile(app, user_id):
     """
@@ -361,7 +361,6 @@ def get_user_full_profile(app, user_id):
         
         if response.status_code == 200:
             data = response.json()
-            # Log seulement l'essentiel
             logger.info(f"Profil récupéré - Email: {data.get('Email')}, Nom: {data.get('Nom')}")
             return data
         else:
@@ -371,39 +370,6 @@ def get_user_full_profile(app, user_id):
     except Exception as e:
         logger.error(f"Exception récupération profil: {str(e)}")
         return None
-
-
-def sync_user_session_with_baserow(app, user_id):
-    """
-    Synchronise la session utilisateur avec les données Baserow.
-    Met à jour l'email dans la session.
-    """
-    try:
-        profile = get_user_full_profile(app, user_id)
-        
-        if profile:
-            # Récupérer l'email - priorité à Custom_Email, sinon Email
-            email = profile.get('Custom_Email', '') or profile.get('Email', '')
-            
-            if email and email != '':
-                session['user_email'] = email
-                session['has_custom_email'] = True if profile.get('Custom_Email') else False
-                logger.info(f"Email chargé depuis Baserow: {email}")
-            else:
-                logger.info(f"Aucun email trouvé dans Baserow pour user {user_id}")
-            
-            # Mettre à jour le nom (optionnel)
-            if profile.get('Nom'):
-                session['user_name'] = profile.get('Nom')
-            
-            return True
-        else:
-            logger.warning(f"Profil non trouvé pour user {user_id}")
-            return False
-            
-    except Exception as e:
-        logger.error(f"Erreur synchronisation session: {str(e)}")
-        return False
 
 
 def get_user_repositories(platform, access_token, username):
