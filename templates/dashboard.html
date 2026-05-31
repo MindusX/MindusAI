@@ -166,7 +166,7 @@
       overflow: hidden;
     }
 
-    /* Notification Banner Styles - More Professional */
+    /* Profile Notification Banner */
     .profile-notification {
       background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
       border-left: 4px solid #3b82f6;
@@ -231,17 +231,7 @@
     .profile-notification-dismiss:hover {
       opacity: 1;
     }
-    @media (max-width: 640px) {
-      .profile-notification {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .profile-notification-btn {
-        align-self: flex-start;
-      }
-    }
 
-    /* Badge for missing fields */
     .missing-badge {
       display: inline-flex;
       align-items: center;
@@ -252,6 +242,16 @@
       padding: 0.2rem 0.5rem;
       border-radius: 9999px;
       font-weight: 500;
+    }
+
+    @media (max-width: 640px) {
+      .profile-notification {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .profile-notification-btn {
+        align-self: flex-start;
+      }
     }
   </style>
 </head>
@@ -643,51 +643,47 @@
         const messageSpan = document.getElementById('profile-notification-message');
         const missingBadge = document.getElementById('missing-fields-badge');
         const missingCountSpan = document.getElementById('missing-count');
+        const profileEmail = document.getElementById('profile-email');
+        const sidebarEmail = document.getElementById('sidebar-email');
         
+        // Update email display
+        if (data.current_email && data.current_email !== 'None' && !data.current_email.includes('@users.noreply.github.com')) {
+          if (profileEmail) {
+            profileEmail.innerHTML = `<i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>${escapeHtml(data.current_email)}`;
+          }
+          if (sidebarEmail) {
+            sidebarEmail.innerHTML = escapeHtml(data.current_email);
+          }
+        } else if (data.needs_email) {
+          if (profileEmail) {
+            profileEmail.innerHTML = `<i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i><span class="text-amber-600">No email configured - <a href="/parametre" class="text-blue-600 hover:underline">Add one</a></span>`;
+          }
+          if (sidebarEmail) {
+            sidebarEmail.innerHTML = '<span class="text-amber-600">Email required</span>';
+          }
+        }
+        
+        // Show/hide notification based on profile completion
         if (!data.is_complete && data.missing_fields && data.missing_fields.length > 0) {
-          // Show notification
           notification.classList.remove('hidden');
           
-          // Update message
-          const missingFields = data.missing_fields;
           let message = '';
-          if (missingFields.includes('email')) {
+          if (data.missing_fields.includes('email')) {
             message = 'Please add your email address to receive important notifications.';
-          } else if (missingFields.includes('name')) {
+          } else if (data.missing_fields.includes('name')) {
             message = 'Please add your name to complete your profile.';
-          } else if (missingFields.includes('bio')) {
+          } else if (data.missing_fields.includes('bio')) {
             message = 'Add a short bio to tell others about yourself.';
           } else {
             message = 'Please complete your profile information to get the most out of Mindus Forge.';
           }
           messageSpan.textContent = message;
           
-          // Show missing badge
           missingBadge.classList.remove('hidden');
           missingCountSpan.textContent = data.missing_fields.length;
         } else {
           notification.classList.add('hidden');
           missingBadge.classList.add('hidden');
-        }
-        
-        // Update email display in profile card and sidebar
-        const emailDisplay = document.getElementById('profile-email');
-        const sidebarEmail = document.getElementById('sidebar-email');
-        
-        if (data.current_email && data.current_email !== 'None') {
-          if (emailDisplay) {
-            emailDisplay.innerHTML = `<i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>${escapeHtml(data.current_email)}`;
-          }
-          if (sidebarEmail) {
-            sidebarEmail.innerHTML = escapeHtml(data.current_email);
-          }
-        } else if (data.needs_email) {
-          if (emailDisplay) {
-            emailDisplay.innerHTML = `<i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i><span class="text-amber-600">No email configured - <a href="/parametre" class="text-blue-600 hover:underline">Add one</a></span>`;
-          }
-          if (sidebarEmail) {
-            sidebarEmail.innerHTML = '<span class="text-amber-600">Email required</span>';
-          }
         }
         
         if (window.lucide) lucide.createIcons();
