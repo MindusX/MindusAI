@@ -19,6 +19,8 @@ COPY routes.py .
 COPY forge_engine.py .
 COPY chat_engine.py .
 COPY handlers.py .
+COPY email_handlers.py .
+COPY email_routes.py .
 
 # Nouveaux modules pour la gestion dynamique des paramètres et clés API
 COPY api_keys_routes.py .
