@@ -58,7 +58,6 @@
       z-index: 1;
     }
 
-    /* Navigation styles */
     nav {
       background: transparent !important;
       backdrop-filter: none !important;
@@ -96,14 +95,9 @@
 
     .api-key-item {
       background: #f8fafc;
-      border-radius: 12px;
-      padding: 1rem;
-      margin-bottom: 0.75rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
       transition: all 0.2s ease;
       border: 1px solid #e2e8f0;
     }
@@ -111,25 +105,45 @@
     .api-key-item:hover {
       border-color: #3b82f6;
       background: white;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     }
 
     .toast-notification {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: #1a1a1a;
+      bottom: 24px;
+      right: 24px;
+      background: #1e293b;
       color: white;
-      padding: 12px 24px;
+      padding: 12px 20px;
       border-radius: 12px;
       font-size: 14px;
+      font-weight: 500;
       z-index: 100;
       opacity: 0;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.3s ease, transform 0.3s ease;
       pointer-events: none;
+      transform: translateY(10px);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .toast-notification.show {
       opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-notification.success {
+      background: #10b981;
+    }
+
+    .toast-notification.error {
+      background: #ef4444;
+    }
+
+    .toast-notification.info {
+      background: #3b82f6;
     }
 
     .btn-primary {
@@ -184,21 +198,32 @@
       width: 100%;
       height: 100%;
       background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 100;
+      z-index: 1000;
     }
     .modal-overlay.show {
       display: flex;
+      animation: fadeIn 0.2s ease;
     }
     .modal-container {
       background: white;
-      border-radius: 16px;
-      max-width: 500px;
+      border-radius: 24px;
+      max-width: 550px;
       width: 90%;
       padding: 1.5rem;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
     }
     .modal-header {
       display: flex;
@@ -207,28 +232,105 @@
       margin-bottom: 1rem;
     }
     .modal-header h3 {
-      font-size: 1.25rem;
-      font-weight: 600;
-      color: #111827;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #0f172a;
     }
     .modal-close {
       background: none;
       border: none;
       cursor: pointer;
-      color: #9ca3af;
+      color: #94a3b8;
+      transition: color 0.2s;
+      padding: 4px;
     }
     .modal-close:hover {
-      color: #374151;
+      color: #475569;
     }
 
-    .key-display {
+    .key-display-container {
       background: #0f172a;
+      border-radius: 16px;
+      padding: 1rem;
+      position: relative;
+    }
+    
+    .key-display {
+      background: transparent;
       color: #38bdf8;
       font-family: 'Roboto Mono', monospace;
       font-size: 0.75rem;
-      padding: 0.75rem;
-      border-radius: 8px;
       word-break: break-all;
+      line-height: 1.5;
+      padding-right: 40px;
+    }
+    
+    .copy-key-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      padding: 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #94a3b8;
+    }
+    
+    .copy-key-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+    }
+    
+    .copy-key-btn.copied {
+      background: #10b981;
+      color: white;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    
+    .status-active {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    
+    .status-expired {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .scope-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #e2e8f0;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
 
     @media (max-width: 768px) {
@@ -239,12 +341,16 @@
         width: 100%;
         justify-content: center;
       }
+      .api-key-item {
+        flex-direction: column;
+        align-items: flex-start;
+      }
     }
   </style>
 </head>
 <body>
 
-<!-- Navigation avec menu burger -->
+<!-- Navigation -->
 <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
   <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
     <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
@@ -286,43 +392,89 @@
   </div>
 </nav>
 
-<main class="pt-28 pb-12 relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+<main class="pt-28 pb-12 relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
   <div class="mb-8 text-center">
-    <h1 class="text-3xl font-bold text-gray-900">API Keys</h1>
-    <p class="text-gray-600 mt-2">Manage your API keys for programmatic access to Mindus Forge</p>
+    <div class="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-4 py-1.5 rounded-full text-sm font-medium mb-4">
+      <i data-lucide="key" class="w-4 h-4"></i>
+      <span>API Access</span>
+    </div>
+    <h1 class="text-4xl font-bold text-gray-900">API Keys</h1>
+    <p class="text-gray-600 mt-3 max-w-2xl mx-auto">
+      Manage your API keys for secure programmatic access to the Mindus Forge platform
+    </p>
+  </div>
+
+  <!-- Quick Stats -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
+          <i data-lucide="key" class="w-5 h-5 text-blue-600"></i>
+        </div>
+        <div>
+          <p class="text-2xl font-bold text-gray-900" id="totalKeysCount">0</p>
+          <p class="text-xs text-gray-500">Total API Keys</p>
+        </div>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center">
+          <i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i>
+        </div>
+        <div>
+          <p class="text-2xl font-bold text-gray-900" id="activeKeysCount">0</p>
+          <p class="text-xs text-gray-500">Active Keys</p>
+        </div>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center">
+          <i data-lucide="calendar" class="w-5 h-5 text-purple-600"></i>
+        </div>
+        <div>
+          <p class="text-2xl font-bold text-gray-900" id="lastCreated">-</p>
+          <p class="text-xs text-gray-500">Last Created</p>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- API Keys Section -->
   <div class="settings-card p-6 md:p-8">
-    <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
-      <h2 class="text-xl font-semibold flex items-center">
-        <i data-lucide="key" class="w-6 h-6 mr-2 text-gray-700"></i>
-        Your API Keys
-      </h2>
-      <button onclick="openCreateKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-medium text-sm">
-        <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i>
+    <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+      <div>
+        <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+          <i data-lucide="key" class="w-5 h-5 text-gray-700"></i>
+          Your API Keys
+        </h2>
+        <p class="text-sm text-gray-500 mt-1">Manage and monitor your API access tokens</p>
+      </div>
+      <button onclick="openCreateKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2">
+        <i data-lucide="plus" class="w-4 h-4"></i>
         Create New Key
       </button>
     </div>
-    <p class="text-sm text-gray-500 mb-6">
-      API keys allow you to authenticate requests to the Mindus Forge API. 
-      Keep them secure and never expose them in client-side code.
-    </p>
     
     <div id="api-keys-list" class="space-y-3">
-      <div class="text-center text-gray-500 py-8 flex flex-col items-center gap-3">
-        <i data-lucide="key" class="w-12 h-12 text-gray-300"></i>
+      <div class="text-center text-gray-500 py-12 flex flex-col items-center gap-4">
+        <div class="loading-spinner"></div>
         <span>Loading your API keys...</span>
       </div>
     </div>
     
-    <div class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
+    <div class="mt-8 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100">
       <div class="flex gap-3">
-        <i data-lucide="info" class="w-5 h-5 text-blue-500 flex-shrink-0"></i>
-        <div class="text-sm text-blue-800">
-          <strong class="font-semibold">Security Notice:</strong>
-          <p class="mt-1">Your API key is shown only once when created. Make sure to copy and store it securely. 
-          If you lose it, you'll need to generate a new key.</p>
+        <i data-lucide="shield-check" class="w-5 h-5 text-blue-600 flex-shrink-0"></i>
+        <div class="text-sm text-blue-900">
+          <strong class="font-semibold">Security Best Practices:</strong>
+          <ul class="mt-2 space-y-1 text-blue-800">
+            <li>• Store your API keys securely, they will not be shown again</li>
+            <li>• Rotate your keys regularly for better security</li>
+            <li>• Use different keys for different environments (dev, staging, prod)</li>
+            <li>• Revoke unused keys immediately</li>
+          </ul>
         </div>
       </div>
     </div>
@@ -337,61 +489,99 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div class="space-y-4">
+      <div class="space-y-5">
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Key Name</label>
-          <input type="text" id="keyName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
-                 placeholder="e.g., Production, Development, CI/CD">
-          <p class="text-xs text-gray-500 mt-1">Give your key a descriptive name to remember its purpose.</p>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
+          <input type="text" id="keyName" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all" 
+                 placeholder="e.g., Production Server, CI/CD Pipeline, Development">
+          <p class="text-xs text-gray-400 mt-1">Give your key a descriptive name to identify its purpose</p>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Permissions (Scopes)</label>
-          <select id="keyScopes" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            <option value="read">Read only</option>
-            <option value="read,write">Read & Write</option>
-            <option value="read,write,admin">Admin</option>
-          </select>
-          <p class="text-xs text-gray-500 mt-1">Choose the level of access for this key.</p>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Permissions (Scopes)</label>
+          <div class="space-y-2">
+            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+              <input type="radio" name="scope" value="read" checked class="w-4 h-4 text-blue-600">
+              <div class="flex-1">
+                <span class="font-medium text-gray-900">Read Only</span>
+                <p class="text-xs text-gray-500">Can only read resources, cannot modify or create</p>
+              </div>
+            </label>
+            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+              <input type="radio" name="scope" value="read,write" class="w-4 h-4 text-blue-600">
+              <div class="flex-1">
+                <span class="font-medium text-gray-900">Read & Write</span>
+                <p class="text-xs text-gray-500">Can read and modify resources</p>
+              </div>
+            </label>
+            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+              <input type="radio" name="scope" value="read,write,admin" class="w-4 h-4 text-blue-600">
+              <div class="flex-1">
+                <span class="font-medium text-gray-900">Admin</span>
+                <p class="text-xs text-gray-500">Full access including managing other keys</p>
+              </div>
+            </label>
+          </div>
         </div>
         <div class="flex justify-end gap-3 pt-4">
-          <button onclick="closeCreateKeyModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
-          <button onclick="createApiKey()" class="btn-primary px-4 py-2 rounded-lg">Create Key</button>
+          <button onclick="closeCreateKeyModal()" class="px-5 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors font-medium">Cancel</button>
+          <button onclick="createApiKey()" class="btn-primary px-5 py-2.5 rounded-xl font-medium">Create Key</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- New Key Display Modal -->
+  <!-- New Key Display Modal (Professional) -->
   <div id="newKeyModal" class="modal-overlay">
     <div class="modal-container">
       <div class="modal-header">
-        <h3>Your New API Key</h3>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+            <i data-lucide="check" class="w-4 h-4 text-green-600"></i>
+          </div>
+          <h3>API Key Created Successfully</h3>
+        </div>
         <button onclick="closeNewKeyModal()" class="modal-close">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div class="space-y-4">
-        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-3 rounded">
-          <div class="flex">
-            <i data-lucide="alert-triangle" class="w-5 h-5 text-yellow-500 mr-2"></i>
-            <p class="text-sm text-yellow-700">This key will only be shown once. Copy it now and store it securely.</p>
+      <div class="space-y-5">
+        <div class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-lg">
+          <div class="flex gap-3">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 flex-shrink-0"></i>
+            <div class="text-sm text-amber-800">
+              <strong>Important:</strong> This key will only be shown once. Copy it now and store it in a secure location.
+            </div>
           </div>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Key Name</label>
-          <p id="newKeyName" class="text-gray-900 font-medium"></p>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
+          <p id="newKeyName" class="text-gray-900 font-medium bg-gray-50 px-4 py-2 rounded-lg"></p>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">API Key</label>
-          <div class="flex gap-2">
-            <code id="newKeyValue" class="key-display flex-1"></code>
-            <button onclick="copyNewKey()" class="btn-secondary px-4 py-2 rounded-lg">
+          <label class="block text-sm font-semibold text-gray-700 mb-2">API Key</label>
+          <div class="key-display-container">
+            <code id="newKeyValue" class="key-display block font-mono text-xs"></code>
+            <button onclick="copyNewKey()" id="copyNewKeyBtn" class="copy-key-btn" title="Copy to clipboard">
               <i data-lucide="copy" class="w-4 h-4"></i>
             </button>
           </div>
+          <p class="text-xs text-gray-500 mt-2 flex items-center gap-1">
+            <i data-lucide="info" class="w-3 h-3"></i>
+            Use this key in your API requests as a Bearer token
+          </p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-4">
+          <p class="text-xs font-mono text-gray-600 mb-2">Example usage:</p>
+          <code class="text-xs font-mono text-gray-800 block bg-gray-900 text-gray-300 p-3 rounded-lg">
+            curl -X GET https://api.mindusforge.com/v1/me \<br>
+            &nbsp;&nbsp;-H "Authorization: Bearer YOUR_API_KEY"
+          </code>
         </div>
         <div class="flex justify-end">
-          <button onclick="closeNewKeyModal()" class="btn-primary px-4 py-2 rounded-lg">I've Saved It</button>
+          <button onclick="closeNewKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-medium flex items-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            I've Saved It
+          </button>
         </div>
       </div>
     </div>
@@ -401,25 +591,35 @@
   <div id="deleteKeyModal" class="modal-overlay">
     <div class="modal-container">
       <div class="modal-header">
-        <h3>Delete API Key</h3>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+            <i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i>
+          </div>
+          <h3>Delete API Key</h3>
+        </div>
         <button onclick="closeDeleteKeyModal()" class="modal-close">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <div class="space-y-4">
-        <p class="text-gray-600">Are you sure you want to delete the key <strong id="deleteKeyName"></strong>?</p>
-        <p class="text-sm text-red-600">This action cannot be undone. Any applications using this key will lose access.</p>
+        <p class="text-gray-600">Are you sure you want to delete the key <strong id="deleteKeyName" class="text-gray-900"></strong>?</p>
+        <div class="bg-red-50 rounded-lg p-3">
+          <p class="text-sm text-red-700 flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            This action cannot be undone. Any applications using this key will immediately lose access.
+          </p>
+        </div>
         <div class="flex justify-end gap-3 pt-2">
-          <button onclick="closeDeleteKeyModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
-          <button onclick="confirmDeleteKey()" class="btn-danger px-4 py-2 rounded-lg">Delete</button>
+          <button onclick="closeDeleteKeyModal()" class="px-5 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors font-medium">Cancel</button>
+          <button onclick="confirmDeleteKey()" class="btn-danger px-5 py-2.5 rounded-xl font-medium">Delete Key</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Back to Dashboard Link -->
-  <div class="text-center mt-6">
-    <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-blue-600 font-medium">
+  <div class="text-center mt-8">
+    <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-blue-600 font-medium transition-colors">
       <i data-lucide="arrow-left" class="w-4 h-4"></i>
       Back to Dashboard
     </a>
@@ -438,10 +638,10 @@
   let currentDeleteKeyId = null;
   let newKeyData = null;
 
-  function showToast(message, isError = false) {
+  function showToast(message, type = 'success') {
     const toast = document.getElementById('toast');
     toast.textContent = message;
-    toast.style.background = isError ? '#dc2626' : '#1a1a1a';
+    toast.className = `toast-notification ${type}`;
     toast.classList.add('show');
     setTimeout(() => toast.classList.remove('show'), 3000);
   }
@@ -453,21 +653,37 @@
     return div.innerHTML;
   }
 
-  // Format date
   function formatDate(dateString) {
     if (!dateString) return 'Never';
     try {
-      return new Date(dateString).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric'
-      });
+      const date = new Date(dateString);
+      const now = new Date();
+      const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+      
+      if (diffDays === 0) {
+        return `Today at ${date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+      } else if (diffDays === 1) {
+        return 'Yesterday';
+      } else if (diffDays < 7) {
+        return `${diffDays} days ago`;
+      } else {
+        return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+      }
     } catch {
       return dateString;
     }
   }
 
-  // Load API keys
+  function updateStats(keys) {
+    const totalKeys = keys.length;
+    const activeKeys = keys.filter(k => k.status === 'active').length;
+    const lastCreated = keys.length > 0 ? formatDate(keys[0].created_at) : '-';
+    
+    document.getElementById('totalKeysCount').textContent = totalKeys;
+    document.getElementById('activeKeysCount').textContent = activeKeys;
+    document.getElementById('lastCreated').textContent = lastCreated;
+  }
+
   async function loadApiKeys() {
     const container = document.getElementById('api-keys-list');
     try {
@@ -476,40 +692,49 @@
       
       if (data.success && data.api_keys) {
         const keys = data.api_keys;
+        updateStats(keys);
+        
         if (keys.length === 0) {
           container.innerHTML = `
-            <div class="text-center text-gray-500 py-8 flex flex-col items-center gap-3">
-              <i data-lucide="key" class="w-12 h-12 text-gray-300"></i>
-              <span>No API keys yet. Create your first key to get started.</span>
+            <div class="text-center text-gray-500 py-12 flex flex-col items-center gap-4">
+              <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
+                <i data-lucide="key" class="w-8 h-8 text-gray-400"></i>
+              </div>
+              <div>
+                <p class="font-medium text-gray-900">No API keys yet</p>
+                <p class="text-sm mt-1">Create your first key to start using the API</p>
+              </div>
             </div>
           `;
         } else {
           container.innerHTML = keys.map(key => `
             <div class="api-key-item">
               <div class="flex-1">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <p class="font-medium text-gray-900">${escapeHtml(key.name)}</p>
-                  <span class="text-xs px-2 py-0.5 rounded-full ${key.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                <div class="flex items-center gap-3 flex-wrap mb-2">
+                  <p class="font-semibold text-gray-900">${escapeHtml(key.name)}</p>
+                  <span class="status-badge ${key.status === 'active' ? 'status-active' : 'status-expired'}">
+                    <i data-lucide="${key.status === 'active' ? 'check-circle' : 'x-circle'}" class="w-3 h-3"></i>
                     ${key.status}
                   </span>
-                  <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                  <span class="scope-badge">
+                    <i data-lucide="shield" class="w-3 h-3"></i>
                     ${escapeHtml(key.scopes || 'read')}
                   </span>
                 </div>
-                <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-500">
-                  <span class="flex items-center gap-1">
-                    <i data-lucide="calendar" class="w-3 h-3"></i>
-                    Created: ${formatDate(key.created_at)}
+                <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-500">
+                  <span class="flex items-center gap-1.5">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                    Created ${formatDate(key.created_at)}
                   </span>
-                  <span class="flex items-center gap-1">
-                    <i data-lucide="clock" class="w-3 h-3"></i>
+                  <span class="flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
                     Last used: ${formatDate(key.last_used)}
                   </span>
-                  <span class="font-mono text-2xs">ID: ${key.id}</span>
+                  <span class="font-mono text-[11px] text-gray-400">ID: ${key.id}</span>
                 </div>
               </div>
               <button onclick="openDeleteKeyModal(${key.id}, '${escapeHtml(key.name)}')" 
-                      class="text-red-600 hover:text-red-800 transition-colors p-2"
+                      class="text-red-500 hover:text-red-700 transition-colors p-2 rounded-lg hover:bg-red-50"
                       title="Delete key">
                 <i data-lucide="trash-2" class="w-5 h-5"></i>
               </button>
@@ -530,15 +755,20 @@
     }
   }
 
-  // Create API key
   async function createApiKey() {
     const name = document.getElementById('keyName').value.trim();
-    const scopes = document.getElementById('keyScopes').value;
+    const scopeRadio = document.querySelector('input[name="scope"]:checked');
+    const scopes = scopeRadio ? scopeRadio.value : 'read';
     
     if (!name) {
-      showToast('Please enter a key name', true);
+      showToast('Please enter a key name', 'error');
       return;
     }
+    
+    const createBtn = document.querySelector('#createKeyModal .btn-primary');
+    const originalText = createBtn.innerHTML;
+    createBtn.innerHTML = '<div class="loading-spinner w-4 h-4 border-2 border-white border-t-transparent"></div> Creating...';
+    createBtn.disabled = true;
     
     try {
       const response = await fetch('/api/user/api-keys', {
@@ -549,7 +779,6 @@
       const data = await response.json();
       
       if (data.success && data.api_key) {
-        // Store new key data to display in modal
         newKeyData = {
           name: data.api_key.name,
           key: data.api_key.key
@@ -559,25 +788,41 @@
         closeCreateKeyModal();
         openNewKeyModal();
         loadApiKeys();
+        showToast('API key created successfully!', 'success');
       } else {
-        showToast(data.error || 'Error creating API key', true);
+        showToast(data.error || 'Error creating API key', 'error');
       }
     } catch (error) {
-      showToast('Error creating API key', true);
+      showToast('Error creating API key', 'error');
+    } finally {
+      createBtn.innerHTML = originalText;
+      createBtn.disabled = false;
     }
   }
 
-  // Copy new key
   function copyNewKey() {
     if (newKeyData && newKeyData.key) {
       navigator.clipboard.writeText(newKeyData.key);
-      showToast('Key copied to clipboard!');
+      const copyBtn = document.getElementById('copyNewKeyBtn');
+      const originalIcon = copyBtn.innerHTML;
+      copyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i>';
+      copyBtn.classList.add('copied');
+      showToast('Key copied to clipboard!', 'success');
+      setTimeout(() => {
+        copyBtn.innerHTML = originalIcon;
+        copyBtn.classList.remove('copied');
+        if (window.lucide) lucide.createIcons();
+      }, 2000);
     }
   }
 
-  // Delete API key
   async function confirmDeleteKey() {
     if (!currentDeleteKeyId) return;
+    
+    const deleteBtn = document.querySelector('#deleteKeyModal .btn-danger');
+    const originalText = deleteBtn.innerHTML;
+    deleteBtn.innerHTML = '<div class="loading-spinner w-4 h-4 border-2 border-white border-t-transparent"></div> Deleting...';
+    deleteBtn.disabled = true;
     
     try {
       const response = await fetch(`/api/user/api-keys/${currentDeleteKeyId}`, {
@@ -586,21 +831,24 @@
       const data = await response.json();
       
       if (data.success) {
-        showToast('API key deleted successfully');
+        showToast('API key deleted successfully', 'success');
         closeDeleteKeyModal();
         loadApiKeys();
       } else {
-        showToast(data.error || 'Error deleting API key', true);
+        showToast(data.error || 'Error deleting API key', 'error');
       }
     } catch (error) {
-      showToast('Error deleting API key', true);
+      showToast('Error deleting API key', 'error');
+    } finally {
+      deleteBtn.innerHTML = originalText;
+      deleteBtn.disabled = false;
     }
   }
 
   // Modal controls
   function openCreateKeyModal() {
     document.getElementById('keyName').value = '';
-    document.getElementById('keyScopes').value = 'read';
+    document.querySelector('input[name="scope"][value="read"]').checked = true;
     document.getElementById('createKeyModal').classList.add('show');
   }
   
@@ -654,7 +902,9 @@
     }
   });
 
-  function initLucide() { if (window.lucide) lucide.createIcons(); }
+  function initLucide() { 
+    if (window.lucide) lucide.createIcons(); 
+  }
   
   // Load API keys on page load
   window.addEventListener('load', () => {
