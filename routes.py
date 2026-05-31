@@ -101,6 +101,12 @@ def init_routes(app):
     @app.route('/connect')
     def connect():
         return render_template('conect.html')
+
+    # Dans routes.py, ajouter après les autres routes :
+@app.route('/api-keys')
+@login_required
+def api_keys():
+    return render_template('api_keys.html')
     
     # ==================== ROUTES OAuth ====================
     
