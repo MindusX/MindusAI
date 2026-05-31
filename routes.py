@@ -214,7 +214,7 @@ def init_routes(app):
                 session['has_custom_email'] = False
                 session.permanent = True
                 
-                # Synchroniser avec Baserow
+                # Synchroniser avec Baserow (charge l'email personnalisé si existant)
                 sync_user_session_with_baserow(app, baserow_user.get('id'))
                 
                 # Initialiser les paramètres par défaut
@@ -244,6 +244,7 @@ def init_routes(app):
     @app.route('/dashboard')
     @login_required
     def dashboard():
+        # FORCER la synchronisation avec Baserow à chaque chargement
         user_id = session.get('user_id')
         if user_id:
             sync_user_session_with_baserow(app, user_id)
@@ -253,7 +254,7 @@ def init_routes(app):
         user_platform = session.get('user_platform')
         user_avatar = session.get('user_avatar')
         
-        logger.info(f"Dashboard - Email récupéré de session: {user_email}")
+        logger.info(f"Dashboard - Email après synchronisation: {user_email}")
         
         user_info = {
             'email': user_email,
@@ -293,6 +294,7 @@ def init_routes(app):
     @app.route('/parametre')
     @login_required
     def parametre():
+        # Synchroniser avant d'afficher les paramètres
         user_id = session.get('user_id')
         if user_id:
             sync_user_session_with_baserow(app, user_id)
@@ -433,12 +435,15 @@ def init_routes(app):
         """Vérifie si l'utilisateur a complété son profil"""
         user_id = session.get('user_id')
         
+        # FORCER la synchronisation avec Baserow
         if user_id:
             sync_user_session_with_baserow(app, user_id)
         
         user_email = session.get('user_email', '')
         user_name = session.get('user_name', '')
         user_bio = session.get('user_bio', '')
+        
+        logger.info(f"Profile status - Email: {user_email}")
         
         is_noreply = '@users.noreply.github.com' in user_email if user_email else False
         
@@ -468,8 +473,15 @@ def init_routes(app):
     def user_email():
         """Récupère ou met à jour l'email de l'utilisateur"""
         if request.method == 'GET':
+            # FORCER la synchronisation avec Baserow
+            user_id = session.get('user_id')
+            if user_id:
+                sync_user_session_with_baserow(app, user_id)
+            
             user_email = session.get('user_email', '')
             is_noreply = '@users.noreply.github.com' in user_email if user_email else False
+            
+            logger.info(f"GET email - Email depuis session: {user_email}")
             
             return jsonify({
                 'success': True,
@@ -478,6 +490,7 @@ def init_routes(app):
                 'needs_update': is_noreply or not user_email
             })
         
+        # PUT - Mettre à jour l'email
         try:
             data = request.get_json()
             new_email = data.get('email', '').strip()
@@ -494,6 +507,9 @@ def init_routes(app):
             access_token = session.get('access_token')
             
             if user_id and platform:
+                # Récupérer le profil existant pour conserver les autres champs
+                existing_profile = get_user_full_profile(app, user_id)
+                
                 user_data = {
                     'platform_id': session.get('platform_id'),
                     'username': session.get('user_name'),
@@ -507,9 +523,19 @@ def init_routes(app):
                     'refresh_token': session.get('refresh_token')
                 }
                 
+                # Ajouter les champs existants
+                if existing_profile:
+                    user_data['bio'] = existing_profile.get('Bio', '')
+                    user_data['website'] = existing_profile.get('Website', '')
+                    user_data['company'] = existing_profile.get('Company', '')
+                    user_data['location'] = existing_profile.get('Location', '')
+                    user_data['phone'] = existing_profile.get('Phone', '')
+                
                 baserow_user = create_or_update_user(app, user_data, platform)
                 if baserow_user:
                     logger.info(f"Email updated for user {user_id}: {old_email} -> {new_email}")
+                    # Re-synchroniser après mise à jour
+                    sync_user_session_with_baserow(app, user_id)
                     return jsonify({'success': True, 'email': new_email})
                 else:
                     return jsonify({'success': False, 'error': 'Error saving to database'}), 500
@@ -524,6 +550,11 @@ def init_routes(app):
     @login_required
     def check_user_email():
         """Vérifie si l'utilisateur a un email valide"""
+        # Synchroniser avant de vérifier
+        user_id = session.get('user_id')
+        if user_id:
+            sync_user_session_with_baserow(app, user_id)
+        
         user_email = session.get('user_email', '')
         has_custom_email = session.get('has_custom_email', False)
         
@@ -542,6 +573,11 @@ def init_routes(app):
     @login_required
     def user_profile():
         """Récupère ou met à jour le profil utilisateur"""
+        # Synchroniser avant de récupérer
+        user_id = session.get('user_id')
+        if user_id:
+            sync_user_session_with_baserow(app, user_id)
+        
         if request.method == 'GET':
             user_baserow_id = session.get('user_id')
             settings = get_user_settings_from_baserow(app, user_baserow_id) if user_baserow_id else None
@@ -906,6 +942,20 @@ def init_routes(app):
             'logged_in': session.get('logged_in'),
             'has_custom_email': session.get('has_custom_email', False),
             'session_keys': list(session.keys())
+        })
+    
+    @app.route('/api/debug/baserow-email')
+    @login_required
+    def debug_baserow_email():
+        """Debug: récupère directement l'email depuis Baserow"""
+        user_id = session.get('user_id')
+        profile = get_user_full_profile(app, user_id)
+        
+        return jsonify({
+            'user_id': user_id,
+            'profile_from_baserow': profile,
+            'session_email': session.get('user_email'),
+            'session_has_custom': session.get('has_custom_email')
         })
     
     # ==================== API CHAT ====================
