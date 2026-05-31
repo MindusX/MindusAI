@@ -1,41 +1,69 @@
 """
 Handlers pour la gestion dynamique des paramètres utilisateur.
-Récupération et mise à jour via Baserow.
+Récupération et mise à jour via PostgreSQL avec SQLAlchemy.
 """
 
 import logging
 from datetime import datetime
 from typing import Dict, Optional, Any
-import requests
+
+from models import db, User
 
 logger = logging.getLogger(__name__)
 
 
 def get_baserow_headers(app):
+    """Retourne les en-têtes pour les requêtes (conservé pour compatibilité mais non utilisé)."""
     return {
-        'Authorization': f"Token {app.config['BASEROW_TOKEN']}",
+        'Authorization': f"Token {app.config.get('BASEROW_TOKEN', '')}",
         'Content-Type': 'application/json'
     }
 
 
 def get_user_settings_from_baserow(app, user_id: int) -> Optional[Dict]:
     """
-    Récupère tous les paramètres d'un utilisateur depuis Baserow.
+    Récupère tous les paramètres d'un utilisateur depuis PostgreSQL.
+    Retourne un dictionnaire simulant l'ancien format Baserow.
     """
     try:
-        users_table_id = app.config.get('BASEROW_TABLE_ID')
-        if not users_table_id:
+        user = User.query.get(user_id)
+        
+        if not user:
+            logger.error(f"Utilisateur {user_id} non trouvé")
             return None
         
-        url = f"https://api.baserow.io/api/database/rows/table/{users_table_id}/{user_id}/?user_field_names=true"
+        logger.info(f"Paramètres récupérés pour user {user_id}")
         
-        response = requests.get(url, headers=get_baserow_headers(app), timeout=30)
-        
-        if response.status_code == 200:
-            return response.json()
-        else:
-            logger.error(f"Erreur récupération paramètres: {response.status_code}")
-            return None
+        return {
+            'id': user.id,
+            'Email': user.email,
+            'Custom_Email': user.custom_email,
+            'Email_Configured': user.email_configured,
+            'Nom': user.name,
+            'Pseudo': user.username,
+            'Plateforme': user.platform,
+            'ID_Plateforme': user.platform_id,
+            'Avatar_URL': user.avatar_url,
+            'Profil_URL': user.profile_url,
+            'Bio': user.bio,
+            'Website': user.website,
+            'Company': user.company,
+            'Location': user.location,
+            'Phone': user.phone,
+            'Email_Notifications': user.email_notifications,
+            'Push_Notifications': user.push_notifications,
+            'Default_Model': user.default_model,
+            'Theme': user.theme,
+            'Language': user.language,
+            'Code_Editor_Theme': user.code_editor_theme,
+            'Auto_Save': user.auto_save,
+            'Max_Tokens': user.max_tokens,
+            'Temperature': user.temperature,
+            'Est_Actif': user.is_active,
+            'Date_Creation': user.created_at.isoformat() if user.created_at else None,
+            'Derniere_Connexion': user.last_login.isoformat() if user.last_login else None,
+            'Derniere_Modification_Profile': user.last_login.isoformat() if user.last_login else None
+        }
             
     except Exception as e:
         logger.error(f"Exception récupération paramètres: {str(e)}")
@@ -44,28 +72,55 @@ def get_user_settings_from_baserow(app, user_id: int) -> Optional[Dict]:
 
 def update_user_settings_in_baserow(app, user_id: int, settings: Dict) -> bool:
     """
-    Met à jour les paramètres d'un utilisateur dans Baserow.
+    Met à jour les paramètres d'un utilisateur dans PostgreSQL.
     """
     try:
-        users_table_id = app.config.get('BASEROW_TABLE_ID')
-        if not users_table_id:
+        user = User.query.get(user_id)
+        
+        if not user:
+            logger.error(f"Utilisateur {user_id} non trouvé pour mise à jour")
             return False
         
-        url = f"https://api.baserow.io/api/database/rows/table/{users_table_id}/{user_id}/?user_field_names=true"
+        # Mapping des champs entre l'ancien format Baserow et les attributs User
+        field_mapping = {
+            'Nom': 'name',
+            'Bio': 'bio',
+            'Website': 'website',
+            'Company': 'company',
+            'Location': 'location',
+            'Phone': 'phone',
+            'Email_Notifications': 'email_notifications',
+            'Push_Notifications': 'push_notifications',
+            'Default_Model': 'default_model',
+            'Theme': 'theme',
+            'Language': 'language',
+            'Code_Editor_Theme': 'code_editor_theme',
+            'Auto_Save': 'auto_save',
+            'Max_Tokens': 'max_tokens',
+            'Temperature': 'temperature',
+            'Email': 'email',
+            'Custom_Email': 'custom_email',
+            'Email_Configured': 'email_configured',
+            'Avatar_URL': 'avatar_url',
+            'Profil_URL': 'profile_url'
+        }
         
-        # Ajouter la date de dernière mise à jour
-        settings['Derniere_Modification_Profile'] = datetime.utcnow().isoformat()
+        updated_fields = []
+        for baserow_field, user_attr in field_mapping.items():
+            if baserow_field in settings:
+                setattr(user, user_attr, settings[baserow_field])
+                updated_fields.append(baserow_field)
         
-        response = requests.patch(url, headers=get_baserow_headers(app), json=settings, timeout=30)
+        # Mettre à jour la date de dernière modification
+        user.last_login = datetime.utcnow()
         
-        if response.status_code in [200, 201]:
-            logger.info(f"Paramètres mis à jour pour l'utilisateur {user_id}")
-            return True
-        else:
-            logger.error(f"Erreur mise à jour paramètres: {response.status_code}")
-            return False
+        db.session.commit()
+        
+        logger.info(f"Paramètres mis à jour pour l'utilisateur {user_id}: {updated_fields}")
+        return True
             
     except Exception as e:
+        db.session.rollback()
         logger.error(f"Exception mise à jour paramètres: {str(e)}")
         return False
 
@@ -73,6 +128,7 @@ def update_user_settings_in_baserow(app, user_id: int, settings: Dict) -> bool:
 def get_default_settings() -> Dict:
     """
     Retourne les paramètres par défaut pour un nouvel utilisateur.
+    Format compatible avec l'ancien système Baserow.
     """
     return {
         'Bio': '',
