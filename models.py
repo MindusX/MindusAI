@@ -1,6 +1,7 @@
 """
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
+Version avec gestion des sessions de chat
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -14,6 +15,7 @@ db = SQLAlchemy()
 class User(db.Model):
     """Modèle utilisateur - Table principale des comptes"""
     __tablename__ = 'users'
+    __table_args__ = {'extend_existing': True}
     
     # Identifiants
     id = db.Column(db.Integer, primary_key=True)
@@ -105,6 +107,7 @@ class User(db.Model):
 class ApiKey(db.Model):
     """Modèle des clés API pour l'authentification externe"""
     __tablename__ = 'api_keys'
+    __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
@@ -135,6 +138,7 @@ class ApiKey(db.Model):
 class ChatSession(db.Model):
     """Modèle des sessions de chat"""
     __tablename__ = 'chat_sessions'
+    __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     session_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
@@ -152,6 +156,7 @@ class ChatSession(db.Model):
         db.Index('idx_chat_session_user', 'user_id'),
         db.Index('idx_chat_session_active', 'is_active'),
         db.Index('idx_chat_session_updated', 'updated_at'),
+        {'extend_existing': True}
     )
     
     def to_dict(self):
@@ -174,6 +179,7 @@ class ChatSession(db.Model):
 class ChatMessage(db.Model):
     """Modèle des messages de chat (lié à une session)"""
     __tablename__ = 'chat_messages'
+    __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     session_id = db.Column(db.Integer, db.ForeignKey('chat_sessions.id', ondelete='CASCADE'), nullable=False)
@@ -186,6 +192,7 @@ class ChatMessage(db.Model):
     __table_args__ = (
         db.Index('idx_chat_msg_session', 'session_id'),
         db.Index('idx_chat_msg_created', 'created_at'),
+        {'extend_existing': True}
     )
     
     def to_dict(self):
