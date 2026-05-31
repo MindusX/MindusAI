@@ -129,7 +129,7 @@ class ChatEngine:
             for msg in conversation_history:
                 role = msg.get('role', 'user')
                 content = msg.get('content', '')
-                if content:
+                if content and len(content.strip()) > 0:
                     messages.append({
                         "role": role,
                         "content": content
@@ -398,13 +398,50 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         files: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """
-        Méthode legacy pour compatibilité avec l'ancienne interface.
-        Envoie un message sans session persistante.
+        Méthode principale pour envoyer un message avec mémoire contextuelle.
+        Utilisée par les routes legacy et nouvelles.
+        
+        Args:
+            prompt: Message de l'utilisateur
+            conversation_history: Historique des messages précédents (optionnel)
+            files: Fichiers joints (optionnel)
+        
+        Returns:
+            Dictionnaire avec la réponse
         """
         try:
-            messages = conversation_history or []
-            messages.append({"role": "user", "content": prompt})
+            # Construire les messages pour l'API
+            messages = []
             
+            # 1. Ajouter l'historique complet de la conversation
+            if conversation_history and len(conversation_history) > 0:
+                for msg in conversation_history:
+                    role = msg.get('role', 'user')
+                    content = msg.get('content', '')
+                    if content and len(content.strip()) > 0:
+                        messages.append({
+                            "role": role,
+                            "content": content
+                        })
+                logger.info(f"Historique chargé: {len(messages)} messages")
+            
+            # 2. Construire le message utilisateur actuel
+            user_content = prompt
+            
+            # Ajouter les fichiers joints
+            if files:
+                for file_data in files:
+                    file_content = file_data.get('content', '')
+                    file_name = file_data.get('name', 'fichier')
+                    if file_content:
+                        user_content += f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```"
+            
+            # 3. Ajouter le message utilisateur actuel
+            messages.append({"role": "user", "content": user_content})
+            
+            logger.info(f"Envoi à l'API: {len(messages)} messages au total")
+            
+            # 4. Appeler l'API
             response_text = self._call_deepseek_api(messages)
             
             return {
@@ -432,10 +469,20 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         Version legacy pour compatibilité.
         """
         try:
+            # Construire les messages avec l'historique
+            messages = []
+            
+            if conversation_history:
+                for msg in conversation_history:
+                    role = msg.get('role', 'user')
+                    content = msg.get('content', '')
+                    if content and len(content.strip()) > 0:
+                        messages.append({"role": role, "content": content})
+            
+            messages.append({"role": "user", "content": prompt})
+            
             # Récupérer la réponse complète d'abord
-            response_text = self._call_deepseek_api(
-                (conversation_history or []) + [{"role": "user", "content": prompt}]
-            )
+            response_text = self._call_deepseek_api(messages)
             
             if not response_text:
                 yield "Désolé, je n'ai pas pu générer de réponse."
@@ -461,7 +508,26 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         Utilisé par les routes existantes.
         """
         try:
-            messages = self._build_messages(prompt, conversation_history, files)
+            # Construire les messages avec l'historique
+            messages = []
+            
+            if conversation_history:
+                for msg in conversation_history:
+                    role = msg.get('role', 'user')
+                    content = msg.get('content', '')
+                    if content and len(content.strip()) > 0:
+                        messages.append({"role": role, "content": content})
+            
+            # Ajouter le message actuel avec les fichiers
+            user_content = prompt
+            if files:
+                for file_data in files:
+                    file_content = file_data.get('content', '')
+                    file_name = file_data.get('name', 'fichier')
+                    if file_content:
+                        user_content += f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```"
+            
+            messages.append({"role": "user", "content": user_content})
             
             payload = {
                 "model": self.model_name,
