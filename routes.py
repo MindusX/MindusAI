@@ -2,6 +2,7 @@
 Routes - Routes de l'application MindusForge
 Contient uniquement les routes qui communiquent avec l'interface.
 La logique métier est dans handlers.py
+Version migrée vers PostgreSQL
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -32,31 +33,39 @@ from settings_handlers import (
     get_user_settings_from_baserow, update_user_settings_in_baserow, get_default_settings
 )
 
+# Importer les modèles PostgreSQL
+from models import db, User
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
 def get_user_email_directly_from_baserow(app, user_id):
     """
-    Récupère l'email directement depuis Baserow (sans passer par la session)
+    Récupère l'email directement depuis PostgreSQL (sans passer par la session)
+    Version corrigée pour utiliser SQLAlchemy
     """
     try:
-        table_id = app.config['BASEROW_TABLE_ID']
-        url = f"https://api.baserow.io/api/database/rows/table/{table_id}/{user_id}/?user_field_names=true"
-        headers = get_baserow_headers(app)
+        user = User.query.get(user_id)
         
-        response = requests.get(url, headers=headers, timeout=10)
-        
-        if response.status_code == 200:
-            data = response.json()
-            # Priorité à Custom_Email, sinon Email
-            email = data.get('Custom_Email') or data.get('Email')
-            if email and '@users.noreply.github.com' in email:
-                return None
-            return email
-        else:
-            logger.error(f"Erreur récupération email directe: {response.status_code}")
+        if not user:
+            logger.error(f"Utilisateur {user_id} non trouvé dans PostgreSQL")
             return None
+        
+        # Priorité à Custom_Email, sinon Email
+        email = user.custom_email or user.email
+        
+        # Filtrer les emails noreply GitHub
+        if email and '@users.noreply.github.com' in email:
+            logger.info(f"Email noreply GitHub ignoré: {email}")
+            return None
+        
+        if email and email != '':
+            logger.info(f"Email récupéré directement de PostgreSQL: {email}")
+            return email
+        
+        logger.info(f"Aucun email trouvé pour user {user_id}")
+        return None
     except Exception as e:
         logger.error(f"Exception récupération email directe: {str(e)}")
         return None
@@ -264,7 +273,7 @@ def init_routes(app):
                 
                 return redirect(app.config['DASHBOARD_URL'])
             else:
-                logger.error(f"Erreur sauvegarde Baserow pour {platform}")
+                logger.error(f"Erreur sauvegarde utilisateur pour {platform}")
                 return redirect(url_for('connect', error='database_error'))
                 
         except Exception as e:
@@ -286,28 +295,21 @@ def init_routes(app):
         user_platform = session.get('user_platform')
         user_avatar = session.get('user_avatar')
         
-        # FORCER le rechargement de l'email depuis Baserow à CHAQUE chargement du dashboard
+        # CORRECTION: Utiliser PostgreSQL au lieu de Baserow
         user_email = None
         if user_id:
             try:
-                table_id = app.config['BASEROW_TABLE_ID']
-                url = f"https://api.baserow.io/api/database/rows/table/{table_id}/{user_id}/?user_field_names=true"
-                headers = {'Authorization': f"Token {app.config['BASEROW_TOKEN']}"}
-                response = requests.get(url, headers=headers, timeout=10)
-                if response.status_code == 200:
-                    data = response.json()
-                    # Priorité à Custom_Email, sinon Email
-                    email = data.get('Custom_Email') or data.get('Email')
+                user = User.query.get(user_id)
+                if user:
+                    email = user.custom_email or user.email
                     if email and email != '' and '@users.noreply.github.com' not in email:
                         user_email = email
                         session['user_email'] = email
                         session['has_custom_email'] = True
                         session.modified = True
-                        logger.info(f"Email chargé depuis Baserow: {email}")
+                        logger.info(f"Email chargé depuis PostgreSQL: {email}")
                     else:
-                        logger.info(f"Aucun email valide dans Baserow pour user {user_id}")
-                else:
-                    logger.error(f"Erreur chargement email: {response.status_code}")
+                        logger.info(f"Aucun email valide dans PostgreSQL pour user {user_id}")
             except Exception as e:
                 logger.error(f"Exception chargement email: {e}")
         
@@ -387,25 +389,12 @@ def init_routes(app):
                 'username': session.get('username')
             }
             
-            baserow_url = app.config['BASEROW_API_URL']
-            headers = {'Authorization': f"Token {app.config['BASEROW_TOKEN']}"}
-            
-            if baserow_url.endswith('/'):
-                baserow_url = baserow_url.rstrip('/')
-            
-            params = {
-                'Email__equal': user_info['email'],
-                'Plateforme__equal': user_info['platform']
-            }
-            
-            response = requests.get(f"{baserow_url}/", headers=headers, params=params, timeout=30)
+            # Récupérer l'access_token depuis PostgreSQL
             access_token = None
-            
-            if response.status_code == 200:
-                data = response.json()
-                results = data.get('results', [])
-                if results:
-                    access_token = results[0].get('Access_Token')
+            if user_id:
+                user = User.query.get(user_id)
+                if user:
+                    access_token = user.access_token
             
             if access_token:
                 repositories = get_user_repositories(
@@ -482,12 +471,22 @@ def init_routes(app):
         """Vérifie si l'utilisateur a complété son profil"""
         user_id = session.get('user_id')
         
-        # Récupérer l'email directement depuis Baserow
-        user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else None
+        # CORRECTION: Utiliser PostgreSQL
+        user_email = None
+        if user_id:
+            try:
+                user = User.query.get(user_id)
+                if user:
+                    email = user.custom_email or user.email
+                    if email and '@users.noreply.github.com' not in email:
+                        user_email = email
+            except Exception as e:
+                logger.error(f"Erreur récupération email: {e}")
+        
         user_name = session.get('user_name', '')
         user_bio = session.get('user_bio', '')
         
-        logger.info(f"Profile status - Email depuis Baserow: {user_email}")
+        logger.info(f"Profile status - Email depuis PostgreSQL: {user_email}")
         
         needs_email = not user_email or user_email == ''
         
@@ -519,10 +518,19 @@ def init_routes(app):
         user_id = session.get('user_id')
         
         if request.method == 'GET':
-            # Récupérer l'email directement depuis Baserow
-            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else None
+            # CORRECTION: Utiliser PostgreSQL
+            user_email = None
+            if user_id:
+                try:
+                    user = User.query.get(user_id)
+                    if user:
+                        email = user.custom_email or user.email
+                        if email and '@users.noreply.github.com' not in email:
+                            user_email = email
+                except Exception as e:
+                    logger.error(f"Erreur récupération email: {e}")
             
-            logger.info(f"GET email - Email depuis Baserow: {user_email}")
+            logger.info(f"GET email - Email depuis PostgreSQL: {user_email}")
             
             return jsonify({
                 'success': True,
@@ -545,23 +553,14 @@ def init_routes(app):
             if not user_id or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Mettre à jour l'utilisateur dans Baserow
-            user_data = {
-                'platform_id': session.get('platform_id'),
-                'username': session.get('user_name'),
-                'name': session.get('user_name'),
-                'avatar_url': session.get('user_avatar'),
-                'profile_url': session.get('profile_url'),
-                'email': new_email,
-                'has_custom_email': True,
-                'custom_email': new_email,
-                'access_token': access_token,
-                'refresh_token': session.get('refresh_token')
-            }
-            
-            baserow_user = create_or_update_user(app, user_data, platform)
-            
-            if baserow_user:
+            # CORRECTION: Mettre à jour directement dans PostgreSQL
+            user = User.query.get(user_id)
+            if user:
+                user.custom_email = new_email
+                user.email = new_email
+                user.email_configured = True
+                db.session.commit()
+                
                 # METTRE À JOUR LA SESSION IMMÉDIATEMENT
                 session['user_email'] = new_email
                 session['has_custom_email'] = True
@@ -570,10 +569,34 @@ def init_routes(app):
                 logger.info(f"Email mis à jour avec succès pour user {user_id}: {new_email}")
                 return jsonify({'success': True, 'email': new_email})
             else:
-                return jsonify({'success': False, 'error': 'Error saving to database'}), 500
+                # Fallback: utiliser create_or_update_user
+                user_data = {
+                    'platform_id': session.get('platform_id'),
+                    'username': session.get('user_name'),
+                    'name': session.get('user_name'),
+                    'avatar_url': session.get('user_avatar'),
+                    'profile_url': session.get('profile_url'),
+                    'email': new_email,
+                    'has_custom_email': True,
+                    'custom_email': new_email,
+                    'access_token': access_token,
+                    'refresh_token': session.get('refresh_token')
+                }
+                
+                baserow_user = create_or_update_user(app, user_data, platform)
+                
+                if baserow_user:
+                    session['user_email'] = new_email
+                    session['has_custom_email'] = True
+                    session.modified = True
+                    logger.info(f"Email mis à jour avec succès: {new_email}")
+                    return jsonify({'success': True, 'email': new_email})
+                else:
+                    return jsonify({'success': False, 'error': 'Error saving to database'}), 500
             
         except Exception as e:
             logger.error(f"Error updating email: {str(e)}")
+            db.session.rollback()
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/user/check-email')
@@ -581,7 +604,18 @@ def init_routes(app):
     def check_user_email():
         """Vérifie si l'utilisateur a un email valide"""
         user_id = session.get('user_id')
-        user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else None
+        
+        # CORRECTION: Utiliser PostgreSQL
+        user_email = None
+        if user_id:
+            try:
+                user = User.query.get(user_id)
+                if user:
+                    email = user.custom_email or user.email
+                    if email and '@users.noreply.github.com' not in email:
+                        user_email = email
+            except Exception as e:
+                logger.error(f"Erreur récupération email: {e}")
         
         needs_email = not user_email or user_email == ''
         
@@ -600,34 +634,39 @@ def init_routes(app):
         user_id = session.get('user_id')
         
         if request.method == 'GET':
-            settings = get_user_settings_from_baserow(app, user_id) if user_id else None
+            # CORRECTION: Utiliser PostgreSQL directement
+            user = User.query.get(user_id) if user_id else None
             
             # Récupérer l'email directement
-            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else None
+            user_email = None
+            if user:
+                email = user.custom_email or user.email
+                if email and '@users.noreply.github.com' not in email:
+                    user_email = email
             
-            if settings:
+            if user:
                 return jsonify({
                     'success': True,
-                    'name': settings.get('Nom', session.get('user_name', '')),
-                    'username': settings.get('Pseudo', session.get('user_name', '')),
-                    'platform': settings.get('Plateforme', session.get('user_platform', '')),
-                    'email': user_email or settings.get('Email'),
+                    'name': user.name or session.get('user_name', ''),
+                    'username': user.username or session.get('user_name', ''),
+                    'platform': user.platform or session.get('user_platform', ''),
+                    'email': user_email,
                     'has_custom_email': user_email is not None,
-                    'bio': settings.get('Bio', ''),
-                    'website': settings.get('Website', ''),
-                    'company': settings.get('Company', ''),
-                    'location': settings.get('Location', ''),
-                    'phone': settings.get('Phone', ''),
-                    'email_notifications': settings.get('Email_Notifications', True),
-                    'push_notifications': settings.get('Push_Notifications', True),
-                    'two_factor_enabled': settings.get('Two_Factor_Enabled', False),
-                    'default_model': settings.get('Default_Model', 'openrouter/free'),
-                    'theme': settings.get('Theme', 'light'),
-                    'language': settings.get('Language', 'en'),
-                    'code_editor_theme': settings.get('Code_Editor_Theme', 'vs-dark'),
-                    'auto_save': settings.get('Auto_Save', True),
-                    'max_tokens': settings.get('Max_Tokens', 4096),
-                    'temperature': settings.get('Temperature', 0.7)
+                    'bio': user.bio or '',
+                    'website': user.website or '',
+                    'company': user.company or '',
+                    'location': user.location or '',
+                    'phone': user.phone or '',
+                    'email_notifications': user.email_notifications if user.email_notifications is not None else True,
+                    'push_notifications': user.push_notifications if user.push_notifications is not None else True,
+                    'two_factor_enabled': False,
+                    'default_model': user.default_model or 'openrouter/free',
+                    'theme': user.theme or 'light',
+                    'language': user.language or 'en',
+                    'code_editor_theme': user.code_editor_theme or 'vs-dark',
+                    'auto_save': user.auto_save if user.auto_save is not None else True,
+                    'max_tokens': user.max_tokens or 4096,
+                    'temperature': user.temperature or 0.7
                 })
             
             return jsonify({
@@ -657,40 +696,96 @@ def init_routes(app):
         # PUT - Mettre à jour le profil
         try:
             data = request.get_json()
-            update_data = {}
             
-            field_mapping = {
-                'name': 'Nom',
-                'bio': 'Bio',
-                'website': 'Website',
-                'company': 'Company',
-                'location': 'Location',
-                'phone': 'Phone',
-                'email_notifications': 'Email_Notifications',
-                'push_notifications': 'Push_Notifications',
-                'default_model': 'Default_Model',
-                'theme': 'Theme',
-                'language': 'Language',
-                'code_editor_theme': 'Code_Editor_Theme',
-                'auto_save': 'Auto_Save',
-                'max_tokens': 'Max_Tokens',
-                'temperature': 'Temperature'
-            }
+            # CORRECTION: Mettre à jour directement dans PostgreSQL
+            user = User.query.get(user_id) if user_id else None
             
-            for frontend_field, baserow_field in field_mapping.items():
-                if frontend_field in data:
-                    update_data[baserow_field] = data[frontend_field]
-                    session[frontend_field] = data[frontend_field]
-            
-            if update_data and user_id:
-                success = update_user_settings_in_baserow(app, user_id, update_data)
-                if not success:
-                    logger.warning(f"Erreur mise à jour Baserow pour user {user_id}")
+            if user:
+                if 'name' in data:
+                    user.name = data['name']
+                    session['user_name'] = data['name']
+                if 'bio' in data:
+                    user.bio = data['bio']
+                    session['user_bio'] = data['bio']
+                if 'website' in data:
+                    user.website = data['website']
+                    session['user_website'] = data['website']
+                if 'company' in data:
+                    user.company = data['company']
+                    session['user_company'] = data['company']
+                if 'location' in data:
+                    user.location = data['location']
+                    session['user_location'] = data['location']
+                if 'phone' in data:
+                    user.phone = data['phone']
+                    session['user_phone'] = data['phone']
+                if 'email_notifications' in data:
+                    user.email_notifications = data['email_notifications']
+                    session['email_notifications'] = data['email_notifications']
+                if 'push_notifications' in data:
+                    user.push_notifications = data['push_notifications']
+                    session['push_notifications'] = data['push_notifications']
+                if 'default_model' in data:
+                    user.default_model = data['default_model']
+                    session['default_model'] = data['default_model']
+                if 'theme' in data:
+                    user.theme = data['theme']
+                    session['theme'] = data['theme']
+                if 'language' in data:
+                    user.language = data['language']
+                    session['language'] = data['language']
+                if 'code_editor_theme' in data:
+                    user.code_editor_theme = data['code_editor_theme']
+                    session['code_editor_theme'] = data['code_editor_theme']
+                if 'auto_save' in data:
+                    user.auto_save = data['auto_save']
+                    session['auto_save'] = data['auto_save']
+                if 'max_tokens' in data:
+                    user.max_tokens = data['max_tokens']
+                    session['max_tokens'] = data['max_tokens']
+                if 'temperature' in data:
+                    user.temperature = data['temperature']
+                    session['temperature'] = data['temperature']
+                
+                db.session.commit()
+                session.modified = True
+                logger.info(f"Profil mis à jour pour user {user_id}")
+            else:
+                # Fallback: utiliser l'ancienne méthode
+                update_data = {}
+                field_mapping = {
+                    'name': 'Nom',
+                    'bio': 'Bio',
+                    'website': 'Website',
+                    'company': 'Company',
+                    'location': 'Location',
+                    'phone': 'Phone',
+                    'email_notifications': 'Email_Notifications',
+                    'push_notifications': 'Push_Notifications',
+                    'default_model': 'Default_Model',
+                    'theme': 'Theme',
+                    'language': 'Language',
+                    'code_editor_theme': 'Code_Editor_Theme',
+                    'auto_save': 'Auto_Save',
+                    'max_tokens': 'Max_Tokens',
+                    'temperature': 'Temperature'
+                }
+                
+                for frontend_field, baserow_field in field_mapping.items():
+                    if frontend_field in data:
+                        update_data[baserow_field] = data[frontend_field]
+                        session[frontend_field] = data[frontend_field]
+                
+                if update_data and user_id:
+                    success = update_user_settings_in_baserow(app, user_id, update_data)
+                    if not success:
+                        logger.warning(f"Erreur mise à jour pour user {user_id}")
             
             return jsonify({'success': True})
             
         except Exception as e:
             logger.error(f"Error updating profile: {str(e)}")
+            db.session.rollback()
             return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/user/change-password', methods=['POST'])
@@ -890,17 +985,20 @@ def init_routes(app):
             
             user_id = session.get('user_id')
             if user_id:
-                update_data = {}
-                if 'email_notifications' in data:
-                    update_data['Email_Notifications'] = data['email_notifications']
-                if 'push_notifications' in data:
-                    update_data['Push_Notifications'] = data['push_notifications']
-                update_user_settings_in_baserow(app, user_id, update_data)
+                # CORRECTION: Mettre à jour directement dans PostgreSQL
+                user = User.query.get(user_id)
+                if user:
+                    if 'email_notifications' in data:
+                        user.email_notifications = data['email_notifications']
+                    if 'push_notifications' in data:
+                        user.push_notifications = data['push_notifications']
+                    db.session.commit()
             
             return jsonify({'success': True})
             
         except Exception as e:
             logger.error(f"Error updating notifications: {str(e)}")
+            db.session.rollback()
             return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== ROUTES PREFERENCES ====================
@@ -924,31 +1022,33 @@ def init_routes(app):
             data = request.get_json()
             preference_fields = ['default_model', 'theme', 'language', 'code_editor_theme', 'auto_save', 'max_tokens', 'temperature']
             
-            update_data = {}
+            user_id = session.get('user_id')
+            user = User.query.get(user_id) if user_id else None
+            
             for field in preference_fields:
                 if field in data:
                     session[field] = data[field]
-                    mapping = {
-                        'default_model': 'Default_Model',
-                        'theme': 'Theme',
-                        'language': 'Language',
-                        'code_editor_theme': 'Code_Editor_Theme',
-                        'auto_save': 'Auto_Save',
-                        'max_tokens': 'Max_Tokens',
-                        'temperature': 'Temperature'
-                    }
-                    if field in mapping:
-                        update_data[mapping[field]] = data[field]
+                    if user:
+                        mapping = {
+                            'default_model': 'default_model',
+                            'theme': 'theme',
+                            'language': 'language',
+                            'code_editor_theme': 'code_editor_theme',
+                            'auto_save': 'auto_save',
+                            'max_tokens': 'max_tokens',
+                            'temperature': 'temperature'
+                        }
+                        if field in mapping:
+                            setattr(user, mapping[field], data[field])
             
-            if update_data:
-                user_id = session.get('user_id')
-                if user_id:
-                    update_user_settings_in_baserow(app, user_id, update_data)
+            if user:
+                db.session.commit()
             
             return jsonify({'success': True})
             
         except Exception as e:
             logger.error(f"Error updating preferences: {str(e)}")
+            db.session.rollback()
             return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== ROUTES DEBUG ====================
@@ -970,13 +1070,13 @@ def init_routes(app):
     @app.route('/api/debug/baserow-email')
     @login_required
     def debug_baserow_email():
-        """Debug: récupère directement l'email depuis Baserow"""
+        """Debug: récupère directement l'email depuis PostgreSQL"""
         user_id = session.get('user_id')
         email = get_user_email_directly_from_baserow(app, user_id) if user_id else None
         
         return jsonify({
             'user_id': user_id,
-            'email_from_baserow': email,
+            'email_from_db': email,
             'session_email': session.get('user_email')
         })
     
