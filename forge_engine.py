@@ -1,7 +1,7 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
 Version robuste, optimisée pour le traitement en RAM (Zero-Storage).
-CORRIGÉ : URLs nettoyées + support du token GitHub PAT pour les écritures
+CORRIGÉ : URLs nettoyées + support du token GitHub PAT + nommage intelligent des fichiers
 """
 
 import os
@@ -16,6 +16,9 @@ from urllib.parse import quote
 from datetime import datetime
 
 import httpx
+
+# Import du système de nommage intelligent
+from file_namer import ContentAnalyzer, FileNameGenerator, PromptEnhancer, post_process_files
 
 logger = logging.getLogger(__name__)
 
@@ -63,11 +66,10 @@ class ForgeEngine:
         logger.info("ForgeEngine initialisé avec succès.")
         if self.github_pat_token:
             logger.info("✅ Token GitHub PAT chargé pour les opérations d'écriture.")
-            # Masquer le token dans les logs (sécurité)
             masked_token = self.github_pat_token[:10] + "..." if len(self.github_pat_token) > 10 else "***"
             logger.info(f"   PAT configuré: {masked_token}")
         else:
-            logger.warning("⚠️ Aucun token GitHub PAT trouvé dans l'environnement. Les pushes GitHub échoueront.")
+            logger.warning("⚠️ Aucun token GitHub PAT trouvé dans l'environnement.")
             logger.warning("   Ajoutez GITHUB_PAT_TOKEN dans les secrets Render pour activer les écritures GitHub.")
     
     def _call_api(self, prompt: str) -> str:
@@ -108,13 +110,12 @@ class ForgeEngine:
         return ""
 
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
-        """Génère la structure du code et extrait un dictionnaire JSON valide."""
+        """Génère la structure du code avec nommage intelligent des fichiers."""
         try:
-            prompt = f"Génère l'arborescence complète et le code fonctionnel pour : {user_prompt}"
-            if project_context:
-                prompt += f"\nContexte additionnel : {project_context}"
-                
-            response = self._call_api(prompt)
+            # Enrichir le prompt avec les règles de nommage
+            enhanced_prompt = PromptEnhancer.enhance_generation_prompt(user_prompt, project_context or "")
+            
+            response = self._call_api(enhanced_prompt)
             
             if not response:
                 return self._default_project(user_prompt)
@@ -144,11 +145,18 @@ class ForgeEngine:
                     
                     if valid_files:
                         result['files'] = valid_files
+                        
+                        # POST-TRAITEMENT : Corriger les noms de fichiers génériques
+                        logger.info(f"Post-traitement de {len(valid_files)} fichiers...")
+                        result['files'] = post_process_files(result['files'], project_context or "")
+                        
                         if 'project_name' not in result:
                             result['project_name'] = "mindus_project"
+                        
+                        logger.info(f"✅ Génération terminée: {len(result['files'])} fichiers créés")
                         return result
                 except json.JSONDecodeError as je:
-                    logger.error(f"Échec initial du décodage JSON: {je}. Tentative de nettoyage des sauts de ligne.")
+                    logger.error(f"Échec du décodage JSON: {je}")
                     
             return self._default_project(user_prompt)
             
@@ -164,30 +172,20 @@ class ForgeEngine:
             "files": [
                 {
                     "path": "README.md",
-                    "content": f"# Mindus Forge Project\n\n## Génération Automatique\n\n**Requête initiée :** {user_prompt}\n\nL'API a retourné un format brut qui a été encapsulé de manière sécurisée."
+                    "content": f"# Mindus Forge Project\n\n## Génération Automatique\n\n**Requête initiée :** {user_prompt}\n\nLe système a généré ce projet automatiquement."
                 }
             ]
         }
 
     def push_to_github(self, token: str, owner: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push vers GitHub en utilisant une arborescence éphémère.
-        
-        Args:
-            token: Token OAuth de l'utilisateur (pour l'identité, utilisé en fallback)
-            owner: Propriétaire du dépôt (ex: "MindusX")
-            repo: Nom du dépôt (ex: "mindusx.github.io")
-            files: Liste des fichiers à pousser [{"path": "...", "content": "..."}]
-            branch: Branche cible (défaut: "main")
-            msg: Message du commit
-        """
+        """Push vers GitHub en utilisant une arborescence éphémère."""
         try:
             # PRIORITÉ : Utiliser le token PAT s'il existe, sinon le token OAuth classique
             effective_token = self.github_pat_token if self.github_pat_token else token
             
             if not effective_token:
-                return {"success": False, "error": "Aucun token GitHub valide trouvé. Vérifiez GITHUB_PAT_TOKEN dans les variables d'environnement."}
+                return {"success": False, "error": "Aucun token GitHub valide trouvé. Vérifiez GITHUB_PAT_TOKEN."}
             
-            # Vérification si on utilise le PAT ou le token OAuth
             token_type = "PAT" if self.github_pat_token else "OAuth"
             logger.info(f"Push GitHub avec token de type: {token_type}")
             
@@ -203,7 +201,6 @@ class ForgeEngine:
             check_repo = requests.get(base, headers=headers)
             if check_repo.status_code == 404:
                 logger.info(f"Dépôt {owner}/{repo} non trouvé, tentative de création...")
-                # Utiliser le token PAT pour créer le dépôt (nécessite des droits d'écriture)
                 create_url = "https://api.github.com/user/repos"
                 repo_data = {"name": repo, "private": True, "description": "Généré par Mindus Forge"}
                 create_res = requests.post(create_url, json=repo_data, headers=headers)
@@ -220,7 +217,7 @@ class ForgeEngine:
                 branch = "master"
                 ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
             
-            # Si aucune branche n'existe (dépôt vide), initialisation avec un commit initial
+            # Si aucune branche n'existe (dépôt vide), initialisation
             if ref_res.status_code != 200:
                 logger.info(f"Branche {branch} inexistante, initialisation du dépôt...")
                 init_file_url = f"{base}/contents/README.md"
@@ -233,7 +230,6 @@ class ForgeEngine:
                 if init_res.status_code not in [200, 201]:
                     return {"success": False, "error": f"Impossible d'initialiser le dépôt: {init_res.text}"}
                 
-                # Re-récupération de la référence après initialisation
                 ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
                 if ref_res.status_code != 200:
                     return {"success": False, "error": "Impossible de récupérer la référence après initialisation"}
@@ -358,14 +354,19 @@ class ForgeEngine:
                 
                 logger.info(f"Démarrage exécution asynchrone pour la tâche {task_id} ({platform}/{repo_name})")
                 
-                # 1. Génération éphémère du code
+                # 1. Génération avec nommage intelligent
                 gen = self.generate_code(user_prompt, project_context)
                 files = gen.get("files", [])
                 
                 if not files or not isinstance(files, list):
                     files = [{"path": "README.md", "content": f"# Mindus Project\n\nPrompt initial: {user_prompt}"}]
                 
-                # 2. Acheminement vers le fournisseur Git adéquat
+                # Afficher la structure des fichiers générés
+                logger.info("Structure des fichiers générés:")
+                for f in files:
+                    logger.info(f"  📄 {f['path']}")
+                
+                # 2. Acheminement vers le fournisseur Git
                 result = None
                 commit_msg = f"Mindus AI Forge: {user_prompt[:40]}"
                 
@@ -392,7 +393,7 @@ class ForgeEngine:
                         task.files_count = len(files)
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
-                    logger.info(f"✅ [TASK COMPLETED] Tâche {task_id} validée et complétée avec succès.")
+                    logger.info(f"✅ [TASK COMPLETED] Tâche {task_id} validée avec {len(files)} fichiers.")
                 else:
                     error = result.get("error", "Push failed structure") if result else "Internal execution error"
                     if task:
@@ -403,7 +404,7 @@ class ForgeEngine:
                     logger.error(f"❌ Erreur d'exécution de la tâche {task_id}: {error}")
                     
             except Exception as e:
-                logger.error(f"❌ [ASYNC CRASH] Exception critique levée lors de la tâche {task_id}: {e}")
+                logger.error(f"❌ [ASYNC CRASH] Exception critique pour la tâche {task_id}: {e}")
                 try:
                     from models import db, ForgeTask
                     task = ForgeTask.query.get(task_id)
