@@ -1,12 +1,14 @@
 """
-Routes pour le système de forge asynchrone.
-Blueprint Flask pour la génération de code multi-plateforme.
+Routes pour le système de forge.
+Blueprint Flask pour la génération de code multi-plateforme et le push direct.
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
 from datetime import datetime
+import threading
 import logging
 import uuid
+import requests
 
 from models import db, ForgeTask
 from handlers import login_required, get_forge_engine
@@ -24,26 +26,21 @@ def generate_project():
     """
     Lance une génération asynchrone de projet.
     Retourne immédiatement un ID de tâche (HTTP 202).
-    Le client peut fermer sa page, la génération continue en arrière-plan.
     """
     try:
         data = request.get_json()
         
-        # Validation des champs requis
         required_fields = ['prompt', 'platform', 'repository_name']
         for field in required_fields:
             if field not in data:
-                return jsonify({
-                    'success': False,
-                    'error': f'Missing field: {field}'
-                }), 400
+                return jsonify({'success': False, 'error': f'Missing field: {field}'}), 400
         
         prompt = data.get('prompt', '').strip()
         platform = data.get('platform', '').lower()
         repo_name = data.get('repository_name', '').strip()
         project_context = data.get('project_context', '')
         branch = data.get('branch', 'main')
-        workspace = data.get('workspace', None)  # Nécessaire pour Bitbucket
+        workspace = data.get('workspace', None)
         
         if not prompt:
             return jsonify({'success': False, 'error': 'Prompt is required'}), 400
@@ -60,7 +57,6 @@ def generate_project():
         if not user_id or not access_token:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
-        # Créer la tâche en base de données (métadonnées uniquement)
         new_task = ForgeTask(
             user_id=user_id,
             platform=platform,
@@ -78,21 +74,15 @@ def generate_project():
         
         logger.info(f"Nouvelle tâche forge créée: {task_uuid} pour user {user_id}")
         
-        # Lancer l'exécution dans un thread séparé
         forge_engine = get_forge_engine()
         
         if not forge_engine:
-            # Mettre à jour la tâche en erreur
             new_task.status = 'failed'
             new_task.error_message = 'Forge engine not available'
             new_task.completed_at = datetime.utcnow()
             db.session.commit()
-            return jsonify({
-                'success': False,
-                'error': 'Forge engine not available'
-            }), 503
+            return jsonify({'success': False, 'error': 'Forge engine not available'}), 503
         
-        # Capture de l'objet natif de l'application Flask courante pour l'injecter au thread
         app_instance = current_app._get_current_object()
         
         thread = threading.Thread(
@@ -109,7 +99,6 @@ def generate_project():
         
         logger.info(f"Thread de forge démarré pour tâche {task_uuid}")
         
-        # Retourner immédiatement l'ID de la tâche (HTTP 202 Accepted)
         return jsonify({
             'success': True,
             'task_id': task_id,
@@ -129,20 +118,16 @@ def generate_project():
 @login_required
 def push_direct():
     """
-    Nouvelle route synchrone et sécurisée pour le push direct de code vers Git.
-    Pas de thread asynchrone, exécution immédiate.
+    Route synchrone et sécurisée pour le push direct de code vers Git.
+    Utilise le token GitHub PAT pour les opérations d'écriture.
     """
     try:
         data = request.get_json()
         
-        # Validation des champs requis
         required_fields = ['platform', 'repository_name', 'files']
         for field in required_fields:
             if field not in data:
-                return jsonify({
-                    'success': False,
-                    'error': f'Missing field: {field}'
-                }), 400
+                return jsonify({'success': False, 'error': f'Missing field: {field}'}), 400
         
         platform = data.get('platform', '').lower()
         repository_name = data.get('repository_name', '').strip()
@@ -151,70 +136,51 @@ def push_direct():
         workspace = data.get('workspace', None)
         commit_message = data.get('commit_message', 'Mindus Forge: Code push')
         
-        # Validation des entrées
         if platform not in ['github', 'gitlab', 'bitbucket']:
-            return jsonify({
-                'success': False,
-                'error': f'Unsupported platform: {platform}'
-            }), 400
+            return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
         
         if not repository_name:
-            return jsonify({
-                'success': False,
-                'error': 'Repository name is required'
-            }), 400
+            return jsonify({'success': False, 'error': 'Repository name is required'}), 400
         
         if not files or not isinstance(files, list) or len(files) == 0:
-            return jsonify({
-                'success': False,
-                'error': 'At least one file is required for push'
-            }), 400
+            return jsonify({'success': False, 'error': 'At least one file is required for push'}), 400
         
-        # Validation des fichiers
         for file in files:
             if not file.get('path') or not file.get('content'):
-                return jsonify({
-                    'success': False,
-                    'error': 'Each file must have a path and content'
-                }), 400
+                return jsonify({'success': False, 'error': 'Each file must have a path and content'}), 400
         
         if platform == 'bitbucket' and not workspace:
-            return jsonify({
-                'success': False,
-                'error': 'Workspace is required for Bitbucket'
-            }), 400
+            return jsonify({'success': False, 'error': 'Workspace is required for Bitbucket'}), 400
         
-        # Récupération du jeton OAuth depuis la session Flask
         access_token = session.get('access_token')
         
         if not access_token:
-            return jsonify({
-                'success': False,
-                'error': 'User not authenticated. Please login again.'
-            }), 401
+            return jsonify({'success': False, 'error': 'User not authenticated. Please login again.'}), 401
         
-        # Récupération du moteur Forge
         forge_engine = get_forge_engine()
         
         if not forge_engine:
-            return jsonify({
-                'success': False,
-                'error': 'Forge engine not available'
-            }), 503
+            return jsonify({'success': False, 'error': 'Forge engine not available'}), 503
         
-        # Routage direct vers la plateforme correspondante
         result = None
         user_id = session.get('user_id')
         
-        logger.info(f"Push direct initié par user {user_id} vers {platform}/{repository_name} ({len(files)} fichiers)")
+        logger.info(f"📤 Push direct initié par user {user_id} vers {platform}/{repository_name} ({len(files)} fichiers)")
         
         if platform == 'github':
-            # GitHub nécessite owner/repo format
+            # Vérifier si le token PAT est disponible
+            if forge_engine.github_pat_token:
+                logger.info("✅ Token GitHub PAT disponible - les écritures seront possibles")
+            else:
+                logger.warning("⚠️ Token GitHub PAT non disponible - l'écriture risque d'échouer")
+                logger.warning("   Ajoutez GITHUB_PAT_TOKEN dans les secrets Render")
+            
+            # Extraire owner et repo
             if '/' in repository_name:
                 owner = repository_name.split('/')[0]
                 repo = repository_name.split('/')[1]
             else:
-                # Si seul le nom du repo est fourni, on utilise le user comme owner
+                # Récupérer l'utilisateur GitHub connecté
                 user_res = requests.get(
                     "https://api.github.com/user",
                     headers={"Authorization": f"token {access_token}"}
@@ -222,32 +188,25 @@ def push_direct():
                 if user_res.status_code == 200:
                     owner = user_res.json().get('login')
                 else:
-                    return jsonify({
-                        'success': False,
-                        'error': 'Unable to determine GitHub owner'
-                    }), 400
+                    return jsonify({'success': False, 'error': 'Unable to determine GitHub owner'}), 400
                 repo = repository_name
             
+            logger.info(f"   Owner: {owner}, Repo: {repo}, Branch: {branch}")
             result = forge_engine.push_to_github(
                 access_token, owner, repo, files, branch, commit_message
             )
             
         elif platform == 'gitlab':
-            # GitLab peut accepter project_id ou path_with_namespace
-            result = forge_engine.push_to_gitlab(
-                access_token, repository_name, files, branch, commit_message
-            )
+            logger.info(f"   Project ID: {repository_name}, Branch: {branch}")
+            result = forge_engine.push_to_gitlab(access_token, repository_name, files, branch, commit_message)
             
         elif platform == 'bitbucket':
-            result = forge_engine.push_to_bitbucket(
-                access_token, workspace, repository_name, files, branch, commit_message
-            )
+            logger.info(f"   Workspace: {workspace}, Repo: {repository_name}, Branch: {branch}")
+            result = forge_engine.push_to_bitbucket(access_token, workspace, repository_name, files, branch, commit_message)
         
-        # Gestion du résultat
         if result and result.get('success'):
-            logger.info(f"Push direct réussi pour user {user_id} vers {platform}/{repository_name}")
+            logger.info(f"✅ Push direct réussi pour user {user_id} vers {platform}/{repository_name}")
             
-            # Optionnel : enregistrer la tâche réussie en base (sans génération)
             try:
                 success_task = ForgeTask(
                     user_id=user_id,
@@ -261,10 +220,9 @@ def push_direct():
                 )
                 db.session.add(success_task)
                 db.session.commit()
-                logger.info(f"Tâche de push enregistrée: {success_task.task_uuid}")
+                logger.info(f"   Tâche de push enregistrée")
             except Exception as db_error:
-                logger.warning(f"Impossible d'enregistrer la tâche de push: {db_error}")
-                # Non bloquant, on continue
+                logger.warning(f"   Impossible d'enregistrer la tâche: {db_error}")
             
             return jsonify({
                 'success': True,
@@ -275,9 +233,8 @@ def push_direct():
         
         else:
             error_msg = result.get('error', 'Unknown push error') if result else 'Internal error'
-            logger.error(f"Push direct échoué pour user {user_id}: {error_msg}")
+            logger.error(f"❌ Push direct échoué pour user {user_id}: {error_msg}")
             
-            # Enregistrement de l'échec
             try:
                 failed_task = ForgeTask(
                     user_id=user_id,
@@ -292,90 +249,59 @@ def push_direct():
                 db.session.add(failed_task)
                 db.session.commit()
             except Exception as db_error:
-                logger.warning(f"Impossible d'enregistrer l'échec: {db_error}")
+                logger.warning(f"   Impossible d'enregistrer l'échec: {db_error}")
             
-            return jsonify({
-                'success': False,
-                'error': error_msg
-            }), 500
+            return jsonify({'success': False, 'error': error_msg}), 500
             
     except Exception as e:
         logger.error(f"Erreur dans push_direct: {str(e)}")
         db.session.rollback()
-        return jsonify({
-            'success': False,
-            'error': f'Internal server error: {str(e)}'
-        }), 500
+        return jsonify({'success': False, 'error': f'Internal server error: {str(e)}'}), 500
 
 
 @forge_bp.route('/repositories', methods=['GET'])
 @login_required
 def get_user_repositories():
-    """
-    Récupère la liste des dépôts Git de l'utilisateur pour l'interface.
-    """
+    """Récupère la liste des dépôts Git de l'utilisateur."""
     try:
         user_id = session.get('user_id')
         access_token = session.get('access_token')
         platform = request.args.get('platform', 'github').lower()
         
         if not user_id or not access_token:
-            return jsonify({
-                'success': False,
-                'error': 'User not authenticated'
-            }), 401
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
         if platform not in ['github', 'gitlab', 'bitbucket']:
-            return jsonify({
-                'success': False,
-                'error': f'Unsupported platform: {platform}'
-            }), 400
+            return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
         
         repositories = []
         
         if platform == 'github':
-            # Récupération des dépôts GitHub
-            headers = {
-                "Authorization": f"token {access_token}",
-                "Accept": "application/vnd.github.v3+json"
-            }
+            headers = {"Authorization": f"token {access_token}", "Accept": "application/vnd.github.v3+json"}
             
-            # Dépôts personnels et organisations
-            repos = []
-            for url in [
-                "https://api.github.com/user/repos",
-                "https://api.github.com/user/orgs"
-            ]:
-                try:
-                    response = requests.get(url, headers=headers, params={'per_page': 100, 'sort': 'updated'})
-                    if response.status_code == 200:
-                        if 'orgs' in url:
-                            orgs = response.json()
-                            for org in orgs:
-                                org_repos = requests.get(
-                                    f"https://api.github.com/orgs/{org['login']}/repos",
-                                    headers=headers,
-                                    params={'per_page': 100}
-                                )
-                                if org_repos.status_code == 200:
-                                    repos.extend(org_repos.json())
-                        else:
-                            repos.extend(response.json())
-                except Exception as e:
-                    logger.warning(f"Erreur récupération repos GitHub: {e}")
-            
-            for repo in repos:
-                repositories.append({
-                    'id': repo['id'],
-                    'name': repo['name'],
-                    'full_name': repo['full_name'],
-                    'private': repo['private'],
-                    'default_branch': repo.get('default_branch', 'main'),
-                    'url': repo['html_url']
-                })
-                
+            # Récupérer les dépôts personnels
+            try:
+                response = requests.get(
+                    "https://api.github.com/user/repos",
+                    headers=headers,
+                    params={'per_page': 100, 'sort': 'updated', 'affiliation': 'owner,collaborator,organization_member'}
+                )
+                if response.status_code == 200:
+                    for repo in response.json():
+                        repositories.append({
+                            'id': repo['id'],
+                            'name': repo['name'],
+                            'full_name': repo['full_name'],
+                            'private': repo['private'],
+                            'default_branch': repo.get('default_branch', 'main'),
+                            'url': repo['html_url']
+                        })
+                else:
+                    logger.warning(f"Erreur GitHub API: {response.status_code}")
+            except Exception as e:
+                logger.warning(f"Erreur récupération repos GitHub: {e}")
+        
         elif platform == 'gitlab':
-            # Récupération des dépôts GitLab
             headers = {"Authorization": f"Bearer {access_token}"}
             try:
                 response = requests.get(
@@ -397,7 +323,6 @@ def get_user_repositories():
                 logger.warning(f"Erreur récupération repos GitLab: {e}")
                 
         elif platform == 'bitbucket':
-            # Récupération des dépôts Bitbucket
             headers = {"Authorization": f"Bearer {access_token}"}
             try:
                 response = requests.get(
@@ -420,28 +345,24 @@ def get_user_repositories():
             except Exception as e:
                 logger.warning(f"Erreur récupération repos Bitbucket: {e}")
         
-        logger.info(f"Récupération de {len(repositories)} dépôts pour user {user_id} sur {platform}")
+        logger.info(f"📁 Récupération de {len(repositories)} dépôts pour user {user_id} sur {platform}")
         
         return jsonify({
             'success': True,
             'repositories': repositories,
-            'platform': platform
+            'platform': platform,
+            'count': len(repositories)
         }), 200
         
     except Exception as e:
         logger.error(f"Erreur dans get_user_repositories: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @forge_bp.route('/tasks', methods=['GET'])
 @login_required
 def get_tasks():
-    """
-    Récupère toutes les tâches de forge de l'utilisateur.
-    """
+    """Récupère toutes les tâches de forge de l'utilisateur."""
     try:
         user_id = session.get('user_id')
         
@@ -475,9 +396,7 @@ def get_tasks():
 @forge_bp.route('/tasks/<int:task_id>', methods=['GET'])
 @login_required
 def get_task(task_id):
-    """
-    Récupère une tâche spécifique.
-    """
+    """Récupère une tâche spécifique."""
     try:
         user_id = session.get('user_id')
         
@@ -489,10 +408,7 @@ def get_task(task_id):
         if not task:
             return jsonify({'success': False, 'error': 'Task not found'}), 404
         
-        return jsonify({
-            'success': True,
-            'task': task.to_dict()
-        })
+        return jsonify({'success': True, 'task': task.to_dict()})
         
     except Exception as e:
         logger.error(f"Erreur dans get_task: {str(e)}")
@@ -502,9 +418,7 @@ def get_task(task_id):
 @forge_bp.route('/tasks/<int:task_id>/cancel', methods=['POST'])
 @login_required
 def cancel_task(task_id):
-    """
-    Annule une tâche en cours (si possible).
-    """
+    """Annule une tâche en cours (si possible)."""
     try:
         user_id = session.get('user_id')
         
@@ -517,10 +431,7 @@ def cancel_task(task_id):
             return jsonify({'success': False, 'error': 'Task not found'}), 404
         
         if task.status not in ['pending', 'processing']:
-            return jsonify({
-                'success': False,
-                'error': f'Task cannot be cancelled (status: {task.status})'
-            }), 400
+            return jsonify({'success': False, 'error': f'Task cannot be cancelled (status: {task.status})'}), 400
         
         task.status = 'failed'
         task.error_message = 'Cancelled by user'
@@ -541,9 +452,7 @@ def cancel_task(task_id):
 @forge_bp.route('/tasks/<int:task_id>/retry', methods=['POST'])
 @login_required
 def retry_task(task_id):
-    """
-    Relance une tâche qui a échoué.
-    """
+    """Relance une tâche qui a échoué."""
     try:
         user_id = session.get('user_id')
         
@@ -556,17 +465,13 @@ def retry_task(task_id):
             return jsonify({'success': False, 'error': 'Task not found'}), 404
         
         if task.status != 'failed':
-            return jsonify({
-                'success': False,
-                'error': f'Only failed tasks can be retried (status: {task.status})'
-            }), 400
+            return jsonify({'success': False, 'error': f'Only failed tasks can be retried (status: {task.status})'}), 400
         
         access_token = session.get('access_token')
         
         if not access_token:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
-        # Réinitialiser la tâche
         task.status = 'pending'
         task.error_message = None
         task.completed_at = None
@@ -582,18 +487,12 @@ def retry_task(task_id):
             db.session.commit()
             return jsonify({'success': False, 'error': 'Forge engine not available'}), 503
         
-        # Capture de l'application courante pour le ré-aiguillage du thread de retry
         app_instance = current_app._get_current_object()
         
-        # Lancer un nouveau thread avec les bons paramètres correspondants
         thread = threading.Thread(
             target=forge_engine.execute_forge_async,
             args=(app_instance, task.id, task.repository_name, task.platform, task.repository_name, access_token),
-            kwargs={
-                'workspace': None,
-                'project_context': None,
-                'branch': 'main'
-            }
+            kwargs={'workspace': None, 'project_context': None, 'branch': 'main'}
         )
         thread.daemon = True
         thread.start()
@@ -616,9 +515,7 @@ def retry_task(task_id):
 @forge_bp.route('/stats', methods=['GET'])
 @login_required
 def get_forge_stats():
-    """
-    Récupère les statistiques des tâches de forge.
-    """
+    """Récupère les statistiques des tâches de forge."""
     try:
         user_id = session.get('user_id')
         
@@ -648,8 +545,3 @@ def get_forge_stats():
     except Exception as e:
         logger.error(f"Erreur dans get_forge_stats: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
-
-
-# Import manquant pour requests
-import requests
-import threading
