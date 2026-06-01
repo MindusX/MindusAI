@@ -1,6 +1,7 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
 Version robuste, optimisée pour le traitement en RAM (Zero-Storage).
+CORRIGÉ : URLs nettoyées (suppression des crochets et markdown)
 """
 
 import json
@@ -51,7 +52,8 @@ class ForgeEngine:
     
     def __init__(self, api_key: str):
         self.api_key = api_key
-        self.base_url = "[https://openrouter.ai/api/v1](https://openrouter.ai/api/v1)"
+        # CORRIGÉ : URL OpenRouter nettoyée
+        self.base_url = "https://openrouter.ai/api/v1"
         self.model_name = "openrouter/free"
         self.http_client = httpx.Client(timeout=120.0)
         logger.info("ForgeEngine initialisé avec succès.")
@@ -86,8 +88,11 @@ class ForgeEngine:
                 elif response.status_code == 429:
                     logger.warning("Rate limit détecté (429), pause avant tentative...")
                     time.sleep(2)
+                else:
+                    logger.warning(f"API retourne {response.status_code}: {response.text[:200]}")
             except Exception as e:
                 logger.error(f"API attempt {attempt + 1} error: {e}")
+                time.sleep(1)
         return ""
 
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
@@ -102,14 +107,15 @@ class ForgeEngine:
             if not response:
                 return self._default_project(user_prompt)
             
-            # Extraction propre du bloc JSON de secours
+            # Extraction propre du bloc JSON
             start = response.find('{')
             end = response.rfind('}')
             if start != -1 and end != -1:
                 json_str = response[start:end+1]
-                # Correction de la coupure de la regex ici :
+                # Nettoyage des balises markdown
                 json_str = re.sub(r'```json\s*', '', json_str)
                 json_str = re.sub(r'```\s*', '', json_str)
+                json_str = json_str.strip()
                 
                 try:
                     result = json.loads(json_str)
@@ -159,15 +165,21 @@ class ForgeEngine:
                 "Accept": "application/vnd.github.v3+json",
                 "Content-Type": "application/json"
             }
-            base = f"[https://api.github.com/repos/](https://api.github.com/repos/){owner}/{repo}"
+            # CORRIGÉ : URL GitHub nettoyée (suppression des crochets et markdown)
+            base = f"https://api.github.com/repos/{owner}/{repo}"
+            logger.info(f"Push GitHub vers: {base}")
             
             # 1. Vérification / Création initiale du dépôt distant si nécessaire
             check_repo = requests.get(base, headers=headers)
             if check_repo.status_code == 404:
-                create_url = "[https://api.github.com/user/repos](https://api.github.com/user/repos)"
+                logger.info(f"Dépôt {owner}/{repo} non trouvé, tentative de création...")
+                # CORRIGÉ : URL de création nettoyée
+                create_url = "https://api.github.com/user/repos"
                 repo_data = {"name": repo, "private": True, "description": "Généré par Mindus Forge"}
                 create_res = requests.post(create_url, json=repo_data, headers=headers)
-                if create_res.status_code != 201:
+                if create_res.status_code == 201:
+                    logger.info(f"Dépôt {repo} créé avec succès")
+                else:
                     return {"success": False, "error": f"Création de dépôt impossible: {create_res.text}"}
             
             # 2. Récupération du dernier commit pour la branche cible
@@ -176,18 +188,23 @@ class ForgeEngine:
                 branch = "master"
                 ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
             
-            # Si aucune branche n'existe (dépôt vide), initialisation avec un commit initial du README
+            # Si aucune branche n'existe (dépôt vide), initialisation avec un commit initial
             if ref_res.status_code != 200:
+                logger.info(f"Branche {branch} inexistante, initialisation du dépôt...")
                 init_file_url = f"{base}/contents/README.md"
                 init_data = {
                     "message": "Initial commit from Mindus Forge",
                     "content": base64.b64encode(b"# Init").decode('utf-8'),
                     "branch": branch
                 }
-                requests.put(init_file_url, json=init_data, headers=headers)
+                init_res = requests.put(init_file_url, json=init_data, headers=headers)
+                if init_res.status_code not in [200, 201]:
+                    return {"success": False, "error": f"Impossible d'initialiser le dépôt: {init_res.text}"}
+                
+                # Re-récupération de la référence après initialisation
                 ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
                 if ref_res.status_code != 200:
-                    return {"success": False, "error": "Impossible d'initialiser la branche par défaut."}
+                    return {"success": False, "error": "Impossible de récupérer la référence après initialisation"}
 
             sha = ref_res.json()["object"]["sha"]
             
@@ -195,13 +212,13 @@ class ForgeEngine:
             commit_res = requests.get(f"{base}/git/commits/{sha}", headers=headers)
             base_tree = commit_res.json()["tree"]["sha"] if commit_res.status_code == 200 else None
             
-            # 4. Création séquentielle des Blobs en mémoire RAM
+            # 4. Création séquentielle des Blobs
             tree = []
             for f in files:
                 blob_payload = {"content": f["content"], "encoding": "utf-8"}
                 blob = requests.post(f"{base}/git/blobs", headers=headers, json=blob_payload)
                 if blob.status_code != 201:
-                    return {"success": False, "error": f"Erreur de création de blob pour {f['path']}"}
+                    return {"success": False, "error": f"Erreur de création de blob pour {f['path']}: {blob.text}"}
                 tree.append({"path": f["path"], "mode": "100644", "type": "blob", "sha": blob.json()["sha"]})
             
             # 5. Injection dans l'arbre Git
@@ -210,25 +227,31 @@ class ForgeEngine:
                 tree_payload["base_tree"] = base_tree
             tree_res = requests.post(f"{base}/git/trees", headers=headers, json=tree_payload)
             if tree_res.status_code != 201:
-                return {"success": False, "error": "Erreur lors de la construction de l'arbre Git."}
+                return {"success": False, "error": f"Erreur lors de la construction de l'arbre Git: {tree_res.text}"}
             
             # 6. Validation du commit
             commit_payload = {"message": msg, "tree": tree_res.json()["sha"], "parents": [sha]}
             commit_final_res = requests.post(f"{base}/git/commits", headers=headers, json=commit_payload)
             if commit_final_res.status_code != 201:
-                return {"success": False, "error": "Erreur lors de l'enregistrement du commit."}
+                return {"success": False, "error": f"Erreur lors de l'enregistrement du commit: {commit_final_res.text}"}
             
             # 7. Déplacement de la référence de branche
-            update = requests.patch(f"{base}/git/refs/heads/{branch}", headers=headers, json={"sha": commit_final_res.json()["sha"], "force": False})
+            update = requests.patch(
+                f"{base}/git/refs/heads/{branch}", 
+                headers=headers, 
+                json={"sha": commit_final_res.json()["sha"], "force": False}
+            )
             if update.status_code == 200:
+                logger.info(f"Push GitHub réussi: {len(files)} fichiers vers {owner}/{repo}:{branch}")
                 return {"success": True, "commit_sha": commit_final_res.json()["sha"]}
-            return {"success": False, "error": "Échec de la mise à jour de la branche distante."}
+            return {"success": False, "error": f"Échec de la mise à jour de la branche: {update.text}"}
             
         except Exception as e:
+            logger.error(f"Exception dans push_to_github: {str(e)}")
             return {"success": False, "error": str(e)}
 
     def push_to_gitlab(self, token: str, project_id: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push vers GitLab via l'API Commits multi-fichiers en RAM."""
+        """Push vers GitLab via l'API Commits multi-fichiers."""
         try:
             if '/' in project_id and not project_id.isdigit():
                 project_id = quote(project_id, safe='')
@@ -236,15 +259,23 @@ class ForgeEngine:
             headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
             actions = [{"action": "create", "file_path": f["path"], "content": f["content"], "encoding": "text"} for f in files]
             
+            # CORRIGÉ : URL GitLab nettoyée
+            url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/commits"
+            logger.info(f"Push GitLab vers: {url}")
+            
             commit = requests.post(
-                f"[https://gitlab.com/api/v4/projects/](https://gitlab.com/api/v4/projects/){project_id}/repository/commits",
+                url,
                 headers=headers,
                 json={"branch": branch, "commit_message": msg, "actions": actions}
             )
             if commit.status_code == 201:
+                logger.info(f"Push GitLab réussi: {len(files)} fichiers vers {project_id}:{branch}")
                 return {"success": True, "commit_sha": commit.json().get("id")}
+            
+            logger.error(f"GitLab API Error: {commit.status_code} - {commit.text}")
             return {"success": False, "error": f"GitLab API Error: {commit.status_code} - {commit.text}"}
         except Exception as e:
+            logger.error(f"Exception dans push_to_gitlab: {str(e)}")
             return {"success": False, "error": str(e)}
 
     def push_to_bitbucket(self, token: str, workspace: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
@@ -256,15 +287,23 @@ class ForgeEngine:
             files_to_upload.append(('message', (None, msg)))
             files_to_upload.append(('branch', (None, branch)))
             
+            # CORRIGÉ : URL Bitbucket nettoyée
+            url = f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo}/src"
+            logger.info(f"Push Bitbucket vers: {url}")
+            
             upload = requests.post(
-                f"[https://api.bitbucket.org/2.0/repositories/](https://api.bitbucket.org/2.0/repositories/){workspace}/{repo}/src",
+                url,
                 headers={"Authorization": f"Bearer {token}"},
                 files=files_to_upload
             )
             if upload.status_code == 201:
+                logger.info(f"Push Bitbucket réussi: {len(files)} fichiers vers {workspace}/{repo}:{branch}")
                 return {"success": True}
-            return {"success": False, "error": f"Bitbucket API Error: {upload.status_code}"}
+            
+            logger.error(f"Bitbucket API Error: {upload.status_code} - {upload.text}")
+            return {"success": False, "error": f"Bitbucket API Error: {upload.status_code} - {upload.text}"}
         except Exception as e:
+            logger.error(f"Exception dans push_to_bitbucket: {str(e)}")
             return {"success": False, "error": str(e)}
 
     def execute_forge_async(self, app, task_id: int, user_prompt: str, platform: str, 
@@ -274,7 +313,7 @@ class ForgeEngine:
         """Moteur d'exécution asynchrone principal enveloppé dans le contexte Flask application."""
         logger.info(f"⚙️ [ASYNC START] execute_forge_async déclenché pour la tâche {task_id}")
         
-        # Isolation et liaison du contexte d'application pour SQLAlchemy & PostgreSQL Neon
+        # Isolation et liaison du contexte d'application pour SQLAlchemy & PostgreSQL
         with app.app_context():
             try:
                 from models import db, ForgeTask
@@ -299,7 +338,11 @@ class ForgeEngine:
                 commit_msg = f"Mindus AI Forge: {user_prompt[:40]}"
                 
                 if platform == "github":
-                    user_res = requests.get("[https://api.github.com/user](https://api.github.com/user)", headers={"Authorization": f"token {access_token}"})
+                    # CORRIGÉ : URL GitHub user nettoyée
+                    user_res = requests.get(
+                        "https://api.github.com/user", 
+                        headers={"Authorization": f"token {access_token}"}
+                    )
                     owner = user_res.json().get("login", repo_name) if user_res.status_code == 200 else repo_name
                     result = self.push_to_github(access_token, owner, repo_name, files, branch, commit_msg)
                 elif platform == "gitlab":
@@ -308,12 +351,14 @@ class ForgeEngine:
                     if not workspace:
                         raise Exception("Le paramètre Workspace est obligatoire pour Bitbucket.")
                     result = self.push_to_bitbucket(access_token, workspace, repo_name, files, branch, commit_msg)
+                else:
+                    raise Exception(f"Plateforme non supportée: {platform}")
                 
                 # 3. Validation de la tâche et mise à jour de PostgreSQL
                 if result and result.get("success"):
                     if task:
                         task.status = 'completed'
-                        task.files_count = len(files)  # Sauvegarde du nombre de fichiers traités pour le Dashboard
+                        task.files_count = len(files)
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
                     logger.info(f"✅ [TASK COMPLETED] Tâche {task_id} validée et complétée avec succès.")
