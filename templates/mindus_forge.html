@@ -340,30 +340,70 @@
             font-weight: 500;
         }
         
-        /* Push button styling */
-        .push-code-btn {
-            position: absolute;
-            top: 8px;
-            right: 80px;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(4px);
-            border: none;
-            border-radius: 8px;
-            padding: 6px 12px;
-            cursor: pointer;
-            z-index: 10;
-            color: #e2e8f0;
-            font-size: 12px;
+        /* Git Modal Styles - Stabilité maximale */
+        .git-modal-container {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
             display: flex;
             align-items: center;
-            gap: 6px;
-            transition: all 0.2s ease;
-            font-family: 'Inter', sans-serif;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 1rem;
         }
         
-        .push-code-btn:hover {
-            background: rgba(0, 0, 0, 0.8);
-            color: white;
+        .git-modal-content {
+            max-height: 90vh;
+            height: auto;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            width: 100%;
+            max-width: 28rem;
+            overflow: hidden;
+        }
+        
+        .git-modal-header {
+            flex-shrink: 0;
+            padding: 1.25rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        .git-modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.25rem;
+        }
+        
+        .git-modal-footer {
+            flex-shrink: 0;
+            padding: 1.25rem;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+        
+        .files-scroll-container {
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        
+        .files-scroll-container::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        .files-scroll-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        .files-scroll-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
         }
     </style>
 </head>
@@ -459,7 +499,7 @@
             </div>
         </nav>
 
-        <!-- User Profile Section - Dynamic Email Display -->
+        <!-- User Profile Section -->
         <div class="mt-auto border-t border-black/5 min-w-[320px]">
             <div class="p-4 space-y-1">
                 <button @click="sidebarOpen = false" class="w-full flex items-center gap-3 px-3 py-2 text-gray-500 hover:bg-gray-50 rounded-lg text-sm">
@@ -565,7 +605,7 @@
             </div>
         </div>
 
-        <!-- Forge Generation Modal (Keep only generation, no direct push) -->
+        <!-- Forge Generation Modal -->
         <div x-show="forgeModalOpen" @click.away="forgeModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="forge-card rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
                 <div class="p-5 border-b border-black/10 sticky top-0 bg-white/98 backdrop-blur-sm">
@@ -589,10 +629,10 @@
             </div>
         </div>
 
-        <!-- NEW: Git Push Modal (Découplé et Direct) -->
-        <div x-show="gitModalOpen" @click.away="gitModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
-            <div class="forge-card rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto" @click.stop>
-                <div class="p-5 border-b border-black/10">
+        <!-- Git Push Modal - Version Stable -->
+        <div x-show="gitModalOpen" @click.away="gitModalOpen = false" class="git-modal-container" x-cloak>
+            <div class="git-modal-content" @click.stop>
+                <div class="git-modal-header">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-3">
                             <div class="w-10 h-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-xl flex items-center justify-center">
@@ -609,109 +649,113 @@
                     </div>
                 </div>
                 
-                <div class="p-5 space-y-5">
-                    <!-- Platform Selection -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Platform</label>
-                        <div class="flex gap-2">
-                            <button @click="selectedPlatform = 'github'; loadUserRepositories()" 
-                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
-                                :class="selectedPlatform === 'github' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
-                                <i data-lucide="github" class="w-5 h-5"></i>
-                                <span>GitHub</span>
-                            </button>
-                            <button @click="selectedPlatform = 'gitlab'; loadUserRepositories()" 
-                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
-                                :class="selectedPlatform === 'gitlab' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
-                                <i data-lucide="gitlab" class="w-5 h-5"></i>
-                                <span>GitLab</span>
-                            </button>
-                            <button @click="selectedPlatform = 'bitbucket'; loadUserRepositories()" 
-                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
-                                :class="selectedPlatform === 'bitbucket' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
-                                <i data-lucide="bitbucket" class="w-5 h-5"></i>
-                                <span>Bitbucket</span>
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <!-- Repository Mode Toggle -->
-                    <div class="flex gap-2 p-1 bg-gray-100 rounded-xl">
-                        <button @click="isCreatingNewRepo = false; loadUserRepositories()" 
-                            class="flex-1 py-2 rounded-lg text-sm font-medium transition-all"
-                            :class="!isCreatingNewRepo ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-800'">
-                            Existing Repository
-                        </button>
-                        <button @click="isCreatingNewRepo = true" 
-                            class="flex-1 py-2 rounded-lg text-sm font-medium transition-all"
-                            :class="isCreatingNewRepo ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-800'">
-                            New Repository
-                        </button>
-                    </div>
-                    
-                    <!-- Existing Repository Dropdown -->
-                    <div x-show="!isCreatingNewRepo" x-transition.opacity>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Select Repository</label>
-                        <div class="relative">
-                            <select x-model="selectedRepository" class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20 bg-white appearance-none">
-                                <option value="">Choose a repository...</option>
-                                <template x-for="repo in userRepositories" :key="repo.id">
-                                    <option :value="JSON.stringify(repo)" x-text="repo.full_name"></option>
-                                </template>
-                            </select>
-                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                                <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
+                <div class="git-modal-body">
+                    <div class="space-y-5">
+                        <!-- Platform Selection -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Platform</label>
+                            <div class="flex gap-2">
+                                <button @click="selectedPlatform = 'github'; loadUserRepositories()" 
+                                    class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
+                                    :class="selectedPlatform === 'github' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
+                                    <i data-lucide="github" class="w-5 h-5"></i>
+                                    <span>GitHub</span>
+                                </button>
+                                <button @click="selectedPlatform = 'gitlab'; loadUserRepositories()" 
+                                    class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
+                                    :class="selectedPlatform === 'gitlab' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
+                                    <i data-lucide="gitlab" class="w-5 h-5"></i>
+                                    <span>GitLab</span>
+                                </button>
+                                <button @click="selectedPlatform = 'bitbucket'; loadUserRepositories()" 
+                                    class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
+                                    :class="selectedPlatform === 'bitbucket' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
+                                    <i data-lucide="bitbucket" class="w-5 h-5"></i>
+                                    <span>Bitbucket</span>
+                                </button>
                             </div>
                         </div>
-                        <button @click="loadUserRepositories" class="mt-2 text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 transition-colors">
-                            <i data-lucide="refresh-cw" class="w-3 h-3"></i> Refresh list
-                        </button>
-                    </div>
-                    
-                    <!-- New Repository Name Input -->
-                    <div x-show="isCreatingNewRepo" x-transition.opacity>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">New Repository Name</label>
-                        <input type="text" x-model="newRepoName" 
-                            class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
-                            placeholder="my-awesome-project"
-                            @keyup.enter="submitGitPush">
-                        <p class="mt-1 text-xs text-gray-500">A new private repository will be created on <span x-text="selectedPlatform"></span></p>
-                    </div>
-                    
-                    <!-- Branch (Optional) -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Branch (Optional)</label>
-                        <input type="text" x-model="pushBranch" 
-                            class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
-                            placeholder="main">
-                        <p class="mt-1 text-xs text-gray-500">Default: main</p>
-                    </div>
-                    
-                    <!-- Files to Push Summary -->
-                    <div class="bg-gray-50 rounded-xl p-3">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-sm font-medium text-gray-700">Files to push</span>
-                            <span class="text-xs text-gray-500" x-text="filesToPush.length + ' file(s)'"></span>
+                        
+                        <!-- Repository Mode Toggle -->
+                        <div class="flex gap-2 p-1 bg-gray-100 rounded-xl">
+                            <button @click="isCreatingNewRepo = false; loadUserRepositories()" 
+                                class="flex-1 py-2 rounded-lg text-sm font-medium transition-all"
+                                :class="!isCreatingNewRepo ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-800'">
+                                Existing Repository
+                            </button>
+                            <button @click="isCreatingNewRepo = true" 
+                                class="flex-1 py-2 rounded-lg text-sm font-medium transition-all"
+                                :class="isCreatingNewRepo ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-800'">
+                                New Repository
+                            </button>
                         </div>
-                        <div class="space-y-1 max-h-32 overflow-y-auto">
-                            <template x-for="(file, idx) in filesToPush" :key="idx">
-                                <div class="text-xs text-gray-600 flex items-center gap-2">
-                                    <i data-lucide="file-code" class="w-3 h-3 text-gray-400"></i>
-                                    <span x-text="file.path" class="font-mono"></span>
+                        
+                        <!-- Existing Repository Dropdown -->
+                        <div x-show="!isCreatingNewRepo" x-transition.opacity>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Select Repository</label>
+                            <div class="relative">
+                                <select x-model="selectedRepository" class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20 bg-white appearance-none">
+                                    <option value="">Choose a repository...</option>
+                                    <template x-for="repo in userRepositories" :key="repo.id">
+                                        <option :value="JSON.stringify(repo)" x-text="repo.full_name"></option>
+                                    </template>
+                                </select>
+                                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
                                 </div>
-                            </template>
+                            </div>
+                            <button @click="loadUserRepositories" class="mt-2 text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 transition-colors">
+                                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Refresh list
+                            </button>
                         </div>
-                    </div>
-                    
-                    <!-- Push Status -->
-                    <div x-show="pushStatus" class="p-3 rounded-xl" 
-                        :class="pushStatusType === 'success' ? 'bg-green-50 text-green-800 border border-green-200' : 
-                                (pushStatusType === 'error' ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-blue-50 text-blue-800 border border-blue-200')">
-                        <p x-text="pushStatus"></p>
+                        
+                        <!-- New Repository Name Input -->
+                        <div x-show="isCreatingNewRepo" x-transition.opacity>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">New Repository Name</label>
+                            <input type="text" x-model="newRepoName" 
+                                class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
+                                placeholder="my-awesome-project"
+                                @keyup.enter="submitGitPush">
+                            <p class="mt-1 text-xs text-gray-500">A new private repository will be created on <span x-text="selectedPlatform"></span></p>
+                        </div>
+                        
+                        <!-- Branch (Optional) -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Branch (Optional)</label>
+                            <input type="text" x-model="pushBranch" 
+                                class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
+                                placeholder="main">
+                            <p class="mt-1 text-xs text-gray-500">Default: main</p>
+                        </div>
+                        
+                        <!-- Files to Push Summary -->
+                        <div class="bg-gray-50 rounded-xl p-3">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-700">Files to push</span>
+                                <span class="text-xs text-gray-500" x-text="filesToPush.length + ' file(s)'"></span>
+                            </div>
+                            <div class="files-scroll-container">
+                                <div class="space-y-1">
+                                    <template x-for="(file, idx) in filesToPush" :key="idx">
+                                        <div class="text-xs text-gray-600 flex items-center gap-2 py-1">
+                                            <i data-lucide="file-code" class="w-3 h-3 text-gray-400"></i>
+                                            <span x-text="file.path" class="font-mono"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Push Status -->
+                        <div x-show="pushStatus" class="p-3 rounded-xl" 
+                            :class="pushStatusType === 'success' ? 'bg-green-50 text-green-800 border border-green-200' : 
+                                    (pushStatusType === 'error' ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-blue-50 text-blue-800 border border-blue-200')">
+                            <p x-text="pushStatus"></p>
+                        </div>
                     </div>
                 </div>
                 
-                <div class="p-5 border-t border-black/10 flex justify-end gap-3">
+                <div class="git-modal-footer">
                     <button @click="closeGitModal" class="px-5 py-2.5 text-gray-600 hover:bg-black/5 rounded-xl transition-colors">
                         Cancel
                     </button>
@@ -811,7 +855,7 @@
                     <div class="p-3 bg-gray-50 border-t border-black/10"><p class="text-[11px] text-gray-500">Files are added to the current conversation</p></div>
                 </div>
 
-                <!-- Input Container with SEND icon visible -->
+                <!-- Input Container -->
                 <div id="chatInputContainer" class="border border-black/10 rounded-2xl focus-within:border-black/20 transition-all duration-200 shadow-sm bg-white/90 backdrop-blur-sm overflow-hidden" :class="isDragging ? 'drag-active' : (chatInputFocused ? 'chat-input-focused' : '')" @dragover.prevent="handleDragOver" @dragleave="handleContainerDragLeave" @drop.prevent="handleDrop">
                     
                     <div x-show="importedFiles.length > 0" class="border-b border-black/10">
@@ -853,6 +897,104 @@
             return 'javascript';
         }
         
+        function slugify(text) {
+            return text.toLowerCase()
+                .replace(/[^a-z0-9]/g, '_')
+                .replace(/_+/g, '_')
+                .replace(/^_|_$/g, '');
+        }
+        
+        function smartFileDetection(code, language, blockIndex) {
+            // Détection intelligente des routes API
+            if ((code.includes('@app.route') || code.includes('@router.get') || code.includes('@router.post') ||
+                 code.includes('app.get') || code.includes('app.post') || code.includes('express.Router'))) {
+                let resource = 'api';
+                const routeMatch = code.match(/['"](\/[a-zA-Z0-9_/-]+)['"]/);
+                if (routeMatch) {
+                    resource = routeMatch[1].replace(/^\//, '').replace(/\//g, '_');
+                }
+                const ext = language === 'python' ? 'py' : (language === 'javascript' ? 'js' : 'txt');
+                return `routes/${resource}_routes.${ext}`;
+            }
+            
+            // Détection des modèles SQLAlchemy / ORM
+            if ((code.includes('db.Model') || code.includes('Base') && code.includes('Column')) ||
+                (code.includes('class') && (code.includes('models.') || code.includes('schema')))) {
+                let modelName = 'model';
+                const classMatch = code.match(/class\s+(\w+)/);
+                if (classMatch) {
+                    modelName = slugify(classMatch[1]);
+                }
+                const ext = language === 'python' ? 'py' : (language === 'javascript' ? 'js' : 'txt');
+                return `models/${modelName}_model.${ext}`;
+            }
+            
+            // Détection des composants React
+            if ((code.includes('React') || code.includes('useState') || code.includes('useEffect') ||
+                 code.includes('return (') && (code.includes('<div') || code.includes('<button')))) {
+                let componentName = 'component';
+                const funcMatch = code.match(/function\s+(\w+)/);
+                const constMatch = code.match(/const\s+(\w+)\s*=\s*\(?[^=]*\)?\s*=>/);
+                if (funcMatch) componentName = slugify(funcMatch[1]);
+                else if (constMatch) componentName = slugify(constMatch[1]);
+                const ext = language === 'javascript' ? 'jsx' : (language === 'typescript' ? 'tsx' : 'jsx');
+                return `components/${componentName}.${ext}`;
+            }
+            
+            // Détection des tests
+            if (code.includes('test') || code.includes('describe') || code.includes('it(') || code.includes('expect(')) {
+                let testName = 'test';
+                const describeMatch = code.match(/describe\(['"](.+)['"]/);
+                if (describeMatch) testName = slugify(describeMatch[1]);
+                const ext = language === 'python' ? 'py' : (language === 'javascript' ? 'test.js' : 'txt');
+                return `tests/test_${testName}.${ext}`;
+            }
+            
+            // Détection README
+            if (code.includes('# ') && (code.toLowerCase().includes('project') || code.toLowerCase().includes('installation') ||
+                code.toLowerCase().includes('usage') || code.toLowerCase().includes('api'))) {
+                return 'README.md';
+            }
+            
+            // Détection des configurations
+            if (code.includes('{') && code.includes('}') && (code.includes('"dependencies"') || code.includes('"scripts"'))) {
+                return 'package.json';
+            }
+            if (code.includes('version:') || code.includes('services:')) {
+                return 'docker-compose.yml';
+            }
+            
+            // Détection des fichiers d'environnement
+            if (code.includes('export ') && (code.includes('API_KEY') || code.includes('SECRET'))) {
+                return '.env.example';
+            }
+            
+            // Détection des scripts shell
+            if (language === 'shell' || code.includes('#!/bin/bash') || code.includes('#!/bin/sh')) {
+                let scriptName = 'script';
+                const commentMatch = code.match(/#\s*(.+)/);
+                if (commentMatch) scriptName = slugify(commentMatch[1].substring(0, 30));
+                return `${scriptName}.sh`;
+            }
+            
+            // Détection des fichiers de base de données
+            if (code.toUpperCase().includes('CREATE TABLE') || code.toUpperCase().includes('INSERT INTO')) {
+                let tableName = 'schema';
+                const tableMatch = code.match(/CREATE\s+TABLE\s+(\w+)/i);
+                if (tableMatch) tableName = slugify(tableMatch[1]);
+                return `database/${tableName}.sql`;
+            }
+            
+            // Noms génériques améliorés
+            const extMap = {
+                'python': 'py', 'javascript': 'js', 'html': 'html', 'css': 'css',
+                'json': 'json', 'yaml': 'yml', 'markdown': 'md', 'sql': 'sql',
+                'typescript': 'ts', 'jsx': 'jsx', 'tsx': 'tsx'
+            };
+            const ext = extMap[language] || 'txt';
+            return `file_${blockIndex + 1}.${ext}`;
+        }
+        
         function initLucide() {
             if (window.lucide) {
                 lucide.createIcons();
@@ -883,16 +1025,13 @@
                 shareVisibility: 'private', profileMenuOpen: false, activeChatMenu: null,
                 userConversations: [], loadingConversations: false,
                 
-                // Forge Generation Modal
                 forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
                 forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
                 
-                // NEW: Git Push Modal Data
                 gitModalOpen: false, selectedPlatform: 'github', isCreatingNewRepo: false,
                 selectedRepository: '', userRepositories: [], newRepoName: '', pushBranch: 'main',
                 filesToPush: [], isPushing: false, pushStatus: '', pushStatusType: '',
                 
-                // User info for sidebar
                 userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
 
                 init() { 
@@ -1013,7 +1152,6 @@
                     }
                 },
                 
-                // NEW: Extract code files from message
                 extractFilesFromMessage(messageContent) {
                     const files = [];
                     const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
@@ -1021,27 +1159,18 @@
                     let fileCounter = 1;
                     
                     while ((match = codeBlockRegex.exec(messageContent)) !== null) {
-                        const language = match[1] || 'text';
-                        const code = match[2].trim();
-                        let filename = null;
+                        let language = match[1] || 'text';
+                        let code = match[2].trim();
                         
-                        // Try to extract filename from code block language specifier
-                        if (language.includes(':')) {
-                            const parts = language.split(':');
-                            if (parts[1]) filename = parts[1];
-                        }
+                        // Extraction du nom intelligent
+                        let filename = smartFileDetection(code, language, fileCounter - 1);
                         
-                        // Generate filename if not found
-                        if (!filename) {
-                            if (language === 'python') filename = `script_${fileCounter}.py`;
-                            else if (language === 'javascript') filename = `script_${fileCounter}.js`;
-                            else if (language === 'html') filename = `page_${fileCounter}.html`;
-                            else if (language === 'css') filename = `style_${fileCounter}.css`;
-                            else if (language === 'json') filename = `data_${fileCounter}.json`;
-                            else if (language === 'yaml' || language === 'yml') filename = `config_${fileCounter}.yml`;
-                            else if (language === 'sql') filename = `query_${fileCounter}.sql`;
-                            else filename = `file_${fileCounter}.${language || 'txt'}`;
-                        }
+                        // Nettoyage du nom pour qu'il soit en minuscules et sans caractères spéciaux
+                        const pathParts = filename.split('/');
+                        const lastPart = pathParts[pathParts.length - 1];
+                        const cleanedLastPart = lastPart.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
+                        pathParts[pathParts.length - 1] = cleanedLastPart;
+                        filename = pathParts.join('/');
                         
                         files.push({
                             path: filename,
@@ -1053,7 +1182,6 @@
                     return files;
                 },
                 
-                // NEW: Open Git Push Modal with files from message
                 pushCodeToGit(message) {
                     const files = this.extractFilesFromMessage(message.content);
                     if (files.length === 0) {
@@ -1070,13 +1198,11 @@
                     this.pushStatus = '';
                     this.gitModalOpen = true;
                     
-                    // Load repositories for default platform
                     this.loadUserRepositories();
                     
                     setTimeout(() => initLucide(), 100);
                 },
                 
-                // NEW: Load user repositories from backend
                 async loadUserRepositories() {
                     try {
                         const response = await fetch(`${this.API_FORGE_REPOSITORIES_URL}?platform=${this.selectedPlatform}`);
@@ -1098,9 +1224,7 @@
                     setTimeout(() => initLucide(), 100);
                 },
                 
-                // NEW: Submit push to Git
                 async submitGitPush() {
-                    // Validation
                     let repositoryName = '';
                     let workspace = null;
                     
@@ -1152,7 +1276,6 @@
                         if (result.success) {
                             this.showPushStatus(`✅ Success! ${result.files_count || this.filesToPush.length} file(s) pushed to ${repositoryName} (${this.pushBranch || 'main'})`, 'success');
                             
-                            // Add a success message to chat
                             this.messages.push({
                                 type: 'assistant',
                                 content: `✅ **Push successful!**\n\nI've pushed ${result.files_count || this.filesToPush.length} file(s) to **${repositoryName}** on branch **${this.pushBranch || 'main'}**.\n\nYou can now pull the changes to see the code.`,
@@ -1161,7 +1284,6 @@
                                 isStreaming: false
                             });
                             
-                            // Close modal after delay
                             setTimeout(() => {
                                 this.closeGitModal();
                                 this.scrollToNewMessage();
@@ -1365,7 +1487,7 @@
                     try { 
                         const requestBody = { 
                             prompt: this.forgePrompt,
-                            platform: 'github', // Dummy platform for generation
+                            platform: 'github',
                             repository_name: 'temp',
                             project_context: this.forgeContext || ''
                         };
@@ -1377,7 +1499,6 @@
                         const result = await response.json(); 
                         
                         if (result.success && result.task_id) {
-                            // Poll for task completion
                             this.pollForgeTask(result.task_id);
                             this.showForgeStatus('Generation started! Check back in a moment...', 'success');
                         } else { 
