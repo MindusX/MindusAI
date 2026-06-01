@@ -94,6 +94,9 @@ class ForgeEngine:
         """Génère la structure du code et extrait un dictionnaire JSON valide."""
         try:
             prompt = f"Génère l'arborescence complète et le code fonctionnel pour : {user_prompt}"
+            if project_context:
+                prompt += f"\nContexte additionnel : {project_context}"
+                
             response = self._call_api(prompt)
             
             if not response:
@@ -151,7 +154,6 @@ class ForgeEngine:
     def push_to_github(self, token: str, owner: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
         """Push vers GitHub en utilisant une arborescence éphémère."""
         try:
-            # Correction cruciale de sécurité : Utilisation du token de portée OAuth pour GitHub
             headers = {
                 "Authorization": f"token {token}", 
                 "Accept": "application/vnd.github.v3+json",
