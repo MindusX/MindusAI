@@ -72,6 +72,9 @@ app.config['BASEROW_API_KEYS_TABLE_ID'] = os.environ.get('BASEROW_API_KEYS_TABLE
 # Configuration DeepSeek (remplace Gemini)
 app.config['DEEPSEEK_API_KEY'] = os.environ.get('DEEPSEEK_API_KEY')
 
+# Configuration GitHub PAT pour les opérations d'écriture
+app.config['GITHUB_PAT_TOKEN'] = os.environ.get('GITHUB_PAT_TOKEN')
+
 # URLs de redirection
 app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'http://localhost:5000')
 app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'http://localhost:5000/dashboard')
@@ -84,6 +87,14 @@ required_vars = ['SECRET_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET',
 missing_vars = [var for var in required_vars if not os.environ.get(var)]
 if missing_vars:
     logger.warning(f"Variables d'environnement manquantes: {missing_vars}")
+
+# Vérification du token GitHub PAT
+if not app.config.get('GITHUB_PAT_TOKEN'):
+    logger.warning("⚠️ GITHUB_PAT_TOKEN manquant - Les opérations d'écriture GitHub échoueront")
+    logger.warning("   Ajoutez GITHUB_PAT_TOKEN dans les secrets Render")
+else:
+    masked_token = app.config['GITHUB_PAT_TOKEN'][:10] + "..." if len(app.config['GITHUB_PAT_TOKEN']) > 10 else "***"
+    logger.info(f"✅ Token GitHub PAT trouvé: {masked_token}")
 
 # Vérification de la configuration PostgreSQL
 if not app.config['SQLALCHEMY_DATABASE_URI']:
@@ -137,6 +148,35 @@ init_routes(app)
 from forge_routes import forge_bp
 app.register_blueprint(forge_bp)
 logger.info("Blueprint Forge enregistré avec succès")
+
+# Vérifier que le système de nommage intelligent est disponible
+try:
+    from file_namer import ContentAnalyzer, FileNameGenerator, PromptEnhancer, post_process_files
+    logger.info("✅ Système de nommage intelligent (file_namer) chargé avec succès")
+    
+    # Tester rapidement le système
+    test_content = "def hello():\\n    return 'Hello World'"
+    test_result = FileNameGenerator.generate_filename(test_content, 1)
+    logger.info(f"   Test de nommage: {test_result['full_path']} (langue: {test_result['language']})")
+    
+except ImportError as e:
+    logger.error(f"❌ Erreur lors du chargement du système de nommage: {e}")
+    logger.error("   Vérifiez que le fichier file_namer.py est présent dans le répertoire")
+except Exception as e:
+    logger.warning(f"⚠️ Attention lors du test du système de nommage: {e}")
+
+# Afficher la configuration finale
+logger.info("=" * 60)
+logger.info("🚀 MINDUS FORGE - DÉMARRAGE COMPLET")
+logger.info("=" * 60)
+logger.info(f"📡 Port: 5000")
+logger.info(f"🐘 Base de données: PostgreSQL Neon")
+logger.info(f"🔐 OAuth GitHub: {'✅' if app.config['GITHUB_CLIENT_ID'] else '❌'}")
+logger.info(f"🔐 OAuth GitLab: {'✅' if app.config['GITLAB_CLIENT_ID'] else '❌'}")
+logger.info(f"🔐 OAuth Bitbucket: {'✅' if app.config['BITBUCKET_CLIENT_ID'] else '❌'}")
+logger.info(f"🤖 DeepSeek API: {'✅' if app.config['DEEPSEEK_API_KEY'] else '❌'}")
+logger.info(f"📦 GitHub PAT: {'✅' if app.config['GITHUB_PAT_TOKEN'] else '❌'}")
+logger.info("=" * 60)
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=False)
