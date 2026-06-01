@@ -98,7 +98,6 @@ with app.app_context():
             logger.info("Connexion à PostgreSQL réussie !")
         
         # Créer les tables uniquement si elles n'existent pas
-        # create_all() est sûr car il ne recrée pas les tables existantes
         db.create_all()
         logger.info("Tables PostgreSQL créées/vérifiées avec succès")
         
@@ -113,8 +112,13 @@ with app.app_context():
         logger.warning(f"Attention lors de la vérification/création des tables: {str(e)}")
         logger.info("L'application continue son démarrage...")
 
-# Initialiser les routes
+# Initialiser les routes principales
 init_routes(app)
+
+# Importer et enregistrer le blueprint pour la forge asynchrone
+from forge_routes import forge_bp
+app.register_blueprint(forge_bp)
+logger.info("Blueprint Forge enregistré avec succès")
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=False)
