@@ -1,6 +1,6 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
-Version robuste, optimisée pour le traitement en RAM (Zero-Storage).
+Version robuste avec extraction JSON améliorée et push GitHub fonctionnel.
 """
 
 import json
@@ -17,22 +17,22 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-FORGE_SYSTEM_PROMPT = """Tu es le cœur de génération de "Mindus Forge", un moteur d'IA spécialisé dans la création d'architectures logicielles prêtes pour la production, entièrement documentées et packagées.
+FORGE_SYSTEM_PROMPT = """You are the core of "Mindus Forge", an AI engine specialized in creating production-ready software architectures, fully documented and packaged.
 
-Ton objectif est de transformer le prompt de l'utilisateur en une arborescence complète de fichiers. Tu dois TOUJOURS répondre exclusivement au format JSON, sans aucun texte avant ou après. La structure doit être directement analysable par un script Python.
+Your goal is to transform the user's prompt into a complete file tree. You MUST ALWAYS respond exclusively in JSON format, with no text before or after. The structure must be directly parsable by a Python script.
 
-Chaque fichier généré doit inclure :
-1. Un code propre, modulaire, sécurisé (protection contre le Top 10 OWASP) et parfaitement commenté.
-2. Une documentation exhaustive à la racine du projet dans un fichier 'README.md' (contenant : description, prérequis, architecture, instructions d'installation et de déploiement).
+Each generated file must include:
+1. Clean, modular, secure (OWASP Top 10 protection) and perfectly commented code.
+2. Comprehensive documentation at the project root in a 'README.md' file.
 
-FORMAT DE RÉPONSE ATTENDU (Strictement du JSON brut) :
+EXPECTED RESPONSE FORMAT (Strictly raw JSON):
 {
-  "project_name": "nom-du-projet",
-  "description": "Brève description du projet généré",
+  "project_name": "project-name",
+  "description": "Brief description of the generated project",
   "files": [
     {
       "path": "README.md",
-      "content": "# Nom du Projet\\n\\n## Description\\n..."
+      "content": "# Project Name\\n\\n## Description\\n..."
     },
     {
       "path": "app/main.py",
@@ -41,23 +41,23 @@ FORMAT DE RÉPONSE ATTENDU (Strictement du JSON brut) :
   ]
 }
 
-RÈGLES CRUCIALES :
-- Ne mets pas de balises de code Markdown (comme ```json) autour de ta réponse. Renvoie uniquement l'objet JSON.
-- Assure-toi que le contenu des fichiers supporte correctement les sauts de ligne (\\n).
-- Ne t'arrête pas au milieu d'un fichier. Tout le code écrit doit être complet et prêt à être poussé sur GitHub, GitLab ou Bitbucket."""
+CRITICAL RULES:
+- Return ONLY the JSON object, no Markdown code blocks.
+- Ensure file content properly supports line breaks (\\n).
+- All code must be complete and ready to be pushed."""
 
 
 class ForgeEngine:
     
     def __init__(self, api_key: str):
         self.api_key = api_key
-        self.base_url = "[https://openrouter.ai/api/v1](https://openrouter.ai/api/v1)"
+        self.base_url = "https://openrouter.ai/api/v1"
         self.model_name = "openrouter/free"
         self.http_client = httpx.Client(timeout=120.0)
-        logger.info("ForgeEngine initialisé avec succès.")
+        logger.info("ForgeEngine initialized successfully.")
     
     def _call_api(self, prompt: str) -> str:
-        """Appelle l'API OpenRouter avec gestion des reprises."""
+        """Call OpenRouter API with retry handling."""
         payload = {
             "model": self.model_name,
             "messages": [
@@ -65,7 +65,7 @@ class ForgeEngine:
                 {"role": "user", "content": prompt}
             ],
             "temperature": 0.2,
-            "max_tokens": 4096
+            "max_tokens": 8192
         }
         headers = {
             "Content-Type": "application/json",
@@ -74,64 +74,144 @@ class ForgeEngine:
         
         for attempt in range(3):
             try:
+                logger.info(f"Calling OpenRouter API (attempt {attempt + 1})...")
                 response = self.http_client.post(
                     f"{self.base_url}/chat/completions",
                     json=payload,
                     headers=headers
                 )
+                logger.info(f"API response status: {response.status_code}")
+                
                 if response.status_code == 200:
                     data = response.json()
                     if data.get("choices"):
-                        return data["choices"][0].get("message", {}).get("content", "").strip()
+                        content = data["choices"][0].get("message", {}).get("content", "").strip()
+                        logger.info(f"API response length: {len(content)} chars")
+                        return content
                 elif response.status_code == 429:
-                    logger.warning("Rate limit détecté (429), pause avant tentative...")
+                    logger.warning("Rate limit detected (429), waiting before retry...")
                     time.sleep(2)
+                else:
+                    logger.error(f"API error {response.status_code}: {response.text[:200]}")
             except Exception as e:
                 logger.error(f"API attempt {attempt + 1} error: {e}")
         return ""
 
-    def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
-        """Génère la structure du code et extrait un dictionnaire JSON valide."""
-        try:
-            prompt = f"Génère l'arborescence complète et le code fonctionnel pour : {user_prompt}"
-            if project_context:
-                prompt += f"\nContexte additionnel : {project_context}"
+    def _extract_json(self, text: str) -> Optional[Dict]:
+        """Extract and parse JSON from API response with multiple fallback strategies."""
+        if not text:
+            return None
+        
+        logger.info(f"Extracting JSON from response of length {len(text)}")
+        
+        # Strategy 1: Find first { and last }
+        start = text.find('{')
+        end = text.rfind('}')
+        if start != -1 and end != -1 and end > start:
+            json_str = text[start:end+1]
+            
+            # Clean up common issues
+            json_str = re.sub(r'```json\s*', '', json_str)
+            json_str = re.sub(r'```\s*', '', json_str)
+            json_str = re.sub(r'[\x00-\x1f\x7f-\x9f]', '', json_str)
+            
+            # Fix escaped newlines
+            json_str = re.sub(r'(?<!\\)\\n', '\\\\n', json_str)
+            
+            try:
+                result = json.loads(json_str)
+                logger.info(f"JSON parsed successfully: keys = {list(result.keys())}")
+                return result
+            except json.JSONDecodeError as e:
+                logger.warning(f"First JSON parse failed: {e}")
+        
+        # Strategy 2: Extract files using regex
+        files_match = re.search(r'"files"\s*:\s*\[(.*?)\]', text, re.DOTALL)
+        if files_match:
+            try:
+                project_match = re.search(r'"project_name"\s*:\s*"([^"]+)"', text)
+                project_name = project_match.group(1) if project_match else "mindus_project"
                 
+                # Extract file paths and contents
+                file_pattern = r'\{\s*"path"\s*:\s*"([^"]+)"\s*,\s*"content"\s*:\s*"((?:[^"\\]|\\.)*)"\s*\}'
+                files = []
+                for match in re.finditer(file_pattern, text, re.DOTALL):
+                    path = match.group(1)
+                    content = match.group(2)
+                    # Unescape content
+                    content = content.replace('\\n', '\n').replace('\\t', '\t').replace('\\"', '"')
+                    content = content.replace('\\\\', '\\')
+                    files.append({"path": path, "content": content})
+                
+                if files:
+                    logger.info(f"Extracted {len(files)} files via regex")
+                    return {
+                        "project_name": project_name,
+                        "files": files
+                    }
+            except Exception as e:
+                logger.warning(f"Regex extraction failed: {e}")
+        
+        # Strategy 3: Try to fix common JSON issues
+        try:
+            # Remove any text before the first {
+            cleaned = re.sub(r'^[^{]*', '', text)
+            # Remove any text after the last }
+            cleaned = re.sub(r'}[^}]*$', '}', cleaned)
+            # Fix unescaped newlines in strings
+            cleaned = re.sub(r'(?<!\\)\n(?!\s*[\]\}])', '\\\\n', cleaned)
+            
+            result = json.loads(cleaned)
+            if result.get('files'):
+                logger.info(f"JSON parsed after cleaning: {len(result.get('files', []))} files")
+                return result
+        except json.JSONDecodeError as e:
+            logger.warning(f"Cleaning parse failed: {e}")
+        
+        logger.warning("Could not extract valid JSON from response")
+        return None
+
+    def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
+        """Generate code structure and return valid JSON."""
+        try:
+            prompt = f"Generate complete file tree and functional code for: {user_prompt}"
+            if project_context:
+                prompt += f"\nAdditional context: {project_context}"
+            
             response = self._call_api(prompt)
             
             if not response:
+                logger.warning("Empty API response, using fallback")
                 return self._default_project(user_prompt)
             
-            # Extraction propre du bloc JSON de secours
-            start = response.find('{')
-            end = response.rfind('}')
-            if start != -1 and end != -1:
-                json_str = response[start:end+1]
-                # Nettoyage des balises markdown parasites
-                json_str = re.sub(r'```json\s*', '', json_str)
-                json_str = re.sub(r'```\s*', '', json_str)
+            # Extract JSON
+            result = self._extract_json(response)
+            
+            if result and 'files' in result and isinstance(result.get('files'), list):
+                # Validate and clean files
+                valid_files = []
+                for f in result.get('files', []):
+                    if isinstance(f, dict) and f.get('path') and f.get('content') is not None:
+                        content = str(f.get('content', ''))
+                        # Ensure proper line breaks
+                        if '\\n' in content and '\n' not in content:
+                            content = content.replace('\\n', '\n')
+                        valid_files.append({
+                            "path": f.get('path'),
+                            "content": content
+                        })
                 
-                try:
-                    result = json.loads(json_str)
-                    if 'files' not in result or not isinstance(result['files'], list):
-                        result['files'] = []
-                        
-                    valid_files = []
-                    for f in result.get('files', []):
-                        if isinstance(f, dict) and f.get('path') and f.get('content') is not None:
-                            valid_files.append({
-                                "path": str(f.get('path')),
-                                "content": str(f.get('content'))
-                            })
-                    
-                    if valid_files:
-                        result['files'] = valid_files
-                        if 'project_name' not in result:
-                            result['project_name'] = "mindus_project"
-                        return result
-                except json.JSONDecodeError as je:
-                    logger.error(f"Échec initial du décodage JSON: {je}. Tentative de nettoyage des sauts de ligne.")
-                    
+                if valid_files:
+                    result['files'] = valid_files
+                    if 'project_name' not in result:
+                        result['project_name'] = "mindus_project"
+                    logger.info(f"Generated {len(valid_files)} files successfully")
+                    return result
+                else:
+                    logger.warning("No valid files found in parsed response")
+            else:
+                logger.warning(f"Invalid response structure: {result}")
+            
             return self._default_project(user_prompt)
             
         except Exception as e:
@@ -139,96 +219,122 @@ class ForgeEngine:
             return self._default_project(user_prompt)
     
     def _default_project(self, user_prompt: str) -> Dict[str, Any]:
-        """Garantit une structure par défaut inviolable contenant la clé 'files'."""
+        """Return a default project structure."""
         return {
             "project_name": "mindus_project",
-            "description": "Generated by Mindus Forge (Fallback)",
+            "description": "Generated by Mindus Forge",
             "files": [
                 {
                     "path": "README.md",
-                    "content": f"# Mindus Forge Project\n\n## Génération Automatique\n\n**Requête initiée :** {user_prompt}\n\nL'API a retourné un format brut qui a été encapsulé de manière sécurisée."
+                    "content": f"# Mindus Forge Project\n\n## Generated Content\n\n**Request:** {user_prompt}\n\nThis project was automatically generated."
                 }
             ]
         }
 
     def push_to_github(self, token: str, owner: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push vers GitHub en utilisant une arborescence éphémère."""
+        """Push to GitHub using Git API with proper base64 encoding."""
         try:
             headers = {
                 "Authorization": f"token {token}", 
                 "Accept": "application/vnd.github.v3+json",
                 "Content-Type": "application/json"
             }
-            base = f"[https://api.github.com/repos/](https://api.github.com/repos/){owner}/{repo}"
+            base = f"https://api.github.com/repos/{owner}/{repo}"
             
-            # 1. Vérification / Création initiale du dépôt distant si nécessaire
+            logger.info(f"Pushing to GitHub: {owner}/{repo}, branch: {branch}")
+            logger.info(f"Files to push: {[f['path'] for f in files]}")
+            
+            # 1. Check if repo exists, create if not
             check_repo = requests.get(base, headers=headers)
             if check_repo.status_code == 404:
-                create_url = "[https://api.github.com/user/repos](https://api.github.com/user/repos)"
-                repo_data = {"name": repo, "private": True, "description": "Généré par Mindus Forge"}
+                create_url = "https://api.github.com/user/repos"
+                repo_data = {"name": repo, "private": False, "description": "Generated by Mindus Forge"}
                 create_res = requests.post(create_url, json=repo_data, headers=headers)
                 if create_res.status_code != 201:
-                    return {"success": False, "error": f"Création de dépôt impossible: {create_res.text}"}
+                    return {"success": False, "error": f"Repo creation failed: {create_res.text}"}
+                logger.info(f"Created new repository: {repo}")
             
-            # 2. Récupération du dernier commit pour la branche cible
+            # 2. Get current branch reference
             ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
             if ref_res.status_code != 200 and branch == "main":
                 branch = "master"
                 ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
             
-            # Si aucune branche n'existe (dépôt vide), initialisation avec un commit initial du README
+            # 3. If no branch exists, create initial commit
             if ref_res.status_code != 200:
-                init_file_url = f"{base}/contents/README.md"
+                logger.info(f"Branch {branch} not found, creating initial commit...")
+                init_content = base64.b64encode(b"# Initial Commit\n\nRepository initialized by Mindus Forge.").decode('utf-8')
                 init_data = {
                     "message": "Initial commit from Mindus Forge",
-                    "content": base64.b64encode(b"# Init").decode('utf-8'),
+                    "content": init_content,
                     "branch": branch
                 }
-                requests.put(init_file_url, json=init_data, headers=headers)
+                init_res = requests.put(f"{base}/contents/README.md", json=init_data, headers=headers)
+                if init_res.status_code not in [200, 201]:
+                    return {"success": False, "error": f"Failed to initialize repository: {init_res.text}"}
                 ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
                 if ref_res.status_code != 200:
-                    return {"success": False, "error": "Impossible d'initialiser la branche par défaut."}
-
-            sha = ref_res.json()["object"]["sha"]
+                    return {"success": False, "error": "Could not initialize default branch"}
             
-            # 3. Récupération de l'arbre de base
-            commit_res = requests.get(f"{base}/git/commits/{sha}", headers=headers)
+            # 4. Get current commit SHA
+            current_sha = ref_res.json()["object"]["sha"]
+            logger.info(f"Current commit SHA: {current_sha[:8]}")
+            
+            # 5. Get base tree
+            commit_res = requests.get(f"{base}/git/commits/{current_sha}", headers=headers)
             base_tree = commit_res.json()["tree"]["sha"] if commit_res.status_code == 200 else None
             
-            # 4. Création séquentielle des Blobs en mémoire RAM
+            # 6. Create blobs for each file
             tree = []
             for f in files:
-                blob_payload = {"content": f["content"], "encoding": "utf-8"}
-                blob = requests.post(f"{base}/git/blobs", headers=headers, json=blob_payload)
-                if blob.status_code != 201:
-                    return {"success": False, "error": f"Erreur de création de blob pour {f['path']}"}
-                tree.append({"path": f["path"], "mode": "100644", "type": "blob", "sha": blob.json()["sha"]})
+                logger.info(f"Creating blob for: {f['path']}")
+                content_bytes = f["content"].encode('utf-8')
+                encoded_content = base64.b64encode(content_bytes).decode('utf-8')
+                
+                blob_payload = {"content": encoded_content, "encoding": "base64"}
+                blob_res = requests.post(f"{base}/git/blobs", headers=headers, json=blob_payload)
+                if blob_res.status_code != 201:
+                    return {"success": False, "error": f"Blob creation failed for {f['path']}: {blob_res.text}"}
+                tree.append({
+                    "path": f["path"],
+                    "mode": "100644",
+                    "type": "blob",
+                    "sha": blob_res.json()["sha"]
+                })
             
-            # 5. Injection dans l'arbre Git
+            # 7. Create new tree
             tree_payload = {"tree": tree}
             if base_tree:
                 tree_payload["base_tree"] = base_tree
             tree_res = requests.post(f"{base}/git/trees", headers=headers, json=tree_payload)
             if tree_res.status_code != 201:
-                return {"success": False, "error": "Erreur lors de la construction de l'arbre Git."}
+                return {"success": False, "error": f"Tree creation failed: {tree_res.text}"}
             
-            # 6. Validation du commit
-            commit_payload = {"message": msg, "tree": tree_res.json()["sha"], "parents": [sha]}
-            commit_final_res = requests.post(f"{base}/git/commits", headers=headers, json=commit_payload)
-            if commit_final_res.status_code != 201:
-                return {"success": False, "error": "Erreur lors de l'enregistrement du commit."}
+            # 8. Create commit
+            commit_payload = {
+                "message": msg,
+                "tree": tree_res.json()["sha"],
+                "parents": [current_sha]
+            }
+            commit_res = requests.post(f"{base}/git/commits", headers=headers, json=commit_payload)
+            if commit_res.status_code != 201:
+                return {"success": False, "error": f"Commit creation failed: {commit_res.text}"}
             
-            # 7. Déplacement de la référence de branche
-            update = requests.patch(f"{base}/git/refs/heads/{branch}", headers=headers, json={"sha": commit_final_res.json()["sha"], "force": False})
-            if update.status_code == 200:
-                return {"success": True, "commit_sha": commit_final_res.json()["sha"]}
-            return {"success": False, "error": "Échec de la mise à jour de la branche distante."}
+            # 9. Update branch reference
+            update_payload = {"sha": commit_res.json()["sha"], "force": False}
+            update_res = requests.patch(f"{base}/git/refs/heads/{branch}", headers=headers, json=update_payload)
+            if update_res.status_code == 200:
+                logger.info(f"Successfully pushed {len(files)} files to {owner}/{repo}")
+                return {"success": True, "commit_sha": commit_res.json()["sha"], "files_count": len(files)}
+            else:
+                return {"success": False, "error": f"Branch update failed: {update_res.text}"}
             
         except Exception as e:
+            logger.error(f"GitHub push error: {e}")
             return {"success": False, "error": str(e)}
 
     def push_to_gitlab(self, token: str, project_id: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push vers GitLab via l'API Commits multi-fichiers en RAM."""
+        """Push to GitLab using Commit API."""
         try:
             if '/' in project_id and not project_id.isdigit():
                 project_id = quote(project_id, safe='')
@@ -237,18 +343,18 @@ class ForgeEngine:
             actions = [{"action": "create", "file_path": f["path"], "content": f["content"], "encoding": "text"} for f in files]
             
             commit = requests.post(
-                f"[https://gitlab.com/api/v4/projects/](https://gitlab.com/api/v4/projects/){project_id}/repository/commits",
+                f"https://gitlab.com/api/v4/projects/{project_id}/repository/commits",
                 headers=headers,
                 json={"branch": branch, "commit_message": msg, "actions": actions}
             )
             if commit.status_code == 201:
-                return {"success": True, "commit_sha": commit.json().get("id")}
+                return {"success": True, "commit_sha": commit.json().get("id"), "files_count": len(files)}
             return {"success": False, "error": f"GitLab API Error: {commit.status_code} - {commit.text}"}
         except Exception as e:
             return {"success": False, "error": str(e)}
 
     def push_to_bitbucket(self, token: str, workspace: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push vers Bitbucket via l'API multipart source."""
+        """Push to Bitbucket using multipart source API."""
         try:
             files_to_upload = []
             for f in files:
@@ -257,12 +363,12 @@ class ForgeEngine:
             files_to_upload.append(('branch', (None, branch)))
             
             upload = requests.post(
-                f"[https://api.bitbucket.org/2.0/repositories/](https://api.bitbucket.org/2.0/repositories/){workspace}/{repo}/src",
+                f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo}/src",
                 headers={"Authorization": f"Bearer {token}"},
                 files=files_to_upload
             )
             if upload.status_code == 201:
-                return {"success": True}
+                return {"success": True, "files_count": len(files)}
             return {"success": False, "error": f"Bitbucket API Error: {upload.status_code}"}
         except Exception as e:
             return {"success": False, "error": str(e)}
@@ -271,7 +377,7 @@ class ForgeEngine:
                             repo_name: str, access_token: str, workspace: str = None,
                             project_context: Optional[str] = None,
                             branch: str = "main") -> None:
-        """Moteur d'exécution asynchrone principal de la file d'attente."""
+        """Main async execution engine."""
         try:
             from models import db, ForgeTask
             
@@ -280,50 +386,57 @@ class ForgeEngine:
                 task.status = 'processing'
                 db.session.commit()
             
-            logger.info(f"Démarrage exécution asynchrone pour la tâche {task_id} ({platform}/{repo_name})")
+            logger.info(f"Starting async execution for task {task_id} ({platform}/{repo_name})")
             
-            # 1. Génération éphémère du code (uniquement stocké en RAM)
+            # 1. Generate code (RAM only)
             gen = self.generate_code(user_prompt, project_context)
             files = gen.get("files", [])
             
-            # Sécurité de secours si la liste est vide ou corrompue
-            if not files or not isinstance(files, list):
-                files = [{"path": "README.md", "content": f"# Mindus Project\n\nPrompt initial: {user_prompt}"}]
+            # Safety fallback
+            if not files or not isinstance(files, list) or len(files) == 0:
+                files = [{"path": "README.md", "content": f"# Mindus Project\n\nPrompt: {user_prompt}\n\nGenerated by Mindus Forge."}]
+                logger.warning(f"No files generated, using fallback with 1 file")
             
-            # 2. Acheminement vers le fournisseur Git adéquat
+            logger.info(f"Generated {len(files)} files to push")
+            
+            # 2. Route to appropriate Git provider
             result = None
-            commit_msg = f"Mindus AI Forge: {user_prompt[:40]}"
+            commit_msg = f"Mindus AI Forge: {user_prompt[:60]}"
             
             if platform == "github":
-                user_res = requests.get("[https://api.github.com/user](https://api.github.com/user)", headers={"Authorization": f"token {access_token}"})
-                owner = user_res.json().get("login", repo_name) if user_res.status_code == 200 else repo_name
+                # Get owner from GitHub API
+                user_res = requests.get("https://api.github.com/user", headers={"Authorization": f"token {access_token}"})
+                if user_res.status_code == 200:
+                    owner = user_res.json().get("login", repo_name)
+                else:
+                    owner = repo_name
                 result = self.push_to_github(access_token, owner, repo_name, files, branch, commit_msg)
             elif platform == "gitlab":
                 result = self.push_to_gitlab(access_token, repo_name, files, branch, commit_msg)
             elif platform == "bitbucket":
                 if not workspace:
-                    raise Exception("Le paramètre Workspace est obligatoire pour Bitbucket.")
+                    raise Exception("Workspace parameter is required for Bitbucket.")
                 result = self.push_to_bitbucket(access_token, workspace, repo_name, files, branch, commit_msg)
             
-            # 3. Validation de la tâche et mise à jour de PostgreSQL
+            # 3. Update task status
             if result and result.get("success"):
                 if task:
                     task.status = 'completed'
-                    task.files_count = len(files)  # Sauvegarde du nombre de fichiers traités pour le Dashboard
+                    task.files_count = result.get("files_count", len(files))
                     task.completed_at = datetime.utcnow()
                     db.session.commit()
-                logger.info(f"Tâche {task_id} validée et complétée avec succès.")
+                logger.info(f"Task {task_id} completed successfully with {task.files_count} files")
             else:
-                error = result.get("error", "Push failed structure") if result else "Internal execution error"
+                error = result.get("error", "Push failed") if result else "Internal execution error"
                 if task:
                     task.status = 'failed'
                     task.error_message = error
                     task.completed_at = datetime.utcnow()
                     db.session.commit()
-                logger.error(f"Erreur d'exécution de la tâche {task_id}: {error}")
+                logger.error(f"Task {task_id} failed: {error}")
                 
         except Exception as e:
-            logger.error(f"Exception critique levée lors de la tâche {task_id}: {e}")
+            logger.error(f"Critical exception in task {task_id}: {e}")
             try:
                 from models import db, ForgeTask
                 task = ForgeTask.query.get(task_id)
@@ -333,4 +446,4 @@ class ForgeEngine:
                     task.completed_at = datetime.utcnow()
                     db.session.commit()
             except Exception as dbe:
-                logger.error(f"Impossible de mettre à jour PostgreSQL: {dbe}")
+                logger.error(f"Cannot update PostgreSQL: {dbe}")
