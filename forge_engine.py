@@ -107,9 +107,8 @@ class ForgeEngine:
             end = response.rfind('}')
             if start != -1 and end != -1:
                 json_str = response[start:end+1]
-                # Nettoyage des balises markdown parasites
-                json_str = re.sub(r'
-```json\s*', '', json_str)
+                # Correction de la coupure de la regex ici :
+                json_str = re.sub(r'```json\s*', '', json_str)
                 json_str = re.sub(r'```\s*', '', json_str)
                 
                 try:
