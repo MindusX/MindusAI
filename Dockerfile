@@ -18,6 +18,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py .
 COPY routes.py .
 COPY forge_engine.py .
+COPY forge_routes.py .
 COPY chat_engine.py .
 COPY handlers.py .
 COPY email_handlers.py .
