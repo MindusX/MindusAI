@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Lucide Icons (modern line icons) -->
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     
     <!-- CodeMirror CSS and JS -->
@@ -122,6 +122,31 @@
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
         }
 
+        /* Modal stable avec scroll interne */
+        .git-modal-content {
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .git-modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.25rem;
+        }
+        
+        .git-modal-footer {
+            flex-shrink: 0;
+            padding: 1.25rem;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+        
+        .git-modal-header {
+            flex-shrink: 0;
+            padding: 1.25rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
         .user-message-card {
             background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
             border: 1px solid #e2e8f0;
@@ -227,23 +252,24 @@
             overflow-x: hidden;
         }
         
-        .assistant-message-container .markdown-content {
-            width: 100%;
-            overflow-x: hidden;
+        .files-scroll-container {
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
         }
         
-        .markdown-content table {
-            display: block;
-            overflow-x: auto;
-            white-space: nowrap;
-            border-collapse: collapse;
-            margin: 1rem 0;
+        .files-scroll-container::-webkit-scrollbar {
+            width: 4px;
         }
         
-        .markdown-content th,
-        .markdown-content td {
-            border: 1px solid #e5e7eb;
-            padding: 0.5rem 1rem;
+        .files-scroll-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        .files-scroll-container::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
         }
         
         .file-preview-card {
@@ -339,32 +365,6 @@
             color: #1e293b;
             font-weight: 500;
         }
-        
-        /* Push button styling */
-        .push-code-btn {
-            position: absolute;
-            top: 8px;
-            right: 80px;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(4px);
-            border: none;
-            border-radius: 8px;
-            padding: 6px 12px;
-            cursor: pointer;
-            z-index: 10;
-            color: #e2e8f0;
-            font-size: 12px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.2s ease;
-            font-family: 'Inter', sans-serif;
-        }
-        
-        .push-code-btn:hover {
-            background: rgba(0, 0, 0, 0.8);
-            color: white;
-        }
     </style>
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
@@ -386,7 +386,6 @@
             </button>
         </div>
 
-        <!-- Navigation Links -->
         <nav class="px-4 mb-4">
             <a href="/dashboard" class="nav-link flex items-center gap-3 px-3 py-2.5 text-gray-600 rounded-xl text-[15px] transition-all">
                 <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
@@ -459,7 +458,6 @@
             </div>
         </nav>
 
-        <!-- User Profile Section - Dynamic Email Display -->
         <div class="mt-auto border-t border-black/5 min-w-[320px]">
             <div class="p-4 space-y-1">
                 <button @click="sidebarOpen = false" class="w-full flex items-center gap-3 px-3 py-2 text-gray-500 hover:bg-gray-50 rounded-lg text-sm">
@@ -565,7 +563,7 @@
             </div>
         </div>
 
-        <!-- Forge Generation Modal (Keep only generation, no direct push) -->
+        <!-- Forge Generation Modal -->
         <div x-show="forgeModalOpen" @click.away="forgeModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="forge-card rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
                 <div class="p-5 border-b border-black/10 sticky top-0 bg-white/98 backdrop-blur-sm">
@@ -589,10 +587,10 @@
             </div>
         </div>
 
-        <!-- NEW: Git Push Modal (Découplé et Direct) -->
+        <!-- NEW: Git Push Modal (Stable avec scroll interne) -->
         <div x-show="gitModalOpen" @click.away="gitModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
-            <div class="forge-card rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto" @click.stop>
-                <div class="p-5 border-b border-black/10">
+            <div class="forge-card rounded-2xl w-full max-w-md git-modal-content" @click.stop>
+                <div class="git-modal-header">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-3">
                             <div class="w-10 h-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-xl flex items-center justify-center">
@@ -609,7 +607,7 @@
                     </div>
                 </div>
                 
-                <div class="p-5 space-y-5">
+                <div class="git-modal-body space-y-5">
                     <!-- Platform Selection -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Platform</label>
@@ -678,28 +676,31 @@
                         <p class="mt-1 text-xs text-gray-500">A new private repository will be created on <span x-text="selectedPlatform"></span></p>
                     </div>
                     
-                    <!-- Branch (Optional) -->
+                    <!-- Branch -->
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Branch (Optional)</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Branch</label>
                         <input type="text" x-model="pushBranch" 
                             class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
                             placeholder="main">
                         <p class="mt-1 text-xs text-gray-500">Default: main</p>
                     </div>
                     
-                    <!-- Files to Push Summary -->
+                    <!-- Files to Push Summary avec scroll -->
                     <div class="bg-gray-50 rounded-xl p-3">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-sm font-medium text-gray-700">Files to push</span>
                             <span class="text-xs text-gray-500" x-text="filesToPush.length + ' file(s)'"></span>
                         </div>
-                        <div class="space-y-1 max-h-32 overflow-y-auto">
+                        <div class="files-scroll-container space-y-1">
                             <template x-for="(file, idx) in filesToPush" :key="idx">
-                                <div class="text-xs text-gray-600 flex items-center gap-2">
-                                    <i data-lucide="file-code" class="w-3 h-3 text-gray-400"></i>
-                                    <span x-text="file.path" class="font-mono"></span>
+                                <div class="text-xs text-gray-600 flex items-center gap-2 py-1">
+                                    <i data-lucide="file-code" class="w-3 h-3 text-gray-400 shrink-0"></i>
+                                    <span x-text="file.path" class="font-mono break-all"></span>
                                 </div>
                             </template>
+                            <div x-show="filesToPush.length === 0" class="text-xs text-gray-400 italic text-center py-2">
+                                No files to push
+                            </div>
                         </div>
                     </div>
                     
@@ -707,11 +708,11 @@
                     <div x-show="pushStatus" class="p-3 rounded-xl" 
                         :class="pushStatusType === 'success' ? 'bg-green-50 text-green-800 border border-green-200' : 
                                 (pushStatusType === 'error' ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-blue-50 text-blue-800 border border-blue-200')">
-                        <p x-text="pushStatus"></p>
+                        <p x-text="pushStatus" class="text-sm"></p>
                     </div>
                 </div>
                 
-                <div class="p-5 border-t border-black/10 flex justify-end gap-3">
+                <div class="git-modal-footer flex justify-end gap-3">
                     <button @click="closeGitModal" class="px-5 py-2.5 text-gray-600 hover:bg-black/5 rounded-xl transition-colors">
                         Cancel
                     </button>
@@ -811,7 +812,7 @@
                     <div class="p-3 bg-gray-50 border-t border-black/10"><p class="text-[11px] text-gray-500">Files are added to the current conversation</p></div>
                 </div>
 
-                <!-- Input Container with SEND icon visible -->
+                <!-- Input Container -->
                 <div id="chatInputContainer" class="border border-black/10 rounded-2xl focus-within:border-black/20 transition-all duration-200 shadow-sm bg-white/90 backdrop-blur-sm overflow-hidden" :class="isDragging ? 'drag-active' : (chatInputFocused ? 'chat-input-focused' : '')" @dragover.prevent="handleDragOver" @dragleave="handleContainerDragLeave" @drop.prevent="handleDrop">
                     
                     <div x-show="importedFiles.length > 0" class="border-b border-black/10">
@@ -830,7 +831,6 @@
         </footer>
     </main>
 
-    <!-- Mobile overlay for sidebar -->
     <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
 
     <script>
@@ -883,16 +883,13 @@
                 shareVisibility: 'private', profileMenuOpen: false, activeChatMenu: null,
                 userConversations: [], loadingConversations: false,
                 
-                // Forge Generation Modal
                 forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
                 forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
                 
-                // NEW: Git Push Modal Data
                 gitModalOpen: false, selectedPlatform: 'github', isCreatingNewRepo: false,
                 selectedRepository: '', userRepositories: [], newRepoName: '', pushBranch: 'main',
                 filesToPush: [], isPushing: false, pushStatus: '', pushStatusType: '',
                 
-                // User info for sidebar
                 userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
 
                 init() { 
@@ -1013,7 +1010,7 @@
                     }
                 },
                 
-                // NEW: Extract code files from message
+                // Version améliorée avec nommage intelligent
                 extractFilesFromMessage(messageContent) {
                     const files = [];
                     const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
@@ -1021,31 +1018,51 @@
                     let fileCounter = 1;
                     
                     while ((match = codeBlockRegex.exec(messageContent)) !== null) {
-                        const language = match[1] || 'text';
+                        let language = match[1] || 'text';
                         const code = match[2].trim();
                         let filename = null;
+                        let folder = '';
                         
-                        // Try to extract filename from code block language specifier
+                        // Extraction du nom depuis le bloc (ex: ```python:filename.py)
                         if (language.includes(':')) {
                             const parts = language.split(':');
-                            if (parts[1]) filename = parts[1];
+                            if (parts[1]) {
+                                filename = parts[1];
+                                language = parts[0];
+                            }
                         }
                         
-                        // Generate filename if not found
+                        // Détection intelligente
                         if (!filename) {
-                            if (language === 'python') filename = `script_${fileCounter}.py`;
-                            else if (language === 'javascript') filename = `script_${fileCounter}.js`;
-                            else if (language === 'html') filename = `page_${fileCounter}.html`;
-                            else if (language === 'css') filename = `style_${fileCounter}.css`;
-                            else if (language === 'json') filename = `data_${fileCounter}.json`;
-                            else if (language === 'yaml' || language === 'yml') filename = `config_${fileCounter}.yml`;
-                            else if (language === 'sql') filename = `query_${fileCounter}.sql`;
-                            else filename = `file_${fileCounter}.${language || 'txt'}`;
+                            const detection = this.smartFileDetection(code, language);
+                            filename = detection.filename;
+                            folder = detection.folder;
+                            language = detection.language;
                         }
+                        
+                        // Génération générique en dernier recours
+                        if (!filename) {
+                            const extensions = {
+                                'python': 'py', 'javascript': 'js', 'typescript': 'ts',
+                                'html': 'html', 'css': 'css', 'json': 'json',
+                                'yaml': 'yml', 'sql': 'sql', 'bash': 'sh',
+                                'markdown': 'md', 'text': 'txt'
+                            };
+                            const ext = extensions[language] || 'txt';
+                            const typeName = this.getFileTypeName(code, language);
+                            filename = `${typeName}_${fileCounter}.${ext}`;
+                        }
+                        
+                        // Nettoyage
+                        filename = filename.toLowerCase().replace(/[^a-z0-9\-_.\/]/g, '_');
+                        filename = filename.replace(/_+/g, '_').replace(/^_|_$/g, '');
+                        
+                        const fullPath = folder ? `${folder}${filename}` : filename;
                         
                         files.push({
-                            path: filename,
-                            content: code
+                            path: fullPath,
+                            content: code,
+                            originalLanguage: language
                         });
                         fileCounter++;
                     }
@@ -1053,7 +1070,83 @@
                     return files;
                 },
                 
-                // NEW: Open Git Push Modal with files from message
+                smartFileDetection(code, language) {
+                    const codeLower = code.toLowerCase();
+                    
+                    // Routes API (Flask/FastAPI/Express)
+                    if (codeLower.includes('@app.route') || codeLower.includes('@router.') || 
+                        codeLower.includes('@bp.route') || (codeLower.includes('.get(') && codeLower.includes('.post(')))) {
+                        let resource = 'api';
+                        const routeMatch = code.match(/@(?:app|router|bp)\.route\(['"]([\/\w]+)['"]/);
+                        if (routeMatch) {
+                            const parts = routeMatch[1].split('/').filter(p => p && !p.startsWith('<'));
+                            if (parts.length > 0) resource = parts[0];
+                        }
+                        const funcMatch = code.match(/def\s+(\w+)_(?:handler|route|view)/);
+                        if (funcMatch) resource = funcMatch[1];
+                        const ext = language === 'python' ? 'py' : 'js';
+                        return { filename: `${resource}_routes.${ext}`, folder: 'routes/', language: language };
+                    }
+                    
+                    // Modèles
+                    if (codeLower.includes('class') && (codeLower.includes('models.model') || 
+                        codeLower.includes('db.model') || codeLower.includes('@entity'))) {
+                        let modelName = 'base';
+                        const classMatch = code.match(/class\s+(\w+)(?:\(|:)/);
+                        if (classMatch) modelName = classMatch[1].replace(/Model$/, '').toLowerCase();
+                        const ext = language === 'python' ? 'py' : 'js';
+                        return { filename: `${modelName}_model.${ext}`, folder: 'models/', language: language };
+                    }
+                    
+                    // Composants React
+                    if ((language === 'javascript' || language === 'jsx') &&
+                        (codeLower.includes('react') || codeLower.includes('usestate') || codeLower.includes('export default'))) {
+                        let componentName = 'Component';
+                        const nameMatch = code.match(/(?:export\s+default\s+function\s+|function\s+|const\s+)(\w+)(?=\s*[=({])/);
+                        if (nameMatch) componentName = nameMatch[1];
+                        return { filename: `${componentName}.jsx`, folder: 'components/', language: 'jsx' };
+                    }
+                    
+                    // Tests
+                    if (codeLower.includes('test') && (codeLower.includes('@pytest') || codeLower.includes('unittest'))) {
+                        let testTarget = 'module';
+                        const importMatch = code.match(/(?:from|import)\s+(?:['"]\.\/)?(\w+)/);
+                        if (importMatch) testTarget = importMatch[1];
+                        const ext = language === 'python' ? 'py' : 'test.js';
+                        return { filename: `test_${testTarget}.${ext}`, folder: 'tests/', language: language };
+                    }
+                    
+                    // README
+                    if (language === 'markdown' && (codeLower.includes('#') && codeLower.includes('installation'))) {
+                        return { filename: 'README.md', folder: '', language: language };
+                    }
+                    
+                    // Défauts par langage
+                    const defaults = {
+                        'python': { filename: 'main.py', folder: '' },
+                        'javascript': { filename: 'main.js', folder: '' },
+                        'html': { filename: 'index.html', folder: 'pages/' },
+                        'css': { filename: 'styles.css', folder: 'styles/' },
+                        'json': { filename: 'config.json', folder: 'config/' },
+                        'sql': { filename: 'schema.sql', folder: 'database/' }
+                    };
+                    
+                    const def = defaults[language] || { filename: `file.${language}`, folder: '' };
+                    return { filename: def.filename, folder: def.folder, language: language };
+                },
+                
+                getFileTypeName(code, language) {
+                    const codeLower = code.toLowerCase();
+                    if (codeLower.includes('class')) return 'class';
+                    if (codeLower.includes('def ') || codeLower.includes('function')) return 'function';
+                    if (codeLower.includes('import') || codeLower.includes('from')) return 'module';
+                    if (language === 'html') return 'page';
+                    if (language === 'css') return 'style';
+                    if (language === 'json') return 'data';
+                    if (language === 'sql') return 'query';
+                    return 'file';
+                },
+                
                 pushCodeToGit(message) {
                     const files = this.extractFilesFromMessage(message.content);
                     if (files.length === 0) {
@@ -1070,13 +1163,10 @@
                     this.pushStatus = '';
                     this.gitModalOpen = true;
                     
-                    // Load repositories for default platform
                     this.loadUserRepositories();
-                    
                     setTimeout(() => initLucide(), 100);
                 },
                 
-                // NEW: Load user repositories from backend
                 async loadUserRepositories() {
                     try {
                         const response = await fetch(`${this.API_FORGE_REPOSITORIES_URL}?platform=${this.selectedPlatform}`);
@@ -1085,7 +1175,6 @@
                             if (data.success) {
                                 this.userRepositories = data.repositories || [];
                             } else {
-                                console.error('Error loading repos:', data.error);
                                 this.userRepositories = [];
                             }
                         } else {
@@ -1098,9 +1187,7 @@
                     setTimeout(() => initLucide(), 100);
                 },
                 
-                // NEW: Submit push to Git
                 async submitGitPush() {
-                    // Validation
                     let repositoryName = '';
                     let workspace = null;
                     
@@ -1152,16 +1239,14 @@
                         if (result.success) {
                             this.showPushStatus(`✅ Success! ${result.files_count || this.filesToPush.length} file(s) pushed to ${repositoryName} (${this.pushBranch || 'main'})`, 'success');
                             
-                            // Add a success message to chat
                             this.messages.push({
                                 type: 'assistant',
-                                content: `✅ **Push successful!**\n\nI've pushed ${result.files_count || this.filesToPush.length} file(s) to **${repositoryName}** on branch **${this.pushBranch || 'main'}**.\n\nYou can now pull the changes to see the code.`,
+                                content: `✅ **Push successful!**\n\nI've pushed ${result.files_count || this.filesToPush.length} file(s) to **${repositoryName}** on branch **${this.pushBranch || 'main'}**.\n\n**Files pushed:**\n${this.filesToPush.map(f => `- \`${f.path}\``).join('\n')}`,
                                 expanded: true,
                                 needsExpansion: false,
                                 isStreaming: false
                             });
                             
-                            // Close modal after delay
                             setTimeout(() => {
                                 this.closeGitModal();
                                 this.scrollToNewMessage();
@@ -1183,9 +1268,7 @@
                     this.pushStatusType = type;
                     if (type !== 'info') {
                         setTimeout(() => {
-                            if (this.pushStatus === message) {
-                                this.pushStatus = '';
-                            }
+                            if (this.pushStatus === message) this.pushStatus = '';
                         }, 5000);
                     }
                 },
@@ -1360,12 +1443,12 @@
                 openForgeModal() { this.forgeModalOpen = true; setTimeout(() => initLucide(), 100); },
                 
                 async executeForge() { 
-                    if (!this.forgePrompt.trim()) { this.showForgeStatus('Please enter a prompt describing the code you want to generate', 'error'); return; } 
-                    this.forgeExecuting = true; this.showForgeStatus('Generating code with AI...', 'info'); this.forgeGeneratedFiles = []; 
+                    if (!this.forgePrompt.trim()) { this.showForgeStatus('Please enter a prompt', 'error'); return; } 
+                    this.forgeExecuting = true; this.showForgeStatus('Generating...', 'info'); 
                     try { 
                         const requestBody = { 
                             prompt: this.forgePrompt,
-                            platform: 'github', // Dummy platform for generation
+                            platform: 'github',
                             repository_name: 'temp',
                             project_context: this.forgeContext || ''
                         };
@@ -1375,11 +1458,9 @@
                             body: JSON.stringify(requestBody)
                         }); 
                         const result = await response.json(); 
-                        
                         if (result.success && result.task_id) {
-                            // Poll for task completion
                             this.pollForgeTask(result.task_id);
-                            this.showForgeStatus('Generation started! Check back in a moment...', 'success');
+                            this.showForgeStatus('Generation started!', 'success');
                         } else { 
                             this.showForgeStatus(`Error: ${result.error}`, 'error'); 
                         } 
@@ -1394,35 +1475,39 @@
                 async pollForgeTask(taskId) {
                     const maxAttempts = 30;
                     let attempts = 0;
-                    
                     const checkTask = async () => {
                         try {
                             const response = await fetch(`/forge/tasks/${taskId}`);
                             if (response.ok) {
                                 const data = await response.json();
                                 if (data.task.status === 'completed') {
-                                    this.showForgeStatus('Code generation completed successfully! You can now push it using the button on each message.', 'success');
+                                    this.showForgeStatus('Generation completed!', 'success');
                                     this.forgeModalOpen = false;
                                     this.forgePrompt = '';
                                     this.forgeContext = '';
                                 } else if (data.task.status === 'failed') {
-                                    this.showForgeStatus(`Generation failed: ${data.task.error_message}`, 'error');
+                                    this.showForgeStatus(`Failed: ${data.task.error_message}`, 'error');
                                 } else if (attempts < maxAttempts) {
                                     attempts++;
                                     setTimeout(checkTask, 2000);
                                 } else {
-                                    this.showForgeStatus('Generation is taking longer than expected. Check status later.', 'error');
+                                    this.showForgeStatus('Timeout. Check status later.', 'error');
                                 }
                             }
                         } catch (error) {
                             console.error('Polling error:', error);
                         }
                     };
-                    
                     setTimeout(checkTask, 2000);
                 },
                 
-                showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
+                showForgeStatus(message, type) { 
+                    this.forgeStatus = message; 
+                    this.forgeStatusType = type; 
+                    if (type !== 'info') { 
+                        setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); 
+                    } 
+                },
                 
                 startNewChat() { 
                     if (this.isStreaming) this.stopStreaming();
@@ -1441,15 +1526,14 @@
                 },
                 
                 async deleteChat(chatId) {
-                    if (!confirm('Are you sure you want to delete this conversation?')) { this.activeChatMenu = null; return; }
+                    if (!confirm('Delete this conversation?')) { this.activeChatMenu = null; return; }
                     try {
                         const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${chatId}`, { method: 'DELETE' });
                         if (response.ok) {
                             if (this.currentConversationId === chatId) this.startNewChat();
                             await this.refreshConversations();
-                            alert('Chat deleted successfully!');
-                        } else alert('Error deleting chat');
-                    } catch (error) { console.error('Error deleting chat:', error); alert('Error deleting chat'); }
+                        }
+                    } catch (error) { console.error('Error deleting chat:', error); }
                     this.activeChatMenu = null;
                 },
                 
@@ -1490,34 +1574,32 @@
                 },
                 
                 async deleteCurrentChat() { 
-                    if (!confirm('Are you sure you want to delete this chat?')) { this.chatManagementOpen = false; return; } 
+                    if (!confirm('Delete this chat?')) { this.chatManagementOpen = false; return; } 
                     if (this.currentConversationId) { 
                         try { 
                             const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${this.currentConversationId}`, { method: 'DELETE' }); 
                             if (response.ok) { 
                                 this.startNewChat(); 
                                 await this.refreshConversations();
-                                alert('Chat deleted successfully!'); 
-                            } else alert('Error deleting chat');
-                        } catch (error) { console.error('Error deleting chat:', error); alert('Error deleting chat'); } 
+                            }
+                        } catch (error) { console.error('Error deleting chat:', error); } 
                     } 
                     this.chatManagementOpen = false; 
                 },
                 
                 async clearAllHistory() { 
-                    if (!confirm('Are you sure you want to delete ALL your chat history? This action cannot be undone.')) { this.profileMenuOpen = false; return; } 
+                    if (!confirm('Delete ALL chat history?')) { this.profileMenuOpen = false; return; } 
                     try { 
                         const response = await fetch(this.API_DELETE_ALL_URL, { method: 'DELETE' }); 
                         if (response.ok) { 
                             this.startNewChat(); 
                             this.userConversations = []; 
-                            alert('All history cleared successfully!'); 
-                        } else alert('Error clearing history');
-                    } catch (error) { console.error('Error clearing history:', error); alert('Error clearing history'); } 
+                        }
+                    } catch (error) { console.error('Error clearing history:', error); } 
                 },
                 
                 addFileFromComputer() { 
-                    if (this.importedFiles.length >= 10) { alert('You can only import up to 10 files.'); this.importMenuOpen = false; return; } 
+                    if (this.importedFiles.length >= 10) { alert('Max 10 files.'); this.importMenuOpen = false; return; } 
                     const fileInput = document.createElement('input'); 
                     fileInput.type = 'file'; 
                     fileInput.multiple = true; 
@@ -1535,7 +1617,7 @@
                     const currentCount = this.importedFiles.length; 
                     const remainingSlots = 10 - currentCount; 
                     if (files.length > remainingSlots) { 
-                        alert(`You can only add ${remainingSlots} more file(s).`); 
+                        alert(`Only ${remainingSlots} more file(s).`); 
                         files = Array.from(files).slice(0, remainingSlots); 
                     } 
                     for (let i = 0; i < files.length; i++) { 
@@ -1580,16 +1662,15 @@
                 copyMessage(index) { 
                     const message = this.messages[index]; 
                     navigator.clipboard.writeText(message.content).then(() => { 
-                        const copyBtn = event.target.closest('.copy-message-btn'); 
-                        copyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4 text-green-500"></i>'; 
-                        setTimeout(() => { copyBtn.innerHTML = '<i data-lucide="copy" class="w-4 h-4 text-gray-500"></i>'; initLucide(); }, 2000); 
-                        initLucide();
+                        const btn = event.target.closest('.copy-message-btn'); 
+                        btn.innerHTML = '<i data-lucide="check" class="w-4 h-4 text-green-500"></i>'; 
+                        setTimeout(() => { btn.innerHTML = '<i data-lucide="copy" class="w-4 h-4 text-gray-500"></i>'; initLucide(); }, 2000); 
                     }); 
                 },
                 
                 copyShareUrl() { 
                     navigator.clipboard.writeText(this.shareUrl).then(() => { 
-                        alert('URL copied to clipboard!'); 
+                        alert('URL copied!'); 
                         this.shareMenuOpen = false; 
                     }); 
                 },
