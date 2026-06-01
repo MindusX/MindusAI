@@ -99,7 +99,7 @@ class ForgeEngine:
         return ""
 
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
-        """Génère du code via OpenRouter."""
+        """Génère du code via OpenRouter avec parsing amélioré et fallback."""
         try:
             system_prompt = """Tu es un assistant expert en développement. Tu dois générer du code fonctionnel et bien structuré.
 
@@ -108,7 +108,7 @@ RÈGLES IMPORTANTES:
 2. Format attendu: {"files": [{"path": "chemin/fichier.ext", "content": "contenu du code"}]}
 3. Ne mets JAMAIS de texte avant ou après le JSON
 4. Utilise des backticks correctement échappés dans le contenu
-5. Assure-toi que le JSON est valide (guillemets, virgules, etc.)
+5. Assure-toi que le JSON est valide
 
 Exemple de réponse valide:
 {"files": [{"path": "app.py", "content": "print('Hello World')\\n\\ndef main():\\n    pass"}]}"""
@@ -125,35 +125,75 @@ Exemple de réponse valide:
                 return {"error": "Pas de réponse de l'API OpenRouter", "files": []}
             
             logger.info(f"Réponse reçue d'OpenRouter ({len(response_text)} caractères)")
+            logger.debug(f"Réponse brute: {response_text[:500]}...")
             
-            # Nettoyage
-            clean_text = re.sub(r'```json\s*', '', response_text)
+            # Nettoyage amélioré
+            clean_text = response_text.strip()
+            
+            # Supprimer les balises markdown
+            clean_text = re.sub(r'```json\s*', '', clean_text)
             clean_text = re.sub(r'```\s*$', '', clean_text)
-            clean_text = re.sub(r'^[^{]*', '', clean_text)
-            clean_text = re.sub(r'[^}]*$', '', clean_text)
-            clean_text = clean_text.strip()
+            clean_text = re.sub(r'```', '', clean_text)
             
-            json_match = re.search(r'\{.*\}', clean_text, re.DOTALL)
+            # Extraire le JSON
+            json_match = re.search(r'\{[\s\S]*\}', clean_text, re.DOTALL)
+            
+            if not json_match:
+                # Essayer de trouver un JSON même avec du texte autour
+                json_match = re.search(r'(\{[\s\S]*"files"[\s\S]*\})', clean_text, re.DOTALL)
             
             if json_match:
-                json_str = json_match.group()
+                json_str = json_match.group(1)
                 try:
                     result = json.loads(json_str)
                     
+                    # Vérifier la structure
                     if 'files' in result and isinstance(result['files'], list):
-                        files_count = len(result['files'])
-                        logger.info(f"JSON valide: {files_count} fichier(s) généré(s)")
+                        # Valider chaque fichier
+                        valid_files = []
+                        for f in result['files']:
+                            if 'path' in f and 'content' in f:
+                                valid_files.append({
+                                    'path': f['path'],
+                                    'content': f['content']
+                                })
+                            else:
+                                logger.warning(f"Fichier invalide ignoré: {f}")
+                        
+                        result['files'] = valid_files
+                        logger.info(f"JSON valide: {len(valid_files)} fichier(s) généré(s)")
+                        
+                        # Si pas de project_name, en générer un
+                        if 'project_name' not in result:
+                            result['project_name'] = user_prompt[:30].replace(' ', '_').lower()
+                        
                         return result
                     else:
-                        logger.error(f"Format JSON invalide: {result}")
-                        return {"error": "Format JSON invalide - champ 'files' manquant", "files": []}
+                        logger.error(f"Format JSON invalide - champ 'files' manquant: {result}")
+                        # Créer une structure par défaut
+                        return {
+                            "project_name": user_prompt[:30].replace(' ', '_').lower(),
+                            "description": f"Projet généré pour: {user_prompt[:100]}",
+                            "files": []
+                        }
                         
                 except json.JSONDecodeError as e:
                     logger.error(f"Erreur de parsing JSON: {str(e)}")
+                    logger.error(f"JSON tenté: {json_str[:200]}...")
                     return {"error": f"JSON invalide: {str(e)}", "files": []}
             else:
                 logger.error("Aucun JSON trouvé dans la réponse")
-                return {"error": "Aucune réponse JSON valide reçue", "files": []}
+                # Réponse de secours: créer un fichier README avec la réponse
+                return {
+                    "project_name": user_prompt[:30].replace(' ', '_').lower(),
+                    "description": f"Projet généré pour: {user_prompt[:100]}",
+                    "files": [
+                        {
+                            "path": "README.md",
+                            "content": f"# Projet généré par Mindus Forge\n\n## Prompt de l'utilisateur\n{user_prompt}\n\n## Réponse de l'IA\n\n```\n{response_text[:2000]}\n```\n\n## Date de génération\n{datetime.utcnow().isoformat()}\n\n## Statut\nLa génération a été lancée mais l'IA n'a pas produit de code JSON valide. Le contenu brut de la réponse est affiché ci-dessus."
+                        }
+                    ]
+                }
             
         except Exception as e:
             logger.error(f"Erreur dans generate_code: {str(e)}")
@@ -496,6 +536,9 @@ Exemple de réponse valide:
             # Générer la structure du projet (en RAM uniquement)
             gen_result = self.generate_code(user_prompt, project_context)
             
+            # Log détaillé du résultat
+            logger.info(f"Résultat génération: project_name={gen_result.get('project_name')}, files_count={len(gen_result.get('files', []))}")
+            
             if "error" in gen_result and gen_result.get("error"):
                 error_msg = f"Erreur génération: {gen_result['error']}"
                 logger.error(error_msg)
@@ -511,23 +554,25 @@ Exemple de réponse valide:
             project_name = gen_result.get("project_name", repo_name)
             description = gen_result.get("description", "")
             
+            # Fallback si aucun fichier n'est généré
             if not files:
-                error_msg = "Aucun fichier n'a été généré par l'IA"
-                logger.error(error_msg)
-                if task:
-                    task.status = 'failed'
-                    task.error_message = error_msg
-                    task.updated_at = datetime.utcnow()
-                    task.completed_at = datetime.utcnow()
-                    db.session.commit()
-                return
+                logger.warning("Aucun fichier généré par l'IA, création d'un fichier README par défaut")
+                files = [
+                    {
+                        "path": "README.md",
+                        "content": f"# Projet généré par Mindus Forge\n\n## Prompt\n{user_prompt}\n\n## Date de génération\n{datetime.utcnow().isoformat()}\n\n## Statut\nLa génération a été lancée mais l'IA n'a pas produit de code valide. Veuillez réessayer avec un prompt plus spécifique."
+                    }
+                ]
+                project_name = user_prompt[:30].replace(' ', '_').lower()
+                description = f"Projet généré pour: {user_prompt[:100]}"
             
-            logger.info(f"{len(files)} fichier(s) généré(s) pour {project_name}")
+            logger.info(f"{len(files)} fichier(s) pour le projet {project_name}")
             
             # Vérifier que les fichiers ont un contenu valide
             for f in files:
                 if not f.get('content'):
                     f['content'] = '# Empty file generated by AI\n'
+                logger.info(f"  - {f['path']} ({len(f['content'])} caractères)")
             
             # Pousser vers la plateforme
             result = None
@@ -538,11 +583,11 @@ Exemple de réponse valide:
                 user_res = requests.get("https://api.github.com/user", headers=headers, timeout=30)
                 if user_res.status_code == 200:
                     username = user_res.json().get("login")
-                    repo_full_name = f"{username}/{repo_name}"
                     owner = username
+                    logger.info(f"Utilisateur GitHub: {username}")
                 else:
-                    repo_full_name = repo_name
                     owner = repo_name
+                    logger.warning(f"Impossible de récupérer le username GitHub, utilisation de {repo_name}")
                 
                 result = self.push_to_github(access_token, owner, repo_name, files, branch, f"🤖 AI Generated: {user_prompt[:50]}...")
                 
