@@ -17,43 +17,28 @@ class User(db.Model):
     __tablename__ = 'users'
     __table_args__ = {'extend_existing': True}
     
-    # Identifiants
     id = db.Column(db.Integer, primary_key=True)
-    
-    # Informations d'identification
     email = db.Column(db.String(255), default='')
     custom_email = db.Column(db.String(255), default='')
     email_configured = db.Column(db.Boolean, default=False)
-    
-    # Profil utilisateur
     name = db.Column(db.String(255), default='')
     username = db.Column(db.String(255), default='')
-    
-    # Informations de connexion OAuth
     platform = db.Column(db.String(50), default='')
     platform_id = db.Column(db.String(255), default='')
     avatar_url = db.Column(db.Text, default='')
     profile_url = db.Column(db.Text, default='')
     access_token = db.Column(db.Text, default='')
     refresh_token = db.Column(db.Text, default='')
-    
-    # Statut du compte
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_login = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    # Paramètres de profil (settings)
     bio = db.Column(db.Text, default='')
     website = db.Column(db.String(255), default='')
     company = db.Column(db.String(255), default='')
     location = db.Column(db.String(255), default='')
     phone = db.Column(db.String(50), default='')
-    
-    # Préférences de notification
     email_notifications = db.Column(db.Boolean, default=True)
     push_notifications = db.Column(db.Boolean, default=True)
-    
-    # Préférences d'IA et d'interface
     default_model = db.Column(db.String(100), default='openrouter/free')
     theme = db.Column(db.String(50), default='light')
     language = db.Column(db.String(10), default='en')
@@ -69,7 +54,6 @@ class User(db.Model):
     forge_tasks = db.relationship('ForgeTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
-        """Convertit l'objet User en dictionnaire (compatible avec l'ancien format Baserow)"""
         return {
             'id': self.id,
             'Email': self.email,
@@ -107,7 +91,6 @@ class User(db.Model):
 
 
 class ApiKey(db.Model):
-    """Modèle des clés API pour l'authentification externe"""
     __tablename__ = 'api_keys'
     __table_args__ = {'extend_existing': True}
     
@@ -121,7 +104,6 @@ class ApiKey(db.Model):
     last_used = db.Column(db.DateTime, nullable=True)
     
     def to_dict(self):
-        """Convertit l'objet ApiKey en dictionnaire (compatible avec l'ancien format Baserow)"""
         return {
             'id': self.id,
             'user_id': self.user_id,
@@ -138,7 +120,6 @@ class ApiKey(db.Model):
 
 
 class ChatSession(db.Model):
-    """Modèle des sessions de chat - Table pour grouper les conversations"""
     __tablename__ = 'chat_sessions'
     __table_args__ = {'extend_existing': True}
     
@@ -150,10 +131,8 @@ class ChatSession(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relations
-    messages = db.relationship('ChatMessage', backref='session', lazy='dynamic', cascade='all, delete-orphan', order_by='ChatMessage.created_at')
+    messages = db.relationship('ChatMessage', backref='session', lazy='dynamic', cascade='all, delete-orphan', order_by='ChatMessage.timestamp')
     
-    # Index pour optimiser les requêtes
     __table_args__ = (
         db.Index('idx_chat_session_user', 'user_id'),
         db.Index('idx_chat_session_active', 'is_active'),
@@ -162,7 +141,6 @@ class ChatSession(db.Model):
     )
     
     def to_dict(self):
-        """Convertit l'objet ChatSession en dictionnaire"""
         return {
             'id': self.id,
             'session_uuid': self.session_uuid,
@@ -179,19 +157,28 @@ class ChatSession(db.Model):
 
 
 class ChatMessage(db.Model):
-    """Modèle des messages de chat - Structure existante avec user_id et conversation_id"""
+    """Modèle des messages de chat"""
     __tablename__ = 'chat_messages'
     __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     conversation_id = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(50), nullable=False)  # 'user' ou 'assistant'
+    role = db.Column(db.String(50), nullable=False)
     content = db.Column(db.Text, default='')
-    files_data = db.Column(db.Text, default='')  # JSON string of attached files
+    files_data = db.Column(db.Text, default='')
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     
-    # Index pour optimiser les requêtes
+    # PROPRIÉTÉ CRITIQUE POUR LA COMPATIBILITÉ
+    @property
+    def created_at(self):
+        """Synonyme pour timestamp - requis par le code existant"""
+        return self.timestamp
+    
+    @created_at.setter
+    def created_at(self, value):
+        self.timestamp = value
+    
     __table_args__ = (
         db.Index('idx_chat_user_conv', 'user_id', 'conversation_id'),
         db.Index('idx_chat_timestamp', 'timestamp'),
@@ -199,7 +186,6 @@ class ChatMessage(db.Model):
     )
     
     def to_dict(self):
-        """Convertit l'objet ChatMessage en dictionnaire"""
         return {
             'id': self.id,
             'user_id': self.user_id,
@@ -215,32 +201,24 @@ class ChatMessage(db.Model):
 
 
 class ForgeTask(db.Model):
-    """Modèle pour le suivi des tâches de génération asynchrones"""
     __tablename__ = 'forge_tasks'
     __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     task_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    
-    # Informations de la tâche
     project_name = db.Column(db.String(255), nullable=True)
     description = db.Column(db.Text, nullable=True)
-    platform = db.Column(db.String(50), nullable=False)  # github, gitlab, bitbucket
+    platform = db.Column(db.String(50), nullable=False)
     repository_name = db.Column(db.String(255), nullable=False)
     repository_url = db.Column(db.Text, nullable=True)
-    
-    # Statut de la tâche
-    status = db.Column(db.String(50), default='pending')  # pending, processing, completed, failed
+    status = db.Column(db.String(50), default='pending')
     error_message = db.Column(db.Text, nullable=True)
-    
-    # Métadonnées
     files_count = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     completed_at = db.Column(db.DateTime, nullable=True)
     
-    # Index pour optimiser les requêtes
     __table_args__ = (
         db.Index('idx_forge_task_user', 'user_id'),
         db.Index('idx_forge_task_status', 'status'),
@@ -249,7 +227,6 @@ class ForgeTask(db.Model):
     )
     
     def to_dict(self):
-        """Convertit l'objet ForgeTask en dictionnaire"""
         return {
             'id': self.id,
             'task_uuid': self.task_uuid,
