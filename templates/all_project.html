@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>Mindus Forge · Mes Projets</title>
-  <meta name="description" content="Tous vos dépôts GitHub, GitLab et Bitbucket">
+  <title>Mindus Forge · My Projects</title>
+  <meta name="description" content="All your GitHub, GitLab and Bitbucket repositories">
   
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   
   <!-- Tailwind via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -24,20 +24,105 @@
 
     body {
       font-family: 'Inter', sans-serif;
-      background: linear-gradient(135deg, #f8fafc 0%, #eef2f6 100%);
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
       min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Same background effects as dashboard */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    main, nav, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Sidebar styles (identical to dashboard) */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 350px;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 50;
+      padding: 2rem 1.5rem;
+      overflow-y: auto;
+    }
+
+    .sidebar.open { right: 0; }
+    
+    .sidebar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+    /* Card styles matching dashboard */
+    .stats-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      transition: all 0.2s ease;
+    }
+    .stats-card:hover {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
     }
 
     .repo-card {
-      background: white;
-      border: 1px solid #e2e8f0;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
       border-radius: 1rem;
       transition: all 0.2s ease;
     }
 
     .repo-card:hover {
-      border-color: #3b82f6;
-      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.1);
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(0, 0, 0, 0.1);
       transform: translateY(-2px);
     }
 
@@ -62,12 +147,25 @@
       margin-right: 4px;
     }
 
-    .stats-card {
-      background: white;
-      border: 1px solid #e2e8f0;
-      border-radius: 1rem;
-      padding: 1.5rem;
+    .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 0.1rem 0.3rem;
+      border-radius: 9999px;
+      border: 2px solid white;
     }
+
+    .footer-link {
+      color: #64748b;
+      transition: color 0.2s ease;
+      font-size: 0.875rem;
+    }
+    .footer-link:hover { color: #2563eb; }
 
     /* Loading animation */
     .loading {
@@ -83,49 +181,170 @@
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
+
+    /* Modal styles (same as dashboard) */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-overlay.show {
+      display: flex;
+    }
+    .modal-container {
+      background: white;
+      border-radius: 16px;
+      max-width: 500px;
+      width: 90%;
+      padding: 1.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .modal-header h3 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #111827;
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #9ca3af;
+    }
+    .modal-close:hover {
+      color: #374151;
+    }
+
+    @media (max-width: 640px) {
+      .sidebar { width: 85%; }
+    }
   </style>
 </head>
-<body class="antialiased">
+<body>
 
-<!-- Navigation simplifiée -->
-<nav class="bg-white/70 backdrop-blur-md border-b border-gray-200/50 sticky top-0 z-30">
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar (identical to dashboard) -->
+<div id="sidebar" class="sidebar">
+  <div class="flex justify-between items-center mb-8">
+    <div class="flex items-center">
+      <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+        <span class="text-white font-bold text-sm">MF</span>
+      </div>
+      <span class="ml-3 font-semibold text-gray-900">Menu</span>
+    </div>
+    <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+    </button>
+  </div>
+
+  <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg">
+    <div class="flex-shrink-0">
+      {% if user and user.avatar %}
+        <img src="{{ user.avatar }}" alt="Avatar" class="w-10 h-10 rounded-full">
+      {% else %}
+        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold">
+          {{ user.name[0] if user and user.name else 'U' }}
+        </div>
+      {% endif %}
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-sm font-medium text-gray-900 truncate">{{ user.name if user and user.name else 'User' }}</p>
+      <p class="text-xs text-gray-500 truncate" id="sidebar-email">
+        {% if user and user.email and user.email != '' and user.email != 'None' %}
+          {{ user.email }}
+        {% else %}
+          <span class="text-amber-600">Email required</span>
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="space-y-1">
+    <a href="/dashboard" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-sm font-medium">Dashboard</span>
+    </a>
+    <a href="/mindus_forge" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="hammer" class="w-5 h-5"></i><span class="text-sm font-medium">Mindus Forge</span>
+    </a>
+    <a href="/all_project" class="flex items-center space-x-3 p-3 bg-gray-100 text-gray-900 rounded-lg transition-colors">
+      <i data-lucide="folder" class="w-5 h-5"></i><span class="text-sm font-medium">My Projects</span>
+    </a>
+    <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
+    </a>
+    <a href="/api-keys" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="key" class="w-5 h-5"></i><span class="text-sm font-medium">API Keys</span>
+    </a>
+    <a href="/documentation" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Documentation</span>
+    </a>
+    <a href="/about" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="info" class="w-5 h-5"></i><span class="text-sm font-medium">About</span>
+    </a>
+    <a href="/pricing" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="credit-card" class="w-5 h-5"></i><span class="text-sm font-medium">Pricing</span>
+    </a>
+  </div>
+
+  <div class="absolute bottom-8 left-6 right-6">
+    <a href="/auth/logout" class="flex items-center space-x-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+      <i data-lucide="log-out" class="w-5 h-5"></i><span class="text-sm font-medium">Logout</span>
+    </a>
+  </div>
+</div>
+
+<!-- Navigation Bar (identical to dashboard) -->
+<nav class="relative bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex justify-between items-center h-14">
       <div class="flex items-center">
-        <div class="w-7 h-7 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
+        <div class="w-7 h-7 bg-black rounded-lg flex items-center justify-center">
           <span class="text-white font-bold text-xs">MF</span>
         </div>
         <a href="/" class="ml-2 font-semibold text-gray-900 text-sm">Mindus Forge</a>
       </div>
-      
-      <div class="flex items-center space-x-4">
-        <span class="text-xs text-gray-500">
-          <i data-lucide="git-branch" class="w-3 h-3 inline mr-1"></i>
-          {{ stats.total }} dépôts
-        </span>
-        <a href="/dashboard" class="text-xs text-gray-600 hover:text-blue-600 transition-colors">
-          ← Retour au dashboard
-        </a>
+      <div class="flex items-center space-x-3">
+        <button class="relative p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <i data-lucide="bell" class="w-4 h-4 text-gray-600"></i>
+          <span class="notification-badge">3</span>
+        </button>
+        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+        </button>
       </div>
     </div>
   </div>
 </nav>
 
-<!-- Contenu principal -->
-<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<!-- Main Content -->
+<main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
   
-  <!-- En-tête -->
+  <!-- Header -->
   <div class="mb-8">
     <h1 class="text-2xl font-bold text-gray-900 flex items-center">
-      <i data-lucide="folder-git-2" class="w-6 h-6 mr-2 text-blue-600"></i>
-      Mes dépôts
+      <i data-lucide="folder-git-2" class="w-6 h-6 mr-2 text-black"></i>
+      My Repositories
     </h1>
     <p class="text-gray-600 text-sm mt-1">
-      Tous vos dépôts synchronisés depuis {{ user.platform|capitalize if user and user.platform else 'votre compte' }}
+      All your repositories synchronized from {{ user.platform|capitalize if user and user.platform else 'your account' }}
     </p>
   </div>
 
-  <!-- Statistiques -->
+  <!-- Statistics Cards -->
   <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
     <div class="stats-card">
       <div class="flex items-center justify-between">
@@ -137,7 +356,7 @@
     
     <div class="stats-card">
       <div class="flex items-center justify-between">
-        <span class="text-gray-600 text-xs">Publics</span>
+        <span class="text-gray-600 text-xs">Public</span>
         <i data-lucide="globe" class="w-4 h-4 text-green-500"></i>
       </div>
       <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.public }}</p>
@@ -145,7 +364,7 @@
     
     <div class="stats-card">
       <div class="flex items-center justify-between">
-        <span class="text-gray-600 text-xs">Privés</span>
+        <span class="text-gray-600 text-xs">Private</span>
         <i data-lucide="lock" class="w-4 h-4 text-amber-500"></i>
       </div>
       <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.private }}</p>
@@ -153,34 +372,34 @@
     
     <div class="stats-card">
       <div class="flex items-center justify-between">
-        <span class="text-gray-600 text-xs">Langages</span>
+        <span class="text-gray-600 text-xs">Languages</span>
         <i data-lucide="code-2" class="w-4 h-4 text-purple-500"></i>
       </div>
       <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.languages|length }}</p>
     </div>
   </div>
 
-  <!-- Filtres et recherche (optionnel) -->
+  <!-- Filters and Search -->
   <div class="mb-6 flex flex-wrap gap-3 items-center justify-between">
     <div class="flex gap-2">
-      <button class="px-3 py-1.5 text-xs bg-blue-50 text-blue-600 rounded-full font-medium">Tous</button>
-      <button class="px-3 py-1.5 text-xs bg-gray-100 text-gray-600 rounded-full font-medium hover:bg-gray-200">Publics</button>
-      <button class="px-3 py-1.5 text-xs bg-gray-100 text-gray-600 rounded-full font-medium hover:bg-gray-200">Privés</button>
+      <button class="px-3 py-1.5 text-xs bg-black text-white rounded-full font-medium">All</button>
+      <button class="px-3 py-1.5 text-xs bg-gray-100 text-gray-600 rounded-full font-medium hover:bg-gray-200">Public</button>
+      <button class="px-3 py-1.5 text-xs bg-gray-100 text-gray-600 rounded-full font-medium hover:bg-gray-200">Private</button>
     </div>
     
     <div class="relative">
       <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-      <input type="text" placeholder="Rechercher un dépôt..." 
-             class="pl-9 pr-4 py-1.5 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-blue-500 w-64">
+      <input type="text" placeholder="Search repositories..." 
+             class="pl-9 pr-4 py-1.5 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-black w-64">
     </div>
   </div>
 
-  <!-- Liste des dépôts -->
+  <!-- Repository List -->
   {% if repositories %}
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {% for repo in repositories %}
       <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer" class="repo-card p-5 block no-underline">
-        <!-- En-tête de la carte -->
+        <!-- Card Header -->
         <div class="flex items-start justify-between mb-3">
           <div class="flex items-center space-x-2 min-w-0">
             <i data-lucide="folder" class="w-4 h-4 text-gray-400 flex-shrink-0"></i>
@@ -195,10 +414,10 @@
         {% if repo.description %}
         <p class="text-xs text-gray-600 mb-3 line-clamp-2">{{ repo.description }}</p>
         {% else %}
-        <p class="text-xs text-gray-400 mb-3 italic">Aucune description</p>
+        <p class="text-xs text-gray-400 mb-3 italic">No description</p>
         {% endif %}
         
-        <!-- Métriques -->
+        <!-- Metrics -->
         <div class="flex items-center gap-3 text-2xs text-gray-500 mb-3">
           {% if repo.language and repo.language != 'N/A' %}
           <span class="flex items-center">
@@ -224,7 +443,7 @@
           {% if repo.private %}
           <span class="flex items-center text-amber-600">
             <i data-lucide="lock" class="w-3 h-3 mr-1"></i>
-            Privé
+            Private
           </span>
           {% else %}
           <span class="flex items-center text-green-600">
@@ -234,14 +453,14 @@
           {% endif %}
         </div>
         
-        <!-- Dernière mise à jour -->
+        <!-- Last Update -->
         <div class="flex items-center justify-between pt-2 border-t border-gray-100">
           <span class="text-2xs text-gray-400">
             <i data-lucide="clock" class="w-3 h-3 inline mr-1"></i>
             {{ repo.updated_at[:10] if repo.updated_at else 'N/A' }}
           </span>
-          <span class="text-blue-600 text-2xs font-medium inline-flex items-center">
-            Voir
+          <span class="text-black text-2xs font-medium inline-flex items-center">
+            View
             <i data-lucide="external-link" class="w-3 h-3 ml-1"></i>
           </span>
         </div>
@@ -249,27 +468,27 @@
       {% endfor %}
     </div>
   {% else %}
-    <!-- Aucun dépôt trouvé -->
-    <div class="text-center py-16 bg-white rounded-xl border border-gray-200">
+    <!-- No repositories found -->
+    <div class="text-center py-16 bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200">
       <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
         <i data-lucide="git-branch" class="w-8 h-8 text-gray-400"></i>
       </div>
-      <h3 class="text-lg font-medium text-gray-900 mb-2">Aucun dépôt trouvé</h3>
+      <h3 class="text-lg font-medium text-gray-900 mb-2">No repositories found</h3>
       <p class="text-gray-600 text-sm mb-6 max-w-md mx-auto">
-        Nous n'avons pas pu récupérer vos dépôts. Vérifiez que votre compte est bien connecté et que vous avez des dépôts sur {{ user.platform|capitalize if user and user.platform else 'votre plateforme' }}.
+        We couldn't retrieve your repositories. Make sure your account is connected and you have repositories on {{ user.platform|capitalize if user and user.platform else 'your platform' }}.
       </p>
-      <a href="/dashboard" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors">
-        Retour au dashboard
+      <a href="/dashboard" class="inline-flex items-center px-4 py-2 bg-black text-white text-sm rounded-lg hover:bg-gray-800 transition-colors">
+        Back to Dashboard
       </a>
     </div>
   {% endif %}
   
-  <!-- Pagination (si plus de 30 dépôts) -->
+  <!-- Pagination (if more than 30 repos) -->
   {% if repositories|length > 30 %}
   <div class="mt-8 flex justify-center">
     <nav class="flex items-center space-x-2">
       <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">←</button>
-      <button class="px-3 py-1 bg-blue-600 text-white rounded-lg text-sm">1</button>
+      <button class="px-3 py-1 bg-black text-white rounded-lg text-sm">1</button>
       <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">2</button>
       <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">3</button>
       <span class="text-gray-400">...</span>
@@ -279,29 +498,139 @@
   {% endif %}
 </main>
 
-<!-- Footer -->
-<footer class="bg-white/80 backdrop-blur-md border-t border-gray-200/50 mt-8 py-4">
-  <div class="max-w-7xl mx-auto px-4 text-center">
-    <p class="text-xs text-gray-400">
-      <i data-lucide="github" class="w-3 h-3 inline mx-1"></i>
-      <i data-lucide="gitlab" class="w-3 h-3 inline mx-1"></i>
-      <i data-lucide="bitbucket" class="w-3 h-3 inline mx-1"></i>
-      Dépôts synchronisés en temps réel
-    </p>
+<!-- Footer (identical to dashboard) -->
+<footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
+      <a href="/all_project" class="footer-link">All Projects</a>
+      <span class="text-gray-300">•</span>
+      <a href="/parametre" class="footer-link">Settings</a>
+      <span class="text-gray-300">•</span>
+      <a href="/api-keys" class="footer-link">API Keys</a>
+      <span class="text-gray-300">•</span>
+      <a href="/documentation" class="footer-link">Documentation</a>
+      <span class="text-gray-300">•</span>
+      <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
+      <span class="text-gray-300">•</span>
+      <a href="/about" class="footer-link">About</a>
+      <span class="text-gray-300">•</span>
+      <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
+    </div>
+    <div class="text-center mt-3">
+      <p class="text-2xs text-gray-400">© 2025 Mindus Forge. All rights reserved.</p>
+    </div>
   </div>
 </footer>
 
-<!-- Scripts -->
+<!-- Scripts (same as dashboard) -->
 <script>
-  function initLucide() {
-    if (window.lucide) {
-      lucide.createIcons();
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+  
+  function initLucide() { 
+    if (window.lucide) lucide.createIcons(); 
+  }
+  
+  // Email Modal Functions (kept for consistency)
+  function openEmailModal() {
+    document.getElementById('emailModal').classList.add('show');
+  }
+  
+  function closeEmailModal() {
+    document.getElementById('emailModal').classList.remove('show');
+    document.getElementById('modalEmail').value = '';
+  }
+  
+  async function saveEmailFromModal() {
+    const email = document.getElementById('modalEmail').value.trim();
+    if (!email || !email.includes('@')) {
+      alert('Please enter a valid email address');
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/user/email', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email })
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        alert('Email saved successfully!');
+        closeEmailModal();
+        location.reload();
+      } else {
+        alert('Error: ' + (data.error || 'Could not save email'));
+      }
+    } catch (error) {
+      alert('Error saving email');
     }
   }
   
-  window.addEventListener('load', initLucide);
-  setTimeout(initLucide, 50);
+  // Check email status on page load
+  async function checkEmailStatus() {
+    try {
+      const response = await fetch('/api/user/email');
+      const data = await response.json();
+      
+      const sidebarEmail = document.getElementById('sidebar-email');
+      
+      if (data.email && data.email !== '' && !data.needs_update) {
+        if (sidebarEmail) {
+          sidebarEmail.innerHTML = escapeHtml(data.email);
+        }
+      } else {
+        if (sidebarEmail) {
+          sidebarEmail.innerHTML = '<span class="text-amber-600">Email required</span>';
+        }
+      }
+      
+      if (window.lucide) lucide.createIcons();
+    } catch (error) {
+      console.error('Error checking email status:', error);
+    }
+  }
+  
+  function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  window.addEventListener('load', () => {
+    initLucide();
+    checkEmailStatus();
+  });
+  setTimeout(initLucide, 100);
+  setTimeout(initLucide, 300);
 </script>
+
+<!-- Email Modal (hidden, kept for consistency) -->
+<div id="emailModal" class="modal-overlay">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3>Add your email address</h3>
+      <button onclick="closeEmailModal()" class="modal-close">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <p class="text-sm text-gray-600 mb-4">Your email will be used for account notifications and recovery.</p>
+    <input type="email" id="modalEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-4 focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="your@email.com">
+    <div class="flex justify-end gap-3">
+      <button onclick="closeEmailModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
+      <button onclick="saveEmailFromModal()" class="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">Save</button>
+    </div>
+  </div>
+</div>
 
 </body>
 </html>
