@@ -179,7 +179,6 @@
             background: transparent;
         }
         
-        /* CodeMirror wrapper styles */
         .code-block-wrapper {
             position: relative;
             margin: 1rem 0;
@@ -394,9 +393,9 @@
             <button class="w-full flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl text-[15px] transition-all">
                 <i data-lucide="folder" class="w-5 h-5"></i> Spaces
             </button>
-            <button class="w-full flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl text-[15px] transition-all">
+            <a href="/api-keys" class="w-full flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl text-[15px] transition-all">
                 <i data-lucide="key" class="w-5 h-5"></i> API Keys
-            </button>
+            </a>
 
             <div class="mt-8 pt-4">
                 <p class="px-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-3">My Conversations</p>
@@ -434,6 +433,7 @@
             </div>
         </nav>
 
+        <!-- User Profile Section - Dynamic Email Display -->
         <div class="mt-auto border-t border-black/5 min-w-[320px]">
             <div class="p-4 space-y-1">
                 <button @click="sidebarOpen = false" class="w-full flex items-center gap-3 px-3 py-2 text-gray-500 hover:bg-gray-50 rounded-lg text-sm">
@@ -441,20 +441,26 @@
                 </button>
                 <div class="relative">
                     <button @click="profileMenuOpen = !profileMenuOpen" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg transition-all">
-                        <div class="w-9 h-9 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold">M</div>
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold">
+                            <span x-text="userInitials">M</span>
+                        </div>
                         <div class="flex flex-col flex-1 text-left">
-                            <span class="text-sm font-medium text-gray-700">mindus0</span>
-                            <span class="text-[11px] text-gray-400">Copilot Free</span>
+                            <span class="text-sm font-medium text-gray-700" x-text="userName">User</span>
+                            <span class="text-[11px] text-gray-400" x-text="userEmailDisplay">Loading...</span>
                         </div>
                         <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform" :class="profileMenuOpen ? 'rotate-180' : ''"></i>
                     </button>
                     <div x-show="profileMenuOpen" @click.outside="profileMenuOpen = false" class="absolute bottom-full left-0 mb-2 w-full profile-card rounded-xl z-50" x-cloak>
                         <div class="p-4">
-                            <div class="mb-4"><p class="text-sm font-medium text-gray-700">mindus0</p><p class="text-xs text-gray-500">Copilot Free</p></div>
+                            <div class="mb-4">
+                                <p class="text-sm font-medium text-gray-700" x-text="userName">User</p>
+                                <p class="text-xs text-gray-500" x-text="userEmailDisplay">No email</p>
+                                <p class="text-xs text-gray-400 mt-1">Copilot Free</p>
+                            </div>
                             <div class="space-y-1">
-                                <button class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-sm text-gray-700">
+                                <a href="/parametre" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-sm text-gray-700">
                                     <i data-lucide="settings" class="w-4 h-4"></i> Settings
-                                </button>
+                                </a>
                                 <button class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-sm text-gray-700">
                                     <i data-lucide="crown" class="w-4 h-4"></i> Upgrade plan
                                 </button>
@@ -462,6 +468,10 @@
                                 <button @click="clearAllHistory" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-50 rounded-lg text-sm text-red-600">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i> Clear all history
                                 </button>
+                                <div class="h-px bg-gray-100 my-1"></div>
+                                <a href="/auth/logout" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-50 rounded-lg text-sm text-red-600">
+                                    <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -698,6 +708,7 @@
                 API_RENAME_URL: "/api/gemini/chat/rename",
                 API_FORGE_EXECUTE_URL: "/api/forge/execute",
                 API_FORGE_REPOSITORIES_URL: "/api/forge/repositories",
+                API_USER_PROFILE_URL: "/api/user/profile",
                 FRONTEND_BASE_PATH: "/mindus_forge",
 
                 sidebarOpen: false, modelMenuOpen: false, selectedModel: 'Claude Haiku 4.5',
@@ -711,14 +722,49 @@
                 forgeModalOpen: false, forgePlatform: 'github', forgeRepository: '', forgeBranch: 'main',
                 forgePrompt: '', forgeContext: '', forgeExecuting: false, forgeStatus: '',
                 forgeStatusType: '', forgeRepositories: [], forgeGeneratedFiles: [],
+                
+                // User info for sidebar
+                userName: 'User',
+                userEmail: '',
+                userAvatar: null,
+                userInitials: 'U',
 
                 init() { 
                     this.setupDragAndDrop(); 
                     this.loadConversationId(); 
                     this.loadUserConversations();
+                    this.loadUserProfile();
                     this.handleResize(); 
                     window.addEventListener('resize', () => this.handleResize());
                     setTimeout(() => initLucide(), 100);
+                },
+                
+                async loadUserProfile() {
+                    try {
+                        const response = await fetch(this.API_USER_PROFILE_URL);
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data) {
+                                this.userName = data.name || 'User';
+                                this.userEmail = data.email || '';
+                                if (data.email && data.email !== 'None' && !data.email.includes('@users.noreply.github.com')) {
+                                    this.userEmailDisplay = this.userEmail;
+                                } else {
+                                    this.userEmailDisplay = 'Email required';
+                                }
+                                this.userInitials = (this.userName.charAt(0) || 'U').toUpperCase();
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error loading user profile:', error);
+                    }
+                },
+                
+                get userEmailDisplay() {
+                    if (this.userEmail && this.userEmail !== 'None' && !this.userEmail.includes('@users.noreply.github.com')) {
+                        return this.userEmail;
+                    }
+                    return 'Email required';
                 },
                 
                 async loadUserConversations() {
@@ -996,7 +1042,6 @@
                         const response = await fetch(this.API_FORGE_EXECUTE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) }); 
                         const result = await response.json(); 
                         if (result.success) { 
-                            // --- CORRECTION PRINCIPALE : extraction robuste des chemins de fichiers ---
                             let rawFiles = result.files || [];
                             let filePaths = [];
                             for (let f of rawFiles) {
@@ -1004,8 +1049,6 @@
                                     filePaths.push(f.path);
                                 } else if (typeof f === 'string') {
                                     filePaths.push(f);
-                                } else {
-                                    console.warn('Fichier non reconnu:', f);
                                 }
                             }
                             this.forgeGeneratedFiles = filePaths;
