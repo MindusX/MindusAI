@@ -50,7 +50,6 @@ class User(db.Model):
     # Relations
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
-    chat_messages = db.relationship('ChatMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     forge_tasks = db.relationship('ForgeTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
@@ -120,6 +119,7 @@ class ApiKey(db.Model):
 
 
 class ChatSession(db.Model):
+    """Modèle des sessions de chat - Table pour grouper les conversations"""
     __tablename__ = 'chat_sessions'
     __table_args__ = {'extend_existing': True}
     
@@ -131,7 +131,7 @@ class ChatSession(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    messages = db.relationship('ChatMessage', backref='session', lazy='dynamic', cascade='all, delete-orphan', order_by='ChatMessage.timestamp')
+    # PAS DE RELATION messages ici - elle sera gérée via les requêtes directes
     
     __table_args__ = (
         db.Index('idx_chat_session_user', 'user_id'),
@@ -148,8 +148,7 @@ class ChatSession(db.Model):
             'title': self.title,
             'is_active': self.is_active,
             'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
-            'message_count': ChatMessage.query.filter_by(conversation_id=self.session_uuid).count()
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
         }
     
     def __repr__(self):
@@ -157,7 +156,7 @@ class ChatSession(db.Model):
 
 
 class ChatMessage(db.Model):
-    """Modèle des messages de chat"""
+    """Modèle des messages de chat - Structure existante avec user_id et conversation_id"""
     __tablename__ = 'chat_messages'
     __table_args__ = {'extend_existing': True}
     
@@ -169,10 +168,9 @@ class ChatMessage(db.Model):
     files_data = db.Column(db.Text, default='')
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     
-    # PROPRIÉTÉ CRITIQUE POUR LA COMPATIBILITÉ
+    # Propriété pour compatibilité avec le code existant
     @property
     def created_at(self):
-        """Synonyme pour timestamp - requis par le code existant"""
         return self.timestamp
     
     @created_at.setter
@@ -201,6 +199,7 @@ class ChatMessage(db.Model):
 
 
 class ForgeTask(db.Model):
+    """Modèle pour le suivi des tâches de génération asynchrones"""
     __tablename__ = 'forge_tasks'
     __table_args__ = {'extend_existing': True}
     
