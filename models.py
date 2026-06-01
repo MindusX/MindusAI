@@ -66,6 +66,7 @@ class User(db.Model):
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_messages = db.relationship('ChatMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    forge_tasks = db.relationship('ForgeTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
         """Convertit l'objet User en dictionnaire (compatible avec l'ancien format Baserow)"""
@@ -149,6 +150,9 @@ class ChatSession(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
+    # Relations
+    messages = db.relationship('ChatMessage', backref='session', lazy='dynamic', cascade='all, delete-orphan', order_by='ChatMessage.created_at')
+    
     # Index pour optimiser les requêtes
     __table_args__ = (
         db.Index('idx_chat_session_user', 'user_id'),
@@ -208,3 +212,60 @@ class ChatMessage(db.Model):
     
     def __repr__(self):
         return f'<ChatMessage {self.id}: {self.role} in {self.conversation_id}>'
+
+
+class ForgeTask(db.Model):
+    """Modèle pour le suivi des tâches de génération asynchrones"""
+    __tablename__ = 'forge_tasks'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    task_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    
+    # Informations de la tâche
+    project_name = db.Column(db.String(255), nullable=True)
+    description = db.Column(db.Text, nullable=True)
+    platform = db.Column(db.String(50), nullable=False)  # github, gitlab, bitbucket
+    repository_name = db.Column(db.String(255), nullable=False)
+    repository_url = db.Column(db.Text, nullable=True)
+    
+    # Statut de la tâche
+    status = db.Column(db.String(50), default='pending')  # pending, processing, completed, failed
+    error_message = db.Column(db.Text, nullable=True)
+    
+    # Métadonnées
+    files_count = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    completed_at = db.Column(db.DateTime, nullable=True)
+    
+    # Index pour optimiser les requêtes
+    __table_args__ = (
+        db.Index('idx_forge_task_user', 'user_id'),
+        db.Index('idx_forge_task_status', 'status'),
+        db.Index('idx_forge_task_created', 'created_at'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        """Convertit l'objet ForgeTask en dictionnaire"""
+        return {
+            'id': self.id,
+            'task_uuid': self.task_uuid,
+            'user_id': self.user_id,
+            'project_name': self.project_name,
+            'description': self.description,
+            'platform': self.platform,
+            'repository_name': self.repository_name,
+            'repository_url': self.repository_url,
+            'status': self.status,
+            'error_message': self.error_message,
+            'files_count': self.files_count,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'completed_at': self.completed_at.isoformat() if self.completed_at else None
+        }
+    
+    def __repr__(self):
+        return f'<ForgeTask {self.id}: {self.status} - {self.project_name or self.repository_name}>'
