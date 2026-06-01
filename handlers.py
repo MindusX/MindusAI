@@ -2,6 +2,7 @@
 Handlers - Fonctions utilitaires pour l'application MindusForge
 Contient la logique métier, les interactions avec PostgreSQL, OAuth, etc.
 Version migrée vers PostgreSQL avec gestion des sessions de chat
+et support du système de nommage intelligent.
 """
 
 import os
@@ -57,15 +58,25 @@ OAUTH_CONFIG = {
 # Variables globales
 forge_engine = None
 chat_engine = None
+github_pat_token = None
 
 
 def init_engines(deepseek_api_key):
     """Initialise les moteurs de forge et chat."""
-    global forge_engine, chat_engine
+    global forge_engine, chat_engine, github_pat_token
     if deepseek_api_key:
         forge_engine = ForgeEngine(deepseek_api_key)
         chat_engine = ChatEngine(deepseek_api_key)
         logger.info("Moteurs de forge et chat initialisés avec OpenRouter")
+        
+        # Vérifier si le token GitHub PAT est disponible
+        github_pat_token = os.environ.get('GITHUB_PAT_TOKEN')
+        if github_pat_token:
+            masked_token = github_pat_token[:10] + "..." if len(github_pat_token) > 10 else "***"
+            logger.info(f"✅ Token GitHub PAT chargé: {masked_token}")
+        else:
+            logger.warning("⚠️ Token GitHub PAT non disponible - les écritures GitHub échoueront")
+        
         return True
     else:
         logger.warning("Clé API DeepSeek manquante - fonctionnalités de forge et chat désactivées")
@@ -80,6 +91,11 @@ def get_forge_engine():
 def get_chat_engine():
     """Retourne l'instance du moteur de chat."""
     return chat_engine
+
+
+def get_github_pat_token():
+    """Retourne le token GitHub PAT pour les opérations d'écriture."""
+    return github_pat_token
 
 
 def get_oauth_config():
@@ -645,7 +661,7 @@ def get_user_repos(platform, access_token, limit=6):
         return []
 
 
-# ==================== FONCTIONS CHAT POSTGRESQL (CORRIGÉES) ====================
+# ==================== FONCTIONS CHAT POSTGRESQL ====================
 
 def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
     """Sauvegarde un message dans PostgreSQL - Table chat_messages avec création automatique de session"""
@@ -780,16 +796,12 @@ def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, li
 
 
 def get_user_conversations(app, user_id: str, limit: int = 50):
-    """
-    Récupère la liste des conversations d'un utilisateur
-    à partir des messages existants dans chat_messages
-    """
+    """Récupère la liste des conversations d'un utilisateur"""
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
         from sqlalchemy import func
         
-        # Récupérer toutes les conversations uniques depuis chat_messages
         conversations_data = db.session.query(
             ChatMessage.conversation_id,
             func.count(ChatMessage.id).label('message_count'),
@@ -801,7 +813,6 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
         for conv_data in conversations_data:
             conv_id = conv_data.conversation_id
             
-            # Récupérer le premier message utilisateur pour le titre
             first_user_msg = ChatMessage.query.filter_by(
                 user_id=user_id_int,
                 conversation_id=conv_id,
@@ -815,20 +826,12 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 if len(content) > 40:
                     title += '...'
             
-            # Récupérer le dernier message
-            last_msg = ChatMessage.query.filter_by(
-                user_id=user_id_int,
-                conversation_id=conv_id
-            ).order_by(ChatMessage.timestamp.desc()).first()
-            
-            # Vérifier si une session existe, sinon en créer une
             session = ChatSession.query.filter_by(
                 user_id=user_id_int,
                 session_uuid=conv_id
             ).first()
             
             if not session:
-                # Créer une session pour cette conversation
                 session = ChatSession(
                     user_id=user_id_int,
                     session_uuid=conv_id,
@@ -861,13 +864,11 @@ def delete_conversation(app, user_id: str, conversation_id: str):
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        # Supprimer les messages
         deleted_count = ChatMessage.query.filter_by(
             user_id=user_id_int,
             conversation_id=str(conversation_id)
         ).delete()
         
-        # Supprimer la session
         ChatSession.query.filter_by(
             user_id=user_id_int,
             session_uuid=str(conversation_id)
@@ -889,10 +890,7 @@ def delete_all_user_conversations(app, user_id: str):
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        # Supprimer tous les messages
         deleted_messages = ChatMessage.query.filter_by(user_id=user_id_int).delete()
-        
-        # Supprimer toutes les sessions
         deleted_sessions = ChatSession.query.filter_by(user_id=user_id_int).delete()
         
         db.session.commit()
@@ -907,9 +905,7 @@ def delete_all_user_conversations(app, user_id: str):
 
 
 def update_conversation_title(app, user_id: str, conversation_id: str, new_title: str):
-    """
-    Met à jour le titre d'une conversation.
-    """
+    """Met à jour le titre d'une conversation."""
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
@@ -934,18 +930,13 @@ def update_conversation_title(app, user_id: str, conversation_id: str, new_title
         return False
 
 
-# ==================== FONCTIONS DE SYNCHRONISATION ====================
-
 def sync_chat_sessions(app, user_id: int):
-    """
-    Synchronise les sessions à partir des messages existants.
-    """
+    """Synchronise les sessions à partir des messages existants."""
     try:
         from sqlalchemy import func
         
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        # Récupérer toutes les conversations uniques
         conversations = db.session.query(
             ChatMessage.conversation_id,
             func.count(ChatMessage.id).label('count'),
@@ -961,7 +952,6 @@ def sync_chat_sessions(app, user_id: int):
             ).first()
             
             if not existing:
-                # Récupérer le premier message pour le titre
                 first_msg = ChatMessage.query.filter_by(
                     user_id=user_id_int,
                     conversation_id=conv.conversation_id,
@@ -994,3 +984,70 @@ def sync_chat_sessions(app, user_id: int):
         db.session.rollback()
         logger.error(f"Erreur synchronisation: {str(e)}")
         return 0
+
+
+# ==================== FONCTIONS POUR LE SYSTÈME DE NOMMAGE ====================
+
+def test_file_naming_system():
+    """Teste le système de nommage intelligent au démarrage."""
+    try:
+        from file_namer import ContentAnalyzer, FileNameGenerator, PromptEnhancer
+        
+        logger.info("🔍 Test du système de nommage intelligent...")
+        
+        # Test 1: Détection de route Flask
+        route_content = '''
+from flask import Blueprint, request, jsonify
+
+user_bp = Blueprint('user', __name__)
+
+@user_bp.route('/users', methods=['GET'])
+def get_users():
+    return jsonify({"users": []})
+'''
+        result1 = FileNameGenerator.generate_filename(route_content, 1)
+        logger.info(f"   Test route Flask: {result1['full_path']}")
+        
+        # Test 2: Détection de modèle
+        model_content = '''
+from sqlalchemy import Column, Integer, String
+from database import Base
+
+class User(Base):
+    __tablename__ = 'users'
+    id = Column(Integer, primary_key=True)
+    name = Column(String(50))
+'''
+        result2 = FileNameGenerator.generate_filename(model_content, 2)
+        logger.info(f"   Test modèle: {result2['full_path']}")
+        
+        # Test 3: Détection de composant React
+        react_content = '''
+import React, { useState } from 'react';
+
+const UserProfile = ({ user }) => {
+    const [isEditing, setIsEditing] = useState(false);
+    return <div>{user.name}</div>;
+};
+
+export default UserProfile;
+'''
+        result3 = FileNameGenerator.generate_filename(react_content, 3)
+        logger.info(f"   Test composant React: {result3['full_path']}")
+        
+        logger.info("✅ Système de nommage intelligent opérationnel")
+        return True
+        
+    except ImportError as e:
+        logger.warning(f"⚠️ Système de nommage non disponible: {e}")
+        return False
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur lors du test du système de nommage: {e}")
+        return False
+
+
+# Appeler le test au chargement du module (si possible)
+try:
+    test_file_naming_system()
+except Exception as e:
+    logger.debug(f"Test système de nommage différé: {e}")
