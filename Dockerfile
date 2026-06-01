@@ -23,6 +23,8 @@ COPY chat_engine.py .
 COPY handlers.py .
 COPY email_handlers.py .
 COPY email_routes.py .
+COPY file_namer.py .
+COPY file_namer_integration.py .
 
 # Nouveaux modules pour la gestion dynamique des paramètres et clés API
 COPY api_keys_routes.py .
