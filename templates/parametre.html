@@ -63,22 +63,48 @@
       z-index: 1;
     }
 
-    nav {
-      background: transparent !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-      border-bottom: none !important;
-      box-shadow: none !important;
-      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    /* Sidebar styles (identical to dashboard) */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 350px;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 50;
+      padding: 2rem 1.5rem;
+      overflow-y: auto;
     }
+
+    .sidebar.open { right: 0; }
     
-    nav.scrolled {
+    .sidebar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+    /* Navbar styles */
+    nav.main-nav {
       background: rgba(255, 255, 255, 0.7) !important;
       backdrop-filter: blur(10px) !important;
       -webkit-backdrop-filter: blur(10px) !important;
       border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
     }
-    
+
     #mobile-menu {
       background: rgba(255, 255, 255, 0.95) !important;
       backdrop-filter: blur(10px);
@@ -86,16 +112,18 @@
     }
 
     .settings-card {
-      background: white;
-      border: 1px solid #eef2f6;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
       border-radius: 24px;
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       margin-bottom: 24px;
     }
     
     .settings-card:hover {
-      border-color: #3b82f6;
-      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
     }
 
     .setting-group {
@@ -111,6 +139,7 @@
       border: 1px solid rgba(220, 38, 38, 0.3);
       background: rgba(220, 38, 38, 0.03);
       border-radius: 24px;
+      padding: 1.5rem;
     }
 
     .toast-notification {
@@ -133,16 +162,14 @@
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      background: black;
       color: white;
       border: none;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
       transition: all 0.3s;
     }
     
     .btn-primary:hover {
-      background: linear-gradient(135deg, #1d4ed8, #4338ca);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+      background: #1a1a1a;
       transform: translateY(-2px);
     }
     
@@ -155,8 +182,8 @@
     
     .btn-secondary:hover {
       background: #f8fafc;
-      border-color: #3b82f6;
-      color: #2563eb;
+      border-color: black;
+      color: black;
       transform: translateY(-2px);
     }
 
@@ -205,13 +232,33 @@
       transition: all 0.2s;
     }
     .preference-select:hover {
-      border-color: #3b82f6;
+      border-color: black;
     }
     .preference-select:focus {
       outline: none;
-      border-color: #3b82f6;
-      ring: 2px solid #3b82f6;
+      border-color: black;
+      ring: 2px solid black;
     }
+
+    .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 0.1rem 0.3rem;
+      border-radius: 9999px;
+      border: 2px solid white;
+    }
+
+    .footer-link {
+      color: #64748b;
+      transition: color 0.2s ease;
+      font-size: 0.875rem;
+    }
+    .footer-link:hover { color: #2563eb; }
 
     /* Password visibility toggle */
     .password-wrapper {
@@ -234,7 +281,7 @@
       padding: 0;
     }
     .toggle-password:hover {
-      color: #2563eb;
+      color: black;
     }
 
     /* Phone input styling */
@@ -255,8 +302,8 @@
     }
     .phone-input:focus {
       outline: none;
-      border-color: #2563eb;
-      ring: 2px solid #2563eb;
+      border-color: black;
+      ring: 2px solid black;
     }
 
     @media (max-width: 768px) {
@@ -270,13 +317,87 @@
       .preference-select {
         width: 100%;
       }
+      .sidebar { width: 85%; }
     }
   </style>
 </head>
 <body>
 
-<!-- Navigation avec menu burger (identique au dashboard) -->
-<nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar (identical to dashboard) -->
+<div id="sidebar" class="sidebar">
+  <div class="flex justify-between items-center mb-8">
+    <div class="flex items-center">
+      <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+        <span class="text-white font-bold text-sm">MF</span>
+      </div>
+      <span class="ml-3 font-semibold text-gray-900">Menu</span>
+    </div>
+    <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+    </button>
+  </div>
+
+  <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg">
+    <div class="flex-shrink-0">
+      {% if user and user.avatar %}
+        <img src="{{ user.avatar }}" alt="Avatar" class="w-10 h-10 rounded-full">
+      {% else %}
+        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold">
+          {{ user.name[0] if user and user.name else 'U' }}
+        </div>
+      {% endif %}
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-sm font-medium text-gray-900 truncate">{{ user.name if user and user.name else 'User' }}</p>
+      <p class="text-xs text-gray-500 truncate" id="sidebar-email">
+        {% if user and user.email and user.email != '' and user.email != 'None' %}
+          {{ user.email }}
+        {% else %}
+          <span class="text-amber-600">Email required</span>
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="space-y-1">
+    <a href="/dashboard" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-sm font-medium">Dashboard</span>
+    </a>
+    <a href="/mindus_forge" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="hammer" class="w-5 h-5"></i><span class="text-sm font-medium">Mindus Forge</span>
+    </a>
+    <a href="/all_project" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="folder" class="w-5 h-5"></i><span class="text-sm font-medium">My Projects</span>
+    </a>
+    <a href="/parametre" class="flex items-center space-x-3 p-3 bg-gray-100 text-gray-900 rounded-lg transition-colors">
+      <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
+    </a>
+    <a href="/api-keys" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="key" class="w-5 h-5"></i><span class="text-sm font-medium">API Keys</span>
+    </a>
+    <a href="/documentation" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Documentation</span>
+    </a>
+    <a href="/about" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="info" class="w-5 h-5"></i><span class="text-sm font-medium">About</span>
+    </a>
+    <a href="/pricing" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="credit-card" class="w-5 h-5"></i><span class="text-sm font-medium">Pricing</span>
+    </a>
+  </div>
+
+  <div class="absolute bottom-8 left-6 right-6">
+    <a href="/auth/logout" class="flex items-center space-x-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+      <i data-lucide="log-out" class="w-5 h-5"></i><span class="text-sm font-medium">Logout</span>
+    </a>
+  </div>
+</div>
+
+<!-- Navigation Bar (identical to dashboard style) -->
+<nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
   <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
     <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
       <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
@@ -294,13 +415,17 @@
     </div>
 
     <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-      <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
-        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      <button class="relative p-2 hover:bg-gray-100 rounded-full transition-colors">
+        <i data-lucide="bell" class="w-4 h-4 text-gray-600"></i>
+        <span class="notification-badge">3</span>
+      </button>
+      <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+        <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
       </button>
     </div>
   </div>
 
-  <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
+  <div id="mobile-menu" class="hidden md:hidden mt-2 mx-4 p-4 rounded-xl shadow-lg">
     <div class="flex flex-col space-y-2">
       <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
       <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
@@ -548,7 +673,7 @@
     </div>
   </div>
 
-  <!-- API Keys Section - Redirige vers la page dédiée -->
+  <!-- API Keys Section -->
   <div class="settings-card p-6 md:p-8">
     <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
       <h2 class="text-xl font-semibold flex items-center">
@@ -606,7 +731,7 @@
   </div>
 
   <!-- Danger Zone -->
-  <div class="danger-zone p-6 md:p-8">
+  <div class="danger-zone">
     <h2 class="text-xl font-semibold text-red-600 mb-4 flex items-center">
       <i data-lucide="alert-triangle" class="w-6 h-6 mr-2"></i>
       Danger Zone
@@ -635,9 +760,26 @@
   </div>
 </main>
 
-<footer class="border-t border-black/5 mt-12 py-6 px-4">
-  <div class="max-w-7xl mx-auto text-center">
-    <p class="text-xs text-gray-500">© 2025 Mindus Forge. All rights reserved.</p>
+<footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-4">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
+      <a href="/all_project" class="footer-link">All Projects</a>
+      <span class="text-gray-300">•</span>
+      <a href="/parametre" class="footer-link">Settings</a>
+      <span class="text-gray-300">•</span>
+      <a href="/api-keys" class="footer-link">API Keys</a>
+      <span class="text-gray-300">•</span>
+      <a href="/documentation" class="footer-link">Documentation</a>
+      <span class="text-gray-300">•</span>
+      <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
+      <span class="text-gray-300">•</span>
+      <a href="/about" class="footer-link">About</a>
+      <span class="text-gray-300">•</span>
+      <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
+    </div>
+    <div class="text-center mt-3">
+      <p class="text-2xs text-gray-400">© 2025 Mindus Forge. All rights reserved.</p>
+    </div>
   </div>
 </footer>
 
@@ -672,8 +814,18 @@
     }
   }
 
-  // ==================== TOGGLE PASSWORD ====================
-  
+  // Sidebar functions
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+  // Toggle Password
   function togglePassword(inputId) {
     const input = document.getElementById(inputId);
     const button = input.nextElementSibling;
@@ -689,8 +841,7 @@
     if (window.lucide) lucide.createIcons();
   }
 
-  // ==================== EMAIL FUNCTIONS ====================
-  
+  // Email Functions
   async function updateEmail() {
     const emailInput = document.getElementById('user-email');
     const email = emailInput.value.trim();
@@ -726,17 +877,20 @@
       const data = await response.json();
       const emailInput = document.getElementById('user-email');
       const statusBadge = document.getElementById('email-status-badge');
+      const sidebarEmail = document.getElementById('sidebar-email');
       
       if (data.success) {
         if (data.email && data.email !== 'None' && !data.email.includes('@users.noreply.github.com')) {
           emailInput.value = data.email;
           statusBadge.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>Email configured ✓</span>';
           statusBadge.className = 'email-status-badge email-status-valid';
+          if (sidebarEmail) sidebarEmail.innerHTML = escapeHtml(data.email);
         } else {
           emailInput.value = '';
           emailInput.placeholder = 'No email configured - add one';
           statusBadge.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i><span>Email required ⚠</span>';
           statusBadge.className = 'email-status-badge email-status-warning';
+          if (sidebarEmail) sidebarEmail.innerHTML = '<span class="text-amber-600">Email required</span>';
         }
       }
       if (window.lucide) lucide.createIcons();
@@ -745,8 +899,7 @@
     }
   }
 
-  // ==================== PROFILE FUNCTIONS ====================
-  
+  // Profile Functions
   async function loadUserProfile() {
     try {
       const data = await apiRequest('/api/user/profile');
@@ -757,11 +910,9 @@
       document.getElementById('company').value = data.company || '';
       document.getElementById('location').value = data.location || '';
       
-      // Set phone with intl-tel-input
       const phoneInput = document.getElementById('phone');
       const phoneNumber = data.phone || '';
       
-      // Initialize or update intl-tel-input
       if (phoneInputInstance) {
         phoneInputInstance.destroy();
       }
@@ -778,7 +929,6 @@
         preferredCountries: ['us', 'fr', 'gb', 'ca', 'ht', 'de', 'es']
       });
       
-      // Set phone number if exists
       if (phoneNumber && phoneNumber.startsWith('+')) {
         phoneInputInstance.setNumber(phoneNumber);
       } else if (phoneNumber) {
@@ -812,7 +962,6 @@
   }
 
   async function saveProfile() {
-    // Get phone number with country code
     let phoneNumber = '';
     const phoneInput = document.getElementById('phone');
     if (phoneInputInstance) {
@@ -852,7 +1001,7 @@
     } catch (error) {}
   }
 
-  // Temperature slider display
+  // Temperature slider
   const temperatureSlider = document.getElementById('temperature');
   if (temperatureSlider) {
     temperatureSlider.addEventListener('input', function() {
@@ -860,8 +1009,7 @@
     });
   }
 
-  // ==================== PASSWORD FUNCTIONS ====================
-  
+  // Password Functions
   async function changePassword() {
     const current = document.getElementById('current-password').value;
     const newPass = document.getElementById('new-password').value;
@@ -891,8 +1039,7 @@
     } catch (error) {}
   }
 
-  // ==================== NOTIFICATIONS ====================
-  
+  // Notifications
   async function saveNotifications() {
     const data = {
       email_notifications: document.getElementById('email-notif').checked,
@@ -904,8 +1051,7 @@
     } catch (error) {}
   }
 
-  // ==================== CONNECTED ACCOUNTS ====================
-  
+  // Connected Accounts
   async function loadConnectedAccounts() {
     const container = document.getElementById('connected-accounts');
     try {
@@ -941,8 +1087,7 @@
     showToast('Disconnect feature coming soon');
   }
 
-  // ==================== SESSIONS ====================
-  
+  // Sessions
   async function loadSessions() {
     const container = document.getElementById('sessions-list');
     try {
@@ -975,17 +1120,6 @@
       loadSessions();
     } catch (error) {
       showToast('Error revoking session', true);
-    }
-  }
-
-  // ==================== DATA MANAGEMENT ====================
-  
-  async function exportData() {
-    try {
-      showToast('Exporting your data...');
-      window.location.href = '/api/user/data-export';
-    } catch (error) {
-      showToast('Error exporting data', true);
     }
   }
 
@@ -1023,31 +1157,15 @@
     return div.innerHTML;
   }
 
-  // Menu mobile
+  // Mobile menu
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
-  const menuIcon = document.getElementById('menu-icon');
   
   if (menuBtn && mobileMenu) {
     menuBtn.addEventListener('click', function() {
-      const isHidden = mobileMenu.classList.contains('hidden');
       mobileMenu.classList.toggle('hidden');
-      if (menuIcon) {
-        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
-        if (window.lucide) lucide.createIcons();
-      }
     });
   }
-
-  // Navbar scroll effect
-  const nav = document.getElementById('mainNav');
-  window.addEventListener('scroll', function() {
-    if (window.scrollY > 10) {
-      nav.classList.add('scrolled');
-    } else {
-      nav.classList.remove('scrolled');
-    }
-  });
 
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
