@@ -23,10 +23,7 @@ forge_bp = Blueprint('forge', __name__, url_prefix='/forge')
 @forge_bp.route('/generate', methods=['POST'])
 @login_required
 def generate_project():
-    """
-    Lance une génération asynchrone de projet.
-    Retourne immédiatement un ID de tâche (HTTP 202).
-    """
+    """Lance une génération asynchrone de projet avec nommage intelligent."""
     try:
         data = request.get_json()
         
@@ -117,10 +114,7 @@ def generate_project():
 @forge_bp.route('/push-direct', methods=['POST'])
 @login_required
 def push_direct():
-    """
-    Route synchrone et sécurisée pour le push direct de code vers Git.
-    Utilise le token GitHub PAT pour les opérations d'écriture.
-    """
+    """Route synchrone pour le push direct de code vers Git."""
     try:
         data = request.get_json()
         
@@ -167,20 +161,20 @@ def push_direct():
         
         logger.info(f"📤 Push direct initié par user {user_id} vers {platform}/{repository_name} ({len(files)} fichiers)")
         
+        # Afficher la structure des fichiers à pousser
+        for f in files:
+            logger.info(f"   📄 {f['path']}")
+        
         if platform == 'github':
-            # Vérifier si le token PAT est disponible
             if forge_engine.github_pat_token:
                 logger.info("✅ Token GitHub PAT disponible - les écritures seront possibles")
             else:
-                logger.warning("⚠️ Token GitHub PAT non disponible - l'écriture risque d'échouer")
-                logger.warning("   Ajoutez GITHUB_PAT_TOKEN dans les secrets Render")
+                logger.warning("⚠️ Token GitHub PAT non disponible")
             
-            # Extraire owner et repo
             if '/' in repository_name:
                 owner = repository_name.split('/')[0]
                 repo = repository_name.split('/')[1]
             else:
-                # Récupérer l'utilisateur GitHub connecté
                 user_res = requests.get(
                     "https://api.github.com/user",
                     headers={"Authorization": f"token {access_token}"}
@@ -228,7 +222,8 @@ def push_direct():
                 'success': True,
                 'message': f'Successfully pushed {len(files)} file(s) to {platform}/{repository_name} ({branch})',
                 'commit_sha': result.get('commit_sha'),
-                'files_count': len(files)
+                'files_count': len(files),
+                'files': [f['path'] for f in files]
             }), 200
         
         else:
@@ -279,7 +274,6 @@ def get_user_repositories():
         if platform == 'github':
             headers = {"Authorization": f"token {access_token}", "Accept": "application/vnd.github.v3+json"}
             
-            # Récupérer les dépôts personnels
             try:
                 response = requests.get(
                     "https://api.github.com/user/repos",
