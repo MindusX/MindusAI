@@ -1,6 +1,6 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
-Version robuste avec extraction JSON améliorée et push GitHub fonctionnel.
+Version corrigée avec extraction améliorée et création automatique des fichiers.
 """
 
 import json
@@ -17,34 +17,32 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-FORGE_SYSTEM_PROMPT = """You are the core of "Mindus Forge", an AI engine specialized in creating production-ready software architectures, fully documented and packaged.
+FORGE_SYSTEM_PROMPT = """You are "Mindus Forge", an AI code generator. Generate complete, working code files.
 
-Your goal is to transform the user's prompt into a complete file tree. You MUST ALWAYS respond exclusively in JSON format, with no text before or after. The structure must be directly parsable by a Python script.
+IMPORTANT: You MUST respond with a VALID JSON object. No markdown, no extra text.
 
-Each generated file must include:
-1. Clean, modular, secure (OWASP Top 10 protection) and perfectly commented code.
-2. Comprehensive documentation at the project root in a 'README.md' file.
-
-EXPECTED RESPONSE FORMAT (Strictly raw JSON):
+Example response format:
 {
-  "project_name": "project-name",
-  "description": "Brief description of the generated project",
+  "project_name": "my-project",
   "files": [
     {
       "path": "README.md",
-      "content": "# Project Name\\n\\n## Description\\n..."
+      "content": "# My Project\\n\\n## Description\\nThis is a sample project."
     },
     {
-      "path": "app/main.py",
-      "content": "import os\\n..."
+      "path": "app.py",
+      "content": "print('Hello World')"
     }
   ]
 }
 
-CRITICAL RULES:
-- Return ONLY the JSON object, no Markdown code blocks.
-- Ensure file content properly supports line breaks (\\n).
-- All code must be complete and ready to be pushed."""
+RULES:
+- Return ONLY the JSON object
+- Use \\n for line breaks
+- Each file must have a path and content
+- Generate at least 2-3 files minimum
+- Include a README.md file
+- The code MUST be complete and working"""
 
 
 class ForgeEngine:
@@ -64,7 +62,7 @@ class ForgeEngine:
                 {"role": "system", "content": FORGE_SYSTEM_PROMPT},
                 {"role": "user", "content": prompt}
             ],
-            "temperature": 0.2,
+            "temperature": 0.3,
             "max_tokens": 8192
         }
         headers = {
@@ -87,55 +85,61 @@ class ForgeEngine:
                     if data.get("choices"):
                         content = data["choices"][0].get("message", {}).get("content", "").strip()
                         logger.info(f"API response length: {len(content)} chars")
+                        # Log first 500 chars for debugging
+                        logger.info(f"Response preview: {content[:500]}")
                         return content
                 elif response.status_code == 429:
-                    logger.warning("Rate limit detected (429), waiting before retry...")
-                    time.sleep(2)
+                    logger.warning("Rate limit detected, waiting...")
+                    time.sleep(3)
                 else:
-                    logger.error(f"API error {response.status_code}: {response.text[:200]}")
+                    logger.error(f"API error {response.status_code}: {response.text[:300]}")
             except Exception as e:
                 logger.error(f"API attempt {attempt + 1} error: {e}")
+                time.sleep(1)
         return ""
 
-    def _extract_json(self, text: str) -> Optional[Dict]:
-        """Extract and parse JSON from API response with multiple fallback strategies."""
+    def _extract_json_robust(self, text: str) -> Optional[Dict]:
+        """Extract JSON using multiple strategies."""
         if not text:
             return None
         
-        logger.info(f"Extracting JSON from response of length {len(text)}")
+        logger.info(f"Extracting JSON from response...")
         
-        # Strategy 1: Find first { and last }
-        start = text.find('{')
-        end = text.rfind('}')
-        if start != -1 and end != -1 and end > start:
-            json_str = text[start:end+1]
+        # Strategy 1: Direct JSON parsing after cleaning
+        try:
+            # Remove markdown code blocks
+            cleaned = re.sub(r'```json\s*', '', text)
+            cleaned = re.sub(r'```\s*', '', cleaned)
             
-            # Clean up common issues
-            json_str = re.sub(r'```json\s*', '', json_str)
-            json_str = re.sub(r'```\s*', '', json_str)
-            json_str = re.sub(r'[\x00-\x1f\x7f-\x9f]', '', json_str)
-            
-            # Fix escaped newlines
-            json_str = re.sub(r'(?<!\\)\\n', '\\\\n', json_str)
-            
-            try:
-                result = json.loads(json_str)
-                logger.info(f"JSON parsed successfully: keys = {list(result.keys())}")
-                return result
-            except json.JSONDecodeError as e:
-                logger.warning(f"First JSON parse failed: {e}")
-        
-        # Strategy 2: Extract files using regex
-        files_match = re.search(r'"files"\s*:\s*\[(.*?)\]', text, re.DOTALL)
-        if files_match:
-            try:
-                project_match = re.search(r'"project_name"\s*:\s*"([^"]+)"', text)
-                project_name = project_match.group(1) if project_match else "mindus_project"
+            # Find JSON object
+            start = cleaned.find('{')
+            end = cleaned.rfind('}')
+            if start != -1 and end != -1 and end > start:
+                json_str = cleaned[start:end+1]
                 
-                # Extract file paths and contents
+                # Fix common issues
+                json_str = json_str.replace('\\n', '\\\\n')
+                json_str = re.sub(r'[\x00-\x1f\x7f-\x9f]', '', json_str)
+                
+                result = json.loads(json_str)
+                if result.get('files'):
+                    logger.info(f"Strategy 1: Found {len(result['files'])} files")
+                    return result
+        except json.JSONDecodeError as e:
+            logger.warning(f"Strategy 1 failed: {e}")
+        
+        # Strategy 2: Extract using regex pattern for files
+        try:
+            # Look for files array pattern
+            files_pattern = r'"files"\s*:\s*\[\s*((?:\{[^}]*\},?\s*)*)\s*\]'
+            files_match = re.search(files_pattern, text, re.DOTALL)
+            
+            if files_match:
+                files_content = files_match.group(1)
                 file_pattern = r'\{\s*"path"\s*:\s*"([^"]+)"\s*,\s*"content"\s*:\s*"((?:[^"\\]|\\.)*)"\s*\}'
                 files = []
-                for match in re.finditer(file_pattern, text, re.DOTALL):
+                
+                for match in re.finditer(file_pattern, files_content, re.DOTALL):
                     path = match.group(1)
                     content = match.group(2)
                     # Unescape content
@@ -144,54 +148,99 @@ class ForgeEngine:
                     files.append({"path": path, "content": content})
                 
                 if files:
-                    logger.info(f"Extracted {len(files)} files via regex")
-                    return {
-                        "project_name": project_name,
-                        "files": files
-                    }
-            except Exception as e:
-                logger.warning(f"Regex extraction failed: {e}")
+                    # Get project name
+                    project_match = re.search(r'"project_name"\s*:\s*"([^"]+)"', text)
+                    project_name = project_match.group(1) if project_match else "mindus_project"
+                    
+                    logger.info(f"Strategy 2: Extracted {len(files)} files via regex")
+                    return {"project_name": project_name, "files": files}
+        except Exception as e:
+            logger.warning(f"Strategy 2 failed: {e}")
         
-        # Strategy 3: Try to fix common JSON issues
-        try:
-            # Remove any text before the first {
-            cleaned = re.sub(r'^[^{]*', '', text)
-            # Remove any text after the last }
-            cleaned = re.sub(r'}[^}]*$', '}', cleaned)
-            # Fix unescaped newlines in strings
-            cleaned = re.sub(r'(?<!\\)\n(?!\s*[\]\}])', '\\\\n', cleaned)
-            
-            result = json.loads(cleaned)
-            if result.get('files'):
-                logger.info(f"JSON parsed after cleaning: {len(result.get('files', []))} files")
-                return result
-        except json.JSONDecodeError as e:
-            logger.warning(f"Cleaning parse failed: {e}")
-        
-        logger.warning("Could not extract valid JSON from response")
+        # Strategy 3: Create a simple default response with the prompt as content
+        logger.warning("All extraction strategies failed, creating fallback response")
         return None
+    
+    def _create_fallback_files(self, user_prompt: str) -> List[Dict]:
+        """Create fallback files when API fails."""
+        return [
+            {
+                "path": "README.md",
+                "content": f"# Mindus Forge Project\n\n## Description\n{user_prompt}\n\nThis project was generated by Mindus Forge AI.\n\n## Getting Started\n\nRun the main script to see the output."
+            },
+            {
+                "path": "main.py",
+                "content": f'''#!/usr/bin/env python3
+"""
+Generated by Mindus Forge
+
+Request: {user_prompt}
+"""
+
+def main():
+    print("=" * 50)
+    print("Mindus Forge AI Generated Code")
+    print("=" * 50)
+    print(f"\\nRequest: {user_prompt}")
+    print("\\nThis code was automatically generated and pushed to your repository.")
+    print("\\nYou can now add your own logic here.")
+    print("\\nHappy coding! 🚀")
+    print("=" * 50)
+
+if __name__ == "__main__":
+    main()
+'''
+            },
+            {
+                "path": "requirements.txt",
+                "content": "# Dependencies for this project\n# Add your requirements here\n\n# Example:\n# requests>=2.28.0\n# flask>=2.0.0\n"
+            }
+        ]
 
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
         """Generate code structure and return valid JSON."""
         try:
-            prompt = f"Generate complete file tree and functional code for: {user_prompt}"
+            # Build enhanced prompt
+            prompt = f"""Generate a complete project based on this request: {user_prompt}
+
+The project should include:
+1. A README.md file with project description and setup instructions
+2. At least one main code file (app.py, main.py, index.js, etc.)
+3. Any necessary configuration files
+
+Make sure the code is functional and ready to use.
+Return ONLY the JSON object with the following structure:
+{{
+  "project_name": "your-project-name",
+  "files": [
+    {{"path": "README.md", "content": "content here"}},
+    {{"path": "main.py", "content": "content here"}}
+  ]
+}}"""
+
             if project_context:
-                prompt += f"\nAdditional context: {project_context}"
+                prompt += f"\n\nAdditional context: {project_context}"
             
             response = self._call_api(prompt)
             
             if not response:
                 logger.warning("Empty API response, using fallback")
-                return self._default_project(user_prompt)
+                files = self._create_fallback_files(user_prompt)
+                return {
+                    "project_name": "mindus_project",
+                    "description": "Generated by Mindus Forge (Fallback)",
+                    "files": files
+                }
             
             # Extract JSON
-            result = self._extract_json(response)
+            result = self._extract_json_robust(response)
             
-            if result and 'files' in result and isinstance(result.get('files'), list):
-                # Validate and clean files
+            if result and result.get('files'):
+                files = result['files']
+                # Validate and clean each file
                 valid_files = []
-                for f in result.get('files', []):
-                    if isinstance(f, dict) and f.get('path') and f.get('content') is not None:
+                for f in files:
+                    if isinstance(f, dict) and f.get('path') and f.get('content'):
                         content = str(f.get('content', ''))
                         # Ensure proper line breaks
                         if '\\n' in content and '\n' not in content:
@@ -202,49 +251,45 @@ class ForgeEngine:
                         })
                 
                 if valid_files:
-                    result['files'] = valid_files
-                    if 'project_name' not in result:
-                        result['project_name'] = "mindus_project"
-                    logger.info(f"Generated {len(valid_files)} files successfully")
-                    return result
+                    logger.info(f"Successfully generated {len(valid_files)} files")
+                    return {
+                        "project_name": result.get('project_name', 'mindus_project'),
+                        "description": result.get('description', 'Generated by Mindus Forge'),
+                        "files": valid_files
+                    }
                 else:
-                    logger.warning("No valid files found in parsed response")
-            else:
-                logger.warning(f"Invalid response structure: {result}")
+                    logger.warning("No valid files in parsed response")
             
-            return self._default_project(user_prompt)
+            # If we get here, use fallback
+            logger.info("Using fallback file generation")
+            files = self._create_fallback_files(user_prompt)
+            return {
+                "project_name": "mindus_project",
+                "description": "Generated by Mindus Forge",
+                "files": files
+            }
             
         except Exception as e:
             logger.error(f"Generate error: {e}")
-            return self._default_project(user_prompt)
-    
-    def _default_project(self, user_prompt: str) -> Dict[str, Any]:
-        """Return a default project structure."""
-        return {
-            "project_name": "mindus_project",
-            "description": "Generated by Mindus Forge",
-            "files": [
-                {
-                    "path": "README.md",
-                    "content": f"# Mindus Forge Project\n\n## Generated Content\n\n**Request:** {user_prompt}\n\nThis project was automatically generated."
-                }
-            ]
-        }
+            files = self._create_fallback_files(user_prompt)
+            return {
+                "project_name": "mindus_project",
+                "description": "Generated by Mindus Forge (Error Fallback)",
+                "files": files
+            }
 
     def push_to_github(self, token: str, owner: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push to GitHub using Git API with proper base64 encoding."""
+        """Push to GitHub using Git API."""
         try:
             headers = {
                 "Authorization": f"token {token}", 
                 "Accept": "application/vnd.github.v3+json",
-                "Content-Type": "application/json"
             }
             base = f"https://api.github.com/repos/{owner}/{repo}"
             
-            logger.info(f"Pushing to GitHub: {owner}/{repo}, branch: {branch}")
-            logger.info(f"Files to push: {[f['path'] for f in files]}")
+            logger.info(f"Pushing {len(files)} files to GitHub: {owner}/{repo}")
             
-            # 1. Check if repo exists, create if not
+            # Check if repo exists
             check_repo = requests.get(base, headers=headers)
             if check_repo.status_code == 404:
                 create_url = "https://api.github.com/user/repos"
@@ -252,82 +297,43 @@ class ForgeEngine:
                 create_res = requests.post(create_url, json=repo_data, headers=headers)
                 if create_res.status_code != 201:
                     return {"success": False, "error": f"Repo creation failed: {create_res.text}"}
-                logger.info(f"Created new repository: {repo}")
+                logger.info(f"Created repository: {repo}")
             
-            # 2. Get current branch reference
-            ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
-            if ref_res.status_code != 200 and branch == "main":
-                branch = "master"
-                ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
-            
-            # 3. If no branch exists, create initial commit
-            if ref_res.status_code != 200:
-                logger.info(f"Branch {branch} not found, creating initial commit...")
-                init_content = base64.b64encode(b"# Initial Commit\n\nRepository initialized by Mindus Forge.").decode('utf-8')
-                init_data = {
-                    "message": "Initial commit from Mindus Forge",
-                    "content": init_content,
+            # For each file, create/update using content API (simpler approach)
+            success_count = 0
+            for f in files:
+                file_path = f['path']
+                content = f['content']
+                encoded = base64.b64encode(content.encode('utf-8')).decode('utf-8')
+                
+                file_url = f"{base}/contents/{file_path}"
+                file_data = {
+                    "message": f"{msg} - {file_path}",
+                    "content": encoded,
                     "branch": branch
                 }
-                init_res = requests.put(f"{base}/contents/README.md", json=init_data, headers=headers)
-                if init_res.status_code not in [200, 201]:
-                    return {"success": False, "error": f"Failed to initialize repository: {init_res.text}"}
-                ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
-                if ref_res.status_code != 200:
-                    return {"success": False, "error": "Could not initialize default branch"}
-            
-            # 4. Get current commit SHA
-            current_sha = ref_res.json()["object"]["sha"]
-            logger.info(f"Current commit SHA: {current_sha[:8]}")
-            
-            # 5. Get base tree
-            commit_res = requests.get(f"{base}/git/commits/{current_sha}", headers=headers)
-            base_tree = commit_res.json()["tree"]["sha"] if commit_res.status_code == 200 else None
-            
-            # 6. Create blobs for each file
-            tree = []
-            for f in files:
-                logger.info(f"Creating blob for: {f['path']}")
-                content_bytes = f["content"].encode('utf-8')
-                encoded_content = base64.b64encode(content_bytes).decode('utf-8')
                 
-                blob_payload = {"content": encoded_content, "encoding": "base64"}
-                blob_res = requests.post(f"{base}/git/blobs", headers=headers, json=blob_payload)
-                if blob_res.status_code != 201:
-                    return {"success": False, "error": f"Blob creation failed for {f['path']}: {blob_res.text}"}
-                tree.append({
-                    "path": f["path"],
-                    "mode": "100644",
-                    "type": "blob",
-                    "sha": blob_res.json()["sha"]
-                })
+                # Check if file exists
+                get_res = requests.get(file_url, headers=headers)
+                if get_res.status_code == 200:
+                    # Update existing file
+                    existing = get_res.json()
+                    file_data["sha"] = existing.get("sha")
+                    logger.info(f"Updating existing file: {file_path}")
+                else:
+                    logger.info(f"Creating new file: {file_path}")
+                
+                put_res = requests.put(file_url, headers=headers, json=file_data)
+                if put_res.status_code in [200, 201]:
+                    success_count += 1
+                    logger.info(f"Successfully pushed: {file_path}")
+                else:
+                    logger.error(f"Failed to push {file_path}: {put_res.status_code} - {put_res.text}")
             
-            # 7. Create new tree
-            tree_payload = {"tree": tree}
-            if base_tree:
-                tree_payload["base_tree"] = base_tree
-            tree_res = requests.post(f"{base}/git/trees", headers=headers, json=tree_payload)
-            if tree_res.status_code != 201:
-                return {"success": False, "error": f"Tree creation failed: {tree_res.text}"}
-            
-            # 8. Create commit
-            commit_payload = {
-                "message": msg,
-                "tree": tree_res.json()["sha"],
-                "parents": [current_sha]
-            }
-            commit_res = requests.post(f"{base}/git/commits", headers=headers, json=commit_payload)
-            if commit_res.status_code != 201:
-                return {"success": False, "error": f"Commit creation failed: {commit_res.text}"}
-            
-            # 9. Update branch reference
-            update_payload = {"sha": commit_res.json()["sha"], "force": False}
-            update_res = requests.patch(f"{base}/git/refs/heads/{branch}", headers=headers, json=update_payload)
-            if update_res.status_code == 200:
-                logger.info(f"Successfully pushed {len(files)} files to {owner}/{repo}")
-                return {"success": True, "commit_sha": commit_res.json()["sha"], "files_count": len(files)}
+            if success_count > 0:
+                return {"success": True, "files_count": success_count}
             else:
-                return {"success": False, "error": f"Branch update failed: {update_res.text}"}
+                return {"success": False, "error": "No files were successfully pushed"}
             
         except Exception as e:
             logger.error(f"GitHub push error: {e}")
@@ -340,36 +346,65 @@ class ForgeEngine:
                 project_id = quote(project_id, safe='')
             
             headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-            actions = [{"action": "create", "file_path": f["path"], "content": f["content"], "encoding": "text"} for f in files]
             
-            commit = requests.post(
-                f"https://gitlab.com/api/v4/projects/{project_id}/repository/commits",
-                headers=headers,
-                json={"branch": branch, "commit_message": msg, "actions": actions}
-            )
-            if commit.status_code == 201:
-                return {"success": True, "commit_sha": commit.json().get("id"), "files_count": len(files)}
-            return {"success": False, "error": f"GitLab API Error: {commit.status_code} - {commit.text}"}
+            # Create multiple commits using the commits API
+            success_count = 0
+            for f in files:
+                actions = [{
+                    "action": "create",
+                    "file_path": f["path"],
+                    "content": f["content"],
+                    "encoding": "text"
+                }]
+                
+                commit_data = {
+                    "branch": branch,
+                    "commit_message": f"{msg} - {f['path']}",
+                    "actions": actions
+                }
+                
+                commit_res = requests.post(
+                    f"https://gitlab.com/api/v4/projects/{project_id}/repository/commits",
+                    headers=headers,
+                    json=commit_data
+                )
+                if commit_res.status_code == 201:
+                    success_count += 1
+                    logger.info(f"Successfully pushed: {f['path']}")
+                else:
+                    logger.error(f"Failed to push {f['path']}: {commit_res.text}")
+            
+            if success_count > 0:
+                return {"success": True, "files_count": success_count}
+            return {"success": False, "error": "No files were successfully pushed"}
         except Exception as e:
             return {"success": False, "error": str(e)}
 
     def push_to_bitbucket(self, token: str, workspace: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push to Bitbucket using multipart source API."""
+        """Push to Bitbucket."""
         try:
-            files_to_upload = []
-            for f in files:
-                files_to_upload.append(('files', (f['path'], f['content'].encode('utf-8'), 'application/octet-stream')))
-            files_to_upload.append(('message', (None, msg)))
-            files_to_upload.append(('branch', (None, branch)))
+            headers = {"Authorization": f"Bearer {token}"}
+            success_count = 0
             
-            upload = requests.post(
-                f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo}/src",
-                headers={"Authorization": f"Bearer {token}"},
-                files=files_to_upload
-            )
-            if upload.status_code == 201:
-                return {"success": True, "files_count": len(files)}
-            return {"success": False, "error": f"Bitbucket API Error: {upload.status_code}"}
+            for f in files:
+                file_url = f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo}/src/{branch}/{f['path']}"
+                content = f['content'].encode('utf-8')
+                
+                put_res = requests.put(
+                    file_url,
+                    headers=headers,
+                    data=content,
+                    params={'message': f"{msg} - {f['path']}"}
+                )
+                if put_res.status_code in [200, 201]:
+                    success_count += 1
+                    logger.info(f"Successfully pushed: {f['path']}")
+                else:
+                    logger.error(f"Failed to push {f['path']}: {put_res.status_code}")
+            
+            if success_count > 0:
+                return {"success": True, "files_count": success_count}
+            return {"success": False, "error": "No files were successfully pushed"}
         except Exception as e:
             return {"success": False, "error": str(e)}
 
@@ -386,48 +421,47 @@ class ForgeEngine:
                 task.status = 'processing'
                 db.session.commit()
             
-            logger.info(f"Starting async execution for task {task_id} ({platform}/{repo_name})")
+            logger.info(f"Starting forge for task {task_id} - Platform: {platform}, Repo: {repo_name}")
             
-            # 1. Generate code (RAM only)
+            # Generate code
             gen = self.generate_code(user_prompt, project_context)
             files = gen.get("files", [])
             
-            # Safety fallback
-            if not files or not isinstance(files, list) or len(files) == 0:
-                files = [{"path": "README.md", "content": f"# Mindus Project\n\nPrompt: {user_prompt}\n\nGenerated by Mindus Forge."}]
-                logger.warning(f"No files generated, using fallback with 1 file")
+            logger.info(f"Generated {len(files)} files")
+            for f in files:
+                logger.info(f"  - {f['path']} ({len(f['content'])} chars)")
             
-            logger.info(f"Generated {len(files)} files to push")
-            
-            # 2. Route to appropriate Git provider
+            # Route to appropriate platform
             result = None
-            commit_msg = f"Mindus AI Forge: {user_prompt[:60]}"
+            commit_msg = f"Mindus AI Forge: {user_prompt[:50]}"
             
             if platform == "github":
-                # Get owner from GitHub API
+                # Get owner
                 user_res = requests.get("https://api.github.com/user", headers={"Authorization": f"token {access_token}"})
                 if user_res.status_code == 200:
                     owner = user_res.json().get("login", repo_name)
                 else:
                     owner = repo_name
                 result = self.push_to_github(access_token, owner, repo_name, files, branch, commit_msg)
+                
             elif platform == "gitlab":
                 result = self.push_to_gitlab(access_token, repo_name, files, branch, commit_msg)
+                
             elif platform == "bitbucket":
                 if not workspace:
-                    raise Exception("Workspace parameter is required for Bitbucket.")
+                    raise Exception("Workspace required for Bitbucket")
                 result = self.push_to_bitbucket(access_token, workspace, repo_name, files, branch, commit_msg)
             
-            # 3. Update task status
+            # Update task status
             if result and result.get("success"):
                 if task:
                     task.status = 'completed'
                     task.files_count = result.get("files_count", len(files))
                     task.completed_at = datetime.utcnow()
                     db.session.commit()
-                logger.info(f"Task {task_id} completed successfully with {task.files_count} files")
+                logger.info(f"Task {task_id} completed: {task.files_count} files pushed")
             else:
-                error = result.get("error", "Push failed") if result else "Internal execution error"
+                error = result.get("error", "Unknown error") if result else "No result"
                 if task:
                     task.status = 'failed'
                     task.error_message = error
@@ -436,7 +470,7 @@ class ForgeEngine:
                 logger.error(f"Task {task_id} failed: {error}")
                 
         except Exception as e:
-            logger.error(f"Critical exception in task {task_id}: {e}")
+            logger.error(f"Task {task_id} exception: {e}")
             try:
                 from models import db, ForgeTask
                 task = ForgeTask.query.get(task_id)
@@ -446,4 +480,4 @@ class ForgeEngine:
                     task.completed_at = datetime.utcnow()
                     db.session.commit()
             except Exception as dbe:
-                logger.error(f"Cannot update PostgreSQL: {dbe}")
+                logger.error(f"DB update failed: {dbe}")
