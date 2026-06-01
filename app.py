@@ -24,7 +24,7 @@ app.config['GITLAB_CLIENT_SECRET'] = os.environ.get('GITLAB_CLIENT_SECRET')
 app.config['BITBUCKET_CLIENT_ID'] = os.environ.get('BITBUCKET_CLIENT_ID')
 app.config['BITBUCKET_CLIENT_SECRET'] = os.environ.get('BITBUCKET_CLIENT_SECRET')
 
-# Configuration PostgreSQL avec Neon
+# Configuration PostgreSQL avec Neon - Version corrigée SSL
 database_url = os.environ.get('DATABASE_URL')
 if database_url:
     # Correction 1: postgres:// -> postgresql://
@@ -32,13 +32,31 @@ if database_url:
         database_url = database_url.replace('postgres://', 'postgresql://', 1)
         logger.info("Correction: postgres:// -> postgresql://")
     
-    # Correction 2: sslmode=required -> sslmode=require (problème critique)
+    # Correction 2: sslmode=required -> sslmode=require
     if 'sslmode=required' in database_url:
         database_url = database_url.replace('sslmode=required', 'sslmode=require')
         logger.info("Correction: sslmode=required -> sslmode=require")
     
+    # Correction 3: Ajouter des paramètres de timeout et keepalive pour éviter les déconnexions SSL
+    if '?' in database_url:
+        database_url += "&connect_timeout=10&keepalives_idle=5&keepalives_count=5&keepalives_interval=5"
+    else:
+        database_url += "?connect_timeout=10&keepalives_idle=5&keepalives_count=5&keepalives_interval=5"
+    
     app.config['SQLALCHEMY_DATABASE_URI'] = database_url
-    logger.info(f"Configuration PostgreSQL: {database_url[:60]}...")
+    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+        'pool_pre_ping': True,
+        'pool_recycle': 300,
+        'pool_size': 5,
+        'max_overflow': 10,
+        'connect_args': {
+            'keepalives': 1,
+            'keepalives_idle': 5,
+            'keepalives_interval': 5,
+            'keepalives_count': 5
+        }
+    }
+    logger.info(f"Configuration PostgreSQL avec SSL fixée: {database_url[:80]}...")
 else:
     logger.error("DATABASE_URL non trouvée dans les variables d'environnement")
 
