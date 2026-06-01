@@ -58,22 +58,48 @@
       z-index: 1;
     }
 
-    nav {
-      background: transparent !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-      border-bottom: none !important;
-      box-shadow: none !important;
-      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    /* Sidebar styles (identical to dashboard) */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 350px;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 50;
+      padding: 2rem 1.5rem;
+      overflow-y: auto;
     }
+
+    .sidebar.open { right: 0; }
     
-    nav.scrolled {
+    .sidebar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+    /* Navbar styles */
+    nav.main-nav {
       background: rgba(255, 255, 255, 0.7) !important;
       backdrop-filter: blur(10px) !important;
       -webkit-backdrop-filter: blur(10px) !important;
       border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
     }
-    
+
     #mobile-menu {
       background: rgba(255, 255, 255, 0.95) !important;
       backdrop-filter: blur(10px);
@@ -81,30 +107,32 @@
     }
 
     .settings-card {
-      background: white;
-      border: 1px solid #eef2f6;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
       border-radius: 24px;
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       margin-bottom: 24px;
     }
     
     .settings-card:hover {
-      border-color: #3b82f6;
-      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
     }
 
     .api-key-item {
-      background: #f8fafc;
+      background: rgba(248, 250, 252, 0.8);
       border-radius: 16px;
       padding: 1.25rem;
       margin-bottom: 1rem;
       transition: all 0.2s ease;
-      border: 1px solid #e2e8f0;
+      border: 1px solid rgba(0, 0, 0, 0.06);
     }
     
     .api-key-item:hover {
-      border-color: #3b82f6;
-      background: white;
+      border-color: rgba(0, 0, 0, 0.15);
+      background: rgba(255, 255, 255, 0.95);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     }
 
@@ -147,16 +175,14 @@
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      background: black;
       color: white;
       border: none;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
       transition: all 0.3s;
     }
     
     .btn-primary:hover {
-      background: linear-gradient(135deg, #1d4ed8, #4338ca);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+      background: #1a1a1a;
       transform: translateY(-2px);
     }
     
@@ -169,8 +195,8 @@
     
     .btn-secondary:hover {
       background: #f8fafc;
-      border-color: #3b82f6;
-      color: #2563eb;
+      border-color: black;
+      color: black;
       transform: translateY(-2px);
     }
 
@@ -189,6 +215,26 @@
       width: auto;
       display: block;
     }
+
+    .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 0.1rem 0.3rem;
+      border-radius: 9999px;
+      border: 2px solid white;
+    }
+
+    .footer-link {
+      color: #64748b;
+      transition: color 0.2s ease;
+      font-size: 0.875rem;
+    }
+    .footer-link:hover { color: #2563eb; }
 
     /* Modal Styles */
     .modal-overlay {
@@ -324,7 +370,7 @@
       width: 40px;
       height: 40px;
       border: 3px solid #e2e8f0;
-      border-top-color: #3b82f6;
+      border-top-color: black;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
@@ -345,13 +391,87 @@
         flex-direction: column;
         align-items: flex-start;
       }
+      .sidebar { width: 85%; }
     }
   </style>
 </head>
 <body>
 
-<!-- Navigation -->
-<nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar (identical to dashboard) -->
+<div id="sidebar" class="sidebar">
+  <div class="flex justify-between items-center mb-8">
+    <div class="flex items-center">
+      <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+        <span class="text-white font-bold text-sm">MF</span>
+      </div>
+      <span class="ml-3 font-semibold text-gray-900">Menu</span>
+    </div>
+    <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+    </button>
+  </div>
+
+  <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg">
+    <div class="flex-shrink-0">
+      {% if user and user.avatar %}
+        <img src="{{ user.avatar }}" alt="Avatar" class="w-10 h-10 rounded-full">
+      {% else %}
+        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold">
+          {{ user.name[0] if user and user.name else 'U' }}
+        </div>
+      {% endif %}
+    </div>
+    <div class="flex-1 min-w-0">
+      <p class="text-sm font-medium text-gray-900 truncate">{{ user.name if user and user.name else 'User' }}</p>
+      <p class="text-xs text-gray-500 truncate" id="sidebar-email">
+        {% if user and user.email and user.email != '' and user.email != 'None' %}
+          {{ user.email }}
+        {% else %}
+          <span class="text-amber-600">Email required</span>
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="space-y-1">
+    <a href="/dashboard" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-sm font-medium">Dashboard</span>
+    </a>
+    <a href="/mindus_forge" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="hammer" class="w-5 h-5"></i><span class="text-sm font-medium">Mindus Forge</span>
+    </a>
+    <a href="/all_project" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="folder" class="w-5 h-5"></i><span class="text-sm font-medium">My Projects</span>
+    </a>
+    <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
+    </a>
+    <a href="/api-keys" class="flex items-center space-x-3 p-3 bg-gray-100 text-gray-900 rounded-lg transition-colors">
+      <i data-lucide="key" class="w-5 h-5"></i><span class="text-sm font-medium">API Keys</span>
+    </a>
+    <a href="/documentation" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Documentation</span>
+    </a>
+    <a href="/about" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="info" class="w-5 h-5"></i><span class="text-sm font-medium">About</span>
+    </a>
+    <a href="/pricing" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="credit-card" class="w-5 h-5"></i><span class="text-sm font-medium">Pricing</span>
+    </a>
+  </div>
+
+  <div class="absolute bottom-8 left-6 right-6">
+    <a href="/auth/logout" class="flex items-center space-x-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+      <i data-lucide="log-out" class="w-5 h-5"></i><span class="text-sm font-medium">Logout</span>
+    </a>
+  </div>
+</div>
+
+<!-- Navigation Bar (identical to dashboard style) -->
+<nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
   <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
     <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
       <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
@@ -370,13 +490,17 @@
     </div>
 
     <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-      <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
-        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      <button class="relative p-2 hover:bg-gray-100 rounded-full transition-colors">
+        <i data-lucide="bell" class="w-4 h-4 text-gray-600"></i>
+        <span class="notification-badge">3</span>
+      </button>
+      <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+        <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
       </button>
     </div>
   </div>
 
-  <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
+  <div id="mobile-menu" class="hidden md:hidden mt-2 mx-4 p-4 rounded-xl shadow-lg">
     <div class="flex flex-col space-y-2">
       <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
       <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
@@ -384,6 +508,7 @@
       <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
       <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
       <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
+      <a href="/api-keys" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">API Keys</a>
       <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
         <i data-lucide="log-out" class="w-5 h-5"></i>
         <span>Logout</span>
@@ -406,10 +531,10 @@
 
   <!-- Quick Stats -->
   <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-    <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+    <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-4 border border-black/5 shadow-sm">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
-          <i data-lucide="key" class="w-5 h-5 text-blue-600"></i>
+        <div class="w-10 h-10 bg-black rounded-xl flex items-center justify-center">
+          <i data-lucide="key" class="w-5 h-5 text-white"></i>
         </div>
         <div>
           <p class="text-2xl font-bold text-gray-900" id="totalKeysCount">0</p>
@@ -417,10 +542,10 @@
         </div>
       </div>
     </div>
-    <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+    <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-4 border border-black/5 shadow-sm">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center">
-          <i data-lucide="check-circle" class="w-5 h-5 text-green-600"></i>
+        <div class="w-10 h-10 bg-green-500 rounded-xl flex items-center justify-center">
+          <i data-lucide="check-circle" class="w-5 h-5 text-white"></i>
         </div>
         <div>
           <p class="text-2xl font-bold text-gray-900" id="activeKeysCount">0</p>
@@ -428,10 +553,10 @@
         </div>
       </div>
     </div>
-    <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+    <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-4 border border-black/5 shadow-sm">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center">
-          <i data-lucide="calendar" class="w-5 h-5 text-purple-600"></i>
+        <div class="w-10 h-10 bg-purple-500 rounded-xl flex items-center justify-center">
+          <i data-lucide="calendar" class="w-5 h-5 text-white"></i>
         </div>
         <div>
           <p class="text-2xl font-bold text-gray-900" id="lastCreated">-</p>
@@ -464,12 +589,12 @@
       </div>
     </div>
     
-    <div class="mt-8 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-100">
+    <div class="mt-8 p-4 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200">
       <div class="flex gap-3">
-        <i data-lucide="shield-check" class="w-5 h-5 text-blue-600 flex-shrink-0"></i>
-        <div class="text-sm text-blue-900">
+        <i data-lucide="shield-check" class="w-5 h-5 text-black flex-shrink-0"></i>
+        <div class="text-sm text-gray-700">
           <strong class="font-semibold">Security Best Practices:</strong>
-          <ul class="mt-2 space-y-1 text-blue-800">
+          <ul class="mt-2 space-y-1 text-gray-600">
             <li>• Store your API keys securely, they will not be shown again</li>
             <li>• Rotate your keys regularly for better security</li>
             <li>• Use different keys for different environments (dev, staging, prod)</li>
@@ -492,7 +617,7 @@
       <div class="space-y-5">
         <div>
           <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
-          <input type="text" id="keyName" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all" 
+          <input type="text" id="keyName" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent transition-all" 
                  placeholder="e.g., Production Server, CI/CD Pipeline, Development">
           <p class="text-xs text-gray-400 mt-1">Give your key a descriptive name to identify its purpose</p>
         </div>
@@ -500,21 +625,21 @@
           <label class="block text-sm font-semibold text-gray-700 mb-2">Permissions (Scopes)</label>
           <div class="space-y-2">
             <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
-              <input type="radio" name="scope" value="read" checked class="w-4 h-4 text-blue-600">
+              <input type="radio" name="scope" value="read" checked class="w-4 h-4 text-black">
               <div class="flex-1">
                 <span class="font-medium text-gray-900">Read Only</span>
                 <p class="text-xs text-gray-500">Can only read resources, cannot modify or create</p>
               </div>
             </label>
             <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
-              <input type="radio" name="scope" value="read,write" class="w-4 h-4 text-blue-600">
+              <input type="radio" name="scope" value="read,write" class="w-4 h-4 text-black">
               <div class="flex-1">
                 <span class="font-medium text-gray-900">Read & Write</span>
                 <p class="text-xs text-gray-500">Can read and modify resources</p>
               </div>
             </label>
             <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
-              <input type="radio" name="scope" value="read,write,admin" class="w-4 h-4 text-blue-600">
+              <input type="radio" name="scope" value="read,write,admin" class="w-4 h-4 text-black">
               <div class="flex-1">
                 <span class="font-medium text-gray-900">Admin</span>
                 <p class="text-xs text-gray-500">Full access including managing other keys</p>
@@ -530,7 +655,7 @@
     </div>
   </div>
 
-  <!-- New Key Display Modal (Professional) -->
+  <!-- New Key Display Modal -->
   <div id="newKeyModal" class="modal-overlay">
     <div class="modal-container">
       <div class="modal-header">
@@ -570,9 +695,9 @@
             Use this key in your API requests as a Bearer token
           </p>
         </div>
-        <div class="bg-gray-50 rounded-xl p-4">
-          <p class="text-xs font-mono text-gray-600 mb-2">Example usage:</p>
-          <code class="text-xs font-mono text-gray-800 block bg-gray-900 text-gray-300 p-3 rounded-lg">
+        <div class="bg-gray-900 rounded-xl p-4">
+          <p class="text-xs font-mono text-gray-400 mb-2">Example usage:</p>
+          <code class="text-xs font-mono text-gray-300 block">
             curl -X GET https://api.mindusforge.com/v1/me \<br>
             &nbsp;&nbsp;-H "Authorization: Bearer YOUR_API_KEY"
           </code>
@@ -619,16 +744,33 @@
 
   <!-- Back to Dashboard Link -->
   <div class="text-center mt-8">
-    <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-blue-600 font-medium transition-colors">
+    <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
       <i data-lucide="arrow-left" class="w-4 h-4"></i>
       Back to Dashboard
     </a>
   </div>
 </main>
 
-<footer class="border-t border-black/5 mt-12 py-6 px-4">
-  <div class="max-w-7xl mx-auto text-center">
-    <p class="text-xs text-gray-500">© 2025 Mindus Forge. All rights reserved.</p>
+<footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-4">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
+      <a href="/all_project" class="footer-link">All Projects</a>
+      <span class="text-gray-300">•</span>
+      <a href="/parametre" class="footer-link">Settings</a>
+      <span class="text-gray-300">•</span>
+      <a href="/api-keys" class="footer-link">API Keys</a>
+      <span class="text-gray-300">•</span>
+      <a href="/documentation" class="footer-link">Documentation</a>
+      <span class="text-gray-300">•</span>
+      <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
+      <span class="text-gray-300">•</span>
+      <a href="/about" class="footer-link">About</a>
+      <span class="text-gray-300">•</span>
+      <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
+    </div>
+    <div class="text-center mt-3">
+      <p class="text-2xs text-gray-400">© 2025 Mindus Forge. All rights reserved.</p>
+    </div>
   </div>
 </footer>
 
@@ -637,6 +779,17 @@
 <script>
   let currentDeleteKeyId = null;
   let newKeyData = null;
+
+  // Sidebar functions
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
 
   function showToast(message, type = 'success') {
     const toast = document.getElementById('toast');
@@ -891,16 +1044,6 @@
       }
     });
   }
-
-  // Navbar scroll effect
-  const nav = document.getElementById('mainNav');
-  window.addEventListener('scroll', function() {
-    if (window.scrollY > 10) {
-      nav.classList.add('scrolled');
-    } else {
-      nav.classList.remove('scrolled');
-    }
-  });
 
   function initLucide() { 
     if (window.lucide) lucide.createIcons(); 
