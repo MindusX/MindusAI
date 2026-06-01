@@ -1,9 +1,10 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
 Version robuste, optimisée pour le traitement en RAM (Zero-Storage).
-CORRIGÉ : URLs nettoyées (suppression des crochets et markdown)
+CORRIGÉ : URLs nettoyées + support du token GitHub PAT pour les écritures
 """
 
+import os
 import json
 import logging
 import requests
@@ -52,11 +53,22 @@ class ForgeEngine:
     
     def __init__(self, api_key: str):
         self.api_key = api_key
-        # CORRIGÉ : URL OpenRouter nettoyée
         self.base_url = "https://openrouter.ai/api/v1"
         self.model_name = "openrouter/free"
         self.http_client = httpx.Client(timeout=120.0)
+        
+        # Récupération du token GitHub PAT depuis l'environnement
+        self.github_pat_token = os.environ.get('GITHUB_PAT_TOKEN', None)
+        
         logger.info("ForgeEngine initialisé avec succès.")
+        if self.github_pat_token:
+            logger.info("✅ Token GitHub PAT chargé pour les opérations d'écriture.")
+            # Masquer le token dans les logs (sécurité)
+            masked_token = self.github_pat_token[:10] + "..." if len(self.github_pat_token) > 10 else "***"
+            logger.info(f"   PAT configuré: {masked_token}")
+        else:
+            logger.warning("⚠️ Aucun token GitHub PAT trouvé dans l'environnement. Les pushes GitHub échoueront.")
+            logger.warning("   Ajoutez GITHUB_PAT_TOKEN dans les secrets Render pour activer les écritures GitHub.")
     
     def _call_api(self, prompt: str) -> str:
         """Appelle l'API OpenRouter avec gestion des reprises."""
@@ -158,14 +170,32 @@ class ForgeEngine:
         }
 
     def push_to_github(self, token: str, owner: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push vers GitHub en utilisant une arborescence éphémère."""
+        """Push vers GitHub en utilisant une arborescence éphémère.
+        
+        Args:
+            token: Token OAuth de l'utilisateur (pour l'identité, utilisé en fallback)
+            owner: Propriétaire du dépôt (ex: "MindusX")
+            repo: Nom du dépôt (ex: "mindusx.github.io")
+            files: Liste des fichiers à pousser [{"path": "...", "content": "..."}]
+            branch: Branche cible (défaut: "main")
+            msg: Message du commit
+        """
         try:
+            # PRIORITÉ : Utiliser le token PAT s'il existe, sinon le token OAuth classique
+            effective_token = self.github_pat_token if self.github_pat_token else token
+            
+            if not effective_token:
+                return {"success": False, "error": "Aucun token GitHub valide trouvé. Vérifiez GITHUB_PAT_TOKEN dans les variables d'environnement."}
+            
+            # Vérification si on utilise le PAT ou le token OAuth
+            token_type = "PAT" if self.github_pat_token else "OAuth"
+            logger.info(f"Push GitHub avec token de type: {token_type}")
+            
             headers = {
-                "Authorization": f"token {token}", 
+                "Authorization": f"token {effective_token}", 
                 "Accept": "application/vnd.github.v3+json",
                 "Content-Type": "application/json"
             }
-            # CORRIGÉ : URL GitHub nettoyée (suppression des crochets et markdown)
             base = f"https://api.github.com/repos/{owner}/{repo}"
             logger.info(f"Push GitHub vers: {base}")
             
@@ -173,7 +203,7 @@ class ForgeEngine:
             check_repo = requests.get(base, headers=headers)
             if check_repo.status_code == 404:
                 logger.info(f"Dépôt {owner}/{repo} non trouvé, tentative de création...")
-                # CORRIGÉ : URL de création nettoyée
+                # Utiliser le token PAT pour créer le dépôt (nécessite des droits d'écriture)
                 create_url = "https://api.github.com/user/repos"
                 repo_data = {"name": repo, "private": True, "description": "Généré par Mindus Forge"}
                 create_res = requests.post(create_url, json=repo_data, headers=headers)
@@ -181,6 +211,8 @@ class ForgeEngine:
                     logger.info(f"Dépôt {repo} créé avec succès")
                 else:
                     return {"success": False, "error": f"Création de dépôt impossible: {create_res.text}"}
+            elif check_repo.status_code == 403:
+                return {"success": False, "error": f"Permission refusée pour accéder au dépôt {owner}/{repo}. Vérifiez que votre token GitHub PAT a le scope 'repo'."}
             
             # 2. Récupération du dernier commit pour la branche cible
             ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
@@ -218,6 +250,10 @@ class ForgeEngine:
                 blob_payload = {"content": f["content"], "encoding": "utf-8"}
                 blob = requests.post(f"{base}/git/blobs", headers=headers, json=blob_payload)
                 if blob.status_code != 201:
+                    if blob.status_code == 403:
+                        error_detail = "Permission refusée pour créer un blob. Vérifiez que votre token GitHub PAT a le scope 'repo' complet."
+                        logger.error(f"Permission denied: {blob.text}")
+                        return {"success": False, "error": error_detail}
                     return {"success": False, "error": f"Erreur de création de blob pour {f['path']}: {blob.text}"}
                 tree.append({"path": f["path"], "mode": "100644", "type": "blob", "sha": blob.json()["sha"]})
             
@@ -242,7 +278,7 @@ class ForgeEngine:
                 json={"sha": commit_final_res.json()["sha"], "force": False}
             )
             if update.status_code == 200:
-                logger.info(f"Push GitHub réussi: {len(files)} fichiers vers {owner}/{repo}:{branch}")
+                logger.info(f"✅ Push GitHub réussi: {len(files)} fichiers vers {owner}/{repo}:{branch}")
                 return {"success": True, "commit_sha": commit_final_res.json()["sha"]}
             return {"success": False, "error": f"Échec de la mise à jour de la branche: {update.text}"}
             
@@ -259,7 +295,6 @@ class ForgeEngine:
             headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
             actions = [{"action": "create", "file_path": f["path"], "content": f["content"], "encoding": "text"} for f in files]
             
-            # CORRIGÉ : URL GitLab nettoyée
             url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/commits"
             logger.info(f"Push GitLab vers: {url}")
             
@@ -269,7 +304,7 @@ class ForgeEngine:
                 json={"branch": branch, "commit_message": msg, "actions": actions}
             )
             if commit.status_code == 201:
-                logger.info(f"Push GitLab réussi: {len(files)} fichiers vers {project_id}:{branch}")
+                logger.info(f"✅ Push GitLab réussi: {len(files)} fichiers vers {project_id}:{branch}")
                 return {"success": True, "commit_sha": commit.json().get("id")}
             
             logger.error(f"GitLab API Error: {commit.status_code} - {commit.text}")
@@ -287,7 +322,6 @@ class ForgeEngine:
             files_to_upload.append(('message', (None, msg)))
             files_to_upload.append(('branch', (None, branch)))
             
-            # CORRIGÉ : URL Bitbucket nettoyée
             url = f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo}/src"
             logger.info(f"Push Bitbucket vers: {url}")
             
@@ -297,7 +331,7 @@ class ForgeEngine:
                 files=files_to_upload
             )
             if upload.status_code == 201:
-                logger.info(f"Push Bitbucket réussi: {len(files)} fichiers vers {workspace}/{repo}:{branch}")
+                logger.info(f"✅ Push Bitbucket réussi: {len(files)} fichiers vers {workspace}/{repo}:{branch}")
                 return {"success": True}
             
             logger.error(f"Bitbucket API Error: {upload.status_code} - {upload.text}")
@@ -313,7 +347,6 @@ class ForgeEngine:
         """Moteur d'exécution asynchrone principal enveloppé dans le contexte Flask application."""
         logger.info(f"⚙️ [ASYNC START] execute_forge_async déclenché pour la tâche {task_id}")
         
-        # Isolation et liaison du contexte d'application pour SQLAlchemy & PostgreSQL
         with app.app_context():
             try:
                 from models import db, ForgeTask
@@ -325,11 +358,10 @@ class ForgeEngine:
                 
                 logger.info(f"Démarrage exécution asynchrone pour la tâche {task_id} ({platform}/{repo_name})")
                 
-                # 1. Génération éphémère du code (uniquement stocké en RAM)
+                # 1. Génération éphémère du code
                 gen = self.generate_code(user_prompt, project_context)
                 files = gen.get("files", [])
                 
-                # Sécurité de secours si la liste est vide ou corrompue
                 if not files or not isinstance(files, list):
                     files = [{"path": "README.md", "content": f"# Mindus Project\n\nPrompt initial: {user_prompt}"}]
                 
@@ -338,7 +370,6 @@ class ForgeEngine:
                 commit_msg = f"Mindus AI Forge: {user_prompt[:40]}"
                 
                 if platform == "github":
-                    # CORRIGÉ : URL GitHub user nettoyée
                     user_res = requests.get(
                         "https://api.github.com/user", 
                         headers={"Authorization": f"token {access_token}"}
@@ -354,7 +385,7 @@ class ForgeEngine:
                 else:
                     raise Exception(f"Plateforme non supportée: {platform}")
                 
-                # 3. Validation de la tâche et mise à jour de PostgreSQL
+                # 3. Validation de la tâche
                 if result and result.get("success"):
                     if task:
                         task.status = 'completed'
@@ -369,7 +400,7 @@ class ForgeEngine:
                         task.error_message = error
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
-                    logger.error(f"Erreur d'exécution de la tâche {task_id}: {error}")
+                    logger.error(f"❌ Erreur d'exécution de la tâche {task_id}: {error}")
                     
             except Exception as e:
                 logger.error(f"❌ [ASYNC CRASH] Exception critique levée lors de la tâche {task_id}: {e}")
