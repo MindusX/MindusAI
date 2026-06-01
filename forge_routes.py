@@ -3,7 +3,7 @@ Routes pour le système de forge asynchrone.
 Blueprint Flask pour la génération de code multi-plateforme.
 """
 
-from flask import Blueprint, request, jsonify, session
+from flask import Blueprint, request, jsonify, session, current_app
 from datetime import datetime
 import threading
 import logging
@@ -93,9 +93,12 @@ def generate_project():
                 'error': 'Forge engine not available'
             }), 503
         
+        # Capture de l'objet natif de l'application Flask courante pour l'injecter au thread
+        app_instance = current_app._get_current_object()
+        
         thread = threading.Thread(
             target=forge_engine.execute_forge_async,
-            args=(task_id, prompt, platform, repo_name, access_token),
+            args=(app_instance, task_id, prompt, platform, repo_name, access_token),
             kwargs={
                 'workspace': workspace,
                 'project_context': project_context,
@@ -269,10 +272,13 @@ def retry_task(task_id):
             db.session.commit()
             return jsonify({'success': False, 'error': 'Forge engine not available'}), 503
         
-        # Lancer un nouveau thread
+        # Capture de l'application courante pour le ré-aiguillage du thread de retry
+        app_instance = current_app._get_current_object()
+        
+        # Lancer un nouveau thread avec les bons paramètres correspondants
         thread = threading.Thread(
             target=forge_engine.execute_forge_async,
-            args=(task.id, task.repository_name, task.platform, task.repository_name, access_token),
+            args=(app_instance, task.id, task.repository_name, task.platform, task.repository_name, access_token),
             kwargs={
                 'workspace': None,
                 'project_context': None,
