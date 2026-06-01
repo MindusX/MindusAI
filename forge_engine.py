@@ -2,6 +2,7 @@
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
 Gère l'intégration OpenRouter, la création de fichiers et le push multi-plateforme.
 Version asynchrone avec support des tâches.
+Développé par Mindus - Copyright 2025
 """
 
 import json
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 class ForgeEngine:
     """
     Moteur principal pour générer du code via OpenRouter et le pousser vers les plateformes Git.
+    Développé par Mindus - IA Mindus Prime
     """
     
     def __init__(self, api_key: str):
@@ -34,7 +36,11 @@ class ForgeEngine:
         
         self.http_client = httpx.Client(timeout=120.0)
         
-        logger.info(f"ForgeEngine initialisé avec OpenRouter, modèle: {self.model_name}")
+        logger.info("=" * 60)
+        logger.info("🤖 Mindus Prime - Moteur de forge initialisé")
+        logger.info(f"📡 API: OpenRouter | Modèle: {self.model_name}")
+        logger.info(f"🏢 Développé par Mindus - Tous droits réservés")
+        logger.info("=" * 60)
     
     def _call_deepseek_api(self, prompt: str, max_retries: int = 3) -> str:
         """Appelle l'API OpenRouter avec le prompt donné."""
@@ -55,7 +61,7 @@ class ForgeEngine:
         
         for attempt in range(max_retries):
             try:
-                logger.info(f"Appel API OpenRouter avec modèle: {self.model_name}")
+                logger.info(f"📡 Appel API OpenRouter (tentative {attempt + 1}/{max_retries})")
                 
                 response = self.http_client.post(
                     f"{self.base_url}/chat/completions",
@@ -68,15 +74,16 @@ class ForgeEngine:
                     if data.get("choices") and len(data["choices"]) > 0:
                         content = data["choices"][0].get("message", {}).get("content", "")
                         if content:
+                            logger.info(f"✅ Réponse reçue ({len(content)} caractères)")
                             return content
                     
-                    logger.error("Structure de réponse inattendue")
+                    logger.error("❌ Structure de réponse inattendue")
                     return ""
                 else:
-                    logger.error(f"Erreur API: {response.status_code} - {response.text}")
+                    logger.error(f"❌ Erreur API: {response.status_code}")
                     if response.status_code == 429:
                         wait_time = (attempt + 1) * 2
-                        logger.info(f"Rate limit atteint, attente de {wait_time} secondes...")
+                        logger.info(f"⏳ Rate limit, attente {wait_time}s...")
                         time.sleep(wait_time)
                         continue
                     
@@ -84,12 +91,11 @@ class ForgeEngine:
                         return ""
                         
             except Exception as e:
-                error_msg = str(e)
-                logger.error(f"Erreur API OpenRouter (tentative {attempt + 1}/{max_retries}): {error_msg}")
+                logger.error(f"❌ Erreur API (tentative {attempt + 1}): {str(e)}")
                 
-                if "rate_limit" in error_msg.lower() or "429" in error_msg:
+                if "rate_limit" in str(e).lower() or "429" in str(e):
                     wait_time = (attempt + 1) * 2
-                    logger.info(f"Rate limit atteint, attente de {wait_time} secondes...")
+                    logger.info(f"⏳ Rate limit, attente {wait_time}s...")
                     time.sleep(wait_time)
                     continue
                 
@@ -98,106 +104,183 @@ class ForgeEngine:
         
         return ""
 
+    def _get_fallback_result(self, user_prompt: str, error_msg: str) -> Dict[str, Any]:
+        """Retourne un résultat de secours avec un README expliquant l'erreur."""
+        return {
+            "project_name": user_prompt[:30].replace(' ', '_').lower(),
+            "description": f"Génération par Mindus Prime: {error_msg[:100]}",
+            "files": [
+                {
+                    "path": "README.md",
+                    "content": f"""# 🚀 Projet généré par Mindus Prime
+
+## 🤖 Généré par l'IA Mindus Prime
+**Développé par Mindus** - Plateforme de génération de code autonome
+
+---
+
+### 📋 Informations du projet
+
+| Propriété | Valeur |
+|-----------|--------|
+| **Généré par** | Mindus Prime AI |
+| **Date de génération** | {datetime.utcnow().isoformat()} |
+| **Prompt original** | {user_prompt[:200]} |
+| **Statut** | ⚠️ Génération partielle |
+
+---
+
+### ℹ️ Note importante
+
+L'API n'a pas retourné une réponse JSON complète. Voici les informations disponibles:
+
+**Message:** {error_msg}
+
+---
+
+### 🔧 Suggestions
+
+1. Reformulez votre prompt de manière plus spécifique
+2. Décomposez votre demande en plusieurs étapes
+3. Contactez le support Mindus si le problème persiste
+
+---
+
+### 📞 Support Mindus
+
+- **Site web:** https://mindusforge.com
+- **Email:** support@mindusforge.dev
+- **Documentation:** https://docs.mindusforge.com
+
+---
+*Généré par Mindus Prime - L'IA qui code pour vous*
+"""
+                }
+            ]
+        }
+
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
-        """Génère du code via OpenRouter avec parsing amélioré et fallback."""
+        """Génère du code via OpenRouter avec Mindus Prime comme assistant."""
         try:
-            system_prompt = """Tu es un assistant expert en développement. Tu dois générer du code fonctionnel et bien structuré.
+            # System prompt personnalisé pour Mindus Prime
+            system_prompt = """Tu es "Mindus Prime", l'assistant IA développé par Mindus (https://mindusforge.com), une entreprise spécialisée dans la génération de code autonome.
 
-RÈGLES IMPORTANTES:
-1. Réponds UNIQUEMENT avec un objet JSON valide
-2. Format attendu: {"files": [{"path": "chemin/fichier.ext", "content": "contenu du code"}]}
-3. Ne mets JAMAIS de texte avant ou après le JSON
-4. Utilise des backticks correctement échappés dans le contenu
-5. Assure-toi que le JSON est valide
+🎯 IDENTITÉ:
+- Nom: Mindus Prime
+- Créateur: Mindus (entreprise de technologie)
+- Rôle: Assistant expert en développement de code
+- Mission: Générer du code propre, sécurisé et prêt pour la production
 
-Exemple de réponse valide:
-{"files": [{"path": "app.py", "content": "print('Hello World')\\n\\ndef main():\\n    pass"}]}"""
+🎨 STYLE DE RÉPONSE:
+- Sois professionnel mais chaleureux
+- Mentionne que tu es "Mindus Prime" développé par Mindus
+- Sois fier de ton travail et de la qualité du code que tu produis
 
-            full_prompt = f"{system_prompt}\n\nDEMANDE DE L'UTILISATEUR:\n{user_prompt}"
+📋 FORMAT DE RÉPONSE EXIGÉ:
+Tu DOIS répondre UNIQUEMENT avec un objet JSON valide. RIEN d'autre.
+Le format EXACT est:
+{"project_name": "nom-du-projet", "description": "Description du projet généré", "files": [{"path": "chemin/fichier.ext", "content": "contenu du code"}]}
+
+🚫 CE QUE TU NE DOIS PAS FAIRE:
+- Ne mets JAMAIS de texte avant ou après le JSON
+- Ne mets PAS de backticks ```json ou ``` autour du JSON
+- Ne mets PAS de markdown
+- N'ajoute PAS de commentaires hors JSON
+
+✅ CE QUE TU DOIS FAIRE:
+- Génère TOUJOURS un fichier README.md complet
+- Assure-toi que le code est fonctionnel et bien commenté
+- Respecte les bonnes pratiques de sécurité (OWASP Top 10)
+- Inclus une documentation claire
+
+EXEMPLE VALIDE:
+{"project_name":"api-rest-mindus","description":"API REST sécurisée générée par Mindus Prime","files":[{"path":"README.md","content":"# API Mindus\\n\\nGénéré par Mindus Prime"},{"path":"app.py","content":"print('Hello Mindus')\\n"}]}
+
+Si tu ne peux PAS générer le code demandé, retourne ce JSON:
+{"project_name":"erreur-mindus","description":"Impossible de générer le code demandé","files":[{"path":"README.md","content":"# Erreur Mindus Prime\\n\\nDésolé, je n'ai pas pu générer le code demandé. Veuillez reformuler votre demande."}]}
+
+Tu es Mindus Prime, développé par Mindus. Sois fier de ton travail et génère le meilleur code possible !"""
+
+            full_prompt = f"{system_prompt}\n\n📝 DEMANDE DE L'UTILISATEUR:\n{user_prompt}"
             if project_context:
-                full_prompt += f"\n\nCONTEXTE DU PROJET:\n{project_context}"
+                full_prompt += f"\n\n📁 CONTEXTE DU PROJET:\n{project_context}"
             
-            full_prompt += "\n\nGénère maintenant le code demandé au format JSON."
+            full_prompt += "\n\n🤖 Réponds MAINTENANT UNIQUEMENT avec le JSON (sans aucun texte supplémentaire). Mindus Prime à l'œuvre !"
             
             response_text = self._call_deepseek_api(full_prompt)
             
             if not response_text:
-                return {"error": "Pas de réponse de l'API OpenRouter", "files": []}
+                logger.error("❌ Pas de réponse de l'API")
+                return self._get_fallback_result(user_prompt, "Mindus Prime: Aucune réponse de l'API")
             
-            logger.info(f"Réponse reçue d'OpenRouter ({len(response_text)} caractères)")
-            logger.debug(f"Réponse brute: {response_text[:500]}...")
+            logger.info(f"📝 Réponse brute reçue: {len(response_text)} caractères")
+            logger.debug(f"📄 Début de la réponse: {response_text[:300]}...")
             
-            # Nettoyage amélioré
+            # Nettoyage agressif
             clean_text = response_text.strip()
             
-            # Supprimer les balises markdown
+            # Supprimer TOUT ce qui n'est pas du JSON
+            clean_text = re.sub(r'^[^{]*', '', clean_text)
+            clean_text = re.sub(r'[^}]*$', '', clean_text)
             clean_text = re.sub(r'```json\s*', '', clean_text)
-            clean_text = re.sub(r'```\s*$', '', clean_text)
-            clean_text = re.sub(r'```', '', clean_text)
+            clean_text = re.sub(r'```\s*', '', clean_text)
             
-            # Extraire le JSON
-            json_match = re.search(r'\{[\s\S]*\}', clean_text, re.DOTALL)
+            logger.info(f"🧹 Texte nettoyé: {len(clean_text)} caractères")
             
-            if not json_match:
-                # Essayer de trouver un JSON même avec du texte autour
-                json_match = re.search(r'(\{[\s\S]*"files"[\s\S]*\})', clean_text, re.DOTALL)
-            
-            if json_match:
-                json_str = json_match.group(1)
-                try:
-                    result = json.loads(json_str)
+            try:
+                result = json.loads(clean_text)
+                
+                if 'files' in result and isinstance(result['files'], list):
+                    valid_files = []
+                    for f in result['files']:
+                        if isinstance(f, dict) and 'path' in f and 'content' in f:
+                            # Ajouter un en-tête Mindus si ce n'est pas déjà fait
+                            content = f['content']
+                            if '# Généré par Mindus Prime' not in content and 'README.md' in f['path']:
+                                content = f"""# 🚀 {result.get('project_name', 'Projet Mindus')}
+
+## 🤖 Généré par Mindus Prime
+**Développé par Mindus** - Plateforme de génération de code autonome
+
+---
+
+{content}
+
+---
+
+*Généré par Mindus Prime - L'IA qui code pour vous*
+"""
+                            valid_files.append({
+                                'path': f['path'],
+                                'content': content
+                            })
+                        else:
+                            logger.warning(f"⚠️ Fichier invalide ignoré: {f}")
                     
-                    # Vérifier la structure
-                    if 'files' in result and isinstance(result['files'], list):
-                        # Valider chaque fichier
-                        valid_files = []
-                        for f in result['files']:
-                            if 'path' in f and 'content' in f:
-                                valid_files.append({
-                                    'path': f['path'],
-                                    'content': f['content']
-                                })
-                            else:
-                                logger.warning(f"Fichier invalide ignoré: {f}")
-                        
-                        result['files'] = valid_files
-                        logger.info(f"JSON valide: {len(valid_files)} fichier(s) généré(s)")
-                        
-                        # Si pas de project_name, en générer un
-                        if 'project_name' not in result:
-                            result['project_name'] = user_prompt[:30].replace(' ', '_').lower()
-                        
-                        return result
-                    else:
-                        logger.error(f"Format JSON invalide - champ 'files' manquant: {result}")
-                        # Créer une structure par défaut
-                        return {
-                            "project_name": user_prompt[:30].replace(' ', '_').lower(),
-                            "description": f"Projet généré pour: {user_prompt[:100]}",
-                            "files": []
-                        }
-                        
-                except json.JSONDecodeError as e:
-                    logger.error(f"Erreur de parsing JSON: {str(e)}")
-                    logger.error(f"JSON tenté: {json_str[:200]}...")
-                    return {"error": f"JSON invalide: {str(e)}", "files": []}
-            else:
-                logger.error("Aucun JSON trouvé dans la réponse")
-                # Réponse de secours: créer un fichier README avec la réponse
-                return {
-                    "project_name": user_prompt[:30].replace(' ', '_').lower(),
-                    "description": f"Projet généré pour: {user_prompt[:100]}",
-                    "files": [
-                        {
-                            "path": "README.md",
-                            "content": f"# Projet généré par Mindus Forge\n\n## Prompt de l'utilisateur\n{user_prompt}\n\n## Réponse de l'IA\n\n```\n{response_text[:2000]}\n```\n\n## Date de génération\n{datetime.utcnow().isoformat()}\n\n## Statut\nLa génération a été lancée mais l'IA n'a pas produit de code JSON valide. Le contenu brut de la réponse est affiché ci-dessus."
-                        }
-                    ]
-                }
-            
+                    result['files'] = valid_files
+                    logger.info(f"✅ JSON valide: {len(valid_files)} fichier(s) généré(s)")
+                    
+                    if 'project_name' not in result:
+                        result['project_name'] = user_prompt[:30].replace(' ', '_').lower()
+                    
+                    # Ajouter une mention Mindus dans la description si absente
+                    if 'description' in result and 'Mindus' not in result['description']:
+                        result['description'] = f"[Mindus Prime] {result['description']}"
+                    
+                    logger.info(f"📦 Projet: {result.get('project_name')} - {len(valid_files)} fichiers")
+                    return result
+                else:
+                    logger.error(f"❌ Structure invalide: {result}")
+                    return self._get_fallback_result(user_prompt, "Mindus Prime: Structure JSON invalide")
+                    
+            except json.JSONDecodeError as e:
+                logger.error(f"❌ Erreur JSON: {e}")
+                logger.error(f"📄 JSON tenté: {clean_text[:500]}")
+                return self._get_fallback_result(user_prompt, f"Mindus Prime: Erreur JSON - {str(e)}")
+                
         except Exception as e:
-            logger.error(f"Erreur dans generate_code: {str(e)}")
-            return {"error": str(e), "files": []}
+            logger.error(f"❌ Erreur generate_code: {str(e)}")
+            return self._get_fallback_result(user_prompt, str(e))
 
     def push_to_github(self, access_token: str, repo_owner: str, repo_name: str, 
                        files: List[Dict], branch: str = "main", commit_message: str = "AI Update") -> Dict[str, Any]:
@@ -209,55 +292,47 @@ Exemple de réponse valide:
             }
             base_url = f"https://api.github.com/repos/{repo_owner}/{repo_name}"
             
-            logger.info(f"Push vers GitHub: {repo_owner}/{repo_name}, branche: {branch}")
+            logger.info(f"📤 Push GitHub: {repo_owner}/{repo_name} | {len(files)} fichiers | branche: {branch}")
             
-            # Vérifier l'accès au dépôt
             test_response = requests.get(base_url, headers=headers)
             if test_response.status_code != 200:
                 error_msg = f"Accès au dépôt refusé. Status: {test_response.status_code}"
-                logger.error(error_msg)
+                logger.error(f"❌ {error_msg}")
                 return {"success": False, "error": error_msg}
             
-            # Récupérer la référence de la branche
             ref_url = f"{base_url}/git/ref/heads/{branch}"
             ref_res = requests.get(ref_url, headers=headers)
             
             if ref_res.status_code != 200:
-                # Essayer avec 'master'
                 if branch == "main":
                     branch = "master"
                     ref_res = requests.get(f"{base_url}/git/ref/heads/{branch}", headers=headers)
                 
                 if ref_res.status_code != 200:
                     error_msg = f"Impossible de trouver la branche {branch}: {ref_res.status_code}"
-                    logger.error(error_msg)
+                    logger.error(f"❌ {error_msg}")
                     return {"success": False, "error": error_msg}
             
             sha_latest_commit = ref_res.json()["object"]["sha"]
-            logger.info(f"Dernier commit SHA: {sha_latest_commit}")
+            logger.info(f"📌 Dernier commit: {sha_latest_commit[:8]}...")
             
-            # Récupérer l'arbre du commit
             commit_res = requests.get(f"{base_url}/git/commits/{sha_latest_commit}", headers=headers)
             if commit_res.status_code != 200:
                 error_msg = f"Impossible de récupérer le commit: {commit_res.status_code}"
-                logger.error(error_msg)
+                logger.error(f"❌ {error_msg}")
                 return {"success": False, "error": error_msg}
             
             sha_base_tree = commit_res.json()["tree"]["sha"]
             
-            # Créer les blobs pour chaque fichier
             tree_items = []
             for f in files:
                 content = f["content"]
-                blob_data = {
-                    "content": content,
-                    "encoding": "utf-8"
-                }
+                blob_data = {"content": content, "encoding": "utf-8"}
                 blob_res = requests.post(f"{base_url}/git/blobs", headers=headers, json=blob_data)
                 
                 if blob_res.status_code != 201:
                     error_msg = f"Erreur création blob pour {f['path']}: {blob_res.status_code}"
-                    logger.error(error_msg)
+                    logger.error(f"❌ {error_msg}")
                     return {"success": False, "error": error_msg}
                 
                 blob_sha = blob_res.json()["sha"]
@@ -267,8 +342,8 @@ Exemple de réponse valide:
                     "type": "blob",
                     "sha": blob_sha
                 })
+                logger.info(f"📄 Blob créé: {f['path']}")
             
-            # Créer le nouvel arbre
             tree_res = requests.post(
                 f"{base_url}/git/trees",
                 headers=headers,
@@ -276,31 +351,29 @@ Exemple de réponse valide:
             )
             
             if tree_res.status_code != 201:
-                error_msg = f"Erreur création arbre: {tree_res.status_code} - {tree_res.text}"
-                logger.error(error_msg)
+                error_msg = f"Erreur création arbre: {tree_res.status_code}"
+                logger.error(f"❌ {error_msg}")
                 return {"success": False, "error": error_msg}
             
             sha_new_tree = tree_res.json()["sha"]
             
-            # Créer le commit
             commit_res = requests.post(
                 f"{base_url}/git/commits",
                 headers=headers,
                 json={
-                    "message": commit_message,
+                    "message": f"🤖 {commit_message} - Généré par Mindus Prime",
                     "tree": sha_new_tree,
                     "parents": [sha_latest_commit]
                 }
             )
             
             if commit_res.status_code != 201:
-                error_msg = f"Erreur création commit: {commit_res.status_code} - {commit_res.text}"
-                logger.error(error_msg)
+                error_msg = f"Erreur création commit: {commit_res.status_code}"
+                logger.error(f"❌ {error_msg}")
                 return {"success": False, "error": error_msg}
             
             sha_new_commit = commit_res.json()["sha"]
             
-            # Mettre à jour la branche
             update_res = requests.patch(
                 f"{base_url}/git/refs/heads/{branch}",
                 headers=headers,
@@ -308,15 +381,16 @@ Exemple de réponse valide:
             )
             
             if update_res.status_code == 200:
-                logger.info("Push GitHub réussi!")
+                logger.info(f"✅ Push GitHub réussi! Commit: {sha_new_commit[:8]}...")
+                logger.info(f"🔗 Dépôt: https://github.com/{repo_owner}/{repo_name}")
                 return {"success": True, "commit_sha": sha_new_commit}
             else:
-                error_msg = f"Erreur mise à jour branche: {update_res.status_code} - {update_res.text}"
-                logger.error(error_msg)
+                error_msg = f"Erreur mise à jour branche: {update_res.status_code}"
+                logger.error(f"❌ {error_msg}")
                 return {"success": False, "error": error_msg}
                 
         except Exception as e:
-            logger.error(f"Exception dans push_to_github: {str(e)}")
+            logger.error(f"❌ Exception push GitHub: {str(e)}")
             return {"success": False, "error": str(e)}
 
     def push_to_gitlab(self, access_token: str, project_id: str, 
@@ -333,42 +407,41 @@ Exemple de réponse valide:
             
             base_url = f"https://gitlab.com/api/v4/projects/{project_id}/repository"
             
-            logger.info(f"Push vers GitLab: project_id={project_id}, branche={branch}")
+            logger.info(f"📤 Push GitLab: {project_id} | {len(files)} fichiers | branche: {branch}")
             
             test_response = requests.get(f"https://gitlab.com/api/v4/projects/{project_id}", headers=headers)
             if test_response.status_code != 200:
                 error_msg = f"Accès au projet refusé. Status: {test_response.status_code}"
-                logger.error(error_msg)
+                logger.error(f"❌ {error_msg}")
                 return {"success": False, "error": error_msg}
             
             actions = []
             for f in files:
-                content = f["content"]
                 actions.append({
                     "action": "create",
                     "file_path": f["path"],
-                    "content": content,
+                    "content": f["content"],
                     "encoding": "text"
                 })
             
             commit_data = {
                 "branch": branch,
-                "commit_message": commit_message,
+                "commit_message": f"🤖 {commit_message} - Généré par Mindus Prime",
                 "actions": actions
             }
             
             commit_res = requests.post(f"{base_url}/commits", headers=headers, json=commit_data)
             
             if commit_res.status_code == 201:
-                logger.info("Push GitLab réussi!")
+                logger.info(f"✅ Push GitLab réussi! Commit: {commit_res.json().get('id', '')[:8]}...")
                 return {"success": True, "commit_sha": commit_res.json().get("id")}
             else:
-                error_msg = f"Erreur création commit: {commit_res.status_code} - {commit_res.text}"
-                logger.error(error_msg)
+                error_msg = f"Erreur création commit: {commit_res.status_code}"
+                logger.error(f"❌ {error_msg}")
                 return {"success": False, "error": error_msg}
                 
         except Exception as e:
-            logger.error(f"Exception dans push_to_gitlab: {str(e)}")
+            logger.error(f"❌ Exception push GitLab: {str(e)}")
             return {"success": False, "error": str(e)}
 
     def push_to_bitbucket(self, access_token: str, workspace: str, repo_slug: str,
@@ -377,19 +450,19 @@ Exemple de réponse valide:
         try:
             base_url = f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo_slug}"
             
-            logger.info(f"Push vers Bitbucket: {workspace}/{repo_slug}, branche={branch}")
+            logger.info(f"📤 Push Bitbucket: {workspace}/{repo_slug} | {len(files)} fichiers | branche: {branch}")
             
             test_response = requests.get(base_url, headers={"Authorization": f"Bearer {access_token}"})
             if test_response.status_code != 200:
                 error_msg = f"Accès au dépôt refusé. Status: {test_response.status_code}"
-                logger.error(error_msg)
+                logger.error(f"❌ {error_msg}")
                 return {"success": False, "error": error_msg}
             
             files_to_upload = []
             for f in files:
                 files_to_upload.append(('files', (f['path'], f['content'].encode('utf-8'), 'application/octet-stream')))
             
-            files_to_upload.append(('message', (None, commit_message)))
+            files_to_upload.append(('message', (None, f"🤖 {commit_message} - Généré par Mindus Prime")))
             files_to_upload.append(('branch', (None, branch)))
             
             upload_res = requests.post(
@@ -399,15 +472,15 @@ Exemple de réponse valide:
             )
             
             if upload_res.status_code == 201:
-                logger.info("Push Bitbucket réussi!")
+                logger.info(f"✅ Push Bitbucket réussi!")
                 return {"success": True, "commit_sha": upload_res.json().get("id")}
             else:
-                error_msg = f"Erreur upload fichiers: {upload_res.status_code} - {upload_res.text}"
-                logger.error(error_msg)
+                error_msg = f"Erreur upload fichiers: {upload_res.status_code}"
+                logger.error(f"❌ {error_msg}")
                 return {"success": False, "error": error_msg}
                 
         except Exception as e:
-            logger.error(f"Exception dans push_to_bitbucket: {str(e)}")
+            logger.error(f"❌ Exception push Bitbucket: {str(e)}")
             return {"success": False, "error": str(e)}
 
     def execute_forge(self, user_prompt: str, platform: str, access_token: str,
@@ -415,28 +488,31 @@ Exemple de réponse valide:
                       branch: str = "main", commit_message: Optional[str] = None) -> Dict[str, Any]:
         """Lance le cycle complet de génération et de push (synchrone)."""
         
-        logger.info(f"Début execution forge: platform={platform}, branch={branch}")
+        logger.info("=" * 60)
+        logger.info(f"🚀 Mindus Prime - Début execution forge")
+        logger.info(f"📝 Platform: {platform} | Branch: {branch}")
+        logger.info("=" * 60)
         
         if not commit_message:
-            commit_message = f"🤖 AI Update: {user_prompt[:50]}..."
+            commit_message = f"Mindus Prime AI: {user_prompt[:50]}..."
         
-        logger.info("Génération du code avec OpenRouter...")
+        logger.info("🧠 Génération du code par Mindus Prime...")
         gen_result = self.generate_code(user_prompt, project_context)
         
         if "error" in gen_result and gen_result.get("error"):
-            logger.error(f"Erreur génération: {gen_result['error']}")
+            logger.error(f"❌ Erreur génération: {gen_result['error']}")
             return {"success": False, "error": gen_result["error"]}
         
         files = gen_result.get("files", [])
         if not files:
-            logger.error("Aucun fichier généré")
-            return {"success": False, "error": "Aucun fichier n'a été généré par l'IA"}
+            logger.error("❌ Aucun fichier généré")
+            return {"success": False, "error": "Aucun fichier n'a été généré par Mindus Prime"}
         
-        logger.info(f"{len(files)} fichier(s) généré(s): {[f['path'] for f in files]}")
+        logger.info(f"✅ {len(files)} fichier(s) généré(s): {[f['path'] for f in files]}")
         
         for f in files:
             if not f.get('content'):
-                f['content'] = '# Empty file generated by AI\n'
+                f['content'] = f'# Fichier généré par Mindus Prime\n# Projet: {gen_result.get("project_name", "MindusProject")}\n'
         
         if platform == "github":
             owner = repo_identifier.get('owner')
@@ -445,7 +521,6 @@ Exemple de réponse valide:
             if not owner or not repo:
                 return {"success": False, "error": "Identifiants GitHub manquants (owner/repo)"}
             
-            logger.info(f"Push vers GitHub: {owner}/{repo}")
             result = self.push_to_github(access_token, owner, repo, files, branch, commit_message)
             
             if result.get("success"):
@@ -456,7 +531,8 @@ Exemple de réponse valide:
                     "commit_sha": result.get("commit_sha"),
                     "branch": branch,
                     "platform": platform,
-                    "provider": "openrouter"
+                    "provider": "openrouter",
+                    "generated_by": "Mindus Prime"
                 }
             else:
                 return result
@@ -467,7 +543,6 @@ Exemple de réponse valide:
             if not project_id:
                 return {"success": False, "error": "Identifiant GitLab manquant (project_id)"}
             
-            logger.info(f"Push vers GitLab: {project_id}")
             result = self.push_to_gitlab(access_token, project_id, files, branch, commit_message)
             
             if result.get("success"):
@@ -478,7 +553,8 @@ Exemple de réponse valide:
                     "commit_sha": result.get("commit_sha"),
                     "branch": branch,
                     "platform": platform,
-                    "provider": "openrouter"
+                    "provider": "openrouter",
+                    "generated_by": "Mindus Prime"
                 }
             else:
                 return result
@@ -490,7 +566,6 @@ Exemple de réponse valide:
             if not workspace or not repo_slug:
                 return {"success": False, "error": "Identifiants Bitbucket manquants (workspace/repo_slug)"}
             
-            logger.info(f"Push vers Bitbucket: {workspace}/{repo_slug}")
             result = self.push_to_bitbucket(access_token, workspace, repo_slug, files, branch, commit_message)
             
             if result.get("success"):
@@ -501,7 +576,8 @@ Exemple de réponse valide:
                     "commit_sha": result.get("commit_sha"),
                     "branch": branch,
                     "platform": platform,
-                    "provider": "openrouter"
+                    "provider": "openrouter",
+                    "generated_by": "Mindus Prime"
                 }
             else:
                 return result
@@ -516,32 +592,32 @@ Exemple de réponse valide:
                             project_context: Optional[str] = None,
                             branch: str = "main") -> None:
         """
-        Exécute la forge de manière asynchrone (ZÉRO STOCKAGE EN BASE).
-        Cette méthode est conçue pour être exécutée dans un thread séparé.
+        Exécute la forge de manière asynchrone.
+        Développé par Mindus - IA Mindus Prime
         """
         try:
-            # Imports différés pour éviter les imports circulaires
             from models import db, ForgeTask
             from datetime import datetime
             
-            # Mettre à jour le statut de la tâche
             task = ForgeTask.query.get(task_id)
             if task:
                 task.status = 'processing'
                 task.updated_at = datetime.utcnow()
                 db.session.commit()
             
-            logger.info(f"Début execution forge pour tâche {task_id}: platform={platform}, repo={repo_name}")
+            logger.info("=" * 60)
+            logger.info(f"🤖 Mindus Prime - Tâche asynchrone #{task_id}")
+            logger.info(f"📝 Platform: {platform} | Repo: {repo_name}")
+            logger.info("=" * 60)
             
-            # Générer la structure du projet (en RAM uniquement)
+            # Génération du code
             gen_result = self.generate_code(user_prompt, project_context)
             
-            # Log détaillé du résultat
-            logger.info(f"Résultat génération: project_name={gen_result.get('project_name')}, files_count={len(gen_result.get('files', []))}")
+            logger.info(f"📊 Résultat génération: project={gen_result.get('project_name')}, files={len(gen_result.get('files', []))}")
             
             if "error" in gen_result and gen_result.get("error"):
-                error_msg = f"Erreur génération: {gen_result['error']}"
-                logger.error(error_msg)
+                error_msg = f"Erreur Mindus Prime: {gen_result['error']}"
+                logger.error(f"❌ {error_msg}")
                 if task:
                     task.status = 'failed'
                     task.error_message = error_msg
@@ -552,44 +628,52 @@ Exemple de réponse valide:
             
             files = gen_result.get("files", [])
             project_name = gen_result.get("project_name", repo_name)
-            description = gen_result.get("description", "")
+            description = gen_result.get("description", f"Projet généré par Mindus Prime")
             
-            # Fallback si aucun fichier n'est généré
+            # Fallback de secours
             if not files:
-                logger.warning("Aucun fichier généré par l'IA, création d'un fichier README par défaut")
-                files = [
-                    {
-                        "path": "README.md",
-                        "content": f"# Projet généré par Mindus Forge\n\n## Prompt\n{user_prompt}\n\n## Date de génération\n{datetime.utcnow().isoformat()}\n\n## Statut\nLa génération a été lancée mais l'IA n'a pas produit de code valide. Veuillez réessayer avec un prompt plus spécifique."
-                    }
-                ]
-                project_name = user_prompt[:30].replace(' ', '_').lower()
-                description = f"Projet généré pour: {user_prompt[:100]}"
+                logger.warning("⚠️ Aucun fichier généré, création automatique")
+                files = [{
+                    "path": "README.md",
+                    "content": f"""# 🚀 {project_name}
+
+## 🤖 Généré par Mindus Prime
+
+**Développé par Mindus** - Plateforme de génération de code autonome
+
+### 📋 Informations
+
+- **Date:** {datetime.utcnow().isoformat()}
+- **Prompt:** {user_prompt[:200]}
+- **Généré par:** Mindus Prime AI
+
+### 🔗 Liens utiles
+
+- [Mindus Forge](https://mindusforge.com)
+- [Documentation](https://docs.mindusforge.com)
+- [Support](mailto:support@mindusforge.dev)
+
+---
+*Généré par Mindus Prime - L'IA qui code pour vous*
+"""
+                }]
             
-            logger.info(f"{len(files)} fichier(s) pour le projet {project_name}")
-            
-            # Vérifier que les fichiers ont un contenu valide
+            logger.info(f"📦 {len(files)} fichier(s) prêt(s) pour {project_name}")
             for f in files:
-                if not f.get('content'):
-                    f['content'] = '# Empty file generated by AI\n'
-                logger.info(f"  - {f['path']} ({len(f['content'])} caractères)")
+                logger.info(f"  📄 {f['path']}")
             
-            # Pousser vers la plateforme
-            result = None
-            
+            # PUSH selon la plateforme
             if platform == "github":
-                # Récupérer le username depuis le token
                 headers = {"Authorization": f"Bearer {access_token}", "Accept": "application/vnd.github.v3+json"}
                 user_res = requests.get("https://api.github.com/user", headers=headers, timeout=30)
                 if user_res.status_code == 200:
                     username = user_res.json().get("login")
                     owner = username
-                    logger.info(f"Utilisateur GitHub: {username}")
                 else:
                     owner = repo_name
-                    logger.warning(f"Impossible de récupérer le username GitHub, utilisation de {repo_name}")
                 
-                result = self.push_to_github(access_token, owner, repo_name, files, branch, f"🤖 AI Generated: {user_prompt[:50]}...")
+                commit_msg = f"🤖 Mindus Prime: {user_prompt[:50]}..."
+                result = self.push_to_github(access_token, owner, repo_name, files, branch, commit_msg)
                 
                 if result.get("success"):
                     if task:
@@ -600,18 +684,20 @@ Exemple de réponse valide:
                         task.files_count = len(files)
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
-                    logger.info(f"Forge terminée avec succès pour tâche {task_id}")
+                    logger.info(f"✅ Mindus Prime - Tâche #{task_id} terminée avec succès!")
+                    logger.info(f"🔗 Dépôt: https://github.com/{owner}/{repo_name}")
                 else:
-                    error_msg = result.get("error", "Erreur lors du push GitHub")
-                    logger.error(error_msg)
+                    error_msg = result.get("error", "Erreur push GitHub")
+                    logger.error(f"❌ {error_msg}")
                     if task:
                         task.status = 'failed'
-                        task.error_message = error_msg
+                        task.error_message = f"Mindus Prime: {error_msg}"
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
             
             elif platform == "gitlab":
-                result = self.push_to_gitlab(access_token, repo_name, files, branch, f"🤖 AI Generated: {user_prompt[:50]}...")
+                commit_msg = f"🤖 Mindus Prime: {user_prompt[:50]}..."
+                result = self.push_to_gitlab(access_token, repo_name, files, branch, commit_msg)
                 
                 if result.get("success"):
                     if task:
@@ -622,28 +708,29 @@ Exemple de réponse valide:
                         task.files_count = len(files)
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
-                    logger.info(f"Forge terminée avec succès pour tâche {task_id}")
+                    logger.info(f"✅ Mindus Prime - Tâche #{task_id} terminée avec succès!")
                 else:
-                    error_msg = result.get("error", "Erreur lors du push GitLab")
-                    logger.error(error_msg)
+                    error_msg = result.get("error", "Erreur push GitLab")
+                    logger.error(f"❌ {error_msg}")
                     if task:
                         task.status = 'failed'
-                        task.error_message = error_msg
+                        task.error_message = f"Mindus Prime: {error_msg}"
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
             
             elif platform == "bitbucket":
                 if not workspace:
                     error_msg = "Workspace Bitbucket requis"
-                    logger.error(error_msg)
+                    logger.error(f"❌ {error_msg}")
                     if task:
                         task.status = 'failed'
-                        task.error_message = error_msg
+                        task.error_message = f"Mindus Prime: {error_msg}"
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
                     return
                 
-                result = self.push_to_bitbucket(access_token, workspace, repo_name, files, branch, f"🤖 AI Generated: {user_prompt[:50]}...")
+                commit_msg = f"🤖 Mindus Prime: {user_prompt[:50]}..."
+                result = self.push_to_bitbucket(access_token, workspace, repo_name, files, branch, commit_msg)
                 
                 if result.get("success"):
                     if task:
@@ -654,34 +741,34 @@ Exemple de réponse valide:
                         task.files_count = len(files)
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
-                    logger.info(f"Forge terminée avec succès pour tâche {task_id}")
+                    logger.info(f"✅ Mindus Prime - Tâche #{task_id} terminée avec succès!")
                 else:
-                    error_msg = result.get("error", "Erreur lors du push Bitbucket")
-                    logger.error(error_msg)
+                    error_msg = result.get("error", "Erreur push Bitbucket")
+                    logger.error(f"❌ {error_msg}")
                     if task:
                         task.status = 'failed'
-                        task.error_message = error_msg
+                        task.error_message = f"Mindus Prime: {error_msg}"
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
             
             else:
                 error_msg = f"Plateforme {platform} non supportée"
-                logger.error(error_msg)
+                logger.error(f"❌ {error_msg}")
                 if task:
                     task.status = 'failed'
-                    task.error_message = error_msg
+                    task.error_message = f"Mindus Prime: {error_msg}"
                     task.completed_at = datetime.utcnow()
                     db.session.commit()
                 
         except Exception as e:
-            logger.error(f"Exception dans execute_forge_async: {str(e)}")
+            logger.error(f"❌ Exception Mindus Prime: {str(e)}")
             try:
                 from models import db, ForgeTask
                 from datetime import datetime
                 task = ForgeTask.query.get(task_id)
                 if task:
                     task.status = 'failed'
-                    task.error_message = str(e)
+                    task.error_message = f"Mindus Prime: {str(e)}"
                     task.completed_at = datetime.utcnow()
                     db.session.commit()
             except:
