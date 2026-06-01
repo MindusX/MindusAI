@@ -442,7 +442,7 @@
                 <div class="relative">
                     <button @click="profileMenuOpen = !profileMenuOpen" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg transition-all">
                         <div class="w-9 h-9 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold">
-                            <span x-text="userInitials">M</span>
+                            <span x-text="userInitials">U</span>
                         </div>
                         <div class="flex flex-col flex-1 text-left">
                             <span class="text-sm font-medium text-gray-700" x-text="userName">User</span>
@@ -461,9 +461,9 @@
                                 <a href="/parametre" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-sm text-gray-700">
                                     <i data-lucide="settings" class="w-4 h-4"></i> Settings
                                 </a>
-                                <button class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-sm text-gray-700">
+                                <a href="/pricing" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-sm text-gray-700">
                                     <i data-lucide="crown" class="w-4 h-4"></i> Upgrade plan
-                                </button>
+                                </a>
                                 <div class="h-px bg-gray-100 my-1"></div>
                                 <button @click="clearAllHistory" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-50 rounded-lg text-sm text-red-600">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i> Clear all history
@@ -747,11 +747,6 @@
                             if (data) {
                                 this.userName = data.name || 'User';
                                 this.userEmail = data.email || '';
-                                if (data.email && data.email !== 'None' && !data.email.includes('@users.noreply.github.com')) {
-                                    this.userEmailDisplay = this.userEmail;
-                                } else {
-                                    this.userEmailDisplay = 'Email required';
-                                }
                                 this.userInitials = (this.userName.charAt(0) || 'U').toUpperCase();
                             }
                         }
