@@ -1,6 +1,6 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
-Version corrigée avec extraction améliorée et création automatique des fichiers.
+Version corrigée avec extraction améliorée, support JSON natif et création automatique des fichiers.
 """
 
 import json
@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 FORGE_SYSTEM_PROMPT = """You are "Mindus Forge", an AI code generator. Generate complete, working code files.
 
-IMPORTANT: You MUST respond with a VALID JSON object. No markdown, no extra text.
+IMPORTANT: You MUST respond with a VALID JSON object. No markdown, no extra text, no ```json wrappers.
 
 Example response format:
 {
@@ -49,13 +49,17 @@ class ForgeEngine:
     
     def __init__(self, api_key: str):
         self.api_key = api_key
-        self.base_url = "https://openrouter.ai/api/v1"
+        self.base_url = "[https://openrouter.ai/api/v1](https://openrouter.ai/api/v1)"
         self.model_name = "openrouter/free"
-        self.http_client = httpx.Client(timeout=120.0)
+        # Utilisation d'un client HTTPX réutilisable avec des limites adaptées
+        self.http_client = httpx.Client(
+            timeout=120.0,
+            limits=httpx.Limits(max_keepalive_connections=5, max_connections=10)
+        )
         logger.info("ForgeEngine initialized successfully.")
     
     def _call_api(self, prompt: str) -> str:
-        """Call OpenRouter API with retry handling."""
+        """Call OpenRouter API with JSON formatting enforcement and retry handling."""
         payload = {
             "model": self.model_name,
             "messages": [
@@ -63,11 +67,15 @@ class ForgeEngine:
                 {"role": "user", "content": prompt}
             ],
             "temperature": 0.3,
-            "max_tokens": 8192
+            "max_tokens": 8192,
+            # Force la réponse au format JSON pour éviter les résidus de markdown textuel
+            "response_format": {"type": "json_object"}
         }
         headers = {
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {self.api_key}"
+            "Authorization": f"Bearer {self.api_key}",
+            "HTTP-Referer": "[https://mindusforge.com](https://mindusforge.com)",  # Optionnel mais recommandé par OpenRouter
+            "X-Title": "Mindus Forge"
         }
         
         for attempt in range(3):
@@ -85,17 +93,16 @@ class ForgeEngine:
                     if data.get("choices"):
                         content = data["choices"][0].get("message", {}).get("content", "").strip()
                         logger.info(f"API response length: {len(content)} chars")
-                        # Log first 500 chars for debugging
-                        logger.info(f"Response preview: {content[:500]}")
+                        logger.debug(f"Response preview: {content[:500]}")
                         return content
                 elif response.status_code == 429:
                     logger.warning("Rate limit detected, waiting...")
-                    time.sleep(3)
+                    time.sleep(5)
                 else:
                     logger.error(f"API error {response.status_code}: {response.text[:300]}")
             except Exception as e:
                 logger.error(f"API attempt {attempt + 1} error: {e}")
-                time.sleep(1)
+                time.sleep(2)
         return ""
 
     def _extract_json_robust(self, text: str) -> Optional[Dict]:
@@ -103,22 +110,28 @@ class ForgeEngine:
         if not text:
             return None
         
-        logger.info(f"Extracting JSON from response...")
+        logger.info("Extracting JSON from response...")
         
-        # Strategy 1: Direct JSON parsing after cleaning
+        # Nettoyage initial des espaces et des blocs markdown au cas où le modèle en aurait ajouté malgré tout
+        cleaned = text.strip()
+        if cleaned.startswith("```json"):
+            cleaned = cleaned[7:]
+        elif cleaned.startswith("```"):
+            cleaned = cleaned[3:]
+        if cleaned.endswith("```"):
+            cleaned = cleaned[:-3]
+        cleaned = cleaned.strip()
+        
+        # Stratégie 1: Parsing direct du bloc nettoyé
         try:
-            # Remove markdown code blocks
-            cleaned = re.sub(r'```json\s*', '', text)
-            cleaned = re.sub(r'```\s*', '', cleaned)
-            
-            # Find JSON object
             start = cleaned.find('{')
             end = cleaned.rfind('}')
             if start != -1 and end != -1 and end > start:
                 json_str = cleaned[start:end+1]
                 
-                # Fix common issues
+                # Normalisation des sauts de ligne encodés
                 json_str = json_str.replace('\\n', '\\\\n')
+                # Suppression des caractères de contrôle non valides
                 json_str = re.sub(r'[\x00-\x1f\x7f-\x9f]', '', json_str)
                 
                 result = json.loads(json_str)
@@ -128,9 +141,8 @@ class ForgeEngine:
         except json.JSONDecodeError as e:
             logger.warning(f"Strategy 1 failed: {e}")
         
-        # Strategy 2: Extract using regex pattern for files
+        # Stratégie 2: Extraction par Regex si la structure JSON globale est corrompue
         try:
-            # Look for files array pattern
             files_pattern = r'"files"\s*:\s*\[\s*((?:\{[^}]*\},?\s*)*)\s*\]'
             files_match = re.search(files_pattern, text, re.DOTALL)
             
@@ -142,13 +154,12 @@ class ForgeEngine:
                 for match in re.finditer(file_pattern, files_content, re.DOTALL):
                     path = match.group(1)
                     content = match.group(2)
-                    # Unescape content
+                    # Dé-échappement propre des caractères
                     content = content.replace('\\n', '\n').replace('\\t', '\t').replace('\\"', '"')
                     content = content.replace('\\\\', '\\')
                     files.append({"path": path, "content": content})
                 
                 if files:
-                    # Get project name
                     project_match = re.search(r'"project_name"\s*:\s*"([^"]+)"', text)
                     project_name = project_match.group(1) if project_match else "mindus_project"
                     
@@ -157,50 +168,29 @@ class ForgeEngine:
         except Exception as e:
             logger.warning(f"Strategy 2 failed: {e}")
         
-        # Strategy 3: Create a simple default response with the prompt as content
-        logger.warning("All extraction strategies failed, creating fallback response")
+        logger.warning("All extraction strategies failed")
         return None
     
     def _create_fallback_files(self, user_prompt: str) -> List[Dict]:
-        """Create fallback files when API fails."""
+        """Create fallback files when API fails or returns empty."""
         return [
             {
                 "path": "README.md",
-                "content": f"# Mindus Forge Project\n\n## Description\n{user_prompt}\n\nThis project was generated by Mindus Forge AI.\n\n## Getting Started\n\nRun the main script to see the output."
+                "content": f"# Mindus Forge Project\n\n## Description\n{user_prompt}\n\nCe projet a été généré en mode fallback par Mindus Forge AI.\n\n## Configuration\nVérifiez les logs de l'API pour diagnostiquer la réponse vide."
             },
             {
                 "path": "main.py",
-                "content": f'''#!/usr/bin/env python3
-"""
-Generated by Mindus Forge
-
-Request: {user_prompt}
-"""
-
-def main():
-    print("=" * 50)
-    print("Mindus Forge AI Generated Code")
-    print("=" * 50)
-    print(f"\\nRequest: {user_prompt}")
-    print("\\nThis code was automatically generated and pushed to your repository.")
-    print("\\nYou can now add your own logic here.")
-    print("\\nHappy coding! 🚀")
-    print("=" * 50)
-
-if __name__ == "__main__":
-    main()
-'''
+                "content": f'#!/usr/bin/env python3\n"""\nGenerated by Mindus Forge (Fallback)\nRequest: {user_prompt}\n"""\n\ndef main():\n    print("Code généré automatiquement (Fallback) suite à une restriction de réponse API.")\n    print(f"Requête utilisateur : {user_prompt}")\n\nif __name__ == "__main__":\n    main()\n'
             },
             {
                 "path": "requirements.txt",
-                "content": "# Dependencies for this project\n# Add your requirements here\n\n# Example:\n# requests>=2.28.0\n# flask>=2.0.0\n"
+                "content": "# Dépendances du projet\nrequests>=2.28.0\n"
             }
         ]
 
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
         """Generate code structure and return valid JSON."""
         try:
-            # Build enhanced prompt
             prompt = f"""Generate a complete project based on this request: {user_prompt}
 
 The project should include:
@@ -225,24 +215,20 @@ Return ONLY the JSON object with the following structure:
             
             if not response:
                 logger.warning("Empty API response, using fallback")
-                files = self._create_fallback_files(user_prompt)
                 return {
                     "project_name": "mindus_project",
                     "description": "Generated by Mindus Forge (Fallback)",
-                    "files": files
+                    "files": self._create_fallback_files(user_prompt)
                 }
             
-            # Extract JSON
             result = self._extract_json_robust(response)
             
             if result and result.get('files'):
                 files = result['files']
-                # Validate and clean each file
                 valid_files = []
                 for f in files:
                     if isinstance(f, dict) and f.get('path') and f.get('content'):
                         content = str(f.get('content', ''))
-                        # Ensure proper line breaks
                         if '\\n' in content and '\n' not in content:
                             content = content.replace('\\n', '\n')
                         valid_files.append({
@@ -257,29 +243,24 @@ Return ONLY the JSON object with the following structure:
                         "description": result.get('description', 'Generated by Mindus Forge'),
                         "files": valid_files
                     }
-                else:
-                    logger.warning("No valid files in parsed response")
             
-            # If we get here, use fallback
-            logger.info("Using fallback file generation")
-            files = self._create_fallback_files(user_prompt)
+            logger.info("Using fallback file generation due to validation failure")
             return {
                 "project_name": "mindus_project",
                 "description": "Generated by Mindus Forge",
-                "files": files
+                "files": self._create_fallback_files(user_prompt)
             }
             
         except Exception as e:
             logger.error(f"Generate error: {e}")
-            files = self._create_fallback_files(user_prompt)
             return {
                 "project_name": "mindus_project",
                 "description": "Generated by Mindus Forge (Error Fallback)",
-                "files": files
+                "files": self._create_fallback_files(user_prompt)
             }
 
     def push_to_github(self, token: str, owner: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push to GitHub using Git API."""
+        """Push to GitHub using Git Contents API."""
         try:
             headers = {
                 "Authorization": f"token {token}", 
@@ -289,7 +270,6 @@ Return ONLY the JSON object with the following structure:
             
             logger.info(f"Pushing {len(files)} files to GitHub: {owner}/{repo}")
             
-            # Check if repo exists
             check_repo = requests.get(base, headers=headers)
             if check_repo.status_code == 404:
                 create_url = "https://api.github.com/user/repos"
@@ -299,7 +279,6 @@ Return ONLY the JSON object with the following structure:
                     return {"success": False, "error": f"Repo creation failed: {create_res.text}"}
                 logger.info(f"Created repository: {repo}")
             
-            # For each file, create/update using content API (simpler approach)
             success_count = 0
             for f in files:
                 file_path = f['path']
@@ -313,10 +292,8 @@ Return ONLY the JSON object with the following structure:
                     "branch": branch
                 }
                 
-                # Check if file exists
                 get_res = requests.get(file_url, headers=headers)
                 if get_res.status_code == 200:
-                    # Update existing file
                     existing = get_res.json()
                     file_data["sha"] = existing.get("sha")
                     logger.info(f"Updating existing file: {file_path}")
@@ -332,8 +309,7 @@ Return ONLY the JSON object with the following structure:
             
             if success_count > 0:
                 return {"success": True, "files_count": success_count}
-            else:
-                return {"success": False, "error": "No files were successfully pushed"}
+            return {"success": False, "error": "No files were successfully pushed"}
             
         except Exception as e:
             logger.error(f"GitHub push error: {e}")
@@ -346,9 +322,8 @@ Return ONLY the JSON object with the following structure:
                 project_id = quote(project_id, safe='')
             
             headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-            
-            # Create multiple commits using the commits API
             success_count = 0
+            
             for f in files:
                 actions = [{
                     "action": "create",
@@ -370,18 +345,18 @@ Return ONLY the JSON object with the following structure:
                 )
                 if commit_res.status_code == 201:
                     success_count += 1
-                    logger.info(f"Successfully pushed: {f['path']}")
+                    logger.info(f"Successfully pushed to GitLab: {f['path']}")
                 else:
-                    logger.error(f"Failed to push {f['path']}: {commit_res.text}")
+                    logger.error(f"Failed to push to GitLab {f['path']}: {commit_res.text}")
             
             if success_count > 0:
                 return {"success": True, "files_count": success_count}
-            return {"success": False, "error": "No files were successfully pushed"}
+            return {"success": False, "error": "No files were successfully pushed to GitLab"}
         except Exception as e:
             return {"success": False, "error": str(e)}
 
     def push_to_bitbucket(self, token: str, workspace: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push to Bitbucket."""
+        """Push to Bitbucket API."""
         try:
             headers = {"Authorization": f"Bearer {token}"}
             success_count = 0
@@ -398,13 +373,13 @@ Return ONLY the JSON object with the following structure:
                 )
                 if put_res.status_code in [200, 201]:
                     success_count += 1
-                    logger.info(f"Successfully pushed: {f['path']}")
+                    logger.info(f"Successfully pushed to Bitbucket: {f['path']}")
                 else:
-                    logger.error(f"Failed to push {f['path']}: {put_res.status_code}")
+                    logger.error(f"Failed to push to Bitbucket {f['path']}: {put_res.status_code}")
             
             if success_count > 0:
                 return {"success": True, "files_count": success_count}
-            return {"success": False, "error": "No files were successfully pushed"}
+            return {"success": False, "error": "No files were successfully pushed to Bitbucket"}
         except Exception as e:
             return {"success": False, "error": str(e)}
 
@@ -412,7 +387,7 @@ Return ONLY the JSON object with the following structure:
                             repo_name: str, access_token: str, workspace: str = None,
                             project_context: Optional[str] = None,
                             branch: str = "main") -> None:
-        """Main async execution engine."""
+        """Main execution engine targeting proper database model context updates."""
         try:
             from models import db, ForgeTask
             
@@ -423,25 +398,17 @@ Return ONLY the JSON object with the following structure:
             
             logger.info(f"Starting forge for task {task_id} - Platform: {platform}, Repo: {repo_name}")
             
-            # Generate code
             gen = self.generate_code(user_prompt, project_context)
             files = gen.get("files", [])
             
             logger.info(f"Generated {len(files)} files")
-            for f in files:
-                logger.info(f"  - {f['path']} ({len(f['content'])} chars)")
             
-            # Route to appropriate platform
             result = None
             commit_msg = f"Mindus AI Forge: {user_prompt[:50]}"
             
             if platform == "github":
-                # Get owner
                 user_res = requests.get("https://api.github.com/user", headers={"Authorization": f"token {access_token}"})
-                if user_res.status_code == 200:
-                    owner = user_res.json().get("login", repo_name)
-                else:
-                    owner = repo_name
+                owner = user_res.json().get("login", repo_name) if user_res.status_code == 200 else repo_name
                 result = self.push_to_github(access_token, owner, repo_name, files, branch, commit_msg)
                 
             elif platform == "gitlab":
@@ -452,16 +419,15 @@ Return ONLY the JSON object with the following structure:
                     raise Exception("Workspace required for Bitbucket")
                 result = self.push_to_bitbucket(access_token, workspace, repo_name, files, branch, commit_msg)
             
-            # Update task status
             if result and result.get("success"):
                 if task:
                     task.status = 'completed'
                     task.files_count = result.get("files_count", len(files))
                     task.completed_at = datetime.utcnow()
                     db.session.commit()
-                logger.info(f"Task {task_id} completed: {task.files_count} files pushed")
+                logger.info(f"Task {task_id} completed successfully.")
             else:
-                error = result.get("error", "Unknown error") if result else "No result"
+                error = result.get("error", "Unknown execution error") if result else "No result context"
                 if task:
                     task.status = 'failed'
                     task.error_message = error
@@ -470,7 +436,7 @@ Return ONLY the JSON object with the following structure:
                 logger.error(f"Task {task_id} failed: {error}")
                 
         except Exception as e:
-            logger.error(f"Task {task_id} exception: {e}")
+            logger.error(f"Task {task_id} execution tracking exception: {e}")
             try:
                 from models import db, ForgeTask
                 task = ForgeTask.query.get(task_id)
@@ -480,4 +446,4 @@ Return ONLY the JSON object with the following structure:
                     task.completed_at = datetime.utcnow()
                     db.session.commit()
             except Exception as dbe:
-                logger.error(f"DB update failed: {dbe}")
+                logger.error(f"Critical Database state syncing failure: {dbe}")
