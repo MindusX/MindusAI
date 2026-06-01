@@ -34,7 +34,7 @@ from settings_handlers import (
 )
 
 # Importer les modèles PostgreSQL
-from models import db, User, ChatSession, ChatMessage
+from models import db, User, ChatSession, ChatMessage, ForgeTask
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -1385,99 +1385,188 @@ def init_routes(app):
             logger.error(f"Error in chat_rename: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== API FORGE ====================
+    # ==================== API FORGE (LEGACY - Redirection vers asynchrone) ====================
     
     @app.route('/api/forge/execute', methods=['POST'])
     @login_required
     def forge_execute():
-        forge_engine = get_forge_engine()
-        if not forge_engine:
-            return jsonify({
-                'success': False,
-                'error': 'Forge engine not available - DeepSeek API key missing'
-            }), 503
-        
+        """
+        Route legacy redirigeant vers le nouveau système asynchrone.
+        Pour compatibilité avec l'ancienne interface.
+        """
         try:
             data = request.get_json()
             
-            required_fields = ['prompt', 'platform', 'repository']
-            for field in required_fields:
-                if field not in data:
-                    return jsonify({
-                        'success': False,
-                        'error': f'Missing field: {field}'
-                    }), 400
-            
-            prompt = data['prompt']
-            platform = data['platform']
-            repository = data['repository']
+            # Extraire les données du corps de la requête
+            prompt = data.get('prompt', '').strip()
+            platform = data.get('platform', '').lower()
+            repository = data.get('repository', {})
             branch = data.get('branch', 'main')
-            project_context = data.get('project_context')
-            commit_message = data.get('commit_message')
+            project_context = data.get('project_context', '')
+            commit_message = data.get('commit_message', '')
+            
+            if not prompt:
+                return jsonify({'success': False, 'error': 'Prompt is required'}), 400
             
             if platform not in ['github', 'gitlab', 'bitbucket']:
-                return jsonify({
-                    'success': False,
-                    'error': f'Unsupported platform: {platform}'
-                }), 400
+                return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
+            
+            # Déterminer le nom du dépôt et le workspace (pour Bitbucket)
+            repo_name = None
+            workspace = None
+            
+            if platform == 'github':
+                owner = repository.get('owner')
+                repo_name = repository.get('repo')
+                if not owner or not repo_name:
+                    return jsonify({'success': False, 'error': 'Missing repository owner/repo for GitHub'}), 400
+                # Pour GitHub, le nom du dépôt est juste le nom
+                repo_name = repo_name
+            
+            elif platform == 'gitlab':
+                project_id = repository.get('project_id')
+                if project_id:
+                    # Si c'est un chemin owner/repo
+                    if '/' in project_id:
+                        repo_name = project_id.split('/')[-1]
+                    else:
+                        repo_name = project_id
+                else:
+                    owner = repository.get('owner')
+                    repo_name = repository.get('repo')
+                    if not owner or not repo_name:
+                        return jsonify({'success': False, 'error': 'Missing repository owner/repo for GitLab'}), 400
+            
+            elif platform == 'bitbucket':
+                workspace = repository.get('workspace')
+                repo_slug = repository.get('repo_slug')
+                if not workspace or not repo_slug:
+                    return jsonify({'success': False, 'error': 'Missing workspace/repo_slug for Bitbucket'}), 400
+                repo_name = repo_slug
+            
+            if not repo_name:
+                return jsonify({'success': False, 'error': 'Repository name could not be determined'}), 400
             
             access_token = session.get('access_token')
-            if not access_token:
-                return jsonify({
-                    'success': False,
-                    'error': 'User not authenticated'
-                }), 401
+            user_id = session.get('user_id')
             
-            repo_identifier = {}
-            if platform == 'github':
-                repo_identifier = {
-                    'owner': repository.get('owner'),
-                    'repo': repository.get('repo')
-                }
-            elif platform == 'gitlab':
-                repo_identifier = {
-                    'project_id': repository.get('project_id') or f"{repository.get('owner')}/{repository.get('repo')}"
-                }
-            elif platform == 'bitbucket':
-                repo_identifier = {
-                    'workspace': repository.get('workspace'),
-                    'repo_slug': repository.get('repo_slug')
-                }
+            if not user_id or not access_token:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            required_identifiers = {
-                'github': ['owner', 'repo'],
-                'gitlab': ['project_id'],
-                'bitbucket': ['workspace', 'repo_slug']
-            }
-            
-            for req in required_identifiers[platform]:
-                if req not in repo_identifier or not repo_identifier[req]:
-                    return jsonify({
-                        'success': False,
-                        'error': f'Missing identifier for {platform}: {req}'
-                    }), 400
-            
-            result = forge_engine.execute_forge(
-                user_prompt=prompt,
+            # Créer la tâche en base de données
+            new_task = ForgeTask(
+                user_id=user_id,
                 platform=platform,
-                access_token=access_token,
-                repo_identifier=repo_identifier,
-                project_context=project_context,
-                branch=branch,
-                commit_message=commit_message
+                repository_name=repo_name,
+                status='pending',
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow()
             )
             
-            if result.get('success'):
-                return jsonify(result), 200
-            else:
-                return jsonify(result), 400
+            db.session.add(new_task)
+            db.session.commit()
+            
+            task_id = new_task.id
+            task_uuid = new_task.task_uuid
+            
+            logger.info(f"Nouvelle tâche forge créée via route legacy: {task_uuid}")
+            
+            # Lancer l'exécution asynchrone
+            forge_engine = get_forge_engine()
+            
+            if not forge_engine:
+                new_task.status = 'failed'
+                new_task.error_message = 'Forge engine not available'
+                new_task.completed_at = datetime.utcnow()
+                db.session.commit()
+                return jsonify({'success': False, 'error': 'Forge engine not available'}), 503
+            
+            import threading
+            thread = threading.Thread(
+                target=forge_engine.execute_forge_async,
+                args=(task_id, prompt, platform, repo_name, access_token),
+                kwargs={
+                    'workspace': workspace,
+                    'project_context': project_context,
+                    'branch': branch
+                }
+            )
+            thread.daemon = True
+            thread.start()
+            
+            logger.info(f"Thread de forge démarré pour tâche {task_uuid}")
+            
+            # Retourner immédiatement avec l'ID de la tâche
+            return jsonify({
+                'success': True,
+                'task_id': task_id,
+                'task_uuid': task_uuid,
+                'status': 'pending',
+                'message': 'Project generation started asynchronously',
+                'check_status_url': f'/api/forge/tasks/{task_id}'
+            }), 202
                 
         except Exception as e:
             logger.error(f"Error in forge_execute: {str(e)}")
+            db.session.rollback()
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/forge/tasks', methods=['GET'])
+    @login_required
+    def get_forge_tasks():
+        """Récupère toutes les tâches de forge de l'utilisateur"""
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            limit = request.args.get('limit', 50, type=int)
+            offset = request.args.get('offset', 0, type=int)
+            status_filter = request.args.get('status', None)
+            
+            query = ForgeTask.query.filter_by(user_id=user_id)
+            
+            if status_filter:
+                query = query.filter_by(status=status_filter)
+            
+            tasks = query.order_by(ForgeTask.created_at.desc()).offset(offset).limit(limit).all()
+            
             return jsonify({
-                'success': False,
-                'error': str(e)
-            }), 500
+                'success': True,
+                'tasks': [t.to_dict() for t in tasks],
+                'total': query.count(),
+                'limit': limit,
+                'offset': offset
+            })
+            
+        except Exception as e:
+            logger.error(f"Error in get_forge_tasks: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/forge/tasks/<int:task_id>', methods=['GET'])
+    @login_required
+    def get_forge_task(task_id):
+        """Récupère une tâche spécifique"""
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            task = ForgeTask.query.filter_by(id=task_id, user_id=user_id).first()
+            
+            if not task:
+                return jsonify({'success': False, 'error': 'Task not found'}), 404
+            
+            return jsonify({
+                'success': True,
+                'task': task.to_dict()
+            })
+            
+        except Exception as e:
+            logger.error(f"Error in get_forge_task: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
     
     @app.route('/api/forge/repositories')
     @login_required
