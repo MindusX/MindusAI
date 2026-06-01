@@ -1,6 +1,7 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
 Gère l'intégration OpenRouter, la création de fichiers et le push multi-plateforme.
+Version asynchrone avec support des tâches.
 """
 
 import json
@@ -11,6 +12,7 @@ import time
 import base64
 from typing import Dict, List, Optional, Any, Tuple
 from urllib.parse import quote
+from datetime import datetime
 
 import httpx
 
@@ -161,7 +163,6 @@ Exemple de réponse valide:
                        files: List[Dict], branch: str = "main", commit_message: str = "AI Update") -> Dict[str, Any]:
         """Push vers GitHub via l'API."""
         try:
-            # Utiliser Bearer token (format OAuth standard)
             headers = {
                 "Authorization": f"Bearer {access_token}",
                 "Accept": "application/vnd.github.v3+json"
@@ -208,7 +209,6 @@ Exemple de réponse valide:
             tree_items = []
             for f in files:
                 content = f["content"]
-                # Créer un blob
                 blob_data = {
                     "content": content,
                     "encoding": "utf-8"
@@ -288,7 +288,6 @@ Exemple de réponse valide:
                 "Content-Type": "application/json"
             }
             
-            # Si project_id est un chemin (owner/repo), encoder en URL
             if '/' in project_id and not project_id.isdigit():
                 project_id = quote(project_id, safe='')
             
@@ -296,19 +295,15 @@ Exemple de réponse valide:
             
             logger.info(f"Push vers GitLab: project_id={project_id}, branche={branch}")
             
-            # Vérifier l'accès
             test_response = requests.get(f"https://gitlab.com/api/v4/projects/{project_id}", headers=headers)
             if test_response.status_code != 200:
                 error_msg = f"Accès au projet refusé. Status: {test_response.status_code}"
                 logger.error(error_msg)
                 return {"success": False, "error": error_msg}
             
-            # Pour GitLab, on utilise l'API commits avec multiple actions
             actions = []
             for f in files:
                 content = f["content"]
-                # Encoder en base64 pour GitLab
-                content_b64 = base64.b64encode(content.encode('utf-8')).decode('utf-8')
                 actions.append({
                     "action": "create",
                     "file_path": f["path"],
@@ -322,11 +317,7 @@ Exemple de réponse valide:
                 "actions": actions
             }
             
-            commit_res = requests.post(
-                f"{base_url}/commits",
-                headers=headers,
-                json=commit_data
-            )
+            commit_res = requests.post(f"{base_url}/commits", headers=headers, json=commit_data)
             
             if commit_res.status_code == 201:
                 logger.info("Push GitLab réussi!")
@@ -344,33 +335,23 @@ Exemple de réponse valide:
                           files: List[Dict], branch: str = "main", commit_message: str = "AI Update") -> Dict[str, Any]:
         """Push vers Bitbucket via l'API."""
         try:
-            headers = {
-                "Authorization": f"Bearer {access_token}",
-                "Content-Type": "application/json"
-            }
-            
             base_url = f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo_slug}"
             
             logger.info(f"Push vers Bitbucket: {workspace}/{repo_slug}, branche={branch}")
             
-            # Vérifier l'accès
-            test_response = requests.get(base_url, headers=headers)
+            test_response = requests.get(base_url, headers={"Authorization": f"Bearer {access_token}"})
             if test_response.status_code != 200:
                 error_msg = f"Accès au dépôt refusé. Status: {test_response.status_code}"
                 logger.error(error_msg)
                 return {"success": False, "error": error_msg}
             
-            # Bitbucket nécessite de créer/uploader chaque fichier via l'API src
-            # On utilise l'API POST /src pour créer un commit avec plusieurs fichiers
             files_to_upload = []
             for f in files:
                 files_to_upload.append(('files', (f['path'], f['content'].encode('utf-8'), 'application/octet-stream')))
             
-            # Ajouter le message de commit
             files_to_upload.append(('message', (None, commit_message)))
             files_to_upload.append(('branch', (None, branch)))
             
-            # Upload des fichiers
             upload_res = requests.post(
                 f"{base_url}/src",
                 headers={"Authorization": f"Bearer {access_token}"},
@@ -392,7 +373,7 @@ Exemple de réponse valide:
     def execute_forge(self, user_prompt: str, platform: str, access_token: str,
                       repo_identifier: Dict[str, str], project_context: Optional[str] = None,
                       branch: str = "main", commit_message: Optional[str] = None) -> Dict[str, Any]:
-        """Lance le cycle complet de génération et de push."""
+        """Lance le cycle complet de génération et de push (synchrone)."""
         
         logger.info(f"Début execution forge: platform={platform}, branch={branch}")
         
@@ -413,7 +394,6 @@ Exemple de réponse valide:
         
         logger.info(f"{len(files)} fichier(s) généré(s): {[f['path'] for f in files]}")
         
-        # Vérifier que les fichiers ont un contenu valide
         for f in files:
             if not f.get('content'):
                 f['content'] = '# Empty file generated by AI\n'
@@ -488,3 +468,176 @@ Exemple de réponse valide:
         
         else:
             return {"success": False, "error": f"Plateforme {platform} non supportée"}
+
+    # ==================== MÉTHODE ASYNCHRONE POUR LES TÂCHES ====================
+
+    def execute_forge_async(self, task_id: int, user_prompt: str, platform: str, 
+                            repo_name: str, access_token: str, workspace: str = None,
+                            project_context: Optional[str] = None,
+                            branch: str = "main") -> None:
+        """
+        Exécute la forge de manière asynchrone (ZÉRO STOCKAGE EN BASE).
+        Cette méthode est conçue pour être exécutée dans un thread séparé.
+        """
+        try:
+            # Imports différés pour éviter les imports circulaires
+            from models import db, ForgeTask
+            from datetime import datetime
+            
+            # Mettre à jour le statut de la tâche
+            task = ForgeTask.query.get(task_id)
+            if task:
+                task.status = 'processing'
+                task.updated_at = datetime.utcnow()
+                db.session.commit()
+            
+            logger.info(f"Début execution forge pour tâche {task_id}: platform={platform}, repo={repo_name}")
+            
+            # Générer la structure du projet (en RAM uniquement)
+            gen_result = self.generate_code(user_prompt, project_context)
+            
+            if "error" in gen_result and gen_result.get("error"):
+                error_msg = f"Erreur génération: {gen_result['error']}"
+                logger.error(error_msg)
+                if task:
+                    task.status = 'failed'
+                    task.error_message = error_msg
+                    task.updated_at = datetime.utcnow()
+                    task.completed_at = datetime.utcnow()
+                    db.session.commit()
+                return
+            
+            files = gen_result.get("files", [])
+            project_name = gen_result.get("project_name", repo_name)
+            description = gen_result.get("description", "")
+            
+            if not files:
+                error_msg = "Aucun fichier n'a été généré par l'IA"
+                logger.error(error_msg)
+                if task:
+                    task.status = 'failed'
+                    task.error_message = error_msg
+                    task.updated_at = datetime.utcnow()
+                    task.completed_at = datetime.utcnow()
+                    db.session.commit()
+                return
+            
+            logger.info(f"{len(files)} fichier(s) généré(s) pour {project_name}")
+            
+            # Vérifier que les fichiers ont un contenu valide
+            for f in files:
+                if not f.get('content'):
+                    f['content'] = '# Empty file generated by AI\n'
+            
+            # Pousser vers la plateforme
+            result = None
+            
+            if platform == "github":
+                # Récupérer le username depuis le token
+                headers = {"Authorization": f"Bearer {access_token}", "Accept": "application/vnd.github.v3+json"}
+                user_res = requests.get("https://api.github.com/user", headers=headers, timeout=30)
+                if user_res.status_code == 200:
+                    username = user_res.json().get("login")
+                    repo_full_name = f"{username}/{repo_name}"
+                    owner = username
+                else:
+                    repo_full_name = repo_name
+                    owner = repo_name
+                
+                result = self.push_to_github(access_token, owner, repo_name, files, branch, f"🤖 AI Generated: {user_prompt[:50]}...")
+                
+                if result.get("success"):
+                    if task:
+                        task.status = 'completed'
+                        task.project_name = project_name
+                        task.description = description
+                        task.repository_url = f"https://github.com/{owner}/{repo_name}"
+                        task.files_count = len(files)
+                        task.completed_at = datetime.utcnow()
+                        db.session.commit()
+                    logger.info(f"Forge terminée avec succès pour tâche {task_id}")
+                else:
+                    error_msg = result.get("error", "Erreur lors du push GitHub")
+                    logger.error(error_msg)
+                    if task:
+                        task.status = 'failed'
+                        task.error_message = error_msg
+                        task.completed_at = datetime.utcnow()
+                        db.session.commit()
+            
+            elif platform == "gitlab":
+                result = self.push_to_gitlab(access_token, repo_name, files, branch, f"🤖 AI Generated: {user_prompt[:50]}...")
+                
+                if result.get("success"):
+                    if task:
+                        task.status = 'completed'
+                        task.project_name = project_name
+                        task.description = description
+                        task.repository_url = f"https://gitlab.com/{repo_name}"
+                        task.files_count = len(files)
+                        task.completed_at = datetime.utcnow()
+                        db.session.commit()
+                    logger.info(f"Forge terminée avec succès pour tâche {task_id}")
+                else:
+                    error_msg = result.get("error", "Erreur lors du push GitLab")
+                    logger.error(error_msg)
+                    if task:
+                        task.status = 'failed'
+                        task.error_message = error_msg
+                        task.completed_at = datetime.utcnow()
+                        db.session.commit()
+            
+            elif platform == "bitbucket":
+                if not workspace:
+                    error_msg = "Workspace Bitbucket requis"
+                    logger.error(error_msg)
+                    if task:
+                        task.status = 'failed'
+                        task.error_message = error_msg
+                        task.completed_at = datetime.utcnow()
+                        db.session.commit()
+                    return
+                
+                result = self.push_to_bitbucket(access_token, workspace, repo_name, files, branch, f"🤖 AI Generated: {user_prompt[:50]}...")
+                
+                if result.get("success"):
+                    if task:
+                        task.status = 'completed'
+                        task.project_name = project_name
+                        task.description = description
+                        task.repository_url = f"https://bitbucket.org/{workspace}/{repo_name}"
+                        task.files_count = len(files)
+                        task.completed_at = datetime.utcnow()
+                        db.session.commit()
+                    logger.info(f"Forge terminée avec succès pour tâche {task_id}")
+                else:
+                    error_msg = result.get("error", "Erreur lors du push Bitbucket")
+                    logger.error(error_msg)
+                    if task:
+                        task.status = 'failed'
+                        task.error_message = error_msg
+                        task.completed_at = datetime.utcnow()
+                        db.session.commit()
+            
+            else:
+                error_msg = f"Plateforme {platform} non supportée"
+                logger.error(error_msg)
+                if task:
+                    task.status = 'failed'
+                    task.error_message = error_msg
+                    task.completed_at = datetime.utcnow()
+                    db.session.commit()
+                
+        except Exception as e:
+            logger.error(f"Exception dans execute_forge_async: {str(e)}")
+            try:
+                from models import db, ForgeTask
+                from datetime import datetime
+                task = ForgeTask.query.get(task_id)
+                if task:
+                    task.status = 'failed'
+                    task.error_message = str(e)
+                    task.completed_at = datetime.utcnow()
+                    db.session.commit()
+            except:
+                pass
