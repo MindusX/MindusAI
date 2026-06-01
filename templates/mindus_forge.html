@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Lucide Icons (modern line icons) -->
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     
     <!-- CodeMirror CSS and JS -->
@@ -340,28 +340,13 @@
             font-weight: 500;
         }
         
-        /* Git Modal Styles - Stabilité maximale */
-        .git-modal-container {
-            position: fixed;
-            inset: 0;
-            z-index: 50;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(0, 0, 0, 0.5);
-            padding: 1rem;
-        }
-        
+        /* Git Modal - Perfectly Stable */
         .git-modal-content {
             max-height: 90vh;
-            height: auto;
             display: flex;
             flex-direction: column;
             background: white;
-            border-radius: 1.5rem;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-            width: 100%;
-            max-width: 28rem;
+            border-radius: 1rem;
             overflow: hidden;
         }
         
@@ -369,6 +354,7 @@
             flex-shrink: 0;
             padding: 1.25rem;
             border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            background: white;
         }
         
         .git-modal-body {
@@ -381,9 +367,7 @@
             flex-shrink: 0;
             padding: 1.25rem;
             border-top: 1px solid rgba(0, 0, 0, 0.1);
-            display: flex;
-            justify-content: flex-end;
-            gap: 0.75rem;
+            background: white;
         }
         
         .files-scroll-container {
@@ -392,18 +376,29 @@
             padding-right: 4px;
         }
         
-        .files-scroll-container::-webkit-scrollbar {
-            width: 4px;
+        .push-code-btn {
+            position: absolute;
+            top: 8px;
+            right: 80px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+            z-index: 10;
+            color: #e2e8f0;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
         }
         
-        .files-scroll-container::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 4px;
-        }
-        
-        .files-scroll-container::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
+        .push-code-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
         }
     </style>
 </head>
@@ -629,9 +624,9 @@
             </div>
         </div>
 
-        <!-- Git Push Modal - Version Stable -->
-        <div x-show="gitModalOpen" @click.away="gitModalOpen = false" class="git-modal-container" x-cloak>
-            <div class="git-modal-content" @click.stop>
+        <!-- NEW: Git Push Modal - Perfectly Stable -->
+        <div x-show="gitModalOpen" @click.away="gitModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
+            <div class="git-modal-content w-full max-w-md shadow-2xl" @click.stop>
                 <div class="git-modal-header">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-3">
@@ -649,113 +644,112 @@
                     </div>
                 </div>
                 
-                <div class="git-modal-body">
-                    <div class="space-y-5">
-                        <!-- Platform Selection -->
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Platform</label>
-                            <div class="flex gap-2">
-                                <button @click="selectedPlatform = 'github'; loadUserRepositories()" 
-                                    class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
-                                    :class="selectedPlatform === 'github' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
-                                    <i data-lucide="github" class="w-5 h-5"></i>
-                                    <span>GitHub</span>
-                                </button>
-                                <button @click="selectedPlatform = 'gitlab'; loadUserRepositories()" 
-                                    class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
-                                    :class="selectedPlatform === 'gitlab' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
-                                    <i data-lucide="gitlab" class="w-5 h-5"></i>
-                                    <span>GitLab</span>
-                                </button>
-                                <button @click="selectedPlatform = 'bitbucket'; loadUserRepositories()" 
-                                    class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
-                                    :class="selectedPlatform === 'bitbucket' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
-                                    <i data-lucide="bitbucket" class="w-5 h-5"></i>
-                                    <span>Bitbucket</span>
-                                </button>
+                <div class="git-modal-body space-y-4">
+                    <!-- Platform Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Platform</label>
+                        <div class="flex gap-2">
+                            <button @click="selectedPlatform = 'github'; loadUserRepositories()" 
+                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
+                                :class="selectedPlatform === 'github' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
+                                <i data-lucide="github" class="w-5 h-5"></i>
+                                <span>GitHub</span>
+                            </button>
+                            <button @click="selectedPlatform = 'gitlab'; loadUserRepositories()" 
+                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
+                                :class="selectedPlatform === 'gitlab' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
+                                <i data-lucide="gitlab" class="w-5 h-5"></i>
+                                <span>GitLab</span>
+                            </button>
+                            <button @click="selectedPlatform = 'bitbucket'; loadUserRepositories()" 
+                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
+                                :class="selectedPlatform === 'bitbucket' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
+                                <i data-lucide="bitbucket" class="w-5 h-5"></i>
+                                <span>Bitbucket</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Repository Mode Toggle -->
+                    <div class="flex gap-2 p-1 bg-gray-100 rounded-xl">
+                        <button @click="isCreatingNewRepo = false; loadUserRepositories()" 
+                            class="flex-1 py-2 rounded-lg text-sm font-medium transition-all"
+                            :class="!isCreatingNewRepo ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-800'">
+                            Existing Repository
+                        </button>
+                        <button @click="isCreatingNewRepo = true" 
+                            class="flex-1 py-2 rounded-lg text-sm font-medium transition-all"
+                            :class="isCreatingNewRepo ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-800'">
+                            New Repository
+                        </button>
+                    </div>
+                    
+                    <!-- Existing Repository Dropdown -->
+                    <div x-show="!isCreatingNewRepo" x-transition.opacity>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Select Repository</label>
+                        <div class="relative">
+                            <select x-model="selectedRepository" class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20 bg-white appearance-none">
+                                <option value="">Choose a repository...</option>
+                                <template x-for="repo in userRepositories" :key="repo.id">
+                                    <option :value="JSON.stringify(repo)" x-text="repo.full_name"></option>
+                                </template>
+                            </select>
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
                             </div>
                         </div>
-                        
-                        <!-- Repository Mode Toggle -->
-                        <div class="flex gap-2 p-1 bg-gray-100 rounded-xl">
-                            <button @click="isCreatingNewRepo = false; loadUserRepositories()" 
-                                class="flex-1 py-2 rounded-lg text-sm font-medium transition-all"
-                                :class="!isCreatingNewRepo ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-800'">
-                                Existing Repository
-                            </button>
-                            <button @click="isCreatingNewRepo = true" 
-                                class="flex-1 py-2 rounded-lg text-sm font-medium transition-all"
-                                :class="isCreatingNewRepo ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-800'">
-                                New Repository
-                            </button>
+                        <button @click="loadUserRepositories" class="mt-2 text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 transition-colors">
+                            <i data-lucide="refresh-cw" class="w-3 h-3"></i> Refresh list
+                        </button>
+                    </div>
+                    
+                    <!-- New Repository Name Input -->
+                    <div x-show="isCreatingNewRepo" x-transition.opacity>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">New Repository Name</label>
+                        <input type="text" x-model="newRepoName" 
+                            class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
+                            placeholder="my-awesome-project"
+                            @keyup.enter="submitGitPush">
+                        <p class="mt-1 text-xs text-gray-500">A new private repository will be created on <span x-text="selectedPlatform"></span></p>
+                    </div>
+                    
+                    <!-- Branch (Optional) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Branch (Optional)</label>
+                        <input type="text" x-model="pushBranch" 
+                            class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
+                            placeholder="main">
+                        <p class="mt-1 text-xs text-gray-500">Default: main</p>
+                    </div>
+                    
+                    <!-- Files to Push Summary with Scroll -->
+                    <div class="bg-gray-50 rounded-xl p-3">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-700">Files to push</span>
+                            <span class="text-xs text-gray-500" x-text="filesToPush.length + ' file(s)'"></span>
                         </div>
-                        
-                        <!-- Existing Repository Dropdown -->
-                        <div x-show="!isCreatingNewRepo" x-transition.opacity>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Select Repository</label>
-                            <div class="relative">
-                                <select x-model="selectedRepository" class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20 bg-white appearance-none">
-                                    <option value="">Choose a repository...</option>
-                                    <template x-for="repo in userRepositories" :key="repo.id">
-                                        <option :value="JSON.stringify(repo)" x-text="repo.full_name"></option>
-                                    </template>
-                                </select>
-                                <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                                    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
+                        <div class="files-scroll-container space-y-1">
+                            <template x-for="(file, idx) in filesToPush" :key="idx">
+                                <div class="text-xs text-gray-600 flex items-center gap-2">
+                                    <i data-lucide="file-code" class="w-3 h-3 text-gray-400 flex-shrink-0"></i>
+                                    <span x-text="file.path" class="font-mono break-all"></span>
                                 </div>
-                            </div>
-                            <button @click="loadUserRepositories" class="mt-2 text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 transition-colors">
-                                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Refresh list
-                            </button>
-                        </div>
-                        
-                        <!-- New Repository Name Input -->
-                        <div x-show="isCreatingNewRepo" x-transition.opacity>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">New Repository Name</label>
-                            <input type="text" x-model="newRepoName" 
-                                class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
-                                placeholder="my-awesome-project"
-                                @keyup.enter="submitGitPush">
-                            <p class="mt-1 text-xs text-gray-500">A new private repository will be created on <span x-text="selectedPlatform"></span></p>
-                        </div>
-                        
-                        <!-- Branch (Optional) -->
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Branch (Optional)</label>
-                            <input type="text" x-model="pushBranch" 
-                                class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
-                                placeholder="main">
-                            <p class="mt-1 text-xs text-gray-500">Default: main</p>
-                        </div>
-                        
-                        <!-- Files to Push Summary -->
-                        <div class="bg-gray-50 rounded-xl p-3">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-sm font-medium text-gray-700">Files to push</span>
-                                <span class="text-xs text-gray-500" x-text="filesToPush.length + ' file(s)'"></span>
-                            </div>
-                            <div class="files-scroll-container">
-                                <div class="space-y-1">
-                                    <template x-for="(file, idx) in filesToPush" :key="idx">
-                                        <div class="text-xs text-gray-600 flex items-center gap-2 py-1">
-                                            <i data-lucide="file-code" class="w-3 h-3 text-gray-400"></i>
-                                            <span x-text="file.path" class="font-mono"></span>
-                                        </div>
-                                    </template>
-                                </div>
+                            </template>
+                            <div x-show="filesToPush.length === 0" class="text-xs text-gray-400 italic text-center py-2">
+                                No files to push
                             </div>
                         </div>
-                        
-                        <!-- Push Status -->
-                        <div x-show="pushStatus" class="p-3 rounded-xl" 
-                            :class="pushStatusType === 'success' ? 'bg-green-50 text-green-800 border border-green-200' : 
-                                    (pushStatusType === 'error' ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-blue-50 text-blue-800 border border-blue-200')">
-                            <p x-text="pushStatus"></p>
-                        </div>
+                    </div>
+                    
+                    <!-- Push Status -->
+                    <div x-show="pushStatus" class="p-3 rounded-xl" 
+                        :class="pushStatusType === 'success' ? 'bg-green-50 text-green-800 border border-green-200' : 
+                                (pushStatusType === 'error' ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-blue-50 text-blue-800 border border-blue-200')">
+                        <p x-text="pushStatus" class="text-sm"></p>
                     </div>
                 </div>
                 
-                <div class="git-modal-footer">
+                <div class="git-modal-footer flex justify-end gap-3">
                     <button @click="closeGitModal" class="px-5 py-2.5 text-gray-600 hover:bg-black/5 rounded-xl transition-colors">
                         Cancel
                     </button>
@@ -897,102 +891,188 @@
             return 'javascript';
         }
         
-        function slugify(text) {
-            return text.toLowerCase()
-                .replace(/[^a-z0-9]/g, '_')
+        // Smart File Detection Function
+        function smartFileDetection(code, language, existingFiles) {
+            const lowerCode = code.toLowerCase();
+            let folder = '';
+            let baseName = '';
+            
+            // Detect route files (Flask, FastAPI, Express)
+            if (lowerCode.includes('@app.route') || lowerCode.includes('@router.') || lowerCode.includes('router.') || 
+                lowerCode.includes('app.get') || lowerCode.includes('app.post') || lowerCode.includes('app.put') || 
+                lowerCode.includes('app.delete') || lowerCode.includes('express.') || lowerCode.includes('fastapi')) {
+                folder = 'routes/';
+                // Try to extract resource name
+                const resourceMatch = code.match(/@(?:app|router)\.route\(['"](?:\/api\/)?(\w+)/i) || 
+                                     code.match(/app\.(?:get|post|put|delete)\(['"](?:\/api\/)?(\w+)/i);
+                if (resourceMatch) {
+                    baseName = resourceMatch[1].toLowerCase();
+                } else {
+                    baseName = 'api';
+                }
+                if (language === 'python') baseName += '_routes';
+                else if (language === 'javascript') baseName += '_routes';
+                else baseName += '_routes';
+            }
+            // Detect models (SQLAlchemy, Sequelize, etc.)
+            else if (lowerCode.includes('class') && (lowerCode.includes('db.model') || lowerCode.includes('base') || 
+                     lowerCode.includes('@entity') || lowerCode.includes('sequelize.define') || 
+                     lowerCode.includes('typeorm') || lowerCode.includes('prisma'))) {
+                folder = 'models/';
+                const classMatch = code.match(/class\s+(\w+)(?:\s*\(|\s*extends)/);
+                if (classMatch) {
+                    baseName = classMatch[1].toLowerCase();
+                } else {
+                    baseName = 'model';
+                }
+                if (language === 'python') baseName += '_model';
+                else if (language === 'javascript') baseName += '.model';
+                else baseName += '_model';
+            }
+            // Detect React components
+            else if ((language === 'javascript' || language === 'jsx') && 
+                     (code.includes('React') || code.includes('useState') || code.includes('useEffect') || 
+                      code.includes('export default') && (code.includes('function') || code.includes('const')))) {
+                folder = 'components/';
+                const componentMatch = code.match(/function\s+(\w+)/) || code.match(/const\s+(\w+)\s*=/);
+                if (componentMatch && componentMatch[1] !== 'App') {
+                    baseName = componentMatch[1];
+                } else {
+                    baseName = 'Component';
+                }
+                baseName += language === 'javascript' ? '.jsx' : '';
+            }
+            // Detect tests
+            else if (lowerCode.includes('test') || lowerCode.includes('describe') || lowerCode.includes('it(') || 
+                     lowerCode.includes('expect(') || lowerCode.includes('assert.')) {
+                folder = 'tests/';
+                baseName = 'test';
+                if (existingFiles.some(f => f.startsWith('tests/test_'))) {
+                    const count = existingFiles.filter(f => f.startsWith('tests/test_')).length + 1;
+                    baseName = `test_${count}`;
+                } else {
+                    baseName = 'test_main';
+                }
+            }
+            // Detect README
+            else if (lowerCode.includes('#') && (lowerCode.includes('project') || lowerCode.includes('installation') || 
+                     lowerCode.includes('usage') || lowerCode.includes('api'))) {
+                folder = '';
+                baseName = 'README';
+                if (language === 'markdown') baseName += '.md';
+                else baseName += '.md';
+            }
+            // Detect database migrations
+            else if (lowerCode.includes('create table') || lowerCode.includes('alter table') || lowerCode.includes('migration')) {
+                folder = 'migrations/';
+                const timestamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '_').split('.')[0];
+                baseName = `${timestamp}_migration`;
+                if (language === 'sql') baseName += '.sql';
+                else if (language === 'python') baseName += '.py';
+                else baseName += '.sql';
+            }
+            // Detect configuration files
+            else if (lowerCode.includes('configuration') || lowerCode.includes('config') || 
+                     code.includes('export default') && lowerCode.includes('env')) {
+                folder = 'config/';
+                baseName = 'config';
+                if (language === 'python') baseName += '.py';
+                else if (language === 'javascript') baseName += '.js';
+                else if (language === 'yaml') baseName += '.yaml';
+                else baseName += '.json';
+            }
+            // Default: generic file
+            else {
+                folder = '';
+                const timestamp = Date.now();
+                if (language === 'python') baseName = `script_${timestamp}.py`;
+                else if (language === 'javascript') baseName = `script_${timestamp}.js`;
+                else if (language === 'html') baseName = `page_${timestamp}.html`;
+                else if (language === 'css') baseName = `style_${timestamp}.css`;
+                else if (language === 'json') baseName = `data_${timestamp}.json`;
+                else if (language === 'yaml') baseName = `config_${timestamp}.yml`;
+                else if (language === 'sql') baseName = `query_${timestamp}.sql`;
+                else if (language === 'markdown') baseName = `doc_${timestamp}.md`;
+                else baseName = `file_${timestamp}.${language || 'txt'}`;
+            }
+            
+            // Clean filename: lowercase, replace special chars with underscore
+            let extension = '';
+            if (baseName.includes('.')) {
+                const parts = baseName.split('.');
+                extension = '.' + parts.pop();
+                baseName = parts.join('.');
+            } else {
+                // Add extension based on language
+                if (language === 'python') extension = '.py';
+                else if (language === 'javascript') extension = '.js';
+                else if (language === 'html') extension = '.html';
+                else if (language === 'css') extension = '.css';
+                else if (language === 'json') extension = '.json';
+                else if (language === 'yaml') extension = '.yml';
+                else if (language === 'sql') extension = '.sql';
+                else if (language === 'markdown') extension = '.md';
+                else if (language === 'jsx') extension = '.jsx';
+                else if (language === 'tsx') extension = '.tsx';
+                else if (language === 'typescript') extension = '.ts';
+                else if (language === 'java') extension = '.java';
+                else if (language === 'cpp') extension = '.cpp';
+                else extension = '.txt';
+            }
+            
+            // Clean base name: lowercase, replace special chars with underscore
+            baseName = baseName.toLowerCase()
+                .replace(/[^a-z0-9_]/g, '_')
                 .replace(/_+/g, '_')
                 .replace(/^_|_$/g, '');
+            
+            const finalPath = folder + baseName + extension;
+            return finalPath;
         }
         
-        function smartFileDetection(code, language, blockIndex) {
-            // Détection intelligente des routes API
-            if ((code.includes('@app.route') || code.includes('@router.get') || code.includes('@router.post') ||
-                 code.includes('app.get') || code.includes('app.post') || code.includes('express.Router'))) {
-                let resource = 'api';
-                const routeMatch = code.match(/['"](\/[a-zA-Z0-9_/-]+)['"]/);
-                if (routeMatch) {
-                    resource = routeMatch[1].replace(/^\//, '').replace(/\//g, '_');
+        // Enhanced extractFilesFromMessage with smart detection
+        function extractFilesFromMessage(messageContent) {
+            const files = [];
+            const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
+            let match;
+            const usedPaths = new Set();
+            
+            while ((match = codeBlockRegex.exec(messageContent)) !== null) {
+                let language = match[1] || 'text';
+                const code = match[2].trim();
+                
+                // Normalize language
+                if (language === 'py') language = 'python';
+                if (language === 'js') language = 'javascript';
+                if (language === 'jsx') language = 'jsx';
+                if (language === 'ts') language = 'typescript';
+                if (language === 'tsx') language = 'tsx';
+                if (language === 'md') language = 'markdown';
+                
+                // Use smart detection for filename
+                let filePath = smartFileDetection(code, language, files.map(f => f.path));
+                
+                // Ensure unique path
+                let counter = 1;
+                let originalPath = filePath;
+                while (usedPaths.has(filePath)) {
+                    const lastDot = originalPath.lastIndexOf('.');
+                    if (lastDot !== -1) {
+                        filePath = originalPath.substring(0, lastDot) + `_${counter}` + originalPath.substring(lastDot);
+                    } else {
+                        filePath = originalPath + `_${counter}`;
+                    }
+                    counter++;
                 }
-                const ext = language === 'python' ? 'py' : (language === 'javascript' ? 'js' : 'txt');
-                return `routes/${resource}_routes.${ext}`;
+                usedPaths.add(filePath);
+                
+                files.push({
+                    path: filePath,
+                    content: code
+                });
             }
             
-            // Détection des modèles SQLAlchemy / ORM
-            if ((code.includes('db.Model') || code.includes('Base') && code.includes('Column')) ||
-                (code.includes('class') && (code.includes('models.') || code.includes('schema')))) {
-                let modelName = 'model';
-                const classMatch = code.match(/class\s+(\w+)/);
-                if (classMatch) {
-                    modelName = slugify(classMatch[1]);
-                }
-                const ext = language === 'python' ? 'py' : (language === 'javascript' ? 'js' : 'txt');
-                return `models/${modelName}_model.${ext}`;
-            }
-            
-            // Détection des composants React
-            if ((code.includes('React') || code.includes('useState') || code.includes('useEffect') ||
-                 code.includes('return (') && (code.includes('<div') || code.includes('<button')))) {
-                let componentName = 'component';
-                const funcMatch = code.match(/function\s+(\w+)/);
-                const constMatch = code.match(/const\s+(\w+)\s*=\s*\(?[^=]*\)?\s*=>/);
-                if (funcMatch) componentName = slugify(funcMatch[1]);
-                else if (constMatch) componentName = slugify(constMatch[1]);
-                const ext = language === 'javascript' ? 'jsx' : (language === 'typescript' ? 'tsx' : 'jsx');
-                return `components/${componentName}.${ext}`;
-            }
-            
-            // Détection des tests
-            if (code.includes('test') || code.includes('describe') || code.includes('it(') || code.includes('expect(')) {
-                let testName = 'test';
-                const describeMatch = code.match(/describe\(['"](.+)['"]/);
-                if (describeMatch) testName = slugify(describeMatch[1]);
-                const ext = language === 'python' ? 'py' : (language === 'javascript' ? 'test.js' : 'txt');
-                return `tests/test_${testName}.${ext}`;
-            }
-            
-            // Détection README
-            if (code.includes('# ') && (code.toLowerCase().includes('project') || code.toLowerCase().includes('installation') ||
-                code.toLowerCase().includes('usage') || code.toLowerCase().includes('api'))) {
-                return 'README.md';
-            }
-            
-            // Détection des configurations
-            if (code.includes('{') && code.includes('}') && (code.includes('"dependencies"') || code.includes('"scripts"'))) {
-                return 'package.json';
-            }
-            if (code.includes('version:') || code.includes('services:')) {
-                return 'docker-compose.yml';
-            }
-            
-            // Détection des fichiers d'environnement
-            if (code.includes('export ') && (code.includes('API_KEY') || code.includes('SECRET'))) {
-                return '.env.example';
-            }
-            
-            // Détection des scripts shell
-            if (language === 'shell' || code.includes('#!/bin/bash') || code.includes('#!/bin/sh')) {
-                let scriptName = 'script';
-                const commentMatch = code.match(/#\s*(.+)/);
-                if (commentMatch) scriptName = slugify(commentMatch[1].substring(0, 30));
-                return `${scriptName}.sh`;
-            }
-            
-            // Détection des fichiers de base de données
-            if (code.toUpperCase().includes('CREATE TABLE') || code.toUpperCase().includes('INSERT INTO')) {
-                let tableName = 'schema';
-                const tableMatch = code.match(/CREATE\s+TABLE\s+(\w+)/i);
-                if (tableMatch) tableName = slugify(tableMatch[1]);
-                return `database/${tableName}.sql`;
-            }
-            
-            // Noms génériques améliorés
-            const extMap = {
-                'python': 'py', 'javascript': 'js', 'html': 'html', 'css': 'css',
-                'json': 'json', 'yaml': 'yml', 'markdown': 'md', 'sql': 'sql',
-                'typescript': 'ts', 'jsx': 'jsx', 'tsx': 'tsx'
-            };
-            const ext = extMap[language] || 'txt';
-            return `file_${blockIndex + 1}.${ext}`;
+            return files;
         }
         
         function initLucide() {
@@ -1025,13 +1105,16 @@
                 shareVisibility: 'private', profileMenuOpen: false, activeChatMenu: null,
                 userConversations: [], loadingConversations: false,
                 
+                // Forge Generation Modal
                 forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
                 forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
                 
+                // Git Push Modal Data
                 gitModalOpen: false, selectedPlatform: 'github', isCreatingNewRepo: false,
                 selectedRepository: '', userRepositories: [], newRepoName: '', pushBranch: 'main',
                 filesToPush: [], isPushing: false, pushStatus: '', pushStatusType: '',
                 
+                // User info for sidebar
                 userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
 
                 init() { 
@@ -1152,36 +1235,12 @@
                     }
                 },
                 
+                // Enhanced extractFilesFromMessage with smart detection
                 extractFilesFromMessage(messageContent) {
-                    const files = [];
-                    const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
-                    let match;
-                    let fileCounter = 1;
-                    
-                    while ((match = codeBlockRegex.exec(messageContent)) !== null) {
-                        let language = match[1] || 'text';
-                        let code = match[2].trim();
-                        
-                        // Extraction du nom intelligent
-                        let filename = smartFileDetection(code, language, fileCounter - 1);
-                        
-                        // Nettoyage du nom pour qu'il soit en minuscules et sans caractères spéciaux
-                        const pathParts = filename.split('/');
-                        const lastPart = pathParts[pathParts.length - 1];
-                        const cleanedLastPart = lastPart.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
-                        pathParts[pathParts.length - 1] = cleanedLastPart;
-                        filename = pathParts.join('/');
-                        
-                        files.push({
-                            path: filename,
-                            content: code
-                        });
-                        fileCounter++;
-                    }
-                    
-                    return files;
+                    return extractFilesFromMessage(messageContent);
                 },
                 
+                // Open Git Push Modal with files from message
                 pushCodeToGit(message) {
                     const files = this.extractFilesFromMessage(message.content);
                     if (files.length === 0) {
@@ -1198,6 +1257,7 @@
                     this.pushStatus = '';
                     this.gitModalOpen = true;
                     
+                    // Load repositories for default platform
                     this.loadUserRepositories();
                     
                     setTimeout(() => initLucide(), 100);
@@ -1276,6 +1336,7 @@
                         if (result.success) {
                             this.showPushStatus(`✅ Success! ${result.files_count || this.filesToPush.length} file(s) pushed to ${repositoryName} (${this.pushBranch || 'main'})`, 'success');
                             
+                            // Add a success message to chat
                             this.messages.push({
                                 type: 'assistant',
                                 content: `✅ **Push successful!**\n\nI've pushed ${result.files_count || this.filesToPush.length} file(s) to **${repositoryName}** on branch **${this.pushBranch || 'main'}**.\n\nYou can now pull the changes to see the code.`,
