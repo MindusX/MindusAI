@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
   <title>Mindus Forge | Pricing & Plans</title>
-  <meta name="description" content="Transparent pricing for Mindus Forge. Indie, Startup, Scale, Enterprise. Generate AI code without limits.">
+  <meta name="description" content="Transparent pricing for Mindus Forge. Choose your plan and start building with AI.">
   
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,11 +15,10 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   
-  <!-- Lemon Squeezy -->
-  <script src="https://assets.lemonsqueezy.com/lemon.js"></script>
+  <!-- Axios for API calls -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
   
   <style>
-    /* Reset & corrections mobiles */
     * {
       margin: 0;
       padding: 0;
@@ -41,7 +40,6 @@
       position: relative;
     }
 
-    /* Texture grain en arrière-plan */
     body::before {
       content: "";
       position: fixed;
@@ -55,7 +53,6 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
     }
 
-    /* Grille discrète */
     body::after {
       content: "";
       position: fixed;
@@ -85,18 +82,12 @@
       padding-right: 20px;
     }
 
-    img, video, iframe, canvas, svg, i, .lucide {
-      max-width: 100%;
-      height: auto;
-    }
-
     .section-title {
       font-size: clamp(2rem, 8vw, 3.5rem);
       line-height: 1.1;
       letter-spacing: -0.02em;
     }
 
-    /* Navigation styles */
     nav {
       background: transparent !important;
       backdrop-filter: none !important;
@@ -226,6 +217,20 @@
       display: block;
     }
 
+    .loading-spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
     @media (max-width: 768px) {
       .pricing-grid {
         display: flex;
@@ -240,13 +245,32 @@
         justify-content: center;
       }
     }
+
+    .toast-message {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 1000;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
   </style>
 </head>
 <body>
 
 <div class="content-wrapper">
   
-  <!-- Navigation with mobile menu button -->
+  <!-- Navigation -->
   <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
     <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
       <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
@@ -266,11 +290,27 @@
       </div>
 
       <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-        <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
-          <i data-lucide="github" class="w-5 h-5"></i>
-          <span class="font-medium">Sign in</span>
-        </a>
-        
+        <div id="auth-buttons" class="hidden md:flex items-center space-x-3">
+          <a href="/connect" class="flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
+            <i data-lucide="github" class="w-5 h-5"></i>
+            <span class="font-medium">Sign in</span>
+          </a>
+        </div>
+        <div id="user-menu" class="hidden md:flex items-center space-x-3">
+          <div class="relative">
+            <button id="user-menu-btn" class="flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-4 py-2 rounded-xl transition-all">
+              <i data-lucide="user" class="w-5 h-5 text-slate-600"></i>
+              <span id="user-name-display" class="text-slate-700 font-medium text-sm">Account</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500"></i>
+            </button>
+            <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-100 py-2 z-50">
+              <a href="/dashboard" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Dashboard</a>
+              <a href="/parametre" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Settings</a>
+              <div class="border-t border-slate-100 my-1"></div>
+              <a href="/auth/logout" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Sign out</a>
+            </div>
+          </div>
+        </div>
         <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
           <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
         </button>
@@ -285,10 +325,17 @@
         <a href="/#faq" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">FAQ</a>
         <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Pricing</a>
         <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
-        <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
-          <i data-lucide="github" class="w-5 h-5"></i>
-          <span>Sign in</span>
-        </a>
+        <div id="mobile-auth-links">
+          <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
+            <i data-lucide="github" class="w-5 h-5"></i>
+            <span>Sign in</span>
+          </a>
+        </div>
+        <div id="mobile-user-links" class="hidden">
+          <a href="/dashboard" class="flex items-center space-x-2 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100">Dashboard</a>
+          <a href="/parametre" class="flex items-center space-x-2 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100">Settings</a>
+          <a href="/auth/logout" class="flex items-center space-x-2 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50">Sign out</a>
+        </div>
       </div>
     </div>
   </nav>
@@ -330,7 +377,7 @@
             <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">1 active repository</span></li>
             <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">7-day history</span></li>
           </ul>
-          <button onclick="handlePayment('https://mindus.lemonsqueezy.com/checkout/buy/indie_123')" class="w-full py-3 rounded-xl font-semibold transition-all btn-secondary">
+          <button onclick="initiateCheckout('solo_web')" class="w-full py-3 rounded-xl font-semibold transition-all btn-secondary subscribe-btn" data-plan="solo_web">
             Subscribe
           </button>
         </div>
@@ -355,7 +402,7 @@
             <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">30-day history</span></li>
             <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Usage metrics</span></li>
           </ul>
-          <button onclick="handlePayment('https://mindus.lemonsqueezy.com/checkout/buy/startup_456')" class="w-full py-3 rounded-xl font-semibold transition-all btn-primary shadow-md">
+          <button onclick="initiateCheckout('pro_web')" class="w-full py-3 rounded-xl font-semibold transition-all btn-primary shadow-md subscribe-btn" data-plan="pro_web">
             Subscribe
           </button>
         </div>
@@ -377,7 +424,7 @@
             <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">90-day history</span></li>
             <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Custom code analysis</span></li>
           </ul>
-          <button onclick="handlePayment('https://mindus.lemonsqueezy.com/checkout/buy/scale_789')" class="w-full py-3 rounded-xl font-semibold transition-all btn-secondary">
+          <button onclick="initiateCheckout('api_dev')" class="w-full py-3 rounded-xl font-semibold transition-all btn-secondary subscribe-btn" data-plan="api_dev">
             Subscribe
           </button>
         </div>
@@ -398,7 +445,7 @@
             <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Security audit</span></li>
             <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Custom integration</span></li>
           </ul>
-          <button onclick="handlePayment('https://mindus.lemonsqueezy.com/checkout/buy/enterprise_custom')" class="w-full py-3 rounded-xl font-semibold transition-all btn-secondary">
+          <button onclick="contactSales()" class="w-full py-3 rounded-xl font-semibold transition-all btn-secondary">
             Contact sales
           </button>
         </div>
@@ -407,7 +454,7 @@
       <div class="flex justify-center mt-12">
         <div class="bg-blue-50 border border-blue-200 rounded-full px-6 py-3 inline-flex items-center text-sm text-slate-700">
           <i data-lucide="shield" class="w-4 h-4 mr-2 text-blue-500"></i>
-          Secure payment via Lemon Squeezy · VAT applicable · Invoice provided
+          Secure payment via Stripe · VAT applicable · Invoice provided
         </div>
       </div>
     </section>
@@ -508,7 +555,7 @@
             <i data-lucide="zap" class="w-5 h-5 mr-2 flex-shrink-0"></i>
             Start for free
           </a>
-          <button onclick="handleDemo()" class="btn-secondary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center w-full sm:w-auto">
+          <button onclick="contactSales()" class="btn-secondary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center w-full sm:w-auto">
             <i data-lucide="calendar" class="w-5 h-5 mr-2 flex-shrink-0"></i>
             Schedule a demo
           </button>
@@ -579,18 +626,133 @@
     }
   }
   
-  // Payment handling with Lemon Squeezy
-  window.handlePayment = function(url) {
-    if (window.LemonSqueezy) {
-      window.LemonSqueezy.Url.Open(url);
-    } else {
-      window.open(url, '_blank');
+  // Check authentication status
+  async function checkAuth() {
+    try {
+      const response = await axios.get('/api/session-status');
+      if (response.data.logged_in) {
+        // User is logged in
+        document.getElementById('auth-buttons').classList.add('hidden');
+        document.getElementById('user-menu').classList.remove('hidden');
+        document.getElementById('mobile-auth-links').classList.add('hidden');
+        document.getElementById('mobile-user-links').classList.remove('hidden');
+        
+        const userName = response.data.user.name || response.data.user.email || 'Account';
+        document.getElementById('user-name-display').innerText = userName.length > 20 ? userName.substring(0, 20) + '...' : userName;
+      } else {
+        // User is not logged in
+        document.getElementById('auth-buttons').classList.remove('hidden');
+        document.getElementById('user-menu').classList.add('hidden');
+        document.getElementById('mobile-auth-links').classList.remove('hidden');
+        document.getElementById('mobile-user-links').classList.add('hidden');
+      }
+    } catch (error) {
+      console.error('Auth check failed:', error);
     }
-  };
+  }
   
-  window.handleDemo = function() {
-    window.location.href = 'mailto:contact@mindusforge.dev?subject=Demo%20Mindus%20Forge';
-  };
+  // User dropdown toggle
+  const userMenuBtn = document.getElementById('user-menu-btn');
+  const userDropdown = document.getElementById('user-dropdown');
+  
+  if (userMenuBtn && userDropdown) {
+    userMenuBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      userDropdown.classList.toggle('hidden');
+    });
+    
+    document.addEventListener('click', function() {
+      userDropdown.classList.add('hidden');
+    });
+  }
+  
+  // Show toast notification
+  function showToast(message, type = 'error') {
+    const existingToast = document.querySelector('.toast-message');
+    if (existingToast) existingToast.remove();
+    
+    const toast = document.createElement('div');
+    toast.className = `toast-message ${type === 'error' ? 'bg-red-500' : 'bg-green-500'} text-white px-6 py-3 rounded-xl shadow-lg flex items-center space-x-2`;
+    toast.innerHTML = `
+      <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-5 h-5"></i>
+      <span>${message}</span>
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => { lucide.createIcons(); }, 10);
+    setTimeout(() => { toast.remove(); }, 5000);
+  }
+  
+  // Initiate checkout with backend
+  async function initiateCheckout(planType) {
+    // Disable button to prevent double-click
+    const buttons = document.querySelectorAll('.subscribe-btn');
+    buttons.forEach(btn => {
+      if (btn.getAttribute('data-plan') === planType) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loading-spinner"></span> Processing...';
+      }
+    });
+    
+    try {
+      // First check if user is authenticated
+      const sessionResponse = await axios.get('/api/session-status');
+      
+      if (!sessionResponse.data.logged_in) {
+        // Store plan in session storage and redirect to login
+        sessionStorage.setItem('selected_plan', planType);
+        sessionStorage.setItem('redirect_after_login', window.location.pathname);
+        window.location.href = '/connect';
+        return;
+      }
+      
+      // Create checkout session
+      const response = await axios.post('/payments/checkout', {
+        plan_type: planType
+      });
+      
+      if (response.data.success && response.data.url) {
+        // Redirect to Stripe Checkout
+        window.location.href = response.data.url;
+      } else {
+        throw new Error(response.data.error || 'Failed to create checkout session');
+      }
+      
+    } catch (error) {
+      console.error('Checkout error:', error);
+      let errorMessage = 'Unable to process payment. Please try again later.';
+      
+      if (error.response && error.response.data) {
+        errorMessage = error.response.data.error || errorMessage;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      showToast(errorMessage, 'error');
+      
+      // Re-enable button
+      const buttons = document.querySelectorAll('.subscribe-btn');
+      buttons.forEach(btn => {
+        if (btn.getAttribute('data-plan') === planType) {
+          btn.disabled = false;
+          btn.innerHTML = 'Subscribe';
+        }
+      });
+    }
+  }
+  
+  // Contact sales function
+  function contactSales() {
+    window.location.href = 'mailto:sales@mindusforge.dev?subject=Enterprise%20Plan%20Inquiry';
+  }
+  
+  // Check for plan in URL parameters (after redirect from login)
+  function checkPendingPlan() {
+    const selectedPlan = sessionStorage.getItem('selected_plan');
+    if (selectedPlan) {
+      sessionStorage.removeItem('selected_plan');
+      initiateCheckout(selectedPlan);
+    }
+  }
   
   // Mobile menu toggle
   const menuBtn = document.getElementById('mobile-menu-btn');
@@ -632,7 +794,12 @@
     });
   });
   
-  window.addEventListener('load', initLucide);
+  // Initialize
+  window.addEventListener('load', () => {
+    checkAuth();
+    checkPendingPlan();
+    initLucide();
+  });
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
 </script>
