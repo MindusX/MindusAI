@@ -1134,7 +1134,7 @@ def init_routes(app):
             logger.error(f"Erreur synchronisation: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== API CHAT (LEGACY - Compatibilité) ====================
+    # ==================== API CHAT ====================
     
     @app.route('/api/gemini/chat/message', methods=['POST'])
     @login_required
@@ -1337,13 +1337,39 @@ def init_routes(app):
     @app.route('/api/gemini/chat/conversations')
     @login_required
     def chat_conversations():
+        """
+        Récupère la liste des conversations de l'utilisateur.
+        Version CORRIGÉE avec logs détaillés.
+        """
         try:
             user_id = str(session.get('user_id'))
+            
+            logger.info(f"=== chat_conversations appelé pour user_id: {user_id} ===")
+            
+            if not user_id:
+                logger.warning("⚠️ User non authentifié dans chat_conversations")
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Récupérer les conversations depuis PostgreSQL
             conversations = get_user_conversations(app, user_id, limit=50)
-            return jsonify({'success': True, 'conversations': conversations})
+            
+            logger.info(f"=== {len(conversations)} conversation(s) trouvée(s) ===")
+            
+            # Format attendu par le frontend Alpine.js
+            return jsonify({
+                'success': True,
+                'conversations': conversations
+            }), 200
+            
         except Exception as e:
-            logger.error(f"Error in chat_conversations: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
+            logger.error(f"❌ Erreur dans chat_conversations: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return jsonify({
+                'success': False, 
+                'error': str(e),
+                'conversations': []
+            }), 500
     
     @app.route('/api/gemini/chat/delete/<conversation_id>', methods=['DELETE'])
     @login_required
