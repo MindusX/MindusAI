@@ -8,7 +8,7 @@
   <meta name="description" content="Transparent pricing for Mindus Forge. Choose your plan and start building with AI.">
   
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -20,13 +20,6 @@
   <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
   
   <style>
-    :root {
-      --mf-blue-electric: #2979FF;
-      --mf-border: rgba(0, 0, 0, 0.08);
-      --mf-font-huge: 'Inter Tight', 'Impact', sans-serif;
-      --accent-blue: #2979FF;
-    }
-
     * {
       margin: 0;
       padding: 0;
@@ -41,24 +34,28 @@
 
     body {
       font-family: 'Inter', sans-serif;
-      color: #333333;
-      width: 100%;
-      overflow-x: hidden;
-      min-height: 100vh;
       background-color: #f5f5f5;
       background-image: 
         linear-gradient(rgba(200, 200, 200, 0.3) 1px, transparent 1px),
         linear-gradient(90deg, rgba(200, 200, 200, 0.3) 1px, transparent 1px);
       background-size: 30px 30px;
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
       position: relative;
     }
 
     body::before {
-      display: none;
-    }
-
-    .bg-particles {
-      display: none;
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.25;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
     }
 
     .content-wrapper {
@@ -73,12 +70,6 @@
       margin-right: auto;
       padding-left: 20px;
       padding-right: 20px;
-    }
-
-    .section-title {
-      font-size: clamp(2rem, 8vw, 3.5rem);
-      line-height: 1.1;
-      letter-spacing: -0.02em;
     }
 
     nav {
@@ -166,6 +157,7 @@
       box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
       transition: all 0.3s;
       cursor: pointer;
+      border-radius: 14px;
     }
     
     .btn-primary:hover {
@@ -180,6 +172,7 @@
       color: #1e293b;
       transition: all 0.3s;
       cursor: pointer;
+      border-radius: 14px;
     }
     
     .btn-secondary:hover {
@@ -612,7 +605,7 @@
       </div>
     </section>
 
-    <!-- Footer - Dark Professional (identique à index.html) -->
+    <!-- Footer - Dark Professional -->
     <footer class="footer-dark">
       <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
