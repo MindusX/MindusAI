@@ -834,817 +834,877 @@
     <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
 
     <script>
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-        
-        function detectLanguage(code, defaultLang) {
-            if (defaultLang && defaultLang !== 'plaintext') return defaultLang;
-            if (code.match(/^\s*import\s+.*\s+from\s+['"]/)) return 'javascript';
-            if (code.match(/^\s*def\s+\w+\s*\(/)) return 'python';
-            if (code.match(/^\s*function\s+\w+\s*\(/)) return 'javascript';
-            if (code.match(/^\s*class\s+\w+/)) return 'java';
-            if (code.match(/^\s*<\?php/)) return 'php';
-            if (code.match(/^\s*#!\/(bin\/)?(bash|sh)/)) return 'shell';
-            if (code.match(/^\s*SELECT\s+/i)) return 'sql';
-            return 'javascript';
-        }
-        
-        function initLucide() {
-            if (window.lucide) {
-                lucide.createIcons();
-            }
-        }
-        
         document.addEventListener('alpine:init', () => {
-            Alpine.data('appData', () => ({
-                API_MESSAGE_URL: "/api/gemini/chat/message",
-                API_MESSAGE_STREAM_URL: "/api/gemini/chat/message/stream",
-                API_HISTORY_URL: "/api/gemini/chat/history",
-                API_CONVERSATIONS_URL: "/api/gemini/chat/conversations",
-                API_DELETE_SINGLE_URL: "/api/gemini/chat/delete",
-                API_DELETE_ALL_URL: "/api/gemini/chat/delete_all",
-                API_RENAME_URL: "/api/gemini/chat/rename",
-                API_FORGE_GENERATE_URL: "/api/forge/generate",
-                API_FORGE_PUSH_DIRECT_URL: "/forge/push-direct",
-                API_FORGE_REPOSITORIES_URL: "/forge/repositories",
-                API_USER_PROFILE_URL: "/api/user/profile",
-                FRONTEND_BASE_PATH: "/mindus_forge",
+    Alpine.data('appData', () => ({
+        API_MESSAGE_URL: "/api/gemini/chat/message",
+        API_MESSAGE_STREAM_URL: "/api/gemini/chat/message/stream",
+        API_HISTORY_URL: "/api/gemini/chat/history",
+        API_CONVERSATIONS_URL: "/api/gemini/chat/conversations",
+        API_DELETE_SINGLE_URL: "/api/gemini/chat/delete",
+        API_DELETE_ALL_URL: "/api/gemini/chat/delete_all",
+        API_RENAME_URL: "/api/gemini/chat/rename",
+        API_FORGE_GENERATE_URL: "/api/forge/generate",
+        API_FORGE_PUSH_DIRECT_URL: "/forge/push-direct",
+        API_FORGE_REPOSITORIES_URL: "/forge/repositories",
+        API_USER_PROFILE_URL: "/api/user/profile",
+        FRONTEND_BASE_PATH: "/mindus_forge",
 
-                sidebarOpen: false, modelMenuOpen: false, selectedModel: 'Claude Haiku 4.5',
-                importMenuOpen: false, importedFiles: [], messages: [], isLoading: false,
-                isGenerating: false, isStreaming: false, isDragging: false, newChatMode: true, dragCounter: 0,
-                chatManagementOpen: false, chatInputFocused: false, currentChatTitle: 'New chat',
-                currentConversationId: null, chatManagementPosition: { x: 0, y: 0 },
-                shareMenuOpen: false, shareUrl: 'https://mindusforge.com/chat/abc123',
-                shareVisibility: 'private', profileMenuOpen: false, activeChatMenu: null,
-                userConversations: [], loadingConversations: false,
-                
-                // Forge Generation Modal
-                forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
-                forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
-                
-                // NEW: Git Push Modal Data
-                gitModalOpen: false, selectedPlatform: 'github', isCreatingNewRepo: false,
-                selectedRepository: '', userRepositories: [], newRepoName: '', pushBranch: 'main',
-                filesToPush: [], isPushing: false, pushStatus: '', pushStatusType: '',
-                
-                // User info for sidebar
-                userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
+        sidebarOpen: false, modelMenuOpen: false, selectedModel: 'Claude Haiku 4.5',
+        importMenuOpen: false, importedFiles: [], messages: [], isLoading: false,
+        isGenerating: false, isStreaming: false, isDragging: false, newChatMode: true, dragCounter: 0,
+        chatManagementOpen: false, chatInputFocused: false, currentChatTitle: 'New chat',
+        currentConversationId: null, chatManagementPosition: { x: 0, y: 0 },
+        shareMenuOpen: false, shareUrl: 'https://mindusforge.com/chat/abc123',
+        shareVisibility: 'private', profileMenuOpen: false, activeChatMenu: null,
+        userConversations: [], loadingConversations: false,
+        
+        forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
+        forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
+        
+        gitModalOpen: false, selectedPlatform: 'github', isCreatingNewRepo: false,
+        selectedRepository: '', userRepositories: [], newRepoName: '', pushBranch: 'main',
+        filesToPush: [], isPushing: false, pushStatus: '', pushStatusType: '',
+        
+        userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
 
-                init() { 
-                    this.setupDragAndDrop(); 
-                    this.loadConversationId(); 
-                    this.loadUserConversations();
-                    this.loadUserProfile();
-                    this.handleResize(); 
-                    window.addEventListener('resize', () => this.handleResize());
-                    setTimeout(() => initLucide(), 100);
-                },
-                
-                async loadUserProfile() {
-                    try {
-                        const response = await fetch(this.API_USER_PROFILE_URL);
-                        if (response.ok) {
-                            const data = await response.json();
-                            if (data) {
-                                this.userName = data.name || 'User';
-                                this.userEmail = data.email || '';
-                                this.userInitials = (this.userName.charAt(0) || 'U').toUpperCase();
+        init() { 
+            this.setupDragAndDrop(); 
+            this.loadConversationId(); 
+            this.loadUserConversations();
+            this.loadUserProfile();
+            this.handleResize(); 
+            window.addEventListener('resize', () => this.handleResize());
+            setTimeout(() => initLucide(), 100);
+        },
+        
+        async loadUserProfile() {
+            try {
+                const response = await fetch(this.API_USER_PROFILE_URL);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data) {
+                        this.userName = data.name || 'User';
+                        this.userEmail = data.email || '';
+                        this.userInitials = (this.userName.charAt(0) || 'U').toUpperCase();
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading user profile:', error);
+            }
+        },
+        
+        get userEmailDisplay() {
+            if (this.userEmail && this.userEmail !== 'None' && !this.userEmail.includes('@users.noreply.github.com')) {
+                return this.userEmail;
+            }
+            return 'Email required';
+        },
+        
+        async loadUserConversations() {
+            this.loadingConversations = true;
+            try {
+                const response = await fetch(this.API_CONVERSATIONS_URL);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        this.userConversations = data.conversations || [];
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading conversations:', error);
+            } finally {
+                this.loadingConversations = false;
+                setTimeout(() => initLucide(), 100);
+            }
+        },
+        
+        async refreshConversations() {
+            this.loadingConversations = true;
+            try {
+                const response = await fetch(this.API_CONVERSATIONS_URL);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        this.userConversations = data.conversations || [];
+                    }
+                }
+            } catch (error) {
+                console.error('Error refreshing conversations:', error);
+            } finally {
+                this.loadingConversations = false;
+                setTimeout(() => initLucide(), 100);
+            }
+        },
+        
+        async selectConversation(conversationId) {
+            if (this.isStreaming) this.stopStreaming();
+            if (this.currentConversationId === conversationId) return;
+            
+            this.isLoading = true;
+            this.currentConversationId = conversationId;
+            this.newChatMode = false;
+            
+            try {
+                const response = await fetch(`${this.API_HISTORY_URL}/${conversationId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success && data.history) {
+                        this.messages = data.history.map(msg => ({
+                            type: msg.type,
+                            content: msg.content || '',
+                            expanded: true,
+                            needsExpansion: msg.content && msg.content.length > 500,
+                            isStreaming: false,
+                            timestamp: msg.timestamp,
+                            files: msg.files || []
+                        }));
+                        
+                        if (this.messages.length > 0) {
+                            const firstUserMsg = this.messages.find(m => m.type === 'user');
+                            if (firstUserMsg && firstUserMsg.content) {
+                                this.currentChatTitle = firstUserMsg.content.substring(0, 40) + 
+                                    (firstUserMsg.content.length > 40 ? '...' : '');
                             }
                         }
-                    } catch (error) {
-                        console.error('Error loading user profile:', error);
+                        
+                        history.pushState(null, '', `${this.FRONTEND_BASE_PATH}/${conversationId}`);
+                        this.$nextTick(() => setTimeout(() => initLucide(), 100));
                     }
-                },
+                } else if (response.status === 404) {
+                    this.messages = [];
+                    this.newChatMode = true;
+                    this.currentChatTitle = 'New chat';
+                }
+            } catch (error) {
+                console.error('Error loading conversation:', error);
+                this.messages = [];
+            } finally {
+                this.isLoading = false;
+                this.scrollToTop();
+                setTimeout(() => initLucide(), 100);
+            }
+        },
+        
+        // NOUVELLE FONCTION : Détection intelligente du type de fichier
+        smartFileDetection(code, language, fileNameHint = null) {
+            // Si un nom de fichier est fourni (via ```language:path/to/file), l'utiliser
+            if (fileNameHint) {
+                return { path: fileNameHint, type: this.getFileTypeFromPath(fileNameHint) };
+            }
+            
+            const lowerCode = code.toLowerCase();
+            
+            // 1. Détection README
+            if (lowerCode.includes('#') && (lowerCode.includes('getting started') || lowerCode.includes('installation') || lowerCode.includes('usage'))) {
+                return { path: 'README.md', type: 'doc' };
+            }
+            
+            // 2. Détection des routes API Flask/FastAPI/Express
+            if ((lowerCode.includes('@app.route') || lowerCode.includes('@router.get') || lowerCode.includes('@router.post') ||
+                 lowerCode.includes('app.get') || lowerCode.includes('app.post') || lowerCode.includes('express.Router()')) &&
+                (language === 'python' || language === 'javascript')) {
+                // Extraire un nom de route à partir du code
+                let routeName = 'api';
+                const routeMatch = code.match(/@(?:app|router)\.(?:get|post|put|delete)\(['"]([^'"]+)['"]/);
+                if (routeMatch) {
+                    const route = routeMatch[1].replace(/^\//, '').replace(/\//g, '_');
+                    routeName = route || 'routes';
+                }
+                const fileName = language === 'python' ? `${routeName}_routes.py` : `${routeName}_routes.js`;
+                return { path: `routes/${fileName}`, type: 'route' };
+            }
+            
+            // 3. Détection des modèles SQLAlchemy / Mongoose / TypeORM
+            if ((lowerCode.includes('class') && (lowerCode.includes('db.model') || lowerCode.includes('base') || 
+                 lowerCode.includes('column') || lowerCode.includes('integer') || lowerCode.includes('string')) ||
+                 lowerCode.includes('schema') || lowerCode.includes('mongoose.model'))) {
+                // Extraire le nom de la classe modèle
+                let modelName = 'model';
+                const classMatch = code.match(/class\s+(\w+)(?:\s*\(|\s*:)/);
+                if (classMatch) {
+                    modelName = classMatch[1].toLowerCase().replace(/model$/, '');
+                }
+                const fileName = language === 'python' ? `${modelName}_model.py` : `${modelName}.model.js`;
+                return { path: `models/${fileName}`, type: 'model' };
+            }
+            
+            // 4. Détection des composants React
+            if ((lowerCode.includes('react') || lowerCode.includes('jsx') || lowerCode.includes('useState') || 
+                 lowerCode.includes('useEffect') || lowerCode.includes('return (')) &&
+                (language === 'javascript' || language === 'jsx')) {
+                // Extraire le nom du composant
+                let componentName = 'Component';
+                const componentMatch = code.match(/function\s+(\w+)\s*\(|const\s+(\w+)\s*=\s*\(?\)?\s*=>|class\s+(\w+)\s+extends/);
+                if (componentMatch) {
+                    componentName = componentMatch[1] || componentMatch[2] || componentMatch[3] || 'Component';
+                }
+                const extension = code.includes('import React') ? '.jsx' : '.js';
+                return { path: `components/${componentName}${extension}`, type: 'react' };
+            }
+            
+            // 5. Détection des fichiers de test
+            if ((lowerCode.includes('describe(') || lowerCode.includes('it(') || lowerCode.includes('test(') ||
+                 lowerCode.includes('pytest') || lowerCode.includes('unittest') || lowerCode.includes('@pytest'))) {
+                let testName = 'test';
+                const testMatch = code.match(/(?:describe|test)\s*\(\s*['"]([^'"]+)['"]/);
+                if (testMatch) {
+                    testName = testMatch[1].toLowerCase().replace(/\s/g, '_');
+                }
+                const fileName = language === 'python' ? `test_${testName}.py` : `${testName}.test.js`;
+                return { path: `tests/${fileName}`, type: 'test' };
+            }
+            
+            // 6. Détection des fichiers de configuration
+            if (lowerCode.includes('config') || lowerCode.includes('settings') || 
+                (language === 'json' && (code.includes('"env"') || code.includes('"port"') || code.includes('"database"'))) ||
+                (language === 'yaml' && (code.includes('database:') || code.includes('server:')))) {
+                let configName = 'config';
+                if (lowerCode.includes('docker')) configName = 'docker';
+                if (lowerCode.includes('nginx')) configName = 'nginx';
+                if (lowerCode.includes('env')) configName = '.env';
+                const extension = language === 'json' ? '.json' : (language === 'yaml' || language === 'yml' ? '.yml' : '.conf');
+                return { path: `config/${configName}${extension}`, type: 'config' };
+            }
+            
+            // 7. Détection par langage avec nom par défaut plus intelligent
+            const defaultNames = {
+                'python': 'script.py',
+                'javascript': 'script.js',
+                'html': 'index.html',
+                'css': 'styles.css',
+                'json': 'data.json',
+                'yaml': 'config.yml',
+                'yml': 'config.yml',
+                'sql': 'query.sql',
+                'bash': 'script.sh',
+                'shell': 'script.sh',
+                'markdown': 'README.md',
+                'md': 'README.md',
+                'dockerfile': 'Dockerfile',
+                'xml': 'config.xml'
+            };
+            
+            const baseName = defaultNames[language] || `file.${language || 'txt'}`;
+            return { path: baseName, type: 'generic' };
+        },
+        
+        // Helper pour obtenir le type depuis un chemin
+        getFileTypeFromPath(path) {
+            if (path.includes('/routes/')) return 'route';
+            if (path.includes('/models/')) return 'model';
+            if (path.includes('/components/')) return 'react';
+            if (path.includes('/tests/')) return 'test';
+            if (path.includes('/config/')) return 'config';
+            if (path.endsWith('README.md')) return 'doc';
+            return 'generic';
+        },
+        
+        // NOUVELLE FONCTION : Extraction intelligente des fichiers
+        extractFilesFromMessage(messageContent) {
+            const files = [];
+            const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
+            let match;
+            
+            while ((match = codeBlockRegex.exec(messageContent)) !== null) {
+                let language = match[1] || 'text';
+                let code = match[2].trim();
+                let filePath = null;
+                let fileNameHint = null;
                 
-                get userEmailDisplay() {
-                    if (this.userEmail && this.userEmail !== 'None' && !this.userEmail.includes('@users.noreply.github.com')) {
-                        return this.userEmail;
-                    }
-                    return 'Email required';
-                },
+                // Vérifier si le langage contient un nom de fichier (format ```language:path/to/file)
+                if (language.includes(':')) {
+                    const parts = language.split(':');
+                    language = parts[0];
+                    fileNameHint = parts.slice(1).join(':');
+                }
                 
-                async loadUserConversations() {
-                    this.loadingConversations = true;
-                    try {
-                        const response = await fetch(this.API_CONVERSATIONS_URL);
-                        if (response.ok) {
-                            const data = await response.json();
-                            if (data.success) {
-                                this.userConversations = data.conversations || [];
-                            }
-                        }
-                    } catch (error) {
-                        console.error('Error loading conversations:', error);
-                    } finally {
-                        this.loadingConversations = false;
-                        setTimeout(() => initLucide(), 100);
-                    }
-                },
+                // Utiliser la détection intelligente
+                const detection = this.smartFileDetection(code, language, fileNameHint);
+                filePath = detection.path;
                 
-                async refreshConversations() {
-                    this.loadingConversations = true;
-                    try {
-                        const response = await fetch(this.API_CONVERSATIONS_URL);
-                        if (response.ok) {
-                            const data = await response.json();
-                            if (data.success) {
-                                this.userConversations = data.conversations || [];
-                            }
-                        }
-                    } catch (error) {
-                        console.error('Error refreshing conversations:', error);
-                    } finally {
-                        this.loadingConversations = false;
-                        setTimeout(() => initLucide(), 100);
-                    }
-                },
+                files.push({ path: filePath, content: code });
+            }
+            
+            return files;
+        },
+        
+        async sendMessage() {
+            if (this.isStreaming) {
+                this.stopStreaming();
+                return;
+            }
+            
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message && this.importedFiles.length === 0) return;
+            
+            const isNewChat = this.newChatMode || !this.currentConversationId;
+            if (isNewChat) {
+                this.currentConversationId = this.generateUUID();
+                this.currentChatTitle = message.substring(0, 40) + (message.length > 40 ? '...' : '') || 'New chat';
+                this.newChatMode = false;
+                history.replaceState(null, '', `${this.FRONTEND_BASE_PATH}/${this.currentConversationId}`);
+            }
+            
+            this.messages.push({ type: 'user', content: message, expanded: true, needsExpansion: false, files: [...this.importedFiles] });
+            const aiMessageIndex = this.messages.push({ type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true }) - 1;
+            
+            input.value = '';
+            this.importedFiles = [];
+            this.adjustTextareaHeight();
+            this.isStreaming = true;
+            this.scrollToNewMessage();
+            
+            try {
+                const response = await fetch(this.API_MESSAGE_STREAM_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: message, conversation_id: this.currentConversationId })
+                });
                 
-                async selectConversation(conversationId) {
-                    if (this.isStreaming) this.stopStreaming();
-                    if (this.currentConversationId === conversationId) return;
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullResponse = '';
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
                     
-                    this.isLoading = true;
-                    this.currentConversationId = conversationId;
-                    this.newChatMode = false;
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
                     
-                    try {
-                        const response = await fetch(`${this.API_HISTORY_URL}/${conversationId}`);
-                        if (response.ok) {
-                            const data = await response.json();
-                            if (data.success && data.history) {
-                                this.messages = data.history.map(msg => ({
-                                    type: msg.type,
-                                    content: msg.content || '',
-                                    expanded: true,
-                                    needsExpansion: msg.content && msg.content.length > 500,
-                                    isStreaming: false,
-                                    timestamp: msg.timestamp,
-                                    files: msg.files || []
-                                }));
-                                
-                                if (this.messages.length > 0) {
-                                    const firstUserMsg = this.messages.find(m => m.type === 'user');
-                                    if (firstUserMsg && firstUserMsg.content) {
-                                        this.currentChatTitle = firstUserMsg.content.substring(0, 40) + 
-                                            (firstUserMsg.content.length > 40 ? '...' : '');
-                                    }
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                if (data.chunk) {
+                                    fullResponse += data.chunk;
+                                    this.messages[aiMessageIndex].content = fullResponse;
+                                    this.messages[aiMessageIndex].needsExpansion = fullResponse.length > 500;
+                                    this.scrollToNewMessage();
+                                } else if (data.done) {
+                                    this.messages[aiMessageIndex].isStreaming = false;
+                                    await this.refreshConversations();
+                                    this.$nextTick(() => {
+                                        this.highlightCodeBlocks();
+                                        setTimeout(() => initLucide(), 100);
+                                    });
+                                } else if (data.error) {
+                                    this.messages[aiMessageIndex].content = `Error: ${data.error}`;
+                                    this.messages[aiMessageIndex].isStreaming = false;
                                 }
-                                
-                                history.pushState(null, '', `${this.FRONTEND_BASE_PATH}/${conversationId}`);
-                                this.$nextTick(() => setTimeout(() => initLucide(), 100));
+                            } catch (e) {
+                                console.error('Parse error:', e);
                             }
-                        } else if (response.status === 404) {
-                            this.messages = [];
-                            this.newChatMode = true;
-                            this.currentChatTitle = 'New chat';
                         }
-                    } catch (error) {
-                        console.error('Error loading conversation:', error);
-                        this.messages = [];
-                    } finally {
-                        this.isLoading = false;
-                        this.scrollToTop();
-                        setTimeout(() => initLucide(), 100);
                     }
-                },
-                
-                // NEW: Extract code files from message
-                extractFilesFromMessage(messageContent) {
-                    const files = [];
-                    const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
-                    let match;
-                    let fileCounter = 1;
-                    
-                    while ((match = codeBlockRegex.exec(messageContent)) !== null) {
-                        const language = match[1] || 'text';
-                        const code = match[2].trim();
-                        let filename = null;
+                }
+            } catch (error) {
+                console.error('Stream error:', error);
+                this.messages[aiMessageIndex].content = `Sorry, an error occurred: ${error.message}`;
+                this.messages[aiMessageIndex].isStreaming = false;
+            } finally {
+                this.isStreaming = false;
+                this.scrollToNewMessage();
+                await this.refreshConversations();
+                setTimeout(() => initLucide(), 100);
+            }
+        },
+        
+        stopStreaming() {
+            this.isStreaming = false;
+            const streamingMessage = this.messages.find(m => m.isStreaming);
+            if (streamingMessage) {
+                streamingMessage.isStreaming = false;
+                if (streamingMessage.content === '') {
+                    streamingMessage.content = 'Generation stopped by user.';
+                }
+            }
+        },
+        
+        convertMarkdownWithHighlighting(text, isStreaming) {
+            if (!text) return isStreaming ? '<span class="streaming-cursor"></span>' : '';
+            try {
+                let html = marked.parse(text, { breaks: true, highlight: (code, lang) => {
+                    const language = detectLanguage(code, lang);
+                    const escapedCode = escapeHtml(code);
+                    return `<pre class="code-block-wrapper"><code class="language-${language}">${escapedCode}</code></pre>`;
+                } });
+                if (isStreaming) html += '<span class="streaming-cursor"></span>';
+                return html;
+            } catch (error) {
+                return text + (isStreaming ? '<span class="streaming-cursor"></span>' : '');
+            }
+        },
+        
+        highlightCodeBlocks() {
+            setTimeout(() => {
+                document.querySelectorAll('.markdown-content pre code').forEach((codeElement) => {
+                    const preElement = codeElement.parentElement;
+                    if (!preElement.hasAttribute('data-cm-initialized')) {
+                        preElement.setAttribute('data-cm-initialized', 'true');
+                        const wrapper = document.createElement('div');
+                        wrapper.className = 'code-block-wrapper';
+                        preElement.parentNode.insertBefore(wrapper, preElement);
+                        wrapper.appendChild(preElement);
                         
-                        // Try to extract filename from code block language specifier
-                        if (language.includes(':')) {
-                            const parts = language.split(':');
-                            if (parts[1]) filename = parts[1];
+                        const copyBtn = document.createElement('button');
+                        copyBtn.className = 'code-copy-btn';
+                        copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> Copy';
+                        wrapper.appendChild(copyBtn);
+                        
+                        const code = codeElement.textContent;
+                        const language = (codeElement.className.match(/language-(\w+)/) || [])[1] || 'javascript';
+                        
+                        try {
+                            const editor = CodeMirror(preElement, {
+                                value: code,
+                                mode: language,
+                                theme: 'dracula',
+                                lineNumbers: true,
+                                readOnly: true,
+                                viewportMargin: Infinity
+                            });
+                            editor.setSize(null, 'auto');
+                        } catch(e) {
+                            console.error('CodeMirror error:', e);
                         }
                         
-                        // Generate filename if not found
-                        if (!filename) {
-                            if (language === 'python') filename = `script_${fileCounter}.py`;
-                            else if (language === 'javascript') filename = `script_${fileCounter}.js`;
-                            else if (language === 'html') filename = `page_${fileCounter}.html`;
-                            else if (language === 'css') filename = `style_${fileCounter}.css`;
-                            else if (language === 'json') filename = `data_${fileCounter}.json`;
-                            else if (language === 'yaml' || language === 'yml') filename = `config_${fileCounter}.yml`;
-                            else if (language === 'sql') filename = `query_${fileCounter}.sql`;
-                            else filename = `file_${fileCounter}.${language || 'txt'}`;
-                        }
-                        
-                        files.push({
-                            path: filename,
-                            content: code
+                        copyBtn.addEventListener('click', () => {
+                            navigator.clipboard.writeText(code).then(() => {
+                                copyBtn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> Copied!';
+                                copyBtn.classList.add('copied');
+                                setTimeout(() => {
+                                    copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> Copy';
+                                    copyBtn.classList.remove('copied');
+                                    if (window.lucide) lucide.createIcons();
+                                }, 2000);
+                            });
                         });
-                        fileCounter++;
                     }
-                    
-                    return files;
-                },
+                });
+                if (window.lucide) lucide.createIcons();
+            }, 150);
+        },
+        
+        openForgeModal() { this.forgeModalOpen = true; setTimeout(() => initLucide(), 100); },
+        
+        async executeForge() { 
+            if (!this.forgePrompt.trim()) { this.showForgeStatus('Please enter a prompt describing the code you want to generate', 'error'); return; } 
+            this.forgeExecuting = true; this.showForgeStatus('Generating code with AI...', 'info'); this.forgeGeneratedFiles = []; 
+            try { 
+                const requestBody = { 
+                    prompt: this.forgePrompt,
+                    platform: 'github',
+                    repository_name: 'temp',
+                    project_context: this.forgeContext || ''
+                };
+                const response = await fetch(this.API_FORGE_GENERATE_URL, { 
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify(requestBody)
+                }); 
+                const result = await response.json(); 
                 
-                // NEW: Open Git Push Modal with files from message
-                pushCodeToGit(message) {
-                    const files = this.extractFilesFromMessage(message.content);
-                    if (files.length === 0) {
-                        this.showPushStatus('No code blocks found in this message to push.', 'error');
-                        return;
-                    }
-                    
-                    this.filesToPush = files;
-                    this.selectedPlatform = 'github';
-                    this.isCreatingNewRepo = false;
-                    this.selectedRepository = '';
-                    this.newRepoName = '';
-                    this.pushBranch = 'main';
-                    this.pushStatus = '';
-                    this.gitModalOpen = true;
-                    
-                    // Load repositories for default platform
-                    this.loadUserRepositories();
-                    
-                    setTimeout(() => initLucide(), 100);
-                },
-                
-                // NEW: Load user repositories from backend
-                async loadUserRepositories() {
-                    try {
-                        const response = await fetch(`${this.API_FORGE_REPOSITORIES_URL}?platform=${this.selectedPlatform}`);
-                        if (response.ok) {
-                            const data = await response.json();
-                            if (data.success) {
-                                this.userRepositories = data.repositories || [];
-                            } else {
-                                console.error('Error loading repos:', data.error);
-                                this.userRepositories = [];
-                            }
+                if (result.success && result.task_id) {
+                    this.pollForgeTask(result.task_id);
+                    this.showForgeStatus('Generation started! Check back in a moment...', 'success');
+                } else { 
+                    this.showForgeStatus(`Error: ${result.error}`, 'error'); 
+                } 
+            } catch (error) { 
+                this.showForgeStatus(`Error: ${error.message}`, 'error'); 
+            } finally { 
+                this.forgeExecuting = false; 
+                setTimeout(() => initLucide(), 100);
+            } 
+        },
+        
+        async pollForgeTask(taskId) {
+            const maxAttempts = 30;
+            let attempts = 0;
+            
+            const checkTask = async () => {
+                try {
+                    const response = await fetch(`/forge/tasks/${taskId}`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.task.status === 'completed') {
+                            this.showForgeStatus('Code generation completed successfully! You can now push it using the button on each message.', 'success');
+                            this.forgeModalOpen = false;
+                            this.forgePrompt = '';
+                            this.forgeContext = '';
+                        } else if (data.task.status === 'failed') {
+                            this.showForgeStatus(`Generation failed: ${data.task.error_message}`, 'error');
+                        } else if (attempts < maxAttempts) {
+                            attempts++;
+                            setTimeout(checkTask, 2000);
                         } else {
-                            this.userRepositories = [];
+                            this.showForgeStatus('Generation is taking longer than expected. Check status later.', 'error');
                         }
-                    } catch (error) {
-                        console.error('Error loading repositories:', error);
+                    }
+                } catch (error) {
+                    console.error('Polling error:', error);
+                }
+            };
+            
+            setTimeout(checkTask, 2000);
+        },
+        
+        showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
+        
+        pushCodeToGit(message) {
+            const files = this.extractFilesFromMessage(message.content);
+            if (files.length === 0) {
+                this.showPushStatus('No code blocks found in this message to push.', 'error');
+                return;
+            }
+            
+            this.filesToPush = files;
+            this.selectedPlatform = 'github';
+            this.isCreatingNewRepo = false;
+            this.selectedRepository = '';
+            this.newRepoName = '';
+            this.pushBranch = 'main';
+            this.pushStatus = '';
+            this.gitModalOpen = true;
+            
+            this.loadUserRepositories();
+            
+            setTimeout(() => initLucide(), 100);
+        },
+        
+        async loadUserRepositories() {
+            try {
+                const response = await fetch(`${this.API_FORGE_REPOSITORIES_URL}?platform=${this.selectedPlatform}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        this.userRepositories = data.repositories || [];
+                    } else {
+                        console.error('Error loading repos:', data.error);
                         this.userRepositories = [];
                     }
-                    setTimeout(() => initLucide(), 100);
-                },
-                
-                // NEW: Submit push to Git
-                async submitGitPush() {
-                    // Validation
-                    let repositoryName = '';
-                    let workspace = null;
-                    
-                    if (this.isCreatingNewRepo) {
-                        if (!this.newRepoName.trim()) {
-                            this.showPushStatus('Please enter a repository name', 'error');
-                            return;
-                        }
-                        repositoryName = this.newRepoName.trim();
-                    } else {
-                        if (!this.selectedRepository) {
-                            this.showPushStatus('Please select a repository', 'error');
-                            return;
-                        }
-                        const repo = JSON.parse(this.selectedRepository);
-                        repositoryName = repo.full_name;
-                        if (this.selectedPlatform === 'bitbucket') {
-                            workspace = repo.full_name.split('/')[0];
-                        }
-                    }
-                    
-                    if (this.filesToPush.length === 0) {
-                        this.showPushStatus('No files to push', 'error');
-                        return;
-                    }
-                    
-                    this.isPushing = true;
-                    this.showPushStatus('Pushing to repository...', 'info');
-                    
-                    const payload = {
-                        platform: this.selectedPlatform,
-                        repository_name: repositoryName,
-                        files: this.filesToPush,
-                        branch: this.pushBranch || 'main',
-                        commit_message: `Mindus Forge: Added ${this.filesToPush.length} file(s)`
-                    };
-                    
-                    if (workspace) payload.workspace = workspace;
-                    
-                    try {
-                        const response = await fetch(this.API_FORGE_PUSH_DIRECT_URL, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
-                        });
-                        
-                        const result = await response.json();
-                        
-                        if (result.success) {
-                            this.showPushStatus(`✅ Success! ${result.files_count || this.filesToPush.length} file(s) pushed to ${repositoryName} (${this.pushBranch || 'main'})`, 'success');
-                            
-                            // Add a success message to chat
-                            this.messages.push({
-                                type: 'assistant',
-                                content: `✅ **Push successful!**\n\nI've pushed ${result.files_count || this.filesToPush.length} file(s) to **${repositoryName}** on branch **${this.pushBranch || 'main'}**.\n\nYou can now pull the changes to see the code.`,
-                                expanded: true,
-                                needsExpansion: false,
-                                isStreaming: false
-                            });
-                            
-                            // Close modal after delay
-                            setTimeout(() => {
-                                this.closeGitModal();
-                                this.scrollToNewMessage();
-                            }, 2000);
-                        } else {
-                            this.showPushStatus(`❌ Error: ${result.error || 'Unknown error'}`, 'error');
-                        }
-                    } catch (error) {
-                        console.error('Push error:', error);
-                        this.showPushStatus(`❌ Network error: ${error.message}`, 'error');
-                    } finally {
-                        this.isPushing = false;
-                        setTimeout(() => initLucide(), 100);
-                    }
-                },
-                
-                showPushStatus(message, type) {
-                    this.pushStatus = message;
-                    this.pushStatusType = type;
-                    if (type !== 'info') {
-                        setTimeout(() => {
-                            if (this.pushStatus === message) {
-                                this.pushStatus = '';
-                            }
-                        }, 5000);
-                    }
-                },
-                
-                closeGitModal() {
-                    this.gitModalOpen = false;
-                    this.filesToPush = [];
-                    this.pushStatus = '';
-                    this.selectedRepository = '';
-                    this.newRepoName = '';
-                },
-                
-                async sendMessage() {
-                    if (this.isStreaming) {
-                        this.stopStreaming();
-                        return;
-                    }
-                    
-                    const input = document.getElementById('chatInput');
-                    const message = input.value.trim();
-                    if (!message && this.importedFiles.length === 0) return;
-                    
-                    const isNewChat = this.newChatMode || !this.currentConversationId;
-                    if (isNewChat) {
-                        this.currentConversationId = this.generateUUID();
-                        this.currentChatTitle = message.substring(0, 40) + (message.length > 40 ? '...' : '') || 'New chat';
-                        this.newChatMode = false;
-                        history.replaceState(null, '', `${this.FRONTEND_BASE_PATH}/${this.currentConversationId}`);
-                    }
-                    
-                    this.messages.push({ type: 'user', content: message, expanded: true, needsExpansion: false, files: [...this.importedFiles] });
-                    const aiMessageIndex = this.messages.push({ type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true }) - 1;
-                    
-                    input.value = '';
-                    this.importedFiles = [];
-                    this.adjustTextareaHeight();
-                    this.isStreaming = true;
-                    this.scrollToNewMessage();
-                    
-                    try {
-                        const response = await fetch(this.API_MESSAGE_STREAM_URL, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ prompt: message, conversation_id: this.currentConversationId })
-                        });
-                        
-                        const reader = response.body.getReader();
-                        const decoder = new TextDecoder();
-                        let fullResponse = '';
-                        
-                        while (true) {
-                            const { done, value } = await reader.read();
-                            if (done) break;
-                            
-                            const chunk = decoder.decode(value);
-                            const lines = chunk.split('\n');
-                            
-                            for (const line of lines) {
-                                if (line.startsWith('data: ')) {
-                                    try {
-                                        const data = JSON.parse(line.slice(6));
-                                        if (data.chunk) {
-                                            fullResponse += data.chunk;
-                                            this.messages[aiMessageIndex].content = fullResponse;
-                                            this.messages[aiMessageIndex].needsExpansion = fullResponse.length > 500;
-                                            this.scrollToNewMessage();
-                                        } else if (data.done) {
-                                            this.messages[aiMessageIndex].isStreaming = false;
-                                            await this.refreshConversations();
-                                            this.$nextTick(() => {
-                                                this.highlightCodeBlocks();
-                                                setTimeout(() => initLucide(), 100);
-                                            });
-                                        } else if (data.error) {
-                                            this.messages[aiMessageIndex].content = `Error: ${data.error}`;
-                                            this.messages[aiMessageIndex].isStreaming = false;
-                                        }
-                                    } catch (e) {
-                                        console.error('Parse error:', e);
-                                    }
-                                }
-                            }
-                        }
-                    } catch (error) {
-                        console.error('Stream error:', error);
-                        this.messages[aiMessageIndex].content = `Sorry, an error occurred: ${error.message}`;
-                        this.messages[aiMessageIndex].isStreaming = false;
-                    } finally {
-                        this.isStreaming = false;
-                        this.scrollToNewMessage();
-                        await this.refreshConversations();
-                        setTimeout(() => initLucide(), 100);
-                    }
-                },
-                
-                stopStreaming() {
-                    this.isStreaming = false;
-                    const streamingMessage = this.messages.find(m => m.isStreaming);
-                    if (streamingMessage) {
-                        streamingMessage.isStreaming = false;
-                        if (streamingMessage.content === '') {
-                            streamingMessage.content = 'Generation stopped by user.';
-                        }
-                    }
-                },
-                
-                convertMarkdownWithHighlighting(text, isStreaming) {
-                    if (!text) return isStreaming ? '<span class="streaming-cursor"></span>' : '';
-                    try {
-                        let html = marked.parse(text, { breaks: true, highlight: (code, lang) => {
-                            const language = detectLanguage(code, lang);
-                            const escapedCode = escapeHtml(code);
-                            return `<pre class="code-block-wrapper"><code class="language-${language}">${escapedCode}</code></pre>`;
-                        } });
-                        if (isStreaming) html += '<span class="streaming-cursor"></span>';
-                        return html;
-                    } catch (error) {
-                        return text + (isStreaming ? '<span class="streaming-cursor"></span>' : '');
-                    }
-                },
-                
-                highlightCodeBlocks() {
-                    setTimeout(() => {
-                        document.querySelectorAll('.markdown-content pre code').forEach((codeElement) => {
-                            const preElement = codeElement.parentElement;
-                            if (!preElement.hasAttribute('data-cm-initialized')) {
-                                preElement.setAttribute('data-cm-initialized', 'true');
-                                const wrapper = document.createElement('div');
-                                wrapper.className = 'code-block-wrapper';
-                                preElement.parentNode.insertBefore(wrapper, preElement);
-                                wrapper.appendChild(preElement);
-                                
-                                const copyBtn = document.createElement('button');
-                                copyBtn.className = 'code-copy-btn';
-                                copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> Copy';
-                                wrapper.appendChild(copyBtn);
-                                
-                                const code = codeElement.textContent;
-                                const language = (codeElement.className.match(/language-(\w+)/) || [])[1] || 'javascript';
-                                
-                                try {
-                                    const editor = CodeMirror(preElement, {
-                                        value: code,
-                                        mode: language,
-                                        theme: 'dracula',
-                                        lineNumbers: true,
-                                        readOnly: true,
-                                        viewportMargin: Infinity
-                                    });
-                                    editor.setSize(null, 'auto');
-                                } catch(e) {
-                                    console.error('CodeMirror error:', e);
-                                }
-                                
-                                copyBtn.addEventListener('click', () => {
-                                    navigator.clipboard.writeText(code).then(() => {
-                                        copyBtn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> Copied!';
-                                        copyBtn.classList.add('copied');
-                                        setTimeout(() => {
-                                            copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> Copy';
-                                            copyBtn.classList.remove('copied');
-                                            if (window.lucide) lucide.createIcons();
-                                        }, 2000);
-                                    });
-                                });
-                            }
-                        });
-                        if (window.lucide) lucide.createIcons();
-                    }, 150);
-                },
-                
-                openForgeModal() { this.forgeModalOpen = true; setTimeout(() => initLucide(), 100); },
-                
-                async executeForge() { 
-                    if (!this.forgePrompt.trim()) { this.showForgeStatus('Please enter a prompt describing the code you want to generate', 'error'); return; } 
-                    this.forgeExecuting = true; this.showForgeStatus('Generating code with AI...', 'info'); this.forgeGeneratedFiles = []; 
-                    try { 
-                        const requestBody = { 
-                            prompt: this.forgePrompt,
-                            platform: 'github', // Dummy platform for generation
-                            repository_name: 'temp',
-                            project_context: this.forgeContext || ''
-                        };
-                        const response = await fetch(this.API_FORGE_GENERATE_URL, { 
-                            method: 'POST', 
-                            headers: { 'Content-Type': 'application/json' }, 
-                            body: JSON.stringify(requestBody)
-                        }); 
-                        const result = await response.json(); 
-                        
-                        if (result.success && result.task_id) {
-                            // Poll for task completion
-                            this.pollForgeTask(result.task_id);
-                            this.showForgeStatus('Generation started! Check back in a moment...', 'success');
-                        } else { 
-                            this.showForgeStatus(`Error: ${result.error}`, 'error'); 
-                        } 
-                    } catch (error) { 
-                        this.showForgeStatus(`Error: ${error.message}`, 'error'); 
-                    } finally { 
-                        this.forgeExecuting = false; 
-                        setTimeout(() => initLucide(), 100);
-                    } 
-                },
-                
-                async pollForgeTask(taskId) {
-                    const maxAttempts = 30;
-                    let attempts = 0;
-                    
-                    const checkTask = async () => {
-                        try {
-                            const response = await fetch(`/forge/tasks/${taskId}`);
-                            if (response.ok) {
-                                const data = await response.json();
-                                if (data.task.status === 'completed') {
-                                    this.showForgeStatus('Code generation completed successfully! You can now push it using the button on each message.', 'success');
-                                    this.forgeModalOpen = false;
-                                    this.forgePrompt = '';
-                                    this.forgeContext = '';
-                                } else if (data.task.status === 'failed') {
-                                    this.showForgeStatus(`Generation failed: ${data.task.error_message}`, 'error');
-                                } else if (attempts < maxAttempts) {
-                                    attempts++;
-                                    setTimeout(checkTask, 2000);
-                                } else {
-                                    this.showForgeStatus('Generation is taking longer than expected. Check status later.', 'error');
-                                }
-                            }
-                        } catch (error) {
-                            console.error('Polling error:', error);
-                        }
-                    };
-                    
-                    setTimeout(checkTask, 2000);
-                },
-                
-                showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
-                
-                startNewChat() { 
-                    if (this.isStreaming) this.stopStreaming();
-                    this.messages = []; 
-                    this.importedFiles = []; 
-                    this.newChatMode = true; 
-                    this.currentChatTitle = 'New chat'; 
-                    this.currentConversationId = this.generateUUID(); 
-                    const input = document.getElementById('chatInput'); 
-                    if (input) input.value = ''; 
-                    this.adjustTextareaHeight(); 
-                    history.replaceState(null, '', this.FRONTEND_BASE_PATH); 
-                    this.scrollToTop(); 
-                    this.refreshConversations();
-                    setTimeout(() => initLucide(), 100);
-                },
-                
-                async deleteChat(chatId) {
-                    if (!confirm('Are you sure you want to delete this conversation?')) { this.activeChatMenu = null; return; }
-                    try {
-                        const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${chatId}`, { method: 'DELETE' });
-                        if (response.ok) {
-                            if (this.currentConversationId === chatId) this.startNewChat();
-                            await this.refreshConversations();
-                            alert('Chat deleted successfully!');
-                        } else alert('Error deleting chat');
-                    } catch (error) { console.error('Error deleting chat:', error); alert('Error deleting chat'); }
-                    this.activeChatMenu = null;
-                },
-                
-                async renameChat(chatId, currentTitle) {
-                    const newTitle = prompt('Rename conversation:', currentTitle);
-                    if (newTitle && newTitle.trim()) {
-                        try {
-                            const response = await fetch(this.API_RENAME_URL, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ conversation_id: chatId, new_title: newTitle.trim() })
-                            });
-                            if (response.ok) {
-                                if (this.currentConversationId === chatId) this.currentChatTitle = newTitle.trim();
-                                await this.refreshConversations();
-                            }
-                        } catch (error) { console.error('Error renaming chat:', error); }
-                    }
-                    this.activeChatMenu = null;
-                },
-                
-                async renameCurrentChat() { 
-                    const newTitle = prompt('Rename chat:', this.currentChatTitle); 
-                    if (newTitle && newTitle.trim()) {
-                        try {
-                            const response = await fetch(this.API_RENAME_URL, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ conversation_id: this.currentConversationId, new_title: newTitle.trim() })
-                            });
-                            if (response.ok) {
-                                this.currentChatTitle = newTitle.trim();
-                                await this.refreshConversations();
-                            }
-                        } catch (error) { console.error('Error renaming chat:', error); }
-                    }
-                    this.chatManagementOpen = false; 
-                },
-                
-                async deleteCurrentChat() { 
-                    if (!confirm('Are you sure you want to delete this chat?')) { this.chatManagementOpen = false; return; } 
-                    if (this.currentConversationId) { 
-                        try { 
-                            const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${this.currentConversationId}`, { method: 'DELETE' }); 
-                            if (response.ok) { 
-                                this.startNewChat(); 
-                                await this.refreshConversations();
-                                alert('Chat deleted successfully!'); 
-                            } else alert('Error deleting chat');
-                        } catch (error) { console.error('Error deleting chat:', error); alert('Error deleting chat'); } 
-                    } 
-                    this.chatManagementOpen = false; 
-                },
-                
-                async clearAllHistory() { 
-                    if (!confirm('Are you sure you want to delete ALL your chat history? This action cannot be undone.')) { this.profileMenuOpen = false; return; } 
-                    try { 
-                        const response = await fetch(this.API_DELETE_ALL_URL, { method: 'DELETE' }); 
-                        if (response.ok) { 
-                            this.startNewChat(); 
-                            this.userConversations = []; 
-                            alert('All history cleared successfully!'); 
-                        } else alert('Error clearing history');
-                    } catch (error) { console.error('Error clearing history:', error); alert('Error clearing history'); } 
-                },
-                
-                addFileFromComputer() { 
-                    if (this.importedFiles.length >= 10) { alert('You can only import up to 10 files.'); this.importMenuOpen = false; return; } 
-                    const fileInput = document.createElement('input'); 
-                    fileInput.type = 'file'; 
-                    fileInput.multiple = true; 
-                    document.body.appendChild(fileInput); 
-                    fileInput.addEventListener('change', (e) => { this.handleFileUpload(e.target.files); document.body.removeChild(fileInput); }); 
-                    fileInput.click(); 
-                },
-                
-                addRepository() { this.openForgeModal(); this.importMenuOpen = false; },
-                addSpace() { alert("Space selection would open here."); this.importMenuOpen = false; },
-                removeFile(index) { this.importedFiles.splice(index, 1); },
-                clearAllFiles() { this.importedFiles = []; },
-                
-                handleFileUpload(files) { 
-                    const currentCount = this.importedFiles.length; 
-                    const remainingSlots = 10 - currentCount; 
-                    if (files.length > remainingSlots) { 
-                        alert(`You can only add ${remainingSlots} more file(s).`); 
-                        files = Array.from(files).slice(0, remainingSlots); 
-                    } 
-                    for (let i = 0; i < files.length; i++) { 
-                        const file = files[i]; 
-                        let fileType = 'document'; 
-                        if (file.name.match(/\.(js|ts|java|cpp|py|rb|php|html|css|json|xml|yml|yaml)$/i)) fileType = 'code'; 
-                        else if (file.name.match(/\.(jpg|jpeg|png|gif|svg|bmp|webp)$/i)) fileType = 'image'; 
-                        this.importedFiles.push({ file: file, name: file.name, size: this.formatFileSize(file.size), type: fileType }); 
-                    } 
-                },
-                
-                formatFileSize(bytes) { 
-                    if (bytes === 0) return '0 Bytes'; 
-                    const k = 1024; 
-                    const sizes = ['Bytes', 'KB', 'MB', 'GB']; 
-                    const i = Math.floor(Math.log(bytes) / Math.log(k)); 
-                    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]; 
-                },
-                
-                adjustTextareaHeight() { 
-                    const textarea = document.getElementById('chatInput'); 
-                    if (textarea) { 
-                        textarea.style.height = 'auto'; 
-                        textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px'; 
-                    } 
-                },
-                
-                scrollToNewMessage() { 
-                    setTimeout(() => { 
-                        const container = document.getElementById('chatContainer'); 
-                        if (container) container.scrollTop = container.scrollHeight; 
-                    }, 100); 
-                },
-                
-                scrollToTop() { 
-                    const container = document.getElementById('chatContainer'); 
-                    if (container) container.scrollTop = 0; 
-                },
-                
-                toggleMessageExpand(index) { this.messages[index].expanded = !this.messages[index].expanded; },
-                
-                copyMessage(index) { 
-                    const message = this.messages[index]; 
-                    navigator.clipboard.writeText(message.content).then(() => { 
-                        const copyBtn = event.target.closest('.copy-message-btn'); 
-                        copyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4 text-green-500"></i>'; 
-                        setTimeout(() => { copyBtn.innerHTML = '<i data-lucide="copy" class="w-4 h-4 text-gray-500"></i>'; initLucide(); }, 2000); 
-                        initLucide();
-                    }); 
-                },
-                
-                copyShareUrl() { 
-                    navigator.clipboard.writeText(this.shareUrl).then(() => { 
-                        alert('URL copied to clipboard!'); 
-                        this.shareMenuOpen = false; 
-                    }); 
-                },
-                
-                suggestedPrompt(prompt) { 
-                    const input = document.getElementById('chatInput'); 
-                    input.value = prompt; 
-                    this.adjustTextareaHeight(); 
-                    input.focus(); 
-                },
-                
-                updateChatMenuPosition(event) { 
-                    const rect = event.target.getBoundingClientRect(); 
-                    this.chatManagementPosition = { x: rect.left, y: rect.bottom + window.scrollY }; 
-                },
-                
-                setupDragAndDrop() { 
-                    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => { 
-                        document.addEventListener(eventName, (e) => { e.preventDefault(); e.stopPropagation(); }, false); 
-                    }); 
-                },
-                
-                handleDragOver(e) { this.dragCounter++; this.isDragging = true; },
-                handleContainerDragLeave(e) { if (!e.currentTarget.contains(e.relatedTarget)) { this.dragCounter--; if (this.dragCounter <= 0) { this.isDragging = false; this.dragCounter = 0; } } },
-                handleDragLeave(e) { this.dragCounter--; if (this.dragCounter <= 0) { this.isDragging = false; this.dragCounter = 0; } },
-                handleDrop(e) { this.isDragging = false; this.dragCounter = 0; const files = e.dataTransfer.files; if (files.length > 0) this.handleFileUpload(files); },
-                
-                generateUUID() { 
-                    return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)); 
-                },
-                
-                loadConversationId() { 
-                    const pathSegments = window.location.pathname.split('/').filter(segment => segment.length > 0); 
-                    const copilotIndex = pathSegments.indexOf('mindus_forge'); 
-                    if (copilotIndex !== -1 && copilotIndex + 1 < pathSegments.length) { 
-                        this.currentConversationId = pathSegments[copilotIndex + 1]; 
-                        this.selectConversation(this.currentConversationId); 
-                        this.newChatMode = false; 
-                    } else { 
-                        this.currentConversationId = this.generateUUID(); 
-                        this.newChatMode = true; 
-                    } 
-                },
-                
-                handleResize() { const isMobile = window.innerWidth < 1024; },
-                get chatInputValue() { const input = document.getElementById('chatInput'); return input ? input.value : ''; }
-            }));
-        });
+                } else {
+                    this.userRepositories = [];
+                }
+            } catch (error) {
+                console.error('Error loading repositories:', error);
+                this.userRepositories = [];
+            }
+            setTimeout(() => initLucide(), 100);
+        },
         
-        window.addEventListener('load', () => { 
-            initLucide();
-            const app = Alpine.$data(document.body); 
-            if (app && app.adjustTextareaHeight) app.adjustTextareaHeight(); 
-        });
-        setTimeout(initLucide, 300);
+        async submitGitPush() {
+            let repositoryName = '';
+            let workspace = null;
+            
+            if (this.isCreatingNewRepo) {
+                if (!this.newRepoName.trim()) {
+                    this.showPushStatus('Please enter a repository name', 'error');
+                    return;
+                }
+                repositoryName = this.newRepoName.trim();
+            } else {
+                if (!this.selectedRepository) {
+                    this.showPushStatus('Please select a repository', 'error');
+                    return;
+                }
+                const repo = JSON.parse(this.selectedRepository);
+                repositoryName = repo.full_name;
+                if (this.selectedPlatform === 'bitbucket') {
+                    workspace = repo.full_name.split('/')[0];
+                }
+            }
+            
+            if (this.filesToPush.length === 0) {
+                this.showPushStatus('No files to push', 'error');
+                return;
+            }
+            
+            this.isPushing = true;
+            this.showPushStatus('Pushing to repository...', 'info');
+            
+            const payload = {
+                platform: this.selectedPlatform,
+                repository_name: repositoryName,
+                files: this.filesToPush,
+                branch: this.pushBranch || 'main',
+                commit_message: `Mindus Forge: Added ${this.filesToPush.length} file(s)`
+            };
+            
+            if (workspace) payload.workspace = workspace;
+            
+            try {
+                const response = await fetch(this.API_FORGE_PUSH_DIRECT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    this.showPushStatus(`✅ Success! ${result.files_count || this.filesToPush.length} file(s) pushed to ${repositoryName} (${this.pushBranch || 'main'})`, 'success');
+                    
+                    this.messages.push({
+                        type: 'assistant',
+                        content: `✅ **Push successful!**\n\nI've pushed ${result.files_count || this.filesToPush.length} file(s) to **${repositoryName}** on branch **${this.pushBranch || 'main'}**.\n\nYou can now pull the changes to see the code.`,
+                        expanded: true,
+                        needsExpansion: false,
+                        isStreaming: false
+                    });
+                    
+                    setTimeout(() => {
+                        this.closeGitModal();
+                        this.scrollToNewMessage();
+                    }, 2000);
+                } else {
+                    this.showPushStatus(`❌ Error: ${result.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                console.error('Push error:', error);
+                this.showPushStatus(`❌ Network error: ${error.message}`, 'error');
+            } finally {
+                this.isPushing = false;
+                setTimeout(() => initLucide(), 100);
+            }
+        },
+        
+        showPushStatus(message, type) {
+            this.pushStatus = message;
+            this.pushStatusType = type;
+            if (type !== 'info') {
+                setTimeout(() => {
+                    if (this.pushStatus === message) {
+                        this.pushStatus = '';
+                    }
+                }, 5000);
+            }
+        },
+        
+        closeGitModal() {
+            this.gitModalOpen = false;
+            this.filesToPush = [];
+            this.pushStatus = '';
+            this.selectedRepository = '';
+            this.newRepoName = '';
+        },
+        
+        startNewChat() { 
+            if (this.isStreaming) this.stopStreaming();
+            this.messages = []; 
+            this.importedFiles = []; 
+            this.newChatMode = true; 
+            this.currentChatTitle = 'New chat'; 
+            this.currentConversationId = this.generateUUID(); 
+            const input = document.getElementById('chatInput'); 
+            if (input) input.value = ''; 
+            this.adjustTextareaHeight(); 
+            history.replaceState(null, '', this.FRONTEND_BASE_PATH); 
+            this.scrollToTop(); 
+            this.refreshConversations();
+            setTimeout(() => initLucide(), 100);
+        },
+        
+        async deleteChat(chatId) {
+            if (!confirm('Are you sure you want to delete this conversation?')) { this.activeChatMenu = null; return; }
+            try {
+                const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${chatId}`, { method: 'DELETE' });
+                if (response.ok) {
+                    if (this.currentConversationId === chatId) this.startNewChat();
+                    await this.refreshConversations();
+                    alert('Chat deleted successfully!');
+                } else alert('Error deleting chat');
+            } catch (error) { console.error('Error deleting chat:', error); alert('Error deleting chat'); }
+            this.activeChatMenu = null;
+        },
+        
+        async renameChat(chatId, currentTitle) {
+            const newTitle = prompt('Rename conversation:', currentTitle);
+            if (newTitle && newTitle.trim()) {
+                try {
+                    const response = await fetch(this.API_RENAME_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ conversation_id: chatId, new_title: newTitle.trim() })
+                    });
+                    if (response.ok) {
+                        if (this.currentConversationId === chatId) this.currentChatTitle = newTitle.trim();
+                        await this.refreshConversations();
+                    }
+                } catch (error) { console.error('Error renaming chat:', error); }
+            }
+            this.activeChatMenu = null;
+        },
+        
+        async renameCurrentChat() { 
+            const newTitle = prompt('Rename chat:', this.currentChatTitle); 
+            if (newTitle && newTitle.trim()) {
+                try {
+                    const response = await fetch(this.API_RENAME_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ conversation_id: this.currentConversationId, new_title: newTitle.trim() })
+                    });
+                    if (response.ok) {
+                        this.currentChatTitle = newTitle.trim();
+                        await this.refreshConversations();
+                    }
+                } catch (error) { console.error('Error renaming chat:', error); }
+            }
+            this.chatManagementOpen = false; 
+        },
+        
+        async deleteCurrentChat() { 
+            if (!confirm('Are you sure you want to delete this chat?')) { this.chatManagementOpen = false; return; } 
+            if (this.currentConversationId) { 
+                try { 
+                    const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${this.currentConversationId}`, { method: 'DELETE' }); 
+                    if (response.ok) { 
+                        this.startNewChat(); 
+                        await this.refreshConversations();
+                        alert('Chat deleted successfully!'); 
+                    } else alert('Error deleting chat');
+                } catch (error) { console.error('Error deleting chat:', error); alert('Error deleting chat'); } 
+            } 
+            this.chatManagementOpen = false; 
+        },
+        
+        async clearAllHistory() { 
+            if (!confirm('Are you sure you want to delete ALL your chat history? This action cannot be undone.')) { this.profileMenuOpen = false; return; } 
+            try { 
+                const response = await fetch(this.API_DELETE_ALL_URL, { method: 'DELETE' }); 
+                if (response.ok) { 
+                    this.startNewChat(); 
+                    this.userConversations = []; 
+                    alert('All history cleared successfully!'); 
+                } else alert('Error clearing history');
+            } catch (error) { console.error('Error clearing history:', error); alert('Error clearing history'); } 
+        },
+        
+        addFileFromComputer() { 
+            if (this.importedFiles.length >= 10) { alert('You can only import up to 10 files.'); this.importMenuOpen = false; return; } 
+            const fileInput = document.createElement('input'); 
+            fileInput.type = 'file'; 
+            fileInput.multiple = true; 
+            document.body.appendChild(fileInput); 
+            fileInput.addEventListener('change', (e) => { this.handleFileUpload(e.target.files); document.body.removeChild(fileInput); }); 
+            fileInput.click(); 
+        },
+        
+        addRepository() { this.openForgeModal(); this.importMenuOpen = false; },
+        addSpace() { alert("Space selection would open here."); this.importMenuOpen = false; },
+        removeFile(index) { this.importedFiles.splice(index, 1); },
+        clearAllFiles() { this.importedFiles = []; },
+        
+        handleFileUpload(files) { 
+            const currentCount = this.importedFiles.length; 
+            const remainingSlots = 10 - currentCount; 
+            if (files.length > remainingSlots) { 
+                alert(`You can only add ${remainingSlots} more file(s).`); 
+                files = Array.from(files).slice(0, remainingSlots); 
+            } 
+            for (let i = 0; i < files.length; i++) { 
+                const file = files[i]; 
+                let fileType = 'document'; 
+                if (file.name.match(/\.(js|ts|java|cpp|py|rb|php|html|css|json|xml|yml|yaml)$/i)) fileType = 'code'; 
+                else if (file.name.match(/\.(jpg|jpeg|png|gif|svg|bmp|webp)$/i)) fileType = 'image'; 
+                this.importedFiles.push({ file: file, name: file.name, size: this.formatFileSize(file.size), type: fileType }); 
+            } 
+        },
+        
+        formatFileSize(bytes) { 
+            if (bytes === 0) return '0 Bytes'; 
+            const k = 1024; 
+            const sizes = ['Bytes', 'KB', 'MB', 'GB']; 
+            const i = Math.floor(Math.log(bytes) / Math.log(k)); 
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]; 
+        },
+        
+        adjustTextareaHeight() { 
+            const textarea = document.getElementById('chatInput'); 
+            if (textarea) { 
+                textarea.style.height = 'auto'; 
+                textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px'; 
+            } 
+        },
+        
+        scrollToNewMessage() { 
+            setTimeout(() => { 
+                const container = document.getElementById('chatContainer'); 
+                if (container) container.scrollTop = container.scrollHeight; 
+            }, 100); 
+        },
+        
+        scrollToTop() { 
+            const container = document.getElementById('chatContainer'); 
+            if (container) container.scrollTop = 0; 
+        },
+        
+        toggleMessageExpand(index) { this.messages[index].expanded = !this.messages[index].expanded; },
+        
+        copyMessage(index) { 
+            const message = this.messages[index]; 
+            navigator.clipboard.writeText(message.content).then(() => { 
+                const copyBtn = event.target.closest('.copy-message-btn'); 
+                copyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4 text-green-500"></i>'; 
+                setTimeout(() => { copyBtn.innerHTML = '<i data-lucide="copy" class="w-4 h-4 text-gray-500"></i>'; initLucide(); }, 2000); 
+                initLucide();
+            }); 
+        },
+        
+        copyShareUrl() { 
+            navigator.clipboard.writeText(this.shareUrl).then(() => { 
+                alert('URL copied to clipboard!'); 
+                this.shareMenuOpen = false; 
+            }); 
+        },
+        
+        suggestedPrompt(prompt) { 
+            const input = document.getElementById('chatInput'); 
+            input.value = prompt; 
+            this.adjustTextareaHeight(); 
+            input.focus(); 
+        },
+        
+        updateChatMenuPosition(event) { 
+            const rect = event.target.getBoundingClientRect(); 
+            this.chatManagementPosition = { x: rect.left, y: rect.bottom + window.scrollY }; 
+        },
+        
+        setupDragAndDrop() { 
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => { 
+                document.addEventListener(eventName, (e) => { e.preventDefault(); e.stopPropagation(); }, false); 
+            }); 
+        },
+        
+        handleDragOver(e) { this.dragCounter++; this.isDragging = true; },
+        handleContainerDragLeave(e) { if (!e.currentTarget.contains(e.relatedTarget)) { this.dragCounter--; if (this.dragCounter <= 0) { this.isDragging = false; this.dragCounter = 0; } } },
+        handleDragLeave(e) { this.dragCounter--; if (this.dragCounter <= 0) { this.isDragging = false; this.dragCounter = 0; } },
+        handleDrop(e) { this.isDragging = false; this.dragCounter = 0; const files = e.dataTransfer.files; if (files.length > 0) this.handleFileUpload(files); },
+        
+        generateUUID() { 
+            return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)); 
+        },
+        
+        loadConversationId() { 
+            const pathSegments = window.location.pathname.split('/').filter(segment => segment.length > 0); 
+            const copilotIndex = pathSegments.indexOf('mindus_forge'); 
+            if (copilotIndex !== -1 && copilotIndex + 1 < pathSegments.length) { 
+                this.currentConversationId = pathSegments[copilotIndex + 1]; 
+                this.selectConversation(this.currentConversationId); 
+                this.newChatMode = false; 
+            } else { 
+                this.currentConversationId = this.generateUUID(); 
+                this.newChatMode = true; 
+            } 
+        },
+        
+        handleResize() { const isMobile = window.innerWidth < 1024; },
+        get chatInputValue() { const input = document.getElementById('chatInput'); return input ? input.value : ''; }
+    }));
+});
     </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </body>
