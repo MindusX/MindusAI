@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>Mindus Forge | Payment Cancelled</title>
+  <meta name="description" content="Your subscription payment was cancelled">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      min-height: 100vh;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .content-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+
+    .cancel-card {
+      background: white;
+      border-radius: 32px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.02);
+      animation: fadeInUp 0.5s ease-out;
+    }
+
+    .cancel-icon {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+      animation: scaleIn 0.4s ease-out 0.2s both;
+    }
+
+    @keyframes scaleIn {
+      from {
+        transform: scale(0);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 28px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-secondary {
+      background: white;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      border-radius: 16px;
+      padding: 14px 28px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-secondary:hover {
+      background: #f8fafc;
+      border-color: #3b82f6;
+      color: #2563eb;
+    }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    .reason-card {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 16px;
+      padding: 16px;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+
+    .reason-card:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .reason-card.selected {
+      background: #fee2e2;
+      border-color: #ef4444;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.1);
+    }
+
+    @media (max-width: 768px) {
+      .cancel-card {
+        border-radius: 24px;
+      }
+      .btn-primary, .btn-secondary {
+        width: 100%;
+        text-align: center;
+      }
+      .flex-col-mobile {
+        flex-direction: column;
+        gap: 12px;
+      }
+      .reasons-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="content-wrapper">
+  
+  <!-- Simple Navigation -->
+  <nav class="py-6 px-4 md:px-8">
+    <div class="max-w-2xl mx-auto flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+        <span class="font-bold text-xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent">
+          Mindus Forge
+        </span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="py-12 pb-24 px-4">
+    <div class="max-w-2xl mx-auto">
+      
+      <!-- Cancel Card -->
+      <div class="cancel-card p-8 md:p-12 text-center">
+        
+        <!-- Cancel Icon -->
+        <div class="cancel-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </div>
+        
+        <!-- Title -->
+        <h1 class="text-2xl md:text-3xl font-bold text-slate-900 mb-3">
+          Payment Cancelled
+        </h1>
+        
+        <p class="text-slate-500 text-lg mb-2">
+          Your subscription payment was not completed.
+        </p>
+        
+        <p class="text-slate-400 text-sm mb-8">
+          No charges have been made to your account.
+        </p>
+        
+        <!-- Reason Selection (Optional) -->
+        <div class="mb-8 text-left">
+          <h3 class="font-semibold text-slate-800 mb-3 flex items-center">
+            <i data-lucide="message-square" class="w-5 h-5 mr-2 text-slate-400"></i>
+            Tell us why (optional)
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 reasons-grid" id="reasons-grid">
+            <div class="reason-card" data-reason="price-too-high">
+              <div class="flex items-center">
+                <i data-lucide="dollar-sign" class="w-4 h-4 text-red-400 mr-2"></i>
+                <span class="text-sm text-slate-700">Price is too high</span>
+              </div>
+            </div>
+            <div class="reason-card" data-reason="need-more-features">
+              <div class="flex items-center">
+                <i data-lucide="sparkles" class="w-4 h-4 text-red-400 mr-2"></i>
+                <span class="text-sm text-slate-700">Need more features</span>
+              </div>
+            </div>
+            <div class="reason-card" data-reason="technical-issues">
+              <div class="flex items-center">
+                <i data-lucide="bug" class="w-4 h-4 text-red-400 mr-2"></i>
+                <span class="text-sm text-slate-700">Technical issues</span>
+              </div>
+            </div>
+            <div class="reason-card" data-reason="just-browsing">
+              <div class="flex items-center">
+                <i data-lucide="eye" class="w-4 h-4 text-red-400 mr-2"></i>
+                <span class="text-sm text-slate-700">Just browsing</span>
+              </div>
+            </div>
+            <div class="reason-card" data-reason="found-alternative">
+              <div class="flex items-center">
+                <i data-lucide="git-branch" class="w-4 h-4 text-red-400 mr-2"></i>
+                <span class="text-sm text-slate-700">Found an alternative</span>
+              </div>
+            </div>
+            <div class="reason-card" data-reason="other">
+              <div class="flex items-center">
+                <i data-lucide="more-horizontal" class="w-4 h-4 text-red-400 mr-2"></i>
+                <span class="text-sm text-slate-700">Other reason</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Other reason textarea (hidden by default) -->
+          <div id="other-reason-container" class="mt-4 hidden">
+            <textarea id="other-reason" rows="3" placeholder="Please tell us more..." 
+              class="w-full border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"></textarea>
+          </div>
+        </div>
+        
+        <!-- Help Section -->
+        <div class="bg-amber-50 rounded-2xl p-6 mb-8 text-left border border-amber-200">
+          <h3 class="font-semibold text-amber-800 mb-2 flex items-center">
+            <i data-lucide="help-circle" class="w-5 h-5 mr-2"></i>
+            Need help completing your payment?
+          </h3>
+          <p class="text-amber-700 text-sm mb-4">
+            If you encountered an error during payment, please contact our support team.
+          </p>
+          <a href="mailto:support@mindusforge.dev" class="text-amber-800 font-medium text-sm hover:text-amber-900 inline-flex items-center">
+            Contact support
+            <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
+          </a>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="flex flex-col md:flex-row gap-4 justify-center flex-col-mobile">
+          <a href="/pricing" class="btn-primary inline-flex items-center justify-center">
+            <i data-lucide="credit-card" class="w-5 h-5 mr-2"></i>
+            Try Again
+          </a>
+          <a href="/" class="btn-secondary inline-flex items-center justify-center">
+            <i data-lucide="home" class="w-5 h-5 mr-2"></i>
+            Back to Home
+          </a>
+        </div>
+        
+        <!-- Free Tier Info -->
+        <div class="mt-8 pt-6 border-t border-slate-100">
+          <p class="text-sm text-slate-500">
+            You can still use the 
+            <a href="/connect" class="text-blue-600 hover:text-blue-700 font-medium">
+              free tier
+            </a> 
+            with 1 free generation.
+          </p>
+        </div>
+      </div>
+      
+      <!-- Security Notice -->
+      <div class="text-center mt-8">
+        <div class="inline-flex items-center space-x-4 text-xs text-slate-400">
+          <span class="flex items-center"><i data-lucide="shield" class="w-3 h-3 mr-1"></i> No charges applied</span>
+          <span class="flex items-center"><i data-lucide="lock" class="w-3 h-3 mr-1"></i> Your data is safe</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 mt-12 py-8 text-center">
+    <p class="text-sm text-slate-500">© 2024 Mindus Forge. All rights reserved.</p>
+  </footer>
+</div>
+
+<script>
+  // Initialize Lucide icons
+  function initLucide() {
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  }
+
+  // Selected reason tracking
+  let selectedReason = null;
+  let feedbackSubmitted = false;
+
+  // Handle reason selection
+  const reasonCards = document.querySelectorAll('.reason-card');
+  const otherReasonContainer = document.getElementById('other-reason-container');
+  const otherReasonText = document.getElementById('other-reason');
+
+  reasonCards.forEach(card => {
+    card.addEventListener('click', () => {
+      // Remove selected class from all cards
+      reasonCards.forEach(c => c.classList.remove('selected'));
+      // Add selected class to clicked card
+      card.classList.add('selected');
+      
+      selectedReason = card.getAttribute('data-reason');
+      
+      // Show/hide other reason textarea
+      if (selectedReason === 'other') {
+        otherReasonContainer.classList.remove('hidden');
+      } else {
+        otherReasonContainer.classList.add('hidden');
+      }
+    });
+  });
+
+  // Send feedback to backend
+  async function sendFeedback() {
+    if (feedbackSubmitted || !selectedReason) return;
+    
+    const feedbackData = {
+      reason: selectedReason,
+      other_text: selectedReason === 'other' ? otherReasonText.value : null,
+      page: 'pricing',
+      timestamp: new Date().toISOString()
+    };
+    
+    try {
+      // Send feedback to backend (optional)
+      await fetch('/api/feedback/cancel-payment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(feedbackData),
+      });
+      feedbackSubmitted = true;
+    } catch (error) {
+      console.error('Failed to send feedback:', error);
+    }
+  }
+
+  // Send feedback when user leaves or after delay
+  window.addEventListener('beforeunload', () => {
+    if (selectedReason && !feedbackSubmitted) {
+      sendFeedback();
+    }
+  });
+
+  // Also send after 10 seconds if reason was selected
+  setTimeout(() => {
+    if (selectedReason && !feedbackSubmitted) {
+      sendFeedback();
+    }
+  }, 10000);
+
+  // Get plan from URL (for analytics)
+  const urlParams = new URLSearchParams(window.location.search);
+  const plan = urlParams.get('plan') || 'unknown';
+  const sessionId = urlParams.get('session_id') || '';
+  
+  // Clear any pending session data
+  sessionStorage.removeItem('selected_plan');
+  
+  // Initialize
+  window.addEventListener('load', () => {
+    initLucide();
+  });
+  
+  setTimeout(initLucide, 100);
+</script>
+
+</body>
+</html>
