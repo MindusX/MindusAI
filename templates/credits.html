@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>Credits · Mindus Forge</title>
+  <meta name="description" content="Manage your credits and subscription on Mindus Forge">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .content-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+
+    main, nav, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Sidebar styles */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 350px;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 50;
+      padding: 2rem 1.5rem;
+      overflow-y: auto;
+    }
+
+    .sidebar.open { right: 0; }
+    
+    .sidebar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+    /* Navbar styles */
+    nav.main-nav {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    #mobile-menu {
+      background: rgba(255, 255, 255, 0.95) !important;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    /* Cards style */
+    .card-corporate {
+      background: white;
+      border: 1px solid #eef2f6;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 16px;
+    }
+    
+    .card-corporate:hover {
+      border: 1px solid #3b82f6;
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
+      transform: translateY(-4px);
+    }
+
+    .stats-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 16px;
+      transition: all 0.3s ease;
+    }
+    
+    .stats-card:hover {
+      background: rgba(255, 255, 255, 0.95);
+      border-color: rgba(0, 0, 0, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 0.1rem 0.3rem;
+      border-radius: 9999px;
+      border: 2px solid white;
+    }
+
+    .footer-link {
+      color: #64748b;
+      transition: color 0.2s ease;
+      font-size: 0.875rem;
+    }
+    .footer-link:hover { color: #2563eb; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      border: none;
+      transition: all 0.3s;
+      border-radius: 14px;
+    }
+    
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+    
+    .btn-secondary {
+      background: white;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      transition: all 0.3s;
+      border-radius: 14px;
+    }
+    
+    .btn-secondary:hover {
+      background: #f8fafc;
+      border-color: #3b82f6;
+      color: #2563eb;
+      transform: translateY(-2px);
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: white;
+      transition: all 0.2s;
+      border-radius: 14px;
+    }
+    .btn-danger:hover {
+      background: #b91c1c;
+      transform: translateY(-2px);
+    }
+
+    .section-badge {
+      display: inline-flex;
+      align-items: center;
+      background-color: #000000;
+      color: white;
+      font-family: 'Roboto Mono', monospace;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+
+    .section-badge i {
+      margin-right: 8px;
+      width: 14px;
+      height: 14px;
+    }
+
+    .section-heading {
+      font-family: 'Impact', 'Inter Tight', 'Helvetica Neue', sans-serif;
+      font-weight: 900;
+      text-transform: uppercase;
+      font-size: clamp(32px, 6vw, 48px);
+      line-height: 0.95;
+      color: #000000;
+      margin-top: 0;
+      margin-bottom: 20px;
+      letter-spacing: -1px;
+    }
+
+    .section-description {
+      font-size: 16px;
+      line-height: 1.6;
+      max-width: 600px;
+      margin: 0 auto;
+      color: #666;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    .text-gradient-modern {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .credits-number {
+      font-size: 4rem;
+      font-weight: 800;
+      color: #1e293b;
+      line-height: 1;
+    }
+
+    .alert-warning {
+      background: #fef3c7;
+      border-left: 4px solid #f59e0b;
+    }
+
+    .alert-danger {
+      background: #fee2e2;
+      border-left: 4px solid #ef4444;
+    }
+
+    .alert-success {
+      background: #d1fae5;
+      border-left: 4px solid #10b981;
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #e2e8f0;
+      border-top-color: black;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 20px auto;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 768px) {
+      .credits-number { font-size: 2.5rem; }
+      .btn-primary, .btn-secondary, .btn-danger { width: 100%; justify-content: center; }
+      .sidebar { width: 85%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="content-wrapper">
+  
+  <!-- Sidebar Overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- Sidebar -->
+  <div id="sidebar" class="sidebar">
+    <div class="flex justify-between items-center mb-8">
+      <div class="flex items-center">
+        <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+          <span class="text-white font-bold text-sm">MF</span>
+        </div>
+        <span class="ml-3 font-semibold text-gray-900">Menu</span>
+      </div>
+      <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+        <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+      </button>
+    </div>
+
+    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg">
+      <div class="flex-shrink-0">
+        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold" id="sidebar-avatar">U</div>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
+        <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
+      </div>
+    </div>
+
+    <div class="space-y-1">
+      <a href="/dashboard" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-sm font-medium">Dashboard</span>
+      </a>
+      <a href="/mindus_forge" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+        <i data-lucide="hammer" class="w-5 h-5"></i><span class="text-sm font-medium">Mindus Forge</span>
+      </a>
+      <a href="/all_project" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+        <i data-lucide="folder" class="w-5 h-5"></i><span class="text-sm font-medium">My Projects</span>
+      </a>
+      <a href="/credits" class="flex items-center space-x-3 p-3 bg-gray-100 text-gray-900 rounded-lg transition-colors">
+        <i data-lucide="coins" class="w-5 h-5"></i><span class="text-sm font-medium">Credits</span>
+      </a>
+      <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+        <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
+      </a>
+      <a href="/api-keys" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+        <i data-lucide="key" class="w-5 h-5"></i><span class="text-sm font-medium">API Keys</span>
+      </a>
+      <a href="/documentation" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+        <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Documentation</span>
+      </a>
+      <a href="/about" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+        <i data-lucide="info" class="w-5 h-5"></i><span class="text-sm font-medium">About</span>
+      </a>
+      <a href="/pricing" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+        <i data-lucide="credit-card" class="w-5 h-5"></i><span class="text-sm font-medium">Pricing</span>
+      </a>
+    </div>
+
+    <div class="absolute bottom-8 left-6 right-6">
+      <a href="/auth/logout" class="flex items-center space-x-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+        <i data-lucide="log-out" class="w-5 h-5"></i><span class="text-sm font-medium">Logout</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
+    <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+          Mindus Forge
+        </span>
+      </div>
+
+      <div class="hidden md:flex items-center space-x-10">
+        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+        <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
+        <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
+        <a href="/credits" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Credits</a>
+        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+      </div>
+
+      <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+        <button class="relative p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <i data-lucide="bell" class="w-4 h-4 text-gray-600"></i>
+          <span class="notification-badge">3</span>
+        </button>
+        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden mt-2 mx-4 p-4 rounded-xl shadow-lg">
+      <div class="flex flex-col space-y-2">
+        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+        <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
+        <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
+        <a href="/credits" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Credits</a>
+        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+        <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
+        <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+          <span>Logout</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="pt-28 pb-12 relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    
+    <!-- Section Header -->
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="coins"></i>
+        <span>CREDITS_MANAGEMENT</span>
+      </div>
+      <h1 class="section-heading">Credit <span class="text-gradient-modern">Balance</span></h1>
+      <p class="section-description">Manage your credits and track your usage across the platform</p>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="flex justify-center py-12">
+      <div class="loading-spinner"></div>
+    </div>
+
+    <!-- Main Content (hidden by default) -->
+    <div id="mainContent" style="display: none;">
+
+      <!-- Alert Banner -->
+      <div id="alertBanner" class="mb-6 rounded-xl p-4" style="display: none;"></div>
+
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="stats-card p-6 text-center">
+          <i data-lucide="coins" class="w-8 h-8 text-amber-500 mx-auto mb-3"></i>
+          <p class="text-sm text-gray-500 mb-1">Available Credits</p>
+          <p class="credits-number" id="forgeCredits">0</p>
+          <p class="text-xs text-gray-400 mt-2" id="creditsHint">1 credit = 1 generation</p>
+        </div>
+
+        <div class="stats-card p-6 text-center">
+          <i data-lucide="crown" class="w-8 h-8 text-purple-500 mx-auto mb-3"></i>
+          <p class="text-sm text-gray-500 mb-1">Current Plan</p>
+          <p class="text-2xl font-bold text-gray-900" id="planType">Loading...</p>
+          <p class="text-xs text-gray-400 mt-2" id="planStatus">Status: --</p>
+        </div>
+
+        <div class="stats-card p-6 text-center">
+          <i data-lucide="calendar" class="w-8 h-8 text-blue-500 mx-auto mb-3"></i>
+          <p class="text-sm text-gray-500 mb-1">Billing Cycle</p>
+          <p class="text-lg font-semibold text-gray-900" id="billingInfo">--</p>
+          <p class="text-xs text-gray-400 mt-2" id="nextBilling">Next: --</p>
+        </div>
+
+        <div class="stats-card p-6 text-center">
+          <i data-lucide="gauge" class="w-8 h-8 text-emerald-500 mx-auto mb-3"></i>
+          <p class="text-sm text-gray-500 mb-1">API Calls</p>
+          <p class="text-2xl font-bold text-gray-900" id="apiCalls">0</p>
+          <p class="text-xs text-gray-400 mt-2" id="apiLimit">Limit: --</p>
+        </div>
+      </div>
+
+      <!-- Plan Details -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div class="card-corporate p-6">
+          <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <i data-lucide="info" class="w-5 h-5 text-blue-500"></i>
+            Plan Features
+          </h3>
+          <div id="planFeatures" class="space-y-2">
+            <div class="loading-spinner w-6 h-6"></div>
+          </div>
+        </div>
+
+        <div class="card-corporate p-6">
+          <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <i data-lucide="trending-up" class="w-5 h-5 text-emerald-500"></i>
+            Recent Activity
+          </h3>
+          <div id="recentActivity" class="space-y-3">
+            <div class="text-center text-gray-400 py-4">No recent activity</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- What is a credit? -->
+      <div class="card-corporate p-6 mb-8">
+        <h3 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+          <i data-lucide="help-circle" class="w-5 h-5 text-gray-500"></i>
+          What is a credit?
+        </h3>
+        <div class="text-sm text-gray-600 space-y-2">
+          <p>1 credit = 1 complete generation session where Mindus Forge analyzes your context and produces production-ready code.</p>
+          <p class="text-xs text-gray-500">Small iterative fixes within the same session do NOT count as a new generation.</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <a href="/pricing" class="btn-primary px-8 py-3 rounded-xl font-semibold text-center">
+          <i data-lucide="credit-card" class="w-5 h-5 inline mr-2"></i>
+          Upgrade Plan
+        </a>
+        <a href="/payments/portal" class="btn-secondary px-8 py-3 rounded-xl font-semibold text-center">
+          <i data-lucide="settings" class="w-5 h-5 inline mr-2"></i>
+          Manage Billing
+        </a>
+        <a href="/mindus_forge" class="btn-secondary px-8 py-3 rounded-xl font-semibold text-center">
+          <i data-lucide="hammer" class="w-5 h-5 inline mr-2"></i>
+          Start Forging
+        </a>
+      </div>
+    </div>
+
+    <!-- Back to Dashboard Link -->
+    <div class="text-center mt-12">
+      <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        Back to Dashboard
+      </a>
+    </div>
+  </main>
+
+  <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
+        <a href="/all_project" class="footer-link">All Projects</a>
+        <span class="text-gray-300">•</span>
+        <a href="/parametre" class="footer-link">Settings</a>
+        <span class="text-gray-300">•</span>
+        <a href="/credits" class="footer-link">Credits</a>
+        <span class="text-gray-300">•</span>
+        <a href="/api-keys" class="footer-link">API Keys</a>
+        <span class="text-gray-300">•</span>
+        <a href="/documentation" class="footer-link">Documentation</a>
+        <span class="text-gray-300">•</span>
+        <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
+        <span class="text-gray-300">•</span>
+        <a href="/about" class="footer-link">About</a>
+        <span class="text-gray-300">•</span>
+        <a href="/pricing" class="footer-link">Pricing</a>
+        <span class="text-gray-300">•</span>
+        <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
+      </div>
+      <div class="text-center mt-3">
+        <p class="text-2xs text-gray-400">© 2025 Mindus Forge. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+  // Plan mapping for display
+  const PLAN_DISPLAY = {
+    'free_tier': { name: 'Free', credits: 1, features: ['1 generation (one-time)', 'Basic Git Sync', 'Community support'] },
+    'solo_web': { name: 'Indie', credits: 10, features: ['10 generations/month', 'Basic Git Sync', 'Community support', '1 active repository', '7-day history'] },
+    'pro_web': { name: 'Startup', credits: 50, features: ['50 generations/month', 'Gemini Prompt Enhancer', 'Advanced Git Sync', 'Priority support', '5 active repositories', '30-day history', 'Usage metrics'] },
+    'api_dev': { name: 'Scale', credits: 100, features: ['100 generations/month', 'Unlimited repositories', 'Advanced resilience', 'Dedicated API', 'SSO', '90-day history', 'Custom code analysis'] },
+    'api_scale': { name: 'Enterprise', credits: 500, features: ['500 generations/month', 'Unlimited repositories', '99.9% SLA', '24/7 dedicated support', 'SSO', 'On-premise possible'] }
+  };
+
+  const PLAN_CREDITS = {
+    'free_tier': 1,
+    'solo_web': 10,
+    'pro_web': 50,
+    'api_dev': 100,
+    'api_scale': 500
+  };
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+  function initLucide() { if (window.lucide) lucide.createIcons(); }
+
+  function formatDate(dateString) {
+    if (!dateString) return '--';
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    } catch { return '--'; }
+  }
+
+  function showAlert(message, type = 'warning') {
+    const banner = document.getElementById('alertBanner');
+    const icon = type === 'warning' ? 'alert-triangle' : (type === 'danger' ? 'alert-circle' : 'check-circle');
+    const bgClass = type === 'warning' ? 'alert-warning' : (type === 'danger' ? 'alert-danger' : 'alert-success');
+    
+    banner.className = `mb-6 rounded-xl p-4 ${bgClass}`;
+    banner.innerHTML = `
+      <div class="flex items-start gap-3">
+        <i data-lucide="${icon}" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+        <div class="flex-1">
+          <p class="text-sm font-medium">${message}</p>
+        </div>
+        <button onclick="document.getElementById('alertBanner').style.display='none'" class="text-gray-500 hover:text-gray-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `;
+    banner.style.display = 'block';
+    if (window.lucide) lucide.createIcons();
+  }
+
+  async function loadCreditsData() {
+    try {
+      const [creditsResponse, subscriptionResponse] = await Promise.all([
+        axios.get('/payments/credits'),
+        axios.get('/payments/subscription')
+      ]);
+
+      const creditsData = creditsResponse.data;
+      const subData = subscriptionResponse.data.subscription;
+
+      // Update basic stats
+      document.getElementById('forgeCredits').textContent = creditsData.forge_credits;
+      document.getElementById('planType').textContent = PLAN_DISPLAY[creditsData.plan_type]?.name || creditsData.plan_type;
+      
+      let statusText = '';
+      let statusColor = '';
+      switch (creditsData.plan_status) {
+        case 'active': statusText = 'Active ✓'; statusColor = 'text-green-600'; break;
+        case 'past_due': statusText = 'Past Due ⚠️'; statusColor = 'text-red-600'; break;
+        case 'unpaid': statusText = 'Unpaid ❌'; statusColor = 'text-red-600'; break;
+        case 'canceled': statusText = 'Canceled'; statusColor = 'text-gray-500'; break;
+        default: statusText = creditsData.plan_status;
+      }
+      document.getElementById('planStatus').innerHTML = `<span class="${statusColor}">${statusText}</span>`;
+      document.getElementById('apiCalls').textContent = creditsData.api_calls_used;
+      document.getElementById('apiLimit').textContent = `Limit: ${creditsData.api_calls_limit}`;
+
+      // Billing info
+      if (subData.current_period_end) {
+        document.getElementById('billingInfo').textContent = `Monthly`;
+        document.getElementById('nextBilling').textContent = `Next: ${formatDate(subData.current_period_end)}`;
+      } else {
+        document.getElementById('billingInfo').textContent = `One-time`;
+        document.getElementById('nextBilling').textContent = `Next: --`;
+      }
+
+      // Credits hint
+      const monthlyCredits = PLAN_CREDITS[creditsData.plan_type] || 1;
+      document.getElementById('creditsHint').textContent = monthlyCredits > 0 ? `${monthlyCredits} credits / month` : '1 credit (one-time)';
+
+      // Show alert if needed
+      if (creditsData.plan_status === 'past_due') {
+        showAlert('Your payment is past due. Please update your payment method to continue using the service.', 'danger');
+      } else if (creditsData.plan_status === 'unpaid') {
+        showAlert('Your subscription has been suspended due to non-payment. Please update your payment information.', 'danger');
+      } else if (creditsData.forge_credits <= 3 && creditsData.forge_credits > 0) {
+        showAlert(`You have only ${creditsData.forge_credits} credit${creditsData.forge_credits > 1 ? 's' : ''} left. Consider upgrading your plan to avoid interruption.`, 'warning');
+      } else if (creditsData.forge_credits === 0) {
+        showAlert('You have no credits remaining. Please upgrade your plan to continue generating code.', 'danger');
+      }
+
+      // Load plan features
+      const planInfo = PLAN_DISPLAY[creditsData.plan_type];
+      if (planInfo) {
+        const featuresHtml = planInfo.features.map(f => `
+          <div class="flex items-start gap-2">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5"></i>
+            <span class="text-sm text-gray-600">${f}</span>
+          </div>
+        `).join('');
+        document.getElementById('planFeatures').innerHTML = featuresHtml;
+        if (window.lucide) lucide.createIcons();
+      } else {
+        document.getElementById('planFeatures').innerHTML = '<div class="text-gray-500 text-sm">No features available</div>';
+      }
+
+      // Load recent activity (forge tasks)
+      await loadRecentActivity();
+
+      // Hide loading, show content
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('mainContent').style.display = 'block';
+
+    } catch (error) {
+      console.error('Error loading credits data:', error);
+      document.getElementById('loadingState').innerHTML = `
+        <div class="text-center text-red-500 py-8">
+          <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
+          <p>Unable to load credits data. Please refresh the page.</p>
+          <button onclick="location.reload()" class="mt-4 btn-primary px-4 py-2 rounded-lg text-sm">Retry</button>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+    }
+  }
+
+  async function loadRecentActivity() {
+    try {
+      const response = await axios.get('/forge/tasks?limit=5');
+      const tasks = response.data.tasks || [];
+      
+      const container = document.getElementById('recentActivity');
+      
+      if (tasks.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-gray-400 py-4 flex flex-col items-center gap-2">
+            <i data-lucide="history" class="w-8 h-8"></i>
+            <p class="text-sm">No recent activity</p>
+            <p class="text-xs">Your first generation will appear here</p>
+          </div>
+        `;
+      } else {
+        const activitiesHtml = tasks.map(task => {
+          let statusIcon = '';
+          let statusColor = '';
+          switch (task.status) {
+            case 'completed': statusIcon = 'check-circle'; statusColor = 'text-green-500'; break;
+            case 'failed': statusIcon = 'x-circle'; statusColor = 'text-red-500'; break;
+            case 'processing': statusIcon = 'loader'; statusColor = 'text-blue-500'; break;
+            default: statusIcon = 'clock'; statusColor = 'text-gray-400';
+          }
+          return `
+            <div class="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
+              <div class="flex items-center gap-3">
+                <i data-lucide="${statusIcon}" class="w-4 h-4 ${statusColor} flex-shrink-0"></i>
+                <div>
+                  <p class="text-sm font-medium text-gray-800">${task.repository_name || 'Unknown project'}</p>
+                  <p class="text-xs text-gray-400">Platform: ${task.platform}</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <p class="text-xs font-medium ${task.status === 'completed' ? 'text-green-600' : (task.status === 'failed' ? 'text-red-600' : 'text-gray-500')}">${task.status}</p>
+                <p class="text-2xs text-gray-400">${formatDate(task.created_at)}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+        container.innerHTML = activitiesHtml;
+      }
+      if (window.lucide) lucide.createIcons();
+    } catch (error) {
+      console.error('Error loading recent activity:', error);
+      document.getElementById('recentActivity').innerHTML = `
+        <div class="text-center text-gray-400 py-4">
+          <p class="text-sm">Unable to load activity</p>
+        </div>
+      `;
+    }
+  }
+
+  async function loadUserInfo() {
+    try {
+      const response = await axios.get('/api/session-status');
+      if (response.data.logged_in && response.data.user) {
+        const userName = response.data.user.name || 'User';
+        const userEmail = response.data.user.email || '';
+        document.getElementById('sidebar-name').innerText = userName;
+        document.getElementById('sidebar-email').innerText = userEmail || 'Email not set';
+        document.getElementById('sidebar-avatar').innerHTML = userName.charAt(0).toUpperCase();
+      }
+    } catch (error) {
+      console.error('Error loading user info:', error);
+    }
+  }
+
+  // Check authentication and redirect if needed
+  async function checkAuthAndLoad() {
+    try {
+      const response = await axios.get('/api/session-status');
+      if (!response.data.logged_in) {
+        sessionStorage.setItem('redirect_after_login', window.location.pathname);
+        window.location.href = '/connect';
+        return;
+      }
+      await loadUserInfo();
+      await loadCreditsData();
+    } catch (error) {
+      console.error('Auth check failed:', error);
+      window.location.href = '/connect';
+    }
+  }
+
+  // Mobile menu toggle
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+
+  // Navbar scroll effect
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) {
+      nav.classList.add('scrolled');
+    } else {
+      nav.classList.remove('scrolled');
+    }
+  });
+
+  // Initialize
+  window.addEventListener('load', () => {
+    initLucide();
+    checkAuthAndLoad();
+  });
+  setTimeout(initLucide, 100);
+  setTimeout(initLucide, 300);
+</script>
+
+</body>
+</html>
