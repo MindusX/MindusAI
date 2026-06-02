@@ -163,8 +163,8 @@ def checkout():
         
         # URLs de redirection personnalisables
         base_url = current_app.config.get('BASE_URL', 'https://mindusforge.com')
-        success_url = data.get('success_url') or f"{base_url}/dashboard?checkout_success=true&plan={plan_type}"
-        cancel_url = data.get('cancel_url') or f"{base_url}/pricing?checkout_canceled=true"
+        success_url = data.get('success_url') or f"{base_url}/payments/payment-success?plan={plan_type}"
+        cancel_url = data.get('cancel_url') or f"{base_url}/payments/payment-cancel?plan={plan_type}"
         
         # Créer la session Checkout
         result = create_checkout_session(
@@ -294,8 +294,6 @@ def payment_page():
                           plan=plan, 
                           stripe_key=stripe_publishable_key,
                           base_url=current_app.config.get('BASE_URL', ''))
-    
-    # Note: Assurez-vous que le template payment.html existe dans le dossier templates
 
 
 @payments_bp.route('/checkout-redirect', methods=['GET'])
@@ -317,8 +315,8 @@ def checkout_redirect():
         return redirect(url_for('connect'))
     
     base_url = current_app.config.get('BASE_URL', 'https://mindusforge.com')
-    success_url = f"{base_url}/dashboard?checkout_success=true&plan={plan}"
-    cancel_url = f"{base_url}/pricing?checkout_canceled=true"
+    success_url = f"{base_url}/payments/payment-success?plan={plan}"
+    cancel_url = f"{base_url}/payments/payment-cancel?plan={plan}"
     
     result = create_checkout_session(
         user_id=session.get('user_id'),
@@ -635,4 +633,82 @@ def payment_cancel():
     """
     Page d'annulation de paiement.
     """
-    return render_template('payment_cancel.html')
+    plan = request.args.get('plan', '')
+    session_id = request.args.get('session_id', '')
+    
+    return render_template('payment_cancel.html', 
+                          plan=plan,
+                          session_id=session_id)
+
+
+@payments_bp.route('/confirm-subscription', methods=['POST'])
+@login_required
+def confirm_subscription():
+    """
+    Confirme l'abonnement après un paiement réussi.
+    Met à jour les crédits et le statut dans la base.
+    """
+    try:
+        data = request.get_json()
+        plan_type = data.get('plan', 'solo_web')
+        session_id = data.get('session_id', '')
+        user_id = session.get('user_id')
+        
+        # Mettre à jour l'abonnement dans la base
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        
+        if not subscription:
+            subscription = Subscription(user_id=user_id)
+            db.session.add(subscription)
+        
+        # Crédits selon le plan
+        plan_credits = {
+            'solo_web': 100,
+            'pro_web': 500,
+            'api_dev': 2000,
+            'api_scale': 10000
+        }
+        
+        subscription.plan_type = plan_type
+        subscription.plan_status = 'active'
+        subscription.forge_credits = plan_credits.get(plan_type, 100)
+        subscription.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        logger.info(f"Subscription confirmed for user {user_id}: {plan_type}")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Subscription confirmed successfully'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error confirming subscription: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@payments_bp.route('/feedback/cancel-payment', methods=['POST'])
+def cancel_payment_feedback():
+    """
+    Enregistre le feedback d'annulation de paiement.
+    """
+    try:
+        data = request.get_json()
+        reason = data.get('reason')
+        other_text = data.get('other_text')
+        
+        # Logger le feedback
+        logger.info(f"Payment cancellation feedback: reason={reason}, other={other_text}")
+        
+        # Optionnel: sauvegarder en base de données
+        # feedback = PaymentFeedback(reason=reason, other_text=other_text, ...)
+        # db.session.add(feedback)
+        # db.session.commit()
+        
+        return jsonify({'success': True})
+        
+    except Exception as e:
+        logger.error(f"Error saving feedback: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
