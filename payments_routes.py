@@ -1,10 +1,11 @@
 """
 Routes pour la gestion des paiements Stripe.
 Blueprint Flask pour les sessions Checkout, webhooks et portail client.
+Version complète avec routes supplémentaires pour payment page.
 """
 
 from functools import wraps
-from flask import Blueprint, request, jsonify, session, current_app, url_for, redirect
+from flask import Blueprint, request, jsonify, session, current_app, url_for, redirect, render_template
 import logging
 from datetime import datetime
 
@@ -17,6 +18,8 @@ from payments_handlers import (
     use_forge_credit,
     has_access_to_forge,
     has_access_to_api,
+    get_or_create_stripe_customer,
+    get_stripe_client,
     PLAN_FORGE_CREDITS,
     PLAN_API_LIMITS
 )
@@ -158,10 +161,10 @@ def checkout():
                 'error': f'Invalid plan_type. Must be one of: {valid_plans}'
             }), 400
         
-        # URLs de redirection
+        # URLs de redirection personnalisables
         base_url = current_app.config.get('BASE_URL', 'https://mindusforge.com')
-        success_url = f"{base_url}/dashboard?checkout_success=true&plan={plan_type}"
-        cancel_url = f"{base_url}/pricing?checkout_canceled=true"
+        success_url = data.get('success_url') or f"{base_url}/dashboard?checkout_success=true&plan={plan_type}"
+        cancel_url = data.get('cancel_url') or f"{base_url}/pricing?checkout_canceled=true"
         
         # Créer la session Checkout
         result = create_checkout_session(
@@ -186,6 +189,148 @@ def checkout():
     except Exception as e:
         logger.error(f"Erreur dans checkout: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@payments_bp.route('/create-payment-intent', methods=['POST'])
+@login_required
+def create_payment_intent():
+    """
+    Crée un Payment Intent Stripe pour un paiement direct (sans Checkout).
+    Body: { "plan_type": "solo_web", "email": "user@example.com", "name": "John Doe" }
+    """
+    try:
+        data = request.get_json()
+        plan_type = data.get('plan_type', 'solo_web')
+        email = data.get('email')
+        name = data.get('name')
+        user_id = session.get('user_id')
+        
+        # Mapping des plans vers les prix en centimes
+        plan_prices = {
+            'solo_web': 2999,   # 29.99 EUR
+            'pro_web': 7999,    # 79.99 EUR
+            'api_dev': 19999,   # 199.99 EUR
+            'api_scale': 49999  # 499.99 EUR
+        }
+        
+        amount = plan_prices.get(plan_type, 2999)
+        
+        # Récupérer ou créer le client Stripe
+        customer_id = get_or_create_stripe_customer(user_id)
+        
+        if not customer_id:
+            return jsonify({'success': False, 'error': 'Failed to create Stripe customer'}), 500
+        
+        stripe_client = get_stripe_client()
+        
+        # Description du plan
+        plan_names = {
+            'solo_web': 'Solo Web',
+            'pro_web': 'Pro Web',
+            'api_dev': 'API Developer',
+            'api_scale': 'API Scale'
+        }
+        
+        # Créer le Payment Intent
+        intent = stripe_client.PaymentIntent.create(
+            amount=amount,
+            currency='eur',
+            customer=customer_id,
+            metadata={
+                'user_id': str(user_id),
+                'plan_type': plan_type,
+                'plan_name': plan_names.get(plan_type, plan_type),
+                'email': email or session.get('user_email', ''),
+                'name': name or session.get('user_name', '')
+            },
+            receipt_email=email or session.get('user_email', ''),
+            description=f'Mindus Forge - {plan_names.get(plan_type, plan_type)} Subscription'
+        )
+        
+        logger.info(f"Payment Intent créé pour user {user_id}: {intent.id}")
+        
+        return jsonify({
+            'success': True,
+            'client_secret': intent.client_secret,
+            'payment_intent_id': intent.id,
+            'amount': amount,
+            'currency': 'eur'
+        })
+        
+    except Exception as e:
+        logger.error(f"Erreur création Payment Intent: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@payments_bp.route('/stripe-config', methods=['GET'])
+def stripe_config():
+    """
+    Retourne la clé publique Stripe pour le frontend.
+    Route publique (sans authentification).
+    """
+    return jsonify({
+        'success': True,
+        'publishable_key': current_app.config.get('STRIPE_PUBLISHABLE_KEY', ''),
+        'is_configured': bool(current_app.config.get('STRIPE_PUBLISHABLE_KEY'))
+    })
+
+
+@payments_bp.route('/payment-page', methods=['GET'])
+def payment_page():
+    """
+    Affiche la page de paiement pour un plan spécifique.
+    Query params: ?plan=solo_web
+    """
+    plan = request.args.get('plan', 'solo_web')
+    valid_plans = ['solo_web', 'pro_web', 'api_dev', 'api_scale']
+    
+    if plan not in valid_plans:
+        plan = 'solo_web'
+    
+    # Passer la clé publique Stripe au template
+    stripe_publishable_key = current_app.config.get('STRIPE_PUBLISHABLE_KEY', '')
+    
+    return render_template('payment.html', 
+                          plan=plan, 
+                          stripe_key=stripe_publishable_key,
+                          base_url=current_app.config.get('BASE_URL', ''))
+    
+    # Note: Assurez-vous que le template payment.html existe dans le dossier templates
+
+
+@payments_bp.route('/checkout-redirect', methods=['GET'])
+def checkout_redirect():
+    """
+    Redirige vers Stripe Checkout après sélection du plan.
+    Query params: ?plan=solo_web
+    """
+    plan = request.args.get('plan', 'solo_web')
+    valid_plans = ['solo_web', 'pro_web', 'api_dev', 'api_scale']
+    
+    if plan not in valid_plans:
+        return redirect(url_for('payments.pricing_page'))
+    
+    # Si l'utilisateur n'est pas connecté, stocker le plan et rediriger vers login
+    if not session.get('user_id'):
+        session['pending_plan'] = plan
+        session['redirect_after_login'] = url_for('payments.checkout_redirect', plan=plan)
+        return redirect(url_for('connect'))
+    
+    base_url = current_app.config.get('BASE_URL', 'https://mindusforge.com')
+    success_url = f"{base_url}/dashboard?checkout_success=true&plan={plan}"
+    cancel_url = f"{base_url}/pricing?checkout_canceled=true"
+    
+    result = create_checkout_session(
+        user_id=session.get('user_id'),
+        plan_type=plan,
+        success_url=success_url,
+        cancel_url=cancel_url
+    )
+    
+    if result and result.get('url'):
+        return redirect(result['url'])
+    else:
+        return redirect(url_for('payments.pricing_page'))
 
 
 @payments_bp.route('/webhook', methods=['POST'])
@@ -358,62 +503,67 @@ def get_plans():
         },
         'solo_web': {
             'name': 'Solo Web',
-            'price_monthly': 9.99,
-            'price_yearly': 99.99,
-            'forge_credits': 10,
-            'api_calls': 0,
-            'features': [
-                '10 générations Forge / mois',
-                'Chat illimité avec IA',
-                'Accès aux dépôts publics/privés',
-                'Support prioritaire',
-                'Export de projets'
-            ]
-        },
-        'pro_web': {
-            'name': 'Pro Web',
             'price_monthly': 29.99,
             'price_yearly': 299.99,
-            'forge_credits': 50,
+            'forge_credits': 100,
             'api_calls': 0,
             'features': [
-                '50 générations Forge / mois',
+                '100 générations Forge / mois',
                 'Chat illimité avec IA',
                 'Accès aux dépôts publics/privés',
                 'Support prioritaire',
                 'Export de projets',
-                'Génération multi-fichiers avancée'
+                '1 repository actif'
+            ]
+        },
+        'pro_web': {
+            'name': 'Pro Web',
+            'price_monthly': 79.99,
+            'price_yearly': 799.99,
+            'forge_credits': 500,
+            'api_calls': 0,
+            'features': [
+                '500 générations Forge / mois',
+                'Chat illimité avec IA',
+                'Accès aux dépôts publics/privés',
+                'Support prioritaire',
+                'Export de projets',
+                '5 repositories actifs',
+                'Prompt Enhancer IA'
             ]
         },
         'api_dev': {
             'name': 'API Developer',
-            'price_monthly': 49.99,
-            'price_yearly': 499.99,
-            'forge_credits': 100,
+            'price_monthly': 199.99,
+            'price_yearly': 1999.99,
+            'forge_credits': 2000,
             'api_calls': 100,
             'features': [
-                '100 générations Forge / mois',
+                '2000 générations Forge / mois',
                 '100 appels API / mois',
                 'Chat illimité avec IA',
                 'Accès complet à l\'API REST',
                 'Support technique dédié',
-                'Webhooks personnalisés'
+                'Webhooks personnalisés',
+                'Repositories illimités'
             ]
         },
         'api_scale': {
             'name': 'API Scale',
-            'price_monthly': 199.99,
-            'price_yearly': 1999.99,
-            'forge_credits': 500,
+            'price_monthly': 499.99,
+            'price_yearly': 4999.99,
+            'forge_credits': 10000,
             'api_calls': 500,
             'features': [
-                '500 générations Forge / mois',
+                '10000 générations Forge / mois',
                 '500 appels API / mois',
                 'Chat illimité avec IA',
                 'Accès complet à l\'API REST',
                 'Support technique dédié 24/7',
                 'Webhooks personnalisés',
-                'SLA garanti 99.9%'
+                'SLA garanti 99.9%',
+                'SSO',
+                'On-premise possible'
             ]
         }
     }
@@ -422,3 +572,67 @@ def get_plans():
         'success': True,
         'plans': plans
     })
+
+
+@payments_bp.route('/webhook-test', methods=['POST'])
+def webhook_test():
+    """
+    Endpoint de test pour les webhooks Stripe (sans vérification de signature).
+    À utiliser uniquement en développement.
+    """
+    if current_app.config.get('ENV') == 'production':
+        return jsonify({'error': 'Not available in production'}), 403
+    
+    payload = request.get_json()
+    logger.info(f"Webhook test received: {payload}")
+    
+    event_type = payload.get('type') if payload else None
+    
+    if event_type == 'checkout.session.completed':
+        logger.info("TEST: Checkout session completed")
+    elif event_type == 'invoice.paid':
+        logger.info("TEST: Invoice paid")
+    elif event_type == 'invoice.payment_failed':
+        logger.info("TEST: Payment failed")
+    
+    return jsonify({'status': 'test_success', 'received': True}), 200
+
+
+# ============================================================
+# ROUTES DE GESTION DES SESSIONS DE PAIEMENT PENDING
+# ============================================================
+
+@payments_bp.route('/pending-plan', methods=['GET'])
+def get_pending_plan():
+    """
+    Récupère le plan en attente après login.
+    """
+    pending_plan = session.pop('pending_plan', None)
+    redirect_url = session.pop('redirect_after_login', None)
+    
+    return jsonify({
+        'success': True,
+        'pending_plan': pending_plan,
+        'redirect_url': redirect_url
+    })
+
+
+@payments_bp.route('/payment-success', methods=['GET'])
+def payment_success():
+    """
+    Page de confirmation de paiement réussi.
+    """
+    plan = request.args.get('plan', '')
+    session_id = request.args.get('session_id', '')
+    
+    return render_template('payment_success.html', 
+                          plan=plan,
+                          session_id=session_id)
+
+
+@payments_bp.route('/payment-cancel', methods=['GET'])
+def payment_cancel():
+    """
+    Page d'annulation de paiement.
+    """
+    return render_template('payment_cancel.html')
