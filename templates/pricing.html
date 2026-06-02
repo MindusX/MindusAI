@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Mindus Forge | Pricing & Plans</title>
   <meta name="description" content="Transparent pricing for Mindus Forge. Choose your plan and start building with AI.">
   
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -19,6 +20,13 @@
   <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
   
   <style>
+    :root {
+      --mf-blue-electric: #2979FF;
+      --mf-border: rgba(0, 0, 0, 0.08);
+      --mf-font-huge: 'Inter Tight', 'Impact', sans-serif;
+      --accent-blue: #2979FF;
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -33,39 +41,24 @@
 
     body {
       font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-      min-height: 100vh;
+      color: #333333;
       width: 100%;
       overflow-x: hidden;
+      min-height: 100vh;
+      background-color: #f5f5f5;
+      background-image: 
+        linear-gradient(rgba(200, 200, 200, 0.3) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200, 200, 200, 0.3) 1px, transparent 1px);
+      background-size: 30px 30px;
       position: relative;
     }
 
     body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.35;
-      pointer-events: none;
-      z-index: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      display: none;
     }
 
-    body::after {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-      background-image: 
-        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
+    .bg-particles {
+      display: none;
     }
 
     .content-wrapper {
@@ -104,20 +97,20 @@
       border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
     }
     
+    nav .text-slate-700 {
+      color: #1e293b !important;
+    }
+    
+    nav.scrolled .text-slate-700 {
+      color: #1e293b !important;
+    }
+    
     #mobile-menu {
       background: rgba(255, 255, 255, 0.95) !important;
       backdrop-filter: blur(10px);
       border: 1px solid rgba(0, 0, 0, 0.05) !important;
     }
 
-    .glass-white {
-      background: rgba(255, 255, 255, 0.7);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(37, 99, 235, 0.15);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.02);
-    }
-    
     .card-corporate {
       background: white;
       border: 1px solid #eef2f6;
@@ -231,6 +224,51 @@
       to { transform: rotate(360deg); }
     }
 
+    .section-badge {
+      display: inline-flex;
+      align-items: center;
+      background-color: #000000;
+      color: white;
+      font-family: 'Roboto Mono', monospace;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+
+    .section-badge i {
+      margin-right: 8px;
+      width: 14px;
+      height: 14px;
+    }
+
+    .section-heading {
+      font-family: 'Impact', 'Inter Tight', 'Helvetica Neue', sans-serif;
+      font-weight: 900;
+      text-transform: uppercase;
+      font-size: clamp(32px, 6vw, 48px);
+      line-height: 0.95;
+      color: #000000;
+      margin-top: 0;
+      margin-bottom: 20px;
+      letter-spacing: -1px;
+    }
+
+    .section-description {
+      font-size: 16px;
+      line-height: 1.6;
+      max-width: 600px;
+      margin: 0 auto;
+      color: #666;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
     @media (max-width: 768px) {
       .pricing-grid {
         display: flex;
@@ -263,6 +301,19 @@
         transform: translateX(0);
         opacity: 1;
       }
+    }
+
+    .footer-dark {
+      background: #0a0a0a;
+      border-top: 1px solid #1f1f1f;
+    }
+    
+    .footer-dark a {
+      transition: color 0.2s ease;
+    }
+    
+    .footer-dark a:hover {
+      color: #3b82f6 !important;
     }
   </style>
 </head>
@@ -340,21 +391,17 @@
     </div>
   </nav>
 
-  <main class="pt-28 pb-20 relative w-full overflow-x-hidden">
+  <main class="pt-28 pb-12 relative z-10 w-full overflow-x-hidden">
     
     <!-- Section Hero -->
     <section class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20 animate-enter">
-      <div class="text-center mb-16">
-        <div class="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
-          <i data-lucide="scale" class="w-4 h-4 mr-2"></i>
-          Transparent Pricing
+      <div class="section-header">
+        <div class="section-badge">
+          <i data-lucide="scale"></i>
+          <span>TRANSPARENT_PRICING</span>
         </div>
-        <h1 class="section-title font-black leading-tight">
-          Choose your <span class="text-gradient-modern">forge</span>
-        </h1>
-        <p class="text-lg md:text-xl text-slate-600 mt-4 max-w-3xl mx-auto">
-          No hidden fees. No commitment. Pay only for what you need.
-        </p>
+        <h2 class="section-heading">Choose your <span class="text-gradient-modern">forge</span></h2>
+        <p class="section-description">No hidden fees. No commitment. Pay only for what you need.</p>
       </div>
     </section>
 
@@ -461,15 +508,13 @@
 
     <!-- FAQ Section -->
     <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
-      <div class="text-center mb-16">
-        <div class="inline-flex items-center px-4 py-2 bg-indigo-50 rounded-full text-indigo-700 text-sm font-medium mb-4 border border-indigo-200">
-          <i data-lucide="help-circle" class="w-4 h-4 mr-2"></i>
-          Frequently Asked Questions
+      <div class="section-header">
+        <div class="section-badge">
+          <i data-lucide="help-circle"></i>
+          <span>FREQUENTLY_ASKED_QUESTIONS</span>
         </div>
-        <h2 class="section-title font-bold mb-4">
-          Pricing <span class="text-gradient-modern">clarified</span>
-        </h2>
-        <p class="text-lg md:text-xl text-slate-600">Everything you need to know before subscribing</p>
+        <h2 class="section-heading">Pricing <span class="text-gradient-modern">clarified</span></h2>
+        <p class="section-description">Everything you need to know before subscribing</p>
       </div>
       
       <div class="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto faq-grid">
@@ -567,48 +612,70 @@
       </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="border-t border-slate-200 mt-20 pt-16 pb-8 px-4 md:px-6 w-full">
-      <div class="max-w-7xl mx-auto">
-        <div class="grid md:grid-cols-4 gap-10 md:gap-12 mb-16">
-          <div>
+    <!-- Footer - Dark Professional (identique à index.html) -->
+    <footer class="footer-dark">
+      <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+          <div class="lg:col-span-2">
             <div class="flex items-center space-x-3 mb-6">
-              <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+              <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-10 w-auto">
+              <span class="font-bold text-xl bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+                Mindus Forge
+              </span>
             </div>
-            <p class="text-slate-600 text-sm">Autonomous, resilient, contextual code generation.</p>
+            <p class="text-slate-400 text-sm leading-relaxed mb-6 max-w-md">
+              The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
+            </p>
+            <div class="flex space-x-4">
+              <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+                <i data-lucide="github" class="w-5 h-5"></i>
+              </a>
+              <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+                <i data-lucide="twitter" class="w-5 h-5"></i>
+              </a>
+              <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+                <i data-lucide="linkedin" class="w-5 h-5"></i>
+              </a>
+            </div>
           </div>
+          
           <div>
-            <h4 class="font-semibold mb-5 text-lg text-slate-900">Product</h4>
-            <ul class="space-y-3 text-slate-600">
-              <li><a href="/" class="hover:text-blue-600 transition-colors">Home</a></li>
-              <li><a href="/#features" class="hover:text-blue-600 transition-colors">Features</a></li>
-              <li><a href="/pricing" class="hover:text-blue-600 transition-colors font-medium">Pricing</a></li>
+            <h4 class="text-white font-semibold text-base mb-4">Platform</h4>
+            <ul class="space-y-3">
+              <li><a href="/" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Home</a></li>
+              <li><a href="/pricing" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Pricing</a></li>
+              <li><a href="/about" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">About</a></li>
+              <li><a href="/mindus_forge" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Mindus Forge</a></li>
             </ul>
           </div>
+          
           <div>
-            <h4 class="font-semibold mb-5 text-lg text-slate-900">Legal</h4>
-            <ul class="space-y-3 text-slate-600">
-              <li><a href="/privacy" class="hover:text-blue-600">Privacy</a></li>
-              <li><a href="/terme" class="hover:text-blue-600">Terms</a></li>
-              <li><a href="/notice" class="hover:text-blue-600">GDPR</a></li>
+            <h4 class="text-white font-semibold text-base mb-4">Product</h4>
+            <ul class="space-y-3">
+              <li><a href="/dashboard" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Dashboard</a></li>
+              <li><a href="/all_project" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">All Projects</a></li>
+              <li><a href="/parametre" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Settings</a></li>
+              <li><a href="/connect" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Sign in</a></li>
             </ul>
           </div>
+          
           <div>
-            <h4 class="font-semibold mb-5 text-lg text-slate-900">Support</h4>
-            <ul class="space-y-3 text-slate-600">
-              <li class="flex items-center">
-                <i data-lucide="mail" class="w-4 h-4 mr-2 text-slate-500"></i>
-                <a href="mailto:contact@mindusforge.dev" class="hover:text-blue-600">contact@mindusforge.dev</a>
-              </li>
-              <li class="flex items-center">
-                <i data-lucide="file-text" class="w-4 h-4 mr-2 text-slate-500"></i>
-                <a href="#" class="hover:text-blue-600">Documentation</a>
-              </li>
+            <h4 class="text-white font-semibold text-base mb-4">Legal</h4>
+            <ul class="space-y-3">
+              <li><a href="/privacy" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Privacy Policy</a></li>
+              <li><a href="/terme" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Terms of Service</a></li>
+              <li><a href="/notice" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Legal Notice</a></li>
             </ul>
           </div>
         </div>
-        <div class="text-center text-slate-500 text-sm pt-8 border-t border-slate-200">
-          <p>© <span id="current-year"></span> Mindus Forge. All rights reserved.</p>
+        
+        <div class="pt-8 border-t border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
+          <p class="text-slate-500 text-sm">© 2026 Mindus Forge. All rights reserved.</p>
+          <div class="flex space-x-6">
+            <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Privacy</a>
+            <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Terms</a>
+            <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Legal</a>
+          </div>
         </div>
       </div>
     </footer>
@@ -616,9 +683,6 @@
 </div>
 
 <script>
-  // Current year
-  document.getElementById('current-year').innerText = new Date().getFullYear();
-
   // Initialize Lucide icons
   function initLucide() {
     if (window.lucide) {
@@ -631,7 +695,6 @@
     try {
       const response = await axios.get('/api/session-status');
       if (response.data.logged_in) {
-        // User is logged in
         document.getElementById('auth-buttons').classList.add('hidden');
         document.getElementById('user-menu').classList.remove('hidden');
         document.getElementById('mobile-auth-links').classList.add('hidden');
@@ -640,7 +703,6 @@
         const userName = response.data.user.name || response.data.user.email || 'Account';
         document.getElementById('user-name-display').innerText = userName.length > 20 ? userName.substring(0, 20) + '...' : userName;
       } else {
-        // User is not logged in
         document.getElementById('auth-buttons').classList.remove('hidden');
         document.getElementById('user-menu').classList.add('hidden');
         document.getElementById('mobile-auth-links').classList.remove('hidden');
@@ -684,7 +746,6 @@
   
   // Initiate checkout with backend
   async function initiateCheckout(planType) {
-    // Disable button to prevent double-click
     const buttons = document.querySelectorAll('.subscribe-btn');
     buttons.forEach(btn => {
       if (btn.getAttribute('data-plan') === planType) {
@@ -694,24 +755,20 @@
     });
     
     try {
-      // First check if user is authenticated
       const sessionResponse = await axios.get('/api/session-status');
       
       if (!sessionResponse.data.logged_in) {
-        // Store plan in session storage and redirect to login
         sessionStorage.setItem('selected_plan', planType);
         sessionStorage.setItem('redirect_after_login', window.location.pathname);
         window.location.href = '/connect';
         return;
       }
       
-      // Create checkout session
       const response = await axios.post('/payments/checkout', {
         plan_type: planType
       });
       
       if (response.data.success && response.data.url) {
-        // Redirect to Stripe Checkout
         window.location.href = response.data.url;
       } else {
         throw new Error(response.data.error || 'Failed to create checkout session');
@@ -729,7 +786,6 @@
       
       showToast(errorMessage, 'error');
       
-      // Re-enable button
       const buttons = document.querySelectorAll('.subscribe-btn');
       buttons.forEach(btn => {
         if (btn.getAttribute('data-plan') === planType) {
@@ -745,7 +801,7 @@
     window.location.href = 'mailto:sales@mindusforge.dev?subject=Enterprise%20Plan%20Inquiry';
   }
   
-  // Check for plan in URL parameters (after redirect from login)
+  // Check for plan in URL parameters
   function checkPendingPlan() {
     const selectedPlan = sessionStorage.getItem('selected_plan');
     if (selectedPlan) {
