@@ -1013,7 +1013,80 @@
                     }
                 },
                 
-                // NEW: Extract code files from message
+                smartFileDetection(code, language) {
+                    const codeLower = code.toLowerCase();
+                    
+                    // Routes API (Flask/FastAPI/Express)
+                    if (codeLower.includes('@app.route') || codeLower.includes('@router.') || 
+                        codeLower.includes('@bp.route') || (codeLower.includes('.get(') && codeLower.includes('.post(')))) {
+                        let resource = 'api';
+                        const routeMatch = code.match(/@(?:app|router|bp)\.route\(['"]([\/\w]+)['"]/);
+                        if (routeMatch) {
+                            const parts = routeMatch[1].split('/').filter(p => p && !p.startsWith('<'));
+                            if (parts.length > 0) resource = parts[0];
+                        }
+                        const funcMatch = code.match(/def\s+(\w+)_(?:handler|route|view)/);
+                        if (funcMatch) resource = funcMatch[1];
+                        const ext = language === 'python' ? 'py' : 'js';
+                        return { filename: `${resource}_routes.${ext}`, folder: 'routes/', language: language };
+                    }
+                    
+                    // Modèles de base de données
+                    if (codeLower.includes('class') && (codeLower.includes('models.model') || 
+                        codeLower.includes('db.model') || codeLower.includes('@entity') || codeLower.includes('@dataclass'))) {
+                        let modelName = 'base';
+                        const classMatch = code.match(/class\s+(\w+)(?:\(|:)/);
+                        if (classMatch) modelName = classMatch[1].replace(/Model$/, '').toLowerCase();
+                        const ext = language === 'python' ? 'py' : 'js';
+                        return { filename: `${modelName}_model.${ext}`, folder: 'models/', language: language };
+                    }
+                    
+                    // Composants React
+                    if ((language === 'javascript' || language === 'jsx' || language === 'tsx') && 
+                        (codeLower.includes('react') || codeLower.includes('usestate') || 
+                         codeLower.includes('useeffect') || codeLower.includes('export default'))) {
+                        let componentName = 'Component';
+                        const nameMatch = code.match(/(?:export\s+default\s+function\s+|function\s+|const\s+)(\w+)(?=\s*[=({])/);
+                        if (nameMatch) componentName = nameMatch[1];
+                        const ext = language === 'typescript' ? 'tsx' : 'jsx';
+                        return { filename: `${componentName}.${ext}`, folder: 'components/', language: 'jsx' };
+                    }
+                    
+                    // Tests
+                    if (codeLower.includes('test') && (codeLower.includes('@pytest') || 
+                        codeLower.includes('unittest') || codeLower.includes('describe('))) {
+                        let testTarget = 'module';
+                        const importMatch = code.match(/(?:from|import)\s+(?:['"]\.\/)?(\w+)/);
+                        if (importMatch) testTarget = importMatch[1];
+                        const ext = language === 'python' ? 'py' : 'test.js';
+                        return { filename: `test_${testTarget}.${ext}`, folder: 'tests/', language: language };
+                    }
+                    
+                    // README
+                    if (language === 'markdown' && (codeLower.includes('#') && 
+                        (codeLower.includes('installation') || codeLower.includes('utilisation') || 
+                         codeLower.includes('setup')))) {
+                        return { filename: 'README.md', folder: '', language: language };
+                    }
+                    
+                    // Configuration
+                    if (language === 'json' || language === 'yaml' || language === 'yml') {
+                        return { filename: 'config', folder: 'config/', language: language };
+                    }
+                    
+                    // Défauts par langage
+                    const defaults = {
+                        'python': { filename: 'main.py', folder: '' },
+                        'javascript': { filename: 'main.js', folder: '' },
+                        'html': { filename: 'index.html', folder: 'pages/' },
+                        'css': { filename: 'styles.css', folder: 'styles/' },
+                        'json': { filename: 'config.json', folder: 'config/' },
+                        'sql': { filename: 'schema.sql', folder: 'database/' }
+                    };
+                    const def = defaults[language] || { filename: `file.${language}`, folder: '' };
+                    return { filename: def.filename, folder: def.folder, language: language };
+                },
+                
                 extractFilesFromMessage(messageContent) {
                     const files = [];
                     const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
@@ -1021,35 +1094,44 @@
                     let fileCounter = 1;
                     
                     while ((match = codeBlockRegex.exec(messageContent)) !== null) {
-                        const language = match[1] || 'text';
+                        let language = match[1] || 'text';
                         const code = match[2].trim();
                         let filename = null;
+                        let folder = '';
                         
-                        // Try to extract filename from code block language specifier
                         if (language.includes(':')) {
                             const parts = language.split(':');
-                            if (parts[1]) filename = parts[1];
+                            if (parts[1]) { filename = parts[1]; language = parts[0]; }
                         }
                         
-                        // Generate filename if not found
                         if (!filename) {
-                            if (language === 'python') filename = `script_${fileCounter}.py`;
-                            else if (language === 'javascript') filename = `script_${fileCounter}.js`;
-                            else if (language === 'html') filename = `page_${fileCounter}.html`;
-                            else if (language === 'css') filename = `style_${fileCounter}.css`;
-                            else if (language === 'json') filename = `data_${fileCounter}.json`;
-                            else if (language === 'yaml' || language === 'yml') filename = `config_${fileCounter}.yml`;
-                            else if (language === 'sql') filename = `query_${fileCounter}.sql`;
-                            else filename = `file_${fileCounter}.${language || 'txt'}`;
+                            const detection = this.smartFileDetection(code, language);
+                            filename = detection.filename;
+                            folder = detection.folder;
+                            language = detection.language;
                         }
                         
-                        files.push({
-                            path: filename,
-                            content: code
-                        });
+                        if (!filename) {
+                            const extensions = {
+                                'python': 'py', 'javascript': 'js', 'typescript': 'ts',
+                                'html': 'html', 'css': 'css', 'json': 'json',
+                                'yaml': 'yml', 'sql': 'sql', 'bash': 'sh',
+                                'markdown': 'md', 'text': 'txt'
+                            };
+                            const ext = extensions[language] || 'txt';
+                            let typeName = 'file';
+                            if (code.toLowerCase().includes('class')) typeName = 'class';
+                            else if (code.toLowerCase().includes('def ') || code.toLowerCase().includes('function')) typeName = 'function';
+                            else if (code.toLowerCase().includes('import')) typeName = 'module';
+                            filename = `${typeName}_${fileCounter}.${ext}`;
+                        }
+                        
+                        filename = filename.toLowerCase().replace(/[^a-z0-9\-_.\/]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+                        const fullPath = folder ? `${folder}${filename}` : filename;
+                        
+                        files.push({ path: fullPath, content: code });
                         fileCounter++;
                     }
-                    
                     return files;
                 },
                 
