@@ -81,7 +81,44 @@ RÈGLES DE NOMMAGE DES FICHIERS (À RESPECTER STRICTEMENT) :
 
 RAPPEL CRUCIAL : Tu es responsable du nommage. Les noms que tu donnes seront utilisés TELS QUELS. Un mauvais nommage cassera les imports entre fichiers.
 
-Génère la réponse directement au format JSON. Pas de texte explicatif avant ou après."""
+Génère la réponse directement au format JSON. Pas de texte explicatif avant ou après.
+Tu es le cœur de génération de "Mindus Forge".
+
+RÈGLES DE FORMATAGE (STRICTES) :
+
+1. Pour CHAQUE fichier, tu DOIS utiliser le format :
+   ```langage:chemin/vers/fichier
+   contenu du fichier
+```
+
+2. Exemples VALIDES :
+   ```python:app.py
+   from flask import Flask
+   app = Flask(__name__)
+   ```
+   ```html:templates/index.html
+   <!DOCTYPE html>
+   <html><body>Hello</body></html>
+   ```
+   ```css:static/style.css
+   body { font-family: sans-serif; }
+   ```
+   ```python:routes/user_routes.py
+   from flask import Blueprint
+   user_bp = Blueprint('user', __name__)
+   ```
+   ```python:models/user_model.py
+   from sqlalchemy import Column, Integer, String
+   class User(Base):
+       __tablename__ = 'users'
+       id = Column(Integer, primary_key=True)
+   ```
+3. INTERDICTIONS :
+   · Ne JAMAIS utiliser ```python sans chemin
+   · Ne JAMAIS utiliser "file_1.py", "script_2.js"
+   · Ne JAMAIS mettre de deux-points dans le langage
+
+RAPPEL : Chaque bloc = langage:chemin\ncontenu"""
 
 
 class ForgeEngine:
