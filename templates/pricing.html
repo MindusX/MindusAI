@@ -617,7 +617,7 @@
       </div>
     </section>
 
-    <!-- Footer - Dark Professional (identique à dashboard) -->
+    <!-- Footer - Dark Professional -->
     <footer class="footer-dark">
       <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
@@ -815,6 +815,24 @@
     }
   }
   
+  // Mobile menu toggle - CORRIGÉ
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+  
   // Navbar scroll effect
   const nav = document.getElementById('mainNav');
   window.addEventListener('scroll', function() {
@@ -823,6 +841,20 @@
     } else {
       nav.classList.remove('scrolled');
     }
+  });
+  
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function (e) {
+      const href = this.getAttribute('href');
+      if (href && href !== '#' && href !== '') {
+        e.preventDefault();
+        const target = document.querySelector(href);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+    });
   });
   
   // Initialize
