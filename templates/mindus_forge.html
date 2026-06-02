@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Mindus Forge - Professional Interface</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons (modern line icons) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- CodeMirror CSS and JS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/dracula.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/material-darker.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/python/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/htmlmixed/htmlmixed.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/clike/clike.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/shell/shell.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/yaml/yaml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/markdown/markdown.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .sidebar, main, .forge-modal-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            z-index: 10;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+
+        .typing-dots { display: flex; gap: 4px; }
+        .typing-dots .dot {
+            width: 6px; height: 6px; background-color: #6b7280; border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+        .typing-dots .dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots .dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-6px); }
+        }
+
+        .streaming-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.2em;
+            background-color: #3b82f6;
+            margin-left: 2px;
+            animation: blink 1s step-end infinite;
+            vertical-align: middle;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .model-card, .forge-card, .share-card, .profile-card, .chat-management-menu {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .user-message-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            box-shadow: 0 4px 12px rgba(100, 116, 139, 0.05);
+            position: relative;
+            max-width: 90%;
+            margin-left: auto;
+        }
+        .user-message-card::before {
+            content: ''; position: absolute; right: -8px; top: 20px;
+            width: 0; height: 0;
+            border-left: 8px solid #e2e8f0;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+        }
+        .user-message-card::after {
+            content: ''; position: absolute; right: -7px; top: 20px;
+            width: 0; height: 0;
+            border-left: 8px solid #f8fafc;
+            border-top: 8px solid transparent;
+            border-bottom: 8px solid transparent;
+        }
+
+        .message-collapsed { max-height: 120px; overflow: hidden; position: relative; }
+        .message-expanded { max-height: none; }
+        .message-gradient {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            height: 40px;
+            background: linear-gradient(to bottom, transparent, #f9fafb);
+        }
+        .message-expanded .message-gradient { display: none; }
+
+        .markdown-content {
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        
+        .markdown-content pre {
+            background: #1e1e2e;
+            border-radius: 12px;
+            margin: 1rem 0;
+            position: relative;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        
+        .markdown-content pre code {
+            display: block;
+            padding: 1rem;
+            font-family: 'Monaco', 'Menlo', 'Fira Code', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #f8f8f2;
+            background: transparent;
+        }
+        
+        .code-block-wrapper {
+            position: relative;
+            margin: 1rem 0;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .code-copy-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+            z-index: 10;
+            color: #e2e8f0;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .code-copy-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+        }
+        
+        .code-copy-btn.copied {
+            background: #10b981;
+            color: white;
+        }
+        
+        .CodeMirror {
+            height: auto;
+            font-size: 13px;
+            border-radius: 12px;
+        }
+        
+        .assistant-message-container {
+            width: 100%;
+            overflow-x: hidden;
+        }
+        
+        .assistant-message-container .markdown-content {
+            width: 100%;
+            overflow-x: hidden;
+        }
+        
+        .markdown-content table {
+            display: block;
+            overflow-x: auto;
+            white-space: nowrap;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+        
+        .markdown-content th,
+        .markdown-content td {
+            border: 1px solid #e5e7eb;
+            padding: 0.5rem 1rem;
+        }
+        
+        .file-preview-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 12px;
+            min-width: 160px;
+            max-width: 180px;
+            transition: all 0.2s ease;
+        }
+        .file-preview-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+            border-color: #3b82f6;
+        }
+        .files-container { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; margin-bottom: 16px; }
+
+        .chat-input-focused {
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .message-content-wrapper { position: relative; padding-right: 20px; }
+        .copy-message-btn {
+            position: absolute; right: 0; top: 0;
+            opacity: 0; transition: opacity 0.2s ease;
+        }
+        .user-message-card:hover .copy-message-btn { opacity: 1; }
+
+        .markdown-content h1 { font-size: 1.875rem; font-weight: bold; margin-top: 1rem; margin-bottom: 0.75rem; color: #111827; }
+        .markdown-content h2 { font-size: 1.5rem; font-weight: bold; margin-top: 1rem; margin-bottom: 0.5rem; color: #111827; }
+        .markdown-content h3 { font-size: 1.25rem; font-weight: 600; margin-top: 0.75rem; margin-bottom: 0.5rem; color: #111827; }
+        .markdown-content p { margin-bottom: 1rem; line-height: 1.6; }
+        .markdown-content ul, .markdown-content ol { margin-left: 1.5rem; margin-bottom: 1rem; }
+        .markdown-content li { margin-bottom: 0.25rem; }
+        .markdown-content code:not(pre code) {
+            background-color: #f3f4f6; padding: 0.2rem 0.4rem; border-radius: 0.25rem;
+            font-family: 'Monaco', 'Menlo', monospace; font-size: 0.875em;
+        }
+        .markdown-content blockquote {
+            border-left: 4px solid #d1d5db; padding-left: 1rem; margin-left: 0;
+            margin-bottom: 1rem; color: #6b7280; font-style: italic;
+        }
+
+        .loading-spinner {
+            width: 16px; height: 16px; border: 2px solid #e5e7eb; border-top: 2px solid #3b82f6;
+            border-radius: 50%; animation: spin 1s linear infinite;
+        }
+        .forge-spinner {
+            width: 20px; height: 20px; border: 2px solid #e5e7eb; border-top: 2px solid #3b82f6;
+            border-radius: 50%; animation: spin 1s linear infinite; display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .chat-item { position: relative; padding-left: 0.75rem; }
+        .chat-item-menu {
+            position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%);
+            opacity: 0; transition: opacity 0.2s ease;
+        }
+        .chat-item:hover .chat-item-menu { opacity: 1; }
+
+        .drag-active { border-color: #3b82f6 !important; background-color: #eff6ff !important; }
+        .drag-overlay {
+            background-color: rgba(59, 130, 246, 0.1);
+            border: 2px dashed #3b82f6;
+        }
+
+        .pt-safe { padding-top: env(safe-area-inset-top, 1rem); }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0.5rem); }
+        
+        [x-cloak] { display: none !important; }
+        
+        .chat-item-active {
+            background-color: #f3f4f6 !important;
+            font-weight: 500;
+        }
+        
+        .streaming-active {
+            border-left: 3px solid #3b82f6;
+            padding-left: 12px;
+            transition: all 0.2s ease;
+        }
+        
+        .nav-link {
+            transition: all 0.2s ease;
+        }
+        .nav-link:hover {
+            background-color: #f3f4f6;
+        }
+        .nav-link-active {
+            background-color: #f3f4f6;
+            color: #1e293b;
+            font-weight: 500;
+        }
+        
+        /* Push button styling */
+        .push-code-btn {
+            position: absolute;
+            top: 8px;
+            right: 80px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+            z-index: 10;
+            color: #e2e8f0;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .push-code-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+        }
+        
+        /* Force icon visibility */
+        svg:not([fill]) {
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+        
+        svg {
+            width: 1.25em;
+            height: 1.25em;
+            display: inline-block;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
+
+    <!-- Sidebar -->
+    <aside 
+        x-cloak
+        :class="sidebarOpen ? 'w-80 translate-x-0' : 'w-0 -translate-x-full lg:translate-x-[-100%]'" 
+        class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl"
+    >
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
+            <div class="flex items-center gap-2">
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
+                <span class="font-bold text-gray-900 text-xl">Mindus Forge</span>
+            </div>
+            <button x-show="sidebarOpen" @click="sidebarOpen = false" 
+                    class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 lg:hidden">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="px-4 mb-4">
+            <a href="/dashboard" class="nav-link flex items-center gap-3 px-3 py-2.5 text-gray-600 rounded-xl text-[15px] transition-all">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+            </a>
+            <a href="/pricing" class="nav-link flex items-center gap-3 px-3 py-2.5 text-gray-600 rounded-xl text-[15px] transition-all">
+                <i data-lucide="credit-card" class="w-5 h-5"></i> Pricing
+            </a>
+            <a href="/documentation" class="nav-link flex items-center gap-3 px-3 py-2.5 text-gray-600 rounded-xl text-[15px] transition-all">
+                <i data-lucide="book-open" class="w-5 h-5"></i> Documentation
+            </a>
+            <a href="/about" class="nav-link flex items-center gap-3 px-3 py-2.5 text-gray-600 rounded-xl text-[15px] transition-all">
+                <i data-lucide="info" class="w-5 h-5"></i> About
+            </a>
+        </nav>
+
+        <div class="px-4 mb-4">
+            <div class="h-px bg-black/5 my-2"></div>
+        </div>
+
+        <nav class="flex-1 px-4 space-y-1 overflow-y-auto custom-scrollbar min-w-[320px]">
+            <button @click="startNewChat" class="w-full flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl text-[15px] transition-all">
+                <i data-lucide="message-square-plus" class="w-5 h-5"></i> New chat
+            </button>
+            <button @click="openForgeModal" class="w-full flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl text-[15px] transition-all">
+                <i data-lucide="hammer" class="w-5 h-5"></i> Forge (Generate Code)
+            </button>
+            <button class="w-full flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl text-[15px] transition-all">
+                <i data-lucide="bot" class="w-5 h-5"></i> Agents
+            </button>
+            <button class="w-full flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl text-[15px] transition-all">
+                <i data-lucide="folder" class="w-5 h-5"></i> Spaces
+            </button>
+            <a href="/api-keys" class="w-full flex items-center gap-3 px-3 py-2.5 text-gray-700 hover:bg-gray-50 rounded-xl text-[15px] transition-all">
+                <i data-lucide="key" class="w-5 h-5"></i> API Keys
+            </a>
+
+            <div class="mt-8 pt-4">
+                <p class="px-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-3">My Conversations</p>
+                <div class="space-y-1">
+                    <template x-for="conv in userConversations" :key="conv.id">
+                        <div class="chat-item px-3 py-2 text-[14px] text-gray-600 hover:bg-gray-50 rounded-lg cursor-pointer truncate" :class="{'chat-item-active bg-gray-100': currentConversationId === conv.id}">
+                            <div class="flex items-center justify-between">
+                                <span x-text="conv.title" @click="selectConversation(conv.id)" class="truncate flex-1"></span>
+                                <button @click.stop="activeChatMenu = activeChatMenu === conv.id ? null : conv.id" 
+                                        class="chat-item-menu p-1 hover:bg-gray-200 rounded">
+                                    <i data-lucide="more-vertical" class="w-4 h-4 text-gray-500"></i>
+                                </button>
+                            </div>
+                            <div x-show="activeChatMenu === conv.id" @click.outside="activeChatMenu = null"
+                                 class="absolute left-0 right-0 mt-1 z-50 chat-management-menu rounded-xl shadow-lg">
+                                <div class="p-2 bg-white rounded-xl">
+                                    <button @click="renameChat(conv.id, conv.title)" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-[13px] text-gray-700">
+                                        <i data-lucide="pen-line" class="w-4 h-4"></i> Rename
+                                    </button>
+                                    <div class="h-px bg-gray-100 my-1"></div>
+                                    <button @click="deleteChat(conv.id)" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-50 rounded-lg text-[13px] text-red-600">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i> Delete
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="userConversations.length === 0 && !loadingConversations" class="px-3 py-2 text-[13px] text-gray-400 italic">No conversations yet</div>
+                    <div x-show="loadingConversations" class="px-3 py-2">
+                        <div class="typing-dots">
+                            <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- User Profile Section - Dynamic Email Display -->
+        <div class="mt-auto border-t border-black/5 min-w-[320px]">
+            <div class="p-4 space-y-1">
+                <button @click="sidebarOpen = false" class="w-full flex items-center gap-3 px-3 py-2 text-gray-500 hover:bg-gray-50 rounded-lg text-sm">
+                    <i data-lucide="panel-left-close" class="w-4 h-4"></i> Collapse
+                </button>
+                <div class="relative">
+                    <button @click="profileMenuOpen = !profileMenuOpen" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg transition-all">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold">
+                            <span x-text="userInitials">U</span>
+                        </div>
+                        <div class="flex flex-col flex-1 text-left">
+                            <span class="text-sm font-medium text-gray-700" x-text="userName">User</span>
+                            <span class="text-[11px] text-gray-400" x-text="userEmailDisplay">Loading...</span>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform" :class="profileMenuOpen ? 'rotate-180' : ''"></i>
+                    </button>
+                    <div x-show="profileMenuOpen" @click.outside="profileMenuOpen = false" class="absolute bottom-full left-0 mb-2 w-full profile-card rounded-xl z-50" x-cloak>
+                        <div class="p-4">
+                            <div class="mb-4">
+                                <p class="text-sm font-medium text-gray-700" x-text="userName">User</p>
+                                <p class="text-xs text-gray-500" x-text="userEmailDisplay">No email</p>
+                                <p class="text-xs text-gray-400 mt-1">Copilot Free</p>
+                            </div>
+                            <div class="space-y-1">
+                                <a href="/parametre" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-sm text-gray-700">
+                                    <i data-lucide="settings" class="w-4 h-4"></i> Settings
+                                </a>
+                                <a href="/pricing" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-sm text-gray-700">
+                                    <i data-lucide="crown" class="w-4 h-4"></i> Upgrade plan
+                                </a>
+                                <div class="h-px bg-gray-100 my-1"></div>
+                                <button @click="clearAllHistory" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-50 rounded-lg text-sm text-red-600">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i> Clear all history
+                                </button>
+                                <div class="h-px bg-gray-100 my-1"></div>
+                                <a href="/auth/logout" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-50 rounded-lg text-sm text-red-600">
+                                    <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+        <header class="flex-none bg-transparent backdrop-blur-sm pt-safe">
+            <div class="flex items-center justify-between px-4 md:px-6 py-3">
+                <div class="flex items-center gap-2 overflow-hidden">
+                    <button @click="sidebarOpen = !sidebarOpen" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <button @click="startNewChat" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="New chat">
+                        <i data-lucide="message-square-plus" class="w-5 h-5"></i>
+                    </button>
+                    <button @click="openForgeModal" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Forge - Generate and push code">
+                        <i data-lucide="hammer" class="w-5 h-5"></i>
+                    </button>
+                    <div class="relative">
+                        <button @click="chatManagementOpen = !chatManagementOpen; updateChatMenuPosition($event)" class="flex items-center gap-2 cursor-pointer group truncate px-2 py-1.5 rounded-lg hover:bg-black/5 transition-all">
+                            <span class="font-semibold text-[15px] truncate max-w-[180px] md:max-w-[300px] text-gray-800" x-text="newChatMode ? 'New chat' : currentChatTitle"></span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 transition-transform group-hover:rotate-180"></i>
+                        </button>
+                        <div x-show="chatManagementOpen && !newChatMode" @click.outside="chatManagementOpen = false" :style="`left: ${chatManagementPosition.x}px; top: ${chatManagementPosition.y}px`" class="fixed sm:absolute sm:left-0 sm:top-full sm:mt-2 z-50 chat-management-menu rounded-xl" x-cloak>
+                            <div class="p-2 min-w-[200px] bg-white rounded-xl">
+                                <button @click="renameCurrentChat" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-[13px] text-gray-700">
+                                    <i data-lucide="pen-line" class="w-4 h-4"></i> Rename
+                                </button>
+                                <div class="h-px bg-gray-100 my-1"></div>
+                                <button @click="deleteCurrentChat" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-50 rounded-lg text-[13px] text-red-600">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="relative">
+                        <button @click="shareMenuOpen = !shareMenuOpen" class="flex items-center gap-2 border border-black/10 bg-white/50 backdrop-blur-sm px-3 py-1.5 rounded-xl text-[13px] font-medium hover:bg-white/80 transition-all">
+                            <i data-lucide="share-2" class="w-4 h-4"></i> <span class="hidden sm:inline">Share</span>
+                        </button>
+                        <div x-show="shareMenuOpen" @click.outside="shareMenuOpen = false" class="absolute right-0 top-full mt-2 share-card rounded-2xl z-50" x-cloak>
+                            <div class="p-5">
+                                <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-gray-900">Share chat</h3><button @click="shareMenuOpen = false" class="p-1 hover:bg-gray-100 rounded"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+                                <div class="mb-4"><label class="block text-sm font-medium text-gray-700 mb-2">Visibility</label><div class="flex items-center gap-3"><label class="flex items-center gap-2 cursor-pointer"><input type="radio" x-model="shareVisibility" value="private" class="text-blue-600"><span class="text-sm text-gray-700">Private</span></label><label class="flex items-center gap-2 cursor-pointer"><input type="radio" x-model="shareVisibility" value="public" class="text-blue-600"><span class="text-sm text-gray-700">Public</span></label></div></div>
+                                <div class="mb-4"><label class="block text-sm font-medium text-gray-700 mb-2">Link</label><div class="flex items-center gap-2"><input type="text" :value="shareUrl" readonly class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm bg-gray-50"><button @click="copyShareUrl" class="px-3 py-2 bg-black text-white rounded-xl text-sm font-medium hover:bg-gray-800 transition-all">Copy</button></div></div>
+                                <p class="text-xs text-gray-500"><span x-show="shareVisibility === 'private'">Only people with the link can access this chat.</span><span x-show="shareVisibility === 'public'">Anyone with the link can access this chat.</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Drag and Drop Overlay -->
+        <div x-show="isDragging" @dragover.prevent @drop.prevent="handleDrop" @dragleave="handleDragLeave" class="fixed inset-0 z-50 bg-white/90 flex items-center justify-center pointer-events-auto" x-cloak>
+            <div class="drag-overlay rounded-2xl w-full max-w-2xl mx-4 h-64 flex flex-col items-center justify-center">
+                <i data-lucide="upload-cloud" class="w-16 h-16 text-blue-500 mb-4"></i>
+                <p class="text-xl font-medium text-gray-700">Drop your files here</p>
+                <p class="text-gray-500 mt-2">Images, documents, code files...</p>
+            </div>
+        </div>
+
+        <!-- Forge Generation Modal -->
+        <div x-show="forgeModalOpen" @click.away="forgeModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
+            <div class="forge-card rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
+                <div class="p-5 border-b border-black/10 sticky top-0 bg-white/98 backdrop-blur-sm">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3"><div class="w-10 h-10 bg-black/10 rounded-xl flex items-center justify-center"><i data-lucide="hammer" class="w-5 h-5 text-gray-700"></i></div><div><h2 class="text-xl font-bold text-gray-900">Mindus Forge</h2><p class="text-sm text-gray-500">Generate code with AI (Push will be done manually)</p></div></div>
+                        <button @click="forgeModalOpen = false" class="p-2 hover:bg-black/5 rounded-xl"><i data-lucide="x" class="w-5 h-5 text-gray-500"></i></button>
+                    </div>
+                </div>
+                <div class="p-5 space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">What code do you want to generate?</label>
+                        <textarea x-model="forgePrompt" rows="4" class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20" placeholder="Example: Create a REST API with Flask that has endpoints for user authentication and CRUD operations..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Project Context (Optional)</label>
+                        <textarea x-model="forgeContext" rows="2" class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20" placeholder="Example: This is a Django project with PostgreSQL database..."></textarea>
+                    </div>
+                    <div x-show="forgeStatus" class="p-3 rounded-xl" :class="forgeStatusType === 'success' ? 'bg-green-50 text-green-800 border border-green-200' : (forgeStatusType === 'error' ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-blue-50 text-blue-800 border border-blue-200')"><p x-text="forgeStatus"></p><div x-show="forgeGeneratedFiles && forgeGeneratedFiles.length > 0" class="mt-2"><p class="text-sm font-medium">Files created:</p><ul class="list-disc list-inside text-sm mt-1"><template x-for="file in forgeGeneratedFiles" :key="file"><li x-text="file"></li></template></ul></div></div>
+                </div>
+                <div class="p-5 border-t border-black/10 flex justify-end gap-3"><button @click="forgeModalOpen = false" class="px-5 py-2.5 text-gray-600 hover:bg-black/5 rounded-xl transition-colors">Cancel</button><button @click="executeForge" :disabled="forgeExecuting" class="px-6 py-2.5 bg-black text-white rounded-xl hover:bg-gray-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"><div x-show="forgeExecuting" class="forge-spinner"></div><span x-text="forgeExecuting ? 'Generating...' : 'Generate Code'"></span></button></div>
+            </div>
+        </div>
+
+        <!-- Git Push Modal -->
+        <div x-show="gitModalOpen" @click.away="gitModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
+            <div class="forge-card rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto" @click.stop>
+                <div class="p-5 border-b border-black/10">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-xl flex items-center justify-center">
+                                <i data-lucide="git-pull-request" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-bold text-gray-900">Push to Repository</h2>
+                                <p class="text-sm text-gray-500">Push generated code to your Git repository</p>
+                            </div>
+                        </div>
+                        <button @click="closeGitModal" class="p-2 hover:bg-black/5 rounded-xl">
+                            <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="p-5 space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Platform</label>
+                        <div class="flex gap-2">
+                            <button @click="selectedPlatform = 'github'; loadUserRepositories()" 
+                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
+                                :class="selectedPlatform === 'github' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
+                                <i data-lucide="github" class="w-5 h-5"></i>
+                                <span>GitHub</span>
+                            </button>
+                            <button @click="selectedPlatform = 'gitlab'; loadUserRepositories()" 
+                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
+                                :class="selectedPlatform === 'gitlab' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
+                                <i data-lucide="gitlab" class="w-5 h-5"></i>
+                                <span>GitLab</span>
+                            </button>
+                            <button @click="selectedPlatform = 'bitbucket'; loadUserRepositories()" 
+                                class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border transition-all"
+                                :class="selectedPlatform === 'bitbucket' ? 'border-black bg-black/5 text-gray-900' : 'border-black/10 hover:border-black/20'">
+                                <i data-lucide="bitbucket" class="w-5 h-5"></i>
+                                <span>Bitbucket</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2 p-1 bg-gray-100 rounded-xl">
+                        <button @click="isCreatingNewRepo = false; loadUserRepositories()" 
+                            class="flex-1 py-2 rounded-lg text-sm font-medium transition-all"
+                            :class="!isCreatingNewRepo ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-800'">
+                            Existing Repository
+                        </button>
+                        <button @click="isCreatingNewRepo = true" 
+                            class="flex-1 py-2 rounded-lg text-sm font-medium transition-all"
+                            :class="isCreatingNewRepo ? 'bg-white shadow-sm text-gray-900' : 'text-gray-600 hover:text-gray-800'">
+                            New Repository
+                        </button>
+                    </div>
+                    
+                    <div x-show="!isCreatingNewRepo" x-transition.opacity>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Select Repository</label>
+                        <div class="relative">
+                            <select x-model="selectedRepository" class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20 bg-white appearance-none">
+                                <option value="">Choose a repository...</option>
+                                <template x-for="repo in userRepositories" :key="repo.id">
+                                    <option :value="JSON.stringify(repo)" x-text="repo.full_name"></option>
+                                </template>
+                            </select>
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
+                            </div>
+                        </div>
+                        <button @click="loadUserRepositories" class="mt-2 text-xs text-gray-500 hover:text-gray-700 flex items-center gap-1 transition-colors">
+                            <i data-lucide="refresh-cw" class="w-3 h-3"></i> Refresh list
+                        </button>
+                    </div>
+                    
+                    <div x-show="isCreatingNewRepo" x-transition.opacity>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">New Repository Name</label>
+                        <input type="text" x-model="newRepoName" 
+                            class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
+                            placeholder="my-awesome-project"
+                            @keyup.enter="submitGitPush">
+                        <p class="mt-1 text-xs text-gray-500">A new private repository will be created on <span x-text="selectedPlatform"></span></p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Branch (Optional)</label>
+                        <input type="text" x-model="pushBranch" 
+                            class="w-full px-3 py-2.5 border border-black/10 rounded-xl focus:ring-2 focus:ring-black/20 focus:border-black/20"
+                            placeholder="main">
+                        <p class="mt-1 text-xs text-gray-500">Default: main</p>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-xl p-3">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-700">Files to push</span>
+                            <span class="text-xs text-gray-500" x-text="filesToPush.length + ' file(s)'"></span>
+                        </div>
+                        <div class="space-y-1 max-h-32 overflow-y-auto">
+                            <template x-for="(file, idx) in filesToPush" :key="idx">
+                                <div class="text-xs text-gray-600 flex items-center gap-2">
+                                    <i data-lucide="file-code" class="w-3 h-3 text-gray-400"></i>
+                                    <span x-text="file.path" class="font-mono"></span>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                    
+                    <div x-show="pushStatus" class="p-3 rounded-xl" 
+                        :class="pushStatusType === 'success' ? 'bg-green-50 text-green-800 border border-green-200' : 
+                                (pushStatusType === 'error' ? 'bg-red-50 text-red-800 border border-red-200' : 'bg-blue-50 text-blue-800 border border-blue-200')">
+                        <p x-text="pushStatus"></p>
+                    </div>
+                </div>
+                
+                <div class="p-5 border-t border-black/10 flex justify-end gap-3">
+                    <button @click="closeGitModal" class="px-5 py-2.5 text-gray-600 hover:bg-black/5 rounded-xl transition-colors">
+                        Cancel
+                    </button>
+                    <button @click="submitGitPush" :disabled="isPushing" 
+                        class="px-6 py-2.5 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-xl hover:from-green-700 hover:to-teal-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-md">
+                        <div x-show="isPushing" class="forge-spinner !border-white/30 !border-t-white"></div>
+                        <i data-lucide="git-pull-request" class="w-4 h-4"></i>
+                        <span x-text="isPushing ? 'Pushing...' : 'Push to Repository'"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Zone -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar" id="chatContainer">
+            <div class="max-w-3xl mx-auto py-6 md:py-10 px-4 space-y-6 md:space-y-10">
+                <template x-if="messages.length === 0 && !isLoading && !isStreaming">
+                    <div class="text-center py-12">
+                        <div class="w-16 h-16 bg-black/5 rounded-full flex items-center justify-center mx-auto mb-4"><i data-lucide="sparkles" class="w-8 h-8 text-gray-400"></i></div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-2">Welcome to Mindus Forge</h3>
+                        <p class="text-gray-600 max-w-md mx-auto mb-6">I'm your AI coding assistant. I can help you with code analysis, debugging, explanations, and generating code snippets.</p>
+                        <div class="flex justify-center"><button @click="openForgeModal" class="px-6 py-3 bg-black text-white rounded-xl hover:bg-gray-800 transition-all flex items-center gap-2"><i data-lucide="hammer" class="w-5 h-5"></i> Generate Code with Forge</button></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-sm mx-auto mt-6"><button @click="suggestedPrompt('Create a React component for a todo list')" class="p-3 bg-white/50 backdrop-blur-sm rounded-xl text-left hover:bg-white/80 transition-all border border-black/5"><span class="text-sm font-medium text-gray-900">React todo component</span></button><button @click="suggestedPrompt('Create a Python function to fetch data from an API')" class="p-3 bg-white/50 backdrop-blur-sm rounded-xl text-left hover:bg-white/80 transition-all border border-black/5"><span class="text-sm font-medium text-gray-900">Python API function</span></button></div>
+                    </div>
+                </template>
+
+                <template x-for="(message, index) in messages" :key="index">
+                    <div x-data="{ isVisible: false }" x-init="setTimeout(() => isVisible = true, 50)" :class="isVisible ? 'message-enter-active' : 'message-enter'" class="flex gap-4" :class="message.type === 'user' ? 'flex-col items-end' : ''">
+                        <template x-if="message.type === 'user'">
+                            <div class="user-message-card px-5 py-4 text-gray-800 text-[15px] leading-relaxed w-full" :class="message.needsExpansion && !message.expanded ? 'message-collapsed' : 'message-expanded'">
+                                <div class="message-content-wrapper"><p x-text="message.content"></p><button @click="copyMessage(index)" class="copy-message-btn p-1 hover:bg-white/50 rounded-lg"><i data-lucide="copy" class="w-4 h-4 text-gray-500"></i></button></div>
+                                <template x-if="message.files && message.files.length > 0">
+                                    <div class="mt-2 pt-2 border-t border-black/10">
+                                        <p class="text-xs text-gray-500 flex items-center gap-1"><i data-lucide="paperclip" class="w-3 h-3"></i> Attached: <span x-text="message.files.map(f => f.name).join(', ')"></span></p>
+                                    </div>
+                                </template>
+                                <template x-if="message.needsExpansion"><button @click="toggleMessageExpand(index)" class="mt-2 flex items-center gap-1 text-[12px] text-gray-600 hover:text-gray-800 font-medium"><span x-text="message.expanded ? 'Show less' : 'Show more'"></span><i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="message.expanded ? 'rotate-180' : ''"></i></button></template>
+                                <template x-if="message.needsExpansion && !message.expanded"><div class="message-gradient"></div></template>
+                            </div>
+                        </template>
+                        <template x-if="message.type === 'assistant'">
+                            <div class="flex gap-3 w-full assistant-message-container">
+                                <div class="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center shrink-0 border border-black/10"><i data-lucide="bot" class="w-5 h-5 text-gray-500"></i></div>
+                                <div class="flex-1 space-y-4 text-gray-800 leading-relaxed text-[15px] min-w-0" :class="{'streaming-active': message.isStreaming, 'message-collapsed': message.needsExpansion && !message.expanded, 'message-expanded': !message.needsExpansion || message.expanded}">
+                                    <div class="relative markdown-content" x-html="convertMarkdownWithHighlighting(message.content, message.isStreaming)"></div>
+                                    <div class="flex items-center gap-2 mt-2">
+                                        <button @click="pushCodeToGit(message)" class="flex items-center gap-2 px-3 py-1.5 text-sm bg-green-50 text-green-700 hover:bg-green-100 rounded-lg transition-colors">
+                                            <i data-lucide="git-pull-request" class="w-4 h-4"></i> Push to Repository
+                                        </button>
+                                    </div>
+                                    <template x-if="message.needsExpansion"><button @click="toggleMessageExpand(index)" class="flex items-center gap-1 text-[12px] text-gray-500 hover:text-gray-700 font-medium"><span x-text="message.expanded ? 'Show less' : 'Show more'"></span><i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="message.expanded ? 'rotate-180' : ''"></i></button></template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <template x-if="isLoading && !isStreaming"><div class="flex justify-center items-center py-8"><div class="loading-spinner"></div><span class="text-gray-500 ml-2">Loading conversation...</span></div></template>
+            </div>
+        </div>
+
+        <!-- Footer with Input -->
+        <footer class="flex-none sticky bottom-0 bg-gradient-to-t from-white/95 via-white/90 to-transparent backdrop-blur-sm border-t border-black/5 pb-safe z-20">
+            <div class="max-w-3xl mx-auto relative px-4 md:px-6 py-3">
+                
+                <div x-show="isStreaming" x-transition.opacity class="absolute -top-12 left-4 right-4 bg-black/80 text-white px-4 py-2 rounded-full text-sm flex items-center gap-3 backdrop-blur-sm z-50 shadow-lg">
+                    <div class="loading-spinner !border-white/30 !border-t-white"></div>
+                    <span>AI is generating response...</span>
+                    <button @click="stopStreaming" class="ml-auto text-white/70 hover:text-white text-xs px-2 py-1 rounded-full bg-white/10 hover:bg-white/20 transition-colors">Stop</button>
+                </div>
+                
+                <div x-show="modelMenuOpen" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" @click.outside="modelMenuOpen = false" class="fixed inset-0 z-50 flex items-center justify-center sm:absolute sm:inset-auto sm:bottom-full sm:right-0 sm:mb-3 w-full sm:w-[320px] p-4 sm:p-0" x-cloak>
+                    <div class="bg-white w-full rounded-2xl model-card overflow-hidden flex flex-col max-h-[85vh]">
+                        <div class="flex items-center justify-between p-4 border-b border-black/10 sm:hidden"><span class="font-bold">Select Model</span><button @click="modelMenuOpen = false" class="p-1"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+                        <div class="overflow-y-auto custom-scrollbar p-2">
+                            <div class="px-3 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">Fast and cost-efficient</div>
+                            <button @click="selectedModel = 'GPT-5 mini'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-gray-50 rounded-xl"><div class="flex items-center gap-3"><div class="w-6 h-6 bg-gray-100 rounded flex items-center justify-center text-[10px] font-bold">G5</div><span class="text-[13px] text-gray-700">GPT-5 mini</span></div></button>
+                            <div class="h-px bg-black/5 my-2"></div>
+                            <div class="px-3 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">Versatile and highly intelligent</div>
+                            <button @click="selectedModel = 'Claude Haiku 4.5'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 bg-gray-50 rounded-xl"><div class="flex items-center gap-3"><div class="w-6 h-6 bg-orange-100 text-orange-600 rounded flex items-center justify-center text-[10px] font-bold">A</div><span class="text-[13px] font-medium text-gray-900">Claude Haiku 4.5</span></div><i data-lucide="check" class="w-4 h-4 text-black"></i></button>
+                            <button @click="selectedModel = 'GPT-4o'; modelMenuOpen = false" class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 rounded-xl"><div class="w-6 h-6 bg-green-100 text-green-600 rounded flex items-center justify-center text-[10px] font-bold">O</div><span class="text-[13px] text-gray-700">GPT-4o</span></button>
+                            <div class="h-px bg-black/5 my-2"></div>
+                            <div class="px-3 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-wider">Most powerful at complex tasks</div>
+                            <button @click="selectedModel = 'Claude Opus 4.1'; modelMenuOpen = false" class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 rounded-xl"><div class="w-6 h-6 bg-purple-100 text-purple-600 rounded flex items-center justify-center text-[10px] font-bold">Op</div><span class="text-[13px] text-gray-700">Claude Opus 4.1</span></button>
+                            <button @click="selectedModel = 'Gemini 2.5 Pro'; modelMenuOpen = false" class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 rounded-xl"><div class="w-6 h-6 bg-blue-100 text-blue-600 rounded flex items-center justify-center text-[10px] font-bold">G</div><span class="text-[13px] text-gray-700">Gemini 2.5 Pro</span></button>
+                        </div>
+                        <div class="p-3 bg-gray-50 border-t border-black/10"><button class="text-[11px] text-gray-600 font-medium hover:text-black">Upgrade to access more models</button></div>
+                    </div>
+                </div>
+                
+                <div x-show="importMenuOpen" @click.outside="importMenuOpen = false" class="absolute bottom-full left-0 mb-3 z-40 w-80 bg-white rounded-2xl model-card overflow-hidden" x-cloak>
+                    <div class="p-4 border-b border-black/10"><h3 class="font-bold text-gray-900">Import files</h3><p class="text-[12px] text-gray-500 mt-1">Add files or repositories to use in your conversation</p></div>
+                    <div class="p-2"><button @click="addFileFromComputer" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-gray-50 rounded-xl text-left"><div class="w-10 h-10 bg-black/5 rounded-xl flex items-center justify-center"><i data-lucide="upload" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1"><span class="text-[13px] font-medium text-gray-900">From your computer</span><p class="text-[11px] text-gray-500">Import files from your PC</p></div></button><button @click="addRepository" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-gray-50 rounded-xl text-left"><div class="w-10 h-10 bg-black/5 rounded-xl flex items-center justify-center"><i data-lucide="folder-git" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1"><span class="text-[13px] font-medium text-gray-900">From a Git repository</span><p class="text-[11px] text-gray-500">Connect a GitHub, GitLab, etc. repository</p></div></button><button @click="addSpace" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-gray-50 rounded-xl text-left"><div class="w-10 h-10 bg-black/5 rounded-xl flex items-center justify-center"><i data-lucide="database" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1"><span class="text-[13px] font-medium text-gray-900">From a space</span><p class="text-[11px] text-gray-500">Select files from your spaces</p></div></button></div>
+                    <div class="p-3 bg-gray-50 border-t border-black/10"><p class="text-[11px] text-gray-500">Files are added to the current conversation</p></div>
+                </div>
+
+                <div id="chatInputContainer" class="border border-black/10 rounded-2xl focus-within:border-black/20 transition-all duration-200 shadow-sm bg-white/90 backdrop-blur-sm overflow-hidden" :class="isDragging ? 'drag-active' : (chatInputFocused ? 'chat-input-focused' : '')" @dragover.prevent="handleDragOver" @dragleave="handleContainerDragLeave" @drop.prevent="handleDrop">
+                    
+                    <div x-show="importedFiles.length > 0" class="border-b border-black/10">
+                        <div class="px-4 pt-3 pb-2 flex items-center justify-between"><h4 class="text-[12px] font-medium text-gray-700">Files to send <span x-text="'(' + importedFiles.length + '/10)'"></span></h4><button @click="clearAllFiles" class="text-[10px] text-gray-500 hover:text-gray-700">Clear all</button></div>
+                        <div class="px-3 pb-3"><div class="files-container"><template x-for="(file, index) in importedFiles.slice(0, 10)" :key="index"><div class="file-preview-card"><div class="flex items-start gap-2"><div class="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center shrink-0"><i data-lucide="file-code" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1 min-w-0"><div class="text-[12px] font-medium text-gray-800 truncate" x-text="file.name"></div><div class="text-[10px] text-gray-500" x-text="file.size"></div></div><button @click="removeFile(index)" class="p-1 hover:bg-gray-100 rounded" title="Remove"><i data-lucide="x" class="w-4 h-4 text-gray-400"></i></button></div></div></template><div x-show="importedFiles.length > 10" class="text-xs text-amber-600 italic">+ <span x-text="importedFiles.length - 10"></span> more file(s)</div></div></div>
+                    </div>
+                    
+                    <div class="relative"><textarea id="chatInput" class="w-full p-4 pr-16 bg-transparent outline-none text-[15px] resize-none overflow-y-auto custom-scrollbar" placeholder="Ask anything..." rows="1" style="max-height: 200px;" @input="adjustTextareaHeight" @focus="chatInputFocused = true; importMenuOpen = false; modelMenuOpen = false;" @blur="chatInputFocused = false" @keydown.ctrl.enter="sendMessage" @keydown.cmd.enter="sendMessage"></textarea></div>
+                    
+                    <div class="flex items-center justify-between px-4 pb-3">
+                        <div class="flex items-center gap-3 text-gray-500"><button @click="importMenuOpen = !importMenuOpen" class="flex items-center gap-1.5 hover:text-gray-700 text-[13px] transition-colors" :class="importMenuOpen ? 'text-black' : ''"><i data-lucide="paperclip" class="w-4 h-4"></i><span class="hidden sm:inline text-xs">Add files...</span></button><button @click="openForgeModal" class="flex items-center gap-1.5 hover:text-gray-700 text-[13px] transition-colors"><i data-lucide="hammer" class="w-4 h-4"></i><span class="hidden sm:inline text-xs">Forge</span></button></div>
+                        <div class="flex items-center gap-2"><div @click="modelMenuOpen = !modelMenuOpen" class="flex items-center gap-1 text-[12px] text-gray-600 font-medium bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg cursor-pointer transition-colors" :class="modelMenuOpen ? 'bg-gray-200' : ''"><span x-text="selectedModel"></span><i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="modelMenuOpen ? 'rotate-180' : ''"></i></div><button @click="sendMessage" :disabled="isStreaming" class="transition-colors" :class="(chatInputValue.trim() || importedFiles.length > 0) && !isStreaming ? 'text-black hover:text-gray-700' : 'text-gray-300'"><i data-lucide="send" class="w-5 h-5"></i></button></div>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
+
+    <script>
+        // Helper functions
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function detectLanguage(code, defaultLang) {
+            if (defaultLang && defaultLang !== 'plaintext') return defaultLang;
+            if (code.match(/^\s*import\s+.*\s+from\s+['"]/)) return 'javascript';
+            if (code.match(/^\s*def\s+\w+\s*\(/)) return 'python';
+            if (code.match(/^\s*function\s+\w+\s*\(/)) return 'javascript';
+            if (code.match(/^\s*class\s+\w+/)) return 'java';
+            if (code.match(/^\s*<\?php/)) return 'php';
+            if (code.match(/^\s*#!\/(bin\/)?(bash|sh)/)) return 'shell';
+            if (code.match(/^\s*SELECT\s+/i)) return 'sql';
+            return 'javascript';
+        }
+        
+        function initLucide() {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+        
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('appData', () => ({
+                API_MESSAGE_URL: "/api/gemini/chat/message",
+                API_MESSAGE_STREAM_URL: "/api/gemini/chat/message/stream",
+                API_HISTORY_URL: "/api/gemini/chat/history",
+                API_CONVERSATIONS_URL: "/api/gemini/chat/conversations",
+                API_DELETE_SINGLE_URL: "/api/gemini/chat/delete",
+                API_DELETE_ALL_URL: "/api/gemini/chat/delete_all",
+                API_RENAME_URL: "/api/gemini/chat/rename",
+                API_FORGE_GENERATE_URL: "/api/forge/generate",
+                API_FORGE_PUSH_DIRECT_URL: "/forge/push-direct",
+                API_FORGE_REPOSITORIES_URL: "/forge/repositories",
+                API_USER_PROFILE_URL: "/api/user/profile",
+                FRONTEND_BASE_PATH: "/mindus_forge",
+
+                sidebarOpen: false, modelMenuOpen: false, selectedModel: 'Claude Haiku 4.5',
+                importMenuOpen: false, importedFiles: [], messages: [], isLoading: false,
+                isGenerating: false, isStreaming: false, isDragging: false, newChatMode: true, dragCounter: 0,
+                chatManagementOpen: false, chatInputFocused: false, currentChatTitle: 'New chat',
+                currentConversationId: null, chatManagementPosition: { x: 0, y: 0 },
+                shareMenuOpen: false, shareUrl: 'https://mindusforge.com/chat/abc123',
+                shareVisibility: 'private', profileMenuOpen: false, activeChatMenu: null,
+                userConversations: [], loadingConversations: false,
+                
+                forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
+                forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
+                
+                gitModalOpen: false, selectedPlatform: 'github', isCreatingNewRepo: false,
+                selectedRepository: '', userRepositories: [], newRepoName: '', pushBranch: 'main',
+                filesToPush: [], isPushing: false, pushStatus: '', pushStatusType: '',
+                
+                userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
+
+                init() { 
+                    this.setupDragAndDrop(); 
+                    this.loadConversationId(); 
+                    this.loadUserConversations();
+                    this.loadUserProfile();
+                    this.handleResize(); 
+                    window.addEventListener('resize', () => this.handleResize());
+                    setTimeout(() => initLucide(), 100);
+                },
+                
+                async loadUserProfile() {
+                    try {
+                        const response = await fetch(this.API_USER_PROFILE_URL);
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data) {
+                                this.userName = data.name || 'User';
+                                this.userEmail = data.email || '';
+                                this.userInitials = (this.userName.charAt(0) || 'U').toUpperCase();
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error loading user profile:', error);
+                    }
+                },
+                
+                get userEmailDisplay() {
+                    if (this.userEmail && this.userEmail !== 'None' && !this.userEmail.includes('@users.noreply.github.com')) {
+                        return this.userEmail;
+                    }
+                    return 'Email required';
+                },
+                
+                async loadUserConversations() {
+                    this.loadingConversations = true;
+                    try {
+                        const response = await fetch(this.API_CONVERSATIONS_URL);
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success) {
+                                this.userConversations = data.conversations || [];
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error loading conversations:', error);
+                    } finally {
+                        this.loadingConversations = false;
+                        setTimeout(() => initLucide(), 100);
+                    }
+                },
+                
+                async refreshConversations() {
+                    this.loadingConversations = true;
+                    try {
+                        const response = await fetch(this.API_CONVERSATIONS_URL);
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success) {
+                                this.userConversations = data.conversations || [];
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error refreshing conversations:', error);
+                    } finally {
+                        this.loadingConversations = false;
+                        setTimeout(() => initLucide(), 100);
+                    }
+                },
+                
+                async selectConversation(conversationId) {
+                    if (this.isStreaming) this.stopStreaming();
+                    if (this.currentConversationId === conversationId) return;
+                    
+                    this.isLoading = true;
+                    this.currentConversationId = conversationId;
+                    this.newChatMode = false;
+                    
+                    try {
+                        const response = await fetch(`${this.API_HISTORY_URL}/${conversationId}`);
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success && data.history) {
+                                this.messages = data.history.map(msg => ({
+                                    type: msg.type,
+                                    content: msg.content || '',
+                                    expanded: true,
+                                    needsExpansion: msg.content && msg.content.length > 500,
+                                    isStreaming: false,
+                                    timestamp: msg.timestamp,
+                                    files: msg.files || []
+                                }));
+                                
+                                if (this.messages.length > 0) {
+                                    const firstUserMsg = this.messages.find(m => m.type === 'user');
+                                    if (firstUserMsg && firstUserMsg.content) {
+                                        this.currentChatTitle = firstUserMsg.content.substring(0, 40) + 
+                                            (firstUserMsg.content.length > 40 ? '...' : '');
+                                    }
+                                }
+                                
+                                history.pushState(null, '', `${this.FRONTEND_BASE_PATH}/${conversationId}`);
+                                this.$nextTick(() => setTimeout(() => initLucide(), 100));
+                            }
+                        } else if (response.status === 404) {
+                            this.messages = [];
+                            this.newChatMode = true;
+                            this.currentChatTitle = 'New chat';
+                        }
+                    } catch (error) {
+                        console.error('Error loading conversation:', error);
+                        this.messages = [];
+                    } finally {
+                        this.isLoading = false;
+                        this.scrollToTop();
+                        setTimeout(() => initLucide(), 100);
+                    }
+                },
+                
+                smartFileDetection(code, language, fileNameHint = null) {
+                    if (fileNameHint) {
+                        return { path: fileNameHint, type: this.getFileTypeFromPath(fileNameHint) };
+                    }
+                    
+                    const lowerCode = code.toLowerCase();
+                    
+                    if (lowerCode.includes('#') && (lowerCode.includes('getting started') || lowerCode.includes('installation') || lowerCode.includes('usage'))) {
+                        return { path: 'README.md', type: 'doc' };
+                    }
+                    
+                    if ((lowerCode.includes('@app.route') || lowerCode.includes('@router.get') || lowerCode.includes('@router.post') ||
+                         lowerCode.includes('app.get') || lowerCode.includes('app.post') || lowerCode.includes('express.Router()')) &&
+                        (language === 'python' || language === 'javascript')) {
+                        let routeName = 'api';
+                        const routeMatch = code.match(/@(?:app|router)\.(?:get|post|put|delete)\(['"]([^'"]+)['"]/);
+                        if (routeMatch) {
+                            const route = routeMatch[1].replace(/^\//, '').replace(/\//g, '_');
+                            routeName = route || 'routes';
+                        }
+                        const fileName = language === 'python' ? `${routeName}_routes.py` : `${routeName}_routes.js`;
+                        return { path: `routes/${fileName}`, type: 'route' };
+                    }
+                    
+                    if ((lowerCode.includes('class') && (lowerCode.includes('db.model') || lowerCode.includes('base') || 
+                         lowerCode.includes('column') || lowerCode.includes('integer') || lowerCode.includes('string')) ||
+                         lowerCode.includes('schema') || lowerCode.includes('mongoose.model'))) {
+                        let modelName = 'model';
+                        const classMatch = code.match(/class\s+(\w+)(?:\s*\(|\s*:)/);
+                        if (classMatch) {
+                            modelName = classMatch[1].toLowerCase().replace(/model$/, '');
+                        }
+                        const fileName = language === 'python' ? `${modelName}_model.py` : `${modelName}.model.js`;
+                        return { path: `models/${fileName}`, type: 'model' };
+                    }
+                    
+                    if ((lowerCode.includes('react') || lowerCode.includes('jsx') || lowerCode.includes('usestate') || 
+                         lowerCode.includes('useeffect') || lowerCode.includes('return (')) &&
+                        (language === 'javascript' || language === 'jsx')) {
+                        let componentName = 'Component';
+                        const componentMatch = code.match(/function\s+(\w+)\s*\(|const\s+(\w+)\s*=\s*\(?\)?\s*=>|class\s+(\w+)\s+extends/);
+                        if (componentMatch) {
+                            componentName = componentMatch[1] || componentMatch[2] || componentMatch[3] || 'Component';
+                        }
+                        const extension = code.includes('import React') ? '.jsx' : '.js';
+                        return { path: `components/${componentName}${extension}`, type: 'react' };
+                    }
+                    
+                    if ((lowerCode.includes('describe(') || lowerCode.includes('it(') || lowerCode.includes('test(') ||
+                         lowerCode.includes('pytest') || lowerCode.includes('unittest') || lowerCode.includes('@pytest'))) {
+                        let testName = 'test';
+                        const testMatch = code.match(/(?:describe|test)\s*\(\s*['"]([^'"]+)['"]/);
+                        if (testMatch) {
+                            testName = testMatch[1].toLowerCase().replace(/\s/g, '_');
+                        }
+                        const fileName = language === 'python' ? `test_${testName}.py` : `${testName}.test.js`;
+                        return { path: `tests/${fileName}`, type: 'test' };
+                    }
+                    
+                    if (lowerCode.includes('config') || lowerCode.includes('settings') || 
+                        (language === 'json' && (code.includes('"env"') || code.includes('"port"') || code.includes('"database"'))) ||
+                        (language === 'yaml' && (code.includes('database:') || code.includes('server:')))) {
+                        let configName = 'config';
+                        if (lowerCode.includes('docker')) configName = 'docker';
+                        if (lowerCode.includes('nginx')) configName = 'nginx';
+                        if (lowerCode.includes('env')) configName = '.env';
+                        const extension = language === 'json' ? '.json' : (language === 'yaml' || language === 'yml' ? '.yml' : '.conf');
+                        return { path: `config/${configName}${extension}`, type: 'config' };
+                    }
+                    
+                    const defaultNames = {
+                        'python': 'script.py',
+                        'javascript': 'script.js',
+                        'html': 'index.html',
+                        'css': 'styles.css',
+                        'json': 'data.json',
+                        'yaml': 'config.yml',
+                        'yml': 'config.yml',
+                        'sql': 'query.sql',
+                        'bash': 'script.sh',
+                        'shell': 'script.sh',
+                        'markdown': 'README.md',
+                        'md': 'README.md',
+                        'dockerfile': 'Dockerfile',
+                        'xml': 'config.xml'
+                    };
+                    
+                    const baseName = defaultNames[language] || `file.${language || 'txt'}`;
+                    return { path: baseName, type: 'generic' };
+                },
+                
+                getFileTypeFromPath(path) {
+                    if (path.includes('/routes/')) return 'route';
+                    if (path.includes('/models/')) return 'model';
+                    if (path.includes('/components/')) return 'react';
+                    if (path.includes('/tests/')) return 'test';
+                    if (path.includes('/config/')) return 'config';
+                    if (path.endsWith('README.md')) return 'doc';
+                    return 'generic';
+                },
+                
+                extractFilesFromMessage(messageContent) {
+                    const files = [];
+                    const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
+                    let match;
+                    
+                    while ((match = codeBlockRegex.exec(messageContent)) !== null) {
+                        let language = match[1] || 'text';
+                        let code = match[2].trim();
+                        let fileNameHint = null;
+                        
+                        if (language.includes(':')) {
+                            const parts = language.split(':');
+                            language = parts[0];
+                            fileNameHint = parts.slice(1).join(':');
+                        }
+                        
+                        const detection = this.smartFileDetection(code, language, fileNameHint);
+                        
+                        files.push({ path: detection.path, content: code });
+                    }
+                    
+                    return files;
+                },
+                
+                async sendMessage() {
+                    if (this.isStreaming) {
+                        this.stopStreaming();
+                        return;
+                    }
+                    
+                    const input = document.getElementById('chatInput');
+                    const message = input.value.trim();
+                    if (!message && this.importedFiles.length === 0) return;
+                    
+                    const isNewChat = this.newChatMode || !this.currentConversationId;
+                    if (isNewChat) {
+                        this.currentConversationId = this.generateUUID();
+                        this.currentChatTitle = message.substring(0, 40) + (message.length > 40 ? '...' : '') || 'New chat';
+                        this.newChatMode = false;
+                        history.replaceState(null, '', `${this.FRONTEND_BASE_PATH}/${this.currentConversationId}`);
+                    }
+                    
+                    this.messages.push({ type: 'user', content: message, expanded: true, needsExpansion: false, files: [...this.importedFiles] });
+                    const aiMessageIndex = this.messages.push({ type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true }) - 1;
+                    
+                    input.value = '';
+                    this.importedFiles = [];
+                    this.adjustTextareaHeight();
+                    this.isStreaming = true;
+                    this.scrollToNewMessage();
+                    
+                    try {
+                        const response = await fetch(this.API_MESSAGE_STREAM_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ prompt: message, conversation_id: this.currentConversationId })
+                        });
+                        
+                        const reader = response.body.getReader();
+                        const decoder = new TextDecoder();
+                        let fullResponse = '';
+                        
+                        while (true) {
+                            const { done, value } = await reader.read();
+                            if (done) break;
+                            
+                            const chunk = decoder.decode(value);
+                            const lines = chunk.split('\n');
+                            
+                            for (const line of lines) {
+                                if (line.startsWith('data: ')) {
+                                    try {
+                                        const data = JSON.parse(line.slice(6));
+                                        if (data.chunk) {
+                                            fullResponse += data.chunk;
+                                            this.messages[aiMessageIndex].content = fullResponse;
+                                            this.messages[aiMessageIndex].needsExpansion = fullResponse.length > 500;
+                                            this.scrollToNewMessage();
+                                        } else if (data.done) {
+                                            this.messages[aiMessageIndex].isStreaming = false;
+                                            await this.refreshConversations();
+                                            this.$nextTick(() => {
+                                                this.highlightCodeBlocks();
+                                                setTimeout(() => initLucide(), 100);
+                                            });
+                                        } else if (data.error) {
+                                            this.messages[aiMessageIndex].content = `Error: ${data.error}`;
+                                            this.messages[aiMessageIndex].isStreaming = false;
+                                        }
+                                    } catch (e) {
+                                        console.error('Parse error:', e);
+                                    }
+                                }
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Stream error:', error);
+                        this.messages[aiMessageIndex].content = `Sorry, an error occurred: ${error.message}`;
+                        this.messages[aiMessageIndex].isStreaming = false;
+                    } finally {
+                        this.isStreaming = false;
+                        this.scrollToNewMessage();
+                        await this.refreshConversations();
+                        setTimeout(() => initLucide(), 100);
+                    }
+                },
+                
+                stopStreaming() {
+                    this.isStreaming = false;
+                    const streamingMessage = this.messages.find(m => m.isStreaming);
+                    if (streamingMessage) {
+                        streamingMessage.isStreaming = false;
+                        if (streamingMessage.content === '') {
+                            streamingMessage.content = 'Generation stopped by user.';
+                        }
+                    }
+                },
+                
+                convertMarkdownWithHighlighting(text, isStreaming) {
+                    if (!text) return isStreaming ? '<span class="streaming-cursor"></span>' : '';
+                    try {
+                        let html = marked.parse(text, { breaks: true, highlight: (code, lang) => {
+                            const language = detectLanguage(code, lang);
+                            const escapedCode = escapeHtml(code);
+                            return `<pre class="code-block-wrapper"><code class="language-${language}">${escapedCode}</code></pre>`;
+                        } });
+                        if (isStreaming) html += '<span class="streaming-cursor"></span>';
+                        return html;
+                    } catch (error) {
+                        return text + (isStreaming ? '<span class="streaming-cursor"></span>' : '');
+                    }
+                },
+                
+                highlightCodeBlocks() {
+                    setTimeout(() => {
+                        document.querySelectorAll('.markdown-content pre code').forEach((codeElement) => {
+                            const preElement = codeElement.parentElement;
+                            if (!preElement.hasAttribute('data-cm-initialized')) {
+                                preElement.setAttribute('data-cm-initialized', 'true');
+                                const wrapper = document.createElement('div');
+                                wrapper.className = 'code-block-wrapper';
+                                preElement.parentNode.insertBefore(wrapper, preElement);
+                                wrapper.appendChild(preElement);
+                                
+                                const copyBtn = document.createElement('button');
+                                copyBtn.className = 'code-copy-btn';
+                                copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> Copy';
+                                wrapper.appendChild(copyBtn);
+                                
+                                const code = codeElement.textContent;
+                                const language = (codeElement.className.match(/language-(\w+)/) || [])[1] || 'javascript';
+                                
+                                try {
+                                    const editor = CodeMirror(preElement, {
+                                        value: code,
+                                        mode: language,
+                                        theme: 'dracula',
+                                        lineNumbers: true,
+                                        readOnly: true,
+                                        viewportMargin: Infinity
+                                    });
+                                    editor.setSize(null, 'auto');
+                                } catch(e) {
+                                    console.error('CodeMirror error:', e);
+                                }
+                                
+                                copyBtn.addEventListener('click', () => {
+                                    navigator.clipboard.writeText(code).then(() => {
+                                        copyBtn.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> Copied!';
+                                        copyBtn.classList.add('copied');
+                                        setTimeout(() => {
+                                            copyBtn.innerHTML = '<i data-lucide="copy" class="w-3 h-3"></i> Copy';
+                                            copyBtn.classList.remove('copied');
+                                            if (window.lucide) lucide.createIcons();
+                                        }, 2000);
+                                    });
+                                });
+                            }
+                        });
+                        if (window.lucide) lucide.createIcons();
+                    }, 150);
+                },
+                
+                openForgeModal() { this.forgeModalOpen = true; setTimeout(() => initLucide(), 100); },
+                
+                async executeForge() { 
+                    if (!this.forgePrompt.trim()) { this.showForgeStatus('Please enter a prompt describing the code you want to generate', 'error'); return; } 
+                    this.forgeExecuting = true; this.showForgeStatus('Generating code with AI...', 'info'); this.forgeGeneratedFiles = []; 
+                    try { 
+                        const requestBody = { 
+                            prompt: this.forgePrompt,
+                            platform: 'github',
+                            repository_name: 'temp',
+                            project_context: this.forgeContext || ''
+                        };
+                        const response = await fetch(this.API_FORGE_GENERATE_URL, { 
+                            method: 'POST', 
+                            headers: { 'Content-Type': 'application/json' }, 
+                            body: JSON.stringify(requestBody)
+                        }); 
+                        const result = await response.json(); 
+                        
+                        if (result.success && result.task_id) {
+                            this.pollForgeTask(result.task_id);
+                            this.showForgeStatus('Generation started! Check back in a moment...', 'success');
+                        } else { 
+                            this.showForgeStatus(`Error: ${result.error}`, 'error'); 
+                        } 
+                    } catch (error) { 
+                        this.showForgeStatus(`Error: ${error.message}`, 'error'); 
+                    } finally { 
+                        this.forgeExecuting = false; 
+                        setTimeout(() => initLucide(), 100);
+                    } 
+                },
+                
+                async pollForgeTask(taskId) {
+                    const maxAttempts = 30;
+                    let attempts = 0;
+                    
+                    const checkTask = async () => {
+                        try {
+                            const response = await fetch(`/forge/tasks/${taskId}`);
+                            if (response.ok) {
+                                const data = await response.json();
+                                if (data.task.status === 'completed') {
+                                    this.showForgeStatus('Code generation completed successfully! You can now push it using the button on each message.', 'success');
+                                    this.forgeModalOpen = false;
+                                    this.forgePrompt = '';
+                                    this.forgeContext = '';
+                                } else if (data.task.status === 'failed') {
+                                    this.showForgeStatus(`Generation failed: ${data.task.error_message}`, 'error');
+                                } else if (attempts < maxAttempts) {
+                                    attempts++;
+                                    setTimeout(checkTask, 2000);
+                                } else {
+                                    this.showForgeStatus('Generation is taking longer than expected. Check status later.', 'error');
+                                }
+                            }
+                        } catch (error) {
+                            console.error('Polling error:', error);
+                        }
+                    };
+                    
+                    setTimeout(checkTask, 2000);
+                },
+                
+                showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
+                
+                pushCodeToGit(message) {
+                    const files = this.extractFilesFromMessage(message.content);
+                    if (files.length === 0) {
+                        this.showPushStatus('No code blocks found in this message to push.', 'error');
+                        return;
+                    }
+                    
+                    this.filesToPush = files;
+                    this.selectedPlatform = 'github';
+                    this.isCreatingNewRepo = false;
+                    this.selectedRepository = '';
+                    this.newRepoName = '';
+                    this.pushBranch = 'main';
+                    this.pushStatus = '';
+                    this.gitModalOpen = true;
+                    
+                    this.loadUserRepositories();
+                    
+                    setTimeout(() => initLucide(), 100);
+                },
+                
+                async loadUserRepositories() {
+                    try {
+                        const response = await fetch(`${this.API_FORGE_REPOSITORIES_URL}?platform=${this.selectedPlatform}`);
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success) {
+                                this.userRepositories = data.repositories || [];
+                            } else {
+                                console.error('Error loading repos:', data.error);
+                                this.userRepositories = [];
+                            }
+                        } else {
+                            this.userRepositories = [];
+                        }
+                    } catch (error) {
+                        console.error('Error loading repositories:', error);
+                        this.userRepositories = [];
+                    }
+                    setTimeout(() => initLucide(), 100);
+                },
+                
+                async submitGitPush() {
+                    let repositoryName = '';
+                    let workspace = null;
+                    
+                    if (this.isCreatingNewRepo) {
+                        if (!this.newRepoName.trim()) {
+                            this.showPushStatus('Please enter a repository name', 'error');
+                            return;
+                        }
+                        repositoryName = this.newRepoName.trim();
+                    } else {
+                        if (!this.selectedRepository) {
+                            this.showPushStatus('Please select a repository', 'error');
+                            return;
+                        }
+                        const repo = JSON.parse(this.selectedRepository);
+                        repositoryName = repo.full_name;
+                        if (this.selectedPlatform === 'bitbucket') {
+                            workspace = repo.full_name.split('/')[0];
+                        }
+                    }
+                    
+                    if (this.filesToPush.length === 0) {
+                        this.showPushStatus('No files to push', 'error');
+                        return;
+                    }
+                    
+                    this.isPushing = true;
+                    this.showPushStatus('Pushing to repository...', 'info');
+                    
+                    const payload = {
+                        platform: this.selectedPlatform,
+                        repository_name: repositoryName,
+                        files: this.filesToPush,
+                        branch: this.pushBranch || 'main',
+                        commit_message: `Mindus Forge: Added ${this.filesToPush.length} file(s)`
+                    };
+                    
+                    if (workspace) payload.workspace = workspace;
+                    
+                    try {
+                        const response = await fetch(this.API_FORGE_PUSH_DIRECT_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        
+                        const result = await response.json();
+                        
+                        if (result.success) {
+                            this.showPushStatus(`✅ Success! ${result.files_count || this.filesToPush.length} file(s) pushed to ${repositoryName} (${this.pushBranch || 'main'})`, 'success');
+                            
+                            this.messages.push({
+                                type: 'assistant',
+                                content: `✅ **Push successful!**\n\nI've pushed ${result.files_count || this.filesToPush.length} file(s) to **${repositoryName}** on branch **${this.pushBranch || 'main'}**.\n\nYou can now pull the changes to see the code.`,
+                                expanded: true,
+                                needsExpansion: false,
+                                isStreaming: false
+                            });
+                            
+                            setTimeout(() => {
+                                this.closeGitModal();
+                                this.scrollToNewMessage();
+                            }, 2000);
+                        } else {
+                            this.showPushStatus(`❌ Error: ${result.error || 'Unknown error'}`, 'error');
+                        }
+                    } catch (error) {
+                        console.error('Push error:', error);
+                        this.showPushStatus(`❌ Network error: ${error.message}`, 'error');
+                    } finally {
+                        this.isPushing = false;
+                        setTimeout(() => initLucide(), 100);
+                    }
+                },
+                
+                showPushStatus(message, type) {
+                    this.pushStatus = message;
+                    this.pushStatusType = type;
+                    if (type !== 'info') {
+                        setTimeout(() => {
+                            if (this.pushStatus === message) {
+                                this.pushStatus = '';
+                            }
+                        }, 5000);
+                    }
+                },
+                
+                closeGitModal() {
+                    this.gitModalOpen = false;
+                    this.filesToPush = [];
+                    this.pushStatus = '';
+                    this.selectedRepository = '';
+                    this.newRepoName = '';
+                },
+                
+                startNewChat() { 
+                    if (this.isStreaming) this.stopStreaming();
+                    this.messages = []; 
+                    this.importedFiles = []; 
+                    this.newChatMode = true; 
+                    this.currentChatTitle = 'New chat'; 
+                    this.currentConversationId = this.generateUUID(); 
+                    const input = document.getElementById('chatInput'); 
+                    if (input) input.value = ''; 
+                    this.adjustTextareaHeight(); 
+                    history.replaceState(null, '', this.FRONTEND_BASE_PATH); 
+                    this.scrollToTop(); 
+                    this.refreshConversations();
+                    setTimeout(() => initLucide(), 100);
+                },
+                
+                async deleteChat(chatId) {
+                    if (!confirm('Are you sure you want to delete this conversation?')) { this.activeChatMenu = null; return; }
+                    try {
+                        const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${chatId}`, { method: 'DELETE' });
+                        if (response.ok) {
+                            if (this.currentConversationId === chatId) this.startNewChat();
+                            await this.refreshConversations();
+                            alert('Chat deleted successfully!');
+                        } else alert('Error deleting chat');
+                    } catch (error) { console.error('Error deleting chat:', error); alert('Error deleting chat'); }
+                    this.activeChatMenu = null;
+                },
+                
+                async renameChat(chatId, currentTitle) {
+                    const newTitle = prompt('Rename conversation:', currentTitle);
+                    if (newTitle && newTitle.trim()) {
+                        try {
+                            const response = await fetch(this.API_RENAME_URL, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ conversation_id: chatId, new_title: newTitle.trim() })
+                            });
+                            if (response.ok) {
+                                if (this.currentConversationId === chatId) this.currentChatTitle = newTitle.trim();
+                                await this.refreshConversations();
+                            }
+                        } catch (error) { console.error('Error renaming chat:', error); }
+                    }
+                    this.activeChatMenu = null;
+                },
+                
+                async renameCurrentChat() { 
+                    const newTitle = prompt('Rename chat:', this.currentChatTitle); 
+                    if (newTitle && newTitle.trim()) {
+                        try {
+                            const response = await fetch(this.API_RENAME_URL, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ conversation_id: this.currentConversationId, new_title: newTitle.trim() })
+                            });
+                            if (response.ok) {
+                                this.currentChatTitle = newTitle.trim();
+                                await this.refreshConversations();
+                            }
+                        } catch (error) { console.error('Error renaming chat:', error); }
+                    }
+                    this.chatManagementOpen = false; 
+                },
+                
+                async deleteCurrentChat() { 
+                    if (!confirm('Are you sure you want to delete this chat?')) { this.chatManagementOpen = false; return; } 
+                    if (this.currentConversationId) { 
+                        try { 
+                            const response = await fetch(`${this.API_DELETE_SINGLE_URL}/${this.currentConversationId}`, { method: 'DELETE' }); 
+                            if (response.ok) { 
+                                this.startNewChat(); 
+                                await this.refreshConversations();
+                                alert('Chat deleted successfully!'); 
+                            } else alert('Error deleting chat');
+                        } catch (error) { console.error('Error deleting chat:', error); alert('Error deleting chat'); } 
+                    } 
+                    this.chatManagementOpen = false; 
+                },
+                
+                async clearAllHistory() { 
+                    if (!confirm('Are you sure you want to delete ALL your chat history? This action cannot be undone.')) { this.profileMenuOpen = false; return; } 
+                    try { 
+                        const response = await fetch(this.API_DELETE_ALL_URL, { method: 'DELETE' }); 
+                        if (response.ok) { 
+                            this.startNewChat(); 
+                            this.userConversations = []; 
+                            alert('All history cleared successfully!'); 
+                        } else alert('Error clearing history');
+                    } catch (error) { console.error('Error clearing history:', error); alert('Error clearing history'); } 
+                },
+                
+                addFileFromComputer() { 
+                    if (this.importedFiles.length >= 10) { alert('You can only import up to 10 files.'); this.importMenuOpen = false; return; } 
+                    const fileInput = document.createElement('input'); 
+                    fileInput.type = 'file'; 
+                    fileInput.multiple = true; 
+                    document.body.appendChild(fileInput); 
+                    fileInput.addEventListener('change', (e) => { this.handleFileUpload(e.target.files); document.body.removeChild(fileInput); }); 
+                    fileInput.click(); 
+                },
+                
+                addRepository() { this.openForgeModal(); this.importMenuOpen = false; },
+                addSpace() { alert("Space selection would open here."); this.importMenuOpen = false; },
+                removeFile(index) { this.importedFiles.splice(index, 1); },
+                clearAllFiles() { this.importedFiles = []; },
+                
+                handleFileUpload(files) { 
+                    const currentCount = this.importedFiles.length; 
+                    const remainingSlots = 10 - currentCount; 
+                    if (files.length > remainingSlots) { 
+                        alert(`You can only add ${remainingSlots} more file(s).`); 
+                        files = Array.from(files).slice(0, remainingSlots); 
+                    } 
+                    for (let i = 0; i < files.length; i++) { 
+                        const file = files[i]; 
+                        let fileType = 'document'; 
+                        if (file.name.match(/\.(js|ts|java|cpp|py|rb|php|html|css|json|xml|yml|yaml)$/i)) fileType = 'code'; 
+                        else if (file.name.match(/\.(jpg|jpeg|png|gif|svg|bmp|webp)$/i)) fileType = 'image'; 
+                        this.importedFiles.push({ file: file, name: file.name, size: this.formatFileSize(file.size), type: fileType }); 
+                    } 
+                },
+                
+                formatFileSize(bytes) { 
+                    if (bytes === 0) return '0 Bytes'; 
+                    const k = 1024; 
+                    const sizes = ['Bytes', 'KB', 'MB', 'GB']; 
+                    const i = Math.floor(Math.log(bytes) / Math.log(k)); 
+                    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]; 
+                },
+                
+                adjustTextareaHeight() { 
+                    const textarea = document.getElementById('chatInput'); 
+                    if (textarea) { 
+                        textarea.style.height = 'auto'; 
+                        textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px'; 
+                    } 
+                },
+                
+                scrollToNewMessage() { 
+                    setTimeout(() => { 
+                        const container = document.getElementById('chatContainer'); 
+                        if (container) container.scrollTop = container.scrollHeight; 
+                    }, 100); 
+                },
+                
+                scrollToTop() { 
+                    const container = document.getElementById('chatContainer'); 
+                    if (container) container.scrollTop = 0; 
+                },
+                
+                toggleMessageExpand(index) { this.messages[index].expanded = !this.messages[index].expanded; },
+                
+                copyMessage(index) { 
+                    const message = this.messages[index]; 
+                    navigator.clipboard.writeText(message.content).then(() => { 
+                        const copyBtn = event.target.closest('.copy-message-btn'); 
+                        copyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4 text-green-500"></i>'; 
+                        setTimeout(() => { copyBtn.innerHTML = '<i data-lucide="copy" class="w-4 h-4 text-gray-500"></i>'; initLucide(); }, 2000); 
+                        initLucide();
+                    }); 
+                },
+                
+                copyShareUrl() { 
+                    navigator.clipboard.writeText(this.shareUrl).then(() => { 
+                        alert('URL copied to clipboard!'); 
+                        this.shareMenuOpen = false; 
+                    }); 
+                },
+                
+                suggestedPrompt(prompt) { 
+                    const input = document.getElementById('chatInput'); 
+                    input.value = prompt; 
+                    this.adjustTextareaHeight(); 
+                    input.focus(); 
+                },
+                
+                updateChatMenuPosition(event) { 
+                    const rect = event.target.getBoundingClientRect(); 
+                    this.chatManagementPosition = { x: rect.left, y: rect.bottom + window.scrollY }; 
+                },
+                
+                setupDragAndDrop() { 
+                    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => { 
+                        document.addEventListener(eventName, (e) => { e.preventDefault(); e.stopPropagation(); }, false); 
+                    }); 
+                },
+                
+                handleDragOver(e) { this.dragCounter++; this.isDragging = true; },
+                handleContainerDragLeave(e) { if (!e.currentTarget.contains(e.relatedTarget)) { this.dragCounter--; if (this.dragCounter <= 0) { this.isDragging = false; this.dragCounter = 0; } } },
+                handleDragLeave(e) { this.dragCounter--; if (this.dragCounter <= 0) { this.isDragging = false; this.dragCounter = 0; } },
+                handleDrop(e) { this.isDragging = false; this.dragCounter = 0; const files = e.dataTransfer.files; if (files.length > 0) this.handleFileUpload(files); },
+                
+                generateUUID() { 
+                    return ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)); 
+                },
+                
+                loadConversationId() { 
+                    const pathSegments = window.location.pathname.split('/').filter(segment => segment.length > 0); 
+                    const copilotIndex = pathSegments.indexOf('mindus_forge'); 
+                    if (copilotIndex !== -1 && copilotIndex + 1 < pathSegments.length) { 
+                        this.currentConversationId = pathSegments[copilotIndex + 1]; 
+                        this.selectConversation(this.currentConversationId); 
+                        this.newChatMode = false; 
+                    } else { 
+                        this.currentConversationId = this.generateUUID(); 
+                        this.newChatMode = true; 
+                    } 
+                },
+                
+                handleResize() { const isMobile = window.innerWidth < 1024; },
+                get chatInputValue() { const input = document.getElementById('chatInput'); return input ? input.value : ''; }
+            }));
+        });
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</body>
+</html>
