@@ -340,7 +340,6 @@
             font-weight: 500;
         }
         
-        /* Push button styling */
         .push-code-btn {
             position: absolute;
             top: 8px;
@@ -366,7 +365,6 @@
             color: white;
         }
         
-        /* Force icon visibility */
         svg:not([fill]) {
             stroke: currentColor;
             stroke-width: 2;
@@ -402,7 +400,6 @@
             </button>
         </div>
 
-        <!-- Navigation Links -->
         <nav class="px-4 mb-4">
             <a href="/dashboard" class="nav-link flex items-center gap-3 px-3 py-2.5 text-gray-600 rounded-xl text-[15px] transition-all">
                 <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
@@ -475,7 +472,6 @@
             </div>
         </nav>
 
-        <!-- User Profile Section - Dynamic Email Display -->
         <div class="mt-auto border-t border-black/5 min-w-[320px]">
             <div class="p-4 space-y-1">
                 <button @click="sidebarOpen = false" class="w-full flex items-center gap-3 px-3 py-2 text-gray-500 hover:bg-gray-50 rounded-lg text-sm">
@@ -522,7 +518,6 @@
         </div>
     </aside>
 
-    <!-- Main Content -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
         <header class="flex-none bg-transparent backdrop-blur-sm pt-safe">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
@@ -572,7 +567,6 @@
             </div>
         </header>
 
-        <!-- Drag and Drop Overlay -->
         <div x-show="isDragging" @dragover.prevent @drop.prevent="handleDrop" @dragleave="handleDragLeave" class="fixed inset-0 z-50 bg-white/90 flex items-center justify-center pointer-events-auto" x-cloak>
             <div class="drag-overlay rounded-2xl w-full max-w-2xl mx-4 h-64 flex flex-col items-center justify-center">
                 <i data-lucide="upload-cloud" class="w-16 h-16 text-blue-500 mb-4"></i>
@@ -581,7 +575,6 @@
             </div>
         </div>
 
-        <!-- Forge Generation Modal -->
         <div x-show="forgeModalOpen" @click.away="forgeModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="forge-card rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
                 <div class="p-5 border-b border-black/10 sticky top-0 bg-white/98 backdrop-blur-sm">
@@ -605,7 +598,6 @@
             </div>
         </div>
 
-        <!-- Git Push Modal -->
         <div x-show="gitModalOpen" @click.away="gitModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="forge-card rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto" @click.stop>
                 <div class="p-5 border-b border-black/10">
@@ -734,7 +726,6 @@
             </div>
         </div>
 
-        <!-- Chat Zone -->
         <div class="flex-1 overflow-y-auto custom-scrollbar" id="chatContainer">
             <div class="max-w-3xl mx-auto py-6 md:py-10 px-4 space-y-6 md:space-y-10">
                 <template x-if="messages.length === 0 && !isLoading && !isStreaming">
@@ -782,7 +773,6 @@
             </div>
         </div>
 
-        <!-- Footer with Input -->
         <footer class="flex-none sticky bottom-0 bg-gradient-to-t from-white/95 via-white/90 to-transparent backdrop-blur-sm border-t border-black/5 pb-safe z-20">
             <div class="max-w-3xl mx-auto relative px-4 md:px-6 py-3">
                 
@@ -838,7 +828,6 @@
     <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
 
     <script>
-        // Helper functions
         function escapeHtml(text) {
             if (!text) return '';
             const div = document.createElement('div');
@@ -1015,128 +1004,42 @@
                     }
                 },
                 
-                smartFileDetection(code, language, fileNameHint = null) {
-                    if (fileNameHint) {
-                        return { path: fileNameHint, type: this.getFileTypeFromPath(fileNameHint) };
-                    }
-                    
-                    const lowerCode = code.toLowerCase();
-                    
-                    if (lowerCode.includes('#') && (lowerCode.includes('getting started') || lowerCode.includes('installation') || lowerCode.includes('usage'))) {
-                        return { path: 'README.md', type: 'doc' };
-                    }
-                    
-                    if ((lowerCode.includes('@app.route') || lowerCode.includes('@router.get') || lowerCode.includes('@router.post') ||
-                         lowerCode.includes('app.get') || lowerCode.includes('app.post') || lowerCode.includes('express.Router()')) &&
-                        (language === 'python' || language === 'javascript')) {
-                        let routeName = 'api';
-                        const routeMatch = code.match(/@(?:app|router)\.(?:get|post|put|delete)\(['"]([^'"]+)['"]/);
-                        if (routeMatch) {
-                            const route = routeMatch[1].replace(/^\//, '').replace(/\//g, '_');
-                            routeName = route || 'routes';
-                        }
-                        const fileName = language === 'python' ? `${routeName}_routes.py` : `${routeName}_routes.js`;
-                        return { path: `routes/${fileName}`, type: 'route' };
-                    }
-                    
-                    if ((lowerCode.includes('class') && (lowerCode.includes('db.model') || lowerCode.includes('base') || 
-                         lowerCode.includes('column') || lowerCode.includes('integer') || lowerCode.includes('string')) ||
-                         lowerCode.includes('schema') || lowerCode.includes('mongoose.model'))) {
-                        let modelName = 'model';
-                        const classMatch = code.match(/class\s+(\w+)(?:\s*\(|\s*:)/);
-                        if (classMatch) {
-                            modelName = classMatch[1].toLowerCase().replace(/model$/, '');
-                        }
-                        const fileName = language === 'python' ? `${modelName}_model.py` : `${modelName}.model.js`;
-                        return { path: `models/${fileName}`, type: 'model' };
-                    }
-                    
-                    if ((lowerCode.includes('react') || lowerCode.includes('jsx') || lowerCode.includes('usestate') || 
-                         lowerCode.includes('useeffect') || lowerCode.includes('return (')) &&
-                        (language === 'javascript' || language === 'jsx')) {
-                        let componentName = 'Component';
-                        const componentMatch = code.match(/function\s+(\w+)\s*\(|const\s+(\w+)\s*=\s*\(?\)?\s*=>|class\s+(\w+)\s+extends/);
-                        if (componentMatch) {
-                            componentName = componentMatch[1] || componentMatch[2] || componentMatch[3] || 'Component';
-                        }
-                        const extension = code.includes('import React') ? '.jsx' : '.js';
-                        return { path: `components/${componentName}${extension}`, type: 'react' };
-                    }
-                    
-                    if ((lowerCode.includes('describe(') || lowerCode.includes('it(') || lowerCode.includes('test(') ||
-                         lowerCode.includes('pytest') || lowerCode.includes('unittest') || lowerCode.includes('@pytest'))) {
-                        let testName = 'test';
-                        const testMatch = code.match(/(?:describe|test)\s*\(\s*['"]([^'"]+)['"]/);
-                        if (testMatch) {
-                            testName = testMatch[1].toLowerCase().replace(/\s/g, '_');
-                        }
-                        const fileName = language === 'python' ? `test_${testName}.py` : `${testName}.test.js`;
-                        return { path: `tests/${fileName}`, type: 'test' };
-                    }
-                    
-                    if (lowerCode.includes('config') || lowerCode.includes('settings') || 
-                        (language === 'json' && (code.includes('"env"') || code.includes('"port"') || code.includes('"database"'))) ||
-                        (language === 'yaml' && (code.includes('database:') || code.includes('server:')))) {
-                        let configName = 'config';
-                        if (lowerCode.includes('docker')) configName = 'docker';
-                        if (lowerCode.includes('nginx')) configName = 'nginx';
-                        if (lowerCode.includes('env')) configName = '.env';
-                        const extension = language === 'json' ? '.json' : (language === 'yaml' || language === 'yml' ? '.yml' : '.conf');
-                        return { path: `config/${configName}${extension}`, type: 'config' };
-                    }
-                    
-                    const defaultNames = {
-                        'python': 'script.py',
-                        'javascript': 'script.js',
-                        'html': 'index.html',
-                        'css': 'styles.css',
-                        'json': 'data.json',
-                        'yaml': 'config.yml',
-                        'yml': 'config.yml',
-                        'sql': 'query.sql',
-                        'bash': 'script.sh',
-                        'shell': 'script.sh',
-                        'markdown': 'README.md',
-                        'md': 'README.md',
-                        'dockerfile': 'Dockerfile',
-                        'xml': 'config.xml'
-                    };
-                    
-                    const baseName = defaultNames[language] || `file.${language || 'txt'}`;
-                    return { path: baseName, type: 'generic' };
-                },
-                
-                getFileTypeFromPath(path) {
-                    if (path.includes('/routes/')) return 'route';
-                    if (path.includes('/models/')) return 'model';
-                    if (path.includes('/components/')) return 'react';
-                    if (path.includes('/tests/')) return 'test';
-                    if (path.includes('/config/')) return 'config';
-                    if (path.endsWith('README.md')) return 'doc';
-                    return 'generic';
-                },
-                
+                // NOUVELLE FONCTION extractFilesFromMessage - Format: ```langage:chemin/vers/fichier
                 extractFilesFromMessage(messageContent) {
                     const files = [];
-                    const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
+                    // Regex qui capture: ```langage:chemin/vers/fichier\ncontenu```
+                    const codeBlockRegex = /```(\w+):([^\n]+)\n([\s\S]*?)```/g;
                     let match;
                     
                     while ((match = codeBlockRegex.exec(messageContent)) !== null) {
-                        let language = match[1] || 'text';
-                        let code = match[2].trim();
-                        let fileNameHint = null;
+                        let language = match[1];
+                        let filepath = match[2].trim();
+                        let content = match[3].trim();
                         
-                        if (language.includes(':')) {
-                            const parts = language.split(':');
-                            language = parts[0];
-                            fileNameHint = parts.slice(1).join(':');
-                        }
+                        // S'assurer que le chemin n'a pas d'espace au début
+                        filepath = filepath.replace(/^[\s\/]+/, '');
                         
-                        const detection = this.smartFileDetection(code, language, fileNameHint);
-                        
-                        files.push({ path: detection.path, content: code });
+                        files.push({ 
+                            path: filepath, 
+                            content: content,
+                            language: language 
+                        });
                     }
                     
+                    // Si aucun fichier trouvé au format standard, essayer l'ancien format
+                    if (files.length === 0) {
+                        const fallbackRegex = /```(\w*)\n([\s\S]*?)```/g;
+                        let fileCounter = 1;
+                        while ((match = fallbackRegex.exec(messageContent)) !== null) {
+                            let language = match[1] || 'text';
+                            let content = match[2].trim();
+                            let filename = `file_${fileCounter}.${language === 'python' ? 'py' : language}`;
+                            files.push({ path: filename, content: content, language: language });
+                            fileCounter++;
+                        }
+                    }
+                    
+                    console.log(`📁 ${files.length} fichier(s) extrait(s):`, files.map(f => f.path));
                     return files;
                 },
                 
