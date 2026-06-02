@@ -1,7 +1,7 @@
 """
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
-Version avec gestion des sessions de chat et compatibilité existante
+Version avec gestion des sessions de chat et abonnements Stripe
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -51,6 +51,7 @@ class User(db.Model):
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     forge_tasks = db.relationship('ForgeTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    subscription = db.relationship('Subscription', backref='user', uselist=False, cascade='all, delete-orphan')
     
     def to_dict(self):
         return {
@@ -90,6 +91,7 @@ class User(db.Model):
 
 
 class ApiKey(db.Model):
+    """Modèle des clés API pour l'authentification externe"""
     __tablename__ = 'api_keys'
     __table_args__ = {'extend_existing': True}
     
@@ -131,8 +133,6 @@ class ChatSession(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # PAS DE RELATION messages ici - elle sera gérée via les requêtes directes
-    
     __table_args__ = (
         db.Index('idx_chat_session_user', 'user_id'),
         db.Index('idx_chat_session_active', 'is_active'),
@@ -168,7 +168,6 @@ class ChatMessage(db.Model):
     files_data = db.Column(db.Text, default='')
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     
-    # Propriété pour compatibilité avec le code existant
     @property
     def created_at(self):
         return self.timestamp
@@ -245,3 +244,96 @@ class ForgeTask(db.Model):
     
     def __repr__(self):
         return f'<ForgeTask {self.id}: {self.status} - {self.project_name or self.repository_name}>'
+
+
+class Subscription(db.Model):
+    """
+    Modèle des abonnements Stripe - Table pour la gestion des paiements et crédits.
+    Lié à un utilisateur (relation un-à-un).
+    """
+    __tablename__ = 'subscriptions'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True)
+    
+    # Identifiants Stripe
+    stripe_customer_id = db.Column(db.String(255), nullable=True)
+    stripe_subscription_id = db.Column(db.String(255), nullable=True)
+    
+    # Informations du plan
+    plan_type = db.Column(db.String(50), nullable=False, default='free_tier')
+    # Valeurs possibles: 'free_tier', 'solo_web', 'pro_web', 'api_dev', 'api_scale'
+    
+    plan_status = db.Column(db.String(50), nullable=False, default='active')
+    # Statuts Stripe: 'active', 'past_due', 'unpaid', 'canceled', 'incomplete', 'incomplete_expired', 'trialing'
+    
+    # Crédits et quotas
+    forge_credits = db.Column(db.Integer, nullable=False, default=1)
+    # 1 crédit = 1 génération/push de projet Forge
+    # Le plan gratuit offre 1 crédit à l'inscription
+    # Les plans payants offrent des crédits mensuels rechargeables
+    
+    api_calls_count = db.Column(db.Integer, nullable=False, default=0)
+    # Compteur d'appels API pour les plans avec quotas
+    
+    # Période d'abonnement
+    current_period_start = db.Column(db.DateTime, nullable=True)
+    current_period_end = db.Column(db.DateTime, nullable=True)
+    canceled_at = db.Column(db.DateTime, nullable=True)
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    __table_args__ = (
+        db.Index('idx_subscription_user', 'user_id'),
+        db.Index('idx_subscription_stripe_customer', 'stripe_customer_id'),
+        db.Index('idx_subscription_stripe_subscription', 'stripe_subscription_id'),
+        db.Index('idx_subscription_plan_type', 'plan_type'),
+        db.Index('idx_subscription_plan_status', 'plan_status'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'stripe_customer_id': self.stripe_customer_id,
+            'stripe_subscription_id': self.stripe_subscription_id,
+            'plan_type': self.plan_type,
+            'plan_status': self.plan_status,
+            'forge_credits': self.forge_credits,
+            'api_calls_count': self.api_calls_count,
+            'current_period_start': self.current_period_start.isoformat() if self.current_period_start else None,
+            'current_period_end': self.current_period_end.isoformat() if self.current_period_end else None,
+            'canceled_at': self.canceled_at.isoformat() if self.canceled_at else None,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+    
+    def is_active(self) -> bool:
+        """Vérifie si l'abonnement est actif et en règle."""
+        return self.plan_status == 'active'
+    
+    def is_in_good_standing(self) -> bool:
+        """Vérifie si l'utilisateur est en règle (pas de défaut de paiement)."""
+        return self.plan_status in ['active', 'trialing']
+    
+    def has_forge_credits(self) -> bool:
+        """Vérifie si l'utilisateur a des crédits Forge disponibles."""
+        return self.forge_credits > 0 and self.is_in_good_standing()
+    
+    def use_forge_credit(self) -> bool:
+        """Utilise un crédit Forge (décrémente le compteur)."""
+        if self.forge_credits > 0:
+            self.forge_credits -= 1
+            return True
+        return False
+    
+    def add_forge_credits(self, amount: int):
+        """Ajoute des crédits Forge."""
+        self.forge_credits += amount
+    
+    def __repr__(self):
+        return f'<Subscription user_id={self.user_id} plan={self.plan_type} status={self.plan_status} credits={self.forge_credits}>'
