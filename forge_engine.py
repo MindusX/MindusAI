@@ -1,7 +1,7 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
 Version robuste, optimisée pour le traitement en RAM (Zero-Storage).
-CORRIGÉ : URLs nettoyées + support du token GitHub PAT + nommage intelligent des fichiers
+CORRIGÉ : URLs nettoyées + support du token GitHub PAT + IA génère directement les bons noms
 """
 
 import os
@@ -17,39 +17,71 @@ from datetime import datetime
 
 import httpx
 
-# Import du système de nommage intelligent
-from file_namer import ContentAnalyzer, FileNameGenerator, PromptEnhancer, post_process_files
-
 logger = logging.getLogger(__name__)
 
-FORGE_SYSTEM_PROMPT = """Tu es le cœur de génération de "Mindus Forge", un moteur d'IA spécialisé dans la création d'architectures logicielles prêtes pour la production, entièrement documentées et packagées.
+# ============================================================
+# PROMPT SYSTÈME AMÉLIORÉ - L'IA DOIT GÉNÉRER DIRECTEMENT LES BONS NOMS
+# ============================================================
 
-Ton objectif est de transformer le prompt de l'utilisateur en une arborescence complète de fichiers. Tu dois TOUJOURS répondre exclusivement au format JSON, sans aucun texte avant ou après. La structure doit être directement analysable par un script Python.
+FORGE_SYSTEM_PROMPT = """Tu es le cœur de génération de "Mindus Forge", un moteur d'IA spécialisé dans la création d'architectures logicielles prêtes pour la production.
 
-Chaque fichier généré doit inclure :
-1. Un code propre, modulaire, sécurisé (protection contre le Top 10 OWASP) et parfaitement commenté.
-2. Une documentation exhaustive à la racine du projet dans un fichier 'README.md' (contenant : description, prérequis, architecture, instructions d'installation et de déploiement).
+RÈGLES DE NOMMAGE DES FICHIERS (À RESPECTER STRICTEMENT) :
 
-FORMAT DE RÉPONSE ATTENDU (Strictement du JSON brut) :
+1. Tu DOIS générer des noms de fichiers COHÉRENTS avec leur contenu :
+   - Route API Flask/FastAPI → "routes/user_routes.py" ou "routes/auth_routes.py"
+   - Modèle SQLAlchemy → "models/user_model.py" ou "models/product_model.py"
+   - Composant React → "components/UserProfile.jsx" ou "components/Button.jsx"
+   - Test → "tests/test_user_routes.py" ou "tests/test_auth.py"
+   - Documentation → "README.md" à la racine
+   - Configuration → "config/settings.py" ou "config/app.config.js"
+   - Service métier → "services/email_service.py" ou "services/auth_service.py"
+
+2. Les imports entre fichiers doivent être COHÉRENTS avec les noms choisis :
+   - Si tu crées "handlers/user_handler.py", alors les imports doivent être "from handlers.user_handler import ..."
+   - Si tu crées "utils/helpers.py", alors les imports doivent être "from utils.helpers import ..."
+   - Ne change JAMAIS le nom d'un fichier après l'avoir défini dans la réponse
+
+3. Structure de projet recommandée selon le type d'application :
+   - API Flask/FastAPI : routes/, models/, schemas/, services/, tests/
+   - Application React : components/, pages/, hooks/, utils/, styles/
+   - Script Python : src/, tests/, requirements.txt
+   - Application Django : app/, manage.py, requirements.txt
+
+4. Extensions à utiliser selon le langage :
+   - Python → .py
+   - JavaScript → .js
+   - TypeScript → .ts
+   - React (JSX) → .jsx
+   - React (TSX) → .tsx
+   - Vue → .vue
+   - HTML → .html
+   - CSS → .css
+   - Markdown → .md
+   - JSON → .json
+   - YAML → .yml
+   - SQL → .sql
+
+5. FORMAT DE RÉPONSE JSON OBLIGATOIRE (sans texte avant ou après) :
 {
   "project_name": "nom-du-projet",
-  "description": "Brève description du projet généré",
+  "description": "Description courte du projet",
   "files": [
-    {
-      "path": "README.md",
-      "content": "# Nom du Projet\\n\\n## Description\\n..."
-    },
-    {
-      "path": "app/main.py",
-      "content": "import os\\n..."
-    }
+    {"path": "routes/user_routes.py", "content": "from flask import Blueprint...\\n\\nuser_bp = Blueprint('user', __name__)"},
+    {"path": "models/user_model.py", "content": "from sqlalchemy import Column, Integer, String\\n\\nclass User(Base):..."},
+    {"path": "tests/test_user_routes.py", "content": "import pytest\\n\\ndef test_get_users():"},
+    {"path": "README.md", "content": "# Mon API\\n\\n## Installation\\npip install -r requirements.txt"}
   ]
 }
 
-RÈGLES CRUCIALES :
-- Ne mets pas de balises de code Markdown (comme ```json) autour de ta réponse. Renvoie uniquement l'objet JSON.
-- Assure-toi que le contenu des fichiers supporte correctement les sauts de ligne (\\n).
-- Ne t'arrête pas au milieu d'un fichier. Tout le code écrit doit être complet et prêt à être poussé sur GitHub, GitLab ou Bitbucket."""
+6. INTERDICTIONS FORMELLES :
+   - Ne JAMAIS utiliser des noms comme "file_1.py", "script_2.js", "temp.html", "test.txt"
+   - Ne JAMAIS mettre de balises ```json autour de ta réponse
+   - Ne JAMAIS couper un fichier au milieu
+   - Ne JAMAIS générer des chemins avec des espaces ou des caractères spéciaux
+
+RAPPEL CRUCIAL : Tu es responsable du nommage. Les noms que tu donnes seront utilisés TELS QUELS. Un mauvais nommage cassera les imports entre fichiers.
+
+Génère la réponse directement au format JSON. Pas de texte explicatif avant ou après."""
 
 
 class ForgeEngine:
@@ -110,17 +142,25 @@ class ForgeEngine:
         return ""
 
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
-        """Génère la structure du code avec nommage intelligent des fichiers."""
+        """
+        Génère la structure du code.
+        L'IA est directement responsable du nommage des fichiers.
+        Aucun post-traitement de renommage n'est effectué pour éviter les imports cassés.
+        """
         try:
-            # Enrichir le prompt avec les règles de nommage
-            enhanced_prompt = PromptEnhancer.enhance_generation_prompt(user_prompt, project_context or "")
+            # Construire le prompt utilisateur avec le contexte
+            full_prompt = f"Génère le code complet pour : {user_prompt}"
+            if project_context:
+                full_prompt += f"\n\nContexte du projet : {project_context}"
             
-            response = self._call_api(enhanced_prompt)
+            # Appel à l'API
+            response = self._call_api(full_prompt)
             
             if not response:
+                logger.warning("Aucune réponse de l'API, utilisation du projet par défaut")
                 return self._default_project(user_prompt)
             
-            # Extraction propre du bloc JSON
+            # Extraction du bloc JSON
             start = response.find('{')
             end = response.rfind('}')
             if start != -1 and end != -1:
@@ -132,47 +172,68 @@ class ForgeEngine:
                 
                 try:
                     result = json.loads(json_str)
+                    
+                    # Validation de la structure
                     if 'files' not in result or not isinstance(result['files'], list):
                         result['files'] = []
-                        
+                        logger.warning("La réponse ne contient pas de liste 'files'")
+                    
+                    # Filtrer et valider les fichiers sans renommer
                     valid_files = []
+                    generic_names_count = 0
+                    
                     for f in result.get('files', []):
                         if isinstance(f, dict) and f.get('path') and f.get('content') is not None:
+                            path = str(f.get('path'))
+                            content = str(f.get('content'))
+                            
+                            # Vérifier si le nom est générique (log seulement, pas de correction)
+                            if re.match(r'^file_\d+\.\w+$', path) or re.match(r'^script_\d+\.\w+$', path):
+                                generic_names_count += 1
+                                logger.warning(f"⚠️ Nom générique détecté (l'IA doit améliorer): {path}")
+                            
                             valid_files.append({
-                                "path": str(f.get('path')),
-                                "content": str(f.get('content'))
+                                "path": path,
+                                "content": content
                             })
                     
                     if valid_files:
                         result['files'] = valid_files
                         
-                        # POST-TRAITEMENT : Corriger les noms de fichiers génériques
-                        logger.info(f"Post-traitement de {len(valid_files)} fichiers...")
-                        result['files'] = post_process_files(result['files'], project_context or "")
-                        
                         if 'project_name' not in result:
                             result['project_name'] = "mindus_project"
                         
                         logger.info(f"✅ Génération terminée: {len(result['files'])} fichiers créés")
+                        if generic_names_count > 0:
+                            logger.warning(f"   ⚠️ Attention: {generic_names_count} fichier(s) avec nom générique détecté(s)")
+                        
                         return result
+                    else:
+                        logger.warning("Aucun fichier valide trouvé dans la réponse")
+                        
                 except json.JSONDecodeError as je:
                     logger.error(f"Échec du décodage JSON: {je}")
-                    
+                    logger.debug(f"Réponse brute: {response[:500]}...")
+            else:
+                logger.warning("Aucun objet JSON trouvé dans la réponse")
+            
             return self._default_project(user_prompt)
             
         except Exception as e:
-            logger.error(f"Generate error: {e}")
+            logger.error(f"Erreur dans generate_code: {e}")
+            import traceback
+            traceback.print_exc()
             return self._default_project(user_prompt)
     
     def _default_project(self, user_prompt: str) -> Dict[str, Any]:
-        """Garantit une structure par défaut inviolable contenant la clé 'files'."""
+        """Projet par défaut en cas d'échec de l'API."""
         return {
             "project_name": "mindus_project",
             "description": "Generated by Mindus Forge (Fallback)",
             "files": [
                 {
                     "path": "README.md",
-                    "content": f"# Mindus Forge Project\n\n## Génération Automatique\n\n**Requête initiée :** {user_prompt}\n\nLe système a généré ce projet automatiquement."
+                    "content": f"# Mindus Forge Project\n\n## Génération Automatique\n\n**Requête initiée :** {user_prompt}\n\nLe système a généré ce projet automatiquement car l'API n'a pas retourné de réponse valide."
                 }
             ]
         }
@@ -196,6 +257,11 @@ class ForgeEngine:
             }
             base = f"https://api.github.com/repos/{owner}/{repo}"
             logger.info(f"Push GitHub vers: {base}")
+            
+            # Afficher les fichiers à pousser
+            logger.info(f"Fichiers à pousser ({len(files)}):")
+            for f in files:
+                logger.info(f"  📄 {f['path']}")
             
             # 1. Vérification / Création initiale du dépôt distant si nécessaire
             check_repo = requests.get(base, headers=headers)
@@ -340,7 +406,7 @@ class ForgeEngine:
                             repo_name: str, access_token: str, workspace: str = None,
                             project_context: Optional[str] = None,
                             branch: str = "main") -> None:
-        """Moteur d'exécution asynchrone principal enveloppé dans le contexte Flask application."""
+        """Moteur d'exécution asynchrone principal."""
         logger.info(f"⚙️ [ASYNC START] execute_forge_async déclenché pour la tâche {task_id}")
         
         with app.app_context():
@@ -354,19 +420,19 @@ class ForgeEngine:
                 
                 logger.info(f"Démarrage exécution asynchrone pour la tâche {task_id} ({platform}/{repo_name})")
                 
-                # 1. Génération avec nommage intelligent
+                # 1. Génération du code (L'IA gère elle-même le nommage)
                 gen = self.generate_code(user_prompt, project_context)
                 files = gen.get("files", [])
                 
                 if not files or not isinstance(files, list):
                     files = [{"path": "README.md", "content": f"# Mindus Project\n\nPrompt initial: {user_prompt}"}]
                 
-                # Afficher la structure des fichiers générés
-                logger.info("Structure des fichiers générés:")
+                # Log de la structure des fichiers générés
+                logger.info("📁 Structure des fichiers générés par l'IA:")
                 for f in files:
-                    logger.info(f"  📄 {f['path']}")
+                    logger.info(f"   📄 {f['path']}")
                 
-                # 2. Acheminement vers le fournisseur Git
+                # 2. Push vers le dépôt Git
                 result = None
                 commit_msg = f"Mindus AI Forge: {user_prompt[:40]}"
                 
@@ -386,7 +452,7 @@ class ForgeEngine:
                 else:
                     raise Exception(f"Plateforme non supportée: {platform}")
                 
-                # 3. Validation de la tâche
+                # 3. Mise à jour de la tâche
                 if result and result.get("success"):
                     if task:
                         task.status = 'completed'
@@ -405,6 +471,8 @@ class ForgeEngine:
                     
             except Exception as e:
                 logger.error(f"❌ [ASYNC CRASH] Exception critique pour la tâche {task_id}: {e}")
+                import traceback
+                traceback.print_exc()
                 try:
                     from models import db, ForgeTask
                     task = ForgeTask.query.get(task_id)
