@@ -24,6 +24,17 @@ app.config['GITLAB_CLIENT_SECRET'] = os.environ.get('GITLAB_CLIENT_SECRET')
 app.config['BITBUCKET_CLIENT_ID'] = os.environ.get('BITBUCKET_CLIENT_ID')
 app.config['BITBUCKET_CLIENT_SECRET'] = os.environ.get('BITBUCKET_CLIENT_SECRET')
 
+# Configuration Stripe
+app.config['STRIPE_SECRET_KEY'] = os.environ.get('STRIPE_SECRET_KEY')
+app.config['STRIPE_PUBLISHABLE_KEY'] = os.environ.get('STRIPE_PUBLISHABLE_KEY')
+app.config['STRIPE_WEBHOOK_SECRET'] = os.environ.get('STRIPE_WEBHOOK_SECRET')
+
+# Vérification de la configuration Stripe
+if not app.config.get('STRIPE_SECRET_KEY'):
+    logger.warning("⚠️ STRIPE_SECRET_KEY manquante - Les paiements Stripe seront désactivés")
+else:
+    logger.info("✅ Clé API Stripe configurée")
+
 # Configuration PostgreSQL avec Neon - Version corrigée SSL
 database_url = os.environ.get('DATABASE_URL')
 if database_url:
@@ -78,6 +89,7 @@ app.config['GITHUB_PAT_TOKEN'] = os.environ.get('GITHUB_PAT_TOKEN')
 # URLs de redirection
 app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'http://localhost:5000')
 app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'http://localhost:5000/dashboard')
+app.config['BASE_URL'] = os.environ.get('BASE_URL', 'http://localhost:5000')
 
 # Vérification de la configuration OAuth
 required_vars = ['SECRET_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 
@@ -136,6 +148,12 @@ with app.app_context():
         tables = inspector.get_table_names()
         logger.info(f"Tables existantes dans la base: {tables}")
         
+        # Vérifier que la table subscriptions a été créée
+        if 'subscriptions' in tables:
+            logger.info("✅ Table 'subscriptions' créée avec succès")
+        else:
+            logger.warning("⚠️ Table 'subscriptions' non trouvée - vérifier la migration")
+        
     except Exception as e:
         # Ne pas bloquer l'application si les tables existent déjà
         logger.warning(f"Attention lors de la vérification/création des tables: {str(e)}")
@@ -148,6 +166,11 @@ init_routes(app)
 from forge_routes import forge_bp
 app.register_blueprint(forge_bp)
 logger.info("Blueprint Forge enregistré avec succès")
+
+# Importer et enregistrer le blueprint pour les paiements Stripe
+from payments_routes import payments_bp
+app.register_blueprint(payments_bp)
+logger.info("Blueprint Payments enregistré avec succès (préfixe /payments)")
 
 # Vérifier que le système de nommage intelligent est disponible
 try:
@@ -176,6 +199,7 @@ logger.info(f"🔐 OAuth GitLab: {'✅' if app.config['GITLAB_CLIENT_ID'] else '
 logger.info(f"🔐 OAuth Bitbucket: {'✅' if app.config['BITBUCKET_CLIENT_ID'] else '❌'}")
 logger.info(f"🤖 DeepSeek API: {'✅' if app.config['DEEPSEEK_API_KEY'] else '❌'}")
 logger.info(f"📦 GitHub PAT: {'✅' if app.config['GITHUB_PAT_TOKEN'] else '❌'}")
+logger.info(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
