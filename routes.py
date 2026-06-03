@@ -111,6 +111,14 @@ def init_routes(app):
     def connect():
         return render_template('conect.html')
     
+    # ==================== ROUTES PAGES STATIQUES PROTÉGÉES ====================
+    
+    @app.route('/credits')
+    @login_required
+    def credits():
+        """Page de gestion des crédits utilisateur"""
+        return render_template('credits.html')
+    
     # ==================== ROUTES API KEYS PAGE ====================
     
     @app.route('/api-keys')
@@ -124,12 +132,6 @@ def init_routes(app):
             'avatar': session.get('user_avatar')
         }
         return render_template('api_keys.html', user=user_info)
-
-    # Dans routes.py, ajoutez :
-@app.route('/credits')
-@login_required
-def credits():
-    return render_template('credits.html')
     
     # ==================== ROUTES OAuth ====================
     
