@@ -3,6 +3,7 @@ Routes - Routes de l'application MindusForge
 Contient uniquement les routes qui communiquent avec l'interface.
 La logique métier est dans handlers.py
 Version migrée vers PostgreSQL avec gestion des sessions de chat
+CORRECTION MAJEURE: OAuth GitHub avec scopes complets pour création de dépôts
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -80,6 +81,13 @@ def init_routes(app):
     
     # Configuration OAuth
     update_oauth_config(app)
+    
+    # Afficher la configuration GitHub OAuth
+    logger.info("=" * 60)
+    logger.info("CONFIGURATION OAuth GITHUB")
+    logger.info(f"Client ID: {app.config.get('GITHUB_CLIENT_ID', 'NON CONFIGURÉ')[:20]}...")
+    logger.info(f"Scopes demandés: repo workflow user:email read:user delete_repo")
+    logger.info("=" * 60)
     
     # ==================== ROUTES PUBLIQUES ====================
     
@@ -164,10 +172,17 @@ def init_routes(app):
         config = OAUTH_CONFIG[platform]
         redirect_uri = f"{app.config['OAUTH_REDIRECT_BASE']}/auth/{platform}/callback"
         
+        # CORRECTION MAJEURE: Pour GitHub, utiliser des scopes complets
+        if platform == 'github':
+            scope = 'repo workflow user:email read:user delete_repo'
+            logger.info(f"GitHub OAuth avec scopes complets: {scope}")
+        else:
+            scope = config['scope']
+        
         params = {
             'client_id': config['client_id'],
             'redirect_uri': redirect_uri,
-            'scope': config['scope'],
+            'scope': scope,
             'state': state,
             'response_type': 'code'
         }
@@ -177,7 +192,7 @@ def init_routes(app):
         
         auth_url = f"{config['authorize_url']}?{urlencode(params)}"
         
-        logger.info(f"Redirection OAuth {platform}: {auth_url}")
+        logger.info(f"Redirection OAuth {platform}: {auth_url[:200]}...")
         return redirect(auth_url)
     
     @app.route('/auth/<platform>/callback')
@@ -233,11 +248,16 @@ def init_routes(app):
             
             if token_response.status_code != 200:
                 logger.error(f"Erreur récupération token {platform}: {token_response.status_code}")
+                logger.error(f"Réponse: {token_response.text[:200]}")
                 return redirect(url_for('connect', error='token_error'))
             
             token_json = token_response.json()
             access_token = token_json.get('access_token')
             refresh_token = token_json.get('refresh_token')
+            
+            # Log des scopes obtenus
+            token_scopes = token_json.get('scope', 'unknown')
+            logger.info(f"Token {platform} obtenu avec scopes: {token_scopes}")
             
             if not access_token:
                 logger.error(f"Pas de token d'accès pour {platform}")
@@ -249,7 +269,7 @@ def init_routes(app):
                 logger.error(f"Erreur récupération infos user {platform}")
                 return redirect(url_for('connect', error='userinfo_error'))
             
-            logger.info(f"User data récupéré: platform_id={user_data.get('platform_id')}, username={user_data.get('username')}, email={user_data.get('email')}")
+            logger.info(f"User data récupéré: platform_id={user_data.get('platform_id')}, username={user_data.get('username')}")
             
             user_data['access_token'] = access_token
             user_data['refresh_token'] = refresh_token
@@ -287,6 +307,7 @@ def init_routes(app):
                         session[key] = value
                 
                 logger.info(f"Connexion réussie: {session.get('user_email')} via {platform}")
+                logger.info(f"Token stocké (début): {access_token[:15]}...")
                 
                 return redirect(app.config['DASHBOARD_URL'])
             else:
@@ -295,6 +316,8 @@ def init_routes(app):
                 
         except Exception as e:
             logger.error(f"Exception OAuth {platform}: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return redirect(url_for('connect', error='server_error'))
     
     @app.route('/auth/logout')
@@ -312,7 +335,6 @@ def init_routes(app):
         user_platform = session.get('user_platform')
         user_avatar = session.get('user_avatar')
         
-        # CORRECTION: Utiliser PostgreSQL au lieu de Baserow
         user_email = None
         if user_id:
             try:
@@ -406,7 +428,6 @@ def init_routes(app):
                 'username': session.get('username')
             }
             
-            # Récupérer l'access_token depuis PostgreSQL
             access_token = None
             if user_id:
                 user = User.query.get(user_id)
@@ -485,10 +506,8 @@ def init_routes(app):
     @app.route('/api/user/profile-status')
     @login_required
     def profile_status():
-        """Vérifie si l'utilisateur a complété son profil"""
         user_id = session.get('user_id')
         
-        # CORRECTION: Utiliser PostgreSQL
         user_email = None
         if user_id:
             try:
@@ -531,11 +550,9 @@ def init_routes(app):
     @app.route('/api/user/email', methods=['GET', 'PUT'])
     @login_required
     def user_email():
-        """Récupère ou met à jour l'email de l'utilisateur"""
         user_id = session.get('user_id')
         
         if request.method == 'GET':
-            # CORRECTION: Utiliser PostgreSQL
             user_email = None
             if user_id:
                 try:
@@ -556,7 +573,6 @@ def init_routes(app):
                 'needs_update': not user_email
             })
         
-        # PUT - Mettre à jour l'email
         try:
             data = request.get_json()
             new_email = data.get('email', '').strip()
@@ -570,7 +586,6 @@ def init_routes(app):
             if not user_id or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # CORRECTION: Mettre à jour directement dans PostgreSQL
             user = User.query.get(user_id)
             if user:
                 user.custom_email = new_email
@@ -578,7 +593,6 @@ def init_routes(app):
                 user.email_configured = True
                 db.session.commit()
                 
-                # METTRE À JOUR LA SESSION IMMÉDIATEMENT
                 session['user_email'] = new_email
                 session['has_custom_email'] = True
                 session.modified = True
@@ -586,7 +600,6 @@ def init_routes(app):
                 logger.info(f"Email mis à jour avec succès pour user {user_id}: {new_email}")
                 return jsonify({'success': True, 'email': new_email})
             else:
-                # Fallback: utiliser create_or_update_user
                 user_data = {
                     'platform_id': session.get('platform_id'),
                     'username': session.get('user_name'),
@@ -619,10 +632,8 @@ def init_routes(app):
     @app.route('/api/user/check-email')
     @login_required
     def check_user_email():
-        """Vérifie si l'utilisateur a un email valide"""
         user_id = session.get('user_id')
         
-        # CORRECTION: Utiliser PostgreSQL
         user_email = None
         if user_id:
             try:
@@ -647,14 +658,11 @@ def init_routes(app):
     @app.route('/api/user/profile', methods=['GET', 'PUT'])
     @login_required
     def user_profile():
-        """Récupère ou met à jour le profil utilisateur"""
         user_id = session.get('user_id')
         
         if request.method == 'GET':
-            # CORRECTION: Utiliser PostgreSQL directement
             user = User.query.get(user_id) if user_id else None
             
-            # Récupérer l'email directement
             user_email = None
             if user:
                 email = user.custom_email or user.email
@@ -710,11 +718,9 @@ def init_routes(app):
                 'temperature': session.get('temperature', 0.7)
             })
         
-        # PUT - Mettre à jour le profil
         try:
             data = request.get_json()
             
-            # CORRECTION: Mettre à jour directement dans PostgreSQL
             user = User.query.get(user_id) if user_id else None
             
             if user:
@@ -768,7 +774,6 @@ def init_routes(app):
                 session.modified = True
                 logger.info(f"Profil mis à jour pour user {user_id}")
             else:
-                # Fallback: utiliser l'ancienne méthode
                 update_data = {}
                 field_mapping = {
                     'name': 'Nom',
@@ -819,7 +824,6 @@ def init_routes(app):
     @app.route('/api/user/api-keys', methods=['GET', 'POST'])
     @login_required
     def user_api_keys():
-        """Gère les clés API (liste et création)"""
         user_id = session.get('user_id')
         
         if not user_id:
@@ -871,7 +875,6 @@ def init_routes(app):
     @app.route('/api/user/api-keys/<int:key_id>', methods=['DELETE'])
     @login_required
     def delete_user_api_key(key_id):
-        """Supprime une clé API"""
         user_id = session.get('user_id')
         
         if not user_id:
@@ -1002,7 +1005,6 @@ def init_routes(app):
             
             user_id = session.get('user_id')
             if user_id:
-                # CORRECTION: Mettre à jour directement dans PostgreSQL
                 user = User.query.get(user_id)
                 if user:
                     if 'email_notifications' in data:
@@ -1081,13 +1083,13 @@ def init_routes(app):
             'user_avatar': session.get('user_avatar'),
             'logged_in': session.get('logged_in'),
             'has_custom_email': session.get('has_custom_email', False),
+            'access_token_prefix': session.get('access_token', '')[:15] if session.get('access_token') else None,
             'session_keys': list(session.keys())
         })
     
     @app.route('/api/debug/baserow-email')
     @login_required
     def debug_baserow_email():
-        """Debug: récupère directement l'email depuis PostgreSQL"""
         user_id = session.get('user_id')
         email = get_user_email_directly_from_baserow(app, user_id) if user_id else None
         
@@ -1100,7 +1102,6 @@ def init_routes(app):
     @app.route('/api/debug/check-conversations')
     @login_required
     def check_conversations():
-        """Debug: Vérifie les conversations dans la base"""
         user_id = session.get('user_id')
         
         if not user_id:
@@ -1108,13 +1109,8 @@ def init_routes(app):
         
         from sqlalchemy import func
         
-        # Compter les messages
         messages_count = ChatMessage.query.filter_by(user_id=user_id).count()
-        
-        # Compter les sessions
         sessions = ChatSession.query.filter_by(user_id=user_id, is_active=True).all()
-        
-        # Compter les conversations uniques
         unique_conversations = db.session.query(
             ChatMessage.conversation_id,
             func.count(ChatMessage.id).label('count')
@@ -1132,7 +1128,6 @@ def init_routes(app):
     @app.route('/api/chat/sync-sessions', methods=['POST'])
     @login_required
     def sync_chat_sessions_route():
-        """Synchronise les sessions à partir des messages existants"""
         try:
             user_id = session.get('user_id')
             
@@ -1238,7 +1233,6 @@ def init_routes(app):
                     yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id})}\n\n"
                     
                 except AttributeError:
-                    # Fallback si la méthode n'existe pas
                     logger.warning("stream_message_realtime not available, using fallback")
                     result = chat_engine.send_message(prompt, ai_history)
                     if result.get('success'):
@@ -1354,32 +1348,26 @@ def init_routes(app):
     @app.route('/api/gemini/chat/conversations')
     @login_required
     def chat_conversations():
-        """
-        Récupère la liste des conversations de l'utilisateur.
-        Version CORRIGÉE avec logs détaillés.
-        """
         try:
             user_id = str(session.get('user_id'))
             
-            logger.info(f"=== chat_conversations appelé pour user_id: {user_id} ===")
+            logger.info(f"chat_conversations appelé pour user_id: {user_id}")
             
             if not user_id:
-                logger.warning("⚠️ User non authentifié dans chat_conversations")
+                logger.warning("User non authentifié dans chat_conversations")
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Récupérer les conversations depuis PostgreSQL
             conversations = get_user_conversations(app, user_id, limit=50)
             
-            logger.info(f"=== {len(conversations)} conversation(s) trouvée(s) ===")
+            logger.info(f"{len(conversations)} conversation(s) trouvée(s)")
             
-            # Format attendu par le frontend Alpine.js
             return jsonify({
                 'success': True,
                 'conversations': conversations
             }), 200
             
         except Exception as e:
-            logger.error(f"❌ Erreur dans chat_conversations: {str(e)}")
+            logger.error(f"Erreur dans chat_conversations: {str(e)}")
             import traceback
             traceback.print_exc()
             return jsonify({
@@ -1428,19 +1416,14 @@ def init_routes(app):
             logger.error(f"Error in chat_rename: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== API FORGE (LEGACY - Redirection vers asynchrone) ====================
+    # ==================== API FORGE (LEGACY) ====================
     
     @app.route('/api/forge/execute', methods=['POST'])
     @login_required
     def forge_execute():
-        """
-        Route legacy redirigeant vers le nouveau système asynchrone.
-        Pour compatibilité avec l'ancienne interface.
-        """
         try:
             data = request.get_json()
             
-            # Extraire les données du corps de la requête
             prompt = data.get('prompt', '').strip()
             platform = data.get('platform', '').lower()
             repository = data.get('repository', {})
@@ -1454,7 +1437,6 @@ def init_routes(app):
             if platform not in ['github', 'gitlab', 'bitbucket']:
                 return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
             
-            # Déterminer le nom du dépôt et le workspace (pour Bitbucket)
             repo_name = None
             workspace = None
             
@@ -1463,13 +1445,11 @@ def init_routes(app):
                 repo_name = repository.get('repo')
                 if not owner or not repo_name:
                     return jsonify({'success': False, 'error': 'Missing repository owner/repo for GitHub'}), 400
-                # Pour GitHub, le nom du dépôt est juste le nom
                 repo_name = repo_name
             
             elif platform == 'gitlab':
                 project_id = repository.get('project_id')
                 if project_id:
-                    # Si c'est un chemin owner/repo
                     if '/' in project_id:
                         repo_name = project_id.split('/')[-1]
                     else:
@@ -1496,7 +1476,6 @@ def init_routes(app):
             if not user_id or not access_token:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Créer la tâche en base de données
             new_task = ForgeTask(
                 user_id=user_id,
                 platform=platform,
@@ -1514,7 +1493,6 @@ def init_routes(app):
             
             logger.info(f"Nouvelle tâche forge créée via route legacy: {task_uuid}")
             
-            # Lancer l'exécution asynchrone
             forge_engine = get_forge_engine()
             
             if not forge_engine:
@@ -1539,7 +1517,6 @@ def init_routes(app):
             
             logger.info(f"Thread de forge démarré pour tâche {task_uuid}")
             
-            # Retourner immédiatement avec l'ID de la tâche
             return jsonify({
                 'success': True,
                 'task_id': task_id,
@@ -1557,7 +1534,6 @@ def init_routes(app):
     @app.route('/api/forge/tasks', methods=['GET'])
     @login_required
     def get_forge_tasks():
-        """Récupère toutes les tâches de forge de l'utilisateur"""
         try:
             user_id = session.get('user_id')
             
@@ -1590,7 +1566,6 @@ def init_routes(app):
     @app.route('/api/forge/tasks/<int:task_id>', methods=['GET'])
     @login_required
     def get_forge_task(task_id):
-        """Récupère une tâche spécifique"""
         try:
             user_id = session.get('user_id')
             
