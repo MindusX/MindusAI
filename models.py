@@ -1,7 +1,7 @@
 """
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
-Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub et PAT utilisateurs
+Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -47,31 +47,13 @@ class User(db.Model):
     max_tokens = db.Column(db.Integer, default=4096)
     temperature = db.Column(db.Float, default=0.7)
     
-    # ==================== CHAMPS POUR TOKENS PERSONNELS (PAT) ====================
-    # GitHub Personal Access Token
-    github_pat_token = db.Column(db.Text, default='')
-    github_pat_token_scopes = db.Column(db.String(255), default='')
-    github_pat_token_created_at = db.Column(db.DateTime, nullable=True)
-    github_pat_token_last_used = db.Column(db.DateTime, nullable=True)
-    
-    # GitLab Personal Access Token
-    gitlab_pat_token = db.Column(db.Text, default='')
-    gitlab_pat_token_scopes = db.Column(db.String(255), default='')
-    gitlab_pat_token_created_at = db.Column(db.DateTime, nullable=True)
-    gitlab_pat_token_last_used = db.Column(db.DateTime, nullable=True)
-    
-    # Bitbucket App Password
-    bitbucket_pat_token = db.Column(db.Text, default='')
-    bitbucket_pat_token_scopes = db.Column(db.String(255), default='')
-    bitbucket_pat_token_created_at = db.Column(db.DateTime, nullable=True)
-    bitbucket_pat_token_last_used = db.Column(db.DateTime, nullable=True)
-    
     # Relations
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     forge_tasks = db.relationship('ForgeTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     subscription = db.relationship('Subscription', backref='user', uselist=False, cascade='all, delete-orphan')
     shared_repositories = db.relationship('SharedRepository', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    personal_tokens = db.relationship('UserPersonalToken', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
         return {
@@ -103,16 +85,7 @@ class User(db.Model):
             'Max_Tokens': self.max_tokens,
             'Temperature': self.temperature,
             'Date_Creation': self.created_at.isoformat() if self.created_at else None,
-            'Derniere_Connexion': self.last_login.isoformat() if self.last_login else None,
-            # Champs PAT (masqués par sécurité - ne pas exposer les tokens)
-            'has_github_pat': bool(self.github_pat_token),
-            'github_pat_scopes': self.github_pat_token_scopes,
-            'github_pat_created_at': self.github_pat_token_created_at.isoformat() if self.github_pat_token_created_at else None,
-            'github_pat_last_used': self.github_pat_token_last_used.isoformat() if self.github_pat_token_last_used else None,
-            'has_gitlab_pat': bool(self.gitlab_pat_token),
-            'gitlab_pat_scopes': self.gitlab_pat_token_scopes,
-            'has_bitbucket_pat': bool(self.bitbucket_pat_token),
-            'bitbucket_pat_scopes': self.bitbucket_pat_token_scopes
+            'Derniere_Connexion': self.last_login.isoformat() if self.last_login else None
         }
     
     def __repr__(self):
@@ -292,19 +265,11 @@ class Subscription(db.Model):
     
     # Informations du plan
     plan_type = db.Column(db.String(50), nullable=False, default='free_tier')
-    # Valeurs possibles: 'free_tier', 'solo_web', 'pro_web', 'api_dev', 'api_scale'
-    
     plan_status = db.Column(db.String(50), nullable=False, default='active')
-    # Statuts Stripe: 'active', 'past_due', 'unpaid', 'canceled', 'incomplete', 'incomplete_expired', 'trialing'
     
     # Crédits et quotas
     forge_credits = db.Column(db.Integer, nullable=False, default=1)
-    # 1 crédit = 1 génération/push de projet Forge
-    # Le plan gratuit offre 1 crédit à l'inscription
-    # Les plans payants offrent des crédits mensuels rechargeables
-    
     api_calls_count = db.Column(db.Integer, nullable=False, default=0)
-    # Compteur d'appels API pour les plans avec quotas
     
     # Période d'abonnement
     current_period_start = db.Column(db.DateTime, nullable=True)
@@ -342,26 +307,21 @@ class Subscription(db.Model):
         }
     
     def is_active(self) -> bool:
-        """Vérifie si l'abonnement est actif et en règle."""
         return self.plan_status == 'active'
     
     def is_in_good_standing(self) -> bool:
-        """Vérifie si l'utilisateur est en règle (pas de défaut de paiement)."""
         return self.plan_status in ['active', 'trialing']
     
     def has_forge_credits(self) -> bool:
-        """Vérifie si l'utilisateur a des crédits Forge disponibles."""
         return self.forge_credits > 0 and self.is_in_good_standing()
     
     def use_forge_credit(self) -> bool:
-        """Utilise un crédit Forge (décrémente le compteur)."""
         if self.forge_credits > 0:
             self.forge_credits -= 1
             return True
         return False
     
     def add_forge_credits(self, amount: int):
-        """Ajoute des crédits Forge."""
         self.forge_credits += amount
     
     def __repr__(self):
@@ -379,20 +339,17 @@ class SharedRepository(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     
-    # Informations du dépôt
     repo_name = db.Column(db.String(255), nullable=False)
-    platform = db.Column(db.String(50), nullable=False)  # 'github', 'gitlab', 'bitbucket'
+    platform = db.Column(db.String(50), nullable=False)
     html_url = db.Column(db.String(500), nullable=False)
     clone_url = db.Column(db.String(500), nullable=False)
     description = db.Column(db.Text, nullable=True)
     tech_stack = db.Column(db.String(255), default='Unknown')
     files_count = db.Column(db.Integer, default=0)
     
-    # Métadonnées d'indexation
     is_indexed_for_ai = db.Column(db.Boolean, default=False)
     indexed_at = db.Column(db.DateTime, nullable=True)
     
-    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -425,3 +382,42 @@ class SharedRepository(db.Model):
     
     def __repr__(self):
         return f'<SharedRepository {self.id}: {self.platform}/{self.repo_name} by user {self.user_id}>'
+
+
+# ==================== NOUVELLE TABLE POUR LES TOKENS PERSONNELS (PAT) ====================
+
+class UserPersonalToken(db.Model):
+    """
+    Modèle pour les tokens personnels (PAT) des utilisateurs.
+    Table séparée pour éviter de modifier la table users existante.
+    """
+    __tablename__ = 'user_personal_tokens'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    platform = db.Column(db.String(50), nullable=False)  # 'github', 'gitlab', 'bitbucket'
+    token = db.Column(db.Text, default='')
+    scopes = db.Column(db.String(255), default='')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    last_used = db.Column(db.DateTime, nullable=True)
+    
+    __table_args__ = (
+        db.Index('idx_pat_user_platform', 'user_id', 'platform'),
+        db.UniqueConstraint('user_id', 'platform', name='unique_user_platform_pat'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'platform': self.platform,
+            'scopes': self.scopes,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'last_used': self.last_used.isoformat() if self.last_used else None,
+            'has_token': bool(self.token)
+        }
+    
+    def __repr__(self):
+        return f'<UserPersonalToken user={self.user_id} platform={self.platform}>'
