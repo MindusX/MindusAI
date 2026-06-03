@@ -1,7 +1,7 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
 Version robuste, optimisée pour le traitement en RAM (Zero-Storage).
-CORRECTION MAJEURE: Priorité au PAT personnel de l'utilisateur avant le token OAuth.
+CORRECTION MAJEURE: Utilisation de la table user_personal_tokens pour les PAT.
 """
 
 import os
@@ -92,7 +92,7 @@ class ForgeEngine:
         self.model_name = "openrouter/free"
         self.http_client = httpx.Client(timeout=120.0)
         
-        # Token PAT global (admin uniquement - utilisÃ© en dernier recours)
+        # Token PAT global (admin uniquement - utilisé en dernier recours)
         self.global_pat_token = os.environ.get('GITHUB_PAT_TOKEN', None)
         
         logger.info("ForgeEngine initialise avec succes.")
@@ -231,7 +231,7 @@ class ForgeEngine:
         Push vers GitHub avec priorite au PAT personnel de l'utilisateur.
         
         Ordre de priorite:
-        1. PAT personnel de l'utilisateur (le plus fiable)
+        1. PAT personnel de l'utilisateur (depuis table user_personal_tokens)
         2. Token OAuth de l'utilisateur (si pas de PAT)
         3. PAT global admin (dernier recours)
         """
@@ -526,7 +526,7 @@ class ForgeEngine:
         
         with app.app_context():
             try:
-                from models import db, ForgeTask, User
+                from models import db, ForgeTask, UserPersonalToken
                 
                 task = ForgeTask.query.get(task_id)
                 if task:
@@ -536,26 +536,21 @@ class ForgeEngine:
                 logger.info(f"Démarrage execution asynchrone pour la tache {task_id} ({platform}/{repo_name})")
                 
                 # ============================================================
-                # RECUPERATION DU PAT PERSONNEL DE L'UTILISATEUR
+                # RECUPERATION DU PAT PERSONNEL DE L'UTILISATEUR (TABLE SEPAREE)
                 # ============================================================
                 user_pat_token = None
                 user_id = task.user_id if task else None
                 
                 if user_id:
                     try:
-                        user = User.query.get(user_id)
-                        if user:
-                            if platform == 'github':
-                                user_pat_token = user.github_pat_token or None
-                            elif platform == 'gitlab':
-                                user_pat_token = user.gitlab_pat_token or None
-                            elif platform == 'bitbucket':
-                                user_pat_token = user.bitbucket_pat_token or None
-                            
-                            if user_pat_token:
-                                logger.info(f"📦 PAT {platform} personnel trouve pour user {user_id}")
-                            else:
-                                logger.info(f"ℹ️ Aucun PAT {platform} pour user {user_id}, utilisation OAuth")
+                        token_record = UserPersonalToken.query.filter_by(
+                            user_id=user_id, platform=platform
+                        ).first()
+                        if token_record and token_record.token:
+                            user_pat_token = token_record.token
+                            logger.info(f"📦 PAT {platform} personnel trouve pour user {user_id}")
+                        else:
+                            logger.info(f"ℹ️ Aucun PAT {platform} pour user {user_id}, utilisation OAuth")
                     except Exception as e:
                         logger.warning(f"Impossible de recuperer le PAT: {e}")
                 
