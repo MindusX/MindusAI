@@ -143,6 +143,11 @@ with app.app_context():
         else:
             logger.warning("⚠️ Table 'subscriptions' non trouvée")
         
+        if 'shared_repositories' in tables:
+            logger.info("✅ Table 'shared_repositories' créée")
+        else:
+            logger.warning("⚠️ Table 'shared_repositories' non trouvée")
+        
     except Exception as e:
         logger.warning(f"Attention création tables: {str(e)}")
 
@@ -159,6 +164,13 @@ def register_blueprints():
         logger.info("Blueprint Payments enregistré")
     except Exception as e:
         logger.warning(f"Erreur blueprint Payments: {e}")
+    
+    try:
+        from explore_routes import explore_bp
+        app.register_blueprint(explore_bp)
+        logger.info("Blueprint Explore Hub enregistré (préfixe /explore)")
+    except Exception as e:
+        logger.warning(f"Erreur blueprint Explore: {e}")
 
 # Initialiser les routes
 init_routes(app)
@@ -182,6 +194,7 @@ logger.info(f"🔐 OAuth Bitbucket: {'✅' if app.config['BITBUCKET_CLIENT_ID'] 
 logger.info(f"🤖 DeepSeek: {'✅' if app.config['DEEPSEEK_API_KEY'] else '❌'}")
 logger.info(f"📦 GitHub PAT: {'✅' if app.config['GITHUB_PAT_TOKEN'] else '❌'}")
 logger.info(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}")
+logger.info(f"🌍 Explore Hub: {'✅' if 'shared_repositories' in db.metadata.tables else '❌'}")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
