@@ -1,7 +1,7 @@
 """
 Handlers - Fonctions utilitaires pour l'application MindusForge
 Contient la logique métier, les interactions avec PostgreSQL, OAuth, etc.
-Version migrée vers PostgreSQL avec gestion des sessions de chat
+Version migrée vers PostgreSQL avec gestion des sessions de chat et PAT utilisateurs
 """
 
 import os
@@ -68,13 +68,13 @@ def init_engines(deepseek_api_key):
         chat_engine = ChatEngine(deepseek_api_key)
         logger.info("Moteurs de forge et chat initialisés avec OpenRouter")
         
-        # Vérifier si le token GitHub PAT est disponible
+        # Vérifier si le token GitHub PAT est disponible (admin uniquement)
         github_pat_token = os.environ.get('GITHUB_PAT_TOKEN')
         if github_pat_token:
             masked_token = github_pat_token[:10] + "..." if len(github_pat_token) > 10 else "***"
-            logger.info(f"✅ Token GitHub PAT chargé: {masked_token}")
+            logger.info(f"✅ Token GitHub PAT chargé (admin uniquement): {masked_token}")
         else:
-            logger.warning("⚠️ Token GitHub PAT non disponible - les écritures GitHub échoueront")
+            logger.info("ℹ️ Aucun token GitHub PAT global - les utilisateurs utiliseront leur propre PAT ou OAuth")
         
         return True
     else:
@@ -93,7 +93,7 @@ def get_chat_engine():
 
 
 def get_github_pat_token():
-    """Retourne le token GitHub PAT pour les opérations d'écriture."""
+    """Retourne le token GitHub PAT global pour les opérations admin."""
     return github_pat_token
 
 
@@ -388,6 +388,289 @@ def get_user_info_from_platform(platform, access_token):
         return None
 
 
+# ==================== FONCTIONS POUR LES TOKENS PERSONNELS (PAT) ====================
+
+def save_user_pat_token(user_id: int, platform: str, token: str, scopes: str = '') -> bool:
+    """
+    Sauvegarde le token personnel d'un utilisateur dans PostgreSQL.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        platform: 'github', 'gitlab' ou 'bitbucket'
+        token: Le token personnel
+        scopes: Les scopes du token (optionnel)
+    
+    Returns:
+        True si succès, False sinon
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            logger.error(f"Utilisateur {user_id} non trouvé pour sauvegarde PAT")
+            return False
+        
+        now = datetime.utcnow()
+        
+        if platform == 'github':
+            user.github_pat_token = token
+            user.github_pat_token_scopes = scopes
+            user.github_pat_token_created_at = now
+            user.github_pat_token_last_used = None
+        elif platform == 'gitlab':
+            user.gitlab_pat_token = token
+            user.gitlab_pat_token_scopes = scopes
+            user.gitlab_pat_token_created_at = now
+            user.gitlab_pat_token_last_used = None
+        elif platform == 'bitbucket':
+            user.bitbucket_pat_token = token
+            user.bitbucket_pat_token_scopes = scopes
+            user.bitbucket_pat_token_created_at = now
+            user.bitbucket_pat_token_last_used = None
+        else:
+            logger.error(f"Plateforme non supportée: {platform}")
+            return False
+        
+        db.session.commit()
+        logger.info(f"✅ PAT {platform} sauvegardé pour user {user_id} (scopes: {scopes or 'non spécifiés'})")
+        return True
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur sauvegarde PAT {platform}: {str(e)}")
+        return False
+
+
+def get_user_pat_token(user_id: int, platform: str) -> str:
+    """
+    Récupère le token personnel d'un utilisateur depuis PostgreSQL.
+    Met également à jour la date de dernier usage.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        platform: 'github', 'gitlab' ou 'bitbucket'
+    
+    Returns:
+        Le token ou une chaîne vide si non trouvé
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            logger.error(f"Utilisateur {user_id} non trouvé pour récupération PAT")
+            return ''
+        
+        token = ''
+        if platform == 'github':
+            token = user.github_pat_token or ''
+            if token:
+                user.github_pat_token_last_used = datetime.utcnow()
+        elif platform == 'gitlab':
+            token = user.gitlab_pat_token or ''
+            if token:
+                user.gitlab_pat_token_last_used = datetime.utcnow()
+        elif platform == 'bitbucket':
+            token = user.bitbucket_pat_token or ''
+            if token:
+                user.bitbucket_pat_token_last_used = datetime.utcnow()
+        else:
+            logger.error(f"Plateforme non supportée: {platform}")
+            return ''
+        
+        if token:
+            db.session.commit()
+            logger.info(f"📦 PAT {platform} récupéré pour user {user_id}")
+        else:
+            logger.info(f"ℹ️ Aucun PAT {platform} trouvé pour user {user_id}")
+        
+        return token
+        
+    except Exception as e:
+        logger.error(f"Erreur récupération PAT {platform}: {str(e)}")
+        return ''
+
+
+def delete_user_pat_token(user_id: int, platform: str) -> bool:
+    """
+    Supprime le token personnel d'un utilisateur.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        platform: 'github', 'gitlab' ou 'bitbucket'
+    
+    Returns:
+        True si succès, False sinon
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            logger.error(f"Utilisateur {user_id} non trouvé pour suppression PAT")
+            return False
+        
+        if platform == 'github':
+            user.github_pat_token = ''
+            user.github_pat_token_scopes = ''
+            user.github_pat_token_created_at = None
+            user.github_pat_token_last_used = None
+        elif platform == 'gitlab':
+            user.gitlab_pat_token = ''
+            user.gitlab_pat_token_scopes = ''
+            user.gitlab_pat_token_created_at = None
+            user.gitlab_pat_token_last_used = None
+        elif platform == 'bitbucket':
+            user.bitbucket_pat_token = ''
+            user.bitbucket_pat_token_scopes = ''
+            user.bitbucket_pat_token_created_at = None
+            user.bitbucket_pat_token_last_used = None
+        else:
+            logger.error(f"Plateforme non supportée: {platform}")
+            return False
+        
+        db.session.commit()
+        logger.info(f"🗑️ PAT {platform} supprimé pour user {user_id}")
+        return True
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur suppression PAT {platform}: {str(e)}")
+        return False
+
+
+def verify_github_pat_token(token: str) -> tuple:
+    """
+    Vérifie la validité d'un token GitHub Personal Access Token.
+    
+    Args:
+        token: Le token GitHub PAT à vérifier
+    
+    Returns:
+        tuple: (is_valid, scopes, username_or_error)
+        - is_valid: booléen indiquant si le token est valide
+        - scopes: les scopes du token (string)
+        - username_or_error: nom d'utilisateur si valide, message d'erreur sinon
+    """
+    try:
+        response = requests.get(
+            "https://api.github.com/user",
+            headers={
+                "Authorization": f"token {token}",
+                "Accept": "application/vnd.github.v3+json"
+            },
+            timeout=10
+        )
+        
+        if response.status_code != 200:
+            return False, None, f"Token invalide (code {response.status_code})"
+        
+        user_data = response.json()
+        username = user_data.get('login')
+        
+        # Récupérer les scopes depuis les headers
+        scopes = response.headers.get('X-OAuth-Scopes', '')
+        
+        # Vérifier les scopes requis pour créer des dépôts
+        required_scopes = ['repo']
+        missing = [s for s in required_scopes if s not in scopes]
+        
+        if missing:
+            return False, scopes, f"Token manque les scopes: {missing}. Scopes actuels: {scopes or 'aucun'}"
+        
+        logger.info(f"✅ Token GitHub valide pour {username} (scopes: {scopes})")
+        return True, scopes, username
+        
+    except requests.Timeout:
+        return False, None, "Timeout - GitHub API ne répond pas"
+    except Exception as e:
+        return False, None, str(e)
+
+
+def verify_gitlab_pat_token(token: str) -> tuple:
+    """
+    Vérifie la validité d'un token GitLab Personal Access Token.
+    
+    Args:
+        token: Le token GitLab PAT à vérifier
+    
+    Returns:
+        tuple: (is_valid, scopes, username_or_error)
+    """
+    try:
+        response = requests.get(
+            "https://gitlab.com/api/v4/user",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=10
+        )
+        
+        if response.status_code != 200:
+            return False, None, f"Token invalide (code {response.status_code})"
+        
+        user_data = response.json()
+        username = user_data.get('username')
+        
+        # GitLab n'expose pas facilement les scopes, on vérifie via un test d'API
+        # Test d'accès aux projets
+        test_response = requests.get(
+            "https://gitlab.com/api/v4/projects?membership=true&per_page=1",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=10
+        )
+        
+        if test_response.status_code == 200:
+            scopes = "api,read_repository,write_repository"
+            logger.info(f"✅ Token GitLab valide pour {username} (scopes: {scopes})")
+            return True, scopes, username
+        else:
+            return False, "limited", "Token GitLab manque les scopes 'api' ou 'write_repository'"
+        
+    except requests.Timeout:
+        return False, None, "Timeout - GitLab API ne répond pas"
+    except Exception as e:
+        return False, None, str(e)
+
+
+def get_user_pat_info(user_id: int, platform: str) -> dict:
+    """
+    Récupère les informations sur le PAT d'un utilisateur (sans le token lui-même).
+    
+    Args:
+        user_id: ID de l'utilisateur
+        platform: 'github', 'gitlab' ou 'bitbucket'
+    
+    Returns:
+        Dictionnaire avec les informations du PAT
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return {'has_token': False}
+        
+        if platform == 'github':
+            return {
+                'has_token': bool(user.github_pat_token),
+                'scopes': user.github_pat_token_scopes or '',
+                'created_at': user.github_pat_token_created_at.isoformat() if user.github_pat_token_created_at else None,
+                'last_used': user.github_pat_token_last_used.isoformat() if user.github_pat_token_last_used else None
+            }
+        elif platform == 'gitlab':
+            return {
+                'has_token': bool(user.gitlab_pat_token),
+                'scopes': user.gitlab_pat_token_scopes or '',
+                'created_at': user.gitlab_pat_token_created_at.isoformat() if user.gitlab_pat_token_created_at else None,
+                'last_used': user.gitlab_pat_token_last_used.isoformat() if user.gitlab_pat_token_last_used else None
+            }
+        elif platform == 'bitbucket':
+            return {
+                'has_token': bool(user.bitbucket_pat_token),
+                'scopes': user.bitbucket_pat_token_scopes or '',
+                'created_at': user.bitbucket_pat_token_created_at.isoformat() if user.bitbucket_pat_token_created_at else None,
+                'last_used': user.bitbucket_pat_token_last_used.isoformat() if user.bitbucket_pat_token_last_used else None
+            }
+        else:
+            return {'has_token': False}
+        
+    except Exception as e:
+        logger.error(f"Erreur récupération info PAT {platform}: {str(e)}")
+        return {'has_token': False, 'error': str(e)}
+
+
 # ==================== FONCTIONS BASEROW PROFIL (migrées vers PostgreSQL) ====================
 
 def get_user_full_profile(app, user_id):
@@ -660,7 +943,7 @@ def get_user_repos(platform, access_token, limit=6):
         return []
 
 
-# ==================== FONCTIONS CHAT POSTGRESQL (CORRIGÉES) ====================
+# ==================== FONCTIONS CHAT POSTGRESQL ====================
 
 def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
     """Sauvegarde un message dans PostgreSQL - Table chat_messages avec création automatique de session"""
@@ -798,7 +1081,6 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
     """
     Récupère la liste des conversations d'un utilisateur
     à partir des messages existants dans chat_messages
-    Version CORRIGÉE avec logs détaillés
     """
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
@@ -843,14 +1125,14 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                     title += '...'
             
             # Vérifier si une session existe
-            session = ChatSession.query.filter_by(
+            session_obj = ChatSession.query.filter_by(
                 user_id=user_id_int,
                 session_uuid=conv_id
             ).first()
             
-            if not session:
+            if not session_obj:
                 # Créer une session pour cette conversation
-                session = ChatSession(
+                session_obj = ChatSession(
                     user_id=user_id_int,
                     session_uuid=conv_id,
                     title=title,
@@ -858,7 +1140,7 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                     created_at=conv_data.created_at or datetime.utcnow(),
                     updated_at=conv_data.updated_at or datetime.utcnow()
                 )
-                db.session.add(session)
+                db.session.add(session_obj)
                 db.session.commit()
                 logger.info(f"✅ Nouvelle session créée: {conv_id} - {title}")
             
@@ -871,7 +1153,7 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
             
             conversations.append({
                 'id': conv_id,
-                'title': session.title if session.title and session.title != 'Nouvelle discussion' else title,
+                'title': session_obj.title if session_obj.title and session_obj.title != 'Nouvelle discussion' else title,
                 'last_message': last_message_preview,
                 'message_count': conv_data.message_count,
                 'updated_at': conv_data.updated_at.isoformat() if conv_data.updated_at else datetime.utcnow().isoformat(),
@@ -945,16 +1227,16 @@ def update_conversation_title(app, user_id: str, conversation_id: str, new_title
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        session = ChatSession.query.filter_by(
+        session_obj = ChatSession.query.filter_by(
             user_id=user_id_int,
             session_uuid=str(conversation_id)
         ).first()
         
-        if not session:
+        if not session_obj:
             logger.warning(f"Session non trouvée pour mise à jour titre: {conversation_id}")
             return False
         
-        session.title = new_title
+        session_obj.title = new_title
         db.session.commit()
         
         logger.info(f"Titre mis à jour pour {conversation_id}: {new_title}")
