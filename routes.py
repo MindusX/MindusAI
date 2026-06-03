@@ -111,6 +111,15 @@ def init_routes(app):
     def connect():
         return render_template('conect.html')
     
+    # ==================== ROUTE EXPLORE HUB ====================
+    
+    @app.route('/explore')
+    def explore():
+        """
+        Page publique Explore Hub - Découverte des dépôts partagés par la communauté.
+        """
+        return render_template('explore.html')
+    
     # ==================== ROUTES PAGES STATIQUES PROTÉGÉES ====================
     
     @app.route('/credits')
