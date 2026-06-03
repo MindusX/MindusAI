@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>Explore Hub · Mindus Forge</title>
+  <meta name="description" content="Discover public repositories from the Mindus Forge community. Explore projects, see tech stacks, and get inspired.">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .content-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+
+    nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      border-bottom: none !important;
+      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    .repo-card {
+      background: white;
+      border: 1px solid #eef2f6;
+      border-radius: 20px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .repo-card:hover {
+      border-color: #3b82f6;
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
+      transform: translateY(-4px);
+    }
+    
+    .platform-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 100px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    
+    .platform-github { background: #24292e; color: white; }
+    .platform-gitlab { background: #fc6d26; color: white; }
+    .platform-bitbucket { background: #0052cc; color: white; }
+    
+    .tech-stack-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      background: #f1f5f9;
+      border-radius: 100px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: #1e293b;
+    }
+    
+    .filter-chip {
+      padding: 8px 20px;
+      border-radius: 100px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      cursor: pointer;
+      background: white;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    
+    .filter-chip.active {
+      background: black;
+      border-color: black;
+      color: white;
+    }
+    
+    .filter-chip:hover:not(.active) {
+      border-color: #3b82f6;
+      color: #3b82f6;
+    }
+    
+    .loading-spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid #e2e8f0;
+      border-top-color: black;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      border: none;
+      transition: all 0.3s;
+      cursor: pointer;
+      border-radius: 12px;
+    }
+    
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+    
+    .btn-secondary {
+      background: white;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      transition: all 0.3s;
+      cursor: pointer;
+      border-radius: 12px;
+    }
+    
+    .btn-secondary:hover {
+      background: #f8fafc;
+      border-color: #3b82f6;
+      color: #2563eb;
+    }
+    
+    .section-badge {
+      display: inline-flex;
+      align-items: center;
+      background-color: #000000;
+      color: white;
+      font-family: 'Roboto Mono', monospace;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+    
+    .section-heading {
+      font-family: 'Impact', 'Inter Tight', 'Helvetica Neue', sans-serif;
+      font-weight: 900;
+      text-transform: uppercase;
+      font-size: clamp(32px, 6vw, 48px);
+      line-height: 0.95;
+      color: #000000;
+      letter-spacing: -1px;
+    }
+    
+    .text-gradient-modern {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    @media (max-width: 768px) {
+      .filter-chip {
+        padding: 6px 14px;
+        font-size: 0.75rem;
+      }
+      .repo-card {
+        border-radius: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="content-wrapper">
+  
+  <!-- Navigation -->
+  <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+    <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+          Mindus Forge
+        </span>
+      </div>
+
+      <div class="hidden md:flex items-center space-x-10">
+        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+        <a href="/#features" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
+        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+        <a href="/explore" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Explore</a>
+        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+      </div>
+
+      <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+        <div id="auth-buttons" class="hidden md:flex items-center space-x-3">
+          <a href="/connect" class="flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
+            <i data-lucide="github" class="w-5 h-5"></i>
+            <span class="font-medium">Sign in</span>
+          </a>
+        </div>
+        <div id="user-menu" class="hidden md:flex items-center space-x-3">
+          <div class="relative">
+            <button id="user-menu-btn" class="flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-4 py-2 rounded-xl transition-all">
+              <i data-lucide="user" class="w-5 h-5 text-slate-600"></i>
+              <span id="user-name-display" class="text-slate-700 font-medium text-sm">Account</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500"></i>
+            </button>
+            <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-100 py-2 z-50">
+              <a href="/dashboard" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Dashboard</a>
+              <a href="/parametre" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Settings</a>
+              <div class="border-t border-slate-100 my-1"></div>
+              <a href="/auth/logout" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Sign out</a>
+            </div>
+          </div>
+        </div>
+        <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
+          <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
+      <div class="flex flex-col space-y-2">
+        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+        <a href="/#features" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
+        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+        <a href="/explore" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Explore</a>
+        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+        <div id="mobile-auth-links">
+          <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
+            <i data-lucide="github" class="w-5 h-5"></i>
+            <span>Sign in</span>
+          </a>
+        </div>
+        <div id="mobile-user-links" class="hidden">
+          <a href="/dashboard" class="flex items-center space-x-2 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100">Dashboard</a>
+          <a href="/parametre" class="flex items-center space-x-2 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100">Settings</a>
+          <a href="/auth/logout" class="flex items-center space-x-2 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50">Sign out</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="pt-28 pb-12 relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    
+    <!-- Section Header -->
+    <div class="text-center mb-12">
+      <div class="section-badge inline-flex">
+        <i data-lucide="compass"></i>
+        <span>EXPLORE_HUB</span>
+      </div>
+      <h1 class="section-heading">Discover <span class="text-gradient-modern">community</span> projects</h1>
+      <p class="text-slate-600 text-lg max-w-2xl mx-auto mt-4">
+        Explore public repositories shared by the Mindus Forge community. Get inspired and see what others are building.
+      </p>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="flex flex-wrap justify-center gap-6 mb-10 text-center">
+      <div class="bg-white/80 backdrop-blur-sm rounded-2xl px-6 py-3 border border-slate-200">
+        <p class="text-2xl font-bold text-slate-900" id="total-repos">0</p>
+        <p class="text-xs text-slate-500">Total Repositories</p>
+      </div>
+      <div class="bg-white/80 backdrop-blur-sm rounded-2xl px-6 py-3 border border-slate-200">
+        <p class="text-2xl font-bold text-slate-900" id="github-count">0</p>
+        <p class="text-xs text-slate-500">GitHub</p>
+      </div>
+      <div class="bg-white/80 backdrop-blur-sm rounded-2xl px-6 py-3 border border-slate-200">
+        <p class="text-2xl font-bold text-slate-900" id="gitlab-count">0</p>
+        <p class="text-xs text-slate-500">GitLab</p>
+      </div>
+      <div class="bg-white/80 backdrop-blur-sm rounded-2xl px-6 py-3 border border-slate-200">
+        <p class="text-2xl font-bold text-slate-900" id="bitbucket-count">0</p>
+        <p class="text-xs text-slate-500">Bitbucket</p>
+      </div>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="mb-10">
+      <div class="flex flex-col md:flex-row gap-4 mb-6">
+        <div class="flex-1 relative">
+          <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+          <input type="text" id="search-input" placeholder="Search by name, description, or tech stack..." 
+                 class="w-full pl-12 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all">
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button class="filter-chip active" data-platform="all">All</button>
+          <button class="filter-chip" data-platform="github">
+            <i data-lucide="github" class="w-4 h-4 inline mr-1"></i> GitHub
+          </button>
+          <button class="filter-chip" data-platform="gitlab">
+            <i data-lucide="git-branch" class="w-4 h-4 inline mr-1"></i> GitLab
+          </button>
+          <button class="filter-chip" data-platform="bitbucket">
+            <i data-lucide="cloud" class="w-4 h-4 inline mr-1"></i> Bitbucket
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Repositories Grid -->
+    <div id="repos-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="col-span-full flex justify-center py-12">
+        <div class="loading-spinner"></div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div id="pagination-container" class="flex justify-center gap-2 mt-10 flex-wrap">
+    </div>
+
+    <!-- Sync Section (visible uniquement pour utilisateur connecté) -->
+    <div id="sync-section" class="mt-16 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl border border-blue-200 hidden">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <div>
+          <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+            <i data-lucide="refresh-cw" class="w-5 h-5 text-blue-600"></i>
+            Share your repositories
+          </h3>
+          <p class="text-sm text-slate-600 mt-1">Sync your public repositories to appear in the Explore Hub and inspire the community.</p>
+        </div>
+        <button id="sync-btn" class="btn-primary px-6 py-3 flex items-center gap-2">
+          <i data-lucide="cloud-upload" class="w-5 h-5"></i>
+          Sync my public repos
+        </button>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden text-center py-16">
+      <div class="w-24 h-24 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
+        <i data-lucide="folder-search" class="w-12 h-12 text-slate-400"></i>
+      </div>
+      <h3 class="text-xl font-semibold text-slate-800 mb-2">No repositories found</h3>
+      <p class="text-slate-500">Try adjusting your search or filter criteria.</p>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <p class="text-sm text-slate-500">© 2025 Mindus Forge. All rights reserved.</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+  let currentPage = 1;
+  let currentPlatform = 'all';
+  let currentSearch = '';
+  let isLoggedIn = false;
+  let currentUser = null;
+
+  // Initialize Lucide
+  function initLucide() {
+    if (window.lucide) lucide.createIcons();
+  }
+
+  // Load stats
+  async function loadStats() {
+    try {
+      const response = await axios.get('/explore/api/stats');
+      if (response.data.success) {
+        document.getElementById('total-repos').textContent = response.data.total_repositories || 0;
+        document.getElementById('github-count').textContent = response.data.by_platform?.github || 0;
+        document.getElementById('gitlab-count').textContent = response.data.by_platform?.gitlab || 0;
+        document.getElementById('bitbucket-count').textContent = response.data.by_platform?.bitbucket || 0;
+      }
+    } catch (error) {
+      console.error('Error loading stats:', error);
+    }
+  }
+
+  // Load repositories
+  async function loadRepositories() {
+    const container = document.getElementById('repos-container');
+    container.innerHTML = '<div class="col-span-full flex justify-center py-12"><div class="loading-spinner"></div></div>';
+    
+    try {
+      let url = `/explore/api/repos?page=${currentPage}&per_page=12`;
+      if (currentSearch) url += `&search=${encodeURIComponent(currentSearch)}`;
+      if (currentPlatform !== 'all') url += `&platform=${currentPlatform}`;
+      
+      const response = await axios.get(url);
+      const data = response.data;
+      
+      if (data.success && data.repositories.length > 0) {
+        displayRepositories(data.repositories);
+        displayPagination(data.pagination);
+        document.getElementById('empty-state').classList.add('hidden');
+      } else {
+        container.innerHTML = '';
+        document.getElementById('empty-state').classList.remove('hidden');
+        document.getElementById('pagination-container').innerHTML = '';
+      }
+    } catch (error) {
+      console.error('Error loading repositories:', error);
+      container.innerHTML = '<div class="col-span-full text-center text-red-500 py-12">Error loading repositories. Please try again.</div>';
+    }
+    
+    initLucide();
+  }
+
+  // Display repositories
+  function displayRepositories(repos) {
+    const container = document.getElementById('repos-container');
+    container.innerHTML = repos.map(repo => `
+      <div class="repo-card p-5">
+        <div class="flex justify-between items-start mb-3">
+          <div class="flex items-center gap-2">
+            <span class="platform-badge platform-${repo.platform}">
+              ${getPlatformIcon(repo.platform)}
+              ${repo.platform.charAt(0).toUpperCase() + repo.platform.slice(1)}
+            </span>
+            <span class="tech-stack-badge">${escapeHtml(repo.tech_stack || 'Unknown')}</span>
+          </div>
+          <span class="text-xs text-slate-400">${repo.files_count || 0} files</span>
+        </div>
+        
+        <h3 class="font-bold text-lg text-slate-900 mb-1 truncate">${escapeHtml(repo.repo_name)}</h3>
+        
+        <p class="text-slate-500 text-sm mb-3 line-clamp-2 min-h-[40px]">
+          ${escapeHtml(repo.description || 'No description provided')}
+        </p>
+        
+        <div class="flex items-center gap-2 mb-4">
+          <img src="${repo.user_avatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(repo.user_name || 'U') + '&background=random'}" 
+               class="w-6 h-6 rounded-full" alt="avatar">
+          <span class="text-xs text-slate-500">@${escapeHtml(repo.user_username || repo.user_name || 'anonymous')}</span>
+        </div>
+        
+        <div class="flex gap-3">
+          <a href="${repo.html_url}" target="_blank" class="flex-1 btn-secondary px-3 py-2 text-sm flex items-center justify-center gap-1">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            View on Git
+          </a>
+          <button onclick="openInMindus('${repo.clone_url}', '${escapeHtml(repo.repo_name)}')" class="flex-1 btn-primary px-3 py-2 text-sm flex items-center justify-center gap-1">
+            <i data-lucide="hammer" class="w-4 h-4"></i>
+            Open in Forge
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function getPlatformIcon(platform) {
+    const icons = {
+      github: '<i data-lucide="github" class="w-3 h-3"></i>',
+      gitlab: '<i data-lucide="git-branch" class="w-3 h-3"></i>',
+      bitbucket: '<i data-lucide="cloud" class="w-3 h-3"></i>'
+    };
+    return icons[platform] || '<i data-lucide="code" class="w-3 h-3"></i>';
+  }
+
+  function displayPagination(pagination) {
+    const container = document.getElementById('pagination-container');
+    if (!pagination || pagination.total_pages <= 1) {
+      container.innerHTML = '';
+      return;
+    }
+    
+    let buttons = '';
+    
+    if (pagination.has_prev) {
+      buttons += `<button onclick="goToPage(${pagination.current_page - 1})" class="px-4 py-2 border border-slate-200 rounded-lg hover:border-blue-400 transition-colors">← Previous</button>`;
+    }
+    
+    buttons += `<span class="px-4 py-2 bg-black text-white rounded-lg">${pagination.current_page}</span>`;
+    
+    if (pagination.has_next) {
+      buttons += `<button onclick="goToPage(${pagination.current_page + 1})" class="px-4 py-2 border border-slate-200 rounded-lg hover:border-blue-400 transition-colors">Next →</button>`;
+    }
+    
+    container.innerHTML = buttons;
+  }
+
+  function goToPage(page) {
+    currentPage = page;
+    loadRepositories();
+    window.scrollTo({ top: 400, behavior: 'smooth' });
+  }
+
+  function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function openInMindus(cloneUrl, repoName) {
+    if (isLoggedIn) {
+      window.location.href = `/mindus_forge?repo=${encodeURIComponent(cloneUrl)}&name=${encodeURIComponent(repoName)}`;
+    } else {
+      sessionStorage.setItem('pending_repo', cloneUrl);
+      sessionStorage.setItem('pending_repo_name', repoName);
+      window.location.href = '/connect';
+    }
+  }
+
+  // Check authentication
+  async function checkAuth() {
+    try {
+      const response = await axios.get('/api/session-status');
+      if (response.data.logged_in) {
+        isLoggedIn = true;
+        currentUser = response.data.user;
+        document.getElementById('auth-buttons').classList.add('hidden');
+        document.getElementById('user-menu').classList.remove('hidden');
+        document.getElementById('mobile-auth-links').classList.add('hidden');
+        document.getElementById('mobile-user-links').classList.remove('hidden');
+        document.getElementById('sync-section').classList.remove('hidden');
+        
+        const userName = currentUser.name || currentUser.email || 'Account';
+        document.getElementById('user-name-display').innerText = userName.length > 20 ? userName.substring(0, 20) + '...' : userName;
+      } else {
+        document.getElementById('auth-buttons').classList.remove('hidden');
+        document.getElementById('user-menu').classList.add('hidden');
+        document.getElementById('mobile-auth-links').classList.remove('hidden');
+        document.getElementById('mobile-user-links').classList.add('hidden');
+      }
+    } catch (error) {
+      console.error('Auth check failed:', error);
+    }
+  }
+
+  // Sync repositories
+  async function syncRepositories() {
+    const syncBtn = document.getElementById('sync-btn');
+    const originalText = syncBtn.innerHTML;
+    syncBtn.disabled = true;
+    syncBtn.innerHTML = '<div class="loading-spinner w-4 h-4 border-2 border-white border-t-transparent"></div> Syncing...';
+    
+    try {
+      const response = await axios.post('/explore/api/sync');
+      if (response.data.success) {
+        showToast(`Synced: ${response.data.stats?.inserted || 0} new, ${response.data.stats?.updated || 0} updated`, 'success');
+        loadStats();
+        if (currentPlatform === 'all' || currentPlatform === currentUser?.platform) {
+          loadRepositories();
+        }
+      } else {
+        showToast(response.data.error || 'Sync failed', 'error');
+      }
+    } catch (error) {
+      console.error('Sync error:', error);
+      showToast('Error syncing repositories', 'error');
+    } finally {
+      syncBtn.disabled = false;
+      syncBtn.innerHTML = originalText;
+      initLucide();
+    }
+  }
+
+  function showToast(message, type = 'success') {
+    const existingToast = document.querySelector('.toast-message');
+    if (existingToast) existingToast.remove();
+    
+    const toast = document.createElement('div');
+    toast.className = `fixed bottom-6 right-6 z-50 ${type === 'error' ? 'bg-red-500' : 'bg-green-500'} text-white px-6 py-3 rounded-xl shadow-lg flex items-center gap-2 animate-slide-in`;
+    toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-5 h-5"></i><span>${message}</span>`;
+    document.body.appendChild(toast);
+    setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 10);
+    setTimeout(() => toast.remove(), 4000);
+  }
+
+  // Event listeners
+  document.getElementById('search-input')?.addEventListener('input', (e) => {
+    currentSearch = e.target.value;
+    currentPage = 1;
+    loadRepositories();
+  });
+  
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      currentPlatform = chip.dataset.platform;
+      currentPage = 1;
+      loadRepositories();
+    });
+  });
+  
+  document.getElementById('sync-btn')?.addEventListener('click', syncRepositories);
+  
+  // User dropdown
+  const userMenuBtn = document.getElementById('user-menu-btn');
+  const userDropdown = document.getElementById('user-dropdown');
+  if (userMenuBtn && userDropdown) {
+    userMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      userDropdown.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => userDropdown?.classList.add('hidden'));
+  }
+  
+  // Mobile menu
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', () => {
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+  
+  // Navbar scroll
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 10) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  });
+  
+  // Initialize
+  window.addEventListener('load', () => {
+    checkAuth();
+    loadStats();
+    loadRepositories();
+    initLucide();
+  });
+  setTimeout(initLucide, 200);
+</script>
+
+<style>
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .animate-slide-in {
+    animation: slideIn 0.3s ease-out;
+  }
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+</style>
+
+</body>
+</html>
