@@ -1,6 +1,7 @@
 """
 Handlers pour la gestion dynamique des paramètres utilisateur.
 Récupération et mise à jour via PostgreSQL avec SQLAlchemy.
+Version avec support des tokens personnels (PAT) pour GitHub, GitLab, Bitbucket
 """
 
 import logging
@@ -62,7 +63,16 @@ def get_user_settings_from_baserow(app, user_id: int) -> Optional[Dict]:
             'Est_Actif': user.is_active,
             'Date_Creation': user.created_at.isoformat() if user.created_at else None,
             'Derniere_Connexion': user.last_login.isoformat() if user.last_login else None,
-            'Derniere_Modification_Profile': user.last_login.isoformat() if user.last_login else None
+            'Derniere_Modification_Profile': user.last_login.isoformat() if user.last_login else None,
+            # Informations PAT (sans exposer les tokens eux-mêmes)
+            'has_github_pat': bool(user.github_pat_token),
+            'github_pat_scopes': user.github_pat_token_scopes,
+            'github_pat_created_at': user.github_pat_token_created_at.isoformat() if user.github_pat_token_created_at else None,
+            'github_pat_last_used': user.github_pat_token_last_used.isoformat() if user.github_pat_token_last_used else None,
+            'has_gitlab_pat': bool(user.gitlab_pat_token),
+            'gitlab_pat_scopes': user.gitlab_pat_token_scopes,
+            'has_bitbucket_pat': bool(user.bitbucket_pat_token),
+            'bitbucket_pat_scopes': user.bitbucket_pat_token_scopes
         }
             
     except Exception as e:
@@ -149,3 +159,187 @@ def get_default_settings() -> Dict:
         'Custom_Email': '',
         'Has_Custom_Email': False
     }
+
+
+# ==================== FONCTIONS POUR LES TOKENS PERSONNELS (PAT) ====================
+
+def get_github_pat_info(user_id: int) -> Dict:
+    """
+    Récupère les informations sur le PAT GitHub d'un utilisateur (sans le token).
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return {'has_token': False, 'error': 'User not found'}
+        
+        return {
+            'has_token': bool(user.github_pat_token),
+            'scopes': user.github_pat_token_scopes or '',
+            'created_at': user.github_pat_token_created_at.isoformat() if user.github_pat_token_created_at else None,
+            'last_used': user.github_pat_token_last_used.isoformat() if user.github_pat_token_last_used else None
+        }
+    except Exception as e:
+        logger.error(f"Erreur get_github_pat_info: {e}")
+        return {'has_token': False, 'error': str(e)}
+
+
+def get_gitlab_pat_info(user_id: int) -> Dict:
+    """Récupère les informations sur le PAT GitLab d'un utilisateur."""
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return {'has_token': False, 'error': 'User not found'}
+        
+        return {
+            'has_token': bool(user.gitlab_pat_token),
+            'scopes': user.gitlab_pat_token_scopes or '',
+            'created_at': user.gitlab_pat_token_created_at.isoformat() if user.gitlab_pat_token_created_at else None,
+            'last_used': user.gitlab_pat_token_last_used.isoformat() if user.gitlab_pat_token_last_used else None
+        }
+    except Exception as e:
+        logger.error(f"Erreur get_gitlab_pat_info: {e}")
+        return {'has_token': False, 'error': str(e)}
+
+
+def get_bitbucket_pat_info(user_id: int) -> Dict:
+    """Récupère les informations sur le PAT Bitbucket d'un utilisateur."""
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return {'has_token': False, 'error': 'User not found'}
+        
+        return {
+            'has_token': bool(user.bitbucket_pat_token),
+            'scopes': user.bitbucket_pat_token_scopes or '',
+            'created_at': user.bitbucket_pat_token_created_at.isoformat() if user.bitbucket_pat_token_created_at else None,
+            'last_used': user.bitbucket_pat_token_last_used.isoformat() if user.bitbucket_pat_token_last_used else None
+        }
+    except Exception as e:
+        logger.error(f"Erreur get_bitbucket_pat_info: {e}")
+        return {'has_token': False, 'error': str(e)}
+
+
+def save_github_pat_token(user_id: int, token: str, scopes: str) -> bool:
+    """Sauvegarde le PAT GitHub d'un utilisateur."""
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return False
+        
+        user.github_pat_token = token
+        user.github_pat_token_scopes = scopes
+        user.github_pat_token_created_at = datetime.utcnow()
+        user.github_pat_token_last_used = None
+        db.session.commit()
+        
+        logger.info(f"PAT GitHub sauvegardé pour user {user_id} (scopes: {scopes})")
+        return True
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur save_github_pat_token: {e}")
+        return False
+
+
+def save_gitlab_pat_token(user_id: int, token: str, scopes: str) -> bool:
+    """Sauvegarde le PAT GitLab d'un utilisateur."""
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return False
+        
+        user.gitlab_pat_token = token
+        user.gitlab_pat_token_scopes = scopes
+        user.gitlab_pat_token_created_at = datetime.utcnow()
+        user.gitlab_pat_token_last_used = None
+        db.session.commit()
+        
+        logger.info(f"PAT GitLab sauvegardé pour user {user_id}")
+        return True
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur save_gitlab_pat_token: {e}")
+        return False
+
+
+def save_bitbucket_pat_token(user_id: int, token: str, scopes: str) -> bool:
+    """Sauvegarde le PAT Bitbucket d'un utilisateur."""
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return False
+        
+        user.bitbucket_pat_token = token
+        user.bitbucket_pat_token_scopes = scopes
+        user.bitbucket_pat_token_created_at = datetime.utcnow()
+        user.bitbucket_pat_token_last_used = None
+        db.session.commit()
+        
+        logger.info(f"PAT Bitbucket sauvegardé pour user {user_id}")
+        return True
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur save_bitbucket_pat_token: {e}")
+        return False
+
+
+def delete_github_pat_token(user_id: int) -> bool:
+    """Supprime le PAT GitHub d'un utilisateur."""
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return False
+        
+        user.github_pat_token = ''
+        user.github_pat_token_scopes = ''
+        user.github_pat_token_created_at = None
+        user.github_pat_token_last_used = None
+        db.session.commit()
+        
+        logger.info(f"PAT GitHub supprimé pour user {user_id}")
+        return True
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur delete_github_pat_token: {e}")
+        return False
+
+
+def delete_gitlab_pat_token(user_id: int) -> bool:
+    """Supprime le PAT GitLab d'un utilisateur."""
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return False
+        
+        user.gitlab_pat_token = ''
+        user.gitlab_pat_token_scopes = ''
+        user.gitlab_pat_token_created_at = None
+        user.gitlab_pat_token_last_used = None
+        db.session.commit()
+        
+        logger.info(f"PAT GitLab supprimé pour user {user_id}")
+        return True
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur delete_gitlab_pat_token: {e}")
+        return False
+
+
+def delete_bitbucket_pat_token(user_id: int) -> bool:
+    """Supprime le PAT Bitbucket d'un utilisateur."""
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return False
+        
+        user.bitbucket_pat_token = ''
+        user.bitbucket_pat_token_scopes = ''
+        user.bitbucket_pat_token_created_at = None
+        user.bitbucket_pat_token_last_used = None
+        db.session.commit()
+        
+        logger.info(f"PAT Bitbucket supprimé pour user {user_id}")
+        return True
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur delete_bitbucket_pat_token: {e}")
+        return False
