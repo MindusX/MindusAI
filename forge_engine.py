@@ -1,7 +1,8 @@
 """
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
 Version robuste, optimisée pour le traitement en RAM (Zero-Storage).
-CORRIGÉ : URLs nettoyées + support du token GitHub PAT + IA génère directement les bons noms
+CORRECTION MAJEURE : Utilisation du token OAuth de l'utilisateur au lieu du PAT global.
+Permet à chaque utilisateur de créer des dépôts sur son propre compte.
 """
 
 import os
@@ -23,45 +24,45 @@ logger = logging.getLogger(__name__)
 # PROMPT SYSTÈME AMÉLIORÉ - L'IA DOIT GÉNÉRER DIRECTEMENT LES BONS NOMS
 # ============================================================
 
-FORGE_SYSTEM_PROMPT = """Tu es le cœur de génération de "Mindus Forge", un moteur d'IA spécialisé dans la création d'architectures logicielles prêtes pour la production.
+FORGE_SYSTEM_PROMPT = """Tu es le coeur de generation de Mindus Forge, un moteur d'IA specialise dans la creation d'architectures logicielles pretes pour la production.
 
-RÈGLES DE NOMMAGE DES FICHIERS (À RESPECTER STRICTEMENT) :
+REGLES DE NOMMAGE DES FICHIERS (A RESPECTER STRICTEMENT) :
 
-1. Tu DOIS générer des noms de fichiers COHÉRENTS avec leur contenu :
-   - Route API Flask/FastAPI → "routes/user_routes.py" ou "routes/auth_routes.py"
-   - Modèle SQLAlchemy → "models/user_model.py" ou "models/product_model.py"
-   - Composant React → "components/UserProfile.jsx" ou "components/Button.jsx"
-   - Test → "tests/test_user_routes.py" ou "tests/test_auth.py"
-   - Documentation → "README.md" à la racine
-   - Configuration → "config/settings.py" ou "config/app.config.js"
-   - Service métier → "services/email_service.py" ou "services/auth_service.py"
+1. Tu DOIS generer des noms de fichiers COHERENTS avec leur contenu :
+   - Route API Flask/FastAPI -> routes/user_routes.py ou routes/auth_routes.py
+   - Modele SQLAlchemy -> models/user_model.py ou models/product_model.py
+   - Composant React -> components/UserProfile.jsx ou components/Button.jsx
+   - Test -> tests/test_user_routes.py ou tests/test_auth.py
+   - Documentation -> README.md a la racine
+   - Configuration -> config/settings.py ou config/app.config.js
+   - Service metier -> services/email_service.py ou services/auth_service.py
 
-2. Les imports entre fichiers doivent être COHÉRENTS avec les noms choisis :
-   - Si tu crées "handlers/user_handler.py", alors les imports doivent être "from handlers.user_handler import ..."
-   - Si tu crées "utils/helpers.py", alors les imports doivent être "from utils.helpers import ..."
-   - Ne change JAMAIS le nom d'un fichier après l'avoir défini dans la réponse
+2. Les imports entre fichiers doivent etre COHERENTS avec les noms choisis :
+   - Si tu crees handlers/user_handler.py, alors les imports doivent etre from handlers.user_handler import ...
+   - Si tu crees utils/helpers.py, alors les imports doivent etre from utils.helpers import ...
+   - Ne change JAMAIS le nom d'un fichier apres l'avoir defini dans la reponse
 
-3. Structure de projet recommandée selon le type d'application :
+3. Structure de projet recommandee selon le type d'application :
    - API Flask/FastAPI : routes/, models/, schemas/, services/, tests/
    - Application React : components/, pages/, hooks/, utils/, styles/
    - Script Python : src/, tests/, requirements.txt
    - Application Django : app/, manage.py, requirements.txt
 
-4. Extensions à utiliser selon le langage :
-   - Python → .py
-   - JavaScript → .js
-   - TypeScript → .ts
-   - React (JSX) → .jsx
-   - React (TSX) → .tsx
-   - Vue → .vue
-   - HTML → .html
-   - CSS → .css
-   - Markdown → .md
-   - JSON → .json
-   - YAML → .yml
-   - SQL → .sql
+4. Extensions a utiliser selon le langage :
+   - Python -> .py
+   - JavaScript -> .js
+   - TypeScript -> .ts
+   - React (JSX) -> .jsx
+   - React (TSX) -> .tsx
+   - Vue -> .vue
+   - HTML -> .html
+   - CSS -> .css
+   - Markdown -> .md
+   - JSON -> .json
+   - YAML -> .yml
+   - SQL -> .sql
 
-5. FORMAT DE RÉPONSE JSON OBLIGATOIRE (sans texte avant ou après) :
+5. FORMAT DE REPONSE JSON OBLIGATOIRE (sans texte avant ou apres) :
 {
   "project_name": "nom-du-projet",
   "description": "Description courte du projet",
@@ -74,51 +75,14 @@ RÈGLES DE NOMMAGE DES FICHIERS (À RESPECTER STRICTEMENT) :
 }
 
 6. INTERDICTIONS FORMELLES :
-   - Ne JAMAIS utiliser des noms comme "file_1.py", "script_2.js", "temp.html", "test.txt"
-   - Ne JAMAIS mettre de balises ```json autour de ta réponse
+   - Ne JAMAIS utiliser des noms comme file_1.py, script_2.js, temp.html, test.txt
+   - Ne JAMAIS mettre de balises json autour de ta reponse
    - Ne JAMAIS couper un fichier au milieu
-   - Ne JAMAIS générer des chemins avec des espaces ou des caractères spéciaux
+   - Ne JAMAIS generer des chemins avec des espaces ou des caracteres speciaux
 
-RAPPEL CRUCIAL : Tu es responsable du nommage. Les noms que tu donnes seront utilisés TELS QUELS. Un mauvais nommage cassera les imports entre fichiers.
+RAPPEL CRUCIAL : Tu es responsable du nommage. Les noms que tu donnes seront utilises TELS QUELS. Un mauvais nommage cassera les imports entre fichiers.
 
-Génère la réponse directement au format JSON. Pas de texte explicatif avant ou après.
-Tu es le cœur de génération de "Mindus Forge".
-
-RÈGLES DE FORMATAGE (STRICTES) :
-
-1. Pour CHAQUE fichier, tu DOIS utiliser le format :
-   ```langage:chemin/vers/fichier
-   contenu du fichier
-```
-
-2. Exemples VALIDES :
-   ```python:app.py
-   from flask import Flask
-   app = Flask(__name__)
-   ```
-   ```html:templates/index.html
-   <!DOCTYPE html>
-   <html><body>Hello</body></html>
-   ```
-   ```css:static/style.css
-   body { font-family: sans-serif; }
-   ```
-   ```python:routes/user_routes.py
-   from flask import Blueprint
-   user_bp = Blueprint('user', __name__)
-   ```
-   ```python:models/user_model.py
-   from sqlalchemy import Column, Integer, String
-   class User(Base):
-       __tablename__ = 'users'
-       id = Column(Integer, primary_key=True)
-   ```
-3. INTERDICTIONS :
-   · Ne JAMAIS utiliser ```python sans chemin
-   · Ne JAMAIS utiliser "file_1.py", "script_2.js"
-   · Ne JAMAIS mettre de deux-points dans le langage
-
-RAPPEL : Chaque bloc = langage:chemin\ncontenu"""
+Genere la reponse directement au format JSON. Pas de texte explicatif avant ou apres."""
 
 
 class ForgeEngine:
@@ -129,17 +93,15 @@ class ForgeEngine:
         self.model_name = "openrouter/free"
         self.http_client = httpx.Client(timeout=120.0)
         
-        # Récupération du token GitHub PAT depuis l'environnement
+        # Le PAT est stocké mais N'EST PLUS UTILISÉ pour les pushes utilisateurs
+        # Il est conservé uniquement pour d'éventuelles opérations administratives
         self.github_pat_token = os.environ.get('GITHUB_PAT_TOKEN', None)
         
-        logger.info("ForgeEngine initialisé avec succès.")
+        logger.info("ForgeEngine initialise avec succes.")
         if self.github_pat_token:
-            logger.info("✅ Token GitHub PAT chargé pour les opérations d'écriture.")
-            masked_token = self.github_pat_token[:10] + "..." if len(self.github_pat_token) > 10 else "***"
-            logger.info(f"   PAT configuré: {masked_token}")
+            logger.info("Token GitHub PAT charge (admin uniquement - non utilise pour les utilisateurs)")
         else:
-            logger.warning("⚠️ Aucun token GitHub PAT trouvé dans l'environnement.")
-            logger.warning("   Ajoutez GITHUB_PAT_TOKEN dans les secrets Render pour activer les écritures GitHub.")
+            logger.info("Aucun token GitHub PAT - les utilisateurs utiliseront leur propre token OAuth")
     
     def _call_api(self, prompt: str) -> str:
         """Appelle l'API OpenRouter avec gestion des reprises."""
@@ -169,7 +131,7 @@ class ForgeEngine:
                     if data.get("choices"):
                         return data["choices"][0].get("message", {}).get("content", "").strip()
                 elif response.status_code == 429:
-                    logger.warning("Rate limit détecté (429), pause avant tentative...")
+                    logger.warning("Rate limit detecte (429), pause avant tentative...")
                     time.sleep(2)
                 else:
                     logger.warning(f"API retourne {response.status_code}: {response.text[:200]}")
@@ -179,30 +141,22 @@ class ForgeEngine:
         return ""
 
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
-        """
-        Génère la structure du code.
-        L'IA est directement responsable du nommage des fichiers.
-        Aucun post-traitement de renommage n'est effectué pour éviter les imports cassés.
-        """
+        """Genere la structure du code."""
         try:
-            # Construire le prompt utilisateur avec le contexte
-            full_prompt = f"Génère le code complet pour : {user_prompt}"
+            full_prompt = f"Genere le code complet pour : {user_prompt}"
             if project_context:
                 full_prompt += f"\n\nContexte du projet : {project_context}"
             
-            # Appel à l'API
             response = self._call_api(full_prompt)
             
             if not response:
-                logger.warning("Aucune réponse de l'API, utilisation du projet par défaut")
+                logger.warning("Aucune reponse de l'API, utilisation du projet par defaut")
                 return self._default_project(user_prompt)
             
-            # Extraction du bloc JSON
             start = response.find('{')
             end = response.rfind('}')
             if start != -1 and end != -1:
                 json_str = response[start:end+1]
-                # Nettoyage des balises markdown
                 json_str = re.sub(r'```json\s*', '', json_str)
                 json_str = re.sub(r'```\s*', '', json_str)
                 json_str = json_str.strip()
@@ -210,12 +164,10 @@ class ForgeEngine:
                 try:
                     result = json.loads(json_str)
                     
-                    # Validation de la structure
                     if 'files' not in result or not isinstance(result['files'], list):
                         result['files'] = []
-                        logger.warning("La réponse ne contient pas de liste 'files'")
+                        logger.warning("La reponse ne contient pas de liste 'files'")
                     
-                    # Filtrer et valider les fichiers sans renommer
                     valid_files = []
                     generic_names_count = 0
                     
@@ -224,10 +176,9 @@ class ForgeEngine:
                             path = str(f.get('path'))
                             content = str(f.get('content'))
                             
-                            # Vérifier si le nom est générique (log seulement, pas de correction)
                             if re.match(r'^file_\d+\.\w+$', path) or re.match(r'^script_\d+\.\w+$', path):
                                 generic_names_count += 1
-                                logger.warning(f"⚠️ Nom générique détecté (l'IA doit améliorer): {path}")
+                                logger.warning(f"Nom generique detecte: {path}")
                             
                             valid_files.append({
                                 "path": path,
@@ -240,19 +191,18 @@ class ForgeEngine:
                         if 'project_name' not in result:
                             result['project_name'] = "mindus_project"
                         
-                        logger.info(f"✅ Génération terminée: {len(result['files'])} fichiers créés")
+                        logger.info(f"Generation terminee: {len(result['files'])} fichiers crees")
                         if generic_names_count > 0:
-                            logger.warning(f"   ⚠️ Attention: {generic_names_count} fichier(s) avec nom générique détecté(s)")
+                            logger.warning(f"Attention: {generic_names_count} fichier(s) avec nom generique detecte(s)")
                         
                         return result
                     else:
-                        logger.warning("Aucun fichier valide trouvé dans la réponse")
+                        logger.warning("Aucun fichier valide trouve dans la reponse")
                         
                 except json.JSONDecodeError as je:
-                    logger.error(f"Échec du décodage JSON: {je}")
-                    logger.debug(f"Réponse brute: {response[:500]}...")
+                    logger.error(f"Echec du decodage JSON: {je}")
             else:
-                logger.warning("Aucun objet JSON trouvé dans la réponse")
+                logger.warning("Aucun objet JSON trouve dans la reponse")
             
             return self._default_project(user_prompt)
             
@@ -263,66 +213,101 @@ class ForgeEngine:
             return self._default_project(user_prompt)
     
     def _default_project(self, user_prompt: str) -> Dict[str, Any]:
-        """Projet par défaut en cas d'échec de l'API."""
+        """Projet par defaut en cas d'echec de l'API."""
         return {
             "project_name": "mindus_project",
             "description": "Generated by Mindus Forge (Fallback)",
             "files": [
                 {
                     "path": "README.md",
-                    "content": f"# Mindus Forge Project\n\n## Génération Automatique\n\n**Requête initiée :** {user_prompt}\n\nLe système a généré ce projet automatiquement car l'API n'a pas retourné de réponse valide."
+                    "content": f"# Mindus Forge Project\n\n## Generation Automatique\n\n**Requete initiee :** {user_prompt}\n\nLe systeme a genere ce projet automatiquement car l'API n'a pas retourne de reponse valide."
                 }
             ]
         }
 
     def push_to_github(self, token: str, owner: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
-        """Push vers GitHub en utilisant une arborescence éphémère."""
+        """
+        Push vers GitHub en utilisant le token OAuth de l'utilisateur.
+        CORRECTION MAJEURE: N'utilise PLUS le token PAT global.
+        Chaque utilisateur utilise son propre token pour creer des depots sur son compte.
+        """
         try:
-            # PRIORITÉ : Utiliser le token PAT s'il existe, sinon le token OAuth classique
-            effective_token = self.github_pat_token if self.github_pat_token else token
+            # CORRECTION: Utiliser UNIQUEMENT le token OAuth de l'utilisateur
+            # Plus de priorite au PAT global qui causait des erreurs 403 pour les autres utilisateurs
+            effective_token = token
             
             if not effective_token:
-                return {"success": False, "error": "Aucun token GitHub valide trouvé. Vérifiez GITHUB_PAT_TOKEN."}
+                return {"success": False, "error": "Aucun token utilisateur trouve. Veuillez vous reconnecter."}
             
-            token_type = "PAT" if self.github_pat_token else "OAuth"
-            logger.info(f"Push GitHub avec token de type: {token_type}")
+            logger.info(f"Push GitHub avec token OAuth utilisateur vers {owner}/{repo}")
             
             headers = {
                 "Authorization": f"token {effective_token}", 
                 "Accept": "application/vnd.github.v3+json",
                 "Content-Type": "application/json"
             }
+            
+            # Verifier d'abord l'identite de l'utilisateur pour obtenir le bon owner
+            user_response = requests.get("https://api.github.com/user", headers=headers)
+            if user_response.status_code != 200:
+                return {"success": False, "error": f"Impossible de verifier l'identite GitHub: {user_response.status_code}"}
+            
+            current_user = user_response.json()
+            actual_owner = current_user.get("login")
+            
+            logger.info(f"Utilisateur authentifie: {actual_owner}")
+            
+            # Si l'owner fourni est different, on utilise celui de l'utilisateur authentifie
+            if owner != actual_owner:
+                logger.info(f"Correction du proprietaire: {owner} -> {actual_owner}")
+                owner = actual_owner
+            
             base = f"https://api.github.com/repos/{owner}/{repo}"
             logger.info(f"Push GitHub vers: {base}")
             
-            # Afficher les fichiers à pousser
-            logger.info(f"Fichiers à pousser ({len(files)}):")
+            logger.info(f"Fichiers a pousser ({len(files)}):")
             for f in files:
-                logger.info(f"  📄 {f['path']}")
+                logger.info(f"  {f['path']}")
             
-            # 1. Vérification / Création initiale du dépôt distant si nécessaire
+            # 1. Verifier si le depot existe, sinon le creer
             check_repo = requests.get(base, headers=headers)
             if check_repo.status_code == 404:
-                logger.info(f"Dépôt {owner}/{repo} non trouvé, tentative de création...")
+                logger.info(f"Depot {owner}/{repo} non trouve, tentative de creation...")
                 create_url = "https://api.github.com/user/repos"
-                repo_data = {"name": repo, "private": True, "description": "Généré par Mindus Forge"}
+                repo_data = {
+                    "name": repo, 
+                    "private": True, 
+                    "description": f"Genere par Mindus Forge: {msg[:50]}"
+                }
                 create_res = requests.post(create_url, json=repo_data, headers=headers)
                 if create_res.status_code == 201:
-                    logger.info(f"Dépôt {repo} créé avec succès")
+                    logger.info(f"Depot {repo} cree avec succes par {owner}")
+                elif create_res.status_code == 422:
+                    # Le depot existe peut-etre deja avec un autre proprietaire
+                    logger.warning(f"Creation impossible (422): {create_res.text}")
+                    # Essayer avec le nom complet
+                    alt_url = f"https://api.github.com/repos/{actual_owner}/{repo}"
+                    alt_check = requests.get(alt_url, headers=headers)
+                    if alt_check.status_code == 200:
+                        owner = actual_owner
+                        base = alt_url
+                        logger.info(f"Depot trouve sous {owner}/{repo}")
+                    else:
+                        return {"success": False, "error": f"Creation de depot impossible: {create_res.text}"}
                 else:
-                    return {"success": False, "error": f"Création de dépôt impossible: {create_res.text}"}
+                    return {"success": False, "error": f"Creation de depot impossible: {create_res.text}"}
             elif check_repo.status_code == 403:
-                return {"success": False, "error": f"Permission refusée pour accéder au dépôt {owner}/{repo}. Vérifiez que votre token GitHub PAT a le scope 'repo'."}
+                return {"success": False, "error": f"Permission refusee pour acceder au depot {owner}/{repo}. Votre token OAuth a-t-il le scope 'repo' ?"}
             
-            # 2. Récupération du dernier commit pour la branche cible
+            # 2. Recuperation du dernier commit pour la branche cible
             ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
             if ref_res.status_code != 200 and branch == "main":
                 branch = "master"
                 ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
             
-            # Si aucune branche n'existe (dépôt vide), initialisation
+            # Si aucune branche n'existe (depot vide), initialisation
             if ref_res.status_code != 200:
-                logger.info(f"Branche {branch} inexistante, initialisation du dépôt...")
+                logger.info(f"Branche {branch} inexistante, initialisation du depot...")
                 init_file_url = f"{base}/contents/README.md"
                 init_data = {
                     "message": "Initial commit from Mindus Forge",
@@ -331,29 +316,29 @@ class ForgeEngine:
                 }
                 init_res = requests.put(init_file_url, json=init_data, headers=headers)
                 if init_res.status_code not in [200, 201]:
-                    return {"success": False, "error": f"Impossible d'initialiser le dépôt: {init_res.text}"}
+                    return {"success": False, "error": f"Impossible d'initialiser le depot: {init_res.text}"}
                 
                 ref_res = requests.get(f"{base}/git/ref/heads/{branch}", headers=headers)
                 if ref_res.status_code != 200:
-                    return {"success": False, "error": "Impossible de récupérer la référence après initialisation"}
+                    return {"success": False, "error": "Impossible de recuperer la reference apres initialisation"}
 
             sha = ref_res.json()["object"]["sha"]
             
-            # 3. Récupération de l'arbre de base
+            # 3. Recuperation de l'arbre de base
             commit_res = requests.get(f"{base}/git/commits/{sha}", headers=headers)
             base_tree = commit_res.json()["tree"]["sha"] if commit_res.status_code == 200 else None
             
-            # 4. Création séquentielle des Blobs
+            # 4. Creation sequentielle des Blobs
             tree = []
             for f in files:
                 blob_payload = {"content": f["content"], "encoding": "utf-8"}
                 blob = requests.post(f"{base}/git/blobs", headers=headers, json=blob_payload)
                 if blob.status_code != 201:
                     if blob.status_code == 403:
-                        error_detail = "Permission refusée pour créer un blob. Vérifiez que votre token GitHub PAT a le scope 'repo' complet."
+                        error_detail = "Permission refusee pour creer un blob. Verifiez que votre token OAuth a le scope 'repo' complet."
                         logger.error(f"Permission denied: {blob.text}")
                         return {"success": False, "error": error_detail}
-                    return {"success": False, "error": f"Erreur de création de blob pour {f['path']}: {blob.text}"}
+                    return {"success": False, "error": f"Erreur de creation de blob pour {f['path']}: {blob.text}"}
                 tree.append({"path": f["path"], "mode": "100644", "type": "blob", "sha": blob.json()["sha"]})
             
             # 5. Injection dans l'arbre Git
@@ -370,16 +355,16 @@ class ForgeEngine:
             if commit_final_res.status_code != 201:
                 return {"success": False, "error": f"Erreur lors de l'enregistrement du commit: {commit_final_res.text}"}
             
-            # 7. Déplacement de la référence de branche
+            # 7. Deplacement de la reference de branche
             update = requests.patch(
                 f"{base}/git/refs/heads/{branch}", 
                 headers=headers, 
                 json={"sha": commit_final_res.json()["sha"], "force": False}
             )
             if update.status_code == 200:
-                logger.info(f"✅ Push GitHub réussi: {len(files)} fichiers vers {owner}/{repo}:{branch}")
+                logger.info(f"Push GitHub reussi: {len(files)} fichiers vers {owner}/{repo}:{branch}")
                 return {"success": True, "commit_sha": commit_final_res.json()["sha"]}
-            return {"success": False, "error": f"Échec de la mise à jour de la branche: {update.text}"}
+            return {"success": False, "error": f"Echec de la mise a jour de la branche: {update.text}"}
             
         except Exception as e:
             logger.error(f"Exception dans push_to_github: {str(e)}")
@@ -397,13 +382,33 @@ class ForgeEngine:
             url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/commits"
             logger.info(f"Push GitLab vers: {url}")
             
+            # Verifier d'abord si l'utilisateur a acces au projet
+            test_url = f"https://gitlab.com/api/v4/projects/{project_id}"
+            test_res = requests.get(test_url, headers=headers)
+            if test_res.status_code == 404:
+                logger.info(f"Projet {project_id} non trouve, tentative de creation...")
+                create_url = "https://gitlab.com/api/v4/projects"
+                project_data = {
+                    "name": project_id.replace("/", "-"),
+                    "visibility": "private",
+                    "description": f"Genere par Mindus Forge"
+                }
+                create_res = requests.post(create_url, headers=headers, json=project_data)
+                if create_res.status_code == 201:
+                    new_project = create_res.json()
+                    project_id = str(new_project.get("id"))
+                    logger.info(f"Projet cree avec succes, ID: {project_id}")
+                    url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/commits"
+                else:
+                    return {"success": False, "error": f"Creation de projet impossible: {create_res.text}"}
+            
             commit = requests.post(
                 url,
                 headers=headers,
                 json={"branch": branch, "commit_message": msg, "actions": actions}
             )
             if commit.status_code == 201:
-                logger.info(f"✅ Push GitLab réussi: {len(files)} fichiers vers {project_id}:{branch}")
+                logger.info(f"Push GitLab reussi: {len(files)} fichiers vers {project_id}:{branch}")
                 return {"success": True, "commit_sha": commit.json().get("id")}
             
             logger.error(f"GitLab API Error: {commit.status_code} - {commit.text}")
@@ -415,6 +420,24 @@ class ForgeEngine:
     def push_to_bitbucket(self, token: str, workspace: str, repo: str, files: List[Dict], branch: str = "main", msg: str = "AI Update") -> Dict:
         """Push vers Bitbucket via l'API multipart source."""
         try:
+            # Verifier d'abord si le depot existe
+            headers = {"Authorization": f"Bearer {token}"}
+            check_url = f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo}"
+            check_res = requests.get(check_url, headers=headers)
+            
+            if check_res.status_code == 404:
+                logger.info(f"Depot {workspace}/{repo} non trouve, tentative de creation...")
+                create_url = f"https://api.bitbucket.org/2.0/repositories/{workspace}/{repo}"
+                repo_data = {
+                    "scm": "git",
+                    "is_private": True,
+                    "project": {"key": "PROJ"}
+                }
+                create_res = requests.post(create_url, headers=headers, json=repo_data)
+                if create_res.status_code not in [200, 201]:
+                    return {"success": False, "error": f"Creation de depot impossible: {create_res.text}"}
+                logger.info(f"Depot {workspace}/{repo} cree avec succes")
+            
             files_to_upload = []
             for f in files:
                 files_to_upload.append(('files', (f['path'], f['content'].encode('utf-8'), 'application/octet-stream')))
@@ -430,7 +453,7 @@ class ForgeEngine:
                 files=files_to_upload
             )
             if upload.status_code == 201:
-                logger.info(f"✅ Push Bitbucket réussi: {len(files)} fichiers vers {workspace}/{repo}:{branch}")
+                logger.info(f"Push Bitbucket reussi: {len(files)} fichiers vers {workspace}/{repo}:{branch}")
                 return {"success": True}
             
             logger.error(f"Bitbucket API Error: {upload.status_code} - {upload.text}")
@@ -443,8 +466,8 @@ class ForgeEngine:
                             repo_name: str, access_token: str, workspace: str = None,
                             project_context: Optional[str] = None,
                             branch: str = "main") -> None:
-        """Moteur d'exécution asynchrone principal."""
-        logger.info(f"⚙️ [ASYNC START] execute_forge_async déclenché pour la tâche {task_id}")
+        """Moteur d'execution asynchrone principal."""
+        logger.info(f"[ASYNC START] execute_forge_async declenche pour la tache {task_id}")
         
         with app.app_context():
             try:
@@ -455,48 +478,42 @@ class ForgeEngine:
                     task.status = 'processing'
                     db.session.commit()
                 
-                logger.info(f"Démarrage exécution asynchrone pour la tâche {task_id} ({platform}/{repo_name})")
+                logger.info(f"Demarrage execution asynchrone pour la tache {task_id} ({platform}/{repo_name})")
                 
-                # 1. Génération du code (L'IA gère elle-même le nommage)
+                # 1. Generation du code
                 gen = self.generate_code(user_prompt, project_context)
                 files = gen.get("files", [])
                 
                 if not files or not isinstance(files, list):
                     files = [{"path": "README.md", "content": f"# Mindus Project\n\nPrompt initial: {user_prompt}"}]
                 
-                # Log de la structure des fichiers générés
-                logger.info("📁 Structure des fichiers générés par l'IA:")
+                logger.info("Structure des fichiers generes par l'IA:")
                 for f in files:
-                    logger.info(f"   📄 {f['path']}")
+                    logger.info(f"   {f['path']}")
                 
-                # 2. Push vers le dépôt Git
+                # 2. Push vers le depot Git
                 result = None
                 commit_msg = f"Mindus AI Forge: {user_prompt[:40]}"
                 
                 if platform == "github":
-                    user_res = requests.get(
-                        "https://api.github.com/user", 
-                        headers={"Authorization": f"token {access_token}"}
-                    )
-                    owner = user_res.json().get("login", repo_name) if user_res.status_code == 200 else repo_name
-                    result = self.push_to_github(access_token, owner, repo_name, files, branch, commit_msg)
+                    result = self.push_to_github(access_token, repo_name, repo_name, files, branch, commit_msg)
                 elif platform == "gitlab":
                     result = self.push_to_gitlab(access_token, repo_name, files, branch, commit_msg)
                 elif platform == "bitbucket":
                     if not workspace:
-                        raise Exception("Le paramètre Workspace est obligatoire pour Bitbucket.")
+                        raise Exception("Le parametre Workspace est obligatoire pour Bitbucket.")
                     result = self.push_to_bitbucket(access_token, workspace, repo_name, files, branch, commit_msg)
                 else:
-                    raise Exception(f"Plateforme non supportée: {platform}")
+                    raise Exception(f"Plateforme non supportee: {platform}")
                 
-                # 3. Mise à jour de la tâche
+                # 3. Mise a jour de la tache
                 if result and result.get("success"):
                     if task:
                         task.status = 'completed'
                         task.files_count = len(files)
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
-                    logger.info(f"✅ [TASK COMPLETED] Tâche {task_id} validée avec {len(files)} fichiers.")
+                    logger.info(f"[TASK COMPLETED] Tache {task_id} validee avec {len(files)} fichiers.")
                 else:
                     error = result.get("error", "Push failed structure") if result else "Internal execution error"
                     if task:
@@ -504,10 +521,10 @@ class ForgeEngine:
                         task.error_message = error
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
-                    logger.error(f"❌ Erreur d'exécution de la tâche {task_id}: {error}")
+                    logger.error(f"Erreur d'execution de la tache {task_id}: {error}")
                     
             except Exception as e:
-                logger.error(f"❌ [ASYNC CRASH] Exception critique pour la tâche {task_id}: {e}")
+                logger.error(f"[ASYNC CRASH] Exception critique pour la tache {task_id}: {e}")
                 import traceback
                 traceback.print_exc()
                 try:
@@ -519,4 +536,4 @@ class ForgeEngine:
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
                 except Exception as dbe:
-                    logger.error(f"Impossible de mettre à jour PostgreSQL: {dbe}")
+                    logger.error(f"Impossible de mettre a jour PostgreSQL: {dbe}")
