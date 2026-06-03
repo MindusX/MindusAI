@@ -1,7 +1,7 @@
 """
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
-Version avec gestion des sessions de chat, abonnements Stripe et Explore Hub
+Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub et PAT utilisateurs
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -47,6 +47,25 @@ class User(db.Model):
     max_tokens = db.Column(db.Integer, default=4096)
     temperature = db.Column(db.Float, default=0.7)
     
+    # ==================== CHAMPS POUR TOKENS PERSONNELS (PAT) ====================
+    # GitHub Personal Access Token
+    github_pat_token = db.Column(db.Text, default='')
+    github_pat_token_scopes = db.Column(db.String(255), default='')
+    github_pat_token_created_at = db.Column(db.DateTime, nullable=True)
+    github_pat_token_last_used = db.Column(db.DateTime, nullable=True)
+    
+    # GitLab Personal Access Token
+    gitlab_pat_token = db.Column(db.Text, default='')
+    gitlab_pat_token_scopes = db.Column(db.String(255), default='')
+    gitlab_pat_token_created_at = db.Column(db.DateTime, nullable=True)
+    gitlab_pat_token_last_used = db.Column(db.DateTime, nullable=True)
+    
+    # Bitbucket App Password
+    bitbucket_pat_token = db.Column(db.Text, default='')
+    bitbucket_pat_token_scopes = db.Column(db.String(255), default='')
+    bitbucket_pat_token_created_at = db.Column(db.DateTime, nullable=True)
+    bitbucket_pat_token_last_used = db.Column(db.DateTime, nullable=True)
+    
     # Relations
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -84,7 +103,16 @@ class User(db.Model):
             'Max_Tokens': self.max_tokens,
             'Temperature': self.temperature,
             'Date_Creation': self.created_at.isoformat() if self.created_at else None,
-            'Derniere_Connexion': self.last_login.isoformat() if self.last_login else None
+            'Derniere_Connexion': self.last_login.isoformat() if self.last_login else None,
+            # Champs PAT (masqués par sécurité - ne pas exposer les tokens)
+            'has_github_pat': bool(self.github_pat_token),
+            'github_pat_scopes': self.github_pat_token_scopes,
+            'github_pat_created_at': self.github_pat_token_created_at.isoformat() if self.github_pat_token_created_at else None,
+            'github_pat_last_used': self.github_pat_token_last_used.isoformat() if self.github_pat_token_last_used else None,
+            'has_gitlab_pat': bool(self.gitlab_pat_token),
+            'gitlab_pat_scopes': self.gitlab_pat_token_scopes,
+            'has_bitbucket_pat': bool(self.bitbucket_pat_token),
+            'bitbucket_pat_scopes': self.bitbucket_pat_token_scopes
         }
     
     def __repr__(self):
