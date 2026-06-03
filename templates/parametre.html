@@ -63,7 +63,6 @@
       z-index: 1;
     }
 
-    /* Sidebar styles (identical to dashboard) */
     .sidebar {
       position: fixed;
       top: 0;
@@ -97,7 +96,6 @@
     }
     .sidebar-overlay.open { opacity: 1; visibility: visible; }
 
-    /* Navbar styles */
     nav.main-nav {
       background: rgba(255, 255, 255, 0.7) !important;
       backdrop-filter: blur(10px) !important;
@@ -197,6 +195,18 @@
       transform: translateY(-2px);
     }
 
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+      transition: all 0.3s;
+    }
+    .btn-outline:hover {
+      border-color: black;
+      color: black;
+      transform: translateY(-2px);
+    }
+
     .email-status-badge {
       display: inline-flex;
       align-items: center;
@@ -260,7 +270,6 @@
     }
     .footer-link:hover { color: #2563eb; }
 
-    /* Password visibility toggle */
     .password-wrapper {
       position: relative;
       display: flex;
@@ -284,7 +293,6 @@
       color: black;
     }
 
-    /* Phone input styling */
     .iti {
       width: 100%;
     }
@@ -306,11 +314,48 @@
       ring: 2px solid black;
     }
 
+    /* PAT Section Styles */
+    .pat-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      transition: all 0.2s;
+    }
+    .pat-card:hover {
+      border-color: #cbd5e1;
+      background: #fafafa;
+    }
+    .pat-status-active {
+      background: #dcfce7;
+      color: #166534;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .pat-status-inactive {
+      background: #f1f5f9;
+      color: #475569;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .pat-scopes {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 11px;
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 12px;
+      display: inline-block;
+    }
+
     @media (max-width: 768px) {
       .settings-card {
         padding: 20px;
       }
-      .btn-primary, .btn-secondary, .btn-danger {
+      .btn-primary, .btn-secondary, .btn-danger, .btn-outline {
         width: 100%;
         justify-content: center;
       }
@@ -326,7 +371,7 @@
 <!-- Sidebar Overlay -->
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-<!-- Sidebar (identical to dashboard) -->
+<!-- Sidebar -->
 <div id="sidebar" class="sidebar">
   <div class="flex justify-between items-center mb-8">
     <div class="flex items-center">
@@ -402,7 +447,7 @@
   </div>
 </div>
 
-<!-- Navigation Bar (identical to dashboard style) -->
+<!-- Navigation Bar -->
 <nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
   <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
     <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
@@ -480,6 +525,133 @@
           <i data-lucide="alert-circle" class="w-4 h-4"></i>
           <span>Checking...</span>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PERSONAL ACCESS TOKENS SECTION (NEW) ==================== -->
+  <div class="settings-card p-6 md:p-8">
+    <h2 class="text-xl font-semibold mb-4 flex items-center">
+      <i data-lucide="key" class="w-6 h-6 mr-2 text-gray-700"></i>
+      Personal Access Tokens (PAT)
+    </h2>
+    <p class="text-sm text-gray-500 mb-4">
+      Add your GitHub, GitLab, or Bitbucket Personal Access Tokens for direct repository access. 
+      These tokens allow you to create and push to repositories without OAuth limitations.
+    </p>
+    
+    <!-- GitHub PAT -->
+    <div class="pat-card">
+      <div class="flex items-center justify-between flex-wrap gap-3 mb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-gray-900 rounded-full flex items-center justify-center">
+            <i data-lucide="github" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <h3 class="font-semibold">GitHub</h3>
+            <p class="text-xs text-gray-500">Personal Access Token (classic)</p>
+          </div>
+        </div>
+        <div id="github-pat-status" class="pat-status-inactive">
+          <i data-lucide="circle" class="w-3 h-3 inline mr-1"></i> Not configured
+        </div>
+      </div>
+      
+      <div id="github-pat-info" class="text-xs text-gray-500 mb-3 hidden">
+        <span id="github-pat-scopes"></span>
+        <span id="github-pat-created"></span>
+        <span id="github-pat-lastused"></span>
+      </div>
+      
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input type="password" id="github-pat-input" placeholder="ghp_xxxxxxxxxxxx" class="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent text-sm">
+        <button onclick="testGithubPAT()" class="btn-outline px-4 py-2.5 rounded-xl font-medium text-sm">
+          <i data-lucide="test-tube" class="w-4 h-4 inline mr-1"></i> Test
+        </button>
+        <button onclick="saveGithubPAT()" class="btn-primary px-4 py-2.5 rounded-xl font-medium text-sm">
+          <i data-lucide="save" class="w-4 h-4 inline mr-1"></i> Save
+        </button>
+        <button onclick="deleteGithubPAT()" id="github-pat-delete" class="btn-danger px-4 py-2.5 rounded-xl font-medium text-sm hidden">
+          <i data-lucide="trash-2" class="w-4 h-4 inline mr-1"></i> Delete
+        </button>
+      </div>
+      <div class="text-xs text-gray-400 mt-3">
+        Requires scopes: <code class="bg-gray-100 px-1 rounded">repo</code>, <code class="bg-gray-100 px-1 rounded">workflow</code>, <code class="bg-gray-100 px-1 rounded">delete_repo</code>
+        · <a href="https://github.com/settings/tokens/new?scopes=repo,workflow,delete_repo" target="_blank" class="text-blue-600 hover:underline">Create token on GitHub →</a>
+      </div>
+    </div>
+
+    <!-- GitLab PAT -->
+    <div class="pat-card">
+      <div class="flex items-center justify-between flex-wrap gap-3 mb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-orange-600 rounded-full flex items-center justify-center">
+            <i data-lucide="gitlab" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <h3 class="font-semibold">GitLab</h3>
+            <p class="text-xs text-gray-500">Personal Access Token</p>
+          </div>
+        </div>
+        <div id="gitlab-pat-status" class="pat-status-inactive">
+          <i data-lucide="circle" class="w-3 h-3 inline mr-1"></i> Not configured
+        </div>
+      </div>
+      
+      <div id="gitlab-pat-info" class="text-xs text-gray-500 mb-3 hidden"></div>
+      
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input type="password" id="gitlab-pat-input" placeholder="glpat-xxxxxxxxxxxx" class="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent text-sm">
+        <button onclick="testGitlabPAT()" class="btn-outline px-4 py-2.5 rounded-xl font-medium text-sm">
+          <i data-lucide="test-tube" class="w-4 h-4 inline mr-1"></i> Test
+        </button>
+        <button onclick="saveGitlabPAT()" class="btn-primary px-4 py-2.5 rounded-xl font-medium text-sm">
+          <i data-lucide="save" class="w-4 h-4 inline mr-1"></i> Save
+        </button>
+        <button onclick="deleteGitlabPAT()" id="gitlab-pat-delete" class="btn-danger px-4 py-2.5 rounded-xl font-medium text-sm hidden">
+          <i data-lucide="trash-2" class="w-4 h-4 inline mr-1"></i> Delete
+        </button>
+      </div>
+      <div class="text-xs text-gray-400 mt-3">
+        Requires scopes: <code class="bg-gray-100 px-1 rounded">api</code>, <code class="bg-gray-100 px-1 rounded">write_repository</code>
+        · <a href="https://gitlab.com/-/profile/personal_access_tokens" target="_blank" class="text-blue-600 hover:underline">Create token on GitLab →</a>
+      </div>
+    </div>
+
+    <!-- Bitbucket App Password -->
+    <div class="pat-card">
+      <div class="flex items-center justify-between flex-wrap gap-3 mb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+            <i data-lucide="bitbucket" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <h3 class="font-semibold">Bitbucket</h3>
+            <p class="text-xs text-gray-500">App Password</p>
+          </div>
+        </div>
+        <div id="bitbucket-pat-status" class="pat-status-inactive">
+          <i data-lucide="circle" class="w-3 h-3 inline mr-1"></i> Not configured
+        </div>
+      </div>
+      
+      <div id="bitbucket-pat-info" class="text-xs text-gray-500 mb-3 hidden"></div>
+      
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input type="password" id="bitbucket-pat-input" placeholder="Your app password" class="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent text-sm">
+        <button onclick="testBitbucketPAT()" class="btn-outline px-4 py-2.5 rounded-xl font-medium text-sm">
+          <i data-lucide="test-tube" class="w-4 h-4 inline mr-1"></i> Test
+        </button>
+        <button onclick="saveBitbucketPAT()" class="btn-primary px-4 py-2.5 rounded-xl font-medium text-sm">
+          <i data-lucide="save" class="w-4 h-4 inline mr-1"></i> Save
+        </button>
+        <button onclick="deleteBitbucketPAT()" id="bitbucket-pat-delete" class="btn-danger px-4 py-2.5 rounded-xl font-medium text-sm hidden">
+          <i data-lucide="trash-2" class="w-4 h-4 inline mr-1"></i> Delete
+        </button>
+      </div>
+      <div class="text-xs text-gray-400 mt-3">
+        Requires permissions: <code class="bg-gray-100 px-1 rounded">account</code>, <code class="bg-gray-100 px-1 rounded">repository:write</code>
+        · <a href="https://bitbucket.org/account/settings/app-passwords/" target="_blank" class="text-blue-600 hover:underline">Create app password on Bitbucket →</a>
       </div>
     </div>
   </div>
@@ -772,27 +944,8 @@
 
 <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-4">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
-      <a href="/all_project" class="footer-link">All Projects</a>
-      <span class="text-gray-300">•</span>
-      <a href="/explore" class="footer-link">Explore Hub</a>
-      <span class="text-gray-300">•</span>
-      <a href="/parametre" class="footer-link">Settings</a>
-      <span class="text-gray-300">•</span>
-      <a href="/credits" class="footer-link">Credits</a>
-      <span class="text-gray-300">•</span>
-      <a href="/api-keys" class="footer-link">API Keys</a>
-      <span class="text-gray-300">•</span>
-      <a href="/documentation" class="footer-link">Documentation</a>
-      <span class="text-gray-300">•</span>
-      <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
-      <span class="text-gray-300">•</span>
-      <a href="/about" class="footer-link">About</a>
-      <span class="text-gray-300">•</span>
-      <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
-    </div>
-    <div class="text-center mt-3">
-      <p class="text-2xs text-gray-400">© 2025 Mindus Forge. All rights reserved.</p>
+    <div class="text-center">
+      <p class="text-xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
     </div>
   </div>
 </footer>
@@ -828,7 +981,6 @@
     }
   }
 
-  // Sidebar functions
   function toggleSidebar() {
     document.getElementById('sidebar').classList.toggle('open');
     document.getElementById('sidebarOverlay').classList.toggle('open');
@@ -839,7 +991,6 @@
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
 
-  // Toggle Password
   function togglePassword(inputId) {
     const input = document.getElementById(inputId);
     const button = input.nextElementSibling;
@@ -855,7 +1006,7 @@
     if (window.lucide) lucide.createIcons();
   }
 
-  // Email Functions
+  // ==================== EMAIL FUNCTIONS ====================
   async function updateEmail() {
     const emailInput = document.getElementById('user-email');
     const email = emailInput.value.trim();
@@ -913,7 +1064,7 @@
     }
   }
 
-  // Profile Functions
+  // ==================== PROFILE FUNCTIONS ====================
   async function loadUserProfile() {
     try {
       const data = await apiRequest('/api/user/profile');
@@ -1023,7 +1174,7 @@
     });
   }
 
-  // Password Functions
+  // ==================== PASSWORD FUNCTIONS ====================
   async function changePassword() {
     const current = document.getElementById('current-password').value;
     const newPass = document.getElementById('new-password').value;
@@ -1053,7 +1204,7 @@
     } catch (error) {}
   }
 
-  // Notifications
+  // ==================== NOTIFICATIONS ====================
   async function saveNotifications() {
     const data = {
       email_notifications: document.getElementById('email-notif').checked,
@@ -1065,7 +1216,7 @@
     } catch (error) {}
   }
 
-  // Connected Accounts
+  // ==================== CONNECTED ACCOUNTS & SESSIONS ====================
   async function loadConnectedAccounts() {
     const container = document.getElementById('connected-accounts');
     try {
@@ -1101,7 +1252,6 @@
     showToast('Disconnect feature coming soon');
   }
 
-  // Sessions
   async function loadSessions() {
     const container = document.getElementById('sessions-list');
     try {
@@ -1171,6 +1321,287 @@
     return div.innerHTML;
   }
 
+  // ==================== GITHUB PAT FUNCTIONS ====================
+  async function loadGithubPAT() {
+    try {
+      const data = await apiRequest('/api/user/pat/github');
+      const statusDiv = document.getElementById('github-pat-status');
+      const deleteBtn = document.getElementById('github-pat-delete');
+      const infoDiv = document.getElementById('github-pat-info');
+      const scopesSpan = document.getElementById('github-pat-scopes');
+      const createdSpan = document.getElementById('github-pat-created');
+      const lastusedSpan = document.getElementById('github-pat-lastused');
+      
+      if (data.has_token) {
+        statusDiv.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3 inline mr-1"></i> Configured';
+        statusDiv.className = 'pat-status-active';
+        if (deleteBtn) deleteBtn.classList.remove('hidden');
+        if (infoDiv) {
+          infoDiv.classList.remove('hidden');
+          if (scopesSpan) scopesSpan.innerHTML = `<span class="pat-scopes">${escapeHtml(data.scopes || 'repo')}</span>`;
+          if (createdSpan && data.created_at) createdSpan.innerHTML = ` · Created: ${new Date(data.created_at).toLocaleDateString()}`;
+          if (lastusedSpan && data.last_used) lastusedSpan.innerHTML = ` · Last used: ${new Date(data.last_used).toLocaleDateString()}`;
+        }
+      } else {
+        statusDiv.innerHTML = '<i data-lucide="circle" class="w-3 h-3 inline mr-1"></i> Not configured';
+        statusDiv.className = 'pat-status-inactive';
+        if (deleteBtn) deleteBtn.classList.add('hidden');
+        if (infoDiv) infoDiv.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    } catch (error) {
+      console.error('Error loading GitHub PAT:', error);
+    }
+  }
+
+  async function testGithubPAT() {
+    const token = document.getElementById('github-pat-input').value.trim();
+    if (!token) {
+      showToast('Please enter a token to test', true);
+      return;
+    }
+    try {
+      const response = await fetch('/api/user/pat/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: 'github', token: token })
+      });
+      const data = await response.json();
+      if (data.success) {
+        showToast(`✅ Token valid for @${data.username} (scopes: ${data.scopes})`);
+      } else {
+        showToast(data.error || 'Invalid token', true);
+      }
+    } catch (error) {
+      showToast('Error testing token', true);
+    }
+  }
+
+  async function saveGithubPAT() {
+    const token = document.getElementById('github-pat-input').value.trim();
+    if (!token) {
+      showToast('Please enter a token to save', true);
+      return;
+    }
+    try {
+      const response = await fetch('/api/user/pat/github', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token })
+      });
+      const data = await response.json();
+      if (data.success) {
+        showToast(`✅ GitHub PAT saved successfully (scopes: ${data.scopes})`);
+        document.getElementById('github-pat-input').value = '';
+        await loadGithubPAT();
+      } else {
+        showToast(data.error || 'Error saving token', true);
+      }
+    } catch (error) {
+      showToast('Error saving token', true);
+    }
+  }
+
+  async function deleteGithubPAT() {
+    if (!confirm('Delete your GitHub Personal Access Token? You will need to re-enter it to use GitHub features.')) return;
+    try {
+      const response = await fetch('/api/user/pat/github', { method: 'DELETE' });
+      const data = await response.json();
+      if (data.success) {
+        showToast('GitHub PAT deleted');
+        await loadGithubPAT();
+      } else {
+        showToast(data.error || 'Error deleting token', true);
+      }
+    } catch (error) {
+      showToast('Error deleting token', true);
+    }
+  }
+
+  // ==================== GITLAB PAT FUNCTIONS ====================
+  async function loadGitlabPAT() {
+    try {
+      const data = await apiRequest('/api/user/pat/gitlab');
+      const statusDiv = document.getElementById('gitlab-pat-status');
+      const deleteBtn = document.getElementById('gitlab-pat-delete');
+      const infoDiv = document.getElementById('gitlab-pat-info');
+      
+      if (data.has_token) {
+        statusDiv.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3 inline mr-1"></i> Configured';
+        statusDiv.className = 'pat-status-active';
+        if (deleteBtn) deleteBtn.classList.remove('hidden');
+        if (infoDiv) {
+          infoDiv.classList.remove('hidden');
+          infoDiv.innerHTML = `<span class="pat-scopes">${escapeHtml(data.scopes || 'api,write_repository')}</span> · Created: ${data.created_at ? new Date(data.created_at).toLocaleDateString() : 'Unknown'}`;
+        }
+      } else {
+        statusDiv.innerHTML = '<i data-lucide="circle" class="w-3 h-3 inline mr-1"></i> Not configured';
+        statusDiv.className = 'pat-status-inactive';
+        if (deleteBtn) deleteBtn.classList.add('hidden');
+        if (infoDiv) infoDiv.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    } catch (error) {
+      console.error('Error loading GitLab PAT:', error);
+    }
+  }
+
+  async function testGitlabPAT() {
+    const token = document.getElementById('gitlab-pat-input').value.trim();
+    if (!token) {
+      showToast('Please enter a token to test', true);
+      return;
+    }
+    try {
+      const response = await fetch('/api/user/pat/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: 'gitlab', token: token })
+      });
+      const data = await response.json();
+      if (data.success) {
+        showToast(`✅ Token valid for @${data.username}`);
+      } else {
+        showToast(data.error || 'Invalid token', true);
+      }
+    } catch (error) {
+      showToast('Error testing token', true);
+    }
+  }
+
+  async function saveGitlabPAT() {
+    const token = document.getElementById('gitlab-pat-input').value.trim();
+    if (!token) {
+      showToast('Please enter a token to save', true);
+      return;
+    }
+    try {
+      const response = await fetch('/api/user/pat/gitlab', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token })
+      });
+      const data = await response.json();
+      if (data.success) {
+        showToast('✅ GitLab PAT saved successfully');
+        document.getElementById('gitlab-pat-input').value = '';
+        await loadGitlabPAT();
+      } else {
+        showToast(data.error || 'Error saving token', true);
+      }
+    } catch (error) {
+      showToast('Error saving token', true);
+    }
+  }
+
+  async function deleteGitlabPAT() {
+    if (!confirm('Delete your GitLab Personal Access Token?')) return;
+    try {
+      const response = await fetch('/api/user/pat/gitlab', { method: 'DELETE' });
+      const data = await response.json();
+      if (data.success) {
+        showToast('GitLab PAT deleted');
+        await loadGitlabPAT();
+      } else {
+        showToast(data.error || 'Error deleting token', true);
+      }
+    } catch (error) {
+      showToast('Error deleting token', true);
+    }
+  }
+
+  // ==================== BITBUCKET PAT FUNCTIONS ====================
+  async function loadBitbucketPAT() {
+    try {
+      const data = await apiRequest('/api/user/pat/bitbucket');
+      const statusDiv = document.getElementById('bitbucket-pat-status');
+      const deleteBtn = document.getElementById('bitbucket-pat-delete');
+      const infoDiv = document.getElementById('bitbucket-pat-info');
+      
+      if (data.has_token) {
+        statusDiv.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3 inline mr-1"></i> Configured';
+        statusDiv.className = 'pat-status-active';
+        if (deleteBtn) deleteBtn.classList.remove('hidden');
+        if (infoDiv) {
+          infoDiv.classList.remove('hidden');
+          infoDiv.innerHTML = `<span class="pat-scopes">${escapeHtml(data.scopes || 'account,repository:write')}</span> · Created: ${data.created_at ? new Date(data.created_at).toLocaleDateString() : 'Unknown'}`;
+        }
+      } else {
+        statusDiv.innerHTML = '<i data-lucide="circle" class="w-3 h-3 inline mr-1"></i> Not configured';
+        statusDiv.className = 'pat-status-inactive';
+        if (deleteBtn) deleteBtn.classList.add('hidden');
+        if (infoDiv) infoDiv.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    } catch (error) {
+      console.error('Error loading Bitbucket PAT:', error);
+    }
+  }
+
+  async function testBitbucketPAT() {
+    const token = document.getElementById('bitbucket-pat-input').value.trim();
+    if (!token) {
+      showToast('Please enter a token to test', true);
+      return;
+    }
+    try {
+      const response = await fetch('/api/user/pat/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: 'bitbucket', token: token })
+      });
+      const data = await response.json();
+      if (data.success) {
+        showToast(`✅ Token valid for @${data.username}`);
+      } else {
+        showToast(data.error || 'Invalid token', true);
+      }
+    } catch (error) {
+      showToast('Error testing token', true);
+    }
+  }
+
+  async function saveBitbucketPAT() {
+    const token = document.getElementById('bitbucket-pat-input').value.trim();
+    if (!token) {
+      showToast('Please enter a token to save', true);
+      return;
+    }
+    try {
+      const response = await fetch('/api/user/pat/bitbucket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token })
+      });
+      const data = await response.json();
+      if (data.success) {
+        showToast('✅ Bitbucket App Password saved successfully');
+        document.getElementById('bitbucket-pat-input').value = '';
+        await loadBitbucketPAT();
+      } else {
+        showToast(data.error || 'Error saving token', true);
+      }
+    } catch (error) {
+      showToast('Error saving token', true);
+    }
+  }
+
+  async function deleteBitbucketPAT() {
+    if (!confirm('Delete your Bitbucket App Password?')) return;
+    try {
+      const response = await fetch('/api/user/pat/bitbucket', { method: 'DELETE' });
+      const data = await response.json();
+      if (data.success) {
+        showToast('Bitbucket App Password deleted');
+        await loadBitbucketPAT();
+      } else {
+        showToast(data.error || 'Error deleting token', true);
+      }
+    } catch (error) {
+      showToast('Error deleting token', true);
+    }
+  }
+
   // Mobile menu
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
@@ -1189,9 +1620,13 @@
     loadUserProfile();
     loadConnectedAccounts();
     loadSessions();
+    loadGithubPAT();
+    loadGitlabPAT();
+    loadBitbucketPAT();
   });
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
+  setTimeout(initLucide, 500);
 </script>
 </body>
 </html>
