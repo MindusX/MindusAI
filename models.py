@@ -1,7 +1,7 @@
 """
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
-Version avec gestion des sessions de chat et abonnements Stripe
+Version avec gestion des sessions de chat, abonnements Stripe et Explore Hub
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -52,6 +52,7 @@ class User(db.Model):
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     forge_tasks = db.relationship('ForgeTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     subscription = db.relationship('Subscription', backref='user', uselist=False, cascade='all, delete-orphan')
+    shared_repositories = db.relationship('SharedRepository', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
         return {
@@ -337,3 +338,62 @@ class Subscription(db.Model):
     
     def __repr__(self):
         return f'<Subscription user_id={self.user_id} plan={self.plan_type} status={self.plan_status} credits={self.forge_credits}>'
+
+
+class SharedRepository(db.Model):
+    """
+    Modèle pour les dépôts publics partagés dans l'Explore Hub.
+    Stocke les dépôts publics des utilisateurs pour une exploration rapide.
+    """
+    __tablename__ = 'shared_repositories'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    
+    # Informations du dépôt
+    repo_name = db.Column(db.String(255), nullable=False)
+    platform = db.Column(db.String(50), nullable=False)  # 'github', 'gitlab', 'bitbucket'
+    html_url = db.Column(db.String(500), nullable=False)
+    clone_url = db.Column(db.String(500), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    tech_stack = db.Column(db.String(255), default='Unknown')
+    files_count = db.Column(db.Integer, default=0)
+    
+    # Métadonnées d'indexation
+    is_indexed_for_ai = db.Column(db.Boolean, default=False)
+    indexed_at = db.Column(db.DateTime, nullable=True)
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    __table_args__ = (
+        db.Index('idx_shared_repo_user', 'user_id'),
+        db.Index('idx_shared_repo_platform', 'platform'),
+        db.Index('idx_shared_repo_tech_stack', 'tech_stack'),
+        db.Index('idx_shared_repo_created', 'created_at'),
+        db.UniqueConstraint('user_id', 'repo_name', 'platform', name='unique_user_repo'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'user_name': self.user.name if self.user else 'Unknown',
+            'user_avatar': self.user.avatar_url if self.user else None,
+            'repo_name': self.repo_name,
+            'platform': self.platform,
+            'html_url': self.html_url,
+            'clone_url': self.clone_url,
+            'description': self.description,
+            'tech_stack': self.tech_stack,
+            'files_count': self.files_count,
+            'is_indexed_for_ai': self.is_indexed_for_ai,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+    
+    def __repr__(self):
+        return f'<SharedRepository {self.id}: {self.platform}/{self.repo_name} by user {self.user_id}>'
