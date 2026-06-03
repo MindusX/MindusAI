@@ -16,6 +16,9 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   
+  <!-- Axios for API calls -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  
   <style>
   :root {
     --mf-blue-electric: #2979FF;
@@ -173,23 +176,43 @@
     position: relative;
   }
 
-  /* BACKGROUND UNIFORM GRAIN */
+  /* BACKGROUND UNIFORM - Identique au Dashboard */
   body {
     font-family: 'Inter', sans-serif;
     color: #333333;
     width: 100%;
     overflow-x: hidden;
     min-height: 100vh;
-    background-color: #f5f5f5;
-    background-image: 
-      linear-gradient(rgba(200, 200, 200, 0.3) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(200, 200, 200, 0.3) 1px, transparent 1px);
-    background-size: 30px 30px;
+    background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
     position: relative;
   }
 
   body::before {
-    display: none;
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    background-image: 
+      linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
   }
 
   .bg-particles {
@@ -300,6 +323,32 @@
     transform: translateY(-2px);
   }
   
+  .btn-outline-light {
+    background: transparent;
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    transition: all 0.3s;
+  }
+  
+  .btn-outline-light:hover {
+    background: #f8fafc;
+    border-color: #3b82f6;
+    color: #2563eb;
+    transform: translateY(-2px);
+  }
+  
+  .btn-dark {
+    background: #1e293b;
+    color: white;
+    border: none;
+    transition: all 0.3s;
+  }
+  
+  .btn-dark:hover {
+    background: #0f172a;
+    transform: translateY(-2px);
+  }
+  
   .code-block-premium {
     background: #0b1120;
     border-radius: 20px;
@@ -309,7 +358,7 @@
   }
 
   @media (max-width: 768px) {
-    .btn-primary, .btn-secondary {
+    .btn-primary, .btn-secondary, .btn-outline-light, .btn-dark {
       width: 100%;
       justify-content: center;
     }
@@ -367,11 +416,7 @@
 
   /* Section styles */
   .koyeb-style-section {
-    background-color: #f5f5f5;
-    background-image: 
-      linear-gradient(rgba(200, 200, 200, 0.3) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(200, 200, 200, 0.3) 1px, transparent 1px);
-    background-size: 30px 30px;
+    background-color: transparent;
     color: #333333;
     padding: 60px 20px;
     border-bottom: 1px solid rgba(0,0,0,0.05);
@@ -603,6 +648,18 @@
     background-clip: text;
   }
 
+  /* Explore Card */
+  .explore-card {
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border-radius: 24px;
+    transition: all 0.3s ease;
+  }
+  
+  .explore-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  }
+
   /* Footer Styles */
   .footer-dark {
     background: #0a0a0a;
@@ -615,6 +672,45 @@
   
   .footer-dark a:hover {
     color: #3b82f6 !important;
+  }
+  
+  /* Repository Cards in Explore Section */
+  .repo-card {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 16px;
+    transition: all 0.3s ease;
+  }
+  
+  .repo-card:hover {
+    border-color: #3b82f6;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  }
+  
+  .platform-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 0.65rem;
+    font-weight: 600;
+  }
+  
+  .platform-github { background: #24292e; color: white; }
+  .platform-gitlab { background: #fc6d26; color: white; }
+  .platform-bitbucket { background: #0052cc; color: white; }
+  
+  .tech-stack-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    background: #f1f5f9;
+    border-radius: 20px;
+    font-size: 0.65rem;
+    font-weight: 500;
+    color: #1e293b;
   }
   </style>
 </head>
@@ -635,6 +731,7 @@
       <a href="#features" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
       <a href="#how_it_works" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">How it works</a>
       <a href="#faq" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
+      <a href="/explore" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Explore</a>
       <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
       <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
     </div>
@@ -657,8 +754,12 @@
       <a href="#features" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
       <a href="#how_it_works" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">How it works</a>
       <a href="#faq" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">FAQ</a>
-      <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Pricing</a>
+      <a href="/explore" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Explore Hub</a>
+      <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
       <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+      <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
+      <a href="/credits" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Credits</a>
+      <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
       <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
         <i data-lucide="github" class="w-5 h-5"></i>
         <span>Sign in</span>
@@ -688,14 +789,14 @@
           Analyze existing repositories, generate complete projects, and never lose a line, 
           even offline.
         </p>
-        <div class="flex flex-col sm:flex-row gap-4 mt-10 w-full">
-          <a href="/connect" class="btn-primary px-8 py-4 rounded-xl font-semibold text-lg inline-flex items-center justify-center shadow-lg w-full sm:w-auto">
+        <div class="flex flex-row gap-4 mt-10 w-full">
+          <a href="/connect" class="btn-outline-light px-6 py-3 rounded-xl font-semibold text-base inline-flex items-center justify-center shadow-sm w-auto">
             <span>Start for free</span>
-            <i data-lucide="arrow-right" class="w-5 h-5 ml-2 flex-shrink-0"></i>
+            <i data-lucide="arrow-right" class="w-4 h-4 ml-2 flex-shrink-0"></i>
           </a>
-          <a href="/about" class="btn-secondary px-8 py-4 rounded-xl font-semibold text-lg inline-flex items-center justify-center w-full sm:w-auto">
-            <i data-lucide="play" class="w-5 h-5 mr-2 flex-shrink-0"></i>
-            Watch demo
+          <a href="/explore" class="btn-dark px-6 py-3 rounded-xl font-semibold text-base inline-flex items-center justify-center shadow-sm w-auto">
+            <i data-lucide="compass" class="w-4 h-4 mr-2 flex-shrink-0"></i>
+            <span>Explore Hub</span>
           </a>
         </div>
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-8 mt-8 text-sm text-slate-500">
@@ -754,6 +855,48 @@
               Active · Offline
             </span>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPLORE HUB SECTION - Nouvelle section mise en valeur -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-20">
+    <div class="explore-card rounded-3xl p-8 md:p-12 text-center">
+      <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-500/20 rounded-full mb-6">
+        <i data-lucide="compass" class="w-8 h-8 text-blue-400"></i>
+      </div>
+      <h2 class="text-3xl md:text-4xl font-bold text-white mb-4">
+        Discover Community <span class="text-blue-400">Projects</span>
+      </h2>
+      <p class="text-slate-300 text-lg max-w-2xl mx-auto mb-8">
+        Explore thousands of public repositories shared by the Mindus Forge community. Get inspired, learn from others, and share your own work.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <a href="/explore" class="bg-white text-slate-900 px-6 py-3 rounded-xl font-semibold hover:bg-slate-100 transition-all inline-flex items-center justify-center gap-2">
+          <i data-lucide="search" class="w-5 h-5"></i>
+          Explore Projects
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+        <a href="/connect" class="border border-white/30 text-white px-6 py-3 rounded-xl font-semibold hover:bg-white/10 transition-all inline-flex items-center justify-center gap-2">
+          <i data-lucide="upload" class="w-5 h-5"></i>
+          Share Your Repos
+        </a>
+      </div>
+      
+      <!-- Stats Preview -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 pt-8 border-t border-white/10">
+        <div class="text-center">
+          <p class="text-3xl font-bold text-white" id="explore-total">0</p>
+          <p class="text-slate-400 text-sm">Total Repositories</p>
+        </div>
+        <div class="text-center">
+          <p class="text-3xl font-bold text-white" id="explore-github">0</p>
+          <p class="text-slate-400 text-sm">GitHub Projects</p>
+        </div>
+        <div class="text-center">
+          <p class="text-3xl font-bold text-white" id="explore-tech">0</p>
+          <p class="text-slate-400 text-sm">Tech Stacks</p>
         </div>
       </div>
     </div>
@@ -1243,6 +1386,7 @@
         <h4 class="text-white font-semibold text-base mb-4">Platform</h4>
         <ul class="space-y-3">
           <li><a href="/" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Home</a></li>
+          <li><a href="/explore" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Explore Hub</a></li>
           <li><a href="/pricing" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Pricing</a></li>
           <li><a href="/about" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">About</a></li>
           <li><a href="/mindus_forge" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Mindus Forge</a></li>
@@ -1255,8 +1399,9 @@
         <ul class="space-y-3">
           <li><a href="/dashboard" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Dashboard</a></li>
           <li><a href="/all_project" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">All Projects</a></li>
+          <li><a href="/credits" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Credits</a></li>
           <li><a href="/parametre" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Settings</a></li>
-          <li><a href="/connect" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Sign in</a></li>
+          <li><a href="/api-keys" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">API Keys</a></li>
         </ul>
       </div>
       
@@ -1280,6 +1425,7 @@
         <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Privacy</a>
         <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Terms</a>
         <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Legal</a>
+        <a href="/explore" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Explore</a>
       </div>
     </div>
   </div>
@@ -1321,7 +1467,9 @@
     const menuIcon = document.getElementById('menu-icon');
     
     if (menuBtn && mobileMenu) {
-      menuBtn.addEventListener('click', function() {
+      menuBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
         const isHidden = mobileMenu.classList.contains('hidden');
         mobileMenu.classList.toggle('hidden');
         if (menuIcon) {
@@ -1353,16 +1501,31 @@
       });
     });
   });
-</script>
-
-<script>
+  
+  // Load Explore Hub stats
+  async function loadExploreStats() {
+    try {
+      const response = await axios.get('/explore/api/stats');
+      if (response.data.success) {
+        document.getElementById('explore-total').textContent = response.data.total_repositories || 0;
+        document.getElementById('explore-github').textContent = response.data.by_platform?.github || 0;
+        document.getElementById('explore-tech').textContent = response.data.top_tech_stacks?.length || 0;
+      }
+    } catch (error) {
+      console.error('Error loading explore stats:', error);
+    }
+  }
+  
   function initLucide() {
     if (window.lucide) {
       lucide.createIcons();
     }
   }
   
-  window.addEventListener('load', initLucide);
+  window.addEventListener('load', () => {
+    initLucide();
+    loadExploreStats();
+  });
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
   setTimeout(initLucide, 500);
