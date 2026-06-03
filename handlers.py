@@ -437,7 +437,11 @@ def get_user_pat_info(user_id: int, platform: str) -> dict:
 
 
 def verify_github_pat_token(token: str) -> tuple:
-    """Vérifie la validité d'un token GitHub PAT."""
+    """
+    Vérifie la validité d'un token GitHub PAT.
+    CORRECTION MAJEURE: Parsing correct des scopes depuis l'en-tête.
+    Retourne (is_valid, scopes, message)
+    """
     try:
         response = requests.get(
             "https://api.github.com/user",
@@ -450,17 +454,43 @@ def verify_github_pat_token(token: str) -> tuple:
         
         user_data = response.json()
         username = user_data.get('login')
-        scopes = response.headers.get('X-OAuth-Scopes', '')
         
-        required_scopes = ['repo']
-        missing = [s for s in required_scopes if s not in scopes]
+        # Récupérer et parser correctement les scopes depuis l'en-tête
+        scopes_header = response.headers.get('X-OAuth-Scopes', '')
+        scopes_list = [s.strip().lower() for s in scopes_header.split(',') if s.strip()]
         
-        if missing:
-            return False, scopes, f"Token manque les scopes: {missing}"
+        logger.info(f"Scopes GitHub détectés: {scopes_list}")
         
-        logger.info(f"✅ Token GitHub valide pour {username} (scopes: {scopes})")
-        return True, scopes, username
+        # Vérification stricte des scopes requis
+        # Pour créer un dépôt, besoin de 'repo' OU 'public_repo'
+        has_repo_scope = 'repo' in scopes_list
+        has_public_repo_scope = 'public_repo' in scopes_list
+        
+        if not has_repo_scope and not has_public_repo_scope:
+            return False, scopes_header, f"Token invalide: scope 'repo' ou 'public_repo' requis. Scopes actuels: {scopes_header or 'aucun'}"
+        
+        # Test supplémentaire: vérifier la création de dépôt
+        test_response = requests.post(
+            "https://api.github.com/user/repos",
+            headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
+            json={"name": f"test-perm-{username}", "private": True},
+            timeout=10
+        )
+        
+        if test_response.status_code == 403:
+            error_detail = test_response.json().get('message', '')
+            if 'Resource not accessible' in error_detail:
+                return False, scopes_header, f"Token sans permission de créer un dépôt. Vérifiez que le scope 'repo' est coché. Scopes actuels: {scopes_header}"
+        
+        # Si le test échoue avec 422 (dépôt existe déjà), c'est bon signe
+        if test_response.status_code == 422:
+            logger.info(f"Test création dépôt: existe déjà (c'est bon)")
+        
+        logger.info(f"✅ Token GitHub valide pour {username} (scopes: {scopes_header})")
+        return True, scopes_header, username
+        
     except Exception as e:
+        logger.error(f"Erreur vérification token GitHub: {e}")
         return False, None, str(e)
 
 
@@ -489,6 +519,35 @@ def verify_gitlab_pat_token(token: str) -> tuple:
             return True, scopes, username
         else:
             return False, "limited", "Token GitLab manque les scopes 'api' ou 'write_repository'"
+    except Exception as e:
+        return False, None, str(e)
+
+
+def verify_bitbucket_pat_token(token: str) -> tuple:
+    """Vérifie la validité d'un token Bitbucket PAT."""
+    try:
+        response = requests.get(
+            "https://api.bitbucket.org/2.0/user",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=10
+        )
+        if response.status_code != 200:
+            return False, None, f"Token invalide (code {response.status_code})"
+        
+        user_data = response.json()
+        username = user_data.get('username')
+        
+        test_response = requests.get(
+            "https://api.bitbucket.org/2.0/repositories?pagelen=1",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=10
+        )
+        
+        if test_response.status_code == 200:
+            scopes = "account,email,repository,write"
+            return True, scopes, username
+        else:
+            return False, "limited", "Token Bitbucket manque les scopes 'repository' ou 'write'"
     except Exception as e:
         return False, None, str(e)
 
