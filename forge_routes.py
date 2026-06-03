@@ -1,7 +1,7 @@
 """
 Routes pour le système de forge.
 Blueprint Flask pour la génération de code multi-plateforme et le push direct.
-Version avec support du PAT personnel utilisateur.
+Version avec support du PAT personnel utilisateur (table user_personal_tokens).
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -11,8 +11,8 @@ import logging
 import uuid
 import requests
 
-from models import db, ForgeTask, User
-from handlers import login_required, get_forge_engine
+from models import db, ForgeTask, User, UserPersonalToken
+from handlers import login_required, get_forge_engine, get_user_pat_token
 from forge_engine import ForgeEngine
 
 logger = logging.getLogger(__name__)
@@ -166,24 +166,19 @@ def push_direct():
             logger.info(f"   📄 {f['path']}")
         
         # ============================================================
-        # RECUPERATION DU PAT PERSONNEL DE L'UTILISATEUR
+        # RECUPERATION DU PAT PERSONNEL DE L'UTILISATEUR (TABLE SEPAREE)
         # ============================================================
         user_pat_token = None
         if user_id:
             try:
-                user = User.query.get(user_id)
-                if user:
-                    if platform == 'github':
-                        user_pat_token = user.github_pat_token or None
-                    elif platform == 'gitlab':
-                        user_pat_token = user.gitlab_pat_token or None
-                    elif platform == 'bitbucket':
-                        user_pat_token = user.bitbucket_pat_token or None
-                    
-                    if user_pat_token:
-                        logger.info(f"📦 PAT {platform} personnel trouvé pour user {user_id}")
-                    else:
-                        logger.info(f"ℹ️ Aucun PAT {platform} pour user {user_id}, utilisation OAuth")
+                token_record = UserPersonalToken.query.filter_by(
+                    user_id=user_id, platform=platform
+                ).first()
+                if token_record and token_record.token:
+                    user_pat_token = token_record.token
+                    logger.info(f"📦 PAT {platform} personnel trouvé pour user {user_id}")
+                else:
+                    logger.info(f"ℹ️ Aucun PAT {platform} pour user {user_id}, utilisation OAuth")
             except Exception as e:
                 logger.warning(f"Impossible de recuperer le PAT: {e}")
         
@@ -499,17 +494,15 @@ def retry_task(task_id):
         if not access_token:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
-        # Recuperer le PAT utilisateur
+        # Recuperer le PAT utilisateur depuis la table séparée
         user_pat_token = None
         try:
-            user = User.query.get(user_id)
-            if user:
-                if task.platform == 'github':
-                    user_pat_token = user.github_pat_token or None
-                elif task.platform == 'gitlab':
-                    user_pat_token = user.gitlab_pat_token or None
-                elif task.platform == 'bitbucket':
-                    user_pat_token = user.bitbucket_pat_token or None
+            token_record = UserPersonalToken.query.filter_by(
+                user_id=user_id, platform=task.platform
+            ).first()
+            if token_record and token_record.token:
+                user_pat_token = token_record.token
+                logger.info(f"📦 PAT {task.platform} trouvé pour retry user {user_id}")
         except Exception as e:
             logger.warning(f"Impossible de recuperer PAT pour retry: {e}")
         
