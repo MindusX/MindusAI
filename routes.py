@@ -1,4 +1,4 @@
-"""
+ """
 Routes - Routes de l'application MindusForge
 Contient uniquement les routes qui communiquent avec l'interface.
 La logique métier est dans handlers.py
@@ -32,14 +32,11 @@ from api_keys_handlers import (
     delete_api_key_in_baserow, update_last_access, validate_api_key
 )
 from settings_handlers import (
-    get_user_settings_from_baserow, update_user_settings_in_baserow, get_default_settings,
-    get_github_pat_info, get_gitlab_pat_info, get_bitbucket_pat_info,
-    save_github_pat_token, save_gitlab_pat_token, save_bitbucket_pat_token,
-    delete_github_pat_token, delete_gitlab_pat_token, delete_bitbucket_pat_token
+    get_user_settings_from_baserow, update_user_settings_in_baserow, get_default_settings
 )
 
 # Importer les modèles PostgreSQL
-from models import db, User, ChatSession, ChatMessage, ForgeTask
+from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -1013,14 +1010,14 @@ def init_routes(app):
     @app.route('/api/user/pat/github', methods=['GET', 'POST', 'DELETE'])
     @login_required
     def github_pat_management():
-        """Gère le token personnel GitHub de l'utilisateur"""
+        """Gère le token personnel GitHub de l'utilisateur (table user_personal_tokens)"""
         user_id = session.get('user_id')
         
         if not user_id:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
         if request.method == 'GET':
-            info = get_github_pat_info(user_id)
+            info = get_user_pat_info(user_id, 'github')
             return jsonify({'success': True, **info})
         
         elif request.method == 'POST':
@@ -1036,9 +1033,9 @@ def init_routes(app):
             if not is_valid:
                 return jsonify({'success': False, 'error': f'Token invalide: {scopes}'}), 400
             
-            # Sauvegarder le token
-            if save_github_pat_token(user_id, token, scopes):
-                logger.info(f"PAT GitHub enregistré pour user {user_id} (scopes: {scopes}, username: {username})")
+            # Sauvegarder le token dans la table dédiée
+            if save_user_pat_token(user_id, 'github', token, scopes):
+                logger.info(f"✅ PAT GitHub enregistré pour user {user_id} (scopes: {scopes}, username: {username})")
                 return jsonify({
                     'success': True,
                     'message': 'Token enregistré avec succès',
@@ -1049,8 +1046,8 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': 'Erreur lors de la sauvegarde'}), 500
         
         elif request.method == 'DELETE':
-            if delete_github_pat_token(user_id):
-                logger.info(f"PAT GitHub supprimé pour user {user_id}")
+            if delete_user_pat_token(user_id, 'github'):
+                logger.info(f"🗑️ PAT GitHub supprimé pour user {user_id}")
                 return jsonify({'success': True, 'message': 'Token supprimé'})
             else:
                 return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500
@@ -1058,14 +1055,14 @@ def init_routes(app):
     @app.route('/api/user/pat/gitlab', methods=['GET', 'POST', 'DELETE'])
     @login_required
     def gitlab_pat_management():
-        """Gère le token personnel GitLab de l'utilisateur"""
+        """Gère le token personnel GitLab de l'utilisateur (table user_personal_tokens)"""
         user_id = session.get('user_id')
         
         if not user_id:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
         if request.method == 'GET':
-            info = get_gitlab_pat_info(user_id)
+            info = get_user_pat_info(user_id, 'gitlab')
             return jsonify({'success': True, **info})
         
         elif request.method == 'POST':
@@ -1089,8 +1086,8 @@ def init_routes(app):
                 username = user_data.get('username')
                 scopes = "api,read_repository,write_repository"
                 
-                if save_gitlab_pat_token(user_id, token, scopes):
-                    logger.info(f"PAT GitLab enregistré pour user {user_id} (username: {username})")
+                if save_user_pat_token(user_id, 'gitlab', token, scopes):
+                    logger.info(f"✅ PAT GitLab enregistré pour user {user_id} (username: {username})")
                     return jsonify({
                         'success': True,
                         'message': 'Token enregistré avec succès',
@@ -1103,8 +1100,8 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': f'Erreur de vérification: {str(e)}'}), 400
         
         elif request.method == 'DELETE':
-            if delete_gitlab_pat_token(user_id):
-                logger.info(f"PAT GitLab supprimé pour user {user_id}")
+            if delete_user_pat_token(user_id, 'gitlab'):
+                logger.info(f"🗑️ PAT GitLab supprimé pour user {user_id}")
                 return jsonify({'success': True, 'message': 'Token supprimé'})
             else:
                 return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500
@@ -1112,14 +1109,14 @@ def init_routes(app):
     @app.route('/api/user/pat/bitbucket', methods=['GET', 'POST', 'DELETE'])
     @login_required
     def bitbucket_pat_management():
-        """Gère le token personnel Bitbucket de l'utilisateur"""
+        """Gère le token personnel Bitbucket de l'utilisateur (table user_personal_tokens)"""
         user_id = session.get('user_id')
         
         if not user_id:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
         if request.method == 'GET':
-            info = get_bitbucket_pat_info(user_id)
+            info = get_user_pat_info(user_id, 'bitbucket')
             return jsonify({'success': True, **info})
         
         elif request.method == 'POST':
@@ -1143,8 +1140,8 @@ def init_routes(app):
                 username = user_data.get('username')
                 scopes = "account,email,repository,write"
                 
-                if save_bitbucket_pat_token(user_id, token, scopes):
-                    logger.info(f"PAT Bitbucket enregistré pour user {user_id} (username: {username})")
+                if save_user_pat_token(user_id, 'bitbucket', token, scopes):
+                    logger.info(f"✅ PAT Bitbucket enregistré pour user {user_id} (username: {username})")
                     return jsonify({
                         'success': True,
                         'message': 'Token enregistré avec succès',
@@ -1157,8 +1154,8 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': f'Erreur de vérification: {str(e)}'}), 400
         
         elif request.method == 'DELETE':
-            if delete_bitbucket_pat_token(user_id):
-                logger.info(f"PAT Bitbucket supprimé pour user {user_id}")
+            if delete_user_pat_token(user_id, 'bitbucket'):
+                logger.info(f"🗑️ PAT Bitbucket supprimé pour user {user_id}")
                 return jsonify({'success': True, 'message': 'Token supprimé'})
             else:
                 return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500
