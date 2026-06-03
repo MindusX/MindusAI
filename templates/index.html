@@ -648,11 +648,12 @@
     background-clip: text;
   }
 
-  /* Explore Card */
+  /* Explore Card - Updated: Full width, same background as footer */
   .explore-card {
-    background: linear-gradient(135deg, #1e293b, #0f172a);
+    background: #0a0a0a; /* Same as footer-dark */
     border-radius: 24px;
     transition: all 0.3s ease;
+    width: 100%;
   }
   
   .explore-card:hover {
@@ -770,7 +771,7 @@
 
 <main class="pt-28 pb-12 relative z-10 w-full overflow-x-hidden">
   
-  <!-- Hero Section -->
+  <!-- Hero Section with MASSIVE Title -->
   <section id="hero" class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20">
     <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
       <div class="animate-enter w-full">
@@ -778,9 +779,10 @@
           <i data-lucide="zap" class="w-4 h-4 mr-2 flex-shrink-0"></i>
           Next-gen generative AI
         </div>
-        <h1 class="section-title font-black leading-tight">
-          Forge your
-          <span class="text-gradient-modern block mt-2 break-words">
+        <!-- ENORME TITRE COMME LES SECTIONS -->
+        <h1 class="section-heading text-left !text-[clamp(3rem,10vw,5.5rem)] !leading-[0.9] !mb-4">
+          Forge your<br>
+          <span class="text-gradient-modern block mt-2">
             code, limitless
           </span>
         </h1>
@@ -860,13 +862,13 @@
     </div>
   </section>
 
-  <!-- EXPLORE HUB SECTION - Nouvelle section mise en valeur -->
+  <!-- DISCOVER COMMUNITY PROJECTS - ENTIRELY REDESIGNED: Horizontal layout, same background as footer -->
   <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-20">
-    <div class="explore-card rounded-3xl p-8 md:p-12 text-center">
+    <div class="explore-card rounded-3xl p-8 md:p-12 text-center w-full">
       <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-500/20 rounded-full mb-6">
         <i data-lucide="compass" class="w-8 h-8 text-blue-400"></i>
       </div>
-      <h2 class="text-3xl md:text-4xl font-bold text-white mb-4">
+      <h2 class="text-4xl md:text-5xl font-bold text-white mb-4">
         Discover Community <span class="text-blue-400">Projects</span>
       </h2>
       <p class="text-slate-300 text-lg max-w-2xl mx-auto mb-8">
@@ -1351,7 +1353,7 @@
 
 </main>
 
-<!-- Footer - Dark Professional -->
+<!-- Footer - Dark Professional (same background as explore card) -->
 <footer class="footer-dark">
   <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
     <!-- Main Footer Grid -->
