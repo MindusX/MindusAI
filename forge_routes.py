@@ -1,6 +1,7 @@
 """
 Routes pour le système de forge.
 Blueprint Flask pour la génération de code multi-plateforme et le push direct.
+CORRECTION MAJEURE: GitHub push utilise désormais le bon propriétaire (owner)
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -114,7 +115,9 @@ def generate_project():
 @forge_bp.route('/push-direct', methods=['POST'])
 @login_required
 def push_direct():
-    """Route synchrone pour le push direct de code vers Git."""
+    """Route synchrone pour le push direct de code vers Git.
+    CORRECTION: Pour GitHub, on récupère le vrai owner via l'API /user
+    """
     try:
         data = request.get_json()
         
@@ -159,47 +162,51 @@ def push_direct():
         result = None
         user_id = session.get('user_id')
         
-        logger.info(f"📤 Push direct initié par user {user_id} vers {platform}/{repository_name} ({len(files)} fichiers)")
+        logger.info(f"Push direct initié par user {user_id} vers {platform}/{repository_name} ({len(files)} fichiers)")
         
         # Afficher la structure des fichiers à pousser
         for f in files:
-            logger.info(f"   📄 {f['path']}")
+            logger.info(f"   {f['path']}")
         
         if platform == 'github':
-            if forge_engine.github_pat_token:
-                logger.info("✅ Token GitHub PAT disponible - les écritures seront possibles")
-            else:
-                logger.warning("⚠️ Token GitHub PAT non disponible")
+            # CORRECTION: Récupérer le vrai propriétaire depuis l'API GitHub
+            user_res = requests.get(
+                "https://api.github.com/user",
+                headers={"Authorization": f"token {access_token}"}
+            )
             
+            if user_res.status_code != 200:
+                logger.error(f"Impossible de récupérer l'utilisateur GitHub: {user_res.status_code}")
+                return jsonify({'success': False, 'error': 'Unable to verify GitHub identity'}), 401
+            
+            user_data = user_res.json()
+            actual_owner = user_data.get('login')
+            
+            if not actual_owner:
+                return jsonify({'success': False, 'error': 'Unable to determine GitHub owner'}), 400
+            
+            # Extraire le nom du dépôt (sans le propriétaire)
             if '/' in repository_name:
-                owner = repository_name.split('/')[0]
-                repo = repository_name.split('/')[1]
+                repo = repository_name.split('/')[-1]
             else:
-                user_res = requests.get(
-                    "https://api.github.com/user",
-                    headers={"Authorization": f"token {access_token}"}
-                )
-                if user_res.status_code == 200:
-                    owner = user_res.json().get('login')
-                else:
-                    return jsonify({'success': False, 'error': 'Unable to determine GitHub owner'}), 400
                 repo = repository_name
             
-            logger.info(f"   Owner: {owner}, Repo: {repo}, Branch: {branch}")
+            logger.info(f"GitHub push: owner={actual_owner}, repo={repo}, branch={branch}")
+            
             result = forge_engine.push_to_github(
-                access_token, owner, repo, files, branch, commit_message
+                access_token, actual_owner, repo, files, branch, commit_message
             )
             
         elif platform == 'gitlab':
-            logger.info(f"   Project ID: {repository_name}, Branch: {branch}")
+            logger.info(f"GitLab push: project_id={repository_name}, branch={branch}")
             result = forge_engine.push_to_gitlab(access_token, repository_name, files, branch, commit_message)
             
         elif platform == 'bitbucket':
-            logger.info(f"   Workspace: {workspace}, Repo: {repository_name}, Branch: {branch}")
+            logger.info(f"Bitbucket push: workspace={workspace}, repo={repository_name}, branch={branch}")
             result = forge_engine.push_to_bitbucket(access_token, workspace, repository_name, files, branch, commit_message)
         
         if result and result.get('success'):
-            logger.info(f"✅ Push direct réussi pour user {user_id} vers {platform}/{repository_name}")
+            logger.info(f"Push direct réussi pour user {user_id} vers {platform}/{repository_name}")
             
             try:
                 success_task = ForgeTask(
@@ -214,9 +221,9 @@ def push_direct():
                 )
                 db.session.add(success_task)
                 db.session.commit()
-                logger.info(f"   Tâche de push enregistrée")
+                logger.info(f"Tâche de push enregistrée")
             except Exception as db_error:
-                logger.warning(f"   Impossible d'enregistrer la tâche: {db_error}")
+                logger.warning(f"Impossible d'enregistrer la tâche: {db_error}")
             
             return jsonify({
                 'success': True,
@@ -228,7 +235,7 @@ def push_direct():
         
         else:
             error_msg = result.get('error', 'Unknown push error') if result else 'Internal error'
-            logger.error(f"❌ Push direct échoué pour user {user_id}: {error_msg}")
+            logger.error(f"Push direct échoué pour user {user_id}: {error_msg}")
             
             try:
                 failed_task = ForgeTask(
@@ -244,7 +251,7 @@ def push_direct():
                 db.session.add(failed_task)
                 db.session.commit()
             except Exception as db_error:
-                logger.warning(f"   Impossible d'enregistrer l'échec: {db_error}")
+                logger.warning(f"Impossible d'enregistrer l'échec: {db_error}")
             
             return jsonify({'success': False, 'error': error_msg}), 500
             
@@ -327,11 +334,11 @@ def get_user_repositories():
                 if response.status_code == 200:
                     data = response.json()
                     for repo in data.get('values', []):
-                        workspace = repo.get('workspace', {}).get('slug', '')
+                        workspace_slug = repo.get('workspace', {}).get('slug', '')
                         repositories.append({
                             'id': repo['uuid'],
                             'name': repo['name'],
-                            'full_name': f"{workspace}/{repo['slug']}",
+                            'full_name': f"{workspace_slug}/{repo['slug']}",
                             'private': not repo.get('is_private', False),
                             'default_branch': repo.get('mainbranch', {}).get('name', 'main'),
                             'url': repo['links']['html']['href']
@@ -339,7 +346,7 @@ def get_user_repositories():
             except Exception as e:
                 logger.warning(f"Erreur récupération repos Bitbucket: {e}")
         
-        logger.info(f"📁 Récupération de {len(repositories)} dépôts pour user {user_id} sur {platform}")
+        logger.info(f"Récupération de {len(repositories)} dépôts pour user {user_id} sur {platform}")
         
         return jsonify({
             'success': True,
