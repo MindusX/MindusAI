@@ -640,12 +640,6 @@ def payment_cancel():
                           plan=plan,
                           session_id=session_id)
 
-@payments_bp.route('/credits', methods=['GET'])
-@login_required
-def credits_page():
-    """Affiche la page de gestion des crédits."""
-    return render_template('credits.html')
-
 
 @payments_bp.route('/confirm-subscription', methods=['POST'])
 @login_required
