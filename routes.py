@@ -1034,25 +1034,6 @@ def init_routes(app):
             if not is_valid:
                 return jsonify({'success': False, 'error': f'Token invalide: {scopes}'}), 400
             
-            # Vérification supplémentaire : tester la création de dépôt
-            try:
-                test_create = requests.post(
-                    "https://api.github.com/user/repos",
-                    headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
-                    json={"name": f"test-perm-{user_id}", "private": True},
-                    timeout=10
-                )
-                
-                if test_create.status_code == 403:
-                    error_detail = test_create.json().get('message', '')
-                    if 'Resource not accessible' in error_detail:
-                        return jsonify({
-                            'success': False, 
-                            'error': 'Token sans permission de créer un dépôt. Assurez-vous que le scope "repo" est coché.'
-                        }), 400
-            except Exception as test_err:
-                logger.warning(f"Erreur test création dépôt: {test_err}")
-            
             # Sauvegarder le token dans la table dédiée
             if save_user_pat_token(user_id, 'github', token, scopes):
                 logger.info(f"✅ PAT GitHub enregistré pour user {user_id} (scopes: {scopes}, username: {username})")
@@ -1194,23 +1175,6 @@ def init_routes(app):
         if platform == 'github':
             is_valid, scopes, username = verify_github_pat_token(token)
             if is_valid:
-                # Tester la création de dépôt
-                try:
-                    test_create = requests.post(
-                        "https://api.github.com/user/repos",
-                        headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
-                        json={"name": "test-perm-temp", "private": True},
-                        timeout=10
-                    )
-                    
-                    if test_create.status_code == 403:
-                        return jsonify({
-                            'success': False, 
-                            'error': 'Token valide mais sans permission de créer un dépôt. Vérifiez que le scope "repo" est coché.'
-                        }), 400
-                except Exception:
-                    pass
-                
                 return jsonify({
                     'success': True,
                     'message': 'Token valide',
@@ -1306,7 +1270,10 @@ def init_routes(app):
     @app.route('/api/device/github/token', methods=['POST'])
     @login_required
     def github_device_token():
-        """Vérifie l'autorisation GitHub et récupère le token"""
+        """
+        Vérifie l'autorisation GitHub et récupère le token.
+        CORRECTION MAJEURE: Récupération des scopes depuis l'en-tête X-OAuth-Scopes
+        """
         try:
             data = request.get_json()
             device_code = data.get('device_code')
@@ -1336,11 +1303,44 @@ def init_routes(app):
             
             if token_data.get('access_token'):
                 access_token = token_data.get('access_token')
-                scopes = token_data.get('scope', '')
+                
+                # IMPORTANT: Les scopes sont dans l'en-tête X-OAuth-Scopes, pas dans le body
+                scopes = response.headers.get('X-OAuth-Scopes', '')
+                
+                # Si l'en-tête est vide, faire un appel API pour vérifier
+                if not scopes:
+                    try:
+                        verify_response = requests.get(
+                            "https://api.github.com/user",
+                            headers={"Authorization": f"token {access_token}", "Accept": "application/vnd.github.v3+json"},
+                            timeout=10
+                        )
+                        scopes = verify_response.headers.get('X-OAuth-Scopes', '')
+                        logger.info(f"Scopes récupérés via API: {scopes}")
+                    except Exception as e:
+                        logger.warning(f"Impossible de vérifier les scopes: {e}")
+                
+                # Vérifier que le scope 'repo' est présent
+                scopes_list = [s.strip().lower() for s in scopes.split(',') if s.strip()]
+                has_repo_scope = 'repo' in scopes_list or 'public_repo' in scopes_list
+                
+                if not has_repo_scope:
+                    logger.warning(f"⚠️ Token GitHub sans scope 'repo'! Scopes obtenus: {scopes_list}")
+                    # On sauvegarde quand même mais avec un avertissement
+                    user_id = session.get('user_id')
+                    save_user_pat_token(user_id, 'github', access_token, scopes)
+                    session.pop('github_device_code', None)
+                    return jsonify({
+                        'success': True,
+                        'access_token': access_token,
+                        'scope': scopes,
+                        'warning': 'Token created without "repo" scope. Please grant repository access when authorizing.'
+                    })
                 
                 user_id = session.get('user_id')
                 if save_user_pat_token(user_id, 'github', access_token, scopes):
                     session.pop('github_device_code', None)
+                    logger.info(f"✅ Token GitHub sauvegardé avec scopes: {scopes}")
                     return jsonify({
                         'success': True,
                         'access_token': access_token,
