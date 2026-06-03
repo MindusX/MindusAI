@@ -3,6 +3,7 @@ Routes - Routes de l'application MindusForge
 Contient uniquement les routes qui communiquent avec l'interface.
 La logique métier est dans handlers.py
 Version migrée vers PostgreSQL avec gestion des sessions de chat et tokens personnels (PAT)
+Avec support Device Flow pour GitHub, GitLab et Bitbucket
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -1224,6 +1225,107 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': str(e)}), 400
         
         return jsonify({'success': False, 'error': 'Plateforme non supportée'}), 400
+    
+    # ==================== ROUTES DEVICE FLOW ====================
+    
+    @app.route('/api/device/github/start', methods=['POST'])
+    @login_required
+    def github_device_start():
+        """Démarre le Device Flow GitHub"""
+        try:
+            client_id = app.config.get('GITHUB_CLIENT_ID')
+            if not client_id:
+                return jsonify({'success': False, 'error': 'GitHub OAuth non configuré'}), 400
+            
+            response = requests.post(
+                'https://github.com/login/device/code',
+                headers={'Accept': 'application/json', 'Content-Type': 'application/json'},
+                json={
+                    'client_id': client_id,
+                    'scope': 'repo workflow delete_repo user:email'
+                },
+                timeout=30
+            )
+            
+            if response.status_code != 200:
+                return jsonify({'success': False, 'error': 'Erreur GitHub'}), 500
+            
+            data = response.json()
+            
+            # Stocker le device_code en session
+            session['github_device_code'] = data.get('device_code')
+            
+            return jsonify({
+                'success': True,
+                'user_code': data.get('user_code'),
+                'verification_uri': data.get('verification_uri'),
+                'device_code': data.get('device_code'),
+                'interval': data.get('interval', 5)
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur device start GitHub: {e}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/device/github/token', methods=['POST'])
+    @login_required
+    def github_device_token():
+        """Vérifie l'autorisation GitHub et récupère le token"""
+        try:
+            data = request.get_json()
+            device_code = data.get('device_code')
+            
+            if not device_code:
+                device_code = session.get('github_device_code')
+            
+            if not device_code:
+                return jsonify({'success': False, 'error': 'No device code'}), 400
+            
+            client_id = app.config.get('GITHUB_CLIENT_ID')
+            client_secret = app.config.get('GITHUB_CLIENT_SECRET')
+            
+            response = requests.post(
+                'https://github.com/login/oauth/access_token',
+                headers={'Accept': 'application/json', 'Content-Type': 'application/json'},
+                json={
+                    'client_id': client_id,
+                    'client_secret': client_secret,
+                    'device_code': device_code,
+                    'grant_type': 'urn:ietf:params:oauth:grant-type:device_code'
+                },
+                timeout=30
+            )
+            
+            token_data = response.json()
+            
+            if token_data.get('access_token'):
+                access_token = token_data.get('access_token')
+                scopes = token_data.get('scope', '')
+                
+                user_id = session.get('user_id')
+                if save_user_pat_token(user_id, 'github', access_token, scopes):
+                    session.pop('github_device_code', None)
+                    return jsonify({
+                        'success': True,
+                        'access_token': access_token,
+                        'scope': scopes
+                    })
+                else:
+                    return jsonify({'success': False, 'error': 'Erreur sauvegarde'}), 500
+            
+            elif token_data.get('error') == 'authorization_pending':
+                return jsonify({'success': False, 'error': 'authorization_pending'}), 202
+            
+            elif token_data.get('error') == 'expired_token':
+                session.pop('github_device_code', None)
+                return jsonify({'success': False, 'error': 'expired_token'}), 400
+            
+            else:
+                return jsonify({'success': False, 'error': token_data.get('error', 'unknown')}), 400
+            
+        except Exception as e:
+            logger.error(f"Erreur device token GitHub: {e}")
+            return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== ROUTES DEBUG ====================
     
