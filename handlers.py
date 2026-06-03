@@ -351,8 +351,35 @@ def get_user_info_from_platform(platform, access_token):
 # ==================== FONCTIONS POUR LES TOKENS PERSONNELS (PAT) - TABLE SEPAREE ====================
 
 def save_user_pat_token(user_id: int, platform: str, token: str, scopes: str = '') -> bool:
-    """Sauvegarde le token personnel dans la table dédiée."""
+    """
+    Sauvegarde le token personnel dans la table dédiée.
+    Version avec validation des scopes pour GitHub.
+    """
     try:
+        # Pour GitHub, vérifier les scopes si non fournis ou si 'repo' est manquant
+        if platform == 'github' and token:
+            # Si les scopes ne sont pas fournis ou semblent vides, on les récupère
+            if not scopes or scopes == '':
+                try:
+                    verify_response = requests.get(
+                        "https://api.github.com/user",
+                        headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
+                        timeout=10
+                    )
+                    scopes = verify_response.headers.get('X-OAuth-Scopes', '')
+                    logger.info(f"Scopes GitHub récupérés: {scopes}")
+                except Exception as e:
+                    logger.warning(f"Impossible de récupérer les scopes GitHub: {e}")
+            
+            # Vérifier la présence du scope 'repo'
+            scopes_list = [s.strip().lower() for s in scopes.split(',') if s.strip()]
+            has_repo_scope = 'repo' in scopes_list
+            
+            if not has_repo_scope:
+                logger.warning(f"⚠️ Token GitHub sans scope 'repo' pour user {user_id}. Scopes: {scopes_list}")
+                # On sauvegarde quand même mais on logue l'avertissement
+                # Le frontend affichera un avertissement à l'utilisateur
+        
         existing = UserPersonalToken.query.filter_by(
             user_id=user_id, platform=platform
         ).first()
@@ -373,7 +400,7 @@ def save_user_pat_token(user_id: int, platform: str, token: str, scopes: str = '
             db.session.add(new_token)
         
         db.session.commit()
-        logger.info(f"✅ PAT {platform} sauvegardé pour user {user_id}")
+        logger.info(f"✅ PAT {platform} sauvegardé pour user {user_id} (scopes: {scopes[:100] if scopes else 'none'})")
         return True
     except Exception as e:
         db.session.rollback()
@@ -439,10 +466,10 @@ def get_user_pat_info(user_id: int, platform: str) -> dict:
 def verify_github_pat_token(token: str) -> tuple:
     """
     Vérifie la validité d'un token GitHub PAT.
-    CORRECTION MAJEURE: Parsing correct des scopes depuis l'en-tête.
-    Retourne (is_valid, scopes, message)
+    Retourne (is_valid, scopes, username_or_error)
     """
     try:
+        # Premier appel pour obtenir l'utilisateur et les scopes
         response = requests.get(
             "https://api.github.com/user",
             headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
@@ -455,36 +482,39 @@ def verify_github_pat_token(token: str) -> tuple:
         user_data = response.json()
         username = user_data.get('login')
         
-        # Récupérer et parser correctement les scopes depuis l'en-tête
+        # Récupérer les scopes depuis l'en-tête
         scopes_header = response.headers.get('X-OAuth-Scopes', '')
         scopes_list = [s.strip().lower() for s in scopes_header.split(',') if s.strip()]
         
-        logger.info(f"Scopes GitHub détectés: {scopes_list}")
+        logger.info(f"Scopes GitHub détectés pour {username}: {scopes_list}")
         
-        # Vérification stricte des scopes requis
-        # Pour créer un dépôt, besoin de 'repo' OU 'public_repo'
+        # Vérification stricte du scope 'repo'
         has_repo_scope = 'repo' in scopes_list
         has_public_repo_scope = 'public_repo' in scopes_list
         
         if not has_repo_scope and not has_public_repo_scope:
             return False, scopes_header, f"Token invalide: scope 'repo' ou 'public_repo' requis. Scopes actuels: {scopes_header or 'aucun'}"
         
-        # Test supplémentaire: vérifier la création de dépôt
-        test_response = requests.post(
-            "https://api.github.com/user/repos",
-            headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
-            json={"name": f"test-perm-{username}", "private": True},
-            timeout=10
-        )
-        
-        if test_response.status_code == 403:
-            error_detail = test_response.json().get('message', '')
-            if 'Resource not accessible' in error_detail:
-                return False, scopes_header, f"Token sans permission de créer un dépôt. Vérifiez que le scope 'repo' est coché. Scopes actuels: {scopes_header}"
-        
-        # Si le test échoue avec 422 (dépôt existe déjà), c'est bon signe
-        if test_response.status_code == 422:
-            logger.info(f"Test création dépôt: existe déjà (c'est bon)")
+        # Test supplémentaire: vérifier la création de dépôt (optionnel mais recommandé)
+        try:
+            test_response = requests.post(
+                "https://api.github.com/user/repos",
+                headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
+                json={"name": f"test-perm-{username}", "private": True},
+                timeout=10
+            )
+            
+            if test_response.status_code == 403:
+                error_detail = test_response.json().get('message', '')
+                if 'Resource not accessible' in error_detail:
+                    return False, scopes_header, f"Token sans permission de créer un dépôt. Vérifiez que le scope 'repo' est coché. Scopes actuels: {scopes_header}"
+            
+            # Si le test échoue avec 422 (dépôt existe déjà), c'est bon signe
+            if test_response.status_code == 422:
+                logger.info(f"Test création dépôt: le dépôt existe déjà (c'est bon)")
+                
+        except Exception as test_err:
+            logger.warning(f"Erreur lors du test de création de dépôt: {test_err}")
         
         logger.info(f"✅ Token GitHub valide pour {username} (scopes: {scopes_header})")
         return True, scopes_header, username
@@ -524,7 +554,7 @@ def verify_gitlab_pat_token(token: str) -> tuple:
 
 
 def verify_bitbucket_pat_token(token: str) -> tuple:
-    """Vérifie la validité d'un token Bitbucket PAT."""
+    """Vérifie la validité d'un token Bitbucket App Password."""
     try:
         response = requests.get(
             "https://api.bitbucket.org/2.0/user",
@@ -932,7 +962,6 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
         from sqlalchemy import func, text
         
         # Requête SQL directe pour récupérer les conversations uniques
-        # Cette approche est plus fiable que la version ORM précédente
         sql_query = text("""
             SELECT 
                 conversation_id,
