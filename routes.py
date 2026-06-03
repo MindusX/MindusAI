@@ -2,7 +2,7 @@
 Routes - Routes de l'application MindusForge
 Contient uniquement les routes qui communiquent avec l'interface.
 La logique métier est dans handlers.py
-Version migrée vers PostgreSQL avec gestion des sessions de chat
+Version migrée vers PostgreSQL avec gestion des sessions de chat et tokens personnels (PAT)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -21,7 +21,9 @@ from handlers import (
     save_chat_message, get_conversation_history, get_conversation_messages_for_ai,
     get_user_conversations, delete_conversation, delete_all_user_conversations,
     update_conversation_title, OAUTH_CONFIG, get_user_info_from_platform,
-    get_user_full_profile, get_baserow_headers, sync_chat_sessions
+    get_user_full_profile, get_baserow_headers, sync_chat_sessions,
+    verify_github_pat_token, save_user_pat_token, get_user_pat_token,
+    delete_user_pat_token, get_user_pat_info
 )
 
 # Importer les nouveaux modules
@@ -30,7 +32,10 @@ from api_keys_handlers import (
     delete_api_key_in_baserow, update_last_access, validate_api_key
 )
 from settings_handlers import (
-    get_user_settings_from_baserow, update_user_settings_in_baserow, get_default_settings
+    get_user_settings_from_baserow, update_user_settings_in_baserow, get_default_settings,
+    get_github_pat_info, get_gitlab_pat_info, get_bitbucket_pat_info,
+    save_github_pat_token, save_gitlab_pat_token, save_bitbucket_pat_token,
+    delete_github_pat_token, delete_gitlab_pat_token, delete_bitbucket_pat_token
 )
 
 # Importer les modèles PostgreSQL
@@ -81,6 +86,11 @@ def init_routes(app):
     # Configuration OAuth
     update_oauth_config(app)
     
+    logger.info("=" * 60)
+    logger.info("CONFIGURATION OAuth GITHUB")
+    logger.info(f"Scopes demandés: repo workflow user:email read:user delete_repo")
+    logger.info("=" * 60)
+    
     # ==================== ROUTES PUBLIQUES ====================
     
     @app.route('/')
@@ -115,9 +125,6 @@ def init_routes(app):
     
     @app.route('/explore')
     def explore():
-        """
-        Page publique Explore Hub - Découverte des dépôts partagés par la communauté.
-        """
         return render_template('explore.html')
     
     # ==================== ROUTES PAGES STATIQUES PROTÉGÉES ====================
@@ -125,15 +132,11 @@ def init_routes(app):
     @app.route('/credits')
     @login_required
     def credits():
-        """Page de gestion des crédits utilisateur"""
         return render_template('credits.html')
-    
-    # ==================== ROUTES API KEYS PAGE ====================
     
     @app.route('/api-keys')
     @login_required
     def api_keys_page():
-        """Page de gestion des clés API"""
         user_info = {
             'email': session.get('user_email'),
             'name': session.get('user_name'),
@@ -164,10 +167,17 @@ def init_routes(app):
         config = OAUTH_CONFIG[platform]
         redirect_uri = f"{app.config['OAUTH_REDIRECT_BASE']}/auth/{platform}/callback"
         
+        # Pour GitHub, utiliser des scopes complets
+        if platform == 'github':
+            scope = 'repo workflow user:email read:user delete_repo'
+            logger.info(f"GitHub OAuth avec scopes complets: {scope}")
+        else:
+            scope = config['scope']
+        
         params = {
             'client_id': config['client_id'],
             'redirect_uri': redirect_uri,
-            'scope': config['scope'],
+            'scope': scope,
             'state': state,
             'response_type': 'code'
         }
@@ -177,7 +187,7 @@ def init_routes(app):
         
         auth_url = f"{config['authorize_url']}?{urlencode(params)}"
         
-        logger.info(f"Redirection OAuth {platform}: {auth_url}")
+        logger.info(f"Redirection OAuth {platform}")
         return redirect(auth_url)
     
     @app.route('/auth/<platform>/callback')
@@ -239,6 +249,10 @@ def init_routes(app):
             access_token = token_json.get('access_token')
             refresh_token = token_json.get('refresh_token')
             
+            # Log des scopes obtenus
+            token_scopes = token_json.get('scope', 'unknown')
+            logger.info(f"Token {platform} obtenu avec scopes: {token_scopes}")
+            
             if not access_token:
                 logger.error(f"Pas de token d'accès pour {platform}")
                 return redirect(url_for('connect', error='no_token'))
@@ -249,7 +263,7 @@ def init_routes(app):
                 logger.error(f"Erreur récupération infos user {platform}")
                 return redirect(url_for('connect', error='userinfo_error'))
             
-            logger.info(f"User data récupéré: platform_id={user_data.get('platform_id')}, username={user_data.get('username')}, email={user_data.get('email')}")
+            logger.info(f"User data récupéré: platform_id={user_data.get('platform_id')}, username={user_data.get('username')}")
             
             user_data['access_token'] = access_token
             user_data['refresh_token'] = refresh_token
@@ -295,6 +309,8 @@ def init_routes(app):
                 
         except Exception as e:
             logger.error(f"Exception OAuth {platform}: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return redirect(url_for('connect', error='server_error'))
     
     @app.route('/auth/logout')
@@ -312,7 +328,6 @@ def init_routes(app):
         user_platform = session.get('user_platform')
         user_avatar = session.get('user_avatar')
         
-        # CORRECTION: Utiliser PostgreSQL au lieu de Baserow
         user_email = None
         if user_id:
             try:
@@ -406,7 +421,6 @@ def init_routes(app):
                 'username': session.get('username')
             }
             
-            # Récupérer l'access_token depuis PostgreSQL
             access_token = None
             if user_id:
                 user = User.query.get(user_id)
@@ -485,10 +499,8 @@ def init_routes(app):
     @app.route('/api/user/profile-status')
     @login_required
     def profile_status():
-        """Vérifie si l'utilisateur a complété son profil"""
         user_id = session.get('user_id')
         
-        # CORRECTION: Utiliser PostgreSQL
         user_email = None
         if user_id:
             try:
@@ -502,8 +514,6 @@ def init_routes(app):
         
         user_name = session.get('user_name', '')
         user_bio = session.get('user_bio', '')
-        
-        logger.info(f"Profile status - Email depuis PostgreSQL: {user_email}")
         
         needs_email = not user_email or user_email == ''
         
@@ -531,11 +541,9 @@ def init_routes(app):
     @app.route('/api/user/email', methods=['GET', 'PUT'])
     @login_required
     def user_email():
-        """Récupère ou met à jour l'email de l'utilisateur"""
         user_id = session.get('user_id')
         
         if request.method == 'GET':
-            # CORRECTION: Utiliser PostgreSQL
             user_email = None
             if user_id:
                 try:
@@ -547,8 +555,6 @@ def init_routes(app):
                 except Exception as e:
                     logger.error(f"Erreur récupération email: {e}")
             
-            logger.info(f"GET email - Email depuis PostgreSQL: {user_email}")
-            
             return jsonify({
                 'success': True,
                 'email': user_email,
@@ -556,7 +562,6 @@ def init_routes(app):
                 'needs_update': not user_email
             })
         
-        # PUT - Mettre à jour l'email
         try:
             data = request.get_json()
             new_email = data.get('email', '').strip()
@@ -570,7 +575,6 @@ def init_routes(app):
             if not user_id or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # CORRECTION: Mettre à jour directement dans PostgreSQL
             user = User.query.get(user_id)
             if user:
                 user.custom_email = new_email
@@ -578,38 +582,14 @@ def init_routes(app):
                 user.email_configured = True
                 db.session.commit()
                 
-                # METTRE À JOUR LA SESSION IMMÉDIATEMENT
                 session['user_email'] = new_email
                 session['has_custom_email'] = True
                 session.modified = True
                 
-                logger.info(f"Email mis à jour avec succès pour user {user_id}: {new_email}")
+                logger.info(f"Email mis à jour pour user {user_id}: {new_email}")
                 return jsonify({'success': True, 'email': new_email})
             else:
-                # Fallback: utiliser create_or_update_user
-                user_data = {
-                    'platform_id': session.get('platform_id'),
-                    'username': session.get('user_name'),
-                    'name': session.get('user_name'),
-                    'avatar_url': session.get('user_avatar'),
-                    'profile_url': session.get('profile_url'),
-                    'email': new_email,
-                    'has_custom_email': True,
-                    'custom_email': new_email,
-                    'access_token': access_token,
-                    'refresh_token': session.get('refresh_token')
-                }
-                
-                baserow_user = create_or_update_user(app, user_data, platform)
-                
-                if baserow_user:
-                    session['user_email'] = new_email
-                    session['has_custom_email'] = True
-                    session.modified = True
-                    logger.info(f"Email mis à jour avec succès: {new_email}")
-                    return jsonify({'success': True, 'email': new_email})
-                else:
-                    return jsonify({'success': False, 'error': 'Error saving to database'}), 500
+                return jsonify({'success': False, 'error': 'User not found'}), 404
             
         except Exception as e:
             logger.error(f"Error updating email: {str(e)}")
@@ -619,10 +599,8 @@ def init_routes(app):
     @app.route('/api/user/check-email')
     @login_required
     def check_user_email():
-        """Vérifie si l'utilisateur a un email valide"""
         user_id = session.get('user_id')
         
-        # CORRECTION: Utiliser PostgreSQL
         user_email = None
         if user_id:
             try:
@@ -647,14 +625,11 @@ def init_routes(app):
     @app.route('/api/user/profile', methods=['GET', 'PUT'])
     @login_required
     def user_profile():
-        """Récupère ou met à jour le profil utilisateur"""
         user_id = session.get('user_id')
         
         if request.method == 'GET':
-            # CORRECTION: Utiliser PostgreSQL directement
             user = User.query.get(user_id) if user_id else None
             
-            # Récupérer l'email directement
             user_email = None
             if user:
                 email = user.custom_email or user.email
@@ -710,11 +685,9 @@ def init_routes(app):
                 'temperature': session.get('temperature', 0.7)
             })
         
-        # PUT - Mettre à jour le profil
         try:
             data = request.get_json()
             
-            # CORRECTION: Mettre à jour directement dans PostgreSQL
             user = User.query.get(user_id) if user_id else None
             
             if user:
@@ -767,36 +740,6 @@ def init_routes(app):
                 db.session.commit()
                 session.modified = True
                 logger.info(f"Profil mis à jour pour user {user_id}")
-            else:
-                # Fallback: utiliser l'ancienne méthode
-                update_data = {}
-                field_mapping = {
-                    'name': 'Nom',
-                    'bio': 'Bio',
-                    'website': 'Website',
-                    'company': 'Company',
-                    'location': 'Location',
-                    'phone': 'Phone',
-                    'email_notifications': 'Email_Notifications',
-                    'push_notifications': 'Push_Notifications',
-                    'default_model': 'Default_Model',
-                    'theme': 'Theme',
-                    'language': 'Language',
-                    'code_editor_theme': 'Code_Editor_Theme',
-                    'auto_save': 'Auto_Save',
-                    'max_tokens': 'Max_Tokens',
-                    'temperature': 'Temperature'
-                }
-                
-                for frontend_field, baserow_field in field_mapping.items():
-                    if frontend_field in data:
-                        update_data[baserow_field] = data[frontend_field]
-                        session[frontend_field] = data[frontend_field]
-                
-                if update_data and user_id:
-                    success = update_user_settings_in_baserow(app, user_id, update_data)
-                    if not success:
-                        logger.warning(f"Erreur mise à jour pour user {user_id}")
             
             return jsonify({'success': True})
             
@@ -819,7 +762,6 @@ def init_routes(app):
     @app.route('/api/user/api-keys', methods=['GET', 'POST'])
     @login_required
     def user_api_keys():
-        """Gère les clés API (liste et création)"""
         user_id = session.get('user_id')
         
         if not user_id:
@@ -871,7 +813,6 @@ def init_routes(app):
     @app.route('/api/user/api-keys/<int:key_id>', methods=['DELETE'])
     @login_required
     def delete_user_api_key(key_id):
-        """Supprime une clé API"""
         user_id = session.get('user_id')
         
         if not user_id:
@@ -1002,7 +943,6 @@ def init_routes(app):
             
             user_id = session.get('user_id')
             if user_id:
-                # CORRECTION: Mettre à jour directement dans PostgreSQL
                 user = User.query.get(user_id)
                 if user:
                     if 'email_notifications' in data:
@@ -1068,6 +1008,226 @@ def init_routes(app):
             db.session.rollback()
             return jsonify({'success': False, 'error': str(e)}), 500
     
+    # ==================== ROUTES GESTION TOKENS PERSONNELS (PAT) ====================
+    
+    @app.route('/api/user/pat/github', methods=['GET', 'POST', 'DELETE'])
+    @login_required
+    def github_pat_management():
+        """Gère le token personnel GitHub de l'utilisateur"""
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        if request.method == 'GET':
+            info = get_github_pat_info(user_id)
+            return jsonify({'success': True, **info})
+        
+        elif request.method == 'POST':
+            data = request.get_json()
+            token = data.get('token', '').strip()
+            
+            if not token:
+                return jsonify({'success': False, 'error': 'Token requis'}), 400
+            
+            # Vérifier le token
+            is_valid, scopes, username = verify_github_pat_token(token)
+            
+            if not is_valid:
+                return jsonify({'success': False, 'error': f'Token invalide: {scopes}'}), 400
+            
+            # Sauvegarder le token
+            if save_github_pat_token(user_id, token, scopes):
+                logger.info(f"PAT GitHub enregistré pour user {user_id} (scopes: {scopes}, username: {username})")
+                return jsonify({
+                    'success': True,
+                    'message': 'Token enregistré avec succès',
+                    'scopes': scopes,
+                    'username': username
+                })
+            else:
+                return jsonify({'success': False, 'error': 'Erreur lors de la sauvegarde'}), 500
+        
+        elif request.method == 'DELETE':
+            if delete_github_pat_token(user_id):
+                logger.info(f"PAT GitHub supprimé pour user {user_id}")
+                return jsonify({'success': True, 'message': 'Token supprimé'})
+            else:
+                return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500
+    
+    @app.route('/api/user/pat/gitlab', methods=['GET', 'POST', 'DELETE'])
+    @login_required
+    def gitlab_pat_management():
+        """Gère le token personnel GitLab de l'utilisateur"""
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        if request.method == 'GET':
+            info = get_gitlab_pat_info(user_id)
+            return jsonify({'success': True, **info})
+        
+        elif request.method == 'POST':
+            data = request.get_json()
+            token = data.get('token', '').strip()
+            
+            if not token:
+                return jsonify({'success': False, 'error': 'Token requis'}), 400
+            
+            # Vérification basique du token GitLab
+            try:
+                test_response = requests.get(
+                    "https://gitlab.com/api/v4/user",
+                    headers={"Authorization": f"Bearer {token}"},
+                    timeout=10
+                )
+                if test_response.status_code != 200:
+                    return jsonify({'success': False, 'error': 'Token GitLab invalide'}), 400
+                
+                user_data = test_response.json()
+                username = user_data.get('username')
+                scopes = "api,read_repository,write_repository"
+                
+                if save_gitlab_pat_token(user_id, token, scopes):
+                    logger.info(f"PAT GitLab enregistré pour user {user_id} (username: {username})")
+                    return jsonify({
+                        'success': True,
+                        'message': 'Token enregistré avec succès',
+                        'scopes': scopes,
+                        'username': username
+                    })
+                else:
+                    return jsonify({'success': False, 'error': 'Erreur lors de la sauvegarde'}), 500
+            except Exception as e:
+                return jsonify({'success': False, 'error': f'Erreur de vérification: {str(e)}'}), 400
+        
+        elif request.method == 'DELETE':
+            if delete_gitlab_pat_token(user_id):
+                logger.info(f"PAT GitLab supprimé pour user {user_id}")
+                return jsonify({'success': True, 'message': 'Token supprimé'})
+            else:
+                return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500
+    
+    @app.route('/api/user/pat/bitbucket', methods=['GET', 'POST', 'DELETE'])
+    @login_required
+    def bitbucket_pat_management():
+        """Gère le token personnel Bitbucket de l'utilisateur"""
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        if request.method == 'GET':
+            info = get_bitbucket_pat_info(user_id)
+            return jsonify({'success': True, **info})
+        
+        elif request.method == 'POST':
+            data = request.get_json()
+            token = data.get('token', '').strip()
+            
+            if not token:
+                return jsonify({'success': False, 'error': 'Token requis'}), 400
+            
+            # Vérification basique du token Bitbucket
+            try:
+                test_response = requests.get(
+                    "https://api.bitbucket.org/2.0/user",
+                    headers={"Authorization": f"Bearer {token}"},
+                    timeout=10
+                )
+                if test_response.status_code != 200:
+                    return jsonify({'success': False, 'error': 'Token Bitbucket invalide'}), 400
+                
+                user_data = test_response.json()
+                username = user_data.get('username')
+                scopes = "account,email,repository,write"
+                
+                if save_bitbucket_pat_token(user_id, token, scopes):
+                    logger.info(f"PAT Bitbucket enregistré pour user {user_id} (username: {username})")
+                    return jsonify({
+                        'success': True,
+                        'message': 'Token enregistré avec succès',
+                        'scopes': scopes,
+                        'username': username
+                    })
+                else:
+                    return jsonify({'success': False, 'error': 'Erreur lors de la sauvegarde'}), 500
+            except Exception as e:
+                return jsonify({'success': False, 'error': f'Erreur de vérification: {str(e)}'}), 400
+        
+        elif request.method == 'DELETE':
+            if delete_bitbucket_pat_token(user_id):
+                logger.info(f"PAT Bitbucket supprimé pour user {user_id}")
+                return jsonify({'success': True, 'message': 'Token supprimé'})
+            else:
+                return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500
+    
+    @app.route('/api/user/pat/test', methods=['POST'])
+    @login_required
+    def test_pat_token():
+        """Teste un token sans le sauvegarder"""
+        data = request.get_json()
+        platform = data.get('platform', 'github')
+        token = data.get('token', '').strip()
+        
+        if not token:
+            return jsonify({'success': False, 'error': 'Token requis'}), 400
+        
+        if platform == 'github':
+            is_valid, scopes, username = verify_github_pat_token(token)
+            if is_valid:
+                return jsonify({
+                    'success': True,
+                    'message': 'Token valide',
+                    'scopes': scopes,
+                    'username': username
+                })
+            else:
+                return jsonify({'success': False, 'error': scopes or 'Token invalide'}), 400
+        
+        elif platform == 'gitlab':
+            try:
+                test_response = requests.get(
+                    "https://gitlab.com/api/v4/user",
+                    headers={"Authorization": f"Bearer {token}"},
+                    timeout=10
+                )
+                if test_response.status_code == 200:
+                    user_data = test_response.json()
+                    return jsonify({
+                        'success': True,
+                        'message': 'Token valide',
+                        'scopes': 'api,read_repository,write_repository',
+                        'username': user_data.get('username')
+                    })
+                else:
+                    return jsonify({'success': False, 'error': 'Token GitLab invalide'}), 400
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 400
+        
+        elif platform == 'bitbucket':
+            try:
+                test_response = requests.get(
+                    "https://api.bitbucket.org/2.0/user",
+                    headers={"Authorization": f"Bearer {token}"},
+                    timeout=10
+                )
+                if test_response.status_code == 200:
+                    user_data = test_response.json()
+                    return jsonify({
+                        'success': True,
+                        'message': 'Token valide',
+                        'scopes': 'account,email,repository,write',
+                        'username': user_data.get('username')
+                    })
+                else:
+                    return jsonify({'success': False, 'error': 'Token Bitbucket invalide'}), 400
+            except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 400
+        
+        return jsonify({'success': False, 'error': 'Plateforme non supportée'}), 400
+    
     # ==================== ROUTES DEBUG ====================
     
     @app.route('/api/debug/session')
@@ -1081,13 +1241,13 @@ def init_routes(app):
             'user_avatar': session.get('user_avatar'),
             'logged_in': session.get('logged_in'),
             'has_custom_email': session.get('has_custom_email', False),
+            'access_token_prefix': session.get('access_token', '')[:15] if session.get('access_token') else None,
             'session_keys': list(session.keys())
         })
     
     @app.route('/api/debug/baserow-email')
     @login_required
     def debug_baserow_email():
-        """Debug: récupère directement l'email depuis PostgreSQL"""
         user_id = session.get('user_id')
         email = get_user_email_directly_from_baserow(app, user_id) if user_id else None
         
@@ -1100,7 +1260,6 @@ def init_routes(app):
     @app.route('/api/debug/check-conversations')
     @login_required
     def check_conversations():
-        """Debug: Vérifie les conversations dans la base"""
         user_id = session.get('user_id')
         
         if not user_id:
@@ -1108,13 +1267,8 @@ def init_routes(app):
         
         from sqlalchemy import func
         
-        # Compter les messages
         messages_count = ChatMessage.query.filter_by(user_id=user_id).count()
-        
-        # Compter les sessions
         sessions = ChatSession.query.filter_by(user_id=user_id, is_active=True).all()
-        
-        # Compter les conversations uniques
         unique_conversations = db.session.query(
             ChatMessage.conversation_id,
             func.count(ChatMessage.id).label('count')
@@ -1132,7 +1286,6 @@ def init_routes(app):
     @app.route('/api/chat/sync-sessions', methods=['POST'])
     @login_required
     def sync_chat_sessions_route():
-        """Synchronise les sessions à partir des messages existants"""
         try:
             user_id = session.get('user_id')
             
@@ -1238,7 +1391,6 @@ def init_routes(app):
                     yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id})}\n\n"
                     
                 except AttributeError:
-                    # Fallback si la méthode n'existe pas
                     logger.warning("stream_message_realtime not available, using fallback")
                     result = chat_engine.send_message(prompt, ai_history)
                     if result.get('success'):
@@ -1354,32 +1506,26 @@ def init_routes(app):
     @app.route('/api/gemini/chat/conversations')
     @login_required
     def chat_conversations():
-        """
-        Récupère la liste des conversations de l'utilisateur.
-        Version CORRIGÉE avec logs détaillés.
-        """
         try:
             user_id = str(session.get('user_id'))
             
-            logger.info(f"=== chat_conversations appelé pour user_id: {user_id} ===")
+            logger.info(f"chat_conversations appelé pour user_id: {user_id}")
             
             if not user_id:
-                logger.warning("⚠️ User non authentifié dans chat_conversations")
+                logger.warning("User non authentifié dans chat_conversations")
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Récupérer les conversations depuis PostgreSQL
             conversations = get_user_conversations(app, user_id, limit=50)
             
-            logger.info(f"=== {len(conversations)} conversation(s) trouvée(s) ===")
+            logger.info(f"{len(conversations)} conversation(s) trouvée(s)")
             
-            # Format attendu par le frontend Alpine.js
             return jsonify({
                 'success': True,
                 'conversations': conversations
             }), 200
             
         except Exception as e:
-            logger.error(f"❌ Erreur dans chat_conversations: {str(e)}")
+            logger.error(f"Erreur dans chat_conversations: {str(e)}")
             import traceback
             traceback.print_exc()
             return jsonify({
@@ -1428,25 +1574,19 @@ def init_routes(app):
             logger.error(f"Error in chat_rename: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== API FORGE (LEGACY - Redirection vers asynchrone) ====================
+    # ==================== API FORGE ====================
     
     @app.route('/api/forge/execute', methods=['POST'])
     @login_required
     def forge_execute():
-        """
-        Route legacy redirigeant vers le nouveau système asynchrone.
-        Pour compatibilité avec l'ancienne interface.
-        """
         try:
             data = request.get_json()
             
-            # Extraire les données du corps de la requête
             prompt = data.get('prompt', '').strip()
             platform = data.get('platform', '').lower()
             repository = data.get('repository', {})
             branch = data.get('branch', 'main')
             project_context = data.get('project_context', '')
-            commit_message = data.get('commit_message', '')
             
             if not prompt:
                 return jsonify({'success': False, 'error': 'Prompt is required'}), 400
@@ -1454,7 +1594,6 @@ def init_routes(app):
             if platform not in ['github', 'gitlab', 'bitbucket']:
                 return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
             
-            # Déterminer le nom du dépôt et le workspace (pour Bitbucket)
             repo_name = None
             workspace = None
             
@@ -1463,13 +1602,11 @@ def init_routes(app):
                 repo_name = repository.get('repo')
                 if not owner or not repo_name:
                     return jsonify({'success': False, 'error': 'Missing repository owner/repo for GitHub'}), 400
-                # Pour GitHub, le nom du dépôt est juste le nom
                 repo_name = repo_name
             
             elif platform == 'gitlab':
                 project_id = repository.get('project_id')
                 if project_id:
-                    # Si c'est un chemin owner/repo
                     if '/' in project_id:
                         repo_name = project_id.split('/')[-1]
                     else:
@@ -1496,7 +1633,6 @@ def init_routes(app):
             if not user_id or not access_token:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Créer la tâche en base de données
             new_task = ForgeTask(
                 user_id=user_id,
                 platform=platform,
@@ -1514,7 +1650,6 @@ def init_routes(app):
             
             logger.info(f"Nouvelle tâche forge créée via route legacy: {task_uuid}")
             
-            # Lancer l'exécution asynchrone
             forge_engine = get_forge_engine()
             
             if not forge_engine:
@@ -1539,7 +1674,6 @@ def init_routes(app):
             
             logger.info(f"Thread de forge démarré pour tâche {task_uuid}")
             
-            # Retourner immédiatement avec l'ID de la tâche
             return jsonify({
                 'success': True,
                 'task_id': task_id,
@@ -1557,7 +1691,6 @@ def init_routes(app):
     @app.route('/api/forge/tasks', methods=['GET'])
     @login_required
     def get_forge_tasks():
-        """Récupère toutes les tâches de forge de l'utilisateur"""
         try:
             user_id = session.get('user_id')
             
@@ -1590,7 +1723,6 @@ def init_routes(app):
     @app.route('/api/forge/tasks/<int:task_id>', methods=['GET'])
     @login_required
     def get_forge_task(task_id):
-        """Récupère une tâche spécifique"""
         try:
             user_id = session.get('user_id')
             
