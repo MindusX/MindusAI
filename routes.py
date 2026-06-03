@@ -1028,11 +1028,30 @@ def init_routes(app):
             if not token:
                 return jsonify({'success': False, 'error': 'Token requis'}), 400
             
-            # Vérifier le token
+            # Vérifier le token avec validation stricte des scopes
             is_valid, scopes, username = verify_github_pat_token(token)
             
             if not is_valid:
                 return jsonify({'success': False, 'error': f'Token invalide: {scopes}'}), 400
+            
+            # Vérification supplémentaire : tester la création de dépôt
+            try:
+                test_create = requests.post(
+                    "https://api.github.com/user/repos",
+                    headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
+                    json={"name": f"test-perm-{user_id}", "private": True},
+                    timeout=10
+                )
+                
+                if test_create.status_code == 403:
+                    error_detail = test_create.json().get('message', '')
+                    if 'Resource not accessible' in error_detail:
+                        return jsonify({
+                            'success': False, 
+                            'error': 'Token sans permission de créer un dépôt. Assurez-vous que le scope "repo" est coché.'
+                        }), 400
+            except Exception as test_err:
+                logger.warning(f"Erreur test création dépôt: {test_err}")
             
             # Sauvegarder le token dans la table dédiée
             if save_user_pat_token(user_id, 'github', token, scopes):
@@ -1175,6 +1194,23 @@ def init_routes(app):
         if platform == 'github':
             is_valid, scopes, username = verify_github_pat_token(token)
             if is_valid:
+                # Tester la création de dépôt
+                try:
+                    test_create = requests.post(
+                        "https://api.github.com/user/repos",
+                        headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
+                        json={"name": "test-perm-temp", "private": True},
+                        timeout=10
+                    )
+                    
+                    if test_create.status_code == 403:
+                        return jsonify({
+                            'success': False, 
+                            'error': 'Token valide mais sans permission de créer un dépôt. Vérifiez que le scope "repo" est coché.'
+                        }), 400
+                except Exception:
+                    pass
+                
                 return jsonify({
                     'success': True,
                     'message': 'Token valide',
