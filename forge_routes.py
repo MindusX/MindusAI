@@ -1,6 +1,7 @@
 """
 Routes pour le système de forge.
 Blueprint Flask pour la génération de code multi-plateforme et le push direct.
+Version avec support du PAT personnel utilisateur.
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -10,7 +11,7 @@ import logging
 import uuid
 import requests
 
-from models import db, ForgeTask
+from models import db, ForgeTask, User
 from handlers import login_required, get_forge_engine
 from forge_engine import ForgeEngine
 
@@ -114,7 +115,7 @@ def generate_project():
 @forge_bp.route('/push-direct', methods=['POST'])
 @login_required
 def push_direct():
-    """Route synchrone pour le push direct de code vers Git."""
+    """Route synchrone pour le push direct de code vers Git avec support PAT."""
     try:
         data = request.get_json()
         
@@ -161,42 +162,71 @@ def push_direct():
         
         logger.info(f"📤 Push direct initié par user {user_id} vers {platform}/{repository_name} ({len(files)} fichiers)")
         
-        # Afficher la structure des fichiers à pousser
         for f in files:
             logger.info(f"   📄 {f['path']}")
         
+        # ============================================================
+        # RECUPERATION DU PAT PERSONNEL DE L'UTILISATEUR
+        # ============================================================
+        user_pat_token = None
+        if user_id:
+            try:
+                user = User.query.get(user_id)
+                if user:
+                    if platform == 'github':
+                        user_pat_token = user.github_pat_token or None
+                    elif platform == 'gitlab':
+                        user_pat_token = user.gitlab_pat_token or None
+                    elif platform == 'bitbucket':
+                        user_pat_token = user.bitbucket_pat_token or None
+                    
+                    if user_pat_token:
+                        logger.info(f"📦 PAT {platform} personnel trouvé pour user {user_id}")
+                    else:
+                        logger.info(f"ℹ️ Aucun PAT {platform} pour user {user_id}, utilisation OAuth")
+            except Exception as e:
+                logger.warning(f"Impossible de recuperer le PAT: {e}")
+        
         if platform == 'github':
-            if forge_engine.github_pat_token:
-                logger.info("✅ Token GitHub PAT disponible - les écritures seront possibles")
-            else:
-                logger.warning("⚠️ Token GitHub PAT non disponible")
+            # Récupérer le vrai propriétaire
+            user_res = requests.get(
+                "https://api.github.com/user",
+                headers={"Authorization": f"token {access_token}"},
+                timeout=10
+            )
             
+            if user_res.status_code != 200:
+                return jsonify({'success': False, 'error': 'Unable to verify GitHub identity'}), 401
+            
+            user_data = user_res.json()
+            actual_owner = user_data.get('login')
+            
+            # Extraire le nom du dépôt
             if '/' in repository_name:
-                owner = repository_name.split('/')[0]
-                repo = repository_name.split('/')[1]
+                repo = repository_name.split('/')[-1]
             else:
-                user_res = requests.get(
-                    "https://api.github.com/user",
-                    headers={"Authorization": f"token {access_token}"}
-                )
-                if user_res.status_code == 200:
-                    owner = user_res.json().get('login')
-                else:
-                    return jsonify({'success': False, 'error': 'Unable to determine GitHub owner'}), 400
                 repo = repository_name
             
-            logger.info(f"   Owner: {owner}, Repo: {repo}, Branch: {branch}")
+            logger.info(f"GitHub push: owner={actual_owner}, repo={repo}, branch={branch}, has_pat={bool(user_pat_token)}")
+            
             result = forge_engine.push_to_github(
-                access_token, owner, repo, files, branch, commit_message
+                access_token, actual_owner, repo, files, branch, commit_message,
+                user_pat_token=user_pat_token
             )
             
         elif platform == 'gitlab':
-            logger.info(f"   Project ID: {repository_name}, Branch: {branch}")
-            result = forge_engine.push_to_gitlab(access_token, repository_name, files, branch, commit_message)
+            logger.info(f"GitLab push: project_id={repository_name}, branch={branch}, has_pat={bool(user_pat_token)}")
+            result = forge_engine.push_to_gitlab(
+                access_token, repository_name, files, branch, commit_message,
+                user_pat_token=user_pat_token
+            )
             
         elif platform == 'bitbucket':
-            logger.info(f"   Workspace: {workspace}, Repo: {repository_name}, Branch: {branch}")
-            result = forge_engine.push_to_bitbucket(access_token, workspace, repository_name, files, branch, commit_message)
+            logger.info(f"Bitbucket push: workspace={workspace}, repo={repository_name}, branch={branch}, has_pat={bool(user_pat_token)}")
+            result = forge_engine.push_to_bitbucket(
+                access_token, workspace, repository_name, files, branch, commit_message,
+                user_pat_token=user_pat_token
+            )
         
         if result and result.get('success'):
             logger.info(f"✅ Push direct réussi pour user {user_id} vers {platform}/{repository_name}")
@@ -278,7 +308,8 @@ def get_user_repositories():
                 response = requests.get(
                     "https://api.github.com/user/repos",
                     headers=headers,
-                    params={'per_page': 100, 'sort': 'updated', 'affiliation': 'owner,collaborator,organization_member'}
+                    params={'per_page': 100, 'sort': 'updated', 'affiliation': 'owner,collaborator,organization_member'},
+                    timeout=15
                 )
                 if response.status_code == 200:
                     for repo in response.json():
@@ -301,7 +332,8 @@ def get_user_repositories():
                 response = requests.get(
                     "https://gitlab.com/api/v4/projects",
                     headers=headers,
-                    params={'membership': True, 'per_page': 100, 'order_by': 'updated_at'}
+                    params={'membership': True, 'per_page': 100, 'order_by': 'updated_at'},
+                    timeout=15
                 )
                 if response.status_code == 200:
                     for project in response.json():
@@ -322,16 +354,17 @@ def get_user_repositories():
                 response = requests.get(
                     "https://api.bitbucket.org/2.0/repositories",
                     headers=headers,
-                    params={'pagelen': 100}
+                    params={'pagelen': 100},
+                    timeout=15
                 )
                 if response.status_code == 200:
                     data = response.json()
                     for repo in data.get('values', []):
-                        workspace = repo.get('workspace', {}).get('slug', '')
+                        workspace_slug = repo.get('workspace', {}).get('slug', '')
                         repositories.append({
                             'id': repo['uuid'],
                             'name': repo['name'],
-                            'full_name': f"{workspace}/{repo['slug']}",
+                            'full_name': f"{workspace_slug}/{repo['slug']}",
                             'private': not repo.get('is_private', False),
                             'default_branch': repo.get('mainbranch', {}).get('name', 'main'),
                             'url': repo['links']['html']['href']
@@ -466,6 +499,20 @@ def retry_task(task_id):
         if not access_token:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
+        # Recuperer le PAT utilisateur
+        user_pat_token = None
+        try:
+            user = User.query.get(user_id)
+            if user:
+                if task.platform == 'github':
+                    user_pat_token = user.github_pat_token or None
+                elif task.platform == 'gitlab':
+                    user_pat_token = user.gitlab_pat_token or None
+                elif task.platform == 'bitbucket':
+                    user_pat_token = user.bitbucket_pat_token or None
+        except Exception as e:
+            logger.warning(f"Impossible de recuperer PAT pour retry: {e}")
+        
         task.status = 'pending'
         task.error_message = None
         task.completed_at = None
@@ -483,6 +530,7 @@ def retry_task(task_id):
         
         app_instance = current_app._get_current_object()
         
+        # Passer le PAT au thread
         thread = threading.Thread(
             target=forge_engine.execute_forge_async,
             args=(app_instance, task.id, task.repository_name, task.platform, task.repository_name, access_token),
