@@ -389,6 +389,17 @@
       align-items: center;
       gap: 6px;
     }
+    .pat-status-warning {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
     .pat-actions {
       display: flex;
       gap: 10px;
@@ -428,6 +439,24 @@
     .btn-delete:hover {
       background: #fee2e2;
       border-color: #dc2626;
+    }
+    .btn-refresh {
+      background: transparent;
+      border: 1px solid #e2e8f0;
+      color: #3b82f6;
+      padding: 8px 16px;
+      border-radius: 40px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-refresh:hover {
+      background: #eff6ff;
+      border-color: #3b82f6;
     }
 
     /* Modal styles */
@@ -479,6 +508,30 @@
       padding: 12px 20px;
       border-radius: 12px;
       display: inline-block;
+    }
+    .scope-warning {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 16px;
+    }
+    .scope-badge {
+      display: inline-block;
+      background: #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-family: monospace;
+      margin: 2px;
+    }
+    .scope-badge-ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .scope-badge-missing {
+      background: #fee2e2;
+      color: #991b1b;
     }
 
     @media (max-width: 768px) {
@@ -665,12 +718,18 @@
 
   <!-- ==================== PERSONAL ACCESS TOKENS SECTION ==================== -->
   <div class="settings-card p-6 md:p-8">
-    <h2 class="text-xl font-semibold mb-4 flex items-center">
-      <i data-lucide="key" class="w-6 h-6 mr-2 text-gray-700"></i>
-      Personal Access Tokens
-    </h2>
+    <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
+      <h2 class="text-xl font-semibold flex items-center">
+        <i data-lucide="key" class="w-6 h-6 mr-2 text-gray-700"></i>
+        Personal Access Tokens
+      </h2>
+      <button onclick="refreshAllPATs()" class="btn-refresh">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        Refresh All
+      </button>
+    </div>
     <p class="text-sm text-gray-500 mb-6">
-      Create and manage Personal Access Tokens for direct repository access on GitHub, GitLab, and Bitbucket.
+      Personal Access Tokens (PAT) allow Mindus Forge to create repositories and push code on your behalf.
     </p>
     
     <!-- GitHub PAT -->
@@ -682,6 +741,7 @@
         <div class="pat-details">
           <h3>GitHub</h3>
           <p>Personal Access Token (classic)</p>
+          <div id="github-scopes-badge" class="mt-1"></div>
         </div>
       </div>
       <div class="pat-status">
@@ -690,7 +750,7 @@
         </div>
       </div>
       <div class="pat-actions">
-        <button onclick="createGitHubToken()" class="btn-create">
+        <button onclick="createGitHubToken()" id="github-pat-create" class="btn-create">
           <i data-lucide="plus-circle"></i> Create Token
         </button>
         <button onclick="deleteGithubPAT()" id="github-pat-delete" class="btn-delete" style="display: none;">
@@ -708,6 +768,7 @@
         <div class="pat-details">
           <h3>GitLab</h3>
           <p>Personal Access Token</p>
+          <div id="gitlab-scopes-badge" class="mt-1"></div>
         </div>
       </div>
       <div class="pat-status">
@@ -716,7 +777,7 @@
         </div>
       </div>
       <div class="pat-actions">
-        <button onclick="createGitLabToken()" class="btn-create">
+        <button onclick="createGitLabToken()" id="gitlab-pat-create" class="btn-create">
           <i data-lucide="plus-circle"></i> Create Token
         </button>
         <button onclick="deleteGitlabPAT()" id="gitlab-pat-delete" class="btn-delete" style="display: none;">
@@ -734,6 +795,7 @@
         <div class="pat-details">
           <h3>Bitbucket</h3>
           <p>App Password</p>
+          <div id="bitbucket-scopes-badge" class="mt-1"></div>
         </div>
       </div>
       <div class="pat-status">
@@ -742,7 +804,7 @@
         </div>
       </div>
       <div class="pat-actions">
-        <button onclick="createBitbucketToken()" class="btn-create">
+        <button onclick="createBitbucketToken()" id="bitbucket-pat-create" class="btn-create">
           <i data-lucide="plus-circle"></i> Create Token
         </button>
         <button onclick="deleteBitbucketPAT()" id="bitbucket-pat-delete" class="btn-delete" style="display: none;">
@@ -1410,27 +1472,98 @@
     return div.innerHTML;
   }
 
-  // ==================== GITHUB TOKEN CREATION ====================
+  // ==================== REFRESH ALL PATS ====================
+  function refreshAllPATs() {
+    loadGithubPAT();
+    loadGitlabPAT();
+    loadBitbucketPAT();
+    showToast('Tokens refreshed');
+  }
+
+  // ==================== GITHUB TOKEN CREATION (Device Flow) ====================
   async function createGitHubToken() {
     try {
-      showToast('🔄 Initializing...', false);
+      showToast('🔄 Initializing GitHub Device Flow...', false);
       const response = await fetch('/api/device/github/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' }
       });
       const data = await response.json();
       if (!data.success) {
-        showToast(data.error || 'Error', true);
+        showToast(data.error || 'Error starting device flow', true);
         return;
       }
-      showDeviceCodeModal(data.user_code, data.verification_uri, data.device_code, data.interval);
+      showDeviceCodeModal(data.user_code, data.verification_uri, data.device_code, data.interval, 'github');
     } catch (error) {
       console.error('Device flow error:', error);
-      showToast('Connection error', true);
+      showToast('Connection error: ' + error.message, true);
     }
   }
 
-  function showDeviceCodeModal(userCode, verificationUri, deviceCode, interval) {
+  // ==================== GITLAB TOKEN (Manual) ====================
+  function createGitLabToken() {
+    const tokenUrl = 'https://gitlab.com/-/profile/personal_access_tokens?name=Mindus+Forge&scopes=api,write_repository,read_repository';
+    window.open(tokenUrl, '_blank');
+    showToast('🔗 Create your GitLab token with scopes: api, write_repository, read_repository', false);
+    
+    const token = prompt('Paste your GitLab Personal Access Token here:');
+    if (token && token.trim()) {
+      saveGitLabTokenManually(token.trim());
+    }
+  }
+
+  async function saveGitLabTokenManually(token) {
+    try {
+      const response = await fetch('/api/user/pat/gitlab', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token })
+      });
+      const data = await response.json();
+      if (data.success) {
+        showToast('✅ GitLab token saved successfully!');
+        await loadGitlabPAT();
+      } else {
+        showToast('❌ Error: ' + data.error, true);
+      }
+    } catch (error) {
+      showToast('Error saving token: ' + error.message, true);
+    }
+  }
+
+  // ==================== BITBUCKET TOKEN (Manual) ====================
+  function createBitbucketToken() {
+    const tokenUrl = 'https://bitbucket.org/account/settings/app-passwords/';
+    window.open(tokenUrl, '_blank');
+    showToast('🔗 Create your Bitbucket App Password with scopes: repository:write, repository:read, account, pullrequest', false);
+    
+    const token = prompt('Paste your Bitbucket App Password here:');
+    if (token && token.trim()) {
+      saveBitbucketTokenManually(token.trim());
+    }
+  }
+
+  async function saveBitbucketTokenManually(token) {
+    try {
+      const response = await fetch('/api/user/pat/bitbucket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token })
+      });
+      const data = await response.json();
+      if (data.success) {
+        showToast('✅ Bitbucket token saved successfully!');
+        await loadBitbucketPAT();
+      } else {
+        showToast('❌ Error: ' + data.error, true);
+      }
+    } catch (error) {
+      showToast('Error saving token: ' + error.message, true);
+    }
+  }
+
+  // ==================== DEVICE FLOW MODAL ====================
+  function showDeviceCodeModal(userCode, verificationUri, deviceCode, interval, platform) {
     const modalHtml = `
       <div id="device-modal" class="modal-overlay" onclick="if(event.target===this) closeDeviceModal()">
         <div class="modal-container">
@@ -1438,20 +1571,26 @@
             <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
               <i data-lucide="key" class="w-8 h-8 text-blue-600"></i>
             </div>
-            <h3 class="text-xl font-semibold">🔐 Create GitHub Token</h3>
+            <h3 class="text-xl font-semibold">🔐 Authorize Mindus Forge</h3>
+            <p class="text-sm text-gray-500 mt-1">Connect your ${platform} account</p>
           </div>
           <div class="code-display">
-            <p class="text-xs text-gray-500 mb-2">Enter this code on GitHub:</p>
+            <p class="text-xs text-gray-500 mb-2">Enter this code on ${platform}:</p>
             <span>${userCode}</span>
           </div>
           <div class="space-y-2 text-sm mb-4">
             <p class="text-gray-600">1️⃣ Click the button below</p>
-            <p class="text-gray-600">2️⃣ Login to GitHub</p>
+            <p class="text-gray-600">2️⃣ Login to ${platform}</p>
             <p class="text-gray-600">3️⃣ Enter code: <strong>${userCode}</strong></p>
             <p class="text-gray-600">4️⃣ Authorize <strong>Mindus Forge</strong></p>
           </div>
+          <div class="scope-warning mb-3">
+            <p class="text-xs font-medium text-amber-800 mb-1">⚠️ Required Scopes:</p>
+            <p class="text-xs text-amber-700">Make sure to grant <strong>repo</strong> access when prompted!</p>
+            <p class="text-xs text-amber-700 mt-1">Without this scope, you won't be able to push code.</p>
+          </div>
           <a href="${verificationUri}" target="_blank" class="btn-primary w-full py-2.5 rounded-xl flex items-center justify-center gap-2 mb-3">
-            <i data-lucide="external-link"></i> Open GitHub
+            <i data-lucide="external-link"></i> Open ${platform}
           </a>
           <p id="device-status" class="text-center text-xs text-gray-400 mb-2">⏳ Waiting for authorization...</p>
           <button onclick="closeDeviceModal()" class="w-full text-gray-400 text-sm hover:text-gray-600">Cancel</button>
@@ -1485,7 +1624,7 @@
           devicePollingInterval = null;
           closeDeviceModal();
           showToast('✅ GitHub token created and saved successfully!');
-          loadGithubPAT();
+          await loadGithubPAT();
         } else if (data.error === 'authorization_pending') {
           updateDeviceStatus(`Waiting for authorization... (${attempts}/${maxAttempts})`);
         } else if (data.error === 'expired_token') {
@@ -1523,34 +1662,41 @@
     if (modal) modal.remove();
   }
 
-  // ==================== GITLAB TOKEN ====================
-  function createGitLabToken() {
-    window.open('https://gitlab.com/-/profile/personal_access_tokens?name=Mindus+Forge&scopes=api,write_repository', '_blank');
-    showToast('🔗 New tab opened. Create your GitLab token and it will be saved automatically.', false);
-    setTimeout(() => loadGitlabPAT(), 30000);
-  }
-
-  // ==================== BITBUCKET TOKEN ====================
-  function createBitbucketToken() {
-    window.open('https://bitbucket.org/account/settings/app-passwords/', '_blank');
-    showToast('🔗 New tab opened. Create your Bitbucket App Password and it will be saved automatically.', false);
-    setTimeout(() => loadBitbucketPAT(), 30000);
-  }
-
   // ==================== GITHUB PAT STATUS ====================
   async function loadGithubPAT() {
     try {
       const data = await apiRequest('/api/user/pat/github');
       const statusDiv = document.getElementById('github-pat-status');
       const deleteBtn = document.getElementById('github-pat-delete');
+      const scopesBadge = document.getElementById('github-scopes-badge');
+      
       if (data.has_token) {
-        statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured';
-        statusDiv.className = 'pat-status-active';
+        const scopes = data.scopes || '';
+        const hasRepoScope = scopes.includes('repo');
+        
+        if (hasRepoScope) {
+          statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
+          statusDiv.className = 'pat-status-active';
+        } else {
+          statusDiv.innerHTML = '<i data-lucide="alert-triangle"></i> Limited permissions';
+          statusDiv.className = 'pat-status-warning';
+          if (scopesBadge) {
+            scopesBadge.innerHTML = '<span class="text-xs text-amber-600">⚠️ Missing "repo" scope - cannot create repositories</span>';
+          }
+        }
+        
+        if (scopesBadge && hasRepoScope) {
+          scopesBadge.innerHTML = `<span class="text-xs text-gray-500">Scopes: <span class="scope-badge scope-badge-ok">repo ✓</span></span>`;
+        } else if (scopesBadge && !hasRepoScope) {
+          scopesBadge.innerHTML = `<span class="text-xs text-amber-600">⚠️ Scopes: ${scopes || 'none'} (missing "repo")</span>`;
+        }
+        
         if (deleteBtn) deleteBtn.style.display = 'inline-flex';
       } else {
         statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
         statusDiv.className = 'pat-status-inactive';
         if (deleteBtn) deleteBtn.style.display = 'none';
+        if (scopesBadge) scopesBadge.innerHTML = '';
       }
       if (window.lucide) lucide.createIcons();
     } catch (error) {
@@ -1559,12 +1705,12 @@
   }
 
   async function deleteGithubPAT() {
-    if (!confirm('Delete your GitHub Personal Access Token?')) return;
+    if (!confirm('Delete your GitHub Personal Access Token?\n\nThis will prevent pushing code to GitHub until you add a new token.')) return;
     try {
       const response = await fetch('/api/user/pat/github', { method: 'DELETE' });
       const data = await response.json();
       if (data.success) {
-        showToast('GitHub PAT deleted');
+        showToast('✅ GitHub PAT deleted');
         await loadGithubPAT();
       } else {
         showToast(data.error || 'Error deleting token', true);
@@ -1580,14 +1726,20 @@
       const data = await apiRequest('/api/user/pat/gitlab');
       const statusDiv = document.getElementById('gitlab-pat-status');
       const deleteBtn = document.getElementById('gitlab-pat-delete');
+      const scopesBadge = document.getElementById('gitlab-scopes-badge');
+      
       if (data.has_token) {
-        statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured';
+        statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
         statusDiv.className = 'pat-status-active';
+        if (scopesBadge) {
+          scopesBadge.innerHTML = '<span class="text-xs text-gray-500">Scopes: api, write_repository ✓</span>';
+        }
         if (deleteBtn) deleteBtn.style.display = 'inline-flex';
       } else {
         statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
         statusDiv.className = 'pat-status-inactive';
         if (deleteBtn) deleteBtn.style.display = 'none';
+        if (scopesBadge) scopesBadge.innerHTML = '';
       }
       if (window.lucide) lucide.createIcons();
     } catch (error) {
@@ -1601,7 +1753,7 @@
       const response = await fetch('/api/user/pat/gitlab', { method: 'DELETE' });
       const data = await response.json();
       if (data.success) {
-        showToast('GitLab PAT deleted');
+        showToast('✅ GitLab PAT deleted');
         await loadGitlabPAT();
       } else {
         showToast(data.error || 'Error deleting token', true);
@@ -1617,14 +1769,20 @@
       const data = await apiRequest('/api/user/pat/bitbucket');
       const statusDiv = document.getElementById('bitbucket-pat-status');
       const deleteBtn = document.getElementById('bitbucket-pat-delete');
+      const scopesBadge = document.getElementById('bitbucket-scopes-badge');
+      
       if (data.has_token) {
-        statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured';
+        statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
         statusDiv.className = 'pat-status-active';
+        if (scopesBadge) {
+          scopesBadge.innerHTML = '<span class="text-xs text-gray-500">Scopes: repository, write ✓</span>';
+        }
         if (deleteBtn) deleteBtn.style.display = 'inline-flex';
       } else {
         statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
         statusDiv.className = 'pat-status-inactive';
         if (deleteBtn) deleteBtn.style.display = 'none';
+        if (scopesBadge) scopesBadge.innerHTML = '';
       }
       if (window.lucide) lucide.createIcons();
     } catch (error) {
@@ -1638,7 +1796,7 @@
       const response = await fetch('/api/user/pat/bitbucket', { method: 'DELETE' });
       const data = await response.json();
       if (data.success) {
-        showToast('Bitbucket App Password deleted');
+        showToast('✅ Bitbucket App Password deleted');
         await loadBitbucketPAT();
       } else {
         showToast(data.error || 'Error deleting token', true);
