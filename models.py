@@ -384,7 +384,7 @@ class SharedRepository(db.Model):
         return f'<SharedRepository {self.id}: {self.platform}/{self.repo_name} by user {self.user_id}>'
 
 
-# ==================== NOUVELLE TABLE POUR LES TOKENS PERSONNELS (PAT) ====================
+# ==================== TABLE POUR LES TOKENS PERSONNELS (PAT) ====================
 
 class UserPersonalToken(db.Model):
     """
@@ -398,7 +398,8 @@ class UserPersonalToken(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     platform = db.Column(db.String(50), nullable=False)  # 'github', 'gitlab', 'bitbucket'
     token = db.Column(db.Text, default='')
-    scopes = db.Column(db.String(255), default='')
+    # CORRECTION: Utilisation de Text au lieu de String(255) pour éviter la troncature
+    scopes = db.Column(db.Text, default='')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_used = db.Column(db.DateTime, nullable=True)
     
