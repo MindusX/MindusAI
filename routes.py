@@ -1,4 +1,4 @@
- """
+"""
 Routes - Routes de l'application MindusForge
 Contient uniquement les routes qui communiquent avec l'interface.
 La logique métier est dans handlers.py
