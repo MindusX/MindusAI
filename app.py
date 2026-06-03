@@ -59,8 +59,8 @@ if database_url:
     app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
         'pool_pre_ping': True,
         'pool_recycle': 300,
-        'pool_size': 2,  # Réduit de 5 à 2
-        'max_overflow': 5,  # Réduit de 10 à 5
+        'pool_size': 2,
+        'max_overflow': 5,
         'connect_args': {
             'keepalives': 1,
             'keepalives_idle': 5,
@@ -69,9 +69,9 @@ if database_url:
             'connect_timeout': 10
         }
     }
-    logger.info(f"Configuration PostgreSQL OK")
+    logger.info(f"✅ Configuration PostgreSQL OK")
 else:
-    logger.error("DATABASE_URL non trouvée dans les variables d'environnement")
+    logger.error("❌ DATABASE_URL non trouvée dans les variables d'environnement")
 
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
@@ -85,13 +85,13 @@ app.config['BASEROW_API_KEYS_TABLE_ID'] = os.environ.get('BASEROW_API_KEYS_TABLE
 # Configuration DeepSeek
 app.config['DEEPSEEK_API_KEY'] = os.environ.get('DEEPSEEK_API_KEY')
 
-# Configuration GitHub PAT
+# Configuration GitHub PAT (Optionnel - Non utilisé pour les utilisateurs normaux)
 app.config['GITHUB_PAT_TOKEN'] = os.environ.get('GITHUB_PAT_TOKEN')
 
 # URLs de redirection
-app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'http://localhost:5000')
-app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'http://localhost:5000/dashboard')
-app.config['BASE_URL'] = os.environ.get('BASE_URL', 'http://localhost:5000')
+app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'https://mindusforge.onrender.com')
+app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'https://mindusforge.onrender.com/dashboard')
+app.config['BASE_URL'] = os.environ.get('BASE_URL', 'https://mindusforge.onrender.com')
 
 # Vérification de la configuration OAuth
 required_vars = ['SECRET_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 
@@ -100,24 +100,24 @@ required_vars = ['SECRET_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET',
 
 missing_vars = [var for var in required_vars if not os.environ.get(var)]
 if missing_vars:
-    logger.warning(f"Variables d'environnement manquantes: {missing_vars}")
+    logger.warning(f"⚠️ Variables d'environnement manquantes: {missing_vars}")
 
-# Vérification du token GitHub PAT
+# Vérification du token GitHub PAT (optionnel)
 if not app.config.get('GITHUB_PAT_TOKEN'):
-    logger.warning("⚠️ GITHUB_PAT_TOKEN manquant - Les opérations d'écriture GitHub échoueront")
+    logger.info("ℹ️ GITHUB_PAT_TOKEN non configuré - Les utilisateurs utiliseront leur propre token OAuth")
 else:
     masked_token = app.config['GITHUB_PAT_TOKEN'][:10] + "..." if len(app.config['GITHUB_PAT_TOKEN']) > 10 else "***"
-    logger.info(f"✅ Token GitHub PAT trouvé: {masked_token}")
+    logger.info(f"📦 Token GitHub PAT trouvé: {masked_token} (utilisé uniquement pour admin)")
 
 # Vérification de la configuration PostgreSQL
 if not app.config['SQLALCHEMY_DATABASE_URI']:
-    logger.error("DATABASE_URL manquante - L'application ne peut pas fonctionner")
+    logger.error("❌ DATABASE_URL manquante - L'application ne peut pas fonctionner")
 
 # Vérification de la clé DeepSeek
 if not os.environ.get('DEEPSEEK_API_KEY'):
-    logger.warning("DEEPSEEK_API_KEY manquante - Le chat sera désactivé")
+    logger.warning("⚠️ DEEPSEEK_API_KEY manquante - Le chat sera désactivé")
 else:
-    logger.info("Clé API DeepSeek trouvée")
+    logger.info("🤖 Clé API DeepSeek trouvée")
 
 # Initialisation de SQLAlchemy
 db.init_app(app)
@@ -128,15 +128,15 @@ with app.app_context():
         from sqlalchemy import text
         with db.engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-            logger.info("Connexion à PostgreSQL réussie !")
+            logger.info("✅ Connexion à PostgreSQL réussie !")
         
         db.create_all()
-        logger.info("Tables PostgreSQL créées/vérifiées avec succès")
+        logger.info("✅ Tables PostgreSQL créées/vérifiées avec succès")
         
         from sqlalchemy import inspect
         inspector = inspect(db.engine)
         tables = inspector.get_table_names()
-        logger.info(f"Tables existantes: {tables}")
+        logger.info(f"📋 Tables existantes: {tables}")
         
         if 'subscriptions' in tables:
             logger.info("✅ Table 'subscriptions' créée")
@@ -148,29 +148,38 @@ with app.app_context():
         else:
             logger.warning("⚠️ Table 'shared_repositories' non trouvée")
         
+        if 'forge_tasks' in tables:
+            logger.info("✅ Table 'forge_tasks' créée")
+        
+        if 'chat_sessions' in tables:
+            logger.info("✅ Table 'chat_sessions' créée")
+        
+        if 'chat_messages' in tables:
+            logger.info("✅ Table 'chat_messages' créée")
+        
     except Exception as e:
-        logger.warning(f"Attention création tables: {str(e)}")
+        logger.warning(f"⚠️ Attention création tables: {str(e)}")
 
 # OPTIMISATION: Imports différés pour réduire le temps de démarrage
 def register_blueprints():
     """Enregistre les blueprints après initialisation"""
     from forge_routes import forge_bp
     app.register_blueprint(forge_bp)
-    logger.info("Blueprint Forge enregistré")
+    logger.info("🔧 Blueprint Forge enregistré (préfixe /forge)")
     
     try:
         from payments_routes import payments_bp
         app.register_blueprint(payments_bp)
-        logger.info("Blueprint Payments enregistré")
+        logger.info("💳 Blueprint Payments enregistré")
     except Exception as e:
-        logger.warning(f"Erreur blueprint Payments: {e}")
+        logger.warning(f"⚠️ Erreur blueprint Payments: {e}")
     
     try:
         from explore_routes import explore_bp
         app.register_blueprint(explore_bp)
-        logger.info("Blueprint Explore Hub enregistré (préfixe /explore)")
+        logger.info("🌍 Blueprint Explore Hub enregistré (préfixe /explore)")
     except Exception as e:
-        logger.warning(f"Erreur blueprint Explore: {e}")
+        logger.warning(f"⚠️ Erreur blueprint Explore: {e}")
 
 # Initialiser les routes
 init_routes(app)
@@ -181,7 +190,7 @@ try:
     from file_namer import ContentAnalyzer, FileNameGenerator
     logger.info("✅ Système de nommage intelligent chargé")
 except ImportError:
-    logger.debug("Système de nommage non disponible")
+    logger.debug("ℹ️ Système de nommage non disponible")
 
 # Afficher la configuration finale
 logger.info("=" * 60)
@@ -189,12 +198,17 @@ logger.info("🚀 MINDUS FORGE - DÉMARRAGE")
 logger.info("=" * 60)
 logger.info(f"🐘 PostgreSQL: {'✅' if app.config.get('SQLALCHEMY_DATABASE_URI') else '❌'}")
 logger.info(f"🔐 OAuth GitHub: {'✅' if app.config['GITHUB_CLIENT_ID'] else '❌'}")
+if app.config['GITHUB_CLIENT_ID']:
+    logger.info(f"   Scopes GitHub demandés: repo workflow user:email read:user delete_repo")
 logger.info(f"🔐 OAuth GitLab: {'✅' if app.config['GITLAB_CLIENT_ID'] else '❌'}")
 logger.info(f"🔐 OAuth Bitbucket: {'✅' if app.config['BITBUCKET_CLIENT_ID'] else '❌'}")
 logger.info(f"🤖 DeepSeek: {'✅' if app.config['DEEPSEEK_API_KEY'] else '❌'}")
-logger.info(f"📦 GitHub PAT: {'✅' if app.config['GITHUB_PAT_TOKEN'] else '❌'}")
+logger.info(f"📦 GitHub PAT: {'✅ (admin only)' if app.config['GITHUB_PAT_TOKEN'] else '❌ (non utilisé)'}")
 logger.info(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}")
 logger.info(f"🌍 Explore Hub: {'✅' if 'shared_repositories' in db.metadata.tables else '❌'}")
+logger.info("=" * 60)
+logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
+logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
