@@ -23,14 +23,15 @@ from models import db, User, ChatMessage, ChatSession
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Configuration OAuth
+# Configuration OAuth - SCOPES AMÉLIORÉS pour permettre la création de dépôts
 OAUTH_CONFIG = {
     'github': {
         'authorize_url': 'https://github.com/login/oauth/authorize',
         'token_url': 'https://github.com/login/oauth/access_token',
         'userinfo_url': 'https://api.github.com/user',
         'emails_url': 'https://api.github.com/user/emails',
-        'scope': 'repo workflow user:email read:user',
+        # Scope complet pour permettre la création de dépôts et push
+        'scope': 'repo workflow user:email read:user delete_repo',
         'client_id': None,
         'client_secret': None,
         'allow_signup': True
@@ -68,13 +69,13 @@ def init_engines(deepseek_api_key):
         chat_engine = ChatEngine(deepseek_api_key)
         logger.info("Moteurs de forge et chat initialisés avec OpenRouter")
         
-        # Vérifier si le token GitHub PAT est disponible
+        # Vérifier si le token GitHub PAT est disponible (pour admin uniquement)
         github_pat_token = os.environ.get('GITHUB_PAT_TOKEN')
         if github_pat_token:
             masked_token = github_pat_token[:10] + "..." if len(github_pat_token) > 10 else "***"
-            logger.info(f"✅ Token GitHub PAT chargé: {masked_token}")
+            logger.info(f"✅ Token GitHub PAT chargé (admin uniquement): {masked_token}")
         else:
-            logger.warning("⚠️ Token GitHub PAT non disponible - les écritures GitHub échoueront")
+            logger.info("ℹ️ Aucun token GitHub PAT - les utilisateurs utiliseront leur propre token OAuth")
         
         return True
     else:
@@ -93,7 +94,7 @@ def get_chat_engine():
 
 
 def get_github_pat_token():
-    """Retourne le token GitHub PAT pour les opérations d'écriture."""
+    """Retourne le token GitHub PAT pour les opérations d'écriture (admin uniquement)."""
     return github_pat_token
 
 
@@ -660,7 +661,7 @@ def get_user_repos(platform, access_token, limit=6):
         return []
 
 
-# ==================== FONCTIONS CHAT POSTGRESQL (CORRIGÉES) ====================
+# ==================== FONCTIONS CHAT POSTGRESQL ====================
 
 def save_chat_message(app, user_id: str, conversation_id: str, role: str, content: str, files_data: str = ''):
     """Sauvegarde un message dans PostgreSQL - Table chat_messages avec création automatique de session"""
@@ -795,19 +796,14 @@ def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, li
 
 
 def get_user_conversations(app, user_id: str, limit: int = 50):
-    """
-    Récupère la liste des conversations d'un utilisateur
-    à partir des messages existants dans chat_messages
-    Version CORRIGÉE avec logs détaillés
-    """
+    """Récupère la liste des conversations d'un utilisateur"""
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        logger.info(f"🔍 get_user_conversations appelé pour user_id: {user_id_int}")
+        logger.info(f"get_user_conversations appelé pour user_id: {user_id_int}")
         
         from sqlalchemy import func
         
-        # Récupérer toutes les conversations uniques depuis chat_messages
         conversations_data = db.session.query(
             ChatMessage.conversation_id,
             func.count(ChatMessage.id).label('message_count'),
@@ -815,26 +811,23 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
             func.max(ChatMessage.timestamp).label('updated_at')
         ).filter_by(user_id=user_id_int).group_by(ChatMessage.conversation_id).order_by(func.max(ChatMessage.timestamp).desc()).limit(limit).all()
         
-        logger.info(f"📊 Conversations trouvées en base: {len(conversations_data)} pour user {user_id_int}")
+        logger.info(f"Conversations trouvées en base: {len(conversations_data)} pour user {user_id_int}")
         
         conversations = []
         for conv_data in conversations_data:
             conv_id = conv_data.conversation_id
             
-            # Récupérer le premier message utilisateur pour le titre
             first_user_msg = ChatMessage.query.filter_by(
                 user_id=user_id_int,
                 conversation_id=conv_id,
                 role='user'
             ).order_by(ChatMessage.timestamp.asc()).first()
             
-            # Récupérer le dernier message pour l'aperçu
             last_msg = ChatMessage.query.filter_by(
                 user_id=user_id_int,
                 conversation_id=conv_id
             ).order_by(ChatMessage.timestamp.desc()).first()
             
-            # Générer le titre
             title = "Nouvelle conversation"
             if first_user_msg and first_user_msg.content:
                 content = first_user_msg.content
@@ -842,15 +835,13 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 if len(content) > 40:
                     title += '...'
             
-            # Vérifier si une session existe
-            session = ChatSession.query.filter_by(
+            session_obj = ChatSession.query.filter_by(
                 user_id=user_id_int,
                 session_uuid=conv_id
             ).first()
             
-            if not session:
-                # Créer une session pour cette conversation
-                session = ChatSession(
+            if not session_obj:
+                session_obj = ChatSession(
                     user_id=user_id_int,
                     session_uuid=conv_id,
                     title=title,
@@ -858,11 +849,10 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                     created_at=conv_data.created_at or datetime.utcnow(),
                     updated_at=conv_data.updated_at or datetime.utcnow()
                 )
-                db.session.add(session)
+                db.session.add(session_obj)
                 db.session.commit()
-                logger.info(f"✅ Nouvelle session créée: {conv_id} - {title}")
+                logger.info(f"Nouvelle session créée: {conv_id} - {title}")
             
-            # Format du dernier message pour l'affichage
             last_message_preview = ""
             if last_msg and last_msg.content:
                 last_message_preview = last_msg.content[:50] if len(last_msg.content) > 50 else last_msg.content
@@ -871,18 +861,18 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
             
             conversations.append({
                 'id': conv_id,
-                'title': session.title if session.title and session.title != 'Nouvelle discussion' else title,
+                'title': session_obj.title if session_obj.title and session_obj.title != 'Nouvelle discussion' else title,
                 'last_message': last_message_preview,
                 'message_count': conv_data.message_count,
                 'updated_at': conv_data.updated_at.isoformat() if conv_data.updated_at else datetime.utcnow().isoformat(),
                 'created_at': conv_data.created_at.isoformat() if conv_data.created_at else datetime.utcnow().isoformat()
             })
         
-        logger.info(f"📋 {len(conversations)} conversation(s) formatée(s) pour user {user_id_int}")
+        logger.info(f"{len(conversations)} conversation(s) formatée(s) pour user {user_id_int}")
         return conversations
             
     except Exception as e:
-        logger.error(f"❌ Exception récupération conversations: {str(e)}")
+        logger.error(f"Exception récupération conversations: {str(e)}")
         import traceback
         traceback.print_exc()
         return []
@@ -893,13 +883,11 @@ def delete_conversation(app, user_id: str, conversation_id: str):
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        # Supprimer les messages
         deleted_count = ChatMessage.query.filter_by(
             user_id=user_id_int,
             conversation_id=str(conversation_id)
         ).delete()
         
-        # Supprimer la session
         ChatSession.query.filter_by(
             user_id=user_id_int,
             session_uuid=str(conversation_id)
@@ -921,10 +909,7 @@ def delete_all_user_conversations(app, user_id: str):
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        # Supprimer tous les messages
         deleted_messages = ChatMessage.query.filter_by(user_id=user_id_int).delete()
-        
-        # Supprimer toutes les sessions
         deleted_sessions = ChatSession.query.filter_by(user_id=user_id_int).delete()
         
         db.session.commit()
@@ -939,22 +924,20 @@ def delete_all_user_conversations(app, user_id: str):
 
 
 def update_conversation_title(app, user_id: str, conversation_id: str, new_title: str):
-    """
-    Met à jour le titre d'une conversation.
-    """
+    """Met à jour le titre d'une conversation."""
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        session = ChatSession.query.filter_by(
+        session_obj = ChatSession.query.filter_by(
             user_id=user_id_int,
             session_uuid=str(conversation_id)
         ).first()
         
-        if not session:
+        if not session_obj:
             logger.warning(f"Session non trouvée pour mise à jour titre: {conversation_id}")
             return False
         
-        session.title = new_title
+        session_obj.title = new_title
         db.session.commit()
         
         logger.info(f"Titre mis à jour pour {conversation_id}: {new_title}")
@@ -969,15 +952,12 @@ def update_conversation_title(app, user_id: str, conversation_id: str, new_title
 # ==================== FONCTIONS DE SYNCHRONISATION ====================
 
 def sync_chat_sessions(app, user_id: int):
-    """
-    Synchronise les sessions à partir des messages existants.
-    """
+    """Synchronise les sessions à partir des messages existants."""
     try:
         from sqlalchemy import func
         
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        # Récupérer toutes les conversations uniques
         conversations = db.session.query(
             ChatMessage.conversation_id,
             func.count(ChatMessage.id).label('count'),
@@ -993,7 +973,6 @@ def sync_chat_sessions(app, user_id: int):
             ).first()
             
             if not existing:
-                # Récupérer le premier message pour le titre
                 first_msg = ChatMessage.query.filter_by(
                     user_id=user_id_int,
                     conversation_id=conv.conversation_id,
@@ -1035,9 +1014,8 @@ def test_file_naming_system():
     try:
         from file_namer import ContentAnalyzer, FileNameGenerator, PromptEnhancer
         
-        logger.info("🔍 Test du système de nommage intelligent...")
+        logger.info("Test du système de nommage intelligent...")
         
-        # Test 1: Détection de route Flask
         route_content = '''
 from flask import Blueprint, request, jsonify
 
@@ -1050,7 +1028,6 @@ def get_users():
         result1 = FileNameGenerator.generate_filename(route_content, 1)
         logger.info(f"   Test route Flask: {result1['full_path']}")
         
-        # Test 2: Détection de modèle
         model_content = '''
 from sqlalchemy import Column, Integer, String
 from database import Base
@@ -1063,7 +1040,6 @@ class User(Base):
         result2 = FileNameGenerator.generate_filename(model_content, 2)
         logger.info(f"   Test modèle: {result2['full_path']}")
         
-        # Test 3: Détection de composant React
         react_content = '''
 import React, { useState } from 'react';
 
@@ -1077,18 +1053,18 @@ export default UserProfile;
         result3 = FileNameGenerator.generate_filename(react_content, 3)
         logger.info(f"   Test composant React: {result3['full_path']}")
         
-        logger.info("✅ Système de nommage intelligent opérationnel")
+        logger.info("Système de nommage intelligent opérationnel")
         return True
         
     except ImportError as e:
-        logger.warning(f"⚠️ Système de nommage non disponible: {e}")
+        logger.warning(f"Système de nommage non disponible: {e}")
         return False
     except Exception as e:
-        logger.warning(f"⚠️ Erreur lors du test du système de nommage: {e}")
+        logger.warning(f"Erreur lors du test du système de nommage: {e}")
         return False
 
 
-# Appeler le test au chargement du module (si possible)
+# Appeler le test au chargement du module
 try:
     test_file_naming_system()
 except Exception as e:
