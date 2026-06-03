@@ -34,8 +34,8 @@ COPY file_namer.py .
 COPY file_namer_integration.py .
 COPY payments_handlers.py .
 COPY payments_routes.py .
-COPY explore_handlers.py.py .
 COPY explore_handlers.py .
+COPY explore_routes.py .
 
 # Modules pour la gestion dynamique des paramètres et clés API
 COPY api_keys_routes.py .
