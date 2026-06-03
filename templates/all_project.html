@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Mindus Forge · My Projects</title>
   <meta name="description" content="All your GitHub, GitLab and Bitbucket repositories">
   
@@ -29,7 +30,6 @@
       overflow-x: hidden;
     }
 
-    /* Same background effects as dashboard */
     body::before {
       content: "";
       position: fixed;
@@ -63,7 +63,6 @@
       z-index: 1;
     }
 
-    /* Sidebar styles (identical to dashboard) */
     .sidebar {
       position: fixed;
       top: 0;
@@ -97,7 +96,6 @@
     }
     .sidebar-overlay.open { opacity: 1; visibility: visible; }
 
-    /* Card styles matching dashboard */
     .stats-card {
       background: rgba(255, 255, 255, 0.85);
       backdrop-filter: blur(12px);
@@ -167,7 +165,6 @@
     }
     .footer-link:hover { color: #2563eb; }
 
-    /* Loading animation */
     .loading {
       display: inline-block;
       width: 20px;
@@ -182,7 +179,6 @@
       to { transform: rotate(360deg); }
     }
 
-    /* Modal styles (same as dashboard) */
     .modal-overlay {
       position: fixed;
       top: 0;
@@ -237,7 +233,7 @@
 <!-- Sidebar Overlay -->
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-<!-- Sidebar (identical to dashboard) -->
+<!-- Sidebar -->
 <div id="sidebar" class="sidebar">
   <div class="flex justify-between items-center mb-8">
     <div class="flex items-center">
@@ -283,6 +279,9 @@
     <a href="/all_project" class="flex items-center space-x-3 p-3 bg-gray-100 text-gray-900 rounded-lg transition-colors">
       <i data-lucide="folder" class="w-5 h-5"></i><span class="text-sm font-medium">My Projects</span>
     </a>
+    <a href="/credits" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+      <i data-lucide="coins" class="w-5 h-5"></i><span class="text-sm font-medium">Credits</span>
+    </a>
     <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
       <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
     </a>
@@ -307,7 +306,7 @@
   </div>
 </div>
 
-<!-- Navigation Bar (identical to dashboard) -->
+<!-- Navigation Bar -->
 <nav class="relative bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex justify-between items-center h-14">
@@ -399,7 +398,6 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {% for repo in repositories %}
       <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer" class="repo-card p-5 block no-underline">
-        <!-- Card Header -->
         <div class="flex items-start justify-between mb-3">
           <div class="flex items-center space-x-2 min-w-0">
             <i data-lucide="folder" class="w-4 h-4 text-gray-400 flex-shrink-0"></i>
@@ -410,14 +408,12 @@
           </span>
         </div>
         
-        <!-- Description -->
         {% if repo.description %}
         <p class="text-xs text-gray-600 mb-3 line-clamp-2">{{ repo.description }}</p>
         {% else %}
         <p class="text-xs text-gray-400 mb-3 italic">No description</p>
         {% endif %}
         
-        <!-- Metrics -->
         <div class="flex items-center gap-3 text-2xs text-gray-500 mb-3">
           {% if repo.language and repo.language != 'N/A' %}
           <span class="flex items-center">
@@ -453,7 +449,6 @@
           {% endif %}
         </div>
         
-        <!-- Last Update -->
         <div class="flex items-center justify-between pt-2 border-t border-gray-100">
           <span class="text-2xs text-gray-400">
             <i data-lucide="clock" class="w-3 h-3 inline mr-1"></i>
@@ -468,7 +463,6 @@
       {% endfor %}
     </div>
   {% else %}
-    <!-- No repositories found -->
     <div class="text-center py-16 bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200">
       <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
         <i data-lucide="git-branch" class="w-8 h-8 text-gray-400"></i>
@@ -483,7 +477,6 @@
     </div>
   {% endif %}
   
-  <!-- Pagination (if more than 30 repos) -->
   {% if repositories|length > 30 %}
   <div class="mt-8 flex justify-center">
     <nav class="flex items-center space-x-2">
@@ -498,13 +491,14 @@
   {% endif %}
 </main>
 
-<!-- Footer (identical to dashboard) -->
 <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
       <a href="/all_project" class="footer-link">All Projects</a>
       <span class="text-gray-300">•</span>
       <a href="/parametre" class="footer-link">Settings</a>
+      <span class="text-gray-300">•</span>
+      <a href="/credits" class="footer-link">Credits</a>
       <span class="text-gray-300">•</span>
       <a href="/api-keys" class="footer-link">API Keys</a>
       <span class="text-gray-300">•</span>
@@ -514,6 +508,8 @@
       <span class="text-gray-300">•</span>
       <a href="/about" class="footer-link">About</a>
       <span class="text-gray-300">•</span>
+      <a href="/pricing" class="footer-link">Pricing</a>
+      <span class="text-gray-300">•</span>
       <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
     </div>
     <div class="text-center mt-3">
@@ -522,7 +518,6 @@
   </div>
 </footer>
 
-<!-- Scripts (same as dashboard) -->
 <script>
   function toggleSidebar() {
     document.getElementById('sidebar').classList.toggle('open');
@@ -538,7 +533,6 @@
     if (window.lucide) lucide.createIcons(); 
   }
   
-  // Email Modal Functions (kept for consistency)
   function openEmailModal() {
     document.getElementById('emailModal').classList.add('show');
   }
@@ -575,7 +569,6 @@
     }
   }
   
-  // Check email status on page load
   async function checkEmailStatus() {
     try {
       const response = await fetch('/api/user/email');
@@ -614,7 +607,6 @@
   setTimeout(initLucide, 300);
 </script>
 
-<!-- Email Modal (hidden, kept for consistency) -->
 <div id="emailModal" class="modal-overlay">
   <div class="modal-container">
     <div class="modal-header">
