@@ -125,7 +125,7 @@ def init_routes(app):
     def explore():
         return render_template('explore.html')
     
-    # ==================== ROUTES PAGES STATIQUES PROTÉGÉES ====================
+    # ==================== ROUTES PAGES STATIQUES ====================
     
     @app.route('/credits')
     @login_required
@@ -142,6 +142,16 @@ def init_routes(app):
             'avatar': session.get('user_avatar')
         }
         return render_template('api_keys.html', user=user_info)
+    
+    # ==================== ROUTE TOKEN DOCUMENTATION ====================
+    
+    @app.route('/token-documentation')
+    def token_documentation():
+        """
+        Page de documentation pour la création des tokens personnels
+        Accessible sans authentification pour aider les utilisateurs
+        """
+        return render_template('token_documentation.html')
     
     # ==================== ROUTES OAuth ====================
     
