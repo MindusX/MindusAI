@@ -36,6 +36,7 @@ COPY payments_handlers.py .
 COPY payments_routes.py .
 COPY explore_handlers.py .
 COPY explore_routes.py .
+COPY vip_routes.py .
 
 # Modules pour la gestion dynamique des paramètres et clés API
 COPY api_keys_routes.py .
