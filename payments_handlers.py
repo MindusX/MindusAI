@@ -1,15 +1,16 @@
 """
 Handlers pour la gestion des paiements Stripe.
 Version compatible avec stripe 5.5.0 - COMPLÈTE ET FONCTIONNELLE
+AVEC SUPPORT VIP CODES
 """
 
 import os
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, Optional, Tuple, Any
 from flask import current_app
 
-from models import db, User, Subscription
+from models import db, User, Subscription, VipCode
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,10 @@ PLAN_FORGE_CREDITS = {
     'pro_web': 500,
     'api_dev': 2000,
     'api_scale': 10000,
+    # Plans VIP
+    'vip_solo': 500,
+    'vip_pro': 2000,
+    'vip_enterprise': 10000,
 }
 
 PLAN_API_LIMITS = {
@@ -62,6 +67,9 @@ PLAN_API_LIMITS = {
     'pro_web': 0,
     'api_dev': 100,
     'api_scale': 500,
+    'vip_solo': 50,
+    'vip_pro': 200,
+    'vip_enterprise': 1000,
 }
 
 PLAN_AMOUNTS = {
@@ -69,13 +77,20 @@ PLAN_AMOUNTS = {
     'pro_web': 7999,
     'api_dev': 19999,
     'api_scale': 49999,
+    # Plans VIP (prix spéciaux)
+    'vip_solo': 0,
+    'vip_pro': 0,
+    'vip_enterprise': 0,
 }
 
 PLAN_NAMES = {
     'solo_web': 'Solo Web',
     'pro_web': 'Pro Web',
     'api_dev': 'API Developer',
-    'api_scale': 'API Scale'
+    'api_scale': 'API Scale',
+    'vip_solo': 'VIP Solo',
+    'vip_pro': 'VIP Pro',
+    'vip_enterprise': 'VIP Enterprise',
 }
 
 
@@ -168,6 +183,14 @@ def create_checkout_session(
             logger.error(f"Plan invalide: {plan_type}")
             return None
         
+        # Les plans VIP sont gratuits (code secret)
+        if plan_type.startswith('vip_'):
+            return {
+                'session_id': 'vip_free',
+                'url': None,
+                'is_vip': True
+            }
+        
         customer_id = get_or_create_stripe_customer(user_id)
         if not customer_id:
             logger.error("Impossible de créer/récupérer le client Stripe")
@@ -206,7 +229,8 @@ def create_checkout_session(
         
         return {
             'session_id': checkout_session.id,
-            'url': checkout_session.url
+            'url': checkout_session.url,
+            'is_vip': False
         }
         
     except Exception as e:
@@ -223,6 +247,15 @@ def create_payment_intent(user_id: int, plan_type: str, email: str = None, name:
         
         if plan_type not in PLAN_AMOUNTS:
             return None
+        
+        # Les plans VIP sont gratuits
+        if plan_type.startswith('vip_'):
+            return {
+                'client_secret': 'vip_free',
+                'payment_intent_id': 'vip_free',
+                'amount': 0,
+                'is_vip': True
+            }
         
         customer_id = get_or_create_stripe_customer(user_id)
         if not customer_id:
@@ -249,7 +282,8 @@ def create_payment_intent(user_id: int, plan_type: str, email: str = None, name:
         return {
             'client_secret': intent.client_secret,
             'payment_intent_id': intent.id,
-            'amount': amount
+            'amount': amount,
+            'is_vip': False
         }
         
     except Exception as e:
@@ -343,6 +377,15 @@ def renew_subscription_monthly(user_id: int) -> bool:
         if subscription.plan_type == 'free_tier':
             return True
         
+        # Pour les plans VIP, on conserve les mêmes crédits
+        if subscription.plan_type.startswith('vip_'):
+            monthly_credits = PLAN_FORGE_CREDITS.get(subscription.plan_type, 100)
+            subscription.forge_credits = monthly_credits
+            subscription.updated_at = datetime.utcnow()
+            db.session.commit()
+            logger.info(f"🔄 Renouvellement VIP: +{monthly_credits} crédits")
+            return True
+        
         monthly_credits = PLAN_FORGE_CREDITS.get(subscription.plan_type, 100)
         subscription.forge_credits = monthly_credits
         subscription.api_calls_count = 0
@@ -434,7 +477,16 @@ def get_subscription_info(user_id: int) -> Optional[Dict[str, Any]]:
             db.session.commit()
             logger.info(f"📋 Abonnement gratuit créé pour user {user_id}")
         
-        return subscription.to_dict()
+        result = subscription.to_dict()
+        
+        # Ajouter des informations supplémentaires pour les plans VIP
+        if subscription.plan_type.startswith('vip_'):
+            result['is_vip'] = True
+            result['vip_activated_at'] = subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None
+        else:
+            result['is_vip'] = False
+        
+        return result
         
     except Exception as e:
         logger.error(f"❌ Erreur récupération abonnement: {str(e)}")
@@ -487,7 +539,7 @@ def has_access_to_api(user_id: int) -> bool:
         if not subscription:
             return False
         
-        api_plans = ['api_dev', 'api_scale']
+        api_plans = ['api_dev', 'api_scale', 'vip_pro', 'vip_enterprise']
         
         if subscription.plan_type not in api_plans:
             return False
@@ -561,6 +613,137 @@ def increment_api_calls_count(user_id: int) -> bool:
         db.session.rollback()
         logger.error(f"Erreur incrémentation API: {str(e)}")
         return False
+
+
+# ============================================================
+# GESTION DES CODES VIP
+# ============================================================
+
+def generate_vip_code(prefix: str = "VIP", length: int = 12) -> str:
+    """Génère un code VIP aléatoire."""
+    import secrets
+    import string
+    chars = string.ascii_uppercase + string.digits
+    random_part = ''.join(secrets.choice(chars) for _ in range(length))
+    return f"{prefix}-{random_part[:4]}-{random_part[4:8]}-{random_part[8:12]}"
+
+
+def create_vip_code(plan_type: str, max_uses: int = 1, expires_days: int = 30) -> Optional[Dict]:
+    """Crée un nouveau code VIP (fonction admin)."""
+    try:
+        code = generate_vip_code()
+        expires_at = datetime.utcnow() + timedelta(days=expires_days)
+        
+        vip_code = VipCode(
+            code=code,
+            plan_type=plan_type,
+            max_uses=max_uses,
+            expires_at=expires_at
+        )
+        db.session.add(vip_code)
+        db.session.commit()
+        
+        return {
+            'code': code,
+            'plan_type': plan_type,
+            'max_uses': max_uses,
+            'expires_at': expires_at.isoformat()
+        }
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur création code VIP: {e}")
+        return None
+
+
+def verify_vip_code(code: str) -> Tuple[bool, Optional[Dict], str]:
+    """Vérifie si un code VIP est valide."""
+    try:
+        code_upper = code.strip().upper()
+        vip_code = VipCode.query.filter_by(code=code_upper).first()
+        
+        if not vip_code:
+            return False, None, "Invalid VIP code"
+        
+        if vip_code.is_expired():
+            return False, None, "VIP code has expired"
+        
+        if vip_code.used_count >= vip_code.max_uses:
+            return False, None, "VIP code has already been used"
+        
+        return True, {
+            'plan_type': vip_code.plan_type,
+            'max_uses': vip_code.max_uses,
+            'used_count': vip_code.used_count,
+            'expires_at': vip_code.expires_at.isoformat() if vip_code.expires_at else None
+        }, "Code verified"
+        
+    except Exception as e:
+        logger.error(f"Erreur vérification code VIP: {e}")
+        return False, None, str(e)
+
+
+def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool, str, Optional[Dict]]:
+    """Active un plan VIP pour un utilisateur."""
+    try:
+        code_upper = code.strip().upper()
+        vip_code = VipCode.query.filter_by(code=code_upper).first()
+        
+        if not vip_code:
+            return False, "Invalid VIP code", None
+        
+        if vip_code.is_expired():
+            return False, "VIP code has expired", None
+        
+        if vip_code.used_count >= vip_code.max_uses:
+            return False, "VIP code has already been used", None
+        
+        if vip_code.plan_type != selected_plan:
+            return False, f"This code is for {vip_code.plan_type} plan, not {selected_plan}", None
+        
+        # Crédits selon le plan
+        credits = PLAN_FORGE_CREDITS.get(selected_plan, 100)
+        
+        # Mettre à jour ou créer l'abonnement
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        
+        if subscription:
+            old_plan = subscription.plan_type
+            subscription.plan_type = selected_plan
+            subscription.plan_status = 'active'
+            subscription.forge_credits = credits
+            subscription.vip_activated_at = datetime.utcnow()
+            subscription.updated_at = datetime.utcnow()
+            logger.info(f"VIP upgrade: user {user_id} from {old_plan} to {selected_plan}")
+        else:
+            subscription = Subscription(
+                user_id=user_id,
+                plan_type=selected_plan,
+                plan_status='active',
+                forge_credits=credits,
+                vip_activated_at=datetime.utcnow(),
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow()
+            )
+            db.session.add(subscription)
+            logger.info(f"VIP subscription created for user {user_id}: {selected_plan}")
+        
+        # Incrémenter le compteur d'utilisation du code
+        vip_code.used_count += 1
+        vip_code.last_used_at = datetime.utcnow()
+        vip_code.last_used_by = user_id
+        
+        db.session.commit()
+        
+        return True, f"VIP {selected_plan} plan activated successfully!", {
+            'plan_type': selected_plan,
+            'credits': credits,
+            'vip_activated_at': subscription.vip_activated_at.isoformat()
+        }
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur activation VIP: {e}")
+        return False, str(e), None
 
 
 # ============================================================
@@ -658,4 +841,33 @@ def test_stripe_connection() -> bool:
         
     except Exception as e:
         print(f"❌ Erreur connexion Stripe: {e}")
+        return False
+
+
+# ============================================================
+# FONCTIONS ADMIN POUR CODES VIP
+# ============================================================
+
+def get_all_vip_codes() -> list:
+    """Récupère tous les codes VIP (fonction admin)."""
+    try:
+        codes = VipCode.query.order_by(VipCode.created_at.desc()).all()
+        return [c.to_dict() for c in codes]
+    except Exception as e:
+        logger.error(f"Erreur récupération codes VIP: {e}")
+        return []
+
+
+def delete_vip_code(code_id: int) -> bool:
+    """Supprime un code VIP (fonction admin)."""
+    try:
+        vip_code = VipCode.query.get(code_id)
+        if vip_code:
+            db.session.delete(vip_code)
+            db.session.commit()
+            return True
+        return False
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur suppression code VIP: {e}")
         return False
