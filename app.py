@@ -29,6 +29,9 @@ app.config['STRIPE_SECRET_KEY'] = os.environ.get('STRIPE_SECRET_KEY')
 app.config['STRIPE_PUBLISHABLE_KEY'] = os.environ.get('STRIPE_PUBLISHABLE_KEY')
 app.config['STRIPE_WEBHOOK_SECRET'] = os.environ.get('STRIPE_WEBHOOK_SECRET')
 
+# Configuration VIP
+app.config['VIP_ACCESS_CODE'] = os.environ.get('VIP_ACCESS_CODE', 'MINDUS-VIP-2026-SECRET')
+
 # Vérification de la configuration Stripe
 if not app.config.get('STRIPE_SECRET_KEY'):
     logger.warning("⚠️ STRIPE_SECRET_KEY manquante - Les paiements Stripe seront désactivés")
@@ -59,8 +62,8 @@ if database_url:
     app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
         'pool_pre_ping': True,
         'pool_recycle': 300,
-        'pool_size': 2,  # Réduit de 5 à 2
-        'max_overflow': 5,  # Réduit de 10 à 5
+        'pool_size': 2,
+        'max_overflow': 5,
         'connect_args': {
             'keepalives': 1,
             'keepalives_idle': 5,
@@ -119,6 +122,13 @@ if not os.environ.get('DEEPSEEK_API_KEY'):
 else:
     logger.info("🤖 Clé API DeepSeek trouvée")
 
+# Vérification du code VIP
+vip_code = app.config.get('VIP_ACCESS_CODE')
+if vip_code:
+    logger.info(f"👑 Code VIP configuré: {vip_code[:10]}...")
+else:
+    logger.warning("⚠️ VIP_ACCESS_CODE non configuré - La page VIP sera désactivée")
+
 # Initialisation de SQLAlchemy
 db.init_app(app)
 
@@ -140,7 +150,6 @@ with app.app_context():
         # MIGRATION AUTOMATIQUE: Convertir scopes de VARCHAR à TEXT
         # ============================================================
         try:
-            # Vérifier le type actuel de la colonne scopes
             inspector = inspect(db.engine)
             columns = inspector.get_columns('user_personal_tokens')
             current_type = None
@@ -149,7 +158,6 @@ with app.app_context():
                     current_type = str(col['type'])
                     break
             
-            # Si la colonne est encore VARCHAR(255), la convertir en TEXT
             if current_type and 'VARCHAR' in current_type.upper():
                 logger.info("🔄 Migration: Conversion de la colonne 'scopes' de VARCHAR à TEXT...")
                 db.session.execute(text("ALTER TABLE user_personal_tokens ALTER COLUMN scopes TYPE TEXT;"))
@@ -159,7 +167,6 @@ with app.app_context():
                 logger.info("✅ Colonne 'scopes' déjà au format TEXT")
                 
         except Exception as migrate_error:
-            # La table n'existe pas encore ou la colonne n'existe pas
             logger.info(f"ℹ️ Migration scopes non nécessaire: {migrate_error}")
         
         # ============================================================
@@ -265,6 +272,16 @@ def register_blueprints():
         logger.info("🌍 Blueprint Explore Hub enregistré (préfixe /explore)")
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Explore: {e}")
+    
+    # ============================================================
+    # BLUEPRINT VIP - AJOUTER ICI
+    # ============================================================
+    try:
+        from vip_routes import vip_bp
+        app.register_blueprint(vip_bp)
+        logger.info("👑 Blueprint VIP enregistré (préfixe /api/vip)")
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur blueprint VIP: {e}")
 
 # Initialiser les routes
 init_routes(app)
@@ -293,6 +310,7 @@ logger.info(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}
 logger.info(f"🌍 Explore Hub: {'✅' if 'shared_repositories' in db.metadata.tables else '❌'}")
 logger.info(f"🔑 Tokens personnels: {'✅' if 'user_personal_tokens' in db.metadata.tables else '❌'}")
 logger.info(f"👑 Codes VIP: {'✅' if 'vip_codes' in db.metadata.tables else '❌'}")
+logger.info(f"🔐 VIP Access Code: {'✅ configuré' if app.config.get('VIP_ACCESS_CODE') else '❌ non configuré'}")
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
