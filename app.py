@@ -162,6 +162,55 @@ with app.app_context():
             # La table n'existe pas encore ou la colonne n'existe pas
             logger.info(f"ℹ️ Migration scopes non nécessaire: {migrate_error}")
         
+        # ============================================================
+        # MIGRATION VIP: Ajouter la colonne vip_activated_at à subscriptions
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            columns = inspector.get_columns('subscriptions')
+            has_vip_column = any(col['name'] == 'vip_activated_at' for col in columns)
+            
+            if not has_vip_column:
+                logger.info("🔄 Migration: Ajout de la colonne 'vip_activated_at' à la table subscriptions...")
+                db.session.execute(text("ALTER TABLE subscriptions ADD COLUMN vip_activated_at TIMESTAMP;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'vip_activated_at' ajoutée avec succès")
+            else:
+                logger.info("✅ Colonne 'vip_activated_at' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.info(f"ℹ️ Migration vip_activated_at non nécessaire: {migrate_error}")
+        
+        # ============================================================
+        # MIGRATION VIP: Créer la table vip_codes si elle n'existe pas
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'vip_codes' not in tables:
+                logger.info("🔄 Migration: Création de la table 'vip_codes'...")
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS vip_codes (
+                        id SERIAL PRIMARY KEY,
+                        code VARCHAR(50) UNIQUE NOT NULL,
+                        plan_type VARCHAR(50) NOT NULL,
+                        max_uses INTEGER DEFAULT 1,
+                        used_count INTEGER DEFAULT 0,
+                        expires_at TIMESTAMP,
+                        last_used_at TIMESTAMP,
+                        last_used_by INTEGER REFERENCES users(id),
+                        created_at TIMESTAMP DEFAULT NOW()
+                    )
+                """))
+                db.session.commit()
+                logger.info("✅ Table 'vip_codes' créée avec succès")
+            else:
+                logger.info("✅ Table 'vip_codes' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.info(f"ℹ️ Création table vip_codes non nécessaire: {migrate_error}")
+        
         # Afficher les tables existantes
         inspector = inspect(db.engine)
         tables = inspector.get_table_names()
@@ -189,6 +238,9 @@ with app.app_context():
         
         if 'user_personal_tokens' in tables:
             logger.info("✅ Table 'user_personal_tokens' créée")
+        
+        if 'vip_codes' in tables:
+            logger.info("✅ Table 'vip_codes' créée")
         
     except Exception as e:
         logger.warning(f"⚠️ Attention création tables: {str(e)}")
@@ -240,10 +292,12 @@ logger.info(f"📦 GitHub PAT: {'✅ (admin only)' if app.config['GITHUB_PAT_TOK
 logger.info(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}")
 logger.info(f"🌍 Explore Hub: {'✅' if 'shared_repositories' in db.metadata.tables else '❌'}")
 logger.info(f"🔑 Tokens personnels: {'✅' if 'user_personal_tokens' in db.metadata.tables else '❌'}")
+logger.info(f"👑 Codes VIP: {'✅' if 'vip_codes' in db.metadata.tables else '❌'}")
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
 logger.info("   ou avec leur Personal Access Token (PAT) configuré dans Paramètres")
+logger.info("👑 Les codes VIP permettent d'accéder aux plans exclusifs")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
