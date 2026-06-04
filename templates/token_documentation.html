@@ -188,50 +188,6 @@
       color: #1e293b;
     }
 
-    /* Platform card styles */
-    .platform-card {
-      background: white;
-      border: 1px solid #e2e8f0;
-      border-radius: 20px;
-      padding: 1.5rem;
-      margin: 2rem 0;
-      transition: all 0.3s ease;
-    }
-    
-    .platform-card:hover {
-      box-shadow: 0 20px 25px -12px rgba(0, 0, 0, 0.1);
-      transform: translateY(-4px);
-    }
-    
-    .platform-header {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-      padding-bottom: 1rem;
-      border-bottom: 2px solid #eef2f6;
-    }
-    
-    .platform-icon {
-      width: 56px;
-      height: 56px;
-      border-radius: 9999px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    
-    .platform-icon.github { background: #1a1a1a; }
-    .platform-icon.gitlab { background: #fc6d26; }
-    .platform-icon.bitbucket { background: #0052cc; }
-    
-    .platform-icon i { color: white; width: 28px; height: 28px; }
-    
-    .platform-title {
-      font-size: 1.5rem;
-      font-weight: 700;
-    }
-    
     .step {
       background: #f8fafc;
       border-left: 4px solid #3b82f6;
@@ -401,10 +357,6 @@
       .toc {
         display: none;
       }
-      .platform-header {
-        flex-direction: column;
-        text-align: center;
-      }
     }
   </style>
 </head>
@@ -503,7 +455,7 @@
           </div>
         </div>
 
-        <!-- Documentation Content -->
+        <!-- Documentation Content - No cards, all text directly in interface -->
         <div class="lg:col-span-3 doc-text">
           
           <!-- Introduction -->
@@ -542,216 +494,186 @@
           <!-- GitHub Token Creation -->
           <section id="github">
             <h2>🐙 GitHub Personal Access Token</h2>
+            <p><strong>Platform:</strong> GitHub · <strong>Type:</strong> Personal Access Token (Classic)</p>
             
-            <div class="platform-card">
-              <div class="platform-header">
-                <div class="platform-icon github">
-                  <i data-lucide="github"></i>
-                </div>
-                <div>
-                  <div class="platform-title">GitHub</div>
-                  <p class="text-slate-500 mt-1">Personal Access Token (Classic)</p>
-                </div>
+            <h3>Step-by-Step Instructions</h3>
+            
+            <div class="step">
+              <span class="step-number">1</span>
+              <strong>Navigate to Token Settings</strong>
+              <p class="mt-2">Go to <a href="https://github.com/settings/tokens" target="_blank" class="text-blue-600 hover:underline">GitHub Settings → Developer settings → Personal access tokens → Tokens (classic)</a></p>
+              <div class="code-block">https://github.com/settings/tokens</div>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">2</span>
+              <strong>Generate New Token</strong>
+              <p class="mt-2">Click <span class="inline-code">Generate new token (classic)</span> and authenticate if prompted.</p>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">3</span>
+              <strong>Name Your Token</strong>
+              <p class="mt-2">Enter a descriptive name like <span class="inline-code">Mindus Forge</span> so you can identify it later.</p>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">4</span>
+              <strong>Set Expiration (Recommended)</strong>
+              <p class="mt-2">Choose an expiration date. We recommend <span class="inline-code">90 days</span> or <span class="inline-code">1 year</span>. You can always create a new token when it expires.</p>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">5</span>
+              <strong>Select Required Scopes ⚠️ IMPORTANT</strong>
+              <p class="mt-2">You MUST select the following scopes for Mindus Forge to work properly:</p>
+              
+              <div class="scopes-list">
+                <ul>
+                  <li>✅ <strong>repo</strong> (ALL sub-options) - This grants full control of repositories</li>
+                  <li>✅ <strong>workflow</strong> - Allows updating GitHub Action workflows (optional but recommended)</li>
+                </ul>
               </div>
               
-              <h3>Step-by-Step Instructions</h3>
-              
-              <div class="step">
-                <span class="step-number">1</span>
-                <strong>Navigate to Token Settings</strong>
-                <p class="mt-2">Go to <a href="https://github.com/settings/tokens" target="_blank" class="text-blue-600 hover:underline">GitHub Settings → Developer settings → Personal access tokens → Tokens (classic)</a></p>
-                <div class="code-block">https://github.com/settings/tokens</div>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">2</span>
-                <strong>Generate New Token</strong>
-                <p class="mt-2">Click <span class="inline-code">Generate new token (classic)</span> and authenticate if prompted.</p>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">3</span>
-                <strong>Name Your Token</strong>
-                <p class="mt-2">Enter a descriptive name like <span class="inline-code">Mindus Forge</span> so you can identify it later.</p>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">4</span>
-                <strong>Set Expiration (Recommended)</strong>
-                <p class="mt-2">Choose an expiration date. We recommend <span class="inline-code">90 days</span> or <span class="inline-code">1 year</span>. You can always create a new token when it expires.</p>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">5</span>
-                <strong>Select Required Scopes ⚠️ IMPORTANT</strong>
-                <p class="mt-2">You MUST select the following scopes for Mindus Forge to work properly:</p>
-                
-                <div class="scopes-list">
-                  <ul>
-                    <li>✅ <strong>repo</strong> (ALL sub-options) - This grants full control of repositories</li>
-                    <li>✅ <strong>workflow</strong> - Allows updating GitHub Action workflows (optional but recommended)</li>
-                  </ul>
-                </div>
-                
-                <div class="warning-box">
-                  <p>⚠️ <strong>Critical:</strong> Without the <span class="inline-code">repo</span> scope, Mindus Forge CANNOT create repositories or push code. Make sure to expand the "repo" section and check ALL sub-options.</p>
-                </div>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">6</span>
-                <strong>Generate and Copy Token</strong>
-                <p class="mt-2">Click <span class="inline-code">Generate token</span> at the bottom. <strong>IMPORTANT:</strong> Copy the token immediately! GitHub will only show it once.</p>
-                <div class="warning-box">
-                  <p>🔐 The token looks like: <span class="inline-code">ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span></p>
-                </div>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">7</span>
-                <strong>Add to Mindus Forge</strong>
-                <p class="mt-2">Go to <a href="/parametre" class="text-blue-600 hover:underline">Settings → Personal Access Tokens</a> in Mindus Forge, paste your token, and click "Save Token".</p>
-              </div>
-              
-              <div class="tip-box">
-                <p>💡 <strong>Quick Link:</strong> <a href="https://github.com/settings/tokens/new?scopes=repo,workflow" target="_blank" class="text-blue-600 hover:underline">Click here to create a GitHub token with the correct scopes pre-selected</a></p>
+              <div class="warning-box">
+                <p>⚠️ <strong>Critical:</strong> Without the <span class="inline-code">repo</span> scope, Mindus Forge CANNOT create repositories or push code. Make sure to expand the "repo" section and check ALL sub-options.</p>
               </div>
             </div>
+            
+            <div class="step">
+              <span class="step-number">6</span>
+              <strong>Generate and Copy Token</strong>
+              <p class="mt-2">Click <span class="inline-code">Generate token</span> at the bottom. <strong>IMPORTANT:</strong> Copy the token immediately! GitHub will only show it once.</p>
+              <div class="warning-box">
+                <p>🔐 The token looks like: <span class="inline-code">ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span></p>
+              </div>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">7</span>
+              <strong>Add to Mindus Forge</strong>
+              <p class="mt-2">Go to <a href="/parametre" class="text-blue-600 hover:underline">Settings → Personal Access Tokens</a> in Mindus Forge, paste your token, and click "Save Token".</p>
+            </div>
+            
+            <div class="tip-box">
+              <p>💡 <strong>Quick Link:</strong> <a href="https://github.com/settings/tokens/new?scopes=repo,workflow" target="_blank" class="text-blue-600 hover:underline">Click here to create a GitHub token with the correct scopes pre-selected</a></p>
+            </div>
+            <hr>
           </section>
 
           <!-- GitLab Token Creation -->
           <section id="gitlab">
             <h2>🦊 GitLab Personal Access Token</h2>
+            <p><strong>Platform:</strong> GitLab · <strong>Type:</strong> Personal Access Token</p>
             
-            <div class="platform-card">
-              <div class="platform-header">
-                <div class="platform-icon gitlab">
-                  <i data-lucide="gitlab"></i>
-                </div>
-                <div>
-                  <div class="platform-title">GitLab</div>
-                  <p class="text-slate-500 mt-1">Personal Access Token</p>
-                </div>
-              </div>
+            <h3>Step-by-Step Instructions</h3>
+            
+            <div class="step">
+              <span class="step-number">1</span>
+              <strong>Navigate to Token Settings</strong>
+              <p class="mt-2">Go to <a href="https://gitlab.com/-/profile/personal_access_tokens" target="_blank" class="text-blue-600 hover:underline">GitLab User Settings → Access Tokens</a></p>
+              <div class="code-block">https://gitlab.com/-/profile/personal_access_tokens</div>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">2</span>
+              <strong>Create Token</strong>
+              <p class="mt-2">Enter a token name like <span class="inline-code">Mindus Forge</span>.</p>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">3</span>
+              <strong>Set Expiration Date</strong>
+              <p class="mt-2">Choose an expiration date (recommended: 1 year).</p>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">4</span>
+              <strong>Select Required Scopes</strong>
+              <p class="mt-2">Select the following scopes:</p>
               
-              <h3>Step-by-Step Instructions</h3>
-              
-              <div class="step">
-                <span class="step-number">1</span>
-                <strong>Navigate to Token Settings</strong>
-                <p class="mt-2">Go to <a href="https://gitlab.com/-/profile/personal_access_tokens" target="_blank" class="text-blue-600 hover:underline">GitLab User Settings → Access Tokens</a></p>
-                <div class="code-block">https://gitlab.com/-/profile/personal_access_tokens</div>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">2</span>
-                <strong>Create Token</strong>
-                <p class="mt-2">Enter a token name like <span class="inline-code">Mindus Forge</span>.</p>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">3</span>
-                <strong>Set Expiration Date</strong>
-                <p class="mt-2">Choose an expiration date (recommended: 1 year).</p>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">4</span>
-                <strong>Select Required Scopes</strong>
-                <p class="mt-2">Select the following scopes:</p>
-                
-                <div class="scopes-list">
-                  <ul>
-                    <li>✅ <strong>api</strong> - Grants complete read/write access to the API</li>
-                    <li>✅ <strong>write_repository</strong> - Allows pushing code to repositories</li>
-                    <li>✅ <strong>read_repository</strong> - Allows reading repositories (required for some features)</li>
-                  </ul>
-                </div>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">5</span>
-                <strong>Create and Copy Token</strong>
-                <p class="mt-2">Click <span class="inline-code">Create personal access token</span>. Copy the token immediately - it won't be shown again!</p>
-                <div class="code-block">glpat-xxxxxxxxxxxxxxxxxxxx</div>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">6</span>
-                <strong>Add to Mindus Forge</strong>
-                <p class="mt-2">Go to <a href="/parametre" class="text-blue-600 hover:underline">Settings → Personal Access Tokens</a> in Mindus Forge, paste your token, and click "Save Token".</p>
-              </div>
-              
-              <div class="tip-box">
-                <p>💡 <strong>Quick Link:</strong> <a href="https://gitlab.com/-/profile/personal_access_tokens?name=Mindus+Forge&scopes=api,write_repository,read_repository" target="_blank" class="text-blue-600 hover:underline">Click here to create a GitLab token with the correct scopes pre-selected</a></p>
+              <div class="scopes-list">
+                <ul>
+                  <li>✅ <strong>api</strong> - Grants complete read/write access to the API</li>
+                  <li>✅ <strong>write_repository</strong> - Allows pushing code to repositories</li>
+                  <li>✅ <strong>read_repository</strong> - Allows reading repositories (required for some features)</li>
+                </ul>
               </div>
             </div>
+            
+            <div class="step">
+              <span class="step-number">5</span>
+              <strong>Create and Copy Token</strong>
+              <p class="mt-2">Click <span class="inline-code">Create personal access token</span>. Copy the token immediately - it won't be shown again!</p>
+              <div class="code-block">glpat-xxxxxxxxxxxxxxxxxxxx</div>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">6</span>
+              <strong>Add to Mindus Forge</strong>
+              <p class="mt-2">Go to <a href="/parametre" class="text-blue-600 hover:underline">Settings → Personal Access Tokens</a> in Mindus Forge, paste your token, and click "Save Token".</p>
+            </div>
+            
+            <div class="tip-box">
+              <p>💡 <strong>Quick Link:</strong> <a href="https://gitlab.com/-/profile/personal_access_tokens?name=Mindus+Forge&scopes=api,write_repository,read_repository" target="_blank" class="text-blue-600 hover:underline">Click here to create a GitLab token with the correct scopes pre-selected</a></p>
+            </div>
+            <hr>
           </section>
 
           <!-- Bitbucket Token Creation -->
           <section id="bitbucket">
             <h2>🪣 Bitbucket App Password</h2>
+            <p><strong>Platform:</strong> Bitbucket · <strong>Type:</strong> App Password</p>
             
-            <div class="platform-card">
-              <div class="platform-header">
-                <div class="platform-icon bitbucket">
-                  <i data-lucide="bitbucket"></i>
-                </div>
-                <div>
-                  <div class="platform-title">Bitbucket</div>
-                  <p class="text-slate-500 mt-1">App Password</p>
-                </div>
-              </div>
+            <h3>Step-by-Step Instructions</h3>
+            
+            <div class="step">
+              <span class="step-number">1</span>
+              <strong>Navigate to App Passwords</strong>
+              <p class="mt-2">Go to <a href="https://bitbucket.org/account/settings/app-passwords/" target="_blank" class="text-blue-600 hover:underline">Bitbucket Account Settings → App Passwords</a></p>
+              <div class="code-block">https://bitbucket.org/account/settings/app-passwords/</div>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">2</span>
+              <strong>Create App Password</strong>
+              <p class="mt-2">Click <span class="inline-code">Create app password</span>.</p>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">3</span>
+              <strong>Name Your App Password</strong>
+              <p class="mt-2">Enter a label like <span class="inline-code">Mindus Forge</span>.</p>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">4</span>
+              <strong>Select Required Permissions</strong>
+              <p class="mt-2">Select the following permissions:</p>
               
-              <h3>Step-by-Step Instructions</h3>
-              
-              <div class="step">
-                <span class="step-number">1</span>
-                <strong>Navigate to App Passwords</strong>
-                <p class="mt-2">Go to <a href="https://bitbucket.org/account/settings/app-passwords/" target="_blank" class="text-blue-600 hover:underline">Bitbucket Account Settings → App Passwords</a></p>
-                <div class="code-block">https://bitbucket.org/account/settings/app-passwords/</div>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">2</span>
-                <strong>Create App Password</strong>
-                <p class="mt-2">Click <span class="inline-code">Create app password</span>.</p>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">3</span>
-                <strong>Name Your App Password</strong>
-                <p class="mt-2">Enter a label like <span class="inline-code">Mindus Forge</span>.</p>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">4</span>
-                <strong>Select Required Permissions</strong>
-                <p class="mt-2">Select the following permissions:</p>
-                
-                <div class="scopes-list">
-                  <ul>
-                    <li>✅ <strong>Account</strong> → <strong>Read</strong></li>
-                    <li>✅ <strong>Projects</strong> → <strong>Read</strong></li>
-                    <li>✅ <strong>Repositories</strong> → <strong>Read</strong> and <strong>Write</strong></li>
-                    <li>✅ <strong>Pull Requests</strong> → <strong>Read</strong> and <strong>Write</strong> (optional)</li>
-                  </ul>
-                </div>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">5</span>
-                <strong>Create and Copy Password</strong>
-                <p class="mt-2">Click <span class="inline-code">Create</span>. Copy the generated password immediately - it won't be shown again!</p>
-                <div class="code-block">ATBB-xxxxxxxxxxxxxxxxxxxx</div>
-              </div>
-              
-              <div class="step">
-                <span class="step-number">6</span>
-                <strong>Add to Mindus Forge</strong>
-                <p class="mt-2">Go to <a href="/parametre" class="text-blue-600 hover:underline">Settings → Personal Access Tokens</a> in Mindus Forge, paste your App Password, and click "Save Token".</p>
+              <div class="scopes-list">
+                <ul>
+                  <li>✅ <strong>Account</strong> → <strong>Read</strong></li>
+                  <li>✅ <strong>Projects</strong> → <strong>Read</strong></li>
+                  <li>✅ <strong>Repositories</strong> → <strong>Read</strong> and <strong>Write</strong></li>
+                  <li>✅ <strong>Pull Requests</strong> → <strong>Read</strong> and <strong>Write</strong> (optional)</li>
+                </ul>
               </div>
             </div>
+            
+            <div class="step">
+              <span class="step-number">5</span>
+              <strong>Create and Copy Password</strong>
+              <p class="mt-2">Click <span class="inline-code">Create</span>. Copy the generated password immediately - it won't be shown again!</p>
+              <div class="code-block">ATBB-xxxxxxxxxxxxxxxxxxxx</div>
+            </div>
+            
+            <div class="step">
+              <span class="step-number">6</span>
+              <strong>Add to Mindus Forge</strong>
+              <p class="mt-2">Go to <a href="/parametre" class="text-blue-600 hover:underline">Settings → Personal Access Tokens</a> in Mindus Forge, paste your App Password, and click "Save Token".</p>
+            </div>
+            <hr>
           </section>
 
           <!-- Scopes Explained -->
