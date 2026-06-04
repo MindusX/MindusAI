@@ -459,13 +459,18 @@
       border-color: #3b82f6;
     }
     .help-link {
-      font-size: 0.7rem;
+      font-size: 0.75rem;
       color: #6b7280;
-      margin-top: 8px;
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #eef2f6;
     }
     .help-link a {
       color: #3b82f6;
       text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .help-link a:hover {
       text-decoration: underline;
@@ -486,6 +491,26 @@
     .scope-badge-missing {
       background: #fee2e2;
       color: #991b1b;
+    }
+    .doc-link-sidebar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      margin: 8px 0;
+      background: #f0f9ff;
+      border-radius: 12px;
+      color: #0369a1;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .doc-link-sidebar:hover {
+      background: #e0f2fe;
+      transform: translateX(4px);
+    }
+    .doc-link-sidebar i {
+      color: #0284c7;
     }
 
     @media (max-width: 768px) {
@@ -548,7 +573,14 @@
     </div>
   </div>
 
-  <div class="space-y-1">
+  <!-- Lien vers la documentation des tokens dans la sidebar -->
+  <a href="/token-documentation" class="doc-link-sidebar" target="_blank">
+    <i data-lucide="book-open" class="w-5 h-5"></i>
+    <span>📖 Guide: Créer un token</span>
+    <i data-lucide="external-link" class="w-3 h-3 ml-auto"></i>
+  </a>
+
+  <div class="space-y-1 mt-4">
     <a href="/dashboard" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
       <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-sm font-medium">Dashboard</span>
     </a>
@@ -687,102 +719,108 @@
       <strong>Create your token manually on each platform and paste it below.</strong>
     </p>
     
-    <!-- GitHub PAT - Manual Entry -->
-    <div class="pat-card">
-      <div class="pat-header">
-        <div class="pat-info">
-          <div class="pat-icon github">
-            <i data-lucide="github"></i>
+    <!-- GitHub PAT - Affiche seulement si l'utilisateur est connecté via GitHub -->
+    <div id="github-pat-container" style="display: none;">
+      <div class="pat-card">
+        <div class="pat-header">
+          <div class="pat-info">
+            <div class="pat-icon github">
+              <i data-lucide="github"></i>
+            </div>
+            <div class="pat-details">
+              <h3>GitHub</h3>
+              <p>Personal Access Token (classic)</p>
+            </div>
           </div>
-          <div class="pat-details">
-            <h3>GitHub</h3>
-            <p>Personal Access Token (classic)</p>
+          <div id="github-pat-status" class="pat-status pat-status-inactive">
+            <i data-lucide="circle"></i> Not configured
           </div>
         </div>
-        <div id="github-pat-status" class="pat-status pat-status-inactive">
-          <i data-lucide="circle"></i> Not configured
+        <div id="github-scopes-badge" class="text-xs mb-2"></div>
+        <div class="pat-input-group">
+          <input type="password" id="github-token-input" placeholder="Paste your GitHub token here (starts with ghp_)">
+          <button onclick="saveGithubTokenManually()" class="btn-save">
+            <i data-lucide="save"></i> Save Token
+          </button>
         </div>
-      </div>
-      <div id="github-scopes-badge" class="text-xs mb-2"></div>
-      <div class="pat-input-group">
-        <input type="password" id="github-token-input" placeholder="Paste your GitHub token here (starts with ghp_)">
-        <button onclick="saveGithubTokenManually()" class="btn-save">
-          <i data-lucide="save"></i> Save Token
-        </button>
-      </div>
-      <div class="help-link">
-        📌 <a href="https://github.com/settings/tokens/new?scopes=repo,workflow" target="_blank">Create a GitHub token</a> → Select scope <strong>repo</strong> (all sub-options) and <strong>workflow</strong>
-      </div>
-      <div class="mt-3">
-        <button onclick="deleteGithubPAT()" id="github-pat-delete" class="btn-delete" style="display: none;">
-          <i data-lucide="trash-2"></i> Delete Token
-        </button>
+        <div class="help-link">
+          📖 <a href="/token-documentation#github" target="_blank">Need help? Read the complete GitHub token creation guide →</a>
+        </div>
+        <div class="mt-3">
+          <button onclick="deleteGithubPAT()" id="github-pat-delete" class="btn-delete" style="display: none;">
+            <i data-lucide="trash-2"></i> Delete Token
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- GitLab PAT - Manual Entry -->
-    <div class="pat-card">
-      <div class="pat-header">
-        <div class="pat-info">
-          <div class="pat-icon gitlab">
-            <i data-lucide="gitlab"></i>
+    <!-- GitLab PAT - Affiche seulement si l'utilisateur est connecté via GitLab -->
+    <div id="gitlab-pat-container" style="display: none;">
+      <div class="pat-card">
+        <div class="pat-header">
+          <div class="pat-info">
+            <div class="pat-icon gitlab">
+              <i data-lucide="gitlab"></i>
+            </div>
+            <div class="pat-details">
+              <h3>GitLab</h3>
+              <p>Personal Access Token</p>
+            </div>
           </div>
-          <div class="pat-details">
-            <h3>GitLab</h3>
-            <p>Personal Access Token</p>
+          <div id="gitlab-pat-status" class="pat-status pat-status-inactive">
+            <i data-lucide="circle"></i> Not configured
           </div>
         </div>
-        <div id="gitlab-pat-status" class="pat-status pat-status-inactive">
-          <i data-lucide="circle"></i> Not configured
+        <div id="gitlab-scopes-badge" class="text-xs mb-2"></div>
+        <div class="pat-input-group">
+          <input type="password" id="gitlab-token-input" placeholder="Paste your GitLab token here (starts with glpat-)">
+          <button onclick="saveGitlabTokenManually()" class="btn-save">
+            <i data-lucide="save"></i> Save Token
+          </button>
         </div>
-      </div>
-      <div id="gitlab-scopes-badge" class="text-xs mb-2"></div>
-      <div class="pat-input-group">
-        <input type="password" id="gitlab-token-input" placeholder="Paste your GitLab token here (starts with glpat-)">
-        <button onclick="saveGitlabTokenManually()" class="btn-save">
-          <i data-lucide="save"></i> Save Token
-        </button>
-      </div>
-      <div class="help-link">
-        📌 <a href="https://gitlab.com/-/profile/personal_access_tokens?name=Mindus+Forge&scopes=api,write_repository,read_repository" target="_blank">Create a GitLab token</a> → Select scopes: <strong>api</strong>, <strong>write_repository</strong>, <strong>read_repository</strong>
-      </div>
-      <div class="mt-3">
-        <button onclick="deleteGitlabPAT()" id="gitlab-pat-delete" class="btn-delete" style="display: none;">
-          <i data-lucide="trash-2"></i> Delete Token
-        </button>
+        <div class="help-link">
+          📖 <a href="/token-documentation#gitlab" target="_blank">Need help? Read the complete GitLab token creation guide →</a>
+        </div>
+        <div class="mt-3">
+          <button onclick="deleteGitlabPAT()" id="gitlab-pat-delete" class="btn-delete" style="display: none;">
+            <i data-lucide="trash-2"></i> Delete Token
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- Bitbucket App Password - Manual Entry -->
-    <div class="pat-card">
-      <div class="pat-header">
-        <div class="pat-info">
-          <div class="pat-icon bitbucket">
-            <i data-lucide="bitbucket"></i>
+    <!-- Bitbucket App Password - Affiche seulement si l'utilisateur est connecté via Bitbucket -->
+    <div id="bitbucket-pat-container" style="display: none;">
+      <div class="pat-card">
+        <div class="pat-header">
+          <div class="pat-info">
+            <div class="pat-icon bitbucket">
+              <i data-lucide="bitbucket"></i>
+            </div>
+            <div class="pat-details">
+              <h3>Bitbucket</h3>
+              <p>App Password</p>
+            </div>
           </div>
-          <div class="pat-details">
-            <h3>Bitbucket</h3>
-            <p>App Password</p>
+          <div id="bitbucket-pat-status" class="pat-status pat-status-inactive">
+            <i data-lucide="circle"></i> Not configured
           </div>
         </div>
-        <div id="bitbucket-pat-status" class="pat-status pat-status-inactive">
-          <i data-lucide="circle"></i> Not configured
+        <div id="bitbucket-scopes-badge" class="text-xs mb-2"></div>
+        <div class="pat-input-group">
+          <input type="password" id="bitbucket-token-input" placeholder="Paste your Bitbucket App Password here">
+          <button onclick="saveBitbucketTokenManually()" class="btn-save">
+            <i data-lucide="save"></i> Save Token
+          </button>
         </div>
-      </div>
-      <div id="bitbucket-scopes-badge" class="text-xs mb-2"></div>
-      <div class="pat-input-group">
-        <input type="password" id="bitbucket-token-input" placeholder="Paste your Bitbucket App Password here">
-        <button onclick="saveBitbucketTokenManually()" class="btn-save">
-          <i data-lucide="save"></i> Save Token
-        </button>
-      </div>
-      <div class="help-link">
-        📌 <a href="https://bitbucket.org/account/settings/app-passwords/" target="_blank">Create a Bitbucket App Password</a> → Select permissions: <strong>Repository: Write</strong>, <strong>Account: Read</strong>
-      </div>
-      <div class="mt-3">
-        <button onclick="deleteBitbucketPAT()" id="bitbucket-pat-delete" class="btn-delete" style="display: none;">
-          <i data-lucide="trash-2"></i> Delete Token
-        </button>
+        <div class="help-link">
+          📖 <a href="/token-documentation#bitbucket" target="_blank">Need help? Read the complete Bitbucket token creation guide →</a>
+        </div>
+        <div class="mt-3">
+          <button onclick="deleteBitbucketPAT()" id="bitbucket-pat-delete" class="btn-delete" style="display: none;">
+            <i data-lucide="trash-2"></i> Delete Token
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1085,6 +1123,7 @@
 
 <script>
   let phoneInputInstance = null;
+  let currentUserPlatform = '';
 
   function showToast(message, isError = false) {
     const toast = document.getElementById('toast');
@@ -1201,6 +1240,10 @@
       document.getElementById('company').value = data.company || '';
       document.getElementById('location').value = data.location || '';
       
+      // Récupérer la plateforme de connexion
+      currentUserPlatform = data.platform || '';
+      showPlatformSpecificPAT(currentUserPlatform);
+      
       const phoneInput = document.getElementById('phone');
       const phoneNumber = data.phone || '';
       
@@ -1248,6 +1291,27 @@
       await loadUserEmail();
     } catch (error) {
       console.error('Error loading profile:', error);
+    }
+  }
+  
+  // Afficher seulement la carte PAT correspondant à la plateforme de connexion
+  function showPlatformSpecificPAT(platform) {
+    const githubContainer = document.getElementById('github-pat-container');
+    const gitlabContainer = document.getElementById('gitlab-pat-container');
+    const bitbucketContainer = document.getElementById('bitbucket-pat-container');
+    
+    // Cacher tous les conteneurs
+    if (githubContainer) githubContainer.style.display = 'none';
+    if (gitlabContainer) gitlabContainer.style.display = 'none';
+    if (bitbucketContainer) bitbucketContainer.style.display = 'none';
+    
+    // Afficher seulement celui correspondant à la plateforme
+    if (platform === 'github' && githubContainer) {
+      githubContainer.style.display = 'block';
+    } else if (platform === 'gitlab' && gitlabContainer) {
+      gitlabContainer.style.display = 'block';
+    } else if (platform === 'bitbucket' && bitbucketContainer) {
+      bitbucketContainer.style.display = 'block';
     }
   }
 
@@ -1446,9 +1510,9 @@
 
   // ==================== REFRESH ALL PATS ====================
   function refreshAllPATs() {
-    loadGithubPAT();
-    loadGitlabPAT();
-    loadBitbucketPAT();
+    if (currentUserPlatform === 'github') loadGithubPAT();
+    if (currentUserPlatform === 'gitlab') loadGitlabPAT();
+    if (currentUserPlatform === 'bitbucket') loadBitbucketPAT();
     showToast('Tokens status refreshed');
   }
 
@@ -1711,9 +1775,7 @@
     loadUserProfile();
     loadConnectedAccounts();
     loadSessions();
-    loadGithubPAT();
-    loadGitlabPAT();
-    loadBitbucketPAT();
+    // Les PAT seront chargés après la détermination de la plateforme via loadUserProfile
   });
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
