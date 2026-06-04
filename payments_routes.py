@@ -2,10 +2,11 @@
 Routes pour la gestion des paiements Stripe.
 Blueprint Flask pour les sessions Checkout, webhooks et portail client.
 Version corrigée pour utiliser les bonnes fonctions de payments_handlers.
+AVEC SUPPORT VIP CODES
 """
 
 from functools import wraps
-from flask import Blueprint, request, jsonify, session, current_app, url_for, redirect
+from flask import Blueprint, request, jsonify, session, current_app, url_for, redirect, render_template
 import logging
 from datetime import datetime
 
@@ -21,7 +22,14 @@ from payments_handlers import (
     get_or_create_stripe_customer,
     PLAN_FORGE_CREDITS,
     PLAN_API_LIMITS,
-    test_stripe_connection
+    PLAN_NAMES,
+    test_stripe_connection,
+    # Nouvelles fonctions VIP
+    verify_vip_code,
+    activate_vip_plan,
+    create_vip_code,
+    get_all_vip_codes,
+    delete_vip_code
 )
 from models import db, Subscription
 
@@ -90,10 +98,10 @@ def require_api_access(f):
         if not has_access_to_api(user_id):
             subscription = Subscription.query.filter_by(user_id=user_id).first()
             
-            if subscription and subscription.plan_type not in ['api_dev', 'api_scale']:
+            if subscription and subscription.plan_type not in ['api_dev', 'api_scale', 'vip_pro', 'vip_enterprise']:
                 return jsonify({
                     'success': False,
-                    'error': 'API access requires an API plan.',
+                    'error': 'API access requires an API or VIP Pro/Enterprise plan.',
                     'code': 'API_PLAN_REQUIRED',
                     'current_plan': subscription.plan_type,
                     'upgrade_url': url_for('payments.pricing_page', _external=True)
@@ -141,7 +149,7 @@ def checkout():
         plan_type = data['plan_type']
         user_id = session.get('user_id')
         
-        valid_plans = ['solo_web', 'pro_web', 'api_dev', 'api_scale']
+        valid_plans = ['solo_web', 'pro_web', 'api_dev', 'api_scale', 'vip_solo', 'vip_pro', 'vip_enterprise']
         if plan_type not in valid_plans:
             return jsonify({
                 'success': False,
@@ -168,7 +176,8 @@ def checkout():
         return jsonify({
             'success': True,
             'session_id': result['session_id'],
-            'url': result['url']
+            'url': result['url'],
+            'is_vip': result.get('is_vip', False)
         })
         
     except Exception as e:
@@ -288,10 +297,12 @@ def get_credits():
             'success': True,
             'forge_credits': subscription.forge_credits,
             'plan_type': subscription.plan_type,
+            'plan_name': PLAN_NAMES.get(subscription.plan_type, subscription.plan_type),
             'plan_status': subscription.plan_status,
             'api_calls_used': subscription.api_calls_count,
             'api_calls_limit': plan_limit,
-            'is_in_good_standing': subscription.is_in_good_standing()
+            'is_in_good_standing': subscription.is_in_good_standing(),
+            'is_vip': subscription.plan_type.startswith('vip_') if subscription.plan_type else False
         })
         
     except Exception as e:
@@ -338,14 +349,14 @@ def get_plans():
     """Récupère la liste des plans disponibles."""
     plans = {
         'free_tier': {
-            'name': 'Gratuit',
+            'name': 'Free',
             'price_monthly': 0,
             'forge_credits': 1,
             'api_calls': 0,
             'features': [
-                '1 génération Forge',
-                'Chat illimité avec IA',
-                'Support communautaire'
+                '1 Forge generation',
+                'Unlimited AI chat',
+                'Community support'
             ]
         },
         'solo_web': {
@@ -354,10 +365,10 @@ def get_plans():
             'forge_credits': 100,
             'api_calls': 0,
             'features': [
-                '100 générations Forge / mois',
-                'Chat illimité avec IA',
-                'Support prioritaire',
-                '1 repository actif'
+                '100 Forge generations / month',
+                'Unlimited AI chat',
+                'Priority support',
+                '1 active repository'
             ]
         },
         'pro_web': {
@@ -366,11 +377,11 @@ def get_plans():
             'forge_credits': 500,
             'api_calls': 0,
             'features': [
-                '500 générations Forge / mois',
-                'Chat illimité avec IA',
-                'Support prioritaire',
-                '5 repositories actifs',
-                'Prompt Enhancer IA'
+                '500 Forge generations / month',
+                'Unlimited AI chat',
+                'Priority support',
+                '5 active repositories',
+                'AI Prompt Enhancer'
             ]
         },
         'api_dev': {
@@ -379,10 +390,10 @@ def get_plans():
             'forge_credits': 2000,
             'api_calls': 100,
             'features': [
-                '2000 générations Forge / mois',
-                '100 appels API / mois',
-                'Support technique dédié',
-                'Repositories illimités'
+                '2000 Forge generations / month',
+                '100 API calls / month',
+                'Dedicated technical support',
+                'Unlimited repositories'
             ]
         },
         'api_scale': {
@@ -391,11 +402,56 @@ def get_plans():
             'forge_credits': 10000,
             'api_calls': 500,
             'features': [
-                '10000 générations Forge / mois',
-                '500 appels API / mois',
-                'Support 24/7',
-                'SLA garanti 99.9%',
+                '10000 Forge generations / month',
+                '500 API calls / month',
+                '24/7 support',
+                '99.9% SLA guarantee',
                 'SSO'
+            ]
+        },
+        'vip_solo': {
+            'name': 'VIP Solo',
+            'price_monthly': 0,
+            'forge_credits': 500,
+            'api_calls': 50,
+            'is_vip': True,
+            'features': [
+                '500 Forge credits',
+                '50 API calls / month',
+                'Priority support',
+                '10 active repositories',
+                'Advanced AI models'
+            ]
+        },
+        'vip_pro': {
+            'name': 'VIP Pro',
+            'price_monthly': 0,
+            'forge_credits': 2000,
+            'api_calls': 200,
+            'is_vip': True,
+            'features': [
+                '2000 Forge credits',
+                '200 API calls / month',
+                '24/7 priority support',
+                'Unlimited repositories',
+                'Advanced AI + Custom models',
+                'Team collaboration'
+            ]
+        },
+        'vip_enterprise': {
+            'name': 'VIP Enterprise',
+            'price_monthly': 0,
+            'forge_credits': 10000,
+            'api_calls': 1000,
+            'is_vip': True,
+            'features': [
+                '10000 Forge credits',
+                '1000 API calls / month',
+                'Dedicated support',
+                'Unlimited repositories',
+                'Custom AI training',
+                'SSO & SAML',
+                'SLA guarantee'
             ]
         }
     }
@@ -442,3 +498,122 @@ def webhook_test():
     logger.info(f"Webhook test received: {payload}")
     
     return jsonify({'status': 'test_success', 'received': True}), 200
+
+
+# ============================================================
+# ROUTES VIP
+# ============================================================
+
+@payments_bp.route('/vip/verify', methods=['POST'])
+@login_required
+def verify_vip_code_route():
+    """Vérifie un code VIP."""
+    try:
+        data = request.get_json()
+        code = data.get('code', '').strip().upper()
+        
+        if not code:
+            return jsonify({'success': False, 'error': 'Code required'}), 400
+        
+        is_valid, info, message = verify_vip_code(code)
+        
+        if is_valid:
+            return jsonify({
+                'success': True,
+                'message': message,
+                'plan_type': info['plan_type'],
+                'max_uses': info['max_uses'],
+                'used_count': info['used_count']
+            })
+        else:
+            return jsonify({'success': False, 'error': message}), 400
+            
+    except Exception as e:
+        logger.error(f"Erreur vérification code VIP: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@payments_bp.route('/vip/activate', methods=['POST'])
+@login_required
+def activate_vip_route():
+    """Active un plan VIP pour l'utilisateur."""
+    try:
+        data = request.get_json()
+        code = data.get('code', '').strip().upper()
+        plan = data.get('plan', '').strip().lower()
+        
+        if not code:
+            return jsonify({'success': False, 'error': 'Code required'}), 400
+        
+        if not plan:
+            return jsonify({'success': False, 'error': 'Plan selection required'}), 400
+        
+        valid_plans = ['vip_solo', 'vip_pro', 'vip_enterprise']
+        if plan not in valid_plans:
+            return jsonify({'success': False, 'error': f'Invalid plan. Must be one of: {valid_plans}'}), 400
+        
+        user_id = session.get('user_id')
+        success, message, info = activate_vip_plan(user_id, code, plan)
+        
+        if success:
+            return jsonify({
+                'success': True,
+                'message': message,
+                'plan_type': info['plan_type'],
+                'credits': info['credits']
+            })
+        else:
+            return jsonify({'success': False, 'error': message}), 400
+            
+    except Exception as e:
+        logger.error(f"Erreur activation VIP: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# ROUTES ADMIN POUR CODES VIP (PROTÉGÉES)
+# ============================================================
+
+@payments_bp.route('/admin/vip/generate', methods=['POST'])
+def admin_generate_vip_code():
+    """Génère un nouveau code VIP (admin uniquement)."""
+    # TODO: Ajouter une vraie vérification admin
+    admin_token = request.headers.get('X-Admin-Token', '')
+    if admin_token != os.environ.get('ADMIN_SECRET_KEY', 'super_secret_admin_key'):
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+    
+    try:
+        data = request.get_json()
+        plan_type = data.get('plan_type', 'vip_pro')
+        max_uses = data.get('max_uses', 1)
+        expires_days = data.get('expires_days', 30)
+        
+        valid_plans = ['vip_solo', 'vip_pro', 'vip_enterprise']
+        if plan_type not in valid_plans:
+            return jsonify({'success': False, 'error': f'Invalid plan. Must be one of: {valid_plans}'}), 400
+        
+        result = create_vip_code(plan_type, max_uses, expires_days)
+        
+        if result:
+            return jsonify({'success': True, 'vip_code': result})
+        else:
+            return jsonify({'success': False, 'error': 'Failed to create code'}), 500
+            
+    except Exception as e:
+        logger.error(f"Erreur génération code VIP: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@payments_bp.route('/admin/vip/list', methods=['GET'])
+def admin_list_vip_codes():
+    """Liste tous les codes VIP (admin uniquement)."""
+    admin_token = request.headers.get('X-Admin-Token', '')
+    if admin_token != os.environ.get('ADMIN_SECRET_KEY', 'super_secret_admin_key'):
+        return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+    
+    try:
+        codes = get_all_vip_codes()
+        return jsonify({'success': True, 'codes': codes})
+    except Exception as e:
+        logger.error(f"Erreur liste codes VIP: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
