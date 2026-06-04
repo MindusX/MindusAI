@@ -1,7 +1,7 @@
 """
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
-Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub
+Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub, et codes VIP
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -276,6 +276,9 @@ class Subscription(db.Model):
     current_period_end = db.Column(db.DateTime, nullable=True)
     canceled_at = db.Column(db.DateTime, nullable=True)
     
+    # VIP activation (nouveau champ)
+    vip_activated_at = db.Column(db.DateTime, nullable=True)
+    
     # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -290,7 +293,7 @@ class Subscription(db.Model):
     )
     
     def to_dict(self):
-        return {
+        result = {
             'id': self.id,
             'user_id': self.user_id,
             'stripe_customer_id': self.stripe_customer_id,
@@ -303,8 +306,11 @@ class Subscription(db.Model):
             'current_period_end': self.current_period_end.isoformat() if self.current_period_end else None,
             'canceled_at': self.canceled_at.isoformat() if self.canceled_at else None,
             'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'vip_activated_at': self.vip_activated_at.isoformat() if self.vip_activated_at else None,
+            'is_vip': self.plan_type.startswith('vip_') if self.plan_type else False
         }
+        return result
     
     def is_active(self) -> bool:
         return self.plan_status == 'active'
@@ -422,3 +428,58 @@ class UserPersonalToken(db.Model):
     
     def __repr__(self):
         return f'<UserPersonalToken user={self.user_id} platform={self.platform}>'
+
+
+# ==================== TABLE POUR LES CODES VIP ====================
+
+class VipCode(db.Model):
+    """
+    Modèle pour les codes d'accès VIP.
+    Permet d'activer des plans premium avec un code secret.
+    """
+    __tablename__ = 'vip_codes'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(50), unique=True, nullable=False)
+    plan_type = db.Column(db.String(50), nullable=False)  # 'vip_solo', 'vip_pro', 'vip_enterprise'
+    max_uses = db.Column(db.Integer, default=1)
+    used_count = db.Column(db.Integer, default=0)
+    expires_at = db.Column(db.DateTime, nullable=True)
+    last_used_at = db.Column(db.DateTime, nullable=True)
+    last_used_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    __table_args__ = (
+        db.Index('idx_vip_code', 'code'),
+        db.Index('idx_vip_plan_type', 'plan_type'),
+        {'extend_existing': True}
+    )
+    
+    def is_expired(self) -> bool:
+        """Vérifie si le code est expiré."""
+        if self.expires_at:
+            return datetime.utcnow() > self.expires_at
+        return False
+    
+    def is_usable(self) -> bool:
+        """Vérifie si le code peut encore être utilisé."""
+        return not self.is_expired() and self.used_count < self.max_uses
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'code': self.code,
+            'plan_type': self.plan_type,
+            'max_uses': self.max_uses,
+            'used_count': self.used_count,
+            'expires_at': self.expires_at.isoformat() if self.expires_at else None,
+            'last_used_at': self.last_used_at.isoformat() if self.last_used_at else None,
+            'last_used_by': self.last_used_by,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'is_expired': self.is_expired(),
+            'is_usable': self.is_usable()
+        }
+    
+    def __repr__(self):
+        return f'<VipCode {self.code} plan={self.plan_type} uses={self.used_count}/{self.max_uses}>'
