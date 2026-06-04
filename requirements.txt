@@ -9,8 +9,8 @@ gunicorn==21.2.0
 Flask-SQLAlchemy==3.0.5
 psycopg2-binary==2.9.9
 
-# Paiements Stripe
-stripe==7.8.0
+# Paiements Stripe - VERSION CORRIGÉE (downgrade vers version stable)
+stripe==5.5.0
 
 # Clients HTTP
 requests==2.31.0
