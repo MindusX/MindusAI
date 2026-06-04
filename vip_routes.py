@@ -1,15 +1,17 @@
 """
 Routes VIP pour les codes d'accès exclusifs.
+Version simplifiée avec variable d'environnement VIP_ACCESS_CODE.
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
 from functools import wraps
 import logging
-from datetime import datetime
+import os
+from datetime import datetime, timedelta
 import secrets
 import string
 
-from models import db, User, Subscription, VipCode
+from models import db, Subscription
 from handlers import login_required
 
 logger = logging.getLogger(__name__)
@@ -18,36 +20,28 @@ vip_bp = Blueprint('vip', __name__, url_prefix='/api/vip')
 
 
 # ============================================================
-# GÉNÉRATION DE CODES VIP (ADMIN UNIQUEMENT)
+# CONFIGURATION
 # ============================================================
 
-def generate_vip_code(prefix: str = "VIP", length: int = 12) -> str:
-    """Génère un code VIP aléatoire."""
-    chars = string.ascii_uppercase + string.digits
-    random_part = ''.join(secrets.choice(chars) for _ in range(length))
-    return f"{prefix}-{random_part[:4]}-{random_part[4:8]}-{random_part[8:12]}"
+def get_vip_access_code() -> str:
+    """
+    Récupère le code VIP depuis les variables d'environnement.
+    Configurez VIP_ACCESS_CODE dans Render (Environment Variables)
+    """
+    return os.environ.get('VIP_ACCESS_CODE', 'MINDUS-VIP-2026-SECRET')
 
 
-def create_vip_code(plan_type: str, max_uses: int = 1, expires_days: int = 30) -> dict:
-    """Crée un nouveau code VIP (fonction admin)."""
-    try:
-        code = generate_vip_code()
-        expires_at = datetime.utcnow() + timedelta(days=expires_days)
-        
-        vip_code = VipCode(
-            code=code,
-            plan_type=plan_type,
-            max_uses=max_uses,
-            expires_at=expires_at
-        )
-        db.session.add(vip_code)
-        db.session.commit()
-        
-        return {'code': code, 'plan_type': plan_type, 'expires_at': expires_at}
-    except Exception as e:
-        db.session.rollback()
-        logger.error(f"Erreur création code VIP: {e}")
-        return None
+# ============================================================
+# CRÉDITS PAR PLAN VIP
+# ============================================================
+
+VIP_CREDITS_MAP = {
+    'vip_solo': 500,
+    'vip_pro': 2000,
+    'vip_enterprise': 10000
+}
+
+VALID_PLANS = ['vip_solo', 'vip_pro', 'vip_enterprise']
 
 
 # ============================================================
@@ -58,33 +52,30 @@ def create_vip_code(plan_type: str, max_uses: int = 1, expires_days: int = 30) -
 @login_required
 def verify_vip_code():
     """
-    Vérifie si un code VIP est valide.
+    Vérifie si un code VIP est valide en comparant avec la variable d'environnement.
     """
     try:
         data = request.get_json()
-        code = data.get('code', '').strip().upper()
+        code = data.get('code', '').strip()
         
         if not code:
             return jsonify({'success': False, 'error': 'Code required'}), 400
         
-        vip_code = VipCode.query.filter_by(code=code).first()
+        vip_code_env = get_vip_access_code()
         
-        if not vip_code:
+        if code == vip_code_env:
+            return jsonify({
+                'success': True,
+                'message': 'Code verified successfully!',
+                'plan_types': VALID_PLANS,
+                'plans': {
+                    'vip_solo': {'name': 'VIP Solo', 'credits': 500, 'api_calls': 50},
+                    'vip_pro': {'name': 'VIP Pro', 'credits': 2000, 'api_calls': 200},
+                    'vip_enterprise': {'name': 'VIP Enterprise', 'credits': 10000, 'api_calls': 1000}
+                }
+            })
+        else:
             return jsonify({'success': False, 'error': 'Invalid VIP code'}), 400
-        
-        if vip_code.is_expired():
-            return jsonify({'success': False, 'error': 'VIP code has expired'}), 400
-        
-        if vip_code.used_count >= vip_code.max_uses:
-            return jsonify({'success': False, 'error': 'VIP code has already been used'}), 400
-        
-        return jsonify({
-            'success': True,
-            'message': 'Code verified',
-            'plan_type': vip_code.plan_type,
-            'max_uses': vip_code.max_uses,
-            'used_count': vip_code.used_count
-        })
         
     except Exception as e:
         logger.error(f"Erreur vérification code VIP: {e}")
@@ -95,11 +86,11 @@ def verify_vip_code():
 @login_required
 def activate_vip_plan():
     """
-    Active un plan VIP pour l'utilisateur.
+    Active un plan VIP pour l'utilisateur après vérification du code.
     """
     try:
         data = request.get_json()
-        code = data.get('code', '').strip().upper()
+        code = data.get('code', '').strip()
         selected_plan = data.get('plan', '').strip().lower()
         
         if not code:
@@ -108,38 +99,26 @@ def activate_vip_plan():
         if not selected_plan:
             return jsonify({'success': False, 'error': 'Plan selection required'}), 400
         
-        valid_plans = ['vip_solo', 'vip_pro', 'vip_enterprise']
-        if selected_plan not in valid_plans:
-            return jsonify({'success': False, 'error': f'Invalid plan. Must be one of: {valid_plans}'}), 400
+        # Vérifier que le code correspond à la variable d'environnement
+        vip_code_env = get_vip_access_code()
         
-        vip_code = VipCode.query.filter_by(code=code).first()
-        
-        if not vip_code:
+        if code != vip_code_env:
             return jsonify({'success': False, 'error': 'Invalid VIP code'}), 400
         
-        if vip_code.is_expired():
-            return jsonify({'success': False, 'error': 'VIP code has expired'}), 400
-        
-        if vip_code.used_count >= vip_code.max_uses:
-            return jsonify({'success': False, 'error': 'VIP code has already been used'}), 400
-        
-        # Vérifier que le code correspond au plan sélectionné
-        if vip_code.plan_type != selected_plan:
+        # Vérifier que le plan est valide
+        if selected_plan not in VALID_PLANS:
             return jsonify({
                 'success': False, 
-                'error': f'This code is for {vip_code.plan_type} plan, not {selected_plan}'
+                'error': f'Invalid plan. Must be one of: {", ".join(VALID_PLANS)}'
             }), 400
         
         user_id = session.get('user_id')
         
-        # Mapping des crédits par plan VIP
-        vip_credits_map = {
-            'vip_solo': 500,
-            'vip_pro': 2000,
-            'vip_enterprise': 10000
-        }
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
-        credits = vip_credits_map.get(selected_plan, 100)
+        # Récupérer les crédits pour le plan sélectionné
+        credits = VIP_CREDITS_MAP.get(selected_plan, 500)
         
         # Mettre à jour ou créer l'abonnement
         subscription = Subscription.query.filter_by(user_id=user_id).first()
@@ -151,7 +130,7 @@ def activate_vip_plan():
             subscription.forge_credits = credits
             subscription.vip_activated_at = datetime.utcnow()
             subscription.updated_at = datetime.utcnow()
-            logger.info(f"VIP upgrade: user {user_id} from {old_plan} to {selected_plan}")
+            logger.info(f"✅ VIP upgrade: user {user_id} from {old_plan} to {selected_plan} (+{credits} credits)")
         else:
             subscription = Subscription(
                 user_id=user_id,
@@ -163,53 +142,123 @@ def activate_vip_plan():
                 updated_at=datetime.utcnow()
             )
             db.session.add(subscription)
-            logger.info(f"VIP subscription created for user {user_id}: {selected_plan}")
-        
-        # Incrémenter le compteur d'utilisation du code
-        vip_code.used_count += 1
-        vip_code.last_used_at = datetime.utcnow()
-        vip_code.last_used_by = user_id
+            logger.info(f"✅ VIP subscription created for user {user_id}: {selected_plan} (+{credits} credits)")
         
         db.session.commit()
         
         return jsonify({
             'success': True,
-            'message': f'VIP {selected_plan} plan activated successfully!',
+            'message': f'🎉 VIP {selected_plan.replace("vip_", "").upper()} plan activated successfully!',
             'plan_type': selected_plan,
-            'credits': credits
+            'plan_name': selected_plan.replace('vip_', '').upper(),
+            'credits': credits,
+            'vip_activated_at': subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None
         })
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"Erreur activation VIP: {e}")
+        logger.error(f"❌ Erreur activation VIP: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-@vip_bp.route('/create', methods=['POST'])
-def create_vip_code_admin():
+@vip_bp.route('/status', methods=['GET'])
+@login_required
+def get_vip_status():
     """
-    Route ADMIN pour créer des codes VIP.
-    À protéger avec un token admin en production.
+    Récupère le statut VIP de l'utilisateur.
     """
     try:
-        data = request.get_json()
-        admin_token = data.get('admin_token', '')
+        user_id = session.get('user_id')
         
-        # TODO: Remplacer par une vraie vérification admin
-        if admin_token != os.environ.get('ADMIN_SECRET_KEY', 'super_secret_admin_key'):
-            return jsonify({'success': False, 'error': 'Unauthorized'}), 403
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
-        plan_type = data.get('plan_type', 'vip_pro')
-        max_uses = data.get('max_uses', 1)
-        expires_days = data.get('expires_days', 30)
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
         
-        result = create_vip_code(plan_type, max_uses, expires_days)
+        if not subscription:
+            return jsonify({
+                'success': True,
+                'is_vip': False,
+                'plan_type': 'free_tier',
+                'forge_credits': 1,
+                'vip_activated_at': None
+            })
         
-        if result:
-            return jsonify({'success': True, 'vip_code': result})
-        else:
-            return jsonify({'success': False, 'error': 'Failed to create code'}), 500
-            
+        is_vip = subscription.plan_type in VALID_PLANS
+        
+        return jsonify({
+            'success': True,
+            'is_vip': is_vip,
+            'plan_type': subscription.plan_type,
+            'plan_name': subscription.plan_type.replace('vip_', '').upper() if is_vip else 'Free',
+            'forge_credits': subscription.forge_credits,
+            'vip_activated_at': subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None,
+            'credits_per_month': VIP_CREDITS_MAP.get(subscription.plan_type, 0) if is_vip else 1
+        })
+        
     except Exception as e:
-        logger.error(f"Erreur création code VIP: {e}")
+        logger.error(f"Erreur récupération statut VIP: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# ROUTES ADMIN (Optionnelles - pour générer des codes spécifiques)
+# ============================================================
+
+def generate_random_code(prefix: str = "VIP", length: int = 12) -> str:
+    """Génère un code aléatoire (pour les codes uniques si besoin)."""
+    chars = string.ascii_uppercase + string.digits
+    random_part = ''.join(secrets.choice(chars) for _ in range(length))
+    return f"{prefix}-{random_part[:4]}-{random_part[4:8]}-{random_part[8:12]}"
+
+
+@vip_bp.route('/info', methods=['GET'])
+def get_vip_info():
+    """
+    Route publique pour obtenir des informations sur les plans VIP.
+    """
+    return jsonify({
+        'success': True,
+        'plans': {
+            'vip_solo': {
+                'name': 'VIP Solo',
+                'credits_per_month': 500,
+                'api_calls_per_month': 50,
+                'features': [
+                    '500 Forge credits / month',
+                    '50 API calls / month',
+                    'Priority support',
+                    '10 active repositories',
+                    'Advanced AI models'
+                ]
+            },
+            'vip_pro': {
+                'name': 'VIP Pro',
+                'credits_per_month': 2000,
+                'api_calls_per_month': 200,
+                'features': [
+                    '2000 Forge credits / month',
+                    '200 API calls / month',
+                    '24/7 priority support',
+                    'Unlimited repositories',
+                    'Advanced AI + Custom models',
+                    'Team collaboration'
+                ]
+            },
+            'vip_enterprise': {
+                'name': 'VIP Enterprise',
+                'credits_per_month': 10000,
+                'api_calls_per_month': 1000,
+                'features': [
+                    '10000 Forge credits / month',
+                    '1000 API calls / month',
+                    'Dedicated support',
+                    'Unlimited repositories',
+                    'Custom AI training',
+                    'SSO & SAML',
+                    'SLA guarantee'
+                ]
+            }
+        },
+        'how_to_get_code': 'Contact support@mindusforge.com to get your VIP access code'
+    })
