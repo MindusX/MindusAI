@@ -4,6 +4,7 @@ Contient uniquement les routes qui communiquent avec l'interface.
 La logique métier est dans handlers.py
 Version migrée vers PostgreSQL avec gestion des sessions de chat et tokens personnels (PAT)
 Avec support Device Flow pour GitHub, GitLab et Bitbucket
+AVEC ROUTE VIP
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -152,6 +153,17 @@ def init_routes(app):
         Accessible sans authentification pour aider les utilisateurs
         """
         return render_template('token_documentation.html')
+    
+    # ==================== ROUTE VIP ====================
+    
+    @app.route('/vip')
+    @login_required
+    def vip_page():
+        """
+        Page d'accès VIP pour les codes exclusifs.
+        Permet aux utilisateurs d'entrer un code secret et d'activer un plan VIP.
+        """
+        return render_template('vip.html')
     
     # ==================== ROUTES OAuth ====================
     
