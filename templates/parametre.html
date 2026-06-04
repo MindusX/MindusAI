@@ -317,7 +317,7 @@
       ring: 2px solid black;
     }
 
-    /* PAT Section Styles - Version manuelle */
+    /* PAT Section Styles - Manual version */
     .pat-card {
       border: 1px solid #e2e8f0;
       border-radius: 16px;
@@ -573,10 +573,10 @@
     </div>
   </div>
 
-  <!-- Lien vers la documentation des tokens dans la sidebar -->
+  <!-- Token documentation link in sidebar -->
   <a href="/token-documentation" class="doc-link-sidebar" target="_blank">
     <i data-lucide="book-open" class="w-5 h-5"></i>
-    <span>📖 Guide: Créer un token</span>
+    <span>📖 Token Creation Guide</span>
     <i data-lucide="external-link" class="w-3 h-3 ml-auto"></i>
   </a>
 
@@ -711,15 +711,15 @@
       </h2>
       <button onclick="refreshAllPATs()" class="btn-refresh">
         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-        Refresh All
+        Refresh Status
       </button>
     </div>
     <p class="text-sm text-gray-500 mb-6">
       Personal Access Tokens (PAT) allow Mindus Forge to create repositories and push code on your behalf.
-      <strong>Create your token manually on each platform and paste it below.</strong>
+      <strong>Create your token manually on your platform and paste it below.</strong>
     </p>
     
-    <!-- GitHub PAT - Affiche seulement si l'utilisateur est connecté via GitHub -->
+    <!-- GitHub PAT - Shows only if user is connected via GitHub -->
     <div id="github-pat-container" style="display: none;">
       <div class="pat-card">
         <div class="pat-header">
@@ -754,7 +754,7 @@
       </div>
     </div>
 
-    <!-- GitLab PAT - Affiche seulement si l'utilisateur est connecté via GitLab -->
+    <!-- GitLab PAT - Shows only if user is connected via GitLab -->
     <div id="gitlab-pat-container" style="display: none;">
       <div class="pat-card">
         <div class="pat-header">
@@ -789,7 +789,7 @@
       </div>
     </div>
 
-    <!-- Bitbucket App Password - Affiche seulement si l'utilisateur est connecté via Bitbucket -->
+    <!-- Bitbucket App Password - Shows only if user is connected via Bitbucket -->
     <div id="bitbucket-pat-container" style="display: none;">
       <div class="pat-card">
         <div class="pat-header">
@@ -1240,7 +1240,7 @@
       document.getElementById('company').value = data.company || '';
       document.getElementById('location').value = data.location || '';
       
-      // Récupérer la plateforme de connexion
+      // Get user platform from profile
       currentUserPlatform = data.platform || '';
       showPlatformSpecificPAT(currentUserPlatform);
       
@@ -1294,24 +1294,27 @@
     }
   }
   
-  // Afficher seulement la carte PAT correspondant à la plateforme de connexion
+  // Show only the PAT card matching the connected platform and load its status
   function showPlatformSpecificPAT(platform) {
     const githubContainer = document.getElementById('github-pat-container');
     const gitlabContainer = document.getElementById('gitlab-pat-container');
     const bitbucketContainer = document.getElementById('bitbucket-pat-container');
     
-    // Cacher tous les conteneurs
+    // Hide all containers
     if (githubContainer) githubContainer.style.display = 'none';
     if (gitlabContainer) gitlabContainer.style.display = 'none';
     if (bitbucketContainer) bitbucketContainer.style.display = 'none';
     
-    // Afficher seulement celui correspondant à la plateforme
+    // Show only the matching platform and load its PAT status
     if (platform === 'github' && githubContainer) {
       githubContainer.style.display = 'block';
+      loadGithubPAT(); // Load GitHub token status immediately
     } else if (platform === 'gitlab' && gitlabContainer) {
       gitlabContainer.style.display = 'block';
+      loadGitlabPAT(); // Load GitLab token status immediately
     } else if (platform === 'bitbucket' && bitbucketContainer) {
       bitbucketContainer.style.display = 'block';
+      loadBitbucketPAT(); // Load Bitbucket token status immediately
     }
   }
 
@@ -1510,10 +1513,14 @@
 
   // ==================== REFRESH ALL PATS ====================
   function refreshAllPATs() {
-    if (currentUserPlatform === 'github') loadGithubPAT();
-    if (currentUserPlatform === 'gitlab') loadGitlabPAT();
-    if (currentUserPlatform === 'bitbucket') loadBitbucketPAT();
-    showToast('Tokens status refreshed');
+    if (currentUserPlatform === 'github') {
+      loadGithubPAT();
+    } else if (currentUserPlatform === 'gitlab') {
+      loadGitlabPAT();
+    } else if (currentUserPlatform === 'bitbucket') {
+      loadBitbucketPAT();
+    }
+    showToast('Token status refreshed');
   }
 
   // ==================== GITHUB TOKEN (Manual Save) ====================
@@ -1775,7 +1782,7 @@
     loadUserProfile();
     loadConnectedAccounts();
     loadSessions();
-    // Les PAT seront chargés après la détermination de la plateforme via loadUserProfile
+    // PAT status will be loaded inside showPlatformSpecificPAT after platform detection
   });
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
