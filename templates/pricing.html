@@ -13,6 +13,9 @@
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   
+  <!-- Stripe JS -->
+  <script src="https://js.stripe.com/v3/"></script>
+  
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   
@@ -74,19 +77,9 @@
       z-index: 1;
     }
 
-    .max-w-7xl {
-      max-width: 1280px;
-      width: 100%;
-      margin-left: auto;
-      margin-right: auto;
-      padding-left: 20px;
-      padding-right: 20px;
-    }
-
     nav {
       background: transparent !important;
       backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
       border-bottom: none !important;
       box-shadow: none !important;
       transition: backdrop-filter 0.3s ease, background 0.3s ease;
@@ -95,22 +88,7 @@
     nav.scrolled {
       background: rgba(255, 255, 255, 0.7) !important;
       backdrop-filter: blur(10px) !important;
-      -webkit-backdrop-filter: blur(10px) !important;
       border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
-    
-    nav .text-slate-700 {
-      color: #1e293b !important;
-    }
-    
-    nav.scrolled .text-slate-700 {
-      color: #1e293b !important;
-    }
-    
-    #mobile-menu {
-      background: rgba(255, 255, 255, 0.95) !important;
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(0, 0, 0, 0.05) !important;
     }
 
     .card-corporate {
@@ -125,41 +103,6 @@
       border: 1px solid #3b82f6;
       box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
       transform: translateY(-4px);
-    }
-    
-    .gradient-border {
-      position: relative;
-      border: 1px solid transparent;
-      background: white;
-      background-clip: padding-box;
-      border-radius: 1rem;
-    }
-    
-    .gradient-border::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      margin: -1px;
-      border-radius: inherit;
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6, #06b6d4, #3b82f6);
-      background-size: 300% 300%;
-      animation: borderFlow 8s ease infinite;
-      z-index: -1;
-    }
-    
-    @keyframes borderFlow {
-      0%, 100% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-    }
-    
-    .text-gradient-modern {
-      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
     }
     
     .btn-primary {
@@ -259,6 +202,13 @@
       margin-top: 0;
       margin-bottom: 20px;
       letter-spacing: -1px;
+    }
+
+    .text-gradient-modern {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
     .section-description {
@@ -567,7 +517,7 @@
           <p class="text-slate-600 text-sm leading-relaxed pl-7">Credit card (Visa, Mastercard, Amex), Apple Pay, Google Pay, and wire transfer for Enterprise contracts. Annual option (2 months free) available upon request.</p>
         </div>
         <div class="card-corporate rounded-xl p-6 border border-slate-200">
-          <h3 class="text-lg font-semibold mb-2 text-slate-900 flex items-start">
+          <h3 class="text-lg font-semibold mb-2 text-slate-900 flex-items-start">
             <i data-lucide="circle-help" class="w-5 h-5 text-blue-500 mr-2 flex-shrink-0 mt-0.5"></i>
             <span>Is there a free trial?</span>
           </h3>
@@ -578,7 +528,7 @@
 
     <!-- Legal Information Section -->
     <section class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20">
-      <div class="gradient-border rounded-3xl p-8 md:p-12 bg-white">
+      <div class="rounded-3xl p-8 md:p-12 bg-white border border-slate-200">
         <h2 class="text-2xl md:text-3xl font-bold mb-6 flex items-center">
           <i data-lucide="file-text" class="w-7 h-7 text-emerald-500 mr-3"></i>
           Legal information and terms
@@ -601,7 +551,7 @@
 
     <!-- Final CTA -->
     <section class="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
-      <div class="gradient-border bg-white p-8 md:p-16 rounded-3xl text-center w-full">
+      <div class="bg-white border border-slate-200 p-8 md:p-16 rounded-3xl text-center w-full">
         <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-slate-900">
           Ready to <span class="text-gradient-modern">forge</span> your future?
         </h2>
@@ -698,6 +648,21 @@
 </div>
 
 <script>
+  // Stripe configuration - VOTRE CLÉ PUBLIQUE
+  const STRIPE_PUBLISHABLE_KEY = 'pk_test_51TeRX7RygkxeYj3GVqnHcNfgq9apLnQ77wKHsj4A8AdcdYXDf40653BZW6KC9aLDfRSHTe5om9wuQPpWag6REBik00ZFTvTaGH';
+  
+  let stripe = null;
+  
+  // Initialize Stripe
+  function initStripe() {
+    if (STRIPE_PUBLISHABLE_KEY && STRIPE_PUBLISHABLE_KEY !== 'pk_test_placeholder') {
+      stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
+      console.log('Stripe initialized successfully');
+    } else {
+      console.warn('Stripe publishable key not configured');
+    }
+  }
+  
   // Initialize Lucide icons
   function initLucide() {
     if (window.lucide) {
@@ -759,7 +724,7 @@
     setTimeout(() => { toast.remove(); }, 5000);
   }
   
-  // Initiate checkout with backend
+  // Initiate checkout with Stripe Checkout
   async function initiateCheckout(planType) {
     const buttons = document.querySelectorAll('.subscribe-btn');
     buttons.forEach(btn => {
@@ -770,20 +735,26 @@
     });
     
     try {
+      // Check if user is logged in
       const sessionResponse = await axios.get('/api/session-status');
       
       if (!sessionResponse.data.logged_in) {
+        // Save plan for after login
         sessionStorage.setItem('selected_plan', planType);
         sessionStorage.setItem('redirect_after_login', window.location.pathname);
         window.location.href = '/connect';
         return;
       }
       
+      // Create Stripe Checkout Session via backend
       const response = await axios.post('/payments/checkout', {
-        plan_type: planType
+        plan_type: planType,
+        success_url: window.location.origin + '/dashboard?payment_success=true&plan=' + planType,
+        cancel_url: window.location.origin + '/pricing?payment_canceled=true'
       });
       
       if (response.data.success && response.data.url) {
+        // Redirect to Stripe Checkout
         window.location.href = response.data.url;
       } else {
         throw new Error(response.data.error || 'Failed to create checkout session');
@@ -816,7 +787,7 @@
     window.location.href = 'mailto:sales@mindusforge.dev?subject=Enterprise%20Plan%20Inquiry';
   }
   
-  // Check for plan in URL parameters
+  // Check for pending plan after login
   function checkPendingPlan() {
     const selectedPlan = sessionStorage.getItem('selected_plan');
     if (selectedPlan) {
@@ -825,7 +796,19 @@
     }
   }
   
-  // Mobile menu toggle - CORRIGÉ
+  // Check URL parameters for payment status
+  function checkPaymentStatus() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentCanceled = urlParams.get('payment_canceled');
+    
+    if (paymentCanceled === 'true') {
+      showToast('Payment was canceled. You can try again anytime.', 'error');
+      // Clean URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+  
+  // Mobile menu toggle
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
   const menuIcon = document.getElementById('menu-icon');
@@ -867,10 +850,12 @@
     });
   });
   
-  // Initialize
+  // Initialize everything
   window.addEventListener('load', () => {
+    initStripe();
     checkAuth();
     checkPendingPlan();
+    checkPaymentStatus();
     initLucide();
   });
   setTimeout(initLucide, 100);
