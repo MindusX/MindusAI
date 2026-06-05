@@ -160,6 +160,78 @@
       overflow: hidden;
     }
 
+    /* Credits Bar */
+    .credits-bar {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border-radius: 16px;
+      padding: 0.75rem 1.5rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    .credits-info {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .credits-icon {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 0.5rem;
+    }
+    .credits-text {
+      color: white;
+    }
+    .credits-amount {
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .credits-label {
+      font-size: 0.75rem;
+      opacity: 0.7;
+    }
+    .credits-warning {
+      background: rgba(245, 158, 11, 0.2);
+      border-radius: 12px;
+      padding: 0.5rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .credits-warning span {
+      color: #fbbf24;
+      font-size: 0.875rem;
+    }
+    .credits-upgrade {
+      background: #f59e0b;
+      color: white;
+      padding: 0.5rem 1.25rem;
+      border-radius: 40px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .credits-upgrade:hover {
+      background: #d97706;
+      transform: translateY(-1px);
+    }
+    .credits-vip-badge {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      border-radius: 40px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #1e293b;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
     /* Email Banner */
     .email-banner {
       background: #fef3c7;
@@ -263,6 +335,16 @@
     }
 
     @media (max-width: 640px) {
+      .credits-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .credits-info {
+        justify-content: space-between;
+      }
+      .credits-upgrade {
+        text-align: center;
+      }
       .email-banner {
         flex-direction: column;
         align-items: flex-start;
@@ -385,6 +467,33 @@
   <div class="mb-6">
     <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
     <p class="text-gray-600 text-sm mt-1">Welcome to your Mindus Forge workspace</p>
+  </div>
+
+  <!-- Credits Bar - Horizontal display at the top -->
+  <div class="credits-bar" id="credits-bar">
+    <div class="credits-info">
+      <div class="credits-icon">
+        <i data-lucide="coins" class="w-6 h-6 text-amber-400"></i>
+      </div>
+      <div class="credits-text">
+        <div class="credits-amount" id="credits-amount">--</div>
+        <div class="credits-label">Available Credits</div>
+      </div>
+      <div id="vip-badge-container" style="display: none;">
+        <span class="credits-vip-badge">
+          <i data-lucide="crown" class="w-3 h-3"></i>
+          <span id="vip-badge-text">VIP</span>
+        </span>
+      </div>
+    </div>
+    <div id="credits-warning" class="credits-warning" style="display: none;">
+      <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i>
+      <span>Low credits! <span id="credits-warning-count"></span> remaining</span>
+    </div>
+    <a href="/pricing" class="credits-upgrade" id="upgrade-btn">
+      <i data-lucide="arrow-up" class="w-4 h-4"></i>
+      Upgrade
+    </a>
   </div>
 
   <!-- Email Banner - shown when email is missing -->
@@ -682,7 +791,73 @@
   
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
-  // Email Modal Functions
+  // ==================== CREDITS FUNCTIONS ====================
+  async function loadCredits() {
+    try {
+      const response = await fetch('/payments/credits');
+      const data = await response.json();
+      
+      if (data.success) {
+        const creditsAmount = document.getElementById('credits-amount');
+        const creditsWarning = document.getElementById('credits-warning');
+        const creditsWarningCount = document.getElementById('credits-warning-count');
+        const vipBadgeContainer = document.getElementById('vip-badge-container');
+        const upgradeBtn = document.getElementById('upgrade-btn');
+        
+        if (creditsAmount) {
+          creditsAmount.textContent = data.forge_credits;
+          
+          // Change color based on credits count
+          if (data.forge_credits <= 0) {
+            creditsAmount.classList.add('text-red-400');
+            if (creditsWarning) {
+              creditsWarning.style.display = 'flex';
+              if (creditsWarningCount) creditsWarningCount.textContent = data.forge_credits;
+            }
+          } else if (data.forge_credits <= 5) {
+            creditsAmount.classList.add('text-amber-400');
+            if (creditsWarning) {
+              creditsWarning.style.display = 'flex';
+              if (creditsWarningCount) creditsWarningCount.textContent = data.forge_credits;
+            }
+          } else {
+            creditsAmount.classList.remove('text-red-400', 'text-amber-400');
+            if (creditsWarning) creditsWarning.style.display = 'none';
+          }
+        }
+        
+        // Show VIP badge if user has VIP plan
+        if (data.is_vip && vipBadgeContainer) {
+          vipBadgeContainer.style.display = 'block';
+          const vipBadgeText = document.getElementById('vip-badge-text');
+          if (vipBadgeText && data.plan_name) {
+            vipBadgeText.textContent = data.plan_name.toUpperCase();
+          }
+        } else if (vipBadgeContainer) {
+          vipBadgeContainer.style.display = 'none';
+        }
+        
+        // Change upgrade button text for VIP users
+        if (upgradeBtn && data.is_vip) {
+          upgradeBtn.innerHTML = '<i data-lucide="crown" class="w-4 h-4"></i> Manage';
+          upgradeBtn.href = '/vip';
+        }
+      }
+    } catch (error) {
+      console.error('Error loading credits:', error);
+    }
+  }
+  
+  // Refresh credits periodically (every 30 seconds)
+  let creditsInterval = null;
+  function startCreditsRefresh() {
+    if (creditsInterval) clearInterval(creditsInterval);
+    creditsInterval = setInterval(() => {
+      loadCredits();
+    }, 30000);
+  }
+  
+  // ==================== EMAIL FUNCTIONS ====================
   function openEmailModal() {
     document.getElementById('emailModal').classList.add('show');
   }
@@ -719,7 +894,6 @@
     }
   }
   
-  // Check email status on page load
   async function checkEmailStatus() {
     try {
       const response = await fetch('/api/user/email');
@@ -730,7 +904,6 @@
       const sidebarEmail = document.getElementById('sidebar-email');
       
       if (data.email && data.email !== '' && !data.needs_update) {
-        // Email exists - hide banner and update display
         if (emailBanner) emailBanner.style.display = 'none';
         if (profileEmail) {
           profileEmail.innerHTML = `<i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>${escapeHtml(data.email)}`;
@@ -739,7 +912,6 @@
           sidebarEmail.innerHTML = escapeHtml(data.email);
         }
       } else {
-        // No email - show banner
         if (emailBanner) emailBanner.style.display = 'flex';
       }
       
@@ -759,6 +931,8 @@
   window.addEventListener('load', () => {
     initLucide();
     checkEmailStatus();
+    loadCredits();
+    startCreditsRefresh();
   });
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
