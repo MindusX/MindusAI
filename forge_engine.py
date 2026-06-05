@@ -2,6 +2,7 @@
 Moteur de forge pour la génération et le push de code IA vers les plateformes Git.
 Version robuste, optimisée pour le traitement en RAM (Zero-Storage).
 CORRECTION MAJEURE: Utilisation de la table user_personal_tokens pour les PAT.
+AVEC DÉDUCTION DES CRÉDITS À CHAQUE GÉNÉRATION.
 """
 
 import os
@@ -521,12 +522,13 @@ class ForgeEngine:
                             repo_name: str, access_token: str, workspace: str = None,
                             project_context: Optional[str] = None,
                             branch: str = "main") -> None:
-        """Moteur d'execution asynchrone principal avec recuperation du PAT utilisateur."""
+        """Moteur d'execution asynchrone principal avec verification des credits."""
         logger.info(f"⚙️ [ASYNC START] execute_forge_async declenche pour la tache {task_id}")
         
         with app.app_context():
             try:
                 from models import db, ForgeTask, UserPersonalToken
+                from payments_handlers import get_user_credits, use_forge_credit
                 
                 task = ForgeTask.query.get(task_id)
                 if task:
@@ -540,6 +542,19 @@ class ForgeEngine:
                 # ============================================================
                 user_pat_token = None
                 user_id = task.user_id if task else None
+                
+                # Vérifier les crédits avant la génération
+                if user_id:
+                    credits_before = get_user_credits(user_id)
+                    if credits_before <= 0:
+                        logger.warning(f"⚠️ Pas de crédits pour user {user_id}")
+                        if task:
+                            task.status = 'failed'
+                            task.error_message = 'No forge credits remaining. Please upgrade your plan.'
+                            task.completed_at = datetime.utcnow()
+                            db.session.commit()
+                        return
+                    logger.info(f"💰 Crédits avant génération: {credits_before} pour user {user_id}")
                 
                 if user_id:
                     try:
@@ -597,8 +612,16 @@ class ForgeEngine:
                 else:
                     raise Exception(f"Plateforme non supportee: {platform}")
                 
-                # 3. Mise a jour de la tache
+                # 3. Mise a jour de la tache et deduction des credits
                 if result and result.get("success"):
+                    # ============================================================
+                    # DÉDUIRE 1 CRÉDIT APRÈS GÉNÉRATION RÉUSSIE
+                    # ============================================================
+                    if user_id:
+                        credit_used = use_forge_credit(user_id)
+                        credits_remaining = get_user_credits(user_id)
+                        logger.info(f"💰 Crédit déduit: {'oui' if credit_used else 'non'}, restant: {credits_remaining}")
+                    
                     if task:
                         task.status = 'completed'
                         task.files_count = len(files)
