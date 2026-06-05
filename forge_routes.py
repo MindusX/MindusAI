@@ -1,7 +1,8 @@
 """
 Routes pour le système de forge.
 Blueprint Flask pour la génération de code multi-plateforme et le push direct.
-Version avec support du PAT personnel utilisateur (table user_personal_tokens).
+Version avec support du PAT personnel utilisateur (table user_personal_tokens)
+et déduction automatique des crédits à chaque push.
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -54,6 +55,21 @@ def generate_project():
         
         if not user_id or not access_token:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        # Vérifier les crédits avant de lancer la tâche
+        from payments_handlers import get_user_credits
+        credits_before = get_user_credits(user_id)
+        
+        if credits_before <= 0:
+            return jsonify({
+                'success': False,
+                'error': 'No forge credits remaining. Please upgrade your plan.',
+                'code': 'INSUFFICIENT_CREDITS',
+                'credits_remaining': 0,
+                'upgrade_url': '/pricing'
+            }), 402
+        
+        logger.info(f"💰 Crédits avant génération: {credits_before} pour user {user_id}")
         
         new_task = ForgeTask(
             user_id=user_id,
@@ -115,7 +131,7 @@ def generate_project():
 @forge_bp.route('/push-direct', methods=['POST'])
 @login_required
 def push_direct():
-    """Route synchrone pour le push direct de code vers Git avec support PAT."""
+    """Route synchrone pour le push direct de code vers Git avec support PAT et déduction des crédits."""
     try:
         data = request.get_json()
         
@@ -148,9 +164,26 @@ def push_direct():
             return jsonify({'success': False, 'error': 'Workspace is required for Bitbucket'}), 400
         
         access_token = session.get('access_token')
+        user_id = session.get('user_id')
         
-        if not access_token:
+        if not access_token or not user_id:
             return jsonify({'success': False, 'error': 'User not authenticated. Please login again.'}), 401
+        
+        # ============================================================
+        # VÉRIFIER LES CRÉDITS AVANT LE PUSH
+        # ============================================================
+        from payments_handlers import get_user_credits, use_forge_credit
+        
+        credits_before = get_user_credits(user_id)
+        
+        if credits_before <= 0:
+            return jsonify({
+                'success': False,
+                'error': 'No forge credits remaining. Please upgrade your plan to continue.',
+                'code': 'INSUFFICIENT_CREDITS',
+                'credits_remaining': 0,
+                'upgrade_url': '/pricing'
+            }), 402
         
         forge_engine = get_forge_engine()
         
@@ -158,9 +191,9 @@ def push_direct():
             return jsonify({'success': False, 'error': 'Forge engine not available'}), 503
         
         result = None
-        user_id = session.get('user_id')
         
         logger.info(f"📤 Push direct initié par user {user_id} vers {platform}/{repository_name} ({len(files)} fichiers)")
+        logger.info(f"💰 Crédits avant push: {credits_before}")
         
         for f in files:
             logger.info(f"   📄 {f['path']}")
@@ -224,7 +257,16 @@ def push_direct():
             )
         
         if result and result.get('success'):
-            logger.info(f"✅ Push direct réussi pour user {user_id} vers {platform}/{repository_name}")
+            # ============================================================
+            # DÉDUIRE 1 CRÉDIT APRÈS PUSH RÉUSSI
+            # ============================================================
+            credit_used = use_forge_credit(user_id)
+            
+            # Récupérer les crédits restants
+            credits_remaining = get_user_credits(user_id)
+            
+            logger.info(f"✅ Push réussi pour user {user_id} vers {platform}/{repository_name}")
+            logger.info(f"💰 Crédit déduit: {'oui' if credit_used else 'non'}, restant: {credits_remaining}")
             
             try:
                 success_task = ForgeTask(
@@ -248,7 +290,9 @@ def push_direct():
                 'message': f'Successfully pushed {len(files)} file(s) to {platform}/{repository_name} ({branch})',
                 'commit_sha': result.get('commit_sha'),
                 'files_count': len(files),
-                'files': [f['path'] for f in files]
+                'files': [f['path'] for f in files],
+                'credits_used': 1,
+                'credits_remaining': credits_remaining
             }), 200
         
         else:
@@ -493,6 +537,17 @@ def retry_task(task_id):
         
         if not access_token:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        # Vérifier les crédits avant retry
+        from payments_handlers import get_user_credits
+        credits_before = get_user_credits(user_id)
+        
+        if credits_before <= 0:
+            return jsonify({
+                'success': False,
+                'error': 'No forge credits remaining. Please upgrade your plan.',
+                'code': 'INSUFFICIENT_CREDITS'
+            }), 402
         
         # Recuperer le PAT utilisateur depuis la table séparée
         user_pat_token = None
