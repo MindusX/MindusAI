@@ -223,8 +223,119 @@
       color: #374151;
     }
 
+    /* Credits display in navbar */
+    .credits-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(0, 0, 0, 0.05);
+      padding: 0.5rem 1rem;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-right: 0.5rem;
+    }
+    .credits-nav-item:hover {
+      background: rgba(0, 0, 0, 0.1);
+      transform: translateY(-1px);
+    }
+    .credits-nav-amount {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #1e293b;
+    }
+    .credits-nav-label {
+      font-size: 0.7rem;
+      color: #64748b;
+    }
+    .vip-dot {
+      width: 8px;
+      height: 8px;
+      background: #f59e0b;
+      border-radius: 50%;
+      display: inline-block;
+      margin-left: 4px;
+    }
+
+    /* Credit popup card */
+    .credit-popup {
+      position: absolute;
+      top: 60px;
+      right: 80px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
+      width: 280px;
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .credit-popup.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    .credit-popup-header {
+      padding: 1rem;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-radius: 20px 20px 0 0;
+      color: white;
+    }
+    .credit-amount-large {
+      font-size: 2rem;
+      font-weight: 800;
+    }
+    .credit-plan-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      border-radius: 40px;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.7rem;
+      margin-top: 0.5rem;
+    }
+    .upgrade-message {
+      background: #fef3c7;
+      padding: 0.75rem;
+      margin: 0.75rem;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      color: #92400e;
+    }
+    .popup-action-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: transparent;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+      color: #1e293b;
+      text-align: left;
+    }
+    .popup-action-btn:hover {
+      background: #f1f5f9;
+    }
+    .popup-divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 0.5rem 1rem;
+    }
+
     @media (max-width: 640px) {
       .sidebar { width: 85%; }
+      .credits-nav-item span:not(.credits-nav-amount) {
+        display: none;
+      }
+      .credit-popup {
+        right: 10px;
+        width: 260px;
+      }
     }
   </style>
 </head>
@@ -285,11 +396,18 @@
     <a href="/credits" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
       <i data-lucide="coins" class="w-5 h-5"></i><span class="text-sm font-medium">Credits</span>
     </a>
+    <a href="/vip" class="flex items-center space-x-3 p-3 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors">
+      <i data-lucide="crown" class="w-5 h-5"></i><span class="text-sm font-medium">VIP Access</span>
+    </a>
+    <div class="h-px bg-gray-200 my-2"></div>
     <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
       <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
     </a>
     <a href="/api-keys" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
       <i data-lucide="key" class="w-5 h-5"></i><span class="text-sm font-medium">API Keys</span>
+    </a>
+    <a href="/token-documentation" class="flex items-center space-x-3 p-3 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+      <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Token Guide</span>
     </a>
     <a href="/documentation" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
       <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Documentation</span>
@@ -320,6 +438,16 @@
         <a href="/" class="ml-2 font-semibold text-gray-900 text-sm">Mindus Forge</a>
       </div>
       <div class="flex items-center space-x-3">
+        <!-- CREDITS DISPLAY IN NAVBAR -->
+        <div class="credits-nav-item" id="credits-nav-trigger">
+          <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+          <div>
+            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
+            <span class="credits-nav-label"> credits</span>
+          </div>
+          <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
+        </div>
+
         <button class="relative p-2 hover:bg-gray-100 rounded-full transition-colors">
           <i data-lucide="bell" class="w-4 h-4 text-gray-600"></i>
           <span class="notification-badge">3</span>
@@ -331,6 +459,51 @@
     </div>
   </div>
 </nav>
+
+<!-- CREDIT POPUP CARD -->
+<div id="credit-popup" class="credit-popup">
+  <div class="credit-popup-header">
+    <div class="flex justify-between items-center">
+      <span class="text-sm font-medium">Your Credits</span>
+      <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
+    <div>
+      <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+    </div>
+  </div>
+  <div class="p-3">
+    <div id="upgrade-message-container" class="upgrade-message" style="display: none;">
+      <div class="flex items-start gap-2">
+        <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
+        <div>
+          <strong>Upgrade for more features</strong><br>
+          <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+        </div>
+      </div>
+    </div>
+    
+    <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
+      <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+      <span>Credits Management</span>
+    </button>
+    <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
+      <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+      <span>View Pricing Plans</span>
+    </button>
+    <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
+      <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+      <span>VIP Access</span>
+    </button>
+    <div class="popup-divider"></div>
+    <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
+      <i data-lucide="chevron-down" class="w-5 h-5"></i>
+      <span>Close</span>
+    </button>
+  </div>
+</div>
 
 <!-- Main Content -->
 <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -391,94 +564,96 @@
     
     <div class="relative">
       <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-      <input type="text" placeholder="Search repositories..." 
+      <input type="text" id="search-input" placeholder="Search repositories..." 
              class="pl-9 pr-4 py-1.5 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-black w-64">
     </div>
   </div>
 
   <!-- Repository List -->
-  {% if repositories %}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      {% for repo in repositories %}
-      <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer" class="repo-card p-5 block no-underline">
-        <div class="flex items-start justify-between mb-3">
-          <div class="flex items-center space-x-2 min-w-0">
-            <i data-lucide="folder" class="w-4 h-4 text-gray-400 flex-shrink-0"></i>
-            <h3 class="font-semibold text-gray-900 text-sm truncate">{{ repo.name }}</h3>
+  <div id="repos-container">
+    {% if repositories %}
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for repo in repositories %}
+        <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer" class="repo-card p-5 block no-underline">
+          <div class="flex items-start justify-between mb-3">
+            <div class="flex items-center space-x-2 min-w-0">
+              <i data-lucide="folder" class="w-4 h-4 text-gray-400 flex-shrink-0"></i>
+              <h3 class="font-semibold text-gray-900 text-sm truncate">{{ repo.name }}</h3>
+            </div>
+            <span class="platform-badge platform-{{ repo.platform }} text-2xs ml-2 flex-shrink-0">
+              {{ repo.platform }}
+            </span>
           </div>
-          <span class="platform-badge platform-{{ repo.platform }} text-2xs ml-2 flex-shrink-0">
-            {{ repo.platform }}
-          </span>
-        </div>
-        
-        {% if repo.description %}
-        <p class="text-xs text-gray-600 mb-3 line-clamp-2">{{ repo.description }}</p>
-        {% else %}
-        <p class="text-xs text-gray-400 mb-3 italic">No description</p>
-        {% endif %}
-        
-        <div class="flex items-center gap-3 text-2xs text-gray-500 mb-3">
-          {% if repo.language and repo.language != 'N/A' %}
-          <span class="flex items-center">
-            <span class="language-dot" style="background-color: {% if repo.language == 'Python' %}#3572A5{% elif repo.language == 'JavaScript' %}#F7DF1E{% elif repo.language == 'TypeScript' %}#3178C6{% elif repo.language == 'HTML' %}#E34F26{% elif repo.language == 'CSS' %}#563D7C{% elif repo.language == 'Java' %}#B07219{% elif repo.language == 'PHP' %}#4F5D95{% else %}#6B7280{% endif %};"></span>
-            {{ repo.language }}
-          </span>
-          {% endif %}
           
-          {% if repo.stars > 0 %}
-          <span class="flex items-center">
-            <i data-lucide="star" class="w-3 h-3 mr-1 text-amber-400"></i>
-            {{ repo.stars }}
-          </span>
-          {% endif %}
-          
-          {% if repo.forks > 0 %}
-          <span class="flex items-center">
-            <i data-lucide="git-branch" class="w-3 h-3 mr-1"></i>
-            {{ repo.forks }}
-          </span>
-          {% endif %}
-          
-          {% if repo.private %}
-          <span class="flex items-center text-amber-600">
-            <i data-lucide="lock" class="w-3 h-3 mr-1"></i>
-            Private
-          </span>
+          {% if repo.description %}
+          <p class="text-xs text-gray-600 mb-3 line-clamp-2">{{ repo.description }}</p>
           {% else %}
-          <span class="flex items-center text-green-600">
-            <i data-lucide="globe" class="w-3 h-3 mr-1"></i>
-            Public
-          </span>
+          <p class="text-xs text-gray-400 mb-3 italic">No description</p>
           {% endif %}
-        </div>
-        
-        <div class="flex items-center justify-between pt-2 border-t border-gray-100">
-          <span class="text-2xs text-gray-400">
-            <i data-lucide="clock" class="w-3 h-3 inline mr-1"></i>
-            {{ repo.updated_at[:10] if repo.updated_at else 'N/A' }}
-          </span>
-          <span class="text-black text-2xs font-medium inline-flex items-center">
-            View
-            <i data-lucide="external-link" class="w-3 h-3 ml-1"></i>
-          </span>
-        </div>
-      </a>
-      {% endfor %}
-    </div>
-  {% else %}
-    <div class="text-center py-16 bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200">
-      <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-        <i data-lucide="git-branch" class="w-8 h-8 text-gray-400"></i>
+          
+          <div class="flex items-center gap-3 text-2xs text-gray-500 mb-3">
+            {% if repo.language and repo.language != 'N/A' %}
+            <span class="flex items-center">
+              <span class="language-dot" style="background-color: {% if repo.language == 'Python' %}#3572A5{% elif repo.language == 'JavaScript' %}#F7DF1E{% elif repo.language == 'TypeScript' %}#3178C6{% elif repo.language == 'HTML' %}#E34F26{% elif repo.language == 'CSS' %}#563D7C{% elif repo.language == 'Java' %}#B07219{% elif repo.language == 'PHP' %}#4F5D95{% else %}#6B7280{% endif %};"></span>
+              {{ repo.language }}
+            </span>
+            {% endif %}
+            
+            {% if repo.stars > 0 %}
+            <span class="flex items-center">
+              <i data-lucide="star" class="w-3 h-3 mr-1 text-amber-400"></i>
+              {{ repo.stars }}
+            </span>
+            {% endif %}
+            
+            {% if repo.forks > 0 %}
+            <span class="flex items-center">
+              <i data-lucide="git-branch" class="w-3 h-3 mr-1"></i>
+              {{ repo.forks }}
+            </span>
+            {% endif %}
+            
+            {% if repo.private %}
+            <span class="flex items-center text-amber-600">
+              <i data-lucide="lock" class="w-3 h-3 mr-1"></i>
+              Private
+            </span>
+            {% else %}
+            <span class="flex items-center text-green-600">
+              <i data-lucide="globe" class="w-3 h-3 mr-1"></i>
+              Public
+            </span>
+            {% endif %}
+          </div>
+          
+          <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+            <span class="text-2xs text-gray-400">
+              <i data-lucide="clock" class="w-3 h-3 inline mr-1"></i>
+              {{ repo.updated_at[:10] if repo.updated_at else 'N/A' }}
+            </span>
+            <span class="text-black text-2xs font-medium inline-flex items-center">
+              View
+              <i data-lucide="external-link" class="w-3 h-3 ml-1"></i>
+            </span>
+          </div>
+        </a>
+        {% endfor %}
       </div>
-      <h3 class="text-lg font-medium text-gray-900 mb-2">No repositories found</h3>
-      <p class="text-gray-600 text-sm mb-6 max-w-md mx-auto">
-        We couldn't retrieve your repositories. Make sure your account is connected and you have repositories on {{ user.platform|capitalize if user and user.platform else 'your platform' }}.
-      </p>
-      <a href="/dashboard" class="inline-flex items-center px-4 py-2 bg-black text-white text-sm rounded-lg hover:bg-gray-800 transition-colors">
-        Back to Dashboard
-      </a>
-    </div>
-  {% endif %}
+    {% else %}
+      <div class="text-center py-16 bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200">
+        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="git-branch" class="w-8 h-8 text-gray-400"></i>
+        </div>
+        <h3 class="text-lg font-medium text-gray-900 mb-2">No repositories found</h3>
+        <p class="text-gray-600 text-sm mb-6 max-w-md mx-auto">
+          We couldn't retrieve your repositories. Make sure your account is connected and you have repositories on {{ user.platform|capitalize if user and user.platform else 'your platform' }}.
+        </p>
+        <a href="/dashboard" class="inline-flex items-center px-4 py-2 bg-black text-white text-sm rounded-lg hover:bg-gray-800 transition-colors">
+          Back to Dashboard
+        </a>
+      </div>
+    {% endif %}
+  </div>
   
   {% if repositories|length > 30 %}
   <div class="mt-8 flex justify-center">
@@ -523,7 +698,28 @@
   </div>
 </footer>
 
+<!-- Email Modal -->
+<div id="emailModal" class="modal-overlay">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3>Add your email address</h3>
+      <button onclick="closeEmailModal()" class="modal-close">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <p class="text-sm text-gray-600 mb-4">Your email will be used for account notifications and recovery.</p>
+    <input type="email" id="modalEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-4 focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="your@email.com">
+    <div class="flex justify-end gap-3">
+      <button onclick="closeEmailModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
+      <button onclick="saveEmailFromModal()" class="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">Save</button>
+    </div>
+  </div>
+</div>
+
 <script>
+  let currentPlanType = 'free_tier';
+  let isVip = false;
+
   function toggleSidebar() {
     document.getElementById('sidebar').classList.toggle('open');
     document.getElementById('sidebarOverlay').classList.toggle('open');
@@ -538,6 +734,87 @@
     if (window.lucide) lucide.createIcons(); 
   }
   
+  // Credit popup functions
+  function openCreditPopup() {
+    document.getElementById('credit-popup').classList.add('show');
+  }
+  function closeCreditPopup() {
+    document.getElementById('credit-popup').classList.remove('show');
+  }
+  
+  // Close popup when clicking outside
+  document.addEventListener('click', function(event) {
+    const popup = document.getElementById('credit-popup');
+    const trigger = document.getElementById('credits-nav-trigger');
+    if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+      closeCreditPopup();
+    }
+  });
+  
+  // ==================== CREDITS FUNCTIONS ====================
+  async function loadCredits() {
+    try {
+      const response = await fetch('/payments/credits');
+      const data = await response.json();
+      
+      if (data.success) {
+        // Update navbar credits
+        const navCreditsAmount = document.getElementById('nav-credits-amount');
+        const navVipIndicator = document.getElementById('nav-vip-indicator');
+        
+        if (navCreditsAmount) {
+          navCreditsAmount.textContent = data.forge_credits;
+        }
+        
+        // Update popup credits
+        const popupCreditsAmount = document.getElementById('popup-credits-amount');
+        if (popupCreditsAmount) {
+          popupCreditsAmount.textContent = data.forge_credits;
+        }
+        
+        // Update plan badge in popup
+        const popupPlanBadge = document.getElementById('popup-plan-badge');
+        if (popupPlanBadge) {
+          if (data.is_vip) {
+            popupPlanBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
+            popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
+            navVipIndicator.style.display = 'inline-block';
+            isVip = true;
+          } else {
+            popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
+            popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
+            navVipIndicator.style.display = 'none';
+            isVip = false;
+          }
+        }
+        
+        currentPlanType = data.plan_type || 'free_tier';
+        
+        // Show upgrade message only for free tier users
+        const upgradeMessageContainer = document.getElementById('upgrade-message-container');
+        if (upgradeMessageContainer) {
+          if (currentPlanType === 'free_tier' || (data.forge_credits <= 5 && !isVip)) {
+            upgradeMessageContainer.style.display = 'block';
+          } else {
+            upgradeMessageContainer.style.display = 'none';
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error loading credits:', error);
+    }
+  }
+  
+  // Refresh credits periodically (every 30 seconds)
+  let creditsInterval = null;
+  function startCreditsRefresh() {
+    if (creditsInterval) clearInterval(creditsInterval);
+    creditsInterval = setInterval(() => {
+      loadCredits();
+    }, 30000);
+  }
+  
+  // ==================== EMAIL FUNCTIONS ====================
   function openEmailModal() {
     document.getElementById('emailModal').classList.add('show');
   }
@@ -604,30 +881,64 @@
     return div.innerHTML;
   }
   
+  // Search filter functionality
+  const searchInput = document.getElementById('search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      const searchTerm = this.value.toLowerCase();
+      const repoCards = document.querySelectorAll('.repo-card');
+      
+      repoCards.forEach(card => {
+        const repoName = card.querySelector('h3')?.innerText.toLowerCase() || '';
+        const repoDesc = card.querySelector('.text-gray-600')?.innerText.toLowerCase() || '';
+        
+        if (repoName.includes(searchTerm) || repoDesc.includes(searchTerm)) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    });
+  }
+  
+  // Event listener for credits nav trigger
+  document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openCreditPopup();
+  });
+  
+  // Re-init Lucide after popup opens
+  function reinitLucide() {
+    setTimeout(() => {
+      if (window.lucide) lucide.createIcons();
+    }, 50);
+  }
+  
+  // Observer to reinit Lucide when popup opens
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      if (mutation.attributeName === 'class') {
+        const popup = document.getElementById('credit-popup');
+        if (popup && popup.classList.contains('show')) {
+          reinitLucide();
+        }
+      }
+    });
+  });
+  const popupElement = document.getElementById('credit-popup');
+  if (popupElement) {
+    observer.observe(popupElement, { attributes: true });
+  }
+  
   window.addEventListener('load', () => {
     initLucide();
     checkEmailStatus();
+    loadCredits();
+    startCreditsRefresh();
   });
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
 </script>
-
-<div id="emailModal" class="modal-overlay">
-  <div class="modal-container">
-    <div class="modal-header">
-      <h3>Add your email address</h3>
-      <button onclick="closeEmailModal()" class="modal-close">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-    </div>
-    <p class="text-sm text-gray-600 mb-4">Your email will be used for account notifications and recovery.</p>
-    <input type="email" id="modalEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-4 focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="your@email.com">
-    <div class="flex justify-end gap-3">
-      <button onclick="closeEmailModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
-      <button onclick="saveEmailFromModal()" class="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">Save</button>
-    </div>
-  </div>
-</div>
 
 </body>
 </html>
