@@ -127,6 +127,110 @@
       border: 1px solid rgba(0, 0, 0, 0.05) !important;
     }
 
+    /* Credits display in navbar */
+    .credits-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(0, 0, 0, 0.05);
+      padding: 0.5rem 1rem;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-right: 0.5rem;
+    }
+    .credits-nav-item:hover {
+      background: rgba(0, 0, 0, 0.1);
+      transform: translateY(-1px);
+    }
+    .credits-nav-amount {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #1e293b;
+    }
+    .credits-nav-label {
+      font-size: 0.7rem;
+      color: #64748b;
+    }
+    .vip-dot {
+      width: 8px;
+      height: 8px;
+      background: #f59e0b;
+      border-radius: 50%;
+      display: inline-block;
+      margin-left: 4px;
+    }
+
+    /* Credit popup card */
+    .credit-popup {
+      position: absolute;
+      top: 60px;
+      right: 80px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
+      width: 280px;
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .credit-popup.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    .credit-popup-header {
+      padding: 1rem;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-radius: 20px 20px 0 0;
+      color: white;
+    }
+    .credit-amount-large {
+      font-size: 2rem;
+      font-weight: 800;
+    }
+    .credit-plan-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      border-radius: 40px;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.7rem;
+      margin-top: 0.5rem;
+    }
+    .upgrade-message {
+      background: #fef3c7;
+      padding: 0.75rem;
+      margin: 0.75rem;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      color: #92400e;
+    }
+    .popup-action-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: transparent;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+      color: #1e293b;
+      text-align: left;
+    }
+    .popup-action-btn:hover {
+      background: #f1f5f9;
+    }
+    .popup-divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 0.5rem 1rem;
+    }
+
     /* Cards style */
     .card-corporate {
       background: white;
@@ -314,6 +418,13 @@
       .credits-number { font-size: 2.5rem; }
       .btn-primary, .btn-secondary, .btn-danger { width: 100%; justify-content: center; }
       .sidebar { width: 85%; }
+      .credits-nav-item span:not(.credits-nav-amount) {
+        display: none;
+      }
+      .credit-popup {
+        right: 10px;
+        width: 260px;
+      }
     }
   </style>
 </head>
@@ -364,11 +475,18 @@
       <a href="/credits" class="flex items-center space-x-3 p-3 bg-gray-100 text-gray-900 rounded-lg transition-colors">
         <i data-lucide="coins" class="w-5 h-5"></i><span class="text-sm font-medium">Credits</span>
       </a>
+      <a href="/vip" class="flex items-center space-x-3 p-3 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors">
+        <i data-lucide="crown" class="w-5 h-5"></i><span class="text-sm font-medium">VIP Access</span>
+      </a>
+      <div class="h-px bg-gray-200 my-2"></div>
       <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
         <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
       </a>
       <a href="/api-keys" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
         <i data-lucide="key" class="w-5 h-5"></i><span class="text-sm font-medium">API Keys</span>
+      </a>
+      <a href="/token-documentation" class="flex items-center space-x-3 p-3 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+        <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Token Guide</span>
       </a>
       <a href="/documentation" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
         <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Documentation</span>
@@ -409,6 +527,16 @@
       </div>
 
       <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+        <!-- CREDITS DISPLAY IN NAVBAR -->
+        <div class="credits-nav-item" id="credits-nav-trigger">
+          <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+          <div>
+            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
+            <span class="credits-nav-label"> credits</span>
+          </div>
+          <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
+        </div>
+
         <button class="relative p-2 hover:bg-gray-100 rounded-full transition-colors">
           <i data-lucide="bell" class="w-4 h-4 text-gray-600"></i>
           <span class="notification-badge">3</span>
@@ -436,6 +564,51 @@
       </div>
     </div>
   </nav>
+
+  <!-- CREDIT POPUP CARD -->
+  <div id="credit-popup" class="credit-popup">
+    <div class="credit-popup-header">
+      <div class="flex justify-between items-center">
+        <span class="text-sm font-medium">Your Credits</span>
+        <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
+      <div>
+        <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+      </div>
+    </div>
+    <div class="p-3">
+      <div id="upgrade-message-container" class="upgrade-message" style="display: none;">
+        <div class="flex items-start gap-2">
+          <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
+          <div>
+            <strong>Upgrade for more features</strong><br>
+            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+          </div>
+        </div>
+      </div>
+      
+      <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
+        <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+        <span>Credits Management</span>
+      </button>
+      <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
+        <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+        <span>View Pricing Plans</span>
+      </button>
+      <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
+        <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+        <span>VIP Access</span>
+      </button>
+      <div class="popup-divider"></div>
+      <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
+        <i data-lucide="chevron-down" class="w-5 h-5"></i>
+        <span>Close</span>
+      </button>
+    </div>
+  </div>
 
   <main class="pt-28 pb-12 relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     
@@ -589,7 +762,10 @@
     'solo_web': { name: 'Indie', credits: 10, features: ['10 generations/month', 'Basic Git Sync', 'Community support', '1 active repository', '7-day history'] },
     'pro_web': { name: 'Startup', credits: 50, features: ['50 generations/month', 'Gemini Prompt Enhancer', 'Advanced Git Sync', 'Priority support', '5 active repositories', '30-day history', 'Usage metrics'] },
     'api_dev': { name: 'Scale', credits: 100, features: ['100 generations/month', 'Unlimited repositories', 'Advanced resilience', 'Dedicated API', 'SSO', '90-day history', 'Custom code analysis'] },
-    'api_scale': { name: 'Enterprise', credits: 500, features: ['500 generations/month', 'Unlimited repositories', '99.9% SLA', '24/7 dedicated support', 'SSO', 'On-premise possible'] }
+    'api_scale': { name: 'Enterprise', credits: 500, features: ['500 generations/month', 'Unlimited repositories', '99.9% SLA', '24/7 dedicated support', 'SSO', 'On-premise possible'] },
+    'vip_solo': { name: 'VIP Solo', credits: 500, features: ['500 Forge credits/month', 'Unlimited chat', 'Priority support', '10 active repositories', 'Advanced AI models'] },
+    'vip_pro': { name: 'VIP Pro', credits: 2000, features: ['2000 Forge credits/month', 'Unlimited chat', '24/7 priority support', 'Unlimited repositories', 'Advanced AI + Custom models', 'Team collaboration'] },
+    'vip_enterprise': { name: 'VIP Enterprise', credits: 10000, features: ['10000 Forge credits/month', 'Unlimited chat', 'Dedicated support', 'Unlimited repositories', 'Custom AI training', 'SSO & SAML', 'SLA guarantee'] }
   };
 
   const PLAN_CREDITS = {
@@ -597,8 +773,14 @@
     'solo_web': 10,
     'pro_web': 50,
     'api_dev': 100,
-    'api_scale': 500
+    'api_scale': 500,
+    'vip_solo': 500,
+    'vip_pro': 2000,
+    'vip_enterprise': 10000
   };
+
+  let currentPlanType = 'free_tier';
+  let isVip = false;
 
   function toggleSidebar() {
     document.getElementById('sidebar').classList.toggle('open');
@@ -641,6 +823,23 @@
     if (window.lucide) lucide.createIcons();
   }
 
+  // Credit popup functions
+  function openCreditPopup() {
+    document.getElementById('credit-popup').classList.add('show');
+  }
+  function closeCreditPopup() {
+    document.getElementById('credit-popup').classList.remove('show');
+  }
+  
+  // Close popup when clicking outside
+  document.addEventListener('click', function(event) {
+    const popup = document.getElementById('credit-popup');
+    const trigger = document.getElementById('credits-nav-trigger');
+    if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+      closeCreditPopup();
+    }
+  });
+
   async function loadCreditsData() {
     try {
       const [creditsResponse, subscriptionResponse] = await Promise.all([
@@ -650,6 +849,18 @@
 
       const creditsData = creditsResponse.data;
       const subData = subscriptionResponse.data.subscription;
+
+      // Update navbar credits
+      const navCreditsAmount = document.getElementById('nav-credits-amount');
+      if (navCreditsAmount) {
+        navCreditsAmount.textContent = creditsData.forge_credits;
+      }
+      
+      // Update popup credits
+      const popupCreditsAmount = document.getElementById('popup-credits-amount');
+      if (popupCreditsAmount) {
+        popupCreditsAmount.textContent = creditsData.forge_credits;
+      }
 
       // Update basic stats
       document.getElementById('forgeCredits').textContent = creditsData.forge_credits;
@@ -680,6 +891,35 @@
       // Credits hint
       const monthlyCredits = PLAN_CREDITS[creditsData.plan_type] || 1;
       document.getElementById('creditsHint').textContent = monthlyCredits > 0 ? `${monthlyCredits} credits / month` : '1 credit (one-time)';
+
+      // Update plan badge in popup
+      const popupPlanBadge = document.getElementById('popup-plan-badge');
+      const navVipIndicator = document.getElementById('nav-vip-indicator');
+      if (popupPlanBadge) {
+        if (creditsData.is_vip) {
+          popupPlanBadge.textContent = (creditsData.plan_name || 'VIP').toUpperCase();
+          popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
+          if (navVipIndicator) navVipIndicator.style.display = 'inline-block';
+          isVip = true;
+        } else {
+          popupPlanBadge.textContent = (creditsData.plan_name || 'Free').toUpperCase();
+          popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
+          if (navVipIndicator) navVipIndicator.style.display = 'none';
+          isVip = false;
+        }
+      }
+      
+      currentPlanType = creditsData.plan_type || 'free_tier';
+
+      // Show upgrade message only for free tier users
+      const upgradeMessageContainer = document.getElementById('upgrade-message-container');
+      if (upgradeMessageContainer) {
+        if (currentPlanType === 'free_tier' || (creditsData.forge_credits <= 5 && !isVip)) {
+          upgradeMessageContainer.style.display = 'block';
+        } else {
+          upgradeMessageContainer.style.display = 'none';
+        }
+      }
 
       // Show alert if needed
       if (creditsData.plan_status === 'past_due') {
@@ -813,6 +1053,44 @@
     }
   }
 
+  // Refresh credits periodically (every 30 seconds)
+  let creditsInterval = null;
+  function startCreditsRefresh() {
+    if (creditsInterval) clearInterval(creditsInterval);
+    creditsInterval = setInterval(() => {
+      loadCreditsData();
+    }, 30000);
+  }
+
+  // Event listener for credits nav trigger
+  document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openCreditPopup();
+  });
+
+  // Re-init Lucide after popup opens
+  function reinitLucide() {
+    setTimeout(() => {
+      if (window.lucide) lucide.createIcons();
+    }, 50);
+  }
+
+  // Observer to reinit Lucide when popup opens
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      if (mutation.attributeName === 'class') {
+        const popup = document.getElementById('credit-popup');
+        if (popup && popup.classList.contains('show')) {
+          reinitLucide();
+        }
+      }
+    });
+  });
+  const popupElement = document.getElementById('credit-popup');
+  if (popupElement) {
+    observer.observe(popupElement, { attributes: true });
+  }
+
   // Mobile menu toggle
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
@@ -845,6 +1123,7 @@
   window.addEventListener('load', () => {
     initLucide();
     checkAuthAndLoad();
+    startCreditsRefresh();
   });
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
