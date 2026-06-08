@@ -3,6 +3,7 @@ Routes Admin - Interface d'administration Mindus Forge
 Sécurisée avec double authentification (OAuth + mot de passe admin).
 Gestion des utilisateurs, codes VIP, statistiques et configuration.
 AVEC ROUTE POUR CHANGER LE MOT DE PASSE ADMIN
+ET POSSIBILITÉ DE PROMOUVOIR N'IMPORTE QUEL UTILISATEUR EN ADMIN
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
@@ -175,9 +176,15 @@ def api_get_users():
 def api_update_user(user_id):
     """
     Met à jour un utilisateur.
+    Permet à un admin de modifier: name, email, plan, credits, status, et droits admin.
     """
     try:
         data = request.get_json()
+        
+        # EMPÊCHER un admin de se retirer ses propres droits admin
+        if user_id == session.get('user_id') and 'is_admin' in data and not data['is_admin']:
+            return jsonify({'success': False, 'error': "Vous ne pouvez pas retirer vos propres droits admin"}), 400
+        
         result = update_user_by_admin(user_id, data)
         return jsonify(result)
         
