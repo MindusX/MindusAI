@@ -59,7 +59,6 @@
       z-index: 1;
     }
 
-    /* Navigation styles */
     nav {
       background: rgba(255, 255, 255, 0.7) !important;
       backdrop-filter: blur(10px) !important;
@@ -134,6 +133,18 @@
     .plan-vip-solo { background: #fef3c7; color: #92400e; }
     .plan-vip-pro { background: #fed7aa; color: #9a3412; }
     .plan-vip-enterprise { background: #e0e7ff; color: #3730a3; }
+
+    .admin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      background: #1e293b;
+      color: #f59e0b;
+    }
 
     .btn-icon {
       padding: 0.5rem;
@@ -362,7 +373,7 @@
         <tbody id="usersTableBody">
           <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading users...</td></tr>
         </tbody>
-      </table>
+       </table>
     </div>
 
     <!-- Pagination -->
@@ -419,7 +430,7 @@
             <tbody id="vipCodesTableBody">
               <tr><td colspan="5" class="text-center py-4 text-gray-500">Loading...</td></tr>
             </tbody>
-          </table>
+           </table>
         </div>
       </div>
     </div>
@@ -511,76 +522,182 @@
         <td><span class="plan-badge plan-${u.plan_type.replace('_', '-')}">${u.plan_type === 'free_tier' ? 'Free' : u.plan_type.toUpperCase()}</span></td>
         <td class="font-mono">${u.forge_credits}</td>
         <td><span class="status-badge ${u.is_active ? 'status-active' : 'status-inactive'}">${u.is_active ? 'Active' : 'Suspended'}</span></td>
-        <td><span class="status-badge ${u.is_admin ? 'status-active' : 'status-inactive'}">${u.is_admin ? 'Yes' : 'No'}</span></td>
-        <td><div class="flex gap-1"><button onclick="editUser(${u.id}, '${u.name}', '${u.email}', ${u.is_active}, ${u.is_admin}, '${u.plan_type}', ${u.forge_credits})" class="btn-icon"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="suspendUser(${u.id}, ${u.is_active})" class="btn-icon"><i data-lucide="${u.is_active ? 'pause-circle' : 'play-circle'}" class="w-4 h-4"></i></button><button onclick="deleteUser(${u.id})" class="btn-icon text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>
+        <td>${u.is_admin ? '<span class="admin-badge"><i data-lucide="shield" class="w-3 h-3"></i> Admin</span>' : '<span class="text-gray-400 text-xs">—</span>'}</td>
+        <td><div class="flex gap-1"><button onclick="openUserModal(${u.id}, '${escapeHtml(u.name || '')}', '${escapeHtml(u.email || '')}', ${u.is_active}, ${u.is_admin}, '${u.plan_type}', ${u.forge_credits})" class="btn-icon"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="suspendUser(${u.id}, ${u.is_active})" class="btn-icon"><i data-lucide="${u.is_active ? 'pause-circle' : 'play-circle'}" class="w-4 h-4"></i></button><button onclick="deleteUser(${u.id})" class="btn-icon text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>
       </tr>
     `).join('');
     setTimeout(initLucide, 50);
   }
 
-  function editUser(id, name, email, isActive, isAdmin, planType, credits) { openUserModal(id, name, email, isActive, isAdmin, planType, credits); }
-  function suspendUser(id, isActive) { updateUserStatus(id, !isActive); }
-  function deleteUser(id) { if (confirm('Delete this user permanently?')) performDeleteUser(id); }
-
-  async function updateUserStatus(id, suspend) {
-    try { await fetch(`/admin/api/users/${id}/suspend`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ suspend }) }); loadUsers(); } catch(e) { alert('Error'); }
-  }
-  async function performDeleteUser(id) {
-    try { await fetch(`/admin/api/users/${id}`, { method: 'DELETE' }); loadUsers(); } catch(e) { alert('Error'); }
-  }
-
   function openUserModal(id, name, email, isActive, isAdmin, planType, credits) {
-    const html = `
-      <div class="modal-overlay show" id="userModal"><div class="modal-container"><div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold">Edit User</h3><button onclick="closeUserModal()">✕</button></div>
-      <input type="text" id="editName" value="${escapeHtml(name)}" placeholder="Name" class="form-input mb-3">
-      <input type="email" id="editEmail" value="${escapeHtml(email)}" placeholder="Email" class="form-input mb-3">
-      <select id="editPlan" class="form-input mb-3"><option value="free_tier" ${planType === 'free_tier' ? 'selected' : ''}>Free</option><option value="vip_solo" ${planType === 'vip_solo' ? 'selected' : ''}>VIP Solo</option><option value="vip_pro" ${planType === 'vip_pro' ? 'selected' : ''}>VIP Pro</option><option value="vip_enterprise" ${planType === 'vip_enterprise' ? 'selected' : ''}>VIP Enterprise</option></select>
-      <input type="number" id="editCredits" value="${credits}" class="form-input mb-3">
-      <label class="flex items-center mb-3"><input type="checkbox" id="editIsActive" ${isActive ? 'checked' : ''}> <span class="ml-2">Active</span></label>
-      <label class="flex items-center mb-3"><input type="checkbox" id="editIsAdmin" ${isAdmin ? 'checked' : ''}> <span class="ml-2">Admin</span></label>
-      <div class="flex gap-2"><button onclick="saveUserEdit(${id})" class="flex-1 py-2 bg-blue-600 text-white rounded-lg">Save</button><button onclick="closeUserModal()" class="flex-1 py-2 border rounded-lg">Cancel</button></div></div></div>
+    const modalHtml = `
+      <div class="modal-overlay show" id="userModal">
+        <div class="modal-container">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">Edit User</h3>
+            <button onclick="closeUserModal()" class="text-gray-400 hover:text-gray-600">✕</button>
+          </div>
+          <input type="text" id="editName" value="${escapeHtml(name)}" placeholder="Name" class="form-input mb-3">
+          <input type="email" id="editEmail" value="${escapeHtml(email)}" placeholder="Email" class="form-input mb-3">
+          <select id="editPlan" class="form-input mb-3">
+            <option value="free_tier" ${planType === 'free_tier' ? 'selected' : ''}>Free</option>
+            <option value="vip_solo" ${planType === 'vip_solo' ? 'selected' : ''}>VIP Solo (500 credits)</option>
+            <option value="vip_pro" ${planType === 'vip_pro' ? 'selected' : ''}>VIP Pro (2000 credits)</option>
+            <option value="vip_enterprise" ${planType === 'vip_enterprise' ? 'selected' : ''}>VIP Enterprise (10000 credits)</option>
+          </select>
+          <input type="number" id="editCredits" value="${credits}" class="form-input mb-3" placeholder="Credits">
+          <label class="flex items-center mb-3 cursor-pointer">
+            <input type="checkbox" id="editIsActive" ${isActive ? 'checked' : ''} class="mr-2">
+            <span class="text-sm text-gray-700">✅ Active Account</span>
+          </label>
+          <label class="flex items-center mb-4 cursor-pointer">
+            <input type="checkbox" id="editIsAdmin" ${isAdmin ? 'checked' : ''} class="mr-2">
+            <span class="text-sm text-gray-700"><i data-lucide="shield" class="w-4 h-4 inline mr-1 text-amber-600"></i> 👑 Admin (full access to admin panel)</span>
+          </label>
+          <div class="flex gap-2">
+            <button onclick="saveUserEdit(${id})" class="flex-1 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Save Changes</button>
+            <button onclick="closeUserModal()" class="flex-1 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition">Cancel</button>
+          </div>
+        </div>
+      </div>
     `;
-    document.body.insertAdjacentHTML('beforeend', html);
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
     setTimeout(initLucide, 50);
   }
+
   function closeUserModal() { document.getElementById('userModal')?.remove(); }
+
   async function saveUserEdit(id) {
-    const data = { name: document.getElementById('editName').value, email: document.getElementById('editEmail').value, plan_type: document.getElementById('editPlan').value, forge_credits: parseInt(document.getElementById('editCredits').value), is_active: document.getElementById('editIsActive').checked, is_admin: document.getElementById('editIsAdmin').checked };
-    try { await fetch(`/admin/api/users/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); closeUserModal(); loadUsers(); } catch(e) { alert('Error'); }
+    const data = {
+      name: document.getElementById('editName').value,
+      email: document.getElementById('editEmail').value,
+      plan_type: document.getElementById('editPlan').value,
+      forge_credits: parseInt(document.getElementById('editCredits').value),
+      is_active: document.getElementById('editIsActive').checked,
+      is_admin: document.getElementById('editIsAdmin').checked
+    };
+    try {
+      const response = await fetch(`/admin/api/users/${id}`, { 
+        method: 'PUT', 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify(data) 
+      });
+      const result = await response.json();
+      if (result.success) {
+        showToast('✅ User updated successfully');
+        closeUserModal();
+        loadUsers();
+        loadStats();
+      } else {
+        showToast(result.error || 'Error updating user', true);
+      }
+    } catch(e) { showToast('Error updating user', true); }
+  }
+
+  function suspendUser(id, isActive) { updateUserStatus(id, !isActive); }
+  function deleteUser(id) { if (confirm('⚠️ Permanently delete this user? All their data will be lost.')) performDeleteUser(id); }
+
+  async function updateUserStatus(id, suspend) {
+    try { 
+      await fetch(`/admin/api/users/${id}/suspend`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ suspend }) }); 
+      showToast(suspend ? 'User suspended' : 'User activated');
+      loadUsers(); 
+    } catch(e) { showToast('Error', true); }
+  }
+  
+  async function performDeleteUser(id) {
+    try { 
+      await fetch(`/admin/api/users/${id}`, { method: 'DELETE' }); 
+      showToast('User deleted');
+      loadUsers(); 
+      loadStats();
+    } catch(e) { showToast('Error deleting user', true); }
+  }
+
+  function showToast(message, isError = false) {
+    const toast = document.createElement('div');
+    toast.className = `fixed bottom-4 right-4 px-4 py-2 rounded-lg text-white z-50 ${isError ? 'bg-red-500' : 'bg-gray-800'}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
   }
 
   async function loadVipCodes() {
-    try { const r = await fetch('/admin/api/vip-codes'); const d = await r.json(); if (d.success) { document.getElementById('vipCodesTableBody').innerHTML = d.codes.map(c => `<tr class="border-b"><td class="py-2 font-mono text-xs">${c.code}</td><td>${c.plan_type}</td><td>${c.used_count}/${c.max_uses}</td><td>${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'Never'}</td><td><button onclick="deleteVipCode(${c.id})" class="text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`).join(''); setTimeout(initLucide, 50); } } catch(e) { console.error(e); }
+    try { 
+      const r = await fetch('/admin/api/vip-codes'); 
+      const d = await r.json(); 
+      if (d.success) { 
+        document.getElementById('vipCodesTableBody').innerHTML = d.codes.map(c => `<tr class="border-b"><td class="py-2 font-mono text-xs">${c.code}</td><td>${c.plan_type}</td><td>${c.used_count}/${c.max_uses}</td><td>${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'Never'}</td><td><button onclick="deleteVipCode(${c.id})" class="text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`).join(''); 
+        setTimeout(initLucide, 50);
+      } 
+    } catch(e) { console.error(e); }
   }
+  
   async function generateVipCode() {
-    const plan_type = document.getElementById('vipPlanType').value, max_uses = parseInt(document.getElementById('vipMaxUses').value), expires_days = document.getElementById('vipExpiresDays').value ? parseInt(document.getElementById('vipExpiresDays').value) : null;
-    try { const r = await fetch('/admin/api/vip-codes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan_type, max_uses, expires_days }) }); const d = await r.json(); if (d.success) { document.getElementById('generatedCodeValue').innerText = d.code; document.getElementById('generatedCode').classList.remove('hidden'); loadVipCodes(); } else alert('Error: ' + d.error); } catch(e) { alert('Error'); }
+    const plan_type = document.getElementById('vipPlanType').value, 
+          max_uses = parseInt(document.getElementById('vipMaxUses').value), 
+          expires_days = document.getElementById('vipExpiresDays').value ? parseInt(document.getElementById('vipExpiresDays').value) : null;
+    try { 
+      const r = await fetch('/admin/api/vip-codes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan_type, max_uses, expires_days }) }); 
+      const d = await r.json(); 
+      if (d.success) { 
+        document.getElementById('generatedCodeValue').innerText = d.code; 
+        document.getElementById('generatedCode').classList.remove('hidden'); 
+        loadVipCodes(); 
+      } else alert('Error: ' + d.error); 
+    } catch(e) { alert('Error'); }
   }
+  
   function copyGeneratedCode() { navigator.clipboard.writeText(document.getElementById('generatedCodeValue').innerText); alert('Copied!'); }
-  async function deleteVipCode(id) { if (confirm('Delete this VIP code?')) { await fetch(`/admin/api/vip-codes/${id}`, { method: 'DELETE' }); loadVipCodes(); } }
+  
+  async function deleteVipCode(id) { 
+    if (confirm('Delete this VIP code?')) { 
+      await fetch(`/admin/api/vip-codes/${id}`, { method: 'DELETE' }); 
+      loadVipCodes(); 
+    } 
+  }
 
   async function loadStats() {
-    try { const r = await fetch('/admin/api/stats'); const d = await r.json(); if (d.success) {
-      document.getElementById('statTotalUsers').innerText = d.users.total; document.getElementById('statActiveUsers').innerText = d.users.active;
-      const vipCount = (d.subscriptions.vip_solo||0)+(d.subscriptions.vip_pro||0)+(d.subscriptions.vip_enterprise||0);
-      document.getElementById('statVipUsers').innerText = vipCount; document.getElementById('statTotalCredits').innerText = d.subscriptions.total_credits;
-      document.getElementById('forgeTotal').innerText = d.forge.total_tasks; document.getElementById('forgeCompleted').innerText = d.forge.completed;
-      document.getElementById('forgeFailed').innerText = d.forge.failed; const pct = d.forge.total_tasks ? (d.forge.completed/d.forge.total_tasks)*100 : 0;
-      document.getElementById('forgeProgressBar').style.width = pct+'%'; document.getElementById('chatTotal').innerText = d.chat.total_messages;
-      if (platformChart) platformChart.destroy(); platformChart = new Chart(document.getElementById('platformChart'), { type: 'doughnut', data: { labels: ['GitHub', 'GitLab', 'Bitbucket'], datasets: [{ data: [d.users.by_platform.github||0, d.users.by_platform.gitlab||0, d.users.by_platform.bitbucket||0], backgroundColor: ['#24292e', '#fc6d26', '#0052cc'] }] } });
-      if (subscriptionChart) subscriptionChart.destroy(); subscriptionChart = new Chart(document.getElementById('subscriptionChart'), { type: 'bar', data: { labels: ['Free', 'VIP Solo', 'VIP Pro', 'VIP Enterprise'], datasets: [{ label: 'Users', data: [d.subscriptions.free||0, d.subscriptions.vip_solo||0, d.subscriptions.vip_pro||0, d.subscriptions.vip_enterprise||0], backgroundColor: '#3b82f6' }] } });
-    } } catch(e) { console.error(e); }
+    try { 
+      const r = await fetch('/admin/api/stats'); 
+      const d = await r.json(); 
+      if (d.success) {
+        document.getElementById('statTotalUsers').innerText = d.users.total; 
+        document.getElementById('statActiveUsers').innerText = d.users.active;
+        const vipCount = (d.subscriptions.vip_solo||0)+(d.subscriptions.vip_pro||0)+(d.subscriptions.vip_enterprise||0);
+        document.getElementById('statVipUsers').innerText = vipCount; 
+        document.getElementById('statTotalCredits').innerText = d.subscriptions.total_credits;
+        document.getElementById('forgeTotal').innerText = d.forge.total_tasks; 
+        document.getElementById('forgeCompleted').innerText = d.forge.completed;
+        document.getElementById('forgeFailed').innerText = d.forge.failed; 
+        const pct = d.forge.total_tasks ? (d.forge.completed/d.forge.total_tasks)*100 : 0;
+        document.getElementById('forgeProgressBar').style.width = pct+'%'; 
+        document.getElementById('chatTotal').innerText = d.chat.total_messages;
+        if (platformChart) platformChart.destroy(); 
+        platformChart = new Chart(document.getElementById('platformChart'), { type: 'doughnut', data: { labels: ['GitHub', 'GitLab', 'Bitbucket'], datasets: [{ data: [d.users.by_platform.github||0, d.users.by_platform.gitlab||0, d.users.by_platform.bitbucket||0], backgroundColor: ['#24292e', '#fc6d26', '#0052cc'] }] } });
+        if (subscriptionChart) subscriptionChart.destroy(); 
+        subscriptionChart = new Chart(document.getElementById('subscriptionChart'), { type: 'bar', data: { labels: ['Free', 'VIP Solo', 'VIP Pro', 'VIP Enterprise'], datasets: [{ label: 'Users', data: [d.subscriptions.free||0, d.subscriptions.vip_solo||0, d.subscriptions.vip_pro||0, d.subscriptions.vip_enterprise||0], backgroundColor: '#3b82f6' }] } });
+      }
+    } catch(e) { console.error(e); }
   }
 
   function prevPage() { if (currentPage > 1) { currentPage--; loadUsers(); } }
   function nextPage() { if (currentPage < totalPages) { currentPage++; loadUsers(); } }
-  document.getElementById('searchUsers').addEventListener('input', e => { currentSearch = e.target.value; currentPage = 1; loadUsers(); });
-  document.getElementById('planFilter').addEventListener('change', e => { currentPlanFilter = e.target.value; currentPage = 1; loadUsers(); });
+  
+  document.getElementById('searchUsers')?.addEventListener('input', e => { currentSearch = e.target.value; currentPage = 1; loadUsers(); });
+  document.getElementById('planFilter')?.addEventListener('change', e => { currentPlanFilter = e.target.value; currentPage = 1; loadUsers(); });
+  
   function saveSettings() { alert('Settings saved (demo)'); }
 
   function escapeHtml(t) { if (!t) return ''; const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
 
-  window.addEventListener('load', () => { initLucide(); loadUsers(); loadStats(); });
+  window.addEventListener('load', () => { 
+    initLucide(); 
+    loadUsers(); 
+    loadStats(); 
+    document.getElementById('tab-users').classList.add('border-b-2', 'border-black', 'text-gray-900');
+    document.getElementById('tab-users-nav').classList.add('active');
+  });
   setTimeout(initLucide, 100);
 </script>
 </body>
