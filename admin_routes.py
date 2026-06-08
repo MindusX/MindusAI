@@ -3,7 +3,6 @@ Routes Admin - Interface d'administration Mindus Forge
 Sécurisée avec double authentification (OAuth + mot de passe admin).
 Gestion des utilisateurs, codes VIP, statistiques et configuration.
 AVEC ROUTE POUR CHANGER LE MOT DE PASSE ADMIN
-ET POSSIBILITÉ DE PROMOUVOIR N'IMPORTE QUEL UTILISATEUR EN ADMIN
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
@@ -16,7 +15,7 @@ from handlers import (
     set_admin_password, verify_admin_second_factor, create_admin_session,
     get_admin_users, update_user_by_admin, delete_user_by_admin,
     suspend_user, get_admin_stats, is_admin_session_valid,
-    verify_admin_password, hash_admin_password
+    verify_admin_password
 )
 from models import db, User, Subscription, VipCode
 from payments_handlers import create_vip_code, get_all_vip_codes, delete_vip_code
@@ -29,7 +28,7 @@ admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 def admin_session_required(f):
     """
     Décorateur pour vérifier la session admin.
-    Similaire à admin_required mais pour les pages HTML.
+    Utilisé pour les pages qui nécessitent DÉJÀ d'être admin authentifié.
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -38,9 +37,12 @@ def admin_session_required(f):
         if not user_id:
             return redirect(url_for('connect'))
         
+        # Vérifier que l'utilisateur est admin
         if not is_admin_user(user_id):
-            return redirect(url_for('dashboard'))
+            # Si pas admin, rediriger vers setup-password pour devenir admin
+            return redirect(url_for('admin.admin_setup_password'))
         
+        # Vérifier que la session admin est valide (mot de passe déjà entré)
         if not is_admin_session_valid(user_id):
             # Session admin expirée, rediriger vers login admin
             return redirect(url_for('admin.admin_login_page'))
@@ -49,25 +51,27 @@ def admin_session_required(f):
     return decorated_function
 
 
-# ==================== ROUTES HTML ====================
+# ==================== ROUTES HTML (ACCESSIBLES SANS SESSION ADMIN) ====================
 
 @admin_bp.route('/setup-password', methods=['GET', 'POST'])
 def admin_setup_password():
     """
     Page de configuration du mot de passe admin.
-    Accessible uniquement aux utilisateurs admin qui n'ont pas encore défini leur mot de passe.
+    Accessible à TOUS les utilisateurs connectés (même non-admin).
+    C'est ici qu'on devient admin pour la première fois.
     """
     user_id = session.get('user_id')
     
     if not user_id:
         return redirect(url_for('connect'))
     
-    if not is_admin_user(user_id):
-        return redirect(url_for('dashboard'))
-    
-    # Si déjà configuré, rediriger vers le dashboard admin
-    if not needs_admin_password_setup(user_id):
-        return redirect(url_for('admin.admin_dashboard'))
+    # Si l'utilisateur est déjà admin ET a déjà un mot de passe configuré
+    if is_admin_user(user_id) and not needs_admin_password_setup(user_id):
+        # Rediriger vers le dashboard admin
+        if is_admin_session_valid(user_id):
+            return redirect(url_for('admin.admin_dashboard'))
+        else:
+            return redirect(url_for('admin.admin_login_page'))
     
     if request.method == 'POST':
         password = request.form.get('password', '').strip()
@@ -83,7 +87,9 @@ def admin_setup_password():
             return render_template('admin_setup_password.html', error="Le mot de passe doit contenir au moins 6 caractères")
         
         if set_admin_password(user_id, password):
-            # Mot de passe défini, rediriger vers la page de connexion admin
+            # Mot de passe défini - l'utilisateur devient admin automatiquement
+            logger.info(f"✅ User {user_id} est maintenant admin suite à la création du mot de passe")
+            # Rediriger vers la page de connexion admin
             return redirect(url_for('admin.admin_login_page'))
         else:
             return render_template('admin_setup_password.html', error="Erreur lors de la configuration du mot de passe")
@@ -95,14 +101,17 @@ def admin_setup_password():
 def admin_login_page():
     """
     Page de connexion admin (deuxième facteur).
+    Accessible à TOUS les utilisateurs qui ont déjà configuré leur mot de passe admin.
     """
     user_id = session.get('user_id')
     
     if not user_id:
         return redirect(url_for('connect'))
     
+    # Vérifier si l'utilisateur est admin
     if not is_admin_user(user_id):
-        return redirect(url_for('dashboard'))
+        # Si pas admin, rediriger vers setup-password
+        return redirect(url_for('admin.admin_setup_password'))
     
     # Vérifier si l'utilisateur a déjà configuré son mot de passe
     if needs_admin_password_setup(user_id):
@@ -144,19 +153,17 @@ def admin_logout():
 def admin_dashboard():
     """
     Dashboard admin principal.
+    Nécessite d'être admin ET d'avoir une session admin valide.
     """
     return render_template('admin_dashboard.html')
 
 
-# ==================== ROUTES API ====================
+# ==================== ROUTES API (NÉCESSITENT SESSION ADMIN VALIDE) ====================
 
 @admin_bp.route('/api/users', methods=['GET'])
 @admin_required
 def api_get_users():
-    """
-    Récupère la liste des utilisateurs avec pagination et filtres.
-    Query params: page, per_page, search, plan_filter
-    """
+    """Récupère la liste des utilisateurs avec pagination et filtres."""
     try:
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 20, type=int)
@@ -174,14 +181,11 @@ def api_get_users():
 @admin_bp.route('/api/users/<int:user_id>', methods=['PUT'])
 @admin_required
 def api_update_user(user_id):
-    """
-    Met à jour un utilisateur.
-    Permet à un admin de modifier: name, email, plan, credits, status, et droits admin.
-    """
+    """Met à jour un utilisateur."""
     try:
         data = request.get_json()
         
-        # EMPÊCHER un admin de se retirer ses propres droits admin
+        # Empêcher un admin de se retirer ses propres droits admin
         if user_id == session.get('user_id') and 'is_admin' in data and not data['is_admin']:
             return jsonify({'success': False, 'error': "Vous ne pouvez pas retirer vos propres droits admin"}), 400
         
@@ -196,11 +200,8 @@ def api_update_user(user_id):
 @admin_bp.route('/api/users/<int:user_id>', methods=['DELETE'])
 @admin_required
 def api_delete_user(user_id):
-    """
-    Supprime un utilisateur.
-    """
+    """Supprime un utilisateur."""
     try:
-        # Empêcher la suppression de son propre compte
         if user_id == session.get('user_id'):
             return jsonify({'success': False, 'error': "Vous ne pouvez pas supprimer votre propre compte"}), 400
         
@@ -215,15 +216,11 @@ def api_delete_user(user_id):
 @admin_bp.route('/api/users/<int:user_id>/suspend', methods=['POST'])
 @admin_required
 def api_suspend_user(user_id):
-    """
-    Suspend ou réactive un utilisateur.
-    Body: {"suspend": true/false}
-    """
+    """Suspend ou réactive un utilisateur."""
     try:
         data = request.get_json()
         suspend = data.get('suspend', False)
         
-        # Empêcher la suspension de son propre compte
         if suspend and user_id == session.get('user_id'):
             return jsonify({'success': False, 'error': "Vous ne pouvez pas suspendre votre propre compte"}), 400
         
@@ -238,9 +235,7 @@ def api_suspend_user(user_id):
 @admin_bp.route('/api/stats', methods=['GET'])
 @admin_required
 def api_get_stats():
-    """
-    Récupère les statistiques globales.
-    """
+    """Récupère les statistiques globales."""
     try:
         stats = get_admin_stats()
         return jsonify(stats)
@@ -253,9 +248,7 @@ def api_get_stats():
 @admin_bp.route('/api/vip-codes', methods=['GET'])
 @admin_required
 def api_get_vip_codes():
-    """
-    Récupère tous les codes VIP.
-    """
+    """Récupère tous les codes VIP."""
     try:
         codes = get_all_vip_codes()
         return jsonify({'success': True, 'codes': codes})
@@ -268,10 +261,7 @@ def api_get_vip_codes():
 @admin_bp.route('/api/vip-codes', methods=['POST'])
 @admin_required
 def api_create_vip_code():
-    """
-    Crée un nouveau code VIP.
-    Body: {"plan_type": "vip_solo", "max_uses": 1, "expires_days": 30}
-    """
+    """Crée un nouveau code VIP."""
     try:
         data = request.get_json()
         plan_type = data.get('plan_type', 'vip_solo')
@@ -296,9 +286,7 @@ def api_create_vip_code():
 @admin_bp.route('/api/vip-codes/<int:code_id>', methods=['DELETE'])
 @admin_required
 def api_delete_vip_code(code_id):
-    """
-    Supprime un code VIP.
-    """
+    """Supprime un code VIP."""
     try:
         result = delete_vip_code(code_id)
         return jsonify({'success': result})
@@ -311,11 +299,8 @@ def api_delete_vip_code(code_id):
 @admin_bp.route('/api/settings', methods=['GET', 'PUT'])
 @admin_required
 def api_settings():
-    """
-    Récupère ou met à jour la configuration globale.
-    """
+    """Récupère ou met à jour la configuration globale."""
     if request.method == 'GET':
-        # Pour l'instant, retourner des valeurs par défaut
         return jsonify({
             'success': True,
             'settings': {
@@ -326,11 +311,9 @@ def api_settings():
                 'default_api_rate_limit': 60
             }
         })
-    
-    else:  # PUT
+    else:
         try:
             data = request.get_json()
-            # Sauvegarder les paramètres (à implémenter)
             logger.info(f"Configuration mise à jour par admin: {data}")
             return jsonify({'success': True})
         except Exception as e:
@@ -343,10 +326,7 @@ def api_settings():
 @admin_bp.route('/api/admin/change-password', methods=['POST'])
 @admin_required
 def api_change_admin_password():
-    """
-    Change le mot de passe admin de l'utilisateur connecté.
-    Utilisé par la section "Admin Security" dans les paramètres.
-    """
+    """Change le mot de passe admin de l'utilisateur connecté."""
     try:
         data = request.get_json()
         current_password = data.get('current_password', '').strip()
@@ -366,7 +346,6 @@ def api_change_admin_password():
         if not is_admin_user(user_id):
             return jsonify({'success': False, 'error': 'User is not an admin'}), 403
         
-        # Vérifier le mot de passe actuel
         user = User.query.get(user_id)
         if not user or not user.admin_password_hash:
             return jsonify({'success': False, 'error': 'No admin password set. Please use setup first.'}), 400
@@ -374,7 +353,6 @@ def api_change_admin_password():
         if not verify_admin_password(current_password, user.admin_password_hash):
             return jsonify({'success': False, 'error': 'Current password is incorrect'}), 400
         
-        # Définir le nouveau mot de passe
         if set_admin_password(user_id, new_password):
             logger.info(f"✅ Admin password changed for user {user_id}")
             return jsonify({'success': True, 'message': 'Admin password updated successfully'})
