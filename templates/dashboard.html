@@ -366,6 +366,21 @@
       margin: 0.75rem 0;
     }
 
+    /* Admin link special style */
+    .admin-link {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .admin-link:hover {
+      background: linear-gradient(135deg, #334155, #1e293b);
+      transform: translateX(4px);
+    }
+    .admin-link i {
+      color: #f59e0b;
+    }
+
     @media (max-width: 640px) {
       .credits-nav-item span:not(.credits-nav-amount) {
         display: none;
@@ -442,6 +457,17 @@
     <a href="/vip" class="flex items-center space-x-3 p-3 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors">
       <i data-lucide="crown" class="w-5 h-5"></i><span class="text-sm font-medium">VIP Access</span>
     </a>
+    
+    <!-- ==================== ADMIN LINK (visible uniquement pour les admins) ==================== -->
+    {% if user and user.is_admin %}
+    <div class="sidebar-divider"></div>
+    <a href="/admin" class="admin-link flex items-center space-x-3 p-3 rounded-lg transition-all duration-200">
+      <i data-lucide="shield" class="w-5 h-5"></i>
+      <span class="text-sm font-medium">Admin Panel</span>
+      <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">SECURE</span>
+    </a>
+    {% endif %}
+    
     <div class="sidebar-divider"></div>
     <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
       <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
@@ -606,6 +632,12 @@
             <i data-lucide="git-branch" class="w-3 h-3 mr-1"></i>
             {{ user.platform|capitalize if user and user.platform else 'GitHub' }}
           </span>
+          {% if user and user.is_admin %}
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-white">
+            <i data-lucide="shield" class="w-3 h-3"></i>
+            Admin
+          </span>
+          {% endif %}
         </div>
         <p class="text-gray-600 text-sm mb-1" id="profile-email">
           <i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>
