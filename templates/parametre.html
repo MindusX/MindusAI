@@ -200,6 +200,41 @@
     }
     .sidebar-overlay.open { opacity: 1; visibility: visible; }
 
+    /* Admin link special style */
+    .admin-link {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 12px;
+    }
+    .admin-link:hover {
+      background: linear-gradient(135deg, #334155, #1e293b);
+      transform: translateX(4px);
+    }
+    .admin-link i {
+      color: #f59e0b;
+    }
+
+    /* Admin Password Section */
+    .admin-card {
+      border: 1px solid #e2e8f0;
+      background: rgba(0, 0, 0, 0.02);
+      border-radius: 20px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .admin-card h3 {
+      color: #1e293b;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    .admin-card .help-text {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-bottom: 1rem;
+    }
+
     nav.main-nav {
       background: rgba(255, 255, 255, 0.7) !important;
       backdrop-filter: blur(10px) !important;
@@ -691,6 +726,17 @@
     <i data-lucide="external-link" class="w-3 h-3 ml-auto"></i>
   </a>
 
+  <!-- ==================== ADMIN LINK (visible uniquement pour les admins) ==================== -->
+  {% if user and user.is_admin %}
+  <div class="mt-2 mb-2">
+    <a href="/admin" class="admin-link flex items-center space-x-3 p-3 rounded-lg transition-all duration-200">
+      <i data-lucide="shield" class="w-5 h-5"></i>
+      <span class="text-sm font-medium">Admin Panel</span>
+      <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">SECURE</span>
+    </a>
+  </div>
+  {% endif %}
+
   <div class="space-y-1 mt-4">
     <a href="/dashboard" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
       <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-sm font-medium">Dashboard</span>
@@ -874,6 +920,56 @@
       </div>
     </div>
   </div>
+
+  <!-- ==================== ADMIN PASSWORD SECTION (visible uniquement pour les admins) ==================== -->
+  {% if user and user.is_admin %}
+  <div class="settings-card p-6 md:p-8">
+    <h2 class="text-xl font-semibold mb-4 flex items-center">
+      <i data-lucide="shield" class="w-6 h-6 mr-2 text-gray-700"></i>
+      Admin Security
+    </h2>
+    <p class="text-sm text-gray-500 mb-4">Manage your admin password for the administration panel.</p>
+    
+    <div class="admin-card">
+      <h3>🔐 Admin Password</h3>
+      <p class="help-text">This password is required to access the admin dashboard. Keep it secure.</p>
+      
+      <div class="space-y-3">
+        <div class="password-wrapper">
+          <input type="password" id="admin-current-password" placeholder="Current admin password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
+          <button type="button" class="toggle-password" onclick="togglePassword('admin-current-password')">
+            <i data-lucide="eye" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="password-wrapper">
+          <input type="password" id="admin-new-password" placeholder="New admin password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
+          <button type="button" class="toggle-password" onclick="togglePassword('admin-new-password')">
+            <i data-lucide="eye" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="password-wrapper">
+          <input type="password" id="admin-confirm-password" placeholder="Confirm new admin password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
+          <button type="button" class="toggle-password" onclick="togglePassword('admin-confirm-password')">
+            <i data-lucide="eye" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div>
+          <button onclick="changeAdminPassword()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
+            <i data-lucide="key" class="w-4 h-4 inline mr-2"></i>
+            Update Admin Password
+          </button>
+        </div>
+      </div>
+      
+      <div class="mt-4 pt-3 border-t border-gray-100">
+        <div class="flex items-start gap-2 text-xs text-amber-700 bg-amber-50 p-3 rounded-lg">
+          <i data-lucide="info" class="w-4 h-4 mt-0.5"></i>
+          <span>Your admin password is stored securely using bcrypt encryption. This password is separate from your OAuth authentication and only required for admin actions.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
 
   <!-- ==================== PERSONAL ACCESS TOKENS SECTION ==================== -->
   <div class="settings-card p-6 md:p-8">
@@ -1373,21 +1469,14 @@
       const data = await response.json();
       
       if (data.success) {
-        // Update navbar credits
         const navCreditsAmount = document.getElementById('nav-credits-amount');
         const navVipIndicator = document.getElementById('nav-vip-indicator');
         
-        if (navCreditsAmount) {
-          navCreditsAmount.textContent = data.forge_credits;
-        }
+        if (navCreditsAmount) navCreditsAmount.textContent = data.forge_credits;
         
-        // Update popup credits
         const popupCreditsAmount = document.getElementById('popup-credits-amount');
-        if (popupCreditsAmount) {
-          popupCreditsAmount.textContent = data.forge_credits;
-        }
+        if (popupCreditsAmount) popupCreditsAmount.textContent = data.forge_credits;
         
-        // Update plan badge in popup
         const popupPlanBadge = document.getElementById('popup-plan-badge');
         if (popupPlanBadge) {
           if (data.is_vip) {
@@ -1405,7 +1494,6 @@
         
         currentPlanType = data.plan_type || 'free_tier';
         
-        // Show upgrade message only for free tier users
         const upgradeMessageContainer = document.getElementById('upgrade-message-container');
         if (upgradeMessageContainer) {
           if (currentPlanType === 'free_tier' || (data.forge_credits <= 5 && !isVip)) {
@@ -1420,13 +1508,49 @@
     }
   }
   
-  // Refresh credits periodically
   let creditsInterval = null;
   function startCreditsRefresh() {
     if (creditsInterval) clearInterval(creditsInterval);
-    creditsInterval = setInterval(() => {
-      loadCredits();
-    }, 30000);
+    creditsInterval = setInterval(() => { loadCredits(); }, 30000);
+  }
+
+  // ==================== ADMIN PASSWORD FUNCTIONS ====================
+  async function changeAdminPassword() {
+    const current = document.getElementById('admin-current-password').value;
+    const newPass = document.getElementById('admin-new-password').value;
+    const confirm = document.getElementById('admin-confirm-password').value;
+    
+    if (!current || !newPass) {
+      showToast('Please fill all admin password fields', true);
+      return;
+    }
+    if (newPass !== confirm) {
+      showToast('Admin passwords do not match', true);
+      return;
+    }
+    if (newPass.length < 6) {
+      showToast('Admin password must be at least 6 characters', true);
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ current_password: current, new_password: newPass })
+      });
+      const data = await response.json();
+      if (data.success) {
+        showToast('✅ Admin password updated successfully');
+        document.getElementById('admin-current-password').value = '';
+        document.getElementById('admin-new-password').value = '';
+        document.getElementById('admin-confirm-password').value = '';
+      } else {
+        showToast(data.error || 'Error updating admin password', true);
+      }
+    } catch (error) {
+      showToast('Error updating admin password', true);
+    }
   }
 
   // ==================== EMAIL FUNCTIONS ====================
@@ -1495,16 +1619,13 @@
       document.getElementById('company').value = data.company || '';
       document.getElementById('location').value = data.location || '';
       
-      // Get user platform from profile
       currentUserPlatform = data.platform || '';
       showPlatformSpecificPAT(currentUserPlatform);
       
       const phoneInput = document.getElementById('phone');
       const phoneNumber = data.phone || '';
       
-      if (phoneInputInstance) {
-        phoneInputInstance.destroy();
-      }
+      if (phoneInputInstance) phoneInputInstance.destroy();
       phoneInputInstance = window.intlTelInput(phoneInput, {
         initialCountry: "auto",
         geoIpLookup: function(callback) {
@@ -1518,11 +1639,8 @@
         preferredCountries: ['us', 'fr', 'gb', 'ca', 'ht', 'de', 'es']
       });
       
-      if (phoneNumber && phoneNumber.startsWith('+')) {
-        phoneInputInstance.setNumber(phoneNumber);
-      } else if (phoneNumber) {
-        phoneInput.value = phoneNumber;
-      }
+      if (phoneNumber && phoneNumber.startsWith('+')) phoneInputInstance.setNumber(phoneNumber);
+      else if (phoneNumber) phoneInput.value = phoneNumber;
       
       document.getElementById('email-notif').checked = data.email_notifications !== false;
       document.getElementById('push-notif').checked = data.push_notifications !== false;
@@ -1549,7 +1667,6 @@
     }
   }
   
-  // Show only the PAT card matching the connected platform and load its status
   function showPlatformSpecificPAT(platform) {
     const githubContainer = document.getElementById('github-pat-container');
     const gitlabContainer = document.getElementById('gitlab-pat-container');
@@ -1745,9 +1862,7 @@
         body: JSON.stringify({ confirmation: 'DELETE' })
       });
       const data = await response.json();
-      if (data.redirect) {
-        window.location.href = data.redirect;
-      }
+      if (data.redirect) window.location.href = data.redirect;
     } catch (error) {
       showToast('Error deleting account', true);
     }
@@ -1766,13 +1881,9 @@
 
   // ==================== REFRESH ALL PATS ====================
   function refreshAllPATs() {
-    if (currentUserPlatform === 'github') {
-      loadGithubPAT();
-    } else if (currentUserPlatform === 'gitlab') {
-      loadGitlabPAT();
-    } else if (currentUserPlatform === 'bitbucket') {
-      loadBitbucketPAT();
-    }
+    if (currentUserPlatform === 'github') loadGithubPAT();
+    else if (currentUserPlatform === 'gitlab') loadGitlabPAT();
+    else if (currentUserPlatform === 'bitbucket') loadBitbucketPAT();
     showToast('Token status refreshed');
   }
 
@@ -1780,10 +1891,7 @@
   async function saveGithubTokenManually() {
     const tokenInput = document.getElementById('github-token-input');
     const token = tokenInput.value.trim();
-    if (!token) {
-      showToast('Please enter a GitHub token', true);
-      return;
-    }
+    if (!token) { showToast('Please enter a GitHub token', true); return; }
     showToast('🔍 Verifying token...', false);
     try {
       const response = await fetch('/api/user/pat/github', {
@@ -1796,21 +1904,14 @@
         showToast('✅ GitHub token saved successfully!');
         tokenInput.value = '';
         await loadGithubPAT();
-      } else {
-        showToast('❌ ' + data.error, true);
-      }
-    } catch (error) {
-      showToast('Error: ' + error.message, true);
-    }
+      } else { showToast('❌ ' + data.error, true); }
+    } catch (error) { showToast('Error: ' + error.message, true); }
   }
 
   async function saveGitlabTokenManually() {
     const tokenInput = document.getElementById('gitlab-token-input');
     const token = tokenInput.value.trim();
-    if (!token) {
-      showToast('Please enter a GitLab token', true);
-      return;
-    }
+    if (!token) { showToast('Please enter a GitLab token', true); return; }
     showToast('🔍 Verifying token...', false);
     try {
       const response = await fetch('/api/user/pat/gitlab', {
@@ -1823,21 +1924,14 @@
         showToast('✅ GitLab token saved successfully!');
         tokenInput.value = '';
         await loadGitlabPAT();
-      } else {
-        showToast('❌ ' + data.error, true);
-      }
-    } catch (error) {
-      showToast('Error: ' + error.message, true);
-    }
+      } else { showToast('❌ ' + data.error, true); }
+    } catch (error) { showToast('Error: ' + error.message, true); }
   }
 
   async function saveBitbucketTokenManually() {
     const tokenInput = document.getElementById('bitbucket-token-input');
     const token = tokenInput.value.trim();
-    if (!token) {
-      showToast('Please enter a Bitbucket App Password', true);
-      return;
-    }
+    if (!token) { showToast('Please enter a Bitbucket App Password', true); return; }
     showToast('🔍 Verifying token...', false);
     try {
       const response = await fetch('/api/user/pat/bitbucket', {
@@ -1850,12 +1944,8 @@
         showToast('✅ Bitbucket token saved successfully!');
         tokenInput.value = '';
         await loadBitbucketPAT();
-      } else {
-        showToast('❌ ' + data.error, true);
-      }
-    } catch (error) {
-      showToast('Error: ' + error.message, true);
-    }
+      } else { showToast('❌ ' + data.error, true); }
+    } catch (error) { showToast('Error: ' + error.message, true); }
   }
 
   async function loadGithubPAT() {
@@ -1872,15 +1962,11 @@
         if (hasRepoScope) {
           statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
           statusDiv.className = 'pat-status pat-status-active';
-          if (scopesBadge) {
-            scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ repo scope OK</span>`;
-          }
+          if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ repo scope OK</span>`;
         } else {
           statusDiv.innerHTML = '<i data-lucide="alert-triangle"></i> Limited permissions';
           statusDiv.className = 'pat-status pat-status-warning';
-          if (scopesBadge) {
-            scopesBadge.innerHTML = `<span class="scope-badge scope-badge-missing">⚠️ Missing "repo" scope - cannot create repositories</span>`;
-          }
+          if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-missing">⚠️ Missing "repo" scope - cannot create repositories</span>`;
         }
         if (deleteBtn) deleteBtn.style.display = 'inline-flex';
       } else {
@@ -1890,9 +1976,7 @@
         if (scopesBadge) scopesBadge.innerHTML = '';
       }
       if (window.lucide) lucide.createIcons();
-    } catch (error) {
-      console.error('Error loading GitHub PAT:', error);
-    }
+    } catch (error) { console.error('Error loading GitHub PAT:', error); }
   }
 
   async function deleteGithubPAT() {
@@ -1904,12 +1988,8 @@
         showToast('✅ GitHub PAT deleted');
         document.getElementById('github-token-input').value = '';
         await loadGithubPAT();
-      } else {
-        showToast(data.error || 'Error deleting token', true);
-      }
-    } catch (error) {
-      showToast('Error deleting token', true);
-    }
+      } else { showToast(data.error || 'Error deleting token', true); }
+    } catch (error) { showToast('Error deleting token', true); }
   }
 
   async function loadGitlabPAT() {
@@ -1922,9 +2002,7 @@
       if (data.has_token) {
         statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
         statusDiv.className = 'pat-status pat-status-active';
-        if (scopesBadge) {
-          scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ api, write_repository OK</span>`;
-        }
+        if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ api, write_repository OK</span>`;
         if (deleteBtn) deleteBtn.style.display = 'inline-flex';
       } else {
         statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
@@ -1933,9 +2011,7 @@
         if (scopesBadge) scopesBadge.innerHTML = '';
       }
       if (window.lucide) lucide.createIcons();
-    } catch (error) {
-      console.error('Error loading GitLab PAT:', error);
-    }
+    } catch (error) { console.error('Error loading GitLab PAT:', error); }
   }
 
   async function deleteGitlabPAT() {
@@ -1947,12 +2023,8 @@
         showToast('✅ GitLab PAT deleted');
         document.getElementById('gitlab-token-input').value = '';
         await loadGitlabPAT();
-      } else {
-        showToast(data.error || 'Error deleting token', true);
-      }
-    } catch (error) {
-      showToast('Error deleting token', true);
-    }
+      } else { showToast(data.error || 'Error deleting token', true); }
+    } catch (error) { showToast('Error deleting token', true); }
   }
 
   async function loadBitbucketPAT() {
@@ -1965,9 +2037,7 @@
       if (data.has_token) {
         statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
         statusDiv.className = 'pat-status pat-status-active';
-        if (scopesBadge) {
-          scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ repository:write OK</span>`;
-        }
+        if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ repository:write OK</span>`;
         if (deleteBtn) deleteBtn.style.display = 'inline-flex';
       } else {
         statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
@@ -1976,9 +2046,7 @@
         if (scopesBadge) scopesBadge.innerHTML = '';
       }
       if (window.lucide) lucide.createIcons();
-    } catch (error) {
-      console.error('Error loading Bitbucket PAT:', error);
-    }
+    } catch (error) { console.error('Error loading Bitbucket PAT:', error); }
   }
 
   async function deleteBitbucketPAT() {
@@ -1990,21 +2058,15 @@
         showToast('✅ Bitbucket App Password deleted');
         document.getElementById('bitbucket-token-input').value = '';
         await loadBitbucketPAT();
-      } else {
-        showToast(data.error || 'Error deleting token', true);
-      }
-    } catch (error) {
-      showToast('Error deleting token', true);
-    }
+      } else { showToast(data.error || 'Error deleting token', true); }
+    } catch (error) { showToast('Error deleting token', true); }
   }
 
   // Mobile menu
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
   if (menuBtn && mobileMenu) {
-    menuBtn.addEventListener('click', function() {
-      mobileMenu.classList.toggle('hidden');
-    });
+    menuBtn.addEventListener('click', function() { mobileMenu.classList.toggle('hidden'); });
   }
 
   // Event listener for credits nav trigger
@@ -2013,28 +2075,18 @@
     openCreditPopup();
   });
 
-  // Re-init Lucide after popup opens
-  function reinitLucide() {
-    setTimeout(() => {
-      if (window.lucide) lucide.createIcons();
-    }, 50);
-  }
+  function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
 
-  // Observer to reinit Lucide when popup opens
   const observer = new MutationObserver((mutations) => {
     mutations.forEach((mutation) => {
       if (mutation.attributeName === 'class') {
         const popup = document.getElementById('credit-popup');
-        if (popup && popup.classList.contains('show')) {
-          reinitLucide();
-        }
+        if (popup && popup.classList.contains('show')) reinitLucide();
       }
     });
   });
   const popupElement = document.getElementById('credit-popup');
-  if (popupElement) {
-    observer.observe(popupElement, { attributes: true });
-  }
+  if (popupElement) observer.observe(popupElement, { attributes: true });
 
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
