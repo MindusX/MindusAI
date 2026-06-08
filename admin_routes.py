@@ -2,6 +2,7 @@
 Routes Admin - Interface d'administration Mindus Forge
 Sécurisée avec double authentification (OAuth + mot de passe admin).
 Gestion des utilisateurs, codes VIP, statistiques et configuration.
+AVEC ROUTE POUR CHANGER LE MOT DE PASSE ADMIN
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
@@ -13,7 +14,8 @@ from handlers import (
     admin_required, is_admin_user, needs_admin_password_setup,
     set_admin_password, verify_admin_second_factor, create_admin_session,
     get_admin_users, update_user_by_admin, delete_user_by_admin,
-    suspend_user, get_admin_stats, is_admin_session_valid
+    suspend_user, get_admin_stats, is_admin_session_valid,
+    verify_admin_password, hash_admin_password
 )
 from models import db, User, Subscription, VipCode
 from payments_handlers import create_vip_code, get_all_vip_codes, delete_vip_code
@@ -327,3 +329,51 @@ def api_settings():
         except Exception as e:
             logger.error(f"Erreur API update_settings: {e}")
             return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ==================== ROUTE POUR CHANGER LE MOT DE PASSE ADMIN ====================
+
+@admin_bp.route('/api/admin/change-password', methods=['POST'])
+@admin_required
+def api_change_admin_password():
+    """
+    Change le mot de passe admin de l'utilisateur connecté.
+    Utilisé par la section "Admin Security" dans les paramètres.
+    """
+    try:
+        data = request.get_json()
+        current_password = data.get('current_password', '').strip()
+        new_password = data.get('new_password', '').strip()
+        
+        if not current_password or not new_password:
+            return jsonify({'success': False, 'error': 'Current and new password required'}), 400
+        
+        if len(new_password) < 6:
+            return jsonify({'success': False, 'error': 'Password must be at least 6 characters'}), 400
+        
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        if not is_admin_user(user_id):
+            return jsonify({'success': False, 'error': 'User is not an admin'}), 403
+        
+        # Vérifier le mot de passe actuel
+        user = User.query.get(user_id)
+        if not user or not user.admin_password_hash:
+            return jsonify({'success': False, 'error': 'No admin password set. Please use setup first.'}), 400
+        
+        if not verify_admin_password(current_password, user.admin_password_hash):
+            return jsonify({'success': False, 'error': 'Current password is incorrect'}), 400
+        
+        # Définir le nouveau mot de passe
+        if set_admin_password(user_id, new_password):
+            logger.info(f"✅ Admin password changed for user {user_id}")
+            return jsonify({'success': True, 'message': 'Admin password updated successfully'})
+        else:
+            return jsonify({'success': False, 'error': 'Error updating password'}), 500
+        
+    except Exception as e:
+        logger.error(f"Erreur API change_admin_password: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
