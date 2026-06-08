@@ -1,7 +1,8 @@
 """
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
-Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub, et codes VIP
+Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub,
+codes VIP, et ADMIN DASHBOARD.
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -47,6 +48,12 @@ class User(db.Model):
     max_tokens = db.Column(db.Integer, default=4096)
     temperature = db.Column(db.Float, default=0.7)
     
+    # ==================== COLONNES ADMIN ====================
+    is_admin = db.Column(db.Boolean, default=False)
+    admin_password_hash = db.Column(db.String(255), nullable=True)
+    admin_has_set_password = db.Column(db.Boolean, default=False)
+    admin_session_created_at = db.Column(db.DateTime, nullable=True)
+    
     # Relations
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -84,6 +91,8 @@ class User(db.Model):
             'Auto_Save': self.auto_save,
             'Max_Tokens': self.max_tokens,
             'Temperature': self.temperature,
+            'is_admin': self.is_admin,
+            'admin_has_set_password': self.admin_has_set_password,
             'Date_Creation': self.created_at.isoformat() if self.created_at else None,
             'Derniere_Connexion': self.last_login.isoformat() if self.last_login else None
         }
@@ -404,7 +413,6 @@ class UserPersonalToken(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     platform = db.Column(db.String(50), nullable=False)  # 'github', 'gitlab', 'bitbucket'
     token = db.Column(db.Text, default='')
-    # CORRECTION: Utilisation de Text au lieu de String(255) pour éviter la troncature
     scopes = db.Column(db.Text, default='')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_used = db.Column(db.DateTime, nullable=True)
