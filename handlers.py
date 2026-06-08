@@ -1228,23 +1228,37 @@ def is_admin_user(user_id: int) -> bool:
 def is_authorized_admin(user_id: int) -> bool:
     """
     Vérifie si l'utilisateur est le propriétaire autorisé (ADMIN_EMAIL).
+    ⚠️ CRUCIAL: Cette fonction est appelée à CHAQUE tentative d'accès à l'admin,
+    même si l'utilisateur est déjà admin.
     """
-    admin_email = os.environ.get('ADMIN_EMAIL', '')
+    admin_email = os.environ.get('ADMIN_EMAIL', '').strip().lower()
+    
+    # Si ADMIN_EMAIL n'est pas configuré, AUCUN utilisateur ne peut être admin
     if not admin_email:
-        # Si ADMIN_EMAIL n'est pas configuré, aucun utilisateur ne peut devenir admin
-        logger.warning("⚠️ ADMIN_EMAIL non configuré - Aucun utilisateur ne peut devenir admin")
+        logger.warning("⚠️ ADMIN_EMAIL non configuré - AUCUN utilisateur ne peut devenir admin")
         return False
     
     try:
         user = User.query.get(user_id)
         if not user:
+            logger.error(f"❌ User {user_id} non trouvé")
             return False
         
-        user_email = user.custom_email or user.email
-        is_authorized = user_email == admin_email
+        # Récupérer l'email de l'utilisateur (custom_email ou email par défaut)
+        user_email = (user.custom_email or user.email or '').strip().lower()
+        
+        # Si l'utilisateur n'a pas d'email, il ne peut pas être admin
+        if not user_email:
+            logger.warning(f"❌ User {user_id} n'a pas d'email configuré")
+            return False
+        
+        # Comparaison STRICTE
+        is_authorized = (user_email == admin_email)
         
         if not is_authorized:
-            logger.warning(f"❌ Utilisateur {user_id} ({user_email}) non autorisé à être admin (ADMIN_EMAIL={admin_email})")
+            logger.warning(f"❌ REFUSÉ: user {user_id} ({user_email}) != ADMIN_EMAIL ({admin_email})")
+        else:
+            logger.info(f"✅ AUTORISÉ: user {user_id} ({user_email}) correspond à ADMIN_EMAIL")
         
         return is_authorized
     except Exception as e:
@@ -1266,7 +1280,9 @@ def set_admin_password(user_id: int, password: str) -> bool:
         
         # Vérifier que l'utilisateur est autorisé à devenir admin
         if not is_authorized_admin(user_id):
-            logger.warning(f"❌ User {user_id} ({user.email}) a tenté de devenir admin mais n'est pas autorisé (ADMIN_EMAIL={os.environ.get('ADMIN_EMAIL', 'non configuré')})")
+            admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
+            user_email = user.custom_email or user.email or 'inconnu'
+            logger.warning(f"❌ User {user_id} ({user_email}) a tenté de devenir admin mais n'est pas autorisé (ADMIN_EMAIL={admin_email})")
             return False
         
         hashed = hash_admin_password(password)
