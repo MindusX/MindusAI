@@ -147,7 +147,42 @@ with app.app_context():
         logger.info("✅ Tables PostgreSQL créées/vérifiées avec succès")
         
         # ============================================================
-        # MIGRATION AUTOMATIQUE: Convertir scopes de VARCHAR à TEXT
+        # MIGRATION: Ajouter les colonnes admin à la table users
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            columns = inspector.get_columns('users')
+            existing_columns = [col['name'] for col in columns]
+            
+            if 'is_admin' not in existing_columns:
+                logger.info("🔄 Migration: Ajout de la colonne 'is_admin'...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN is_admin BOOLEAN DEFAULT FALSE;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'is_admin' ajoutée")
+            
+            if 'admin_password_hash' not in existing_columns:
+                logger.info("🔄 Migration: Ajout de la colonne 'admin_password_hash'...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN admin_password_hash VARCHAR(255);"))
+                db.session.commit()
+                logger.info("✅ Colonne 'admin_password_hash' ajoutée")
+            
+            if 'admin_has_set_password' not in existing_columns:
+                logger.info("🔄 Migration: Ajout de la colonne 'admin_has_set_password'...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN admin_has_set_password BOOLEAN DEFAULT FALSE;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'admin_has_set_password' ajoutée")
+            
+            if 'admin_session_created_at' not in existing_columns:
+                logger.info("🔄 Migration: Ajout de la colonne 'admin_session_created_at'...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN admin_session_created_at TIMESTAMP;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'admin_session_created_at' ajoutée")
+                
+        except Exception as migrate_error:
+            logger.info(f"ℹ️ Migration admin columns non nécessaire: {migrate_error}")
+        
+        # ============================================================
+        # MIGRATION: Convertir scopes de VARCHAR à TEXT
         # ============================================================
         try:
             inspector = inspect(db.engine)
@@ -218,6 +253,27 @@ with app.app_context():
         except Exception as migrate_error:
             logger.info(f"ℹ️ Création table vip_codes non nécessaire: {migrate_error}")
         
+        # ============================================================
+        # CONFIGURATION ADMIN INITIAL: Définir un premier admin via variable d'environnement
+        # ============================================================
+        try:
+            admin_email = os.environ.get('ADMIN_EMAIL')
+            if admin_email:
+                from models import User
+                admin_user = User.query.filter_by(email=admin_email).first()
+                if admin_user and not admin_user.is_admin:
+                    admin_user.is_admin = True
+                    db.session.commit()
+                    logger.info(f"👑 Utilisateur {admin_email} promu admin")
+                elif admin_user:
+                    logger.info(f"👑 Utilisateur {admin_email} est déjà admin")
+                else:
+                    logger.warning(f"⚠️ ADMIN_EMAIL '{admin_email}' ne correspond à aucun utilisateur existant")
+            else:
+                logger.info("ℹ️ ADMIN_EMAIL non défini - Aucun utilisateur promu admin automatiquement")
+        except Exception as admin_setup_error:
+            logger.warning(f"⚠️ Erreur configuration admin initiale: {admin_setup_error}")
+        
         # Afficher les tables existantes
         inspector = inspect(db.engine)
         tables = inspector.get_table_names()
@@ -274,7 +330,7 @@ def register_blueprints():
         logger.warning(f"⚠️ Erreur blueprint Explore: {e}")
     
     # ============================================================
-    # BLUEPRINT VIP - AJOUTER ICI
+    # BLUEPRINT VIP
     # ============================================================
     try:
         from vip_routes import vip_bp
@@ -282,6 +338,16 @@ def register_blueprints():
         logger.info("👑 Blueprint VIP enregistré (préfixe /api/vip)")
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint VIP: {e}")
+    
+    # ============================================================
+    # BLUEPRINT ADMIN (NOUVEAU)
+    # ============================================================
+    try:
+        from admin_routes import admin_bp
+        app.register_blueprint(admin_bp)
+        logger.info("👑 Blueprint Admin enregistré (préfixe /admin)")
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur blueprint Admin: {e}")
 
 # Initialiser les routes
 init_routes(app)
@@ -310,12 +376,14 @@ logger.info(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}
 logger.info(f"🌍 Explore Hub: {'✅' if 'shared_repositories' in db.metadata.tables else '❌'}")
 logger.info(f"🔑 Tokens personnels: {'✅' if 'user_personal_tokens' in db.metadata.tables else '❌'}")
 logger.info(f"👑 Codes VIP: {'✅' if 'vip_codes' in db.metadata.tables else '❌'}")
+logger.info(f"👑 Admin Dashboard: {'✅ (colonne is_admin ajoutée)'}")
 logger.info(f"🔐 VIP Access Code: {'✅ configuré' if app.config.get('VIP_ACCESS_CODE') else '❌ non configuré'}")
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
 logger.info("   ou avec leur Personal Access Token (PAT) configuré dans Paramètres")
 logger.info("👑 Les codes VIP permettent d'accéder aux plans exclusifs")
+logger.info("👑 Admin Dashboard accessible via /admin (nécessite is_admin=True)")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
