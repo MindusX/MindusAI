@@ -4,7 +4,7 @@ Contient uniquement les routes qui communiquent avec l'interface.
 La logique métier est dans handlers.py
 Version migrée vers PostgreSQL avec gestion des sessions de chat et tokens personnels (PAT)
 Avec support Device Flow pour GitHub, GitLab et Bitbucket
-AVEC ROUTE VIP
+AVEC ROUTE VIP ET ADMIN DASHBOARD
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -25,7 +25,7 @@ from handlers import (
     update_conversation_title, OAUTH_CONFIG, get_user_info_from_platform,
     get_user_full_profile, get_baserow_headers, sync_chat_sessions,
     verify_github_pat_token, save_user_pat_token, get_user_pat_token,
-    delete_user_pat_token, get_user_pat_info
+    delete_user_pat_token, get_user_pat_info, is_admin_user
 )
 
 # Importer les nouveaux modules
@@ -372,7 +372,8 @@ def init_routes(app):
             'name': user_name,
             'platform': user_platform,
             'avatar': user_avatar,
-            'username': session.get('username')
+            'username': session.get('username'),
+            'is_admin': is_admin_user(user_id) if user_id else False
         }
         
         access_token = session.get('access_token')
@@ -412,7 +413,8 @@ def init_routes(app):
             'email': user_email,
             'name': session.get('user_name'),
             'platform': session.get('user_platform'),
-            'avatar': session.get('user_avatar')
+            'avatar': session.get('user_avatar'),
+            'is_admin': is_admin_user(user_id) if user_id else False
         }
         return render_template('parametre.html', user=user_info)
     
@@ -438,7 +440,8 @@ def init_routes(app):
                 'name': session.get('user_name'),
                 'platform': session.get('user_platform'),
                 'avatar': session.get('user_avatar'),
-                'username': session.get('username')
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
             }
             
             access_token = None
@@ -483,22 +486,26 @@ def init_routes(app):
     @app.route('/documentation')
     @login_required
     def documentation():
+        user_id = session.get('user_id')
         user_info = {
             'email': session.get('user_email'),
             'name': session.get('user_name'),
             'platform': session.get('user_platform'),
-            'avatar': session.get('user_avatar')
+            'avatar': session.get('user_avatar'),
+            'is_admin': is_admin_user(user_id) if user_id else False
         }
         return render_template('documentation.html', user=user_info)
     
     @app.route('/api-docs')
     @login_required
     def api_docs():
+        user_id = session.get('user_id')
         user_info = {
             'email': session.get('user_email'),
             'name': session.get('user_name'),
             'platform': session.get('user_platform'),
-            'avatar': session.get('user_avatar')
+            'avatar': session.get('user_avatar'),
+            'is_admin': is_admin_user(user_id) if user_id else False
         }
         return render_template('api_docs.html', user=user_info)
     
@@ -678,7 +685,8 @@ def init_routes(app):
                     'code_editor_theme': user.code_editor_theme or 'vs-dark',
                     'auto_save': user.auto_save if user.auto_save is not None else True,
                     'max_tokens': user.max_tokens or 4096,
-                    'temperature': user.temperature or 0.7
+                    'temperature': user.temperature or 0.7,
+                    'is_admin': user.is_admin
                 })
             
             return jsonify({
@@ -702,7 +710,8 @@ def init_routes(app):
                 'code_editor_theme': session.get('code_editor_theme', 'vs-dark'),
                 'auto_save': session.get('auto_save', True),
                 'max_tokens': session.get('max_tokens', 4096),
-                'temperature': session.get('temperature', 0.7)
+                'temperature': session.get('temperature', 0.7),
+                'is_admin': False
             })
         
         try:
