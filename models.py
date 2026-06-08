@@ -2,7 +2,7 @@
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
 Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub,
-codes VIP, et ADMIN DASHBOARD.
+codes VIP, ADMIN DASHBOARD, et GESTION DES ADMINISTRATEURS AUTORISÉS.
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -31,6 +31,7 @@ class User(db.Model):
     access_token = db.Column(db.Text, default='')
     refresh_token = db.Column(db.Text, default='')
     is_active = db.Column(db.Boolean, default=True)
+    is_restricted = db.Column(db.Boolean, default=False)  # Nouveau: compte restreint/bloqué
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_login = db.Column(db.DateTime, default=datetime.utcnow)
     bio = db.Column(db.Text, default='')
@@ -77,6 +78,7 @@ class User(db.Model):
             'Access_Token': self.access_token,
             'Refresh_Token': self.refresh_token,
             'Est_Actif': self.is_active,
+            'Est_Restricted': self.is_restricted,
             'Bio': self.bio,
             'Website': self.website,
             'Company': self.company,
@@ -491,3 +493,104 @@ class VipCode(db.Model):
     
     def __repr__(self):
         return f'<VipCode {self.code} plan={self.plan_type} uses={self.used_count}/{self.max_uses}>'
+
+
+# ==================== TABLE POUR LES ADMINISTRATEURS AUTORISÉS ====================
+
+class AuthorizedAdmin(db.Model):
+    """
+    Table des administrateurs autorisés.
+    Seul le SUPER ADMIN (propriétaire) peut ajouter/supprimer des entrées.
+    Cette table permet une gestion flexible des administrateurs sans modifier la table users.
+    """
+    __tablename__ = 'authorized_admins'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    email = db.Column(db.String(255), nullable=False)
+    added_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    added_at = db.Column(db.DateTime, default=datetime.utcnow)
+    is_active = db.Column(db.Boolean, default=True)
+    
+    __table_args__ = (
+        db.Index('idx_auth_admin_email', 'email'),
+        db.Index('idx_auth_admin_user', 'user_id'),
+        db.Index('idx_auth_admin_active', 'is_active'),
+        db.UniqueConstraint('user_id', name='unique_auth_admin_user'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        # Récupérer l'utilisateur associé
+        user = None
+        if self.user_id:
+            user = User.query.get(self.user_id)
+        
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'email': self.email,
+            'name': user.name if user else 'Unknown',
+            'avatar_url': user.avatar_url if user else None,
+            'added_by': self.added_by,
+            'added_at': self.added_at.isoformat() if self.added_at else None,
+            'is_active': self.is_active,
+            'is_super_admin': self.email == os.environ.get('ADMIN_EMAIL', '') if hasattr(self, 'email') else False
+        }
+    
+    def __repr__(self):
+        return f'<AuthorizedAdmin {self.email}>'
+
+
+# ==================== MIGRATIONS AUTOMATIQUES ====================
+
+def run_migrations():
+    """
+    Fonction pour exécuter les migrations automatiques au démarrage.
+    À appeler dans app.py après l'initialisation de la base de données.
+    """
+    try:
+        from sqlalchemy import text, inspect
+        
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
+        
+        # Migration 1: Ajouter la colonne is_restricted à users
+        if 'users' in tables:
+            columns = inspector.get_columns('users')
+            column_names = [col['name'] for col in columns]
+            
+            if 'is_restricted' not in column_names:
+                logger.info("🔄 Migration: Ajout de la colonne 'is_restricted' à la table users...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN is_restricted BOOLEAN DEFAULT FALSE;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'is_restricted' ajoutée")
+        
+        # Migration 2: Créer la table authorized_admins si elle n'existe pas
+        if 'authorized_admins' not in tables:
+            logger.info("🔄 Migration: Création de la table 'authorized_admins'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS authorized_admins (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    email VARCHAR(255) NOT NULL,
+                    added_by INTEGER REFERENCES users(id),
+                    added_at TIMESTAMP DEFAULT NOW(),
+                    is_active BOOLEAN DEFAULT TRUE,
+                    UNIQUE(user_id)
+                );
+                CREATE INDEX idx_auth_admin_email ON authorized_admins(email);
+                CREATE INDEX idx_auth_admin_user ON authorized_admins(user_id);
+                CREATE INDEX idx_auth_admin_active ON authorized_admins(is_active);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'authorized_admins' créée")
+        
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur lors des migrations: {e}")
+
+
+# Import pour les logs dans les migrations
+import logging
+logger = logging.getLogger(__name__)
