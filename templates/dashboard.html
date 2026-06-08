@@ -366,12 +366,13 @@
       margin: 0.75rem 0;
     }
 
-    /* Admin link special style */
+    /* Admin link style - visible for ALL users */
     .admin-link {
       background: linear-gradient(135deg, #1e293b, #0f172a);
       color: white !important;
       margin-top: 0.5rem;
       margin-bottom: 0.5rem;
+      border-radius: 12px;
     }
     .admin-link:hover {
       background: linear-gradient(135deg, #334155, #1e293b);
@@ -458,15 +459,14 @@
       <i data-lucide="crown" class="w-5 h-5"></i><span class="text-sm font-medium">VIP Access</span>
     </a>
     
-    <!-- ==================== ADMIN LINK (visible uniquement pour les admins) ==================== -->
-    {% if user and user.is_admin %}
+    <!-- ==================== ADMIN LINK - VISIBLE POUR TOUS LES UTILISATEURS ==================== -->
+    <!-- TOUT utilisateur peut voir ce lien et créer son mot de passe admin -->
     <div class="sidebar-divider"></div>
     <a href="/admin" class="admin-link flex items-center space-x-3 p-3 rounded-lg transition-all duration-200">
       <i data-lucide="shield" class="w-5 h-5"></i>
       <span class="text-sm font-medium">Admin Panel</span>
-      <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">SECURE</span>
+      <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
     </a>
-    {% endif %}
     
     <div class="sidebar-divider"></div>
     <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
@@ -632,12 +632,6 @@
             <i data-lucide="git-branch" class="w-3 h-3 mr-1"></i>
             {{ user.platform|capitalize if user and user.platform else 'GitHub' }}
           </span>
-          {% if user and user.is_admin %}
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-white">
-            <i data-lucide="shield" class="w-3 h-3"></i>
-            Admin
-          </span>
-          {% endif %}
         </div>
         <p class="text-gray-600 text-sm mb-1" id="profile-email">
           <i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1.5"></i>
@@ -907,21 +901,14 @@
       const data = await response.json();
       
       if (data.success) {
-        // Update navbar credits
         const navCreditsAmount = document.getElementById('nav-credits-amount');
         const navVipIndicator = document.getElementById('nav-vip-indicator');
         
-        if (navCreditsAmount) {
-          navCreditsAmount.textContent = data.forge_credits;
-        }
+        if (navCreditsAmount) navCreditsAmount.textContent = data.forge_credits;
         
-        // Update popup credits
         const popupCreditsAmount = document.getElementById('popup-credits-amount');
-        if (popupCreditsAmount) {
-          popupCreditsAmount.textContent = data.forge_credits;
-        }
+        if (popupCreditsAmount) popupCreditsAmount.textContent = data.forge_credits;
         
-        // Update plan badge in popup
         const popupPlanBadge = document.getElementById('popup-plan-badge');
         if (popupPlanBadge) {
           if (data.is_vip) {
@@ -939,7 +926,6 @@
         
         currentPlanType = data.plan_type || 'free_tier';
         
-        // Show upgrade message only for free tier users
         const upgradeMessageContainer = document.getElementById('upgrade-message-container');
         if (upgradeMessageContainer) {
           if (currentPlanType === 'free_tier' || (data.forge_credits <= 5 && !isVip)) {
@@ -954,13 +940,10 @@
     }
   }
   
-  // Refresh credits periodically (every 30 seconds)
   let creditsInterval = null;
   function startCreditsRefresh() {
     if (creditsInterval) clearInterval(creditsInterval);
-    creditsInterval = setInterval(() => {
-      loadCredits();
-    }, 30000);
+    creditsInterval = setInterval(() => { loadCredits(); }, 30000);
   }
   
   // ==================== EMAIL FUNCTIONS ====================
@@ -1040,28 +1023,20 @@
     openCreditPopup();
   });
   
-  // Re-init Lucide after popup opens
   function reinitLucide() {
-    setTimeout(() => {
-      if (window.lucide) lucide.createIcons();
-    }, 50);
+    setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
   }
   
-  // Observer to reinit Lucide when popup opens
   const observer = new MutationObserver((mutations) => {
     mutations.forEach((mutation) => {
       if (mutation.attributeName === 'class') {
         const popup = document.getElementById('credit-popup');
-        if (popup && popup.classList.contains('show')) {
-          reinitLucide();
-        }
+        if (popup && popup.classList.contains('show')) reinitLucide();
       }
     });
   });
   const popupElement = document.getElementById('credit-popup');
-  if (popupElement) {
-    observer.observe(popupElement, { attributes: true });
-  }
+  if (popupElement) observer.observe(popupElement, { attributes: true });
   
   window.addEventListener('load', () => {
     initLucide();
