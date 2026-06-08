@@ -182,6 +182,25 @@ with app.app_context():
             logger.info(f"ℹ️ Migration admin columns non nécessaire: {migrate_error}")
         
         # ============================================================
+        # MIGRATION: Ajouter la colonne is_restricted à la table users
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            columns = inspector.get_columns('users')
+            existing_columns = [col['name'] for col in columns]
+            
+            if 'is_restricted' not in existing_columns:
+                logger.info("🔄 Migration: Ajout de la colonne 'is_restricted' à la table users...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN is_restricted BOOLEAN DEFAULT FALSE;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'is_restricted' ajoutée avec succès")
+            else:
+                logger.info("✅ Colonne 'is_restricted' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.info(f"ℹ️ Migration is_restricted non nécessaire: {migrate_error}")
+        
+        # ============================================================
         # MIGRATION: Convertir scopes de VARCHAR à TEXT
         # ============================================================
         try:
@@ -254,6 +273,37 @@ with app.app_context():
             logger.info(f"ℹ️ Création table vip_codes non nécessaire: {migrate_error}")
         
         # ============================================================
+        # MIGRATION: Créer la table authorized_admins si elle n'existe pas
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'authorized_admins' not in tables:
+                logger.info("🔄 Migration: Création de la table 'authorized_admins'...")
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS authorized_admins (
+                        id SERIAL PRIMARY KEY,
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        email VARCHAR(255) NOT NULL,
+                        added_by INTEGER REFERENCES users(id),
+                        added_at TIMESTAMP DEFAULT NOW(),
+                        is_active BOOLEAN DEFAULT TRUE,
+                        UNIQUE(user_id)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_auth_admin_email ON authorized_admins(email);
+                    CREATE INDEX IF NOT EXISTS idx_auth_admin_user ON authorized_admins(user_id);
+                    CREATE INDEX IF NOT EXISTS idx_auth_admin_active ON authorized_admins(is_active);
+                """))
+                db.session.commit()
+                logger.info("✅ Table 'authorized_admins' créée avec succès")
+            else:
+                logger.info("✅ Table 'authorized_admins' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.info(f"ℹ️ Création table authorized_admins non nécessaire: {migrate_error}")
+        
+        # ============================================================
         # CONFIGURATION ADMIN INITIAL: Définir un premier admin via variable d'environnement
         # ============================================================
         try:
@@ -304,6 +354,9 @@ with app.app_context():
         
         if 'vip_codes' in tables:
             logger.info("✅ Table 'vip_codes' créée")
+        
+        if 'authorized_admins' in tables:
+            logger.info("✅ Table 'authorized_admins' créée")
         
     except Exception as e:
         logger.warning(f"⚠️ Attention création tables: {str(e)}")
