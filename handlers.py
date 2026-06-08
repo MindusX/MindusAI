@@ -3,6 +3,7 @@ Handlers - Fonctions utilitaires pour l'application MindusForge
 Contient la logique métier, les interactions avec PostgreSQL, OAuth, etc.
 Version migrée vers PostgreSQL avec gestion des sessions de chat, PAT utilisateurs,
 et fonctions admin avec bcrypt.
+AVEC GESTION COMPLÈTE DES ADMINISTRATEURS (SUPER ADMIN + ADMINS AUTORISÉS)
 """
 
 import os
@@ -19,7 +20,7 @@ import bcrypt
 
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
-from models import db, User, ChatMessage, ChatSession, UserPersonalToken, Subscription, VipCode
+from models import db, User, ChatMessage, ChatSession, UserPersonalToken, Subscription, VipCode, AuthorizedAdmin
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)
@@ -1225,42 +1226,55 @@ def is_admin_user(user_id: int) -> bool:
         return False
 
 
-def is_authorized_admin(user_id: int) -> bool:
+def is_super_admin(user_id: int) -> bool:
     """
-    Vérifie si l'utilisateur est le propriétaire autorisé (ADMIN_EMAIL).
-    ⚠️ CRUCIAL: Cette fonction est appelée à CHAQUE tentative d'accès à l'admin,
-    même si l'utilisateur est déjà admin.
+    Vérifie si l'utilisateur est le SUPER ADMIN (propriétaire).
+    Le Super Admin est défini par la variable d'environnement ADMIN_EMAIL.
     """
-    admin_email = os.environ.get('ADMIN_EMAIL', '').strip().lower()
-    
-    # Si ADMIN_EMAIL n'est pas configuré, AUCUN utilisateur ne peut être admin
-    if not admin_email:
-        logger.warning("⚠️ ADMIN_EMAIL non configuré - AUCUN utilisateur ne peut devenir admin")
+    super_admin_email = os.environ.get('ADMIN_EMAIL', '').strip().lower()
+    if not super_admin_email:
         return False
     
     try:
         user = User.query.get(user_id)
         if not user:
-            logger.error(f"❌ User {user_id} non trouvé")
             return False
         
-        # Récupérer l'email de l'utilisateur (custom_email ou email par défaut)
+        user_email = (user.custom_email or user.email or '').strip().lower()
+        return user_email == super_admin_email
+    except Exception:
+        return False
+
+
+def is_authorized_admin(user_id: int) -> bool:
+    """
+    Vérifie si l'utilisateur est dans la liste des administrateurs autorisés
+    OU si c'est le SUPER ADMIN.
+    """
+    try:
+        # Le Super Admin est toujours autorisé
+        if is_super_admin(user_id):
+            return True
+        
+        user = User.query.get(user_id)
+        if not user:
+            return False
+        
         user_email = (user.custom_email or user.email or '').strip().lower()
         
-        # Si l'utilisateur n'a pas d'email, il ne peut pas être admin
-        if not user_email:
-            logger.warning(f"❌ User {user_id} n'a pas d'email configuré")
-            return False
+        # Vérifier dans la table authorized_admins
+        admin_entry = AuthorizedAdmin.query.filter_by(email=user_email, is_active=True).first()
         
-        # Comparaison STRICTE
-        is_authorized = (user_email == admin_email)
+        if admin_entry:
+            logger.info(f"✅ Utilisateur {user_id} ({user_email}) est admin autorisé")
+            return True
         
-        if not is_authorized:
-            logger.warning(f"❌ REFUSÉ: user {user_id} ({user_email}) != ADMIN_EMAIL ({admin_email})")
-        else:
-            logger.info(f"✅ AUTORISÉ: user {user_id} ({user_email}) correspond à ADMIN_EMAIL")
+        # Vérifier aussi le flag is_admin (pour compatibilité)
+        if user.is_admin:
+            logger.info(f"✅ Utilisateur {user_id} ({user_email}) est admin via flag is_admin")
+            return True
         
-        return is_authorized
+        return False
     except Exception as e:
         logger.error(f"Erreur is_authorized_admin: {e}")
         return False
@@ -1269,8 +1283,8 @@ def is_authorized_admin(user_id: int) -> bool:
 def set_admin_password(user_id: int, password: str) -> bool:
     """
     Définit ou modifie le mot de passe admin d'un utilisateur.
-    ⚠️ IMPORTANT : Seul l'utilisateur défini dans ADMIN_EMAIL peut devenir admin.
-    Retourne True en cas de succès.
+    ⚠️ IMPORTANT : Seul le SUPER ADMIN peut définir son mot de passe.
+    Les autres admins n'ont pas de mot de passe admin séparé.
     """
     try:
         user = User.query.get(user_id)
@@ -1278,19 +1292,17 @@ def set_admin_password(user_id: int, password: str) -> bool:
             logger.error(f"User {user_id} non trouvé pour set_admin_password")
             return False
         
-        # Vérifier que l'utilisateur est autorisé à devenir admin
-        if not is_authorized_admin(user_id):
-            admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
-            user_email = user.custom_email or user.email or 'inconnu'
-            logger.warning(f"❌ User {user_id} ({user_email}) a tenté de devenir admin mais n'est pas autorisé (ADMIN_EMAIL={admin_email})")
+        # Vérifier que l'utilisateur est SUPER ADMIN (propriétaire)
+        if not is_super_admin(user_id):
+            logger.warning(f"❌ User {user_id} ({user.email}) a tenté de définir un mot de passe admin mais n'est pas SUPER ADMIN")
             return False
         
         hashed = hash_admin_password(password)
         user.admin_password_hash = hashed
         user.admin_has_set_password = True
-        user.is_admin = True  # ← Seul le propriétaire autorisé devient admin
+        user.is_admin = True
         db.session.commit()
-        logger.info(f"✅ Mot de passe admin défini pour user {user_id} ({user.email}), is_admin = True")
+        logger.info(f"✅ Mot de passe admin défini pour SUPER ADMIN user {user_id} ({user.email})")
         return True
     except Exception as e:
         db.session.rollback()
@@ -1301,7 +1313,7 @@ def set_admin_password(user_id: int, password: str) -> bool:
 def verify_admin_second_factor(user_id: int, password: str) -> bool:
     """
     Vérifie le second facteur (mot de passe admin).
-    Retourne True si le mot de passe est correct.
+    Utilisé uniquement pour le SUPER ADMIN.
     """
     try:
         user = User.query.get(user_id)
@@ -1317,10 +1329,13 @@ def verify_admin_second_factor(user_id: int, password: str) -> bool:
 def needs_admin_password_setup(user_id: int) -> bool:
     """
     Vérifie si l'utilisateur a besoin de définir son mot de passe admin.
-    Retourne True si l'utilisateur est admin et n'a pas encore défini son mot de passe.
+    Utilisé uniquement pour le SUPER ADMIN.
     """
     try:
         user = User.query.get(user_id)
+        # Seul le SUPER ADMIN peut avoir un mot de passe admin
+        if not is_super_admin(user_id):
+            return False
         return user is not None and user.is_admin and not user.admin_has_set_password
     except Exception:
         return False
@@ -1329,6 +1344,7 @@ def needs_admin_password_setup(user_id: int) -> bool:
 def create_admin_session(user_id: int, timeout_minutes: int = 60) -> bool:
     """
     Crée une session admin (stockée en session Flask et en DB).
+    Utilisé uniquement pour le SUPER ADMIN.
     """
     try:
         session['admin_authenticated'] = True
@@ -1350,6 +1366,7 @@ def create_admin_session(user_id: int, timeout_minutes: int = 60) -> bool:
 def is_admin_session_valid(user_id: int, timeout_minutes: int = 60) -> bool:
     """
     Vérifie si la session admin est valide (non expirée).
+    Utilisé uniquement pour le SUPER ADMIN.
     """
     try:
         if not session.get('admin_authenticated'):
@@ -1368,8 +1385,8 @@ def is_admin_session_valid(user_id: int, timeout_minutes: int = 60) -> bool:
             session.pop('admin_authenticated_at', None)
             return False
         
-        # Vérifier aussi que l'utilisateur est toujours admin
-        return is_admin_user(user_id)
+        # Vérifier aussi que l'utilisateur est toujours SUPER ADMIN
+        return is_super_admin(user_id)
     except Exception:
         return False
 
@@ -1377,7 +1394,8 @@ def is_admin_session_valid(user_id: int, timeout_minutes: int = 60) -> bool:
 def admin_required(f):
     """
     Décorateur pour les routes admin.
-    Vérifie que l'utilisateur est connecté, est admin, et a une session admin valide.
+    Vérifie que l'utilisateur est connecté, est admin autorisé, 
+    et a une session admin valide (pour le SUPER ADMIN).
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -1386,11 +1404,13 @@ def admin_required(f):
         if not user_id:
             return redirect(url_for('connect'))
         
-        if not is_admin_user(user_id):
+        # Vérifier que l'utilisateur est un admin autorisé
+        if not is_authorized_admin(user_id):
+            logger.warning(f"⛔ Accès refusé: user {user_id} n'est pas admin autorisé")
             return redirect(url_for('dashboard'))
         
-        if not is_admin_session_valid(user_id):
-            # Rediriger vers la page de connexion admin
+        # Pour le SUPER ADMIN, vérifier aussi la session
+        if is_super_admin(user_id) and not is_admin_session_valid(user_id):
             return redirect(url_for('admin.admin_login_page'))
         
         return f(*args, **kwargs)
@@ -1400,7 +1420,6 @@ def admin_required(f):
 def get_admin_users(page: int = 1, per_page: int = 20, search: str = None, plan_filter: str = None) -> dict:
     """
     Récupère la liste des utilisateurs avec pagination et filtres.
-    Retourne un dictionnaire avec les utilisateurs et les métadonnées de pagination.
     """
     try:
         query = User.query
@@ -1443,7 +1462,9 @@ def get_admin_users(page: int = 1, per_page: int = 20, search: str = None, plan_
                 'platform': user.platform,
                 'avatar_url': user.avatar_url,
                 'is_active': user.is_active,
+                'is_restricted': user.is_restricted,
                 'is_admin': user.is_admin,
+                'is_super_admin': is_super_admin(user.id),
                 'plan_type': subscription.plan_type if subscription else 'free_tier',
                 'forge_credits': subscription.forge_credits if subscription else 1,
                 'created_at': user.created_at.isoformat() if user.created_at else None,
@@ -1473,7 +1494,7 @@ def get_admin_users(page: int = 1, per_page: int = 20, search: str = None, plan_
 def update_user_by_admin(user_id: int, data: dict) -> dict:
     """
     Met à jour un utilisateur par l'admin.
-    Peut modifier: name, email, is_active, plan_type, forge_credits, is_admin
+    Peut modifier: name, email, is_active, is_restricted, plan_type, forge_credits, is_admin
     """
     try:
         user = User.query.get(user_id)
@@ -1492,15 +1513,26 @@ def update_user_by_admin(user_id: int, data: dict) -> dict:
         if 'is_active' in data:
             user.is_active = data['is_active']
         
-        # Droits admin (seul le propriétaire peut être promu via l'interface)
+        # Statut restreint
+        if 'is_restricted' in data:
+            user.is_restricted = data['is_restricted']
+            # Si restreint, désactiver aussi is_active
+            if data['is_restricted']:
+                user.is_active = False
+        
+        # Droits admin (seul le SUPER ADMIN peut modifier les droits admin)
         if 'is_admin' in data and data['is_admin'] != user.is_admin:
-            if data['is_admin'] and not is_authorized_admin(user_id):
-                logger.warning(f"❌ Tentative de promotion non autorisée pour user {user_id}")
-                return {'success': False, 'error': 'Cet utilisateur ne peut pas être promu admin'}
+            current_user_id = session.get('user_id')
+            if not is_super_admin(current_user_id):
+                logger.warning(f"❌ Tentative de modification des droits admin par un non-super-admin")
+                return {'success': False, 'error': 'Seul le Super Administrateur peut modifier les droits admin'}
             
             user.is_admin = data['is_admin']
             if not data['is_admin']:
-                # Si on retire les droits admin, on nettoie la session
+                # Si on retire les droits admin, on nettoie aussi dans authorized_admins
+                admin_entry = AuthorizedAdmin.query.filter_by(user_id=user_id).first()
+                if admin_entry:
+                    admin_entry.is_active = False
                 user.admin_password_hash = None
                 user.admin_has_set_password = False
                 user.admin_session_created_at = None
@@ -1533,9 +1565,14 @@ def update_user_by_admin(user_id: int, data: dict) -> dict:
 
 def delete_user_by_admin(user_id: int) -> dict:
     """
-    Supprime un utilisateur (soft delete ou hard delete).
+    Supprime un utilisateur (hard delete).
+    Seul le SUPER ADMIN peut supprimer des utilisateurs.
     """
     try:
+        current_user_id = session.get('user_id')
+        if not is_super_admin(current_user_id):
+            return {'success': False, 'error': 'Seul le Super Administrateur peut supprimer des utilisateurs'}
+        
         user = User.query.get(user_id)
         if not user:
             return {'success': False, 'error': 'User not found'}
@@ -1544,7 +1581,7 @@ def delete_user_by_admin(user_id: int) -> dict:
         db.session.delete(user)
         db.session.commit()
         
-        logger.info(f"🗑️ Admin a supprimé user {user_id}")
+        logger.info(f"🗑️ Super Admin a supprimé user {user_id}")
         return {'success': True}
         
     except Exception as e:
@@ -1575,6 +1612,160 @@ def suspend_user(user_id: int, suspend: bool) -> dict:
         return {'success': False, 'error': str(e)}
 
 
+def restrict_user(user_id: int, restrict: bool) -> dict:
+    """
+    Restreint ou dérestreint un utilisateur (blocage complet).
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return {'success': False, 'error': 'User not found'}
+        
+        user.is_restricted = restrict
+        if restrict:
+            user.is_active = False  # Un compte restreint est aussi désactivé
+        db.session.commit()
+        
+        status = "restreint" if restrict else "dérestreint"
+        logger.info(f"👤 Admin a {status} user {user_id}")
+        return {'success': True}
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur restrict_user: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def add_authorized_admin(user_id: int, email: str, added_by: int = None) -> bool:
+    """
+    Ajoute un utilisateur à la liste des administrateurs autorisés.
+    Seul le SUPER ADMIN peut appeler cette fonction.
+    """
+    try:
+        # Vérifier si déjà présent
+        existing = AuthorizedAdmin.query.filter_by(user_id=user_id).first()
+        if existing:
+            if not existing.is_active:
+                existing.is_active = True
+                db.session.commit()
+                return True
+            return False
+        
+        new_admin = AuthorizedAdmin(
+            user_id=user_id,
+            email=email,
+            added_by=added_by,
+            is_active=True
+        )
+        db.session.add(new_admin)
+        db.session.commit()
+        
+        # Mettre à jour le flag is_admin dans la table users
+        user = User.query.get(user_id)
+        if user:
+            user.is_admin = True
+            db.session.commit()
+        
+        logger.info(f"✅ Nouvel admin autorisé ajouté: {email}")
+        return True
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur add_authorized_admin: {e}")
+        return False
+
+
+def remove_authorized_admin(admin_id: int) -> bool:
+    """
+    Supprime un administrateur de la liste (soft delete).
+    Seul le SUPER ADMIN peut appeler cette fonction.
+    """
+    try:
+        admin_entry = AuthorizedAdmin.query.get(admin_id)
+        if not admin_entry:
+            return False
+        
+        # Empêcher la suppression du SUPER ADMIN
+        if is_super_admin(admin_entry.user_id):
+            logger.warning(f"❌ Tentative de suppression du SUPER ADMIN")
+            return False
+        
+        admin_entry.is_active = False
+        db.session.commit()
+        
+        # Retirer le flag is_admin dans la table users
+        user = User.query.get(admin_entry.user_id)
+        if user:
+            user.is_admin = False
+            user.admin_has_set_password = False
+            user.admin_password_hash = None
+            db.session.commit()
+        
+        logger.info(f"🗑️ Admin autorisé supprimé: {admin_entry.email}")
+        return True
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur remove_authorized_admin: {e}")
+        return False
+
+
+def remove_authorized_admin_by_email(email: str) -> bool:
+    """
+    Supprime un administrateur de la liste par son email.
+    Seul le SUPER ADMIN peut appeler cette fonction.
+    """
+    try:
+        admin_entry = AuthorizedAdmin.query.filter_by(email=email).first()
+        if not admin_entry:
+            return False
+        
+        # Empêcher la suppression du SUPER ADMIN
+        if is_super_admin(admin_entry.user_id):
+            logger.warning(f"❌ Tentative de suppression du SUPER ADMIN par email")
+            return False
+        
+        admin_entry.is_active = False
+        db.session.commit()
+        
+        # Retirer le flag is_admin dans la table users
+        user = User.query.get(admin_entry.user_id)
+        if user:
+            user.is_admin = False
+            user.admin_has_set_password = False
+            user.admin_password_hash = None
+            db.session.commit()
+        
+        logger.info(f"🗑️ Admin autorisé supprimé: {email}")
+        return True
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur remove_authorized_admin_by_email: {e}")
+        return False
+
+
+def get_authorized_admins() -> list:
+    """
+    Récupère la liste des administrateurs autorisés.
+    """
+    try:
+        admins = AuthorizedAdmin.query.filter_by(is_active=True).all()
+        result = []
+        for admin in admins:
+            user = User.query.get(admin.user_id)
+            result.append({
+                'id': admin.id,
+                'user_id': admin.user_id,
+                'email': admin.email,
+                'name': user.name if user else 'Unknown',
+                'avatar_url': user.avatar_url if user else None,
+                'added_at': admin.added_at.isoformat() if admin.added_at else None,
+                'is_super_admin': is_super_admin(admin.user_id)
+            })
+        return result
+    except Exception as e:
+        logger.error(f"Erreur get_authorized_admins: {e}")
+        return []
+
+
 def get_admin_stats() -> dict:
     """
     Récupère les statistiques globales pour l'admin dashboard.
@@ -1583,6 +1774,7 @@ def get_admin_stats() -> dict:
         # Utilisateurs
         total_users = User.query.count()
         active_users = User.query.filter_by(is_active=True).count()
+        restricted_users = User.query.filter_by(is_restricted=True).count()
         admin_users = User.query.filter_by(is_admin=True).count()
         
         # Utilisateurs par plateforme
@@ -1616,11 +1808,15 @@ def get_admin_stats() -> dict:
         total_vip_codes = VipCode.query.count()
         used_vip_codes = VipCode.query.filter(VipCode.used_count > 0).count()
         
+        # Admins autorisés
+        authorized_admins_count = AuthorizedAdmin.query.filter_by(is_active=True).count()
+        
         return {
             'success': True,
             'users': {
                 'total': total_users,
                 'active': active_users,
+                'restricted': restricted_users,
                 'admin': admin_users,
                 'by_platform': users_by_platform
             },
@@ -1644,6 +1840,9 @@ def get_admin_stats() -> dict:
             'vip_codes': {
                 'total': total_vip_codes,
                 'used': used_vip_codes
+            },
+            'admins': {
+                'authorized': authorized_admins_count
             }
         }
         
