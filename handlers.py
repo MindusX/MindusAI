@@ -1229,6 +1229,7 @@ def set_admin_password(user_id: int, password: str) -> bool:
     """
     Définit ou modifie le mot de passe admin d'un utilisateur.
     Retourne True en cas de succès.
+    ⚠️ CRUCIAL : Cette fonction définit automatiquement is_admin = True
     """
     try:
         user = User.query.get(user_id)
@@ -1239,8 +1240,9 @@ def set_admin_password(user_id: int, password: str) -> bool:
         hashed = hash_admin_password(password)
         user.admin_password_hash = hashed
         user.admin_has_set_password = True
+        user.is_admin = True  # ← TRÈS IMPORTANT : rend l'utilisateur admin
         db.session.commit()
-        logger.info(f"✅ Mot de passe admin défini pour user {user_id}")
+        logger.info(f"✅ Mot de passe admin défini pour user {user_id}, is_admin = True")
         return True
     except Exception as e:
         db.session.rollback()
