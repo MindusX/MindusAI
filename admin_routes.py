@@ -3,6 +3,7 @@ Routes Admin - Interface d'administration Mindus Forge
 Sécurisée avec double authentification (OAuth + mot de passe admin).
 Gestion des utilisateurs, codes VIP, statistiques et configuration.
 AVEC ROUTE POUR CHANGER LE MOT DE PASSE ADMIN
+ET GESTION DES ADMINISTRATEURS (SUPER ADMIN)
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
@@ -16,14 +17,33 @@ from handlers import (
     set_admin_password, verify_admin_second_factor, create_admin_session,
     get_admin_users, update_user_by_admin, delete_user_by_admin,
     suspend_user, get_admin_stats, is_admin_session_valid,
-    verify_admin_password, is_authorized_admin
+    verify_admin_password, is_authorized_admin, is_super_admin,
+    add_authorized_admin, remove_authorized_admin, get_authorized_admins
 )
-from models import db, User, Subscription, VipCode
-from payments_handlers import create_vip_code, get_all_vip_codes, delete_vip_code
+from models import db, User, Subscription, VipCode, AuthorizedAdmin
 
 logger = logging.getLogger(__name__)
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
+
+
+def super_admin_required(f):
+    """
+    Décorateur pour les routes réservées au SUPER ADMIN (propriétaire).
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return redirect(url_for('connect'))
+        
+        if not is_super_admin(user_id):
+            logger.warning(f"⛔ Tentative d'accès à une fonction super admin par user {user_id}")
+            return jsonify({'success': False, 'error': 'Accès réservé au super administrateur'}), 403
+        
+        return f(*args, **kwargs)
+    return decorated_function
 
 
 def admin_session_required(f):
@@ -209,7 +229,7 @@ def api_get_users():
 @admin_bp.route('/api/users/<int:user_id>', methods=['PUT'])
 @admin_required
 def api_update_user(user_id):
-    """Met à jour un utilisateur."""
+    """Met à jour un utilisateur (champs basiques)."""
     try:
         data = request.get_json()
         
@@ -259,6 +279,194 @@ def api_suspend_user(user_id):
         logger.error(f"Erreur API suspend_user: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
+
+@admin_bp.route('/api/users/<int:user_id>/restrict', methods=['POST'])
+@admin_required
+def api_restrict_user(user_id):
+    """
+    RESTREINT un utilisateur (blocage complet).
+    Différent de suspendre : l'utilisateur ne peut plus se connecter du tout.
+    """
+    try:
+        data = request.get_json()
+        restrict = data.get('restrict', False)
+        
+        if restrict and user_id == session.get('user_id'):
+            return jsonify({'success': False, 'error': "Vous ne pouvez pas restreindre votre propre compte"}), 400
+        
+        user = User.query.get(user_id)
+        if not user:
+            return jsonify({'success': False, 'error': 'User not found'}), 404
+        
+        # Restreindre = désactiver complètement le compte
+        user.is_active = not restrict
+        user.is_restricted = restrict  # Nouveau champ à ajouter dans models.py
+        
+        db.session.commit()
+        
+        status = "restreint" if restrict else "dérestreint"
+        logger.info(f"👤 Admin a {status} user {user_id}")
+        
+        return jsonify({'success': True, 'message': f'User {status} successfully'})
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur API restrict_user: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ==================== ROUTES ADMIN MANAGEMENT (SUPER ADMIN ONLY) ====================
+
+@admin_bp.route('/api/admins', methods=['GET'])
+@super_admin_required
+def api_get_admins():
+    """
+    Récupère la liste des administrateurs autorisés.
+    Seul le SUPER ADMIN peut accéder à cette route.
+    """
+    try:
+        admins = get_authorized_admins()
+        return jsonify({'success': True, 'admins': admins})
+        
+    except Exception as e:
+        logger.error(f"Erreur API get_admins: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/admins', methods=['POST'])
+@super_admin_required
+def api_add_admin():
+    """
+    Ajoute un nouvel administrateur.
+    Body: {"email": "user@example.com"}
+    Seul le SUPER ADMIN peut accéder à cette route.
+    """
+    try:
+        data = request.get_json()
+        email = data.get('email', '').strip().lower()
+        
+        if not email:
+            return jsonify({'success': False, 'error': 'Email requis'}), 400
+        
+        # Vérifier que l'utilisateur existe
+        user = User.query.filter(
+            db.or_(
+                User.email == email,
+                User.custom_email == email
+            )
+        ).first()
+        
+        if not user:
+            return jsonify({'success': False, 'error': f'Aucun utilisateur trouvé avec l\'email {email}'}), 404
+        
+        # Ajouter aux administrateurs autorisés
+        if add_authorized_admin(user.id, email):
+            logger.info(f"✅ Super Admin a ajouté {email} comme administrateur")
+            return jsonify({'success': True, 'message': f'{email} a été ajouté comme administrateur'})
+        else:
+            return jsonify({'success': False, 'error': 'Cet utilisateur est déjà administrateur'}), 400
+        
+    except Exception as e:
+        logger.error(f"Erreur API add_admin: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/admins/<int:admin_id>', methods=['DELETE'])
+@super_admin_required
+def api_remove_admin(admin_id):
+    """
+    Supprime un administrateur de la liste.
+    Seul le SUPER ADMIN peut accéder à cette route.
+    """
+    try:
+        # Empêcher la suppression du Super Admin lui-même
+        current_user_id = session.get('user_id')
+        current_user = User.query.get(current_user_id)
+        current_email = current_user.custom_email or current_user.email
+        
+        admin_entry = AuthorizedAdmin.query.get(admin_id)
+        if not admin_entry:
+            return jsonify({'success': False, 'error': 'Administrateur non trouvé'}), 404
+        
+        # Vérifier qu'on ne supprime pas le Super Admin (propriétaire)
+        super_admin_email = os.environ.get('ADMIN_EMAIL', '')
+        if admin_entry.email == super_admin_email:
+            return jsonify({'success': False, 'error': 'Vous ne pouvez pas supprimer le Super Administrateur principal'}), 400
+        
+        if remove_authorized_admin(admin_id):
+            logger.info(f"✅ Super Admin a supprimé l'administrateur {admin_entry.email}")
+            return jsonify({'success': True, 'message': 'Administrateur supprimé'})
+        else:
+            return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500
+        
+    except Exception as e:
+        logger.error(f"Erreur API remove_admin: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/admins/<int:user_id>/make-admin', methods=['POST'])
+@super_admin_required
+def api_make_admin(user_id):
+    """
+    Rend un utilisateur administrateur (à partir de son user_id).
+    Seul le SUPER ADMIN peut accéder à cette route.
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return jsonify({'success': False, 'error': 'Utilisateur non trouvé'}), 404
+        
+        email = user.custom_email or user.email
+        
+        if add_authorized_admin(user_id, email):
+            logger.info(f"✅ Super Admin a promu user {user_id} ({email}) comme administrateur")
+            return jsonify({'success': True, 'message': f'{email} est maintenant administrateur'})
+        else:
+            return jsonify({'success': False, 'error': 'Cet utilisateur est déjà administrateur'}), 400
+        
+    except Exception as e:
+        logger.error(f"Erreur API make_admin: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/admins/<int:user_id>/remove-admin', methods=['POST'])
+@super_admin_required
+def api_remove_admin_role(user_id):
+    """
+    Retire les droits administrateur à un utilisateur.
+    Seul le SUPER ADMIN peut accéder à cette route.
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return jsonify({'success': False, 'error': 'Utilisateur non trouvé'}), 404
+        
+        email = user.custom_email or user.email
+        
+        # Empêcher la suppression du Super Admin lui-même
+        super_admin_email = os.environ.get('ADMIN_EMAIL', '')
+        if email == super_admin_email:
+            return jsonify({'success': False, 'error': 'Vous ne pouvez pas retirer les droits du Super Administrateur principal'}), 400
+        
+        if remove_authorized_admin_by_email(email):
+            # Retirer aussi le flag is_admin dans la table users
+            user.is_admin = False
+            user.admin_has_set_password = False
+            user.admin_password_hash = None
+            db.session.commit()
+            
+            logger.info(f"✅ Super Admin a retiré les droits admin à {email}")
+            return jsonify({'success': True, 'message': f'Les droits admin ont été retirés à {email}'})
+        else:
+            return jsonify({'success': False, 'error': 'Cet utilisateur n\'est pas administrateur'}), 400
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur API remove_admin_role: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ==================== ROUTES STATS ====================
 
 @admin_bp.route('/api/stats', methods=['GET'])
 @admin_required
