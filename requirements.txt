@@ -33,3 +33,8 @@ marshmallow==3.20.1
 
 # JWT pour API (optionnel)
 PyJWT==2.8.0
+
+# ==================== NOUVEAUX POUR ADMIN DASHBOARD ====================
+
+# Hachage des mots de passe admin
+bcrypt==4.0.1
