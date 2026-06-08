@@ -8,6 +8,7 @@ AVEC ROUTE POUR CHANGER LE MOT DE PASSE ADMIN
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
 from functools import wraps
 import logging
+import os
 from datetime import datetime
 
 from handlers import (
@@ -15,7 +16,7 @@ from handlers import (
     set_admin_password, verify_admin_second_factor, create_admin_session,
     get_admin_users, update_user_by_admin, delete_user_by_admin,
     suspend_user, get_admin_stats, is_admin_session_valid,
-    verify_admin_password
+    verify_admin_password, is_authorized_admin
 )
 from models import db, User, Subscription, VipCode
 from payments_handlers import create_vip_code, get_all_vip_codes, delete_vip_code
@@ -65,9 +66,8 @@ def admin_setup_password():
     if not user_id:
         return redirect(url_for('connect'))
     
-    # Si l'utilisateur est déjà admin ET a déjà un mot de passe configuré
+    # Vérifier si l'utilisateur a déjà configuré son mot de passe ET est admin
     if is_admin_user(user_id) and not needs_admin_password_setup(user_id):
-        # Rediriger vers le dashboard admin
         if is_admin_session_valid(user_id):
             return redirect(url_for('admin.admin_dashboard'))
         else:
@@ -86,10 +86,15 @@ def admin_setup_password():
         if len(password) < 6:
             return render_template('admin_setup_password.html', error="Le mot de passe doit contenir au moins 6 caractères")
         
+        # Vérifier si l'utilisateur est autorisé à devenir admin
+        if not is_authorized_admin(user_id):
+            admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
+            error_msg = f"❌ Vous n'êtes pas autorisé à devenir administrateur. Seul l'utilisateur avec l'email '{admin_email}' peut accéder à cette fonction."
+            logger.warning(f"Tentative non autorisée de devenir admin par user {user_id}")
+            return render_template('admin_setup_password.html', error=error_msg)
+        
         if set_admin_password(user_id, password):
-            # Mot de passe défini - l'utilisateur devient admin automatiquement
             logger.info(f"✅ User {user_id} est maintenant admin suite à la création du mot de passe")
-            # Rediriger vers la page de connexion admin
             return redirect(url_for('admin.admin_login_page'))
         else:
             return render_template('admin_setup_password.html', error="Erreur lors de la configuration du mot de passe")
