@@ -1225,11 +1225,38 @@ def is_admin_user(user_id: int) -> bool:
         return False
 
 
+def is_authorized_admin(user_id: int) -> bool:
+    """
+    Vérifie si l'utilisateur est le propriétaire autorisé (ADMIN_EMAIL).
+    """
+    admin_email = os.environ.get('ADMIN_EMAIL', '')
+    if not admin_email:
+        # Si ADMIN_EMAIL n'est pas configuré, aucun utilisateur ne peut devenir admin
+        logger.warning("⚠️ ADMIN_EMAIL non configuré - Aucun utilisateur ne peut devenir admin")
+        return False
+    
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return False
+        
+        user_email = user.custom_email or user.email
+        is_authorized = user_email == admin_email
+        
+        if not is_authorized:
+            logger.warning(f"❌ Utilisateur {user_id} ({user_email}) non autorisé à être admin (ADMIN_EMAIL={admin_email})")
+        
+        return is_authorized
+    except Exception as e:
+        logger.error(f"Erreur is_authorized_admin: {e}")
+        return False
+
+
 def set_admin_password(user_id: int, password: str) -> bool:
     """
     Définit ou modifie le mot de passe admin d'un utilisateur.
+    ⚠️ IMPORTANT : Seul l'utilisateur défini dans ADMIN_EMAIL peut devenir admin.
     Retourne True en cas de succès.
-    ⚠️ CRUCIAL : Cette fonction définit automatiquement is_admin = True
     """
     try:
         user = User.query.get(user_id)
@@ -1237,12 +1264,17 @@ def set_admin_password(user_id: int, password: str) -> bool:
             logger.error(f"User {user_id} non trouvé pour set_admin_password")
             return False
         
+        # Vérifier que l'utilisateur est autorisé à devenir admin
+        if not is_authorized_admin(user_id):
+            logger.warning(f"❌ User {user_id} ({user.email}) a tenté de devenir admin mais n'est pas autorisé (ADMIN_EMAIL={os.environ.get('ADMIN_EMAIL', 'non configuré')})")
+            return False
+        
         hashed = hash_admin_password(password)
         user.admin_password_hash = hashed
         user.admin_has_set_password = True
-        user.is_admin = True  # ← TRÈS IMPORTANT : rend l'utilisateur admin
+        user.is_admin = True  # ← Seul le propriétaire autorisé devient admin
         db.session.commit()
-        logger.info(f"✅ Mot de passe admin défini pour user {user_id}, is_admin = True")
+        logger.info(f"✅ Mot de passe admin défini pour user {user_id} ({user.email}), is_admin = True")
         return True
     except Exception as e:
         db.session.rollback()
@@ -1444,8 +1476,12 @@ def update_user_by_admin(user_id: int, data: dict) -> dict:
         if 'is_active' in data:
             user.is_active = data['is_active']
         
-        # Droits admin
+        # Droits admin (seul le propriétaire peut être promu via l'interface)
         if 'is_admin' in data and data['is_admin'] != user.is_admin:
+            if data['is_admin'] and not is_authorized_admin(user_id):
+                logger.warning(f"❌ Tentative de promotion non autorisée pour user {user_id}")
+                return {'success': False, 'error': 'Cet utilisateur ne peut pas être promu admin'}
+            
             user.is_admin = data['is_admin']
             if not data['is_admin']:
                 # Si on retire les droits admin, on nettoie la session
