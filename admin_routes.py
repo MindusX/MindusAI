@@ -58,15 +58,31 @@ def admin_session_required(f):
 def admin_setup_password():
     """
     Page de configuration du mot de passe admin.
-    Accessible à TOUS les utilisateurs connectés (même non-admin).
-    C'est ici qu'on devient admin pour la première fois.
+    ⚠️ CRUCIAL: Vérifie d'abord si l'utilisateur est autorisé (ADMIN_EMAIL),
+    même s'il est déjà admin.
     """
     user_id = session.get('user_id')
     
     if not user_id:
         return redirect(url_for('connect'))
     
-    # Vérifier si l'utilisateur a déjà configuré son mot de passe ET est admin
+    # ============================================================
+    # VÉRIFICATION #1: Seul le propriétaire autorisé peut accéder
+    # (MÊME SI DÉJÀ ADMIN !)
+    # ============================================================
+    if not is_authorized_admin(user_id):
+        admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
+        error_msg = f"""
+        ⛔ ACCÈS REFUSÉ ⛔<br><br>
+        Cette section est réservée à l'administrateur principal de la plateforme.<br><br>
+        <strong>Email autorisé :</strong> {admin_email}<br>
+        <strong>Votre email actuel :</strong> Non autorisé<br><br>
+        Si vous êtes le propriétaire, vérifiez que votre email correspond à la variable ADMIN_EMAIL dans la configuration.
+        """
+        logger.warning(f"⛔ Accès refusé à /admin/setup-password pour user {user_id}")
+        return render_template('admin_setup_password.html', error=error_msg)
+    
+    # Si l'utilisateur est déjà admin ET a déjà un mot de passe configuré
     if is_admin_user(user_id) and not needs_admin_password_setup(user_id):
         if is_admin_session_valid(user_id):
             return redirect(url_for('admin.admin_dashboard'))
@@ -85,13 +101,6 @@ def admin_setup_password():
         
         if len(password) < 6:
             return render_template('admin_setup_password.html', error="Le mot de passe doit contenir au moins 6 caractères")
-        
-        # Vérifier si l'utilisateur est autorisé à devenir admin
-        if not is_authorized_admin(user_id):
-            admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
-            error_msg = f"❌ Vous n'êtes pas autorisé à devenir administrateur. Seul l'utilisateur avec l'email '{admin_email}' peut accéder à cette fonction."
-            logger.warning(f"Tentative non autorisée de devenir admin par user {user_id}")
-            return render_template('admin_setup_password.html', error=error_msg)
         
         if set_admin_password(user_id, password):
             logger.info(f"✅ User {user_id} est maintenant admin suite à la création du mot de passe")
@@ -112,6 +121,20 @@ def admin_login_page():
     
     if not user_id:
         return redirect(url_for('connect'))
+    
+    # ============================================================
+    # VÉRIFICATION: Même pour le login, vérifier l'autorisation
+    # ============================================================
+    if not is_authorized_admin(user_id):
+        admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
+        error_msg = f"""
+        ⛔ ACCÈS REFUSÉ ⛔<br><br>
+        Cette section est réservée à l'administrateur principal de la plateforme.<br><br>
+        <strong>Email autorisé :</strong> {admin_email}<br>
+        <strong>Votre email actuel :</strong> Non autorisé
+        """
+        logger.warning(f"⛔ Accès refusé à /admin/login pour user {user_id}")
+        return render_template('admin_login.html', error=error_msg)
     
     # Vérifier si l'utilisateur est admin
     if not is_admin_user(user_id):
