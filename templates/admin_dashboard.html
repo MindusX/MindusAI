@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>Admin Dashboard · Mindus Forge</title>
+  <meta name="description" content="Administration panel for Mindus Forge">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    main, nav, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Navigation styles */
+    nav {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 1rem;
+      transition: all 0.2s ease;
+    }
+
+    .stat-card:hover {
+      background: rgba(255, 255, 255, 0.95);
+      transform: translateY(-2px);
+    }
+
+    .admin-table {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+
+    .admin-table th {
+      background: rgba(0, 0, 0, 0.02);
+      padding: 1rem;
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .admin-table td {
+      padding: 0.875rem 1rem;
+      font-size: 0.875rem;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .admin-table tr:hover {
+      background: rgba(0, 0, 0, 0.02);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+
+    .status-active { background: #dcfce7; color: #166534; }
+    .status-inactive { background: #fee2e2; color: #991b1b; }
+    .status-pending { background: #fef3c7; color: #92400e; }
+
+    .plan-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+    .plan-free { background: #f1f5f9; color: #475569; }
+    .plan-vip-solo { background: #fef3c7; color: #92400e; }
+    .plan-vip-pro { background: #fed7aa; color: #9a3412; }
+    .plan-vip-enterprise { background: #e0e7ff; color: #3730a3; }
+
+    .btn-icon {
+      padding: 0.5rem;
+      border-radius: 0.5rem;
+      transition: all 0.2s;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+    }
+    .btn-icon:hover { background: rgba(0, 0, 0, 0.05); }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-container {
+      background: white;
+      border-radius: 1rem;
+      max-width: 500px;
+      width: 90%;
+      padding: 1.5rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: -280px;
+      width: 280px;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: 10px 0 30px rgba(0, 0, 0, 0.1);
+      transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 50;
+      padding: 1.5rem;
+      overflow-y: auto;
+    }
+    .sidebar.open { left: 0; }
+    .sidebar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+    .nav-tab {
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-tab.active {
+      background: #1e293b;
+      color: white;
+    }
+    .nav-tab:not(.active):hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      ring: 2px solid #3b82f6;
+    }
+
+    .pagination-btn {
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      background: white;
+      border: 1px solid #e2e8f0;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .pagination-btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+    .pagination-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    @keyframes fadeSlide {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-content {
+      animation: fadeSlide 0.3s ease-out;
+    }
+
+    .logo-img {
+      height: 32px;
+      width: auto;
+    }
+
+    @media (max-width: 768px) {
+      .admin-table th, .admin-table td {
+        padding: 0.5rem;
+        font-size: 0.7rem;
+      }
+      .stat-card h3 { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<div id="sidebar" class="sidebar">
+  <div class="flex justify-between items-center mb-8">
+    <div class="flex items-center">
+      <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+        <span class="text-white font-bold text-sm">AD</span>
+      </div>
+      <span class="ml-3 font-semibold text-gray-900">Admin Panel</span>
+    </div>
+    <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg">
+      <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+    </button>
+  </div>
+
+  <div class="space-y-1">
+    <div onclick="switchTab('users')" class="nav-tab flex items-center space-x-3 p-3" id="tab-users-nav">
+      <i data-lucide="users" class="w-5 h-5"></i>
+      <span>Users</span>
+    </div>
+    <div onclick="switchTab('vip')" class="nav-tab flex items-center space-x-3 p-3" id="tab-vip-nav">
+      <i data-lucide="crown" class="w-5 h-5"></i>
+      <span>VIP Codes</span>
+    </div>
+    <div onclick="switchTab('analytics')" class="nav-tab flex items-center space-x-3 p-3" id="tab-analytics-nav">
+      <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+      <span>Analytics</span>
+    </div>
+    <div onclick="switchTab('settings')" class="nav-tab flex items-center space-x-3 p-3" id="tab-settings-nav">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+      <span>Settings</span>
+    </div>
+  </div>
+
+  <div class="absolute bottom-8 left-6 right-6">
+    <a href="/admin/logout" class="flex items-center space-x-3 p-3 text-red-600 hover:bg-red-50 rounded-lg w-full">
+      <i data-lucide="log-out" class="w-5 h-5"></i>
+      <span>Logout</span>
+    </a>
+  </div>
+</div>
+
+<nav class="sticky top-0 z-30">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex justify-between items-center h-14">
+      <div class="flex items-center">
+        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full mr-3">
+          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+        </button>
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="logo-img">
+        <span class="ml-2 font-semibold text-gray-900 text-sm">Mindus Forge Admin</span>
+      </div>
+      <div class="flex items-center space-x-4">
+        <span class="text-xs text-gray-500" id="adminEmail">Admin</span>
+        <a href="/dashboard" class="text-sm text-gray-600 hover:text-gray-900">Dashboard</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <!-- TABS -->
+  <div class="flex space-x-2 mb-6 border-b border-gray-200">
+    <button onclick="switchTab('users')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-users">Users</button>
+    <button onclick="switchTab('vip')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-vip">VIP Codes</button>
+    <button onclick="switchTab('analytics')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-analytics">Analytics</button>
+    <button onclick="switchTab('settings')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-settings">Settings</button>
+  </div>
+
+  <!-- TAB: USERS -->
+  <div id="users-tab" class="tab-content animate-content">
+    <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
+      <h2 class="text-xl font-semibold text-gray-900">User Management</h2>
+      <div class="flex gap-2">
+        <input type="text" id="searchUsers" placeholder="Search by name or email..." class="form-input w-64 text-sm">
+        <select id="planFilter" class="form-input text-sm w-32">
+          <option value="all">All plans</option>
+          <option value="free">Free</option>
+          <option value="vip_solo">VIP Solo</option>
+          <option value="vip_pro">VIP Pro</option>
+          <option value="vip_enterprise">VIP Enterprise</option>
+        </select>
+        <button onclick="loadUsers()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="admin-table">
+      <table class="w-full">
+        <thead>
+          <tr><th>User</th><th>Email</th><th>Plan</th><th>Credits</th><th>Status</th><th>Admin</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="usersTableBody">
+          <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading users...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex justify-between items-center mt-4">
+      <span class="text-sm text-gray-500" id="paginationInfo">Showing 0-0 of 0</span>
+      <div class="flex gap-2">
+        <button onclick="prevPage()" class="pagination-btn" id="prevBtn">Previous</button>
+        <button onclick="nextPage()" class="pagination-btn" id="nextBtn">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: VIP CODES -->
+  <div id="vip-tab" class="tab-content animate-content" style="display: none;">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Generate VIP Code -->
+      <div class="stat-card p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Generate VIP Code</h3>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Plan Type</label>
+            <select id="vipPlanType" class="form-input">
+              <option value="vip_solo">VIP Solo (500 credits)</option>
+              <option value="vip_pro">VIP Pro (2000 credits)</option>
+              <option value="vip_enterprise">VIP Enterprise (10000 credits)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Max Uses</label>
+            <input type="number" id="vipMaxUses" value="1" min="1" max="100" class="form-input">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Expires (days, optional)</label>
+            <input type="number" id="vipExpiresDays" placeholder="Leave empty for no expiration" class="form-input">
+          </div>
+          <button onclick="generateVipCode()" class="w-full py-2 bg-amber-500 text-white rounded-lg font-medium hover:bg-amber-600 transition">
+            <i data-lucide="crown" class="w-4 h-4 inline mr-2"></i>
+            Generate Code
+          </button>
+          <div id="generatedCode" class="hidden mt-3 p-3 bg-gray-100 rounded-lg text-center">
+            <p class="text-sm text-gray-600">Generated Code:</p>
+            <code class="text-sm font-mono bg-white px-2 py-1 rounded" id="generatedCodeValue"></code>
+            <button onclick="copyGeneratedCode()" class="mt-2 text-xs text-blue-600 hover:underline">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Existing VIP Codes -->
+      <div class="stat-card p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Existing VIP Codes</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead><tr class="border-b"><th class="text-left py-2">Code</th><th class="text-left">Plan</th><th class="text-left">Uses</th><th class="text-left">Expires</th><th class="text-left">Action</th></tr></thead>
+            <tbody id="vipCodesTableBody">
+              <tr><td colspan="5" class="text-center py-4 text-gray-500">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: ANALYTICS -->
+  <div id="analytics-tab" class="tab-content animate-content" style="display: none;">
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="stat-card p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">Total Users</p><h3 class="text-2xl font-bold" id="statTotalUsers">0</h3></div><i data-lucide="users" class="w-8 h-8 text-gray-400"></i></div></div>
+      <div class="stat-card p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">Active Users</p><h3 class="text-2xl font-bold" id="statActiveUsers">0</h3></div><i data-lucide="user-check" class="w-8 h-8 text-green-500"></i></div></div>
+      <div class="stat-card p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">VIP Subscribers</p><h3 class="text-2xl font-bold" id="statVipUsers">0</h3></div><i data-lucide="crown" class="w-8 h-8 text-amber-500"></i></div></div>
+      <div class="stat-card p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">Total Credits</p><h3 class="text-2xl font-bold" id="statTotalCredits">0</h3></div><i data-lucide="coins" class="w-8 h-8 text-amber-500"></i></div></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-3">Users by Platform</h4><canvas id="platformChart" height="200"></canvas></div>
+      <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-3">Subscription Distribution</h4><canvas id="subscriptionChart" height="200"></canvas></div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-2">Forge Tasks</h4><div class="flex justify-between"><span>Total: <strong id="forgeTotal">0</strong></span><span>Completed: <strong id="forgeCompleted">0</strong></span><span>Failed: <strong id="forgeFailed">0</strong></span></div><div class="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden"><div id="forgeProgressBar" class="h-full bg-green-500 rounded-full" style="width: 0%"></div></div></div>
+      <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-2">Chat Messages</h4><div class="flex justify-between"><span>Total Messages: <strong id="chatTotal">0</strong></span></div></div>
+    </div>
+  </div>
+
+  <!-- TAB: SETTINGS -->
+  <div id="settings-tab" class="tab-content animate-content" style="display: none;">
+    <div class="stat-card p-6 max-w-2xl">
+      <h3 class="text-lg font-semibold text-gray-900 mb-4">Global Settings</h3>
+      <div class="space-y-4">
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Default Credits for New Users</label><input type="number" id="defaultCredits" value="1" class="form-input w-32"></div>
+        <div><label class="flex items-center"><input type="checkbox" id="maintenanceMode" class="mr-2"> <span class="text-sm text-gray-700">Maintenance Mode (site inaccessible)</span></label></div>
+        <div><label class="flex items-center"><input type="checkbox" id="allowRegistrations" class="mr-2" checked> <span class="text-sm text-gray-700">Allow New Registrations</span></label></div>
+        <button onclick="saveSettings()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Save Settings</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  let currentPage = 1;
+  let totalPages = 1;
+  let currentPlanFilter = 'all';
+  let currentSearch = '';
+  let platformChart = null;
+  let subscriptionChart = null;
+
+  function initLucide() { if (window.lucide) lucide.createIcons(); }
+  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('open'); }
+  function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('open'); }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+    document.getElementById(`${tab}-tab`).style.display = 'block';
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('border-b-2', 'border-black', 'text-gray-900'));
+    document.getElementById(`tab-${tab}`).classList.add('border-b-2', 'border-black', 'text-gray-900');
+    document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`tab-${tab}-nav`)?.classList.add('active');
+    
+    if (tab === 'users') loadUsers();
+    if (tab === 'vip') loadVipCodes();
+    if (tab === 'analytics') loadStats();
+    setTimeout(initLucide, 100);
+  }
+
+  async function loadUsers() {
+    try {
+      const response = await fetch(`/admin/api/users?page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearch)}&plan_filter=${currentPlanFilter}`);
+      const data = await response.json();
+      if (data.success) {
+        renderUsersTable(data.users);
+        const pag = data.pagination;
+        totalPages = pag.total_pages;
+        document.getElementById('paginationInfo').innerHTML = `Showing ${(pag.current_page-1)*pag.per_page+1}-${Math.min(pag.current_page*pag.per_page, pag.total)} of ${pag.total}`;
+        document.getElementById('prevBtn').disabled = !pag.has_prev;
+        document.getElementById('nextBtn').disabled = !pag.has_next;
+      }
+    } catch (e) { console.error(e); }
+  }
+
+  function renderUsersTable(users) {
+    const tbody = document.getElementById('usersTableBody');
+    if (!users || users.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-500">No users found</td></tr>'; return; }
+    tbody.innerHTML = users.map(u => `
+      <tr>
+        <td><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs">${u.name ? u.name.charAt(0) : 'U'}</div><span class="font-medium">${escapeHtml(u.name || u.username)}</span></div></td>
+        <td class="text-gray-600">${escapeHtml(u.email || '-')}</td>
+        <td><span class="plan-badge plan-${u.plan_type.replace('_', '-')}">${u.plan_type === 'free_tier' ? 'Free' : u.plan_type.toUpperCase()}</span></td>
+        <td class="font-mono">${u.forge_credits}</td>
+        <td><span class="status-badge ${u.is_active ? 'status-active' : 'status-inactive'}">${u.is_active ? 'Active' : 'Suspended'}</span></td>
+        <td><span class="status-badge ${u.is_admin ? 'status-active' : 'status-inactive'}">${u.is_admin ? 'Yes' : 'No'}</span></td>
+        <td><div class="flex gap-1"><button onclick="editUser(${u.id}, '${u.name}', '${u.email}', ${u.is_active}, ${u.is_admin}, '${u.plan_type}', ${u.forge_credits})" class="btn-icon"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="suspendUser(${u.id}, ${u.is_active})" class="btn-icon"><i data-lucide="${u.is_active ? 'pause-circle' : 'play-circle'}" class="w-4 h-4"></i></button><button onclick="deleteUser(${u.id})" class="btn-icon text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>
+      </tr>
+    `).join('');
+    setTimeout(initLucide, 50);
+  }
+
+  function editUser(id, name, email, isActive, isAdmin, planType, credits) { openUserModal(id, name, email, isActive, isAdmin, planType, credits); }
+  function suspendUser(id, isActive) { updateUserStatus(id, !isActive); }
+  function deleteUser(id) { if (confirm('Delete this user permanently?')) performDeleteUser(id); }
+
+  async function updateUserStatus(id, suspend) {
+    try { await fetch(`/admin/api/users/${id}/suspend`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ suspend }) }); loadUsers(); } catch(e) { alert('Error'); }
+  }
+  async function performDeleteUser(id) {
+    try { await fetch(`/admin/api/users/${id}`, { method: 'DELETE' }); loadUsers(); } catch(e) { alert('Error'); }
+  }
+
+  function openUserModal(id, name, email, isActive, isAdmin, planType, credits) {
+    const html = `
+      <div class="modal-overlay show" id="userModal"><div class="modal-container"><div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold">Edit User</h3><button onclick="closeUserModal()">✕</button></div>
+      <input type="text" id="editName" value="${escapeHtml(name)}" placeholder="Name" class="form-input mb-3">
+      <input type="email" id="editEmail" value="${escapeHtml(email)}" placeholder="Email" class="form-input mb-3">
+      <select id="editPlan" class="form-input mb-3"><option value="free_tier" ${planType === 'free_tier' ? 'selected' : ''}>Free</option><option value="vip_solo" ${planType === 'vip_solo' ? 'selected' : ''}>VIP Solo</option><option value="vip_pro" ${planType === 'vip_pro' ? 'selected' : ''}>VIP Pro</option><option value="vip_enterprise" ${planType === 'vip_enterprise' ? 'selected' : ''}>VIP Enterprise</option></select>
+      <input type="number" id="editCredits" value="${credits}" class="form-input mb-3">
+      <label class="flex items-center mb-3"><input type="checkbox" id="editIsActive" ${isActive ? 'checked' : ''}> <span class="ml-2">Active</span></label>
+      <label class="flex items-center mb-3"><input type="checkbox" id="editIsAdmin" ${isAdmin ? 'checked' : ''}> <span class="ml-2">Admin</span></label>
+      <div class="flex gap-2"><button onclick="saveUserEdit(${id})" class="flex-1 py-2 bg-blue-600 text-white rounded-lg">Save</button><button onclick="closeUserModal()" class="flex-1 py-2 border rounded-lg">Cancel</button></div></div></div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', html);
+    setTimeout(initLucide, 50);
+  }
+  function closeUserModal() { document.getElementById('userModal')?.remove(); }
+  async function saveUserEdit(id) {
+    const data = { name: document.getElementById('editName').value, email: document.getElementById('editEmail').value, plan_type: document.getElementById('editPlan').value, forge_credits: parseInt(document.getElementById('editCredits').value), is_active: document.getElementById('editIsActive').checked, is_admin: document.getElementById('editIsAdmin').checked };
+    try { await fetch(`/admin/api/users/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); closeUserModal(); loadUsers(); } catch(e) { alert('Error'); }
+  }
+
+  async function loadVipCodes() {
+    try { const r = await fetch('/admin/api/vip-codes'); const d = await r.json(); if (d.success) { document.getElementById('vipCodesTableBody').innerHTML = d.codes.map(c => `<tr class="border-b"><td class="py-2 font-mono text-xs">${c.code}</td><td>${c.plan_type}</td><td>${c.used_count}/${c.max_uses}</td><td>${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'Never'}</td><td><button onclick="deleteVipCode(${c.id})" class="text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`).join(''); setTimeout(initLucide, 50); } } catch(e) { console.error(e); }
+  }
+  async function generateVipCode() {
+    const plan_type = document.getElementById('vipPlanType').value, max_uses = parseInt(document.getElementById('vipMaxUses').value), expires_days = document.getElementById('vipExpiresDays').value ? parseInt(document.getElementById('vipExpiresDays').value) : null;
+    try { const r = await fetch('/admin/api/vip-codes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan_type, max_uses, expires_days }) }); const d = await r.json(); if (d.success) { document.getElementById('generatedCodeValue').innerText = d.code; document.getElementById('generatedCode').classList.remove('hidden'); loadVipCodes(); } else alert('Error: ' + d.error); } catch(e) { alert('Error'); }
+  }
+  function copyGeneratedCode() { navigator.clipboard.writeText(document.getElementById('generatedCodeValue').innerText); alert('Copied!'); }
+  async function deleteVipCode(id) { if (confirm('Delete this VIP code?')) { await fetch(`/admin/api/vip-codes/${id}`, { method: 'DELETE' }); loadVipCodes(); } }
+
+  async function loadStats() {
+    try { const r = await fetch('/admin/api/stats'); const d = await r.json(); if (d.success) {
+      document.getElementById('statTotalUsers').innerText = d.users.total; document.getElementById('statActiveUsers').innerText = d.users.active;
+      const vipCount = (d.subscriptions.vip_solo||0)+(d.subscriptions.vip_pro||0)+(d.subscriptions.vip_enterprise||0);
+      document.getElementById('statVipUsers').innerText = vipCount; document.getElementById('statTotalCredits').innerText = d.subscriptions.total_credits;
+      document.getElementById('forgeTotal').innerText = d.forge.total_tasks; document.getElementById('forgeCompleted').innerText = d.forge.completed;
+      document.getElementById('forgeFailed').innerText = d.forge.failed; const pct = d.forge.total_tasks ? (d.forge.completed/d.forge.total_tasks)*100 : 0;
+      document.getElementById('forgeProgressBar').style.width = pct+'%'; document.getElementById('chatTotal').innerText = d.chat.total_messages;
+      if (platformChart) platformChart.destroy(); platformChart = new Chart(document.getElementById('platformChart'), { type: 'doughnut', data: { labels: ['GitHub', 'GitLab', 'Bitbucket'], datasets: [{ data: [d.users.by_platform.github||0, d.users.by_platform.gitlab||0, d.users.by_platform.bitbucket||0], backgroundColor: ['#24292e', '#fc6d26', '#0052cc'] }] } });
+      if (subscriptionChart) subscriptionChart.destroy(); subscriptionChart = new Chart(document.getElementById('subscriptionChart'), { type: 'bar', data: { labels: ['Free', 'VIP Solo', 'VIP Pro', 'VIP Enterprise'], datasets: [{ label: 'Users', data: [d.subscriptions.free||0, d.subscriptions.vip_solo||0, d.subscriptions.vip_pro||0, d.subscriptions.vip_enterprise||0], backgroundColor: '#3b82f6' }] } });
+    } } catch(e) { console.error(e); }
+  }
+
+  function prevPage() { if (currentPage > 1) { currentPage--; loadUsers(); } }
+  function nextPage() { if (currentPage < totalPages) { currentPage++; loadUsers(); } }
+  document.getElementById('searchUsers').addEventListener('input', e => { currentSearch = e.target.value; currentPage = 1; loadUsers(); });
+  document.getElementById('planFilter').addEventListener('change', e => { currentPlanFilter = e.target.value; currentPage = 1; loadUsers(); });
+  function saveSettings() { alert('Settings saved (demo)'); }
+
+  function escapeHtml(t) { if (!t) return ''; const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+  window.addEventListener('load', () => { initLucide(); loadUsers(); loadStats(); });
+  setTimeout(initLucide, 100);
+</script>
+</body>
+</html>
