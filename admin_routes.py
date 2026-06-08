@@ -4,6 +4,7 @@ Sécurisée avec double authentification (OAuth + mot de passe admin).
 Gestion des utilisateurs, codes VIP, statistiques et configuration.
 AVEC ROUTE POUR CHANGER LE MOT DE PASSE ADMIN
 ET GESTION DES ADMINISTRATEURS (SUPER ADMIN)
+CORRECTION: Gestion des transactions PostgreSQL avortées
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
@@ -18,7 +19,8 @@ from handlers import (
     get_admin_users, update_user_by_admin, delete_user_by_admin,
     suspend_user, get_admin_stats, is_admin_session_valid,
     verify_admin_password, is_authorized_admin, is_super_admin,
-    add_authorized_admin, remove_authorized_admin, get_authorized_admins
+    add_authorized_admin, remove_authorized_admin, get_authorized_admins,
+    remove_authorized_admin_by_email
 )
 from models import db, User, Subscription, VipCode, AuthorizedAdmin
 
@@ -27,12 +29,25 @@ logger = logging.getLogger(__name__)
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
 
+def rollback_db_session():
+    """Fonction utilitaire pour nettoyer les transactions PostgreSQL avortées."""
+    try:
+        db.session.rollback()
+    except Exception:
+        pass
+
+
 def super_admin_required(f):
     """
     Décorateur pour les routes réservées au SUPER ADMIN (propriétaire).
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        try:
+            rollback_db_session()  # Nettoyer toute transaction avortée
+        except:
+            pass
+        
         user_id = session.get('user_id')
         
         if not user_id:
@@ -53,6 +68,11 @@ def admin_session_required(f):
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        try:
+            rollback_db_session()
+        except:
+            pass
+        
         user_id = session.get('user_id')
         
         if not user_id:
@@ -81,6 +101,11 @@ def admin_setup_password():
     ⚠️ CRUCIAL: Vérifie d'abord si l'utilisateur est autorisé (ADMIN_EMAIL),
     même s'il est déjà admin.
     """
+    try:
+        rollback_db_session()
+    except:
+        pass
+    
     user_id = session.get('user_id')
     
     if not user_id:
@@ -137,6 +162,11 @@ def admin_login_page():
     Page de connexion admin (deuxième facteur).
     Accessible à TOUS les utilisateurs qui ont déjà configuré leur mot de passe admin.
     """
+    try:
+        rollback_db_session()
+    except:
+        pass
+    
     user_id = session.get('user_id')
     
     if not user_id:
@@ -191,6 +221,11 @@ def admin_logout():
     """
     Déconnexion de la session admin.
     """
+    try:
+        rollback_db_session()
+    except:
+        pass
+    
     session.pop('admin_authenticated', None)
     session.pop('admin_authenticated_at', None)
     return redirect(url_for('dashboard'))
@@ -213,6 +248,8 @@ def admin_dashboard():
 def api_get_users():
     """Récupère la liste des utilisateurs avec pagination et filtres."""
     try:
+        rollback_db_session()
+        
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 20, type=int)
         search = request.args.get('search', None)
@@ -223,6 +260,10 @@ def api_get_users():
         
     except Exception as e:
         logger.error(f"Erreur API get_users: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -231,6 +272,8 @@ def api_get_users():
 def api_update_user(user_id):
     """Met à jour un utilisateur (champs basiques)."""
     try:
+        rollback_db_session()
+        
         data = request.get_json()
         
         # Empêcher un admin de se retirer ses propres droits admin
@@ -242,6 +285,10 @@ def api_update_user(user_id):
         
     except Exception as e:
         logger.error(f"Erreur API update_user: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -250,6 +297,8 @@ def api_update_user(user_id):
 def api_delete_user(user_id):
     """Supprime un utilisateur."""
     try:
+        rollback_db_session()
+        
         if user_id == session.get('user_id'):
             return jsonify({'success': False, 'error': "Vous ne pouvez pas supprimer votre propre compte"}), 400
         
@@ -258,6 +307,10 @@ def api_delete_user(user_id):
         
     except Exception as e:
         logger.error(f"Erreur API delete_user: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -266,6 +319,8 @@ def api_delete_user(user_id):
 def api_suspend_user(user_id):
     """Suspend ou réactive un utilisateur."""
     try:
+        rollback_db_session()
+        
         data = request.get_json()
         suspend = data.get('suspend', False)
         
@@ -277,6 +332,10 @@ def api_suspend_user(user_id):
         
     except Exception as e:
         logger.error(f"Erreur API suspend_user: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -288,6 +347,8 @@ def api_restrict_user(user_id):
     Différent de suspendre : l'utilisateur ne peut plus se connecter du tout.
     """
     try:
+        rollback_db_session()
+        
         data = request.get_json()
         restrict = data.get('restrict', False)
         
@@ -300,7 +361,7 @@ def api_restrict_user(user_id):
         
         # Restreindre = désactiver complètement le compte
         user.is_active = not restrict
-        user.is_restricted = restrict  # Nouveau champ à ajouter dans models.py
+        user.is_restricted = restrict
         
         db.session.commit()
         
@@ -312,6 +373,10 @@ def api_restrict_user(user_id):
     except Exception as e:
         db.session.rollback()
         logger.error(f"Erreur API restrict_user: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -325,11 +390,16 @@ def api_get_admins():
     Seul le SUPER ADMIN peut accéder à cette route.
     """
     try:
+        rollback_db_session()
         admins = get_authorized_admins()
         return jsonify({'success': True, 'admins': admins})
         
     except Exception as e:
         logger.error(f"Erreur API get_admins: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -342,6 +412,8 @@ def api_add_admin():
     Seul le SUPER ADMIN peut accéder à cette route.
     """
     try:
+        rollback_db_session()
+        
         data = request.get_json()
         email = data.get('email', '').strip().lower()
         
@@ -368,6 +440,10 @@ def api_add_admin():
         
     except Exception as e:
         logger.error(f"Erreur API add_admin: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -379,10 +455,7 @@ def api_remove_admin(admin_id):
     Seul le SUPER ADMIN peut accéder à cette route.
     """
     try:
-        # Empêcher la suppression du Super Admin lui-même
-        current_user_id = session.get('user_id')
-        current_user = User.query.get(current_user_id)
-        current_email = current_user.custom_email or current_user.email
+        rollback_db_session()
         
         admin_entry = AuthorizedAdmin.query.get(admin_id)
         if not admin_entry:
@@ -401,6 +474,10 @@ def api_remove_admin(admin_id):
         
     except Exception as e:
         logger.error(f"Erreur API remove_admin: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -412,6 +489,8 @@ def api_make_admin(user_id):
     Seul le SUPER ADMIN peut accéder à cette route.
     """
     try:
+        rollback_db_session()
+        
         user = User.query.get(user_id)
         if not user:
             return jsonify({'success': False, 'error': 'Utilisateur non trouvé'}), 404
@@ -426,6 +505,10 @@ def api_make_admin(user_id):
         
     except Exception as e:
         logger.error(f"Erreur API make_admin: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -437,6 +520,8 @@ def api_remove_admin_role(user_id):
     Seul le SUPER ADMIN peut accéder à cette route.
     """
     try:
+        rollback_db_session()
+        
         user = User.query.get(user_id)
         if not user:
             return jsonify({'success': False, 'error': 'Utilisateur non trouvé'}), 404
@@ -463,6 +548,10 @@ def api_remove_admin_role(user_id):
     except Exception as e:
         db.session.rollback()
         logger.error(f"Erreur API remove_admin_role: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -473,11 +562,16 @@ def api_remove_admin_role(user_id):
 def api_get_stats():
     """Récupère les statistiques globales."""
     try:
+        rollback_db_session()
         stats = get_admin_stats()
         return jsonify(stats)
         
     except Exception as e:
         logger.error(f"Erreur API get_stats: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -486,11 +580,16 @@ def api_get_stats():
 def api_get_vip_codes():
     """Récupère tous les codes VIP."""
     try:
+        rollback_db_session()
         codes = get_all_vip_codes()
         return jsonify({'success': True, 'codes': codes})
         
     except Exception as e:
         logger.error(f"Erreur API get_vip_codes: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -499,6 +598,8 @@ def api_get_vip_codes():
 def api_create_vip_code():
     """Crée un nouveau code VIP."""
     try:
+        rollback_db_session()
+        
         data = request.get_json()
         plan_type = data.get('plan_type', 'vip_solo')
         max_uses = data.get('max_uses', 1)
@@ -516,6 +617,10 @@ def api_create_vip_code():
         
     except Exception as e:
         logger.error(f"Erreur API create_vip_code: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -524,11 +629,16 @@ def api_create_vip_code():
 def api_delete_vip_code(code_id):
     """Supprime un code VIP."""
     try:
+        rollback_db_session()
         result = delete_vip_code(code_id)
         return jsonify({'success': result})
         
     except Exception as e:
         logger.error(f"Erreur API delete_vip_code: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -536,6 +646,11 @@ def api_delete_vip_code(code_id):
 @admin_required
 def api_settings():
     """Récupère ou met à jour la configuration globale."""
+    try:
+        rollback_db_session()
+    except:
+        pass
+    
     if request.method == 'GET':
         return jsonify({
             'success': True,
@@ -564,6 +679,8 @@ def api_settings():
 def api_change_admin_password():
     """Change le mot de passe admin de l'utilisateur connecté."""
     try:
+        rollback_db_session()
+        
         data = request.get_json()
         current_password = data.get('current_password', '').strip()
         new_password = data.get('new_password', '').strip()
@@ -597,4 +714,8 @@ def api_change_admin_password():
         
     except Exception as e:
         logger.error(f"Erreur API change_admin_password: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
         return jsonify({'success': False, 'error': str(e)}), 500
