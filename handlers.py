@@ -1,7 +1,8 @@
 """
 Handlers - Fonctions utilitaires pour l'application MindusForge
 Contient la logique métier, les interactions avec PostgreSQL, OAuth, etc.
-Version migrée vers PostgreSQL avec gestion des sessions de chat et PAT utilisateurs
+Version migrée vers PostgreSQL avec gestion des sessions de chat, PAT utilisateurs,
+et fonctions admin avec bcrypt.
 """
 
 import os
@@ -14,10 +15,11 @@ import json
 import uuid
 from functools import wraps
 from flask import session, redirect, url_for, request
+import bcrypt
 
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
-from models import db, User, ChatMessage, ChatSession, UserPersonalToken
+from models import db, User, ChatMessage, ChatSession, UserPersonalToken, Subscription, VipCode
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)
@@ -1187,6 +1189,416 @@ def test_file_naming_system():
         return False
 
 
+# ==================== FONCTIONS ADMIN AVEC BCRYPT ====================
+
+# === FONCTIONS DE HACHAGE MOT DE PASSE ===
+
+def hash_admin_password(password: str) -> str:
+    """
+    Hache un mot de passe avec bcrypt.
+    Retourne le hash sous forme de string.
+    """
+    salt = bcrypt.gensalt(rounds=12)
+    hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
+    return hashed.decode('utf-8')
+
+
+def verify_admin_password(password: str, hashed: str) -> bool:
+    """
+    Vérifie un mot de passe par rapport à son hash bcrypt.
+    Retourne True si le mot de passe correspond.
+    """
+    try:
+        return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
+    except Exception:
+        return False
+
+
+def is_admin_user(user_id: int) -> bool:
+    """
+    Vérifie si un utilisateur a les droits admin.
+    """
+    try:
+        user = User.query.get(user_id)
+        return user is not None and user.is_admin
+    except Exception:
+        return False
+
+
+def set_admin_password(user_id: int, password: str) -> bool:
+    """
+    Définit ou modifie le mot de passe admin d'un utilisateur.
+    Retourne True en cas de succès.
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            logger.error(f"User {user_id} non trouvé pour set_admin_password")
+            return False
+        
+        hashed = hash_admin_password(password)
+        user.admin_password_hash = hashed
+        user.admin_has_set_password = True
+        db.session.commit()
+        logger.info(f"✅ Mot de passe admin défini pour user {user_id}")
+        return True
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur set_admin_password: {e}")
+        return False
+
+
+def verify_admin_second_factor(user_id: int, password: str) -> bool:
+    """
+    Vérifie le second facteur (mot de passe admin).
+    Retourne True si le mot de passe est correct.
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user or not user.admin_password_hash:
+            return False
+        
+        return verify_admin_password(password, user.admin_password_hash)
+    except Exception as e:
+        logger.error(f"Erreur verify_admin_second_factor: {e}")
+        return False
+
+
+def needs_admin_password_setup(user_id: int) -> bool:
+    """
+    Vérifie si l'utilisateur a besoin de définir son mot de passe admin.
+    Retourne True si l'utilisateur est admin et n'a pas encore défini son mot de passe.
+    """
+    try:
+        user = User.query.get(user_id)
+        return user is not None and user.is_admin and not user.admin_has_set_password
+    except Exception:
+        return False
+
+
+def create_admin_session(user_id: int, timeout_minutes: int = 60) -> bool:
+    """
+    Crée une session admin (stockée en session Flask et en DB).
+    """
+    try:
+        session['admin_authenticated'] = True
+        session['admin_authenticated_at'] = datetime.utcnow().isoformat()
+        
+        # Mettre à jour en DB
+        user = User.query.get(user_id)
+        if user:
+            user.admin_session_created_at = datetime.utcnow()
+            db.session.commit()
+        
+        logger.info(f"✅ Session admin créée pour user {user_id}")
+        return True
+    except Exception as e:
+        logger.error(f"Erreur create_admin_session: {e}")
+        return False
+
+
+def is_admin_session_valid(user_id: int, timeout_minutes: int = 60) -> bool:
+    """
+    Vérifie si la session admin est valide (non expirée).
+    """
+    try:
+        if not session.get('admin_authenticated'):
+            return False
+        
+        auth_time_str = session.get('admin_authenticated_at')
+        if not auth_time_str:
+            return False
+        
+        auth_time = datetime.fromisoformat(auth_time_str)
+        elapsed = (datetime.utcnow() - auth_time).total_seconds() / 60
+        
+        if elapsed > timeout_minutes:
+            # Session expirée
+            session.pop('admin_authenticated', None)
+            session.pop('admin_authenticated_at', None)
+            return False
+        
+        # Vérifier aussi que l'utilisateur est toujours admin
+        return is_admin_user(user_id)
+    except Exception:
+        return False
+
+
+def admin_required(f):
+    """
+    Décorateur pour les routes admin.
+    Vérifie que l'utilisateur est connecté, est admin, et a une session admin valide.
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return redirect(url_for('connect'))
+        
+        if not is_admin_user(user_id):
+            return redirect(url_for('dashboard'))
+        
+        if not is_admin_session_valid(user_id):
+            # Rediriger vers la page de connexion admin
+            return redirect(url_for('admin.admin_login_page'))
+        
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def get_admin_users(page: int = 1, per_page: int = 20, search: str = None, plan_filter: str = None) -> dict:
+    """
+    Récupère la liste des utilisateurs avec pagination et filtres.
+    Retourne un dictionnaire avec les utilisateurs et les métadonnées de pagination.
+    """
+    try:
+        query = User.query
+        
+        # Filtre par recherche (email ou nom)
+        if search:
+            search_term = f"%{search}%"
+            query = query.filter(
+                db.or_(
+                    User.email.ilike(search_term),
+                    User.name.ilike(search_term),
+                    User.username.ilike(search_term)
+                )
+            )
+        
+        # Filtre par plan (via subscription)
+        if plan_filter and plan_filter != 'all':
+            query = query.join(Subscription, db.outerjoin(Subscription, User.id == Subscription.user_id))
+            if plan_filter == 'free':
+                query = query.filter(Subscription.id == None)
+            elif plan_filter == 'vip':
+                query = query.filter(Subscription.plan_type.like('vip_%'))
+            else:
+                query = query.filter(Subscription.plan_type == plan_filter)
+        
+        # Pagination
+        total = query.count()
+        offset = (page - 1) * per_page
+        users = query.order_by(User.created_at.desc()).offset(offset).limit(per_page).all()
+        
+        # Formater les résultats
+        results = []
+        for user in users:
+            subscription = Subscription.query.filter_by(user_id=user.id).first()
+            results.append({
+                'id': user.id,
+                'email': user.custom_email or user.email,
+                'name': user.name,
+                'username': user.username,
+                'platform': user.platform,
+                'avatar_url': user.avatar_url,
+                'is_active': user.is_active,
+                'is_admin': user.is_admin,
+                'plan_type': subscription.plan_type if subscription else 'free_tier',
+                'forge_credits': subscription.forge_credits if subscription else 1,
+                'created_at': user.created_at.isoformat() if user.created_at else None,
+                'last_login': user.last_login.isoformat() if user.last_login else None
+            })
+        
+        total_pages = (total + per_page - 1) // per_page if total > 0 else 1
+        
+        return {
+            'success': True,
+            'users': results,
+            'pagination': {
+                'current_page': page,
+                'per_page': per_page,
+                'total': total,
+                'total_pages': total_pages,
+                'has_next': page < total_pages,
+                'has_prev': page > 1
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur get_admin_users: {e}")
+        return {'success': False, 'error': str(e), 'users': [], 'pagination': {}}
+
+
+def update_user_by_admin(user_id: int, data: dict) -> dict:
+    """
+    Met à jour un utilisateur par l'admin.
+    Peut modifier: name, email, is_active, plan_type, forge_credits, is_admin
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return {'success': False, 'error': 'User not found'}
+        
+        # Champs de base
+        if 'name' in data:
+            user.name = data['name']
+        if 'email' in data:
+            user.custom_email = data['email']
+            user.email = data['email']
+            user.email_configured = True
+        
+        # Statut actif
+        if 'is_active' in data:
+            user.is_active = data['is_active']
+        
+        # Droits admin
+        if 'is_admin' in data and data['is_admin'] != user.is_admin:
+            user.is_admin = data['is_admin']
+            if not data['is_admin']:
+                # Si on retire les droits admin, on nettoie la session
+                user.admin_password_hash = None
+                user.admin_has_set_password = False
+                user.admin_session_created_at = None
+        
+        db.session.commit()
+        
+        # Mise à jour de l'abonnement (plan_type et credits)
+        if 'plan_type' in data or 'forge_credits' in data:
+            subscription = Subscription.query.filter_by(user_id=user_id).first()
+            if not subscription:
+                subscription = Subscription(user_id=user_id, plan_type='free_tier', forge_credits=1)
+                db.session.add(subscription)
+            
+            if 'plan_type' in data:
+                subscription.plan_type = data['plan_type']
+                subscription.plan_status = 'active'
+            if 'forge_credits' in data and isinstance(data['forge_credits'], int):
+                subscription.forge_credits = data['forge_credits']
+            
+            db.session.commit()
+        
+        logger.info(f"✅ Admin a mis à jour user {user_id}")
+        return {'success': True}
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur update_user_by_admin: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def delete_user_by_admin(user_id: int) -> dict:
+    """
+    Supprime un utilisateur (soft delete ou hard delete).
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return {'success': False, 'error': 'User not found'}
+        
+        # Suppression hard
+        db.session.delete(user)
+        db.session.commit()
+        
+        logger.info(f"🗑️ Admin a supprimé user {user_id}")
+        return {'success': True}
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur delete_user_by_admin: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def suspend_user(user_id: int, suspend: bool) -> dict:
+    """
+    Suspend ou réactive un utilisateur.
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return {'success': False, 'error': 'User not found'}
+        
+        user.is_active = not suspend  # suspend=True => is_active=False
+        db.session.commit()
+        
+        status = "suspendu" if suspend else "réactivé"
+        logger.info(f"👤 Admin a {status} user {user_id}")
+        return {'success': True}
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur suspend_user: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def get_admin_stats() -> dict:
+    """
+    Récupère les statistiques globales pour l'admin dashboard.
+    """
+    try:
+        # Utilisateurs
+        total_users = User.query.count()
+        active_users = User.query.filter_by(is_active=True).count()
+        admin_users = User.query.filter_by(is_admin=True).count()
+        
+        # Utilisateurs par plateforme
+        users_by_platform = {}
+        platforms = ['github', 'gitlab', 'bitbucket']
+        for platform in platforms:
+            count = User.query.filter_by(platform=platform).count()
+            users_by_platform[platform] = count
+        
+        # Abonnements
+        total_subscriptions = Subscription.query.count()
+        vip_solo = Subscription.query.filter_by(plan_type='vip_solo').count()
+        vip_pro = Subscription.query.filter_by(plan_type='vip_pro').count()
+        vip_enterprise = Subscription.query.filter_by(plan_type='vip_enterprise').count()
+        free_users = total_users - total_subscriptions
+        
+        # Crédits totaux
+        total_credits = db.session.query(db.func.sum(Subscription.forge_credits)).scalar() or 0
+        
+        # Tâches Forge
+        from models import ForgeTask
+        total_forge_tasks = ForgeTask.query.count()
+        completed_tasks = ForgeTask.query.filter_by(status='completed').count()
+        pending_tasks = ForgeTask.query.filter_by(status='pending').count()
+        failed_tasks = ForgeTask.query.filter_by(status='failed').count()
+        
+        # Messages chat
+        total_chat_messages = ChatMessage.query.count()
+        
+        # Codes VIP
+        total_vip_codes = VipCode.query.count()
+        used_vip_codes = VipCode.query.filter(VipCode.used_count > 0).count()
+        
+        return {
+            'success': True,
+            'users': {
+                'total': total_users,
+                'active': active_users,
+                'admin': admin_users,
+                'by_platform': users_by_platform
+            },
+            'subscriptions': {
+                'total': total_subscriptions,
+                'vip_solo': vip_solo,
+                'vip_pro': vip_pro,
+                'vip_enterprise': vip_enterprise,
+                'free': free_users,
+                'total_credits': total_credits
+            },
+            'forge': {
+                'total_tasks': total_forge_tasks,
+                'completed': completed_tasks,
+                'pending': pending_tasks,
+                'failed': failed_tasks
+            },
+            'chat': {
+                'total_messages': total_chat_messages
+            },
+            'vip_codes': {
+                'total': total_vip_codes,
+                'used': used_vip_codes
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur get_admin_stats: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+# Test système de nommage
 try:
     test_file_naming_system()
 except Exception as e:
