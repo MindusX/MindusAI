@@ -289,12 +289,12 @@
     /* More Menu Card */
     .more-menu-card {
       position: absolute;
-      top: 60px;
-      right: 10px;
+      top: 45px;
+      right: 0;
       background: white;
-      border-radius: 1rem;
+      border-radius: 0.75rem;
       box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
-      width: 220px;
+      width: 200px;
       z-index: 60;
       opacity: 0;
       visibility: hidden;
@@ -310,7 +310,7 @@
       align-items: center;
       gap: 0.75rem;
       width: 100%;
-      padding: 0.75rem 1rem;
+      padding: 0.7rem 1rem;
       background: transparent;
       border: none;
       border-radius: 0.5rem;
@@ -325,29 +325,51 @@
       background: #f1f5f9;
     }
 
-    /* Responsive Tabs */
-    .tab-btn {
-      transition: all 0.2s;
-    }
-    
-    /* Desktop tabs */
-    .desktop-tabs {
+    /* Navigation Tabs - Masquer certains boutons sur mobile */
+    .nav-tabs-container {
       display: flex;
       flex-wrap: wrap;
       gap: 0.25rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 0.5rem;
     }
-    
-    /* Mobile tabs */
-    .mobile-tabs {
-      display: none;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
+
+    .tab-btn {
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      color: #64748b;
     }
-    
+    .tab-btn:hover {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+    .tab-btn.active {
+      background: #1e293b;
+      color: white;
+    }
+
+    /* Boutons masqués sur mobile par défaut */
+    .tab-btn-mobile-hidden {
+      display: inline-flex;
+    }
+
+    /* Responsive */
     @media (max-width: 768px) {
-      .desktop-tabs { display: none; }
-      .mobile-tabs { display: flex; }
+      .tab-btn-mobile-hidden {
+        display: none !important;
+      }
+      
+      .nav-tabs-container {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
       
       .admin-table th, .admin-table td {
         padding: 0.5rem;
@@ -357,14 +379,26 @@
       .stat-card p.text-xs { font-size: 0.65rem; }
       .sidebar { width: 85%; right: -85%; }
       .modal-container { width: 95%; padding: 1rem; }
+      
+      .more-btn {
+        display: inline-flex !important;
+      }
+    }
+
+    @media (min-width: 769px) {
+      .more-btn {
+        display: none !important;
+      }
+      .more-menu-card {
+        display: none !important;
+      }
     }
 
     @media (max-width: 480px) {
       .admin-table th, .admin-table td { font-size: 0.6rem; padding: 0.35rem; }
       .status-badge, .plan-badge { font-size: 0.55rem; padding: 0.15rem 0.4rem; }
       .btn-icon { padding: 0.25rem; }
-      .mobile-tabs { gap: 0.25rem; }
-      .tab-btn { padding: 0.4rem 0.6rem; font-size: 0.7rem; }
+      .tab-btn { padding: 0.4rem 0.7rem; font-size: 0.75rem; }
     }
 
     /* Scrollbar */
@@ -445,30 +479,41 @@
 </nav>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-  <!-- TABS - Version Desktop -->
-  <div class="desktop-tabs flex flex-wrap gap-1 mb-6 border-b border-gray-200">
-    <button onclick="switchTab('users')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-users">👥 Users</button>
-    <button onclick="switchTab('admins')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-admins">🛡️ Admin Management</button>
-    <button onclick="switchTab('vip')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-vip">👑 VIP Codes</button>
-    <button onclick="switchTab('analytics')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-analytics">📊 Analytics</button>
-    <button onclick="switchTab('settings')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-settings">⚙️ Settings</button>
-  </div>
-
-  <!-- TABS - Version Mobile (seulement 3 boutons visibles + More) -->
-  <div class="mobile-tabs mb-6 border-b border-gray-200 pb-2">
-    <button onclick="switchTab('users')" class="tab-btn px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="mobile-tab-users">👥 Users</button>
-    <button onclick="switchTab('vip')" class="tab-btn px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="mobile-tab-vip">👑 VIP Codes</button>
-    <button onclick="switchTab('analytics')" class="tab-btn px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="mobile-tab-analytics">📊 Analytics</button>
+  <!-- Navigation Tabs -->
+  <div class="nav-tabs-container">
+    <button onclick="switchTab('users')" class="tab-btn active" id="tab-users-btn">
+      <i data-lucide="users" class="w-4 h-4 inline mr-1"></i> Users
+    </button>
+    <button onclick="switchTab('vip')" class="tab-btn tab-btn-mobile-hidden" id="tab-vip-btn">
+      <i data-lucide="crown" class="w-4 h-4 inline mr-1"></i> VIP Codes
+    </button>
+    <button onclick="switchTab('analytics')" class="tab-btn tab-btn-mobile-hidden" id="tab-analytics-btn">
+      <i data-lucide="bar-chart-3" class="w-4 h-4 inline mr-1"></i> Analytics
+    </button>
+    <button onclick="switchTab('admins')" class="tab-btn tab-btn-mobile-hidden" id="tab-admins-btn">
+      <i data-lucide="shield" class="w-4 h-4 inline mr-1"></i> Admin Management
+    </button>
+    <button onclick="switchTab('settings')" class="tab-btn tab-btn-mobile-hidden" id="tab-settings-btn">
+      <i data-lucide="settings" class="w-4 h-4 inline mr-1"></i> Settings
+    </button>
     
-    <!-- Bouton More -->
-    <div class="relative">
-      <button onclick="toggleMoreMenu()" id="moreMenuBtn" class="tab-btn px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent inline-flex items-center gap-1">
-        More <i data-lucide="chevron-down" class="w-4 h-4"></i>
+    <!-- Bouton More (visible uniquement sur mobile) -->
+    <div class="relative more-btn">
+      <button onclick="toggleMoreMenu()" id="moreMenuBtn" class="tab-btn inline-flex items-center gap-1">
+        <i data-lucide="more-horizontal" class="w-4 h-4"></i> More
       </button>
       
       <!-- More Menu Card -->
       <div id="moreMenuCard" class="more-menu-card">
-        <div class="p-2">
+        <div class="p-1">
+          <button onclick="switchTab('vip'); closeMoreMenu();" class="more-menu-item">
+            <i data-lucide="crown" class="w-5 h-5"></i>
+            <span>VIP Codes</span>
+          </button>
+          <button onclick="switchTab('analytics'); closeMoreMenu();" class="more-menu-item">
+            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+            <span>Analytics</span>
+          </button>
           <button onclick="switchTab('admins'); closeMoreMenu();" class="more-menu-item">
             <i data-lucide="shield" class="w-5 h-5"></i>
             <span>Admin Management</span>
@@ -509,7 +554,7 @@
         <tbody id="usersTableBody">
           <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading users...</td></tr>
         </tbody>
-      </table>
+       </table>
     </div>
 
     <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
@@ -540,7 +585,7 @@
       </div>
 
       <div class="stat-card p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4"> Administrator List</h3>
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">👑 Administrator List</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead>
@@ -552,7 +597,7 @@
                </tr>
             </thead>
             <tbody id="adminsTableBody">
-              <tr><td colspan="4" class="text-center py-4 text-gray-500">Loading...</td></tr>
+               <tr><td colspan="4" class="text-center py-4 text-gray-500">Loading...</td></tr>
             </tbody>
            </table>
         </div>
@@ -600,7 +645,7 @@
           <table class="w-full text-sm">
             <thead><tr class="border-b"><th class="text-left py-2">Code</th><th class="text-left">Plan</th><th class="text-left">Uses</th><th class="text-left">Expires</th><th class="text-left">Action</th></tr></thead>
             <tbody id="vipCodesTableBody">
-              <tr><td colspan="5" class="text-center py-4 text-gray-500">Loading...</td></tr>
+               <tr><td colspan="5" class="text-center py-4 text-gray-500">Loading...</td></tr>
             </tbody>
            </table>
         </div>
@@ -682,31 +727,26 @@
   });
 
   function switchTab(tab) {
-    // Fermer le menu more si ouvert
     closeMoreMenu();
     
+    // Cacher tous les contenus
     document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
     document.getElementById(`${tab}-tab`).style.display = 'block';
     
-    // Mettre à jour les boutons desktop
-    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('border-b-2', 'border-black', 'text-gray-900'));
-    document.getElementById(`tab-${tab}`)?.classList.add('border-b-2', 'border-black', 'text-gray-900');
+    // Mettre à jour les classes actives des boutons
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`tab-${tab}-btn`)?.classList.add('active');
     
-    // Mettre à jour les boutons mobile
-    document.getElementById(`mobile-tab-${tab}`)?.classList.add('border-b-2', 'border-black', 'text-gray-900');
-    ['users', 'vip', 'analytics', 'admins', 'settings'].forEach(t => {
-      if (t !== tab && document.getElementById(`mobile-tab-${t}`)) {
-        document.getElementById(`mobile-tab-${t}`)?.classList.remove('border-b-2', 'border-black', 'text-gray-900');
-      }
-    });
-    
+    // Mettre à jour la sidebar
     document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
     document.getElementById(`tab-${tab}-nav`)?.classList.add('active');
     
+    // Charger les données si nécessaire
     if (tab === 'users') loadUsers();
     if (tab === 'admins') loadAdmins();
     if (tab === 'vip') loadVipCodes();
     if (tab === 'analytics') loadStats();
+    
     setTimeout(initLucide, 100);
   }
 
@@ -982,8 +1022,7 @@
     initLucide(); 
     loadUsers(); 
     loadStats(); 
-    document.getElementById('tab-users').classList.add('border-b-2', 'border-black', 'text-gray-900');
-    document.getElementById('mobile-tab-users').classList.add('border-b-2', 'border-black', 'text-gray-900');
+    document.getElementById('tab-users-btn').classList.add('active');
     document.getElementById('tab-users-nav').classList.add('active');
   });
   setTimeout(initLucide, 100);
