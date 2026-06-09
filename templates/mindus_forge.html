@@ -448,6 +448,16 @@
             animation: slideInRight 0.3s ease-out;
         }
         
+        .active-repo-badge.analyzing {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
         @keyframes slideInRight {
             from {
                 opacity: 0;
@@ -465,6 +475,11 @@
             border-radius: 12px;
             margin-bottom: 12px;
             animation: slideInUp 0.3s ease-out;
+        }
+        
+        .context-section.analyzing {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border-color: #fde68a;
         }
         
         @keyframes slideInUp {
@@ -502,6 +517,15 @@
             z-index: 1000;
             animation: slideInRight 0.3s ease-out;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .send-btn-disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .progress-bar {
+            transition: width 0.3s ease;
         }
     </style>
 </head>
@@ -657,10 +681,14 @@
                         <i data-lucide="hammer" class="w-5 h-5"></i>
                     </button>
                     
-                    <div x-show="activeRepository" class="active-repo-badge ml-2">
+                    <div x-show="activeRepository" class="active-repo-badge ml-2" :class="{'analyzing': isAnalyzingRepo}">
                         <i data-lucide="folder-git" class="w-4 h-4"></i>
                         <span x-text="activeRepository.name"></span>
-                        <span class="text-xs opacity-90" x-text="`(${repositoryFiles.length} files)`"></span>
+                        <span x-show="!isAnalyzingRepo" class="text-xs opacity-90" x-text="`(${repositoryFiles.length} files)`"></span>
+                        <span x-show="isAnalyzingRepo" class="text-xs flex items-center gap-1">
+                            <div class="loading-spinner !border-white/30 !border-t-white w-3 h-3"></div>
+                            Analyzing...
+                        </span>
                         <button @click="clearActiveRepository" class="ml-2 hover:bg-white/20 rounded-full p-1 transition-colors" title="Remove context">
                             <i data-lucide="x" class="w-3 h-3"></i>
                         </button>
@@ -785,7 +813,7 @@
                         
                         <div class="space-y-2 max-h-[400px] overflow-y-auto custom-scrollbar">
                             <template x-for="repo in filteredRepositories" :key="repo.id">
-                                <div @click="analyzeRepository(repo)" 
+                                <div @click="selectAndAnalyzeRepository(repo)" 
                                     class="repo-item p-3 rounded-xl border border-black/5 hover:border-black/10 transition-all cursor-pointer">
                                     <div class="flex items-start justify-between">
                                         <div class="flex-1">
@@ -842,13 +870,14 @@
             </div>
         </div>
 
-        <div x-show="isAnalyzingRepo" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
+        <!-- Petit loader flottant pendant l'analyse (optionnel) -->
+        <div x-show="isAnalyzingRepo && !activeRepository" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="forge-card rounded-2xl max-w-md w-full p-6 text-center">
                 <div class="forge-spinner mx-auto mb-4"></div>
                 <h3 class="text-lg font-semibold text-gray-900 mb-2">Analyzing Repository</h3>
                 <p class="text-sm text-gray-500" x-text="analyzingRepoName"></p>
                 <p class="text-xs text-gray-400 mt-3">Fetching files and generating analysis...</p>
-                <button @click="isAnalyzingRepo = false" class="mt-4 text-sm text-gray-500 hover:text-gray-700">Cancel</button>
+                <button @click="cancelAnalysis" class="mt-4 text-sm text-gray-500 hover:text-gray-700">Cancel</button>
             </div>
         </div>
 
@@ -1042,17 +1071,36 @@
                 </div>
                 
                 <!-- Active Context Section -->
-                <div x-show="activeRepository" class="context-section p-3 mb-3 flex items-center justify-between">
+                <div x-show="activeRepository" class="context-section p-3 mb-3 flex items-center justify-between" :class="{'analyzing': isAnalyzingRepo && !analysisComplete}">
                     <div class="flex items-center gap-2">
                         <i data-lucide="folder-git" class="w-5 h-5 text-blue-600"></i>
                         <div>
-                            <p class="text-sm font-semibold text-gray-800">Active Context: <span x-text="activeRepository.name"></span></p>
-                            <p class="text-xs text-gray-600"><span x-text="repositoryFiles.length"></span> files loaded for analysis</p>
+                            <p class="text-sm font-semibold text-gray-800">
+                                Active Context: <span x-text="activeRepository.name"></span>
+                                <span x-show="isAnalyzingRepo && !analysisComplete" class="text-amber-600 text-xs ml-2">
+                                    (Analyzing in progress...)
+                                </span>
+                            </p>
+                            <p class="text-xs text-gray-600">
+                                <span x-text="repositoryFiles.length"></span> files loaded 
+                                <span x-show="analysisComplete" class="text-green-600">✓ Ready for questions</span>
+                            </p>
                         </div>
                     </div>
                     <button @click="clearActiveRepository" class="px-3 py-1.5 text-xs bg-red-500/10 hover:bg-red-500/20 text-red-700 rounded-lg transition-colors flex items-center gap-1">
                         <i data-lucide="x-circle" class="w-3 h-3"></i> Remove context
                     </button>
+                </div>
+                
+                <!-- Progress bar pendant l'analyse -->
+                <div x-show="isAnalyzingRepo && activeRepository" class="mb-3">
+                    <div class="flex items-center justify-between text-xs text-gray-500 mb-1">
+                        <span>Analyzing repository...</span>
+                        <span x-text="analysisProgress + '%'"></span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                        <div class="progress-bar h-1.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500" :style="`width: ${analysisProgress}%`"></div>
+                    </div>
                 </div>
                 
                 <div x-show="modelMenuOpen" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" @click.outside="modelMenuOpen = false" class="fixed inset-0 z-50 flex items-center justify-center sm:absolute sm:inset-auto sm:bottom-full sm:right-0 sm:mb-3 w-full sm:w-[320px] p-4 sm:p-0" x-cloak>
@@ -1137,7 +1185,7 @@
                                 <span x-text="selectedModel"></span>
                                 <i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="modelMenuOpen ? 'rotate-180' : ''"></i>
                             </div>
-                            <button @click="sendMessage" :disabled="isStreaming" class="transition-colors" :class="(chatInputValue.trim() || importedFiles.length > 0) && !isStreaming ? 'text-black hover:text-gray-700' : 'text-gray-300'">
+                            <button @click="sendMessage" :disabled="isStreaming || (isAnalyzingRepo && !analysisComplete)" class="transition-colors" :class="(chatInputValue.trim() || importedFiles.length > 0) && !isStreaming && !(isAnalyzingRepo && !analysisComplete) ? 'text-black hover:text-gray-700' : 'text-gray-300 cursor-not-allowed'">
                                 <i data-lucide="send" class="w-5 h-5"></i>
                             </button>
                         </div>
@@ -1147,7 +1195,6 @@
         </footer>
     </main>
 
-    <!-- Success Toast -->
     <div x-show="showToast" x-transition.opacity.duration.300ms class="success-toast" x-text="toastMessage" x-cloak></div>
 
     <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
@@ -1205,6 +1252,9 @@
                 shareVisibility: 'private', profileMenuOpen: false, activeChatMenu: null,
                 userConversations: [], loadingConversations: false,
                 showToast: false, toastMessage: '',
+                currentAnalysisCancel: null,
+                analysisProgress: 0,
+                analysisComplete: false,
                 
                 forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
                 forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
@@ -1413,21 +1463,72 @@
                     setTimeout(() => initLucide(), 50);
                 },
                 
-                async analyzeRepository(repo) {
-                    // Close the modal immediately
+                selectAndAnalyzeRepository(repo) {
+                    // Fermeture immédiate de la modal
                     this.closeRepoModal();
+                    
+                    // Afficher immédiatement le dépôt dans l'interface (sans les fichiers encore)
+                    this.activeRepository = {
+                        name: repo.name,
+                        full_name: repo.full_name,
+                        platform: repo.platform,
+                        branch: repo.default_branch || 'main'
+                    };
+                    this.repositoryFiles = [];
+                    this.repositoryFullContent = '';
                     this.isAnalyzingRepo = true;
+                    this.analysisComplete = false;
+                    this.analysisProgress = 0;
                     this.analyzingRepoName = repo.full_name;
                     
+                    // Stocker l'AbortController pour pouvoir annuler
+                    const abortController = new AbortController();
+                    this.currentAnalysisCancel = abortController;
+                    
+                    // Démarrer l'analyse en arrière-plan
+                    this.performRepositoryAnalysis(repo, abortController.signal);
+                },
+                
+                cancelAnalysis() {
+                    if (this.currentAnalysisCancel) {
+                        this.currentAnalysisCancel.abort();
+                        this.currentAnalysisCancel = null;
+                    }
+                    this.isAnalyzingRepo = false;
+                    this.analysisComplete = false;
+                    this.analysisProgress = 0;
+                    this.activeRepository = null;
+                    this.repositoryFiles = [];
+                    this.repositoryFullContent = '';
+                    this.analyzingRepoName = '';
+                    this.showSuccessToast('Analysis cancelled');
+                    setTimeout(() => initLucide(), 100);
+                },
+                
+                async performRepositoryAnalysis(repo, signal) {
                     try {
+                        // Simuler la progression
+                        const progressInterval = setInterval(() => {
+                            if (this.analysisProgress < 90 && !signal.aborted) {
+                                this.analysisProgress += 10;
+                            }
+                        }, 500);
+                        
+                        // Étape 1: Récupérer le contenu
                         const contentsResponse = await fetch(this.API_REPOSITORIES_CONTENTS_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
                                 repo_full_name: repo.full_name,
                                 branch: repo.default_branch || 'main'
-                            })
+                            }),
+                            signal: signal
                         });
+                        
+                        if (signal.aborted) {
+                            clearInterval(progressInterval);
+                            return;
+                        }
                         
                         if (!contentsResponse.ok) {
                             throw new Error('Failed to fetch repository contents');
@@ -1435,15 +1536,16 @@
                         
                         const contentsData = await contentsResponse.json();
                         
+                        if (signal.aborted) {
+                            clearInterval(progressInterval);
+                            return;
+                        }
+                        
                         if (contentsData.success && contentsData.files) {
-                            this.activeRepository = {
-                                name: repo.name,
-                                full_name: repo.full_name,
-                                platform: repo.platform,
-                                branch: repo.default_branch || 'main'
-                            };
                             this.repositoryFiles = contentsData.files;
+                            this.analysisProgress = 60;
                             
+                            // Formater le contenu complet
                             let fullContent = `Repository: ${repo.full_name}\n`;
                             fullContent += `Platform: ${repo.platform}\n`;
                             fullContent += `Branch: ${repo.default_branch || 'main'}\n`;
@@ -1459,7 +1561,9 @@
                             }
                             
                             this.repositoryFullContent = fullContent;
+                            this.analysisProgress = 80;
                             
+                            // Étape 2: Analyser avec l'IA
                             const analysisResponse = await fetch(this.API_REPOSITORIES_ANALYZE_URL, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
@@ -1468,12 +1572,22 @@
                                     branch: repo.default_branch || 'main',
                                     conversation_id: this.currentConversationId,
                                     repository_content: fullContent
-                                })
+                                }),
+                                signal: signal
                             });
+                            
+                            if (signal.aborted) {
+                                clearInterval(progressInterval);
+                                return;
+                            }
                             
                             if (analysisResponse.ok) {
                                 const analysisData = await analysisResponse.json();
                                 if (analysisData.success) {
+                                    this.analysisProgress = 100;
+                                    this.analysisComplete = true;
+                                    
+                                    // Ajouter le message utilisateur
                                     this.messages.push({
                                         type: 'user',
                                         content: `📦 **Analyze Repository:** ${repo.full_name}\n\nI'd like you to analyze this repository and provide insights about its structure, tech stack, and functionality.\n\n**Repository Context Loaded:** ${contentsData.files.length} files have been loaded for reference in follow-up questions.`,
@@ -1482,6 +1596,7 @@
                                         files: []
                                     });
                                     
+                                    // Ajouter la réponse de l'assistant
                                     this.messages.push({
                                         type: 'assistant',
                                         content: analysisData.analysis,
@@ -1494,29 +1609,50 @@
                                     this.scrollToNewMessage();
                                     await this.refreshConversations();
                                 } else {
-                                    alert('Analysis failed: ' + (analysisData.error || 'Unknown error'));
+                                    this.showSuccessToast(`⚠️ Repository loaded but analysis failed: ${analysisData.error || 'Unknown error'}`);
                                 }
                             } else {
-                                const errorData = await analysisResponse.json();
-                                alert('Analysis failed: ' + (errorData.error || 'Server error'));
+                                this.showSuccessToast(`⚠️ Repository loaded but analysis could not be completed`);
                             }
                         } else {
-                            alert('Failed to fetch repository contents: ' + (contentsData.error || 'Unknown error'));
+                            throw new Error('Failed to fetch repository contents');
                         }
+                        
+                        clearInterval(progressInterval);
+                        
                     } catch (error) {
-                        console.error('Error analyzing repository:', error);
-                        alert('Failed to analyze repository. Please try again.');
+                        if (error.name === 'AbortError') {
+                            console.log('Analysis cancelled');
+                        } else {
+                            console.error('Error analyzing repository:', error);
+                            this.showSuccessToast(`❌ Failed to analyze repository: ${error.message}`);
+                        }
                     } finally {
-                        this.isAnalyzingRepo = false;
-                        this.analyzingRepoName = '';
+                        if (!signal.aborted) {
+                            this.isAnalyzingRepo = false;
+                            this.analyzingRepoName = '';
+                            this.currentAnalysisCancel = null;
+                            setTimeout(() => {
+                                if (this.analysisProgress >= 100) {
+                                    this.analysisProgress = 100;
+                                }
+                            }, 500);
+                        }
                         setTimeout(() => initLucide(), 100);
                     }
                 },
                 
                 clearActiveRepository() {
+                    if (this.currentAnalysisCancel) {
+                        this.currentAnalysisCancel.abort();
+                        this.currentAnalysisCancel = null;
+                    }
                     this.activeRepository = null;
                     this.repositoryFiles = [];
                     this.repositoryFullContent = '';
+                    this.isAnalyzingRepo = false;
+                    this.analysisComplete = false;
+                    this.analysisProgress = 0;
                     this.showSuccessToast('🔄 Repository context cleared');
                     this.messages.push({
                         type: 'assistant',
@@ -1530,8 +1666,10 @@
                 },
                 
                 async sendMessage() {
-                    if (this.isStreaming) {
-                        this.stopStreaming();
+                    if (this.isStreaming || (this.isAnalyzingRepo && !this.analysisComplete)) {
+                        if (this.isAnalyzingRepo && !this.analysisComplete) {
+                            this.showSuccessToast('Please wait for repository analysis to complete before asking questions.');
+                        }
                         return;
                     }
                     
@@ -1540,7 +1678,7 @@
                     if (!message && this.importedFiles.length === 0) return;
                     
                     let finalMessage = message;
-                    if (this.activeRepository && this.repositoryFullContent) {
+                    if (this.activeRepository && this.repositoryFullContent && this.analysisComplete) {
                         const truncatedContent = this.repositoryFullContent.length > 15000 
                             ? this.repositoryFullContent.substring(0, 15000) + "\n...[content truncated due to length]..."
                             : this.repositoryFullContent;
@@ -1904,6 +2042,10 @@
                 
                 startNewChat() { 
                     if (this.isStreaming) this.stopStreaming();
+                    if (this.currentAnalysisCancel) {
+                        this.currentAnalysisCancel.abort();
+                        this.currentAnalysisCancel = null;
+                    }
                     this.messages = []; 
                     this.importedFiles = []; 
                     this.newChatMode = true; 
