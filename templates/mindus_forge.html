@@ -340,7 +340,6 @@
             font-weight: 500;
         }
         
-        /* Push button styling */
         .push-code-btn {
             position: absolute;
             top: 8px;
@@ -366,7 +365,6 @@
             color: white;
         }
         
-        /* Repository item styling */
         .repo-item {
             transition: all 0.2s ease;
             cursor: pointer;
@@ -376,7 +374,6 @@
             transform: translateX(4px);
         }
         
-        /* Force icon visibility */
         svg:not([fill]) {
             stroke: currentColor;
             stroke-width: 2;
@@ -392,7 +389,6 @@
             vertical-align: middle;
         }
         
-        /* Platform badge colors */
         .platform-badge {
             display: inline-flex;
             align-items: center;
@@ -405,6 +401,26 @@
         .platform-badge.github { background: #24292e10; color: #24292e; }
         .platform-badge.gitlab { background: #fc6d2610; color: #fc6d26; }
         .platform-badge.bitbucket { background: #0052cc10; color: #0052cc; }
+        
+        .active-repo-badge {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+        
+        .context-section {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border: 1px solid #bae6fd;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
     </style>
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
@@ -426,7 +442,6 @@
             </button>
         </div>
 
-        <!-- Navigation Links -->
         <nav class="px-4 mb-4">
             <a href="/dashboard" class="nav-link flex items-center gap-3 px-3 py-2.5 text-gray-600 rounded-xl text-[15px] transition-all">
                 <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
@@ -499,7 +514,6 @@
             </div>
         </nav>
 
-        <!-- User Profile Section - Dynamic Email Display -->
         <div class="mt-auto border-t border-black/5 min-w-[320px]">
             <div class="p-4 space-y-1">
                 <button @click="sidebarOpen = false" class="w-full flex items-center gap-3 px-3 py-2 text-gray-500 hover:bg-gray-50 rounded-lg text-sm">
@@ -560,22 +574,15 @@
                     <button @click="openForgeModal" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Forge - Generate and push code">
                         <i data-lucide="hammer" class="w-5 h-5"></i>
                     </button>
-                    <div class="relative">
-                        <button @click="chatManagementOpen = !chatManagementOpen; updateChatMenuPosition($event)" class="flex items-center gap-2 cursor-pointer group truncate px-2 py-1.5 rounded-lg hover:bg-black/5 transition-all">
-                            <span class="font-semibold text-[15px] truncate max-w-[180px] md:max-w-[300px] text-gray-800" x-text="newChatMode ? 'New chat' : currentChatTitle"></span>
-                            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 transition-transform group-hover:rotate-180"></i>
+                    
+                    <!-- Active Repository Badge in Header -->
+                    <div x-show="activeRepository" class="active-repo-badge ml-2">
+                        <i data-lucide="folder-git" class="w-4 h-4"></i>
+                        <span x-text="activeRepository.name"></span>
+                        <span class="text-xs opacity-90" x-text="`(${repositoryFiles.length} files)`"></span>
+                        <button @click="clearActiveRepository" class="ml-2 hover:bg-white/20 rounded-full p-1 transition-colors" title="Remove context">
+                            <i data-lucide="x" class="w-3 h-3"></i>
                         </button>
-                        <div x-show="chatManagementOpen && !newChatMode" @click.outside="chatManagementOpen = false" :style="`left: ${chatManagementPosition.x}px; top: ${chatManagementPosition.y}px`" class="fixed sm:absolute sm:left-0 sm:top-full sm:mt-2 z-50 chat-management-menu rounded-xl" x-cloak>
-                            <div class="p-2 min-w-[200px] bg-white rounded-xl">
-                                <button @click="renameCurrentChat" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-[13px] text-gray-700">
-                                    <i data-lucide="pen-line" class="w-4 h-4"></i> Rename
-                                </button>
-                                <div class="h-px bg-gray-100 my-1"></div>
-                                <button @click="deleteCurrentChat" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-red-50 rounded-lg text-[13px] text-red-600">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i> Delete
-                                </button>
-                            </div>
-                        </div>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -629,7 +636,7 @@
             </div>
         </div>
 
-        <!-- Repository Selection Modal (NEW) -->
+        <!-- Repository Selection Modal -->
         <div x-show="repoModalOpen" @click.away="closeRepoModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="repo-card rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto" @click.stop>
                 <div class="p-5 border-b border-black/10 sticky top-0 bg-white/98 backdrop-blur-sm">
@@ -650,21 +657,17 @@
                 </div>
                 
                 <div class="p-5">
-                    <!-- Loading State -->
                     <div x-show="loadingRepositories" class="flex items-center justify-center py-8">
                         <div class="loading-spinner"></div>
                         <span class="ml-3 text-gray-500">Loading your repositories...</span>
                     </div>
                     
-                    <!-- Error State -->
                     <div x-show="repoError" class="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
                         <p class="text-red-600 text-sm" x-text="repoError"></p>
                         <button @click="loadUserRepositoriesList" class="mt-2 text-sm text-red-700 hover:text-red-800 font-medium">Try again</button>
                     </div>
                     
-                    <!-- Repository List -->
                     <div x-show="!loadingRepositories && !repoError">
-                        <!-- Search -->
                         <div class="mb-4">
                             <div class="relative">
                                 <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
@@ -674,7 +677,6 @@
                             </div>
                         </div>
                         
-                        <!-- Platform Filter -->
                         <div class="flex gap-2 mb-4">
                             <button @click="repoPlatformFilter = 'all'" 
                                 class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
@@ -698,10 +700,8 @@
                             </button>
                         </div>
                         
-                        <!-- Repositories Count -->
                         <p class="text-xs text-gray-500 mb-3" x-text="`${filteredRepositories.length} repository${filteredRepositories.length !== 1 ? 's' : ''} found`"></p>
                         
-                        <!-- Repository Items -->
                         <div class="space-y-2 max-h-[400px] overflow-y-auto custom-scrollbar">
                             <template x-for="repo in filteredRepositories" :key="repo.id">
                                 <div @click="analyzeRepository(repo)" 
@@ -761,7 +761,6 @@
             </div>
         </div>
 
-        <!-- Analyze Loading Modal -->
         <div x-show="isAnalyzingRepo" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="forge-card rounded-2xl max-w-md w-full p-6 text-center">
                 <div class="forge-spinner mx-auto mb-4"></div>
@@ -772,7 +771,6 @@
             </div>
         </div>
 
-        <!-- Git Push Modal -->
         <div x-show="gitModalOpen" @click.away="gitModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="forge-card rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto" @click.stop>
                 <div class="p-5 border-b border-black/10">
@@ -962,6 +960,20 @@
                     <button @click="stopStreaming" class="ml-auto text-white/70 hover:text-white text-xs px-2 py-1 rounded-full bg-white/10 hover:bg-white/20 transition-colors">Stop</button>
                 </div>
                 
+                <!-- Active Context Section -->
+                <div x-show="activeRepository" class="context-section p-3 mb-3 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="folder-git" class="w-5 h-5 text-blue-600"></i>
+                        <div>
+                            <p class="text-sm font-semibold text-gray-800">Active Context: <span x-text="activeRepository.name"></span></p>
+                            <p class="text-xs text-gray-600"><span x-text="repositoryFiles.length"></span> files loaded for analysis</p>
+                        </div>
+                    </div>
+                    <button @click="clearActiveRepository" class="px-3 py-1.5 text-xs bg-red-500/10 hover:bg-red-500/20 text-red-700 rounded-lg transition-colors flex items-center gap-1">
+                        <i data-lucide="x-circle" class="w-3 h-3"></i> Remove context
+                    </button>
+                </div>
+                
                 <div x-show="modelMenuOpen" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100" @click.outside="modelMenuOpen = false" class="fixed inset-0 z-50 flex items-center justify-center sm:absolute sm:inset-auto sm:bottom-full sm:right-0 sm:mb-3 w-full sm:w-[320px] p-4 sm:p-0" x-cloak>
                     <div class="bg-white w-full rounded-2xl model-card overflow-hidden flex flex-col max-h-[85vh]">
                         <div class="flex items-center justify-between p-4 border-b border-black/10 sm:hidden"><span class="font-bold">Select Model</span><button @click="modelMenuOpen = false" class="p-1"><i data-lucide="x" class="w-5 h-5"></i></button></div>
@@ -1008,7 +1020,6 @@
     <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
 
     <script>
-        // Helper functions
         function escapeHtml(text) {
             if (!text) return '';
             const div = document.createElement('div');
@@ -1048,6 +1059,7 @@
                 API_FORGE_REPOSITORIES_URL: "/forge/repositories",
                 API_USER_PROFILE_URL: "/api/user/profile",
                 API_REPOSITORIES_LIST_URL: "/api/repositories/list",
+                API_REPOSITORIES_CONTENTS_URL: "/api/repositories/contents",
                 API_REPOSITORIES_ANALYZE_URL: "/api/repositories/analyze",
                 FRONTEND_BASE_PATH: "/mindus_forge",
 
@@ -1063,7 +1075,11 @@
                 forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
                 forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
                 
-                // Repository analysis variables (NEW)
+                // NEW: Repository context persistence variables
+                activeRepository: null,
+                repositoryFiles: [],
+                repositoryFullContent: '',
+                
                 repoModalOpen: false, userRepositoriesList: [], filteredRepositories: [], 
                 loadingRepositories: false, repoError: '', repoSearchQuery: '', repoPlatformFilter: 'all',
                 isAnalyzingRepo: false, analyzingRepoName: '',
@@ -1192,7 +1208,7 @@
                     }
                 },
                 
-                // ==================== NEW: REPOSITORY ANALYSIS METHODS ====================
+                // ==================== NEW: REPOSITORY PERSISTENT CONTEXT METHODS ====================
                 
                 openRepositorySelector() {
                     this.repoModalOpen = true;
@@ -1239,12 +1255,10 @@
                 filterRepositories() {
                     let filtered = [...this.userRepositoriesList];
                     
-                    // Filter by platform
                     if (this.repoPlatformFilter !== 'all') {
                         filtered = filtered.filter(repo => repo.platform === this.repoPlatformFilter);
                     }
                     
-                    // Filter by search query
                     if (this.repoSearchQuery.trim()) {
                         const query = this.repoSearchQuery.toLowerCase();
                         filtered = filtered.filter(repo => 
@@ -1254,7 +1268,6 @@
                         );
                     }
                     
-                    // Sort by name
                     filtered.sort((a, b) => a.name.localeCompare(b.name));
                     
                     this.filteredRepositories = filtered;
@@ -1267,47 +1280,93 @@
                     this.analyzingRepoName = repo.full_name;
                     
                     try {
-                        const response = await fetch(this.API_REPOSITORIES_ANALYZE_URL, {
+                        // Step 1: Fetch repository contents
+                        const contentsResponse = await fetch(this.API_REPOSITORIES_CONTENTS_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
                                 repo_full_name: repo.full_name,
-                                branch: repo.default_branch || 'main',
-                                conversation_id: this.currentConversationId
+                                branch: repo.default_branch || 'main'
                             })
                         });
                         
-                        if (response.ok) {
-                            const data = await response.json();
-                            if (data.success) {
-                                // Add user message
-                                this.messages.push({
-                                    type: 'user',
-                                    content: `📦 **Analyze Repository:** ${repo.full_name}\n\nI'd like you to analyze this repository and provide insights about its structure, tech stack, and functionality.`,
-                                    expanded: true,
-                                    needsExpansion: false,
-                                    files: []
-                                });
-                                
-                                // Add assistant response
-                                this.messages.push({
-                                    type: 'assistant',
-                                    content: data.analysis,
-                                    expanded: true,
-                                    needsExpansion: data.analysis.length > 500,
-                                    isStreaming: false
-                                });
-                                
-                                this.scrollToNewMessage();
-                                
-                                // Refresh conversation list
-                                await this.refreshConversations();
+                        if (!contentsResponse.ok) {
+                            throw new Error('Failed to fetch repository contents');
+                        }
+                        
+                        const contentsData = await contentsResponse.json();
+                        
+                        if (contentsData.success && contentsData.files) {
+                            // Store repository info
+                            this.activeRepository = {
+                                name: repo.name,
+                                full_name: repo.full_name,
+                                platform: repo.platform,
+                                branch: repo.default_branch || 'main'
+                            };
+                            this.repositoryFiles = contentsData.files;
+                            
+                            // Format full content for context
+                            let fullContent = `Repository: ${repo.full_name}\n`;
+                            fullContent += `Platform: ${repo.platform}\n`;
+                            fullContent += `Branch: ${repo.default_branch || 'main'}\n`;
+                            fullContent += `Total files: ${contentsData.files.length}\n\n`;
+                            fullContent += `=== FILE CONTENTS ===\n\n`;
+                            
+                            for (const file of contentsData.files) {
+                                fullContent += `File: ${file.path}\n`;
+                                fullContent += `Size: ${file.size || 'unknown'} bytes\n`;
+                                fullContent += `Language: ${file.language || 'unknown'}\n`;
+                                fullContent += `Content:\n${file.content || '(empty file)'}\n`;
+                                fullContent += `\n${'='.repeat(60)}\n\n`;
+                            }
+                            
+                            this.repositoryFullContent = fullContent;
+                            
+                            // Step 2: Analyze with AI using the stored content
+                            const analysisResponse = await fetch(this.API_REPOSITORIES_ANALYZE_URL, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    repo_full_name: repo.full_name,
+                                    branch: repo.default_branch || 'main',
+                                    conversation_id: this.currentConversationId,
+                                    repository_content: fullContent
+                                })
+                            });
+                            
+                            if (analysisResponse.ok) {
+                                const analysisData = await analysisResponse.json();
+                                if (analysisData.success) {
+                                    // Add user message with repository context
+                                    this.messages.push({
+                                        type: 'user',
+                                        content: `📦 **Analyze Repository:** ${repo.full_name}\n\nI'd like you to analyze this repository and provide insights about its structure, tech stack, and functionality.\n\n**Repository Context Loaded:** ${contentsData.files.length} files have been loaded for reference in follow-up questions.`,
+                                        expanded: true,
+                                        needsExpansion: false,
+                                        files: []
+                                    });
+                                    
+                                    // Add assistant response
+                                    this.messages.push({
+                                        type: 'assistant',
+                                        content: analysisData.analysis,
+                                        expanded: true,
+                                        needsExpansion: analysisData.analysis.length > 500,
+                                        isStreaming: false
+                                    });
+                                    
+                                    this.scrollToNewMessage();
+                                    await this.refreshConversations();
+                                } else {
+                                    alert('Analysis failed: ' + (analysisData.error || 'Unknown error'));
+                                }
                             } else {
-                                alert('Analysis failed: ' + (data.error || 'Unknown error'));
+                                const errorData = await analysisResponse.json();
+                                alert('Analysis failed: ' + (errorData.error || 'Server error'));
                             }
                         } else {
-                            const errorData = await response.json();
-                            alert('Analysis failed: ' + (errorData.error || 'Server error'));
+                            alert('Failed to fetch repository contents: ' + (contentsData.error || 'Unknown error'));
                         }
                     } catch (error) {
                         console.error('Error analyzing repository:', error);
@@ -1319,129 +1378,20 @@
                     }
                 },
                 
-                smartFileDetection(code, language, fileNameHint = null) {
-                    if (fileNameHint) {
-                        return { path: fileNameHint, type: this.getFileTypeFromPath(fileNameHint) };
-                    }
-                    
-                    const lowerCode = code.toLowerCase();
-                    
-                    if (lowerCode.includes('#') && (lowerCode.includes('getting started') || lowerCode.includes('installation') || lowerCode.includes('usage'))) {
-                        return { path: 'README.md', type: 'doc' };
-                    }
-                    
-                    if ((lowerCode.includes('@app.route') || lowerCode.includes('@router.get') || lowerCode.includes('@router.post') ||
-                         lowerCode.includes('app.get') || lowerCode.includes('app.post') || lowerCode.includes('express.Router()')) &&
-                        (language === 'python' || language === 'javascript')) {
-                        let routeName = 'api';
-                        const routeMatch = code.match(/@(?:app|router)\.(?:get|post|put|delete)\(['"]([^'"]+)['"]/);
-                        if (routeMatch) {
-                            const route = routeMatch[1].replace(/^\//, '').replace(/\//g, '_');
-                            routeName = route || 'routes';
-                        }
-                        const fileName = language === 'python' ? `${routeName}_routes.py` : `${routeName}_routes.js`;
-                        return { path: `routes/${fileName}`, type: 'route' };
-                    }
-                    
-                    if ((lowerCode.includes('class') && (lowerCode.includes('db.model') || lowerCode.includes('base') || 
-                         lowerCode.includes('column') || lowerCode.includes('integer') || lowerCode.includes('string')) ||
-                         lowerCode.includes('schema') || lowerCode.includes('mongoose.model'))) {
-                        let modelName = 'model';
-                        const classMatch = code.match(/class\s+(\w+)(?:\s*\(|\s*:)/);
-                        if (classMatch) {
-                            modelName = classMatch[1].toLowerCase().replace(/model$/, '');
-                        }
-                        const fileName = language === 'python' ? `${modelName}_model.py` : `${modelName}.model.js`;
-                        return { path: `models/${fileName}`, type: 'model' };
-                    }
-                    
-                    if ((lowerCode.includes('react') || lowerCode.includes('jsx') || lowerCode.includes('usestate') || 
-                         lowerCode.includes('useeffect') || lowerCode.includes('return (')) &&
-                        (language === 'javascript' || language === 'jsx')) {
-                        let componentName = 'Component';
-                        const componentMatch = code.match(/function\s+(\w+)\s*\(|const\s+(\w+)\s*=\s*\(?\)?\s*=>|class\s+(\w+)\s+extends/);
-                        if (componentMatch) {
-                            componentName = componentMatch[1] || componentMatch[2] || componentMatch[3] || 'Component';
-                        }
-                        const extension = code.includes('import React') ? '.jsx' : '.js';
-                        return { path: `components/${componentName}${extension}`, type: 'react' };
-                    }
-                    
-                    if ((lowerCode.includes('describe(') || lowerCode.includes('it(') || lowerCode.includes('test(') ||
-                         lowerCode.includes('pytest') || lowerCode.includes('unittest') || lowerCode.includes('@pytest'))) {
-                        let testName = 'test';
-                        const testMatch = code.match(/(?:describe|test)\s*\(\s*['"]([^'"]+)['"]/);
-                        if (testMatch) {
-                            testName = testMatch[1].toLowerCase().replace(/\s/g, '_');
-                        }
-                        const fileName = language === 'python' ? `test_${testName}.py` : `${testName}.test.js`;
-                        return { path: `tests/${fileName}`, type: 'test' };
-                    }
-                    
-                    if (lowerCode.includes('config') || lowerCode.includes('settings') || 
-                        (language === 'json' && (code.includes('"env"') || code.includes('"port"') || code.includes('"database"'))) ||
-                        (language === 'yaml' && (code.includes('database:') || code.includes('server:')))) {
-                        let configName = 'config';
-                        if (lowerCode.includes('docker')) configName = 'docker';
-                        if (lowerCode.includes('nginx')) configName = 'nginx';
-                        if (lowerCode.includes('env')) configName = '.env';
-                        const extension = language === 'json' ? '.json' : (language === 'yaml' || language === 'yml' ? '.yml' : '.conf');
-                        return { path: `config/${configName}${extension}`, type: 'config' };
-                    }
-                    
-                    const defaultNames = {
-                        'python': 'script.py',
-                        'javascript': 'script.js',
-                        'html': 'index.html',
-                        'css': 'styles.css',
-                        'json': 'data.json',
-                        'yaml': 'config.yml',
-                        'yml': 'config.yml',
-                        'sql': 'query.sql',
-                        'bash': 'script.sh',
-                        'shell': 'script.sh',
-                        'markdown': 'README.md',
-                        'md': 'README.md',
-                        'dockerfile': 'Dockerfile',
-                        'xml': 'config.xml'
-                    };
-                    
-                    const baseName = defaultNames[language] || `file.${language || 'txt'}`;
-                    return { path: baseName, type: 'generic' };
-                },
-                
-                getFileTypeFromPath(path) {
-                    if (path.includes('/routes/')) return 'route';
-                    if (path.includes('/models/')) return 'model';
-                    if (path.includes('/components/')) return 'react';
-                    if (path.includes('/tests/')) return 'test';
-                    if (path.includes('/config/')) return 'config';
-                    if (path.endsWith('README.md')) return 'doc';
-                    return 'generic';
-                },
-                
-                extractFilesFromMessage(messageContent) {
-                    const files = [];
-                    const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
-                    let match;
-                    
-                    while ((match = codeBlockRegex.exec(messageContent)) !== null) {
-                        let language = match[1] || 'text';
-                        let code = match[2].trim();
-                        let fileNameHint = null;
-                        
-                        if (language.includes(':')) {
-                            const parts = language.split(':');
-                            language = parts[0];
-                            fileNameHint = parts.slice(1).join(':');
-                        }
-                        
-                        const detection = this.smartFileDetection(code, language, fileNameHint);
-                        
-                        files.push({ path: detection.path, content: code });
-                    }
-                    
-                    return files;
+                clearActiveRepository() {
+                    this.activeRepository = null;
+                    this.repositoryFiles = [];
+                    this.repositoryFullContent = '';
+                    // Optional: Add a system message to notify the user
+                    this.messages.push({
+                        type: 'assistant',
+                        content: '🔄 **Repository context cleared.** I will no longer have access to the previous repository files for analysis. You can import a new repository if needed.',
+                        expanded: true,
+                        needsExpansion: false,
+                        isStreaming: false
+                    });
+                    this.scrollToNewMessage();
+                    setTimeout(() => initLucide(), 100);
                 },
                 
                 async sendMessage() {
@@ -1451,8 +1401,18 @@
                     }
                     
                     const input = document.getElementById('chatInput');
-                    const message = input.value.trim();
+                    let message = input.value.trim();
                     if (!message && this.importedFiles.length === 0) return;
+                    
+                    // Add repository context if active
+                    let finalMessage = message;
+                    if (this.activeRepository && this.repositoryFullContent) {
+                        const truncatedContent = this.repositoryFullContent.length > 15000 
+                            ? this.repositoryFullContent.substring(0, 15000) + "\n...[content truncated due to length]..."
+                            : this.repositoryFullContent;
+                        
+                        finalMessage = `[CONTEXT: Analyzing repository '${this.activeRepository.name}' with ${this.repositoryFiles.length} files.\n\nRepository content:\n${truncatedContent}]\n\nUser question: ${message}`;
+                    }
                     
                     const isNewChat = this.newChatMode || !this.currentConversationId;
                     if (isNewChat) {
@@ -1475,7 +1435,7 @@
                         const response = await fetch(this.API_MESSAGE_STREAM_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ prompt: message, conversation_id: this.currentConversationId })
+                            body: JSON.stringify({ prompt: finalMessage, conversation_id: this.currentConversationId })
                         });
                         
                         const reader = response.body.getReader();
@@ -1813,7 +1773,8 @@
                     this.importedFiles = []; 
                     this.newChatMode = true; 
                     this.currentChatTitle = 'New chat'; 
-                    this.currentConversationId = this.generateUUID(); 
+                    this.currentConversationId = this.generateUUID();
+                    this.clearActiveRepository(); // Clear repository context on new chat
                     const input = document.getElementById('chatInput'); 
                     if (input) input.value = ''; 
                     this.adjustTextareaHeight(); 
@@ -1987,6 +1948,131 @@
                 updateChatMenuPosition(event) { 
                     const rect = event.target.getBoundingClientRect(); 
                     this.chatManagementPosition = { x: rect.left, y: rect.bottom + window.scrollY }; 
+                },
+                
+                smartFileDetection(code, language, fileNameHint = null) {
+                    if (fileNameHint) {
+                        return { path: fileNameHint, type: this.getFileTypeFromPath(fileNameHint) };
+                    }
+                    
+                    const lowerCode = code.toLowerCase();
+                    
+                    if (lowerCode.includes('#') && (lowerCode.includes('getting started') || lowerCode.includes('installation') || lowerCode.includes('usage'))) {
+                        return { path: 'README.md', type: 'doc' };
+                    }
+                    
+                    if ((lowerCode.includes('@app.route') || lowerCode.includes('@router.get') || lowerCode.includes('@router.post') ||
+                         lowerCode.includes('app.get') || lowerCode.includes('app.post') || lowerCode.includes('express.Router()')) &&
+                        (language === 'python' || language === 'javascript')) {
+                        let routeName = 'api';
+                        const routeMatch = code.match(/@(?:app|router)\.(?:get|post|put|delete)\(['"]([^'"]+)['"]/);
+                        if (routeMatch) {
+                            const route = routeMatch[1].replace(/^\//, '').replace(/\//g, '_');
+                            routeName = route || 'routes';
+                        }
+                        const fileName = language === 'python' ? `${routeName}_routes.py` : `${routeName}_routes.js`;
+                        return { path: `routes/${fileName}`, type: 'route' };
+                    }
+                    
+                    if ((lowerCode.includes('class') && (lowerCode.includes('db.model') || lowerCode.includes('base') || 
+                         lowerCode.includes('column') || lowerCode.includes('integer') || lowerCode.includes('string')) ||
+                         lowerCode.includes('schema') || lowerCode.includes('mongoose.model'))) {
+                        let modelName = 'model';
+                        const classMatch = code.match(/class\s+(\w+)(?:\s*\(|\s*:)/);
+                        if (classMatch) {
+                            modelName = classMatch[1].toLowerCase().replace(/model$/, '');
+                        }
+                        const fileName = language === 'python' ? `${modelName}_model.py` : `${modelName}.model.js`;
+                        return { path: `models/${fileName}`, type: 'model' };
+                    }
+                    
+                    if ((lowerCode.includes('react') || lowerCode.includes('jsx') || lowerCode.includes('usestate') || 
+                         lowerCode.includes('useeffect') || lowerCode.includes('return (')) &&
+                        (language === 'javascript' || language === 'jsx')) {
+                        let componentName = 'Component';
+                        const componentMatch = code.match(/function\s+(\w+)\s*\(|const\s+(\w+)\s*=\s*\(?\)?\s*=>|class\s+(\w+)\s+extends/);
+                        if (componentMatch) {
+                            componentName = componentMatch[1] || componentMatch[2] || componentMatch[3] || 'Component';
+                        }
+                        const extension = code.includes('import React') ? '.jsx' : '.js';
+                        return { path: `components/${componentName}${extension}`, type: 'react' };
+                    }
+                    
+                    if ((lowerCode.includes('describe(') || lowerCode.includes('it(') || lowerCode.includes('test(') ||
+                         lowerCode.includes('pytest') || lowerCode.includes('unittest') || lowerCode.includes('@pytest'))) {
+                        let testName = 'test';
+                        const testMatch = code.match(/(?:describe|test)\s*\(\s*['"]([^'"]+)['"]/);
+                        if (testMatch) {
+                            testName = testMatch[1].toLowerCase().replace(/\s/g, '_');
+                        }
+                        const fileName = language === 'python' ? `test_${testName}.py` : `${testName}.test.js`;
+                        return { path: `tests/${fileName}`, type: 'test' };
+                    }
+                    
+                    if (lowerCode.includes('config') || lowerCode.includes('settings') || 
+                        (language === 'json' && (code.includes('"env"') || code.includes('"port"') || code.includes('"database"'))) ||
+                        (language === 'yaml' && (code.includes('database:') || code.includes('server:')))) {
+                        let configName = 'config';
+                        if (lowerCode.includes('docker')) configName = 'docker';
+                        if (lowerCode.includes('nginx')) configName = 'nginx';
+                        if (lowerCode.includes('env')) configName = '.env';
+                        const extension = language === 'json' ? '.json' : (language === 'yaml' || language === 'yml' ? '.yml' : '.conf');
+                        return { path: `config/${configName}${extension}`, type: 'config' };
+                    }
+                    
+                    const defaultNames = {
+                        'python': 'script.py',
+                        'javascript': 'script.js',
+                        'html': 'index.html',
+                        'css': 'styles.css',
+                        'json': 'data.json',
+                        'yaml': 'config.yml',
+                        'yml': 'config.yml',
+                        'sql': 'query.sql',
+                        'bash': 'script.sh',
+                        'shell': 'script.sh',
+                        'markdown': 'README.md',
+                        'md': 'README.md',
+                        'dockerfile': 'Dockerfile',
+                        'xml': 'config.xml'
+                    };
+                    
+                    const baseName = defaultNames[language] || `file.${language || 'txt'}`;
+                    return { path: baseName, type: 'generic' };
+                },
+                
+                getFileTypeFromPath(path) {
+                    if (path.includes('/routes/')) return 'route';
+                    if (path.includes('/models/')) return 'model';
+                    if (path.includes('/components/')) return 'react';
+                    if (path.includes('/tests/')) return 'test';
+                    if (path.includes('/config/')) return 'config';
+                    if (path.endsWith('README.md')) return 'doc';
+                    return 'generic';
+                },
+                
+                extractFilesFromMessage(messageContent) {
+                    const files = [];
+                    const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
+                    let match;
+                    
+                    while ((match = codeBlockRegex.exec(messageContent)) !== null) {
+                        let language = match[1] || 'text';
+                        let code = match[2].trim();
+                        let fileNameHint = null;
+                        
+                        if (language.includes(':')) {
+                            const parts = language.split(':');
+                            language = parts[0];
+                            fileNameHint = parts.slice(1).join(':');
+                        }
+                        
+                        const detection = this.smartFileDetection(code, language, fileNameHint);
+                        
+                        files.push({ path: detection.path, content: code });
+                    }
+                    
+                    return files;
                 },
                 
                 setupDragAndDrop() { 
