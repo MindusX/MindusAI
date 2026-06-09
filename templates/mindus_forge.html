@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Lucide Icons (modern line icons) -->
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     
     <!-- CodeMirror CSS and JS -->
@@ -254,13 +254,45 @@
             min-width: 160px;
             max-width: 180px;
             transition: all 0.2s ease;
+            position: relative;
+            animation: slideIn 0.3s ease-out;
         }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
         .file-preview-card:hover {
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
             transform: translateY(-2px);
             border-color: #3b82f6;
         }
-        .files-container { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; margin-bottom: 16px; }
+        
+        .file-preview-card .file-icon {
+            transition: all 0.2s ease;
+        }
+        
+        .file-preview-card:hover .file-icon {
+            transform: scale(1.05);
+        }
+        
+        .files-container { 
+            display: flex; 
+            gap: 12px; 
+            flex-wrap: wrap; 
+            margin-top: 16px; 
+            margin-bottom: 16px; 
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 4px;
+        }
 
         .chat-input-focused {
             border-color: #3b82f6 !important;
@@ -413,6 +445,18 @@
             align-items: center;
             gap: 8px;
             box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+            animation: slideInRight 0.3s ease-out;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
         }
         
         .context-section {
@@ -420,6 +464,44 @@
             border: 1px solid #bae6fd;
             border-radius: 12px;
             margin-bottom: 12px;
+            animation: slideInUp 0.3s ease-out;
+        }
+        
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .file-type-badge {
+            position: absolute;
+            top: -8px;
+            right: 8px;
+            background: white;
+            border-radius: 12px;
+            padding: 2px 8px;
+            font-size: 10px;
+            font-weight: 600;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .success-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            z-index: 1000;
+            animation: slideInRight 0.3s ease-out;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         }
     </style>
 </head>
@@ -575,7 +657,6 @@
                         <i data-lucide="hammer" class="w-5 h-5"></i>
                     </button>
                     
-                    <!-- Active Repository Badge in Header -->
                     <div x-show="activeRepository" class="active-repo-badge ml-2">
                         <i data-lucide="folder-git" class="w-4 h-4"></i>
                         <span x-text="activeRepository.name"></span>
@@ -1002,20 +1083,72 @@
                 <div id="chatInputContainer" class="border border-black/10 rounded-2xl focus-within:border-black/20 transition-all duration-200 shadow-sm bg-white/90 backdrop-blur-sm overflow-hidden" :class="isDragging ? 'drag-active' : (chatInputFocused ? 'chat-input-focused' : '')" @dragover.prevent="handleDragOver" @dragleave="handleContainerDragLeave" @drop.prevent="handleDrop">
                     
                     <div x-show="importedFiles.length > 0" class="border-b border-black/10">
-                        <div class="px-4 pt-3 pb-2 flex items-center justify-between"><h4 class="text-[12px] font-medium text-gray-700">Files to send <span x-text="'(' + importedFiles.length + '/10)'"></span></h4><button @click="clearAllFiles" class="text-[10px] text-gray-500 hover:text-gray-700">Clear all</button></div>
-                        <div class="px-3 pb-3"><div class="files-container"><template x-for="(file, index) in importedFiles.slice(0, 10)" :key="index"><div class="file-preview-card"><div class="flex items-start gap-2"><div class="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center shrink-0"><i data-lucide="file-code" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1 min-w-0"><div class="text-[12px] font-medium text-gray-800 truncate" x-text="file.name"></div><div class="text-[10px] text-gray-500" x-text="file.size"></div></div><button @click="removeFile(index)" class="p-1 hover:bg-gray-100 rounded" title="Remove"><i data-lucide="x" class="w-4 h-4 text-gray-400"></i></button></div></div></template><div x-show="importedFiles.length > 10" class="text-xs text-amber-600 italic">+ <span x-text="importedFiles.length - 10"></span> more file(s)</div></div></div>
+                        <div class="px-4 pt-3 pb-2 flex items-center justify-between">
+                            <h4 class="text-[12px] font-medium text-gray-700 flex items-center gap-2">
+                                <i data-lucide="paperclip" class="w-3 h-3"></i>
+                                Files to send <span x-text="'(' + importedFiles.length + '/10)'"></span>
+                            </h4>
+                            <button @click="clearAllFiles" class="text-[10px] text-gray-500 hover:text-gray-700 transition-colors">Clear all</button>
+                        </div>
+                        <div class="px-3 pb-3">
+                            <div class="files-container">
+                                <template x-for="(file, index) in importedFiles" :key="index">
+                                    <div class="file-preview-card relative">
+                                        <div class="file-type-badge" x-text="file.type === 'code' ? 'CODE' : (file.type === 'image' ? 'IMG' : 'DOC')"></div>
+                                        <div class="flex items-start gap-2">
+                                            <div class="file-icon w-10 h-10 rounded-xl bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center shrink-0">
+                                                <i data-lucide="file-code" class="w-5 h-5 text-gray-600" x-show="file.type === 'code'"></i>
+                                                <i data-lucide="image" class="w-5 h-5 text-gray-600" x-show="file.type === 'image'"></i>
+                                                <i data-lucide="file-text" class="w-5 h-5 text-gray-600" x-show="file.type === 'document'"></i>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <div class="text-[12px] font-medium text-gray-800 truncate" x-text="file.name"></div>
+                                                <div class="text-[10px] text-gray-500" x-text="file.size"></div>
+                                            </div>
+                                            <button @click="removeFile(index)" class="p-1 hover:bg-gray-100 rounded-full transition-colors" title="Remove">
+                                                <i data-lucide="x" class="w-3 h-3 text-gray-400"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
                     </div>
                     
                     <div class="relative"><textarea id="chatInput" class="w-full p-4 pr-16 bg-transparent outline-none text-[15px] resize-none overflow-y-auto custom-scrollbar" placeholder="Ask anything..." rows="1" style="max-height: 200px;" @input="adjustTextareaHeight" @focus="chatInputFocused = true; importMenuOpen = false; modelMenuOpen = false;" @blur="chatInputFocused = false" @keydown.ctrl.enter="sendMessage" @keydown.cmd.enter="sendMessage"></textarea></div>
                     
                     <div class="flex items-center justify-between px-4 pb-3">
-                        <div class="flex items-center gap-3 text-gray-500"><button @click="importMenuOpen = !importMenuOpen" class="flex items-center gap-1.5 hover:text-gray-700 text-[13px] transition-colors" :class="importMenuOpen ? 'text-black' : ''"><i data-lucide="paperclip" class="w-4 h-4"></i><span class="hidden sm:inline text-xs">Add files...</span></button><button @click="openForgeModal" class="flex items-center gap-1.5 hover:text-gray-700 text-[13px] transition-colors"><i data-lucide="hammer" class="w-4 h-4"></i><span class="hidden sm:inline text-xs">Forge</span></button><button @click="openRepositorySelector" class="flex items-center gap-1.5 hover:text-gray-700 text-[13px] transition-colors"><i data-lucide="folder-git" class="w-4 h-4"></i><span class="hidden sm:inline text-xs">Analyze Repo</span></button></div>
-                        <div class="flex items-center gap-2"><div @click="modelMenuOpen = !modelMenuOpen" class="flex items-center gap-1 text-[12px] text-gray-600 font-medium bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg cursor-pointer transition-colors" :class="modelMenuOpen ? 'bg-gray-200' : ''"><span x-text="selectedModel"></span><i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="modelMenuOpen ? 'rotate-180' : ''"></i></div><button @click="sendMessage" :disabled="isStreaming" class="transition-colors" :class="(chatInputValue.trim() || importedFiles.length > 0) && !isStreaming ? 'text-black hover:text-gray-700' : 'text-gray-300'"><i data-lucide="send" class="w-5 h-5"></i></button></div>
+                        <div class="flex items-center gap-3 text-gray-500">
+                            <button @click="importMenuOpen = !importMenuOpen" class="flex items-center gap-1.5 hover:text-gray-700 text-[13px] transition-colors" :class="importMenuOpen ? 'text-black' : ''">
+                                <i data-lucide="paperclip" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline text-xs">Add files...</span>
+                            </button>
+                            <button @click="openForgeModal" class="flex items-center gap-1.5 hover:text-gray-700 text-[13px] transition-colors">
+                                <i data-lucide="hammer" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline text-xs">Forge</span>
+                            </button>
+                            <button @click="openRepositorySelector" class="flex items-center gap-1.5 hover:text-gray-700 text-[13px] transition-colors">
+                                <i data-lucide="folder-git" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline text-xs">Analyze Repo</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div @click="modelMenuOpen = !modelMenuOpen" class="flex items-center gap-1 text-[12px] text-gray-600 font-medium bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg cursor-pointer transition-colors" :class="modelMenuOpen ? 'bg-gray-200' : ''">
+                                <span x-text="selectedModel"></span>
+                                <i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="modelMenuOpen ? 'rotate-180' : ''"></i>
+                            </div>
+                            <button @click="sendMessage" :disabled="isStreaming" class="transition-colors" :class="(chatInputValue.trim() || importedFiles.length > 0) && !isStreaming ? 'text-black hover:text-gray-700' : 'text-gray-300'">
+                                <i data-lucide="send" class="w-5 h-5"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
         </footer>
     </main>
+
+    <!-- Success Toast -->
+    <div x-show="showToast" x-transition.opacity.duration.300ms class="success-toast" x-text="toastMessage" x-cloak></div>
 
     <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
 
@@ -1071,11 +1204,11 @@
                 shareMenuOpen: false, shareUrl: 'https://mindusforge.com/chat/abc123',
                 shareVisibility: 'private', profileMenuOpen: false, activeChatMenu: null,
                 userConversations: [], loadingConversations: false,
+                showToast: false, toastMessage: '',
                 
                 forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
                 forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
                 
-                // NEW: Repository context persistence variables
                 activeRepository: null,
                 repositoryFiles: [],
                 repositoryFullContent: '',
@@ -1098,6 +1231,14 @@
                     this.handleResize(); 
                     window.addEventListener('resize', () => this.handleResize());
                     setTimeout(() => initLucide(), 100);
+                },
+                
+                showSuccessToast(message) {
+                    this.toastMessage = message;
+                    this.showToast = true;
+                    setTimeout(() => {
+                        this.showToast = false;
+                    }, 3000);
                 },
                 
                 async loadUserProfile() {
@@ -1208,8 +1349,6 @@
                     }
                 },
                 
-                // ==================== NEW: REPOSITORY PERSISTENT CONTEXT METHODS ====================
-                
                 openRepositorySelector() {
                     this.repoModalOpen = true;
                     this.loadUserRepositoriesList();
@@ -1275,12 +1414,12 @@
                 },
                 
                 async analyzeRepository(repo) {
+                    // Close the modal immediately
                     this.closeRepoModal();
                     this.isAnalyzingRepo = true;
                     this.analyzingRepoName = repo.full_name;
                     
                     try {
-                        // Step 1: Fetch repository contents
                         const contentsResponse = await fetch(this.API_REPOSITORIES_CONTENTS_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
@@ -1297,7 +1436,6 @@
                         const contentsData = await contentsResponse.json();
                         
                         if (contentsData.success && contentsData.files) {
-                            // Store repository info
                             this.activeRepository = {
                                 name: repo.name,
                                 full_name: repo.full_name,
@@ -1306,7 +1444,6 @@
                             };
                             this.repositoryFiles = contentsData.files;
                             
-                            // Format full content for context
                             let fullContent = `Repository: ${repo.full_name}\n`;
                             fullContent += `Platform: ${repo.platform}\n`;
                             fullContent += `Branch: ${repo.default_branch || 'main'}\n`;
@@ -1323,7 +1460,6 @@
                             
                             this.repositoryFullContent = fullContent;
                             
-                            // Step 2: Analyze with AI using the stored content
                             const analysisResponse = await fetch(this.API_REPOSITORIES_ANALYZE_URL, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
@@ -1338,7 +1474,6 @@
                             if (analysisResponse.ok) {
                                 const analysisData = await analysisResponse.json();
                                 if (analysisData.success) {
-                                    // Add user message with repository context
                                     this.messages.push({
                                         type: 'user',
                                         content: `📦 **Analyze Repository:** ${repo.full_name}\n\nI'd like you to analyze this repository and provide insights about its structure, tech stack, and functionality.\n\n**Repository Context Loaded:** ${contentsData.files.length} files have been loaded for reference in follow-up questions.`,
@@ -1347,7 +1482,6 @@
                                         files: []
                                     });
                                     
-                                    // Add assistant response
                                     this.messages.push({
                                         type: 'assistant',
                                         content: analysisData.analysis,
@@ -1356,6 +1490,7 @@
                                         isStreaming: false
                                     });
                                     
+                                    this.showSuccessToast(`✅ Repository "${repo.name}" loaded successfully! ${contentsData.files.length} files available for analysis.`);
                                     this.scrollToNewMessage();
                                     await this.refreshConversations();
                                 } else {
@@ -1382,7 +1517,7 @@
                     this.activeRepository = null;
                     this.repositoryFiles = [];
                     this.repositoryFullContent = '';
-                    // Optional: Add a system message to notify the user
+                    this.showSuccessToast('🔄 Repository context cleared');
                     this.messages.push({
                         type: 'assistant',
                         content: '🔄 **Repository context cleared.** I will no longer have access to the previous repository files for analysis. You can import a new repository if needed.',
@@ -1404,7 +1539,6 @@
                     let message = input.value.trim();
                     if (!message && this.importedFiles.length === 0) return;
                     
-                    // Add repository context if active
                     let finalMessage = message;
                     if (this.activeRepository && this.repositoryFullContent) {
                         const truncatedContent = this.repositoryFullContent.length > 15000 
@@ -1722,6 +1856,7 @@
                         
                         if (result.success) {
                             this.showPushStatus(`✅ Success! ${result.files_count || this.filesToPush.length} file(s) pushed to ${repositoryName} (${this.pushBranch || 'main'})`, 'success');
+                            this.showSuccessToast(`✅ Successfully pushed to ${repositoryName}!`);
                             
                             this.messages.push({
                                 type: 'assistant',
@@ -1774,7 +1909,7 @@
                     this.newChatMode = true; 
                     this.currentChatTitle = 'New chat'; 
                     this.currentConversationId = this.generateUUID();
-                    this.clearActiveRepository(); // Clear repository context on new chat
+                    this.clearActiveRepository();
                     const input = document.getElementById('chatInput'); 
                     if (input) input.value = ''; 
                     this.adjustTextareaHeight(); 
@@ -1791,7 +1926,7 @@
                         if (response.ok) {
                             if (this.currentConversationId === chatId) this.startNewChat();
                             await this.refreshConversations();
-                            alert('Chat deleted successfully!');
+                            this.showSuccessToast('Chat deleted successfully!');
                         } else alert('Error deleting chat');
                     } catch (error) { console.error('Error deleting chat:', error); alert('Error deleting chat'); }
                     this.activeChatMenu = null;
@@ -1841,7 +1976,7 @@
                             if (response.ok) { 
                                 this.startNewChat(); 
                                 await this.refreshConversations();
-                                alert('Chat deleted successfully!'); 
+                                this.showSuccessToast('Chat deleted successfully!');
                             } else alert('Error deleting chat');
                         } catch (error) { console.error('Error deleting chat:', error); alert('Error deleting chat'); } 
                     } 
@@ -1855,7 +1990,7 @@
                         if (response.ok) { 
                             this.startNewChat(); 
                             this.userConversations = []; 
-                            alert('All history cleared successfully!'); 
+                            this.showSuccessToast('All history cleared successfully!');
                         } else alert('Error clearing history');
                     } catch (error) { console.error('Error clearing history:', error); alert('Error clearing history'); } 
                 },
@@ -1889,6 +2024,7 @@
                         else if (file.name.match(/\.(jpg|jpeg|png|gif|svg|bmp|webp)$/i)) fileType = 'image'; 
                         this.importedFiles.push({ file: file, name: file.name, size: this.formatFileSize(file.size), type: fileType }); 
                     } 
+                    this.showSuccessToast(`📎 ${files.length} file(s) added successfully!`);
                 },
                 
                 formatFileSize(bytes) { 
@@ -1928,12 +2064,13 @@
                         copyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4 text-green-500"></i>'; 
                         setTimeout(() => { copyBtn.innerHTML = '<i data-lucide="copy" class="w-4 h-4 text-gray-500"></i>'; initLucide(); }, 2000); 
                         initLucide();
+                        this.showSuccessToast('Copied to clipboard!');
                     }); 
                 },
                 
                 copyShareUrl() { 
                     navigator.clipboard.writeText(this.shareUrl).then(() => { 
-                        alert('URL copied to clipboard!'); 
+                        this.showSuccessToast('URL copied to clipboard!');
                         this.shareMenuOpen = false; 
                     }); 
                 },
