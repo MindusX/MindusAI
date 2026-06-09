@@ -197,22 +197,23 @@
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     }
 
+    /* Sidebar - s'ouvre à DROITE */
     .sidebar {
       position: fixed;
       top: 0;
-      left: -280px;
+      right: -280px;
       width: 280px;
       height: 100vh;
       background: rgba(255, 255, 255, 0.98);
       backdrop-filter: blur(20px);
-      border-right: 1px solid rgba(0, 0, 0, 0.05);
-      box-shadow: 10px 0 30px rgba(0, 0, 0, 0.1);
-      transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-left: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       z-index: 50;
       padding: 1.5rem;
       overflow-y: auto;
     }
-    .sidebar.open { left: 0; }
+    .sidebar.open { right: 0; }
     .sidebar-overlay {
       position: fixed;
       top: 0;
@@ -285,16 +286,76 @@
       width: auto;
     }
 
-    /* Responsive */
+    /* More Menu Card */
+    .more-menu-card {
+      position: absolute;
+      top: 60px;
+      right: 10px;
+      background: white;
+      border-radius: 1rem;
+      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
+      width: 220px;
+      z-index: 60;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.2s ease;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .more-menu-card.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    .more-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: transparent;
+      border: none;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+      color: #1e293b;
+      text-align: left;
+    }
+    .more-menu-item:hover {
+      background: #f1f5f9;
+    }
+
+    /* Responsive Tabs */
+    .tab-btn {
+      transition: all 0.2s;
+    }
+    
+    /* Desktop tabs */
+    .desktop-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+    }
+    
+    /* Mobile tabs */
+    .mobile-tabs {
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    
     @media (max-width: 768px) {
+      .desktop-tabs { display: none; }
+      .mobile-tabs { display: flex; }
+      
       .admin-table th, .admin-table td {
         padding: 0.5rem;
         font-size: 0.7rem;
       }
       .stat-card h3 { font-size: 1.2rem; }
       .stat-card p.text-xs { font-size: 0.65rem; }
-      .tab-btn { padding: 0.5rem 0.75rem; font-size: 0.7rem; }
-      .sidebar { width: 85%; left: -85%; }
+      .sidebar { width: 85%; right: -85%; }
       .modal-container { width: 95%; padding: 1rem; }
     }
 
@@ -302,6 +363,8 @@
       .admin-table th, .admin-table td { font-size: 0.6rem; padding: 0.35rem; }
       .status-badge, .plan-badge { font-size: 0.55rem; padding: 0.15rem 0.4rem; }
       .btn-icon { padding: 0.25rem; }
+      .mobile-tabs { gap: 0.25rem; }
+      .tab-btn { padding: 0.4rem 0.6rem; font-size: 0.7rem; }
     }
 
     /* Scrollbar */
@@ -313,7 +376,10 @@
 </head>
 <body>
 
+<!-- Sidebar Overlay -->
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar - s'ouvre à DROITE -->
 <div id="sidebar" class="sidebar">
   <div class="flex justify-between items-center mb-8">
     <div class="flex items-center">
@@ -328,23 +394,23 @@
   </div>
 
   <div class="space-y-1">
-    <div onclick="switchTab('users')" class="nav-tab flex items-center space-x-3 p-3" id="tab-users-nav">
+    <div onclick="switchTab('users'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-users-nav">
       <i data-lucide="users" class="w-5 h-5"></i>
       <span>Users</span>
     </div>
-    <div onclick="switchTab('admins')" class="nav-tab flex items-center space-x-3 p-3" id="tab-admins-nav">
+    <div onclick="switchTab('admins'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-admins-nav">
       <i data-lucide="shield" class="w-5 h-5"></i>
       <span>Admin Management</span>
     </div>
-    <div onclick="switchTab('vip')" class="nav-tab flex items-center space-x-3 p-3" id="tab-vip-nav">
+    <div onclick="switchTab('vip'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-vip-nav">
       <i data-lucide="crown" class="w-5 h-5"></i>
       <span>VIP Codes</span>
     </div>
-    <div onclick="switchTab('analytics')" class="nav-tab flex items-center space-x-3 p-3" id="tab-analytics-nav">
+    <div onclick="switchTab('analytics'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-analytics-nav">
       <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
       <span>Analytics</span>
     </div>
-    <div onclick="switchTab('settings')" class="nav-tab flex items-center space-x-3 p-3" id="tab-settings-nav">
+    <div onclick="switchTab('settings'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-settings-nav">
       <i data-lucide="settings" class="w-5 h-5"></i>
       <span>Settings</span>
     </div>
@@ -358,32 +424,62 @@
   </div>
 </div>
 
+<!-- Navigation Bar -->
 <nav class="sticky top-0 z-30">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex justify-between items-center h-14">
       <div class="flex items-center">
-        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full mr-3">
-          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
-        </button>
         <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="logo-img">
         <span class="ml-2 font-semibold text-gray-900 text-sm">Mindus Forge Admin</span>
       </div>
       <div class="flex items-center space-x-4">
         <span class="text-xs text-gray-500" id="adminEmail">Admin</span>
         <a href="/dashboard" class="text-sm text-gray-600 hover:text-gray-900">Dashboard</a>
+        <!-- Icône MENU à DROITE -->
+        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+        </button>
       </div>
     </div>
   </div>
 </nav>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-  <!-- TABS -->
-  <div class="flex flex-wrap gap-1 mb-6 border-b border-gray-200">
+  <!-- TABS - Version Desktop -->
+  <div class="desktop-tabs flex flex-wrap gap-1 mb-6 border-b border-gray-200">
     <button onclick="switchTab('users')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-users">👥 Users</button>
     <button onclick="switchTab('admins')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-admins">🛡️ Admin Management</button>
     <button onclick="switchTab('vip')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-vip">👑 VIP Codes</button>
     <button onclick="switchTab('analytics')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-analytics">📊 Analytics</button>
     <button onclick="switchTab('settings')" class="tab-btn px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="tab-settings">⚙️ Settings</button>
+  </div>
+
+  <!-- TABS - Version Mobile (seulement 3 boutons visibles + More) -->
+  <div class="mobile-tabs mb-6 border-b border-gray-200 pb-2">
+    <button onclick="switchTab('users')" class="tab-btn px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="mobile-tab-users">👥 Users</button>
+    <button onclick="switchTab('vip')" class="tab-btn px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="mobile-tab-vip">👑 VIP Codes</button>
+    <button onclick="switchTab('analytics')" class="tab-btn px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent" id="mobile-tab-analytics">📊 Analytics</button>
+    
+    <!-- Bouton More -->
+    <div class="relative">
+      <button onclick="toggleMoreMenu()" id="moreMenuBtn" class="tab-btn px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 border-b-2 border-transparent inline-flex items-center gap-1">
+        More <i data-lucide="chevron-down" class="w-4 h-4"></i>
+      </button>
+      
+      <!-- More Menu Card -->
+      <div id="moreMenuCard" class="more-menu-card">
+        <div class="p-2">
+          <button onclick="switchTab('admins'); closeMoreMenu();" class="more-menu-item">
+            <i data-lucide="shield" class="w-5 h-5"></i>
+            <span>Admin Management</span>
+          </button>
+          <button onclick="switchTab('settings'); closeMoreMenu();" class="more-menu-item">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- TAB: USERS -->
@@ -408,9 +504,7 @@
     <div class="admin-table">
       <table class="w-full">
         <thead>
-          <tr>
-            <th>User</th><th>Email</th><th>Plan</th><th>Credits</th><th>Status</th><th>Admin</th><th>Actions</th>
-          </tr>
+          <tr><th>User</th><th>Email</th><th>Plan</th><th>Credits</th><th>Status</th><th>Admin</th><th>Actions</th></tr>
         </thead>
         <tbody id="usersTableBody">
           <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading users...</td></tr>
@@ -430,7 +524,6 @@
   <!-- TAB: ADMIN MANAGEMENT -->
   <div id="admins-tab" class="tab-content animate-content" style="display: none;">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <!-- Add Admin -->
       <div class="stat-card p-6">
         <h3 class="text-lg font-semibold text-gray-900 mb-4">➕ Add Administrator</h3>
         <p class="text-sm text-gray-500 mb-4">Enter the email of the user you want to promote to administrator.</p>
@@ -446,9 +539,8 @@
         </div>
       </div>
 
-      <!-- Admin List -->
       <div class="stat-card p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4">👑 Administrator List</h3>
+        <h3 class="text-lg font-semibold text-gray-900 mb-4"> Administrator List</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead>
@@ -457,12 +549,12 @@
                 <th class="text-left py-2">Email</th>
                 <th class="text-left py-2">Role</th>
                 <th class="text-left py-2">Actions</th>
-              </tr>
+               </tr>
             </thead>
             <tbody id="adminsTableBody">
               <tr><td colspan="4" class="text-center py-4 text-gray-500">Loading...</td></tr>
             </tbody>
-          </table>
+           </table>
         </div>
       </div>
     </div>
@@ -510,7 +602,7 @@
             <tbody id="vipCodesTableBody">
               <tr><td colspan="5" class="text-center py-4 text-gray-500">Loading...</td></tr>
             </tbody>
-          </table>
+           </table>
         </div>
       </div>
     </div>
@@ -560,14 +652,54 @@
   let isSuperAdmin = false;
 
   function initLucide() { if (window.lucide) lucide.createIcons(); }
-  function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('open'); }
-  function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('open'); }
+  
+  function toggleSidebar() { 
+    document.getElementById('sidebar').classList.toggle('open'); 
+    document.getElementById('sidebarOverlay').classList.toggle('open'); 
+  }
+  function closeSidebar() { 
+    document.getElementById('sidebar').classList.remove('open'); 
+    document.getElementById('sidebarOverlay').classList.remove('open'); 
+  }
+  
+  // More Menu functions
+  function toggleMoreMenu() {
+    const menu = document.getElementById('moreMenuCard');
+    menu.classList.toggle('show');
+  }
+  function closeMoreMenu() {
+    const menu = document.getElementById('moreMenuCard');
+    menu.classList.remove('show');
+  }
+  
+  // Close more menu when clicking outside
+  document.addEventListener('click', function(event) {
+    const menu = document.getElementById('moreMenuCard');
+    const btn = document.getElementById('moreMenuBtn');
+    if (menu && menu.classList.contains('show') && btn && !btn.contains(event.target) && !menu.contains(event.target)) {
+      closeMoreMenu();
+    }
+  });
 
   function switchTab(tab) {
+    // Fermer le menu more si ouvert
+    closeMoreMenu();
+    
     document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
     document.getElementById(`${tab}-tab`).style.display = 'block';
+    
+    // Mettre à jour les boutons desktop
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('border-b-2', 'border-black', 'text-gray-900'));
-    document.getElementById(`tab-${tab}`).classList.add('border-b-2', 'border-black', 'text-gray-900');
+    document.getElementById(`tab-${tab}`)?.classList.add('border-b-2', 'border-black', 'text-gray-900');
+    
+    // Mettre à jour les boutons mobile
+    document.getElementById(`mobile-tab-${tab}`)?.classList.add('border-b-2', 'border-black', 'text-gray-900');
+    ['users', 'vip', 'analytics', 'admins', 'settings'].forEach(t => {
+      if (t !== tab && document.getElementById(`mobile-tab-${t}`)) {
+        document.getElementById(`mobile-tab-${t}`)?.classList.remove('border-b-2', 'border-black', 'text-gray-900');
+      }
+    });
+    
     document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
     document.getElementById(`tab-${tab}-nav`)?.classList.add('active');
     
@@ -851,6 +983,7 @@
     loadUsers(); 
     loadStats(); 
     document.getElementById('tab-users').classList.add('border-b-2', 'border-black', 'text-gray-900');
+    document.getElementById('mobile-tab-users').classList.add('border-b-2', 'border-black', 'text-gray-900');
     document.getElementById('tab-users-nav').classList.add('active');
   });
   setTimeout(initLucide, 100);
