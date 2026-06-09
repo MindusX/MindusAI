@@ -325,7 +325,7 @@
       background: #f1f5f9;
     }
 
-    /* Navigation Tabs - Masquer certains boutons sur mobile */
+    /* Navigation Tabs */
     .nav-tabs-container {
       display: flex;
       flex-wrap: wrap;
@@ -355,22 +355,8 @@
       color: white;
     }
 
-    /* Boutons masqués sur mobile par défaut */
-    .tab-btn-mobile-hidden {
-      display: inline-flex;
-    }
-
     /* Responsive */
     @media (max-width: 768px) {
-      .tab-btn-mobile-hidden {
-        display: none !important;
-      }
-      
-      .nav-tabs-container {
-        justify-content: flex-start;
-        flex-wrap: wrap;
-      }
-      
       .admin-table th, .admin-table td {
         padding: 0.5rem;
         font-size: 0.7rem;
@@ -379,26 +365,13 @@
       .stat-card p.text-xs { font-size: 0.65rem; }
       .sidebar { width: 85%; right: -85%; }
       .modal-container { width: 95%; padding: 1rem; }
-      
-      .more-btn {
-        display: inline-flex !important;
-      }
-    }
-
-    @media (min-width: 769px) {
-      .more-btn {
-        display: none !important;
-      }
-      .more-menu-card {
-        display: none !important;
-      }
+      .tab-btn { padding: 0.4rem 0.7rem; font-size: 0.75rem; }
     }
 
     @media (max-width: 480px) {
       .admin-table th, .admin-table td { font-size: 0.6rem; padding: 0.35rem; }
       .status-badge, .plan-badge { font-size: 0.55rem; padding: 0.15rem 0.4rem; }
       .btn-icon { padding: 0.25rem; }
-      .tab-btn { padding: 0.4rem 0.7rem; font-size: 0.75rem; }
     }
 
     /* Scrollbar */
@@ -432,10 +405,6 @@
       <i data-lucide="users" class="w-5 h-5"></i>
       <span>Users</span>
     </div>
-    <div onclick="switchTab('admins'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-admins-nav">
-      <i data-lucide="shield" class="w-5 h-5"></i>
-      <span>Admin Management</span>
-    </div>
     <div onclick="switchTab('vip'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-vip-nav">
       <i data-lucide="crown" class="w-5 h-5"></i>
       <span>VIP Codes</span>
@@ -443,6 +412,10 @@
     <div onclick="switchTab('analytics'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-analytics-nav">
       <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
       <span>Analytics</span>
+    </div>
+    <div onclick="switchTab('admins'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-admins-nav">
+      <i data-lucide="shield" class="w-5 h-5"></i>
+      <span>Admin Management</span>
     </div>
     <div onclick="switchTab('settings'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-settings-nav">
       <i data-lucide="settings" class="w-5 h-5"></i>
@@ -469,7 +442,6 @@
       <div class="flex items-center space-x-4">
         <span class="text-xs text-gray-500" id="adminEmail">Admin</span>
         <a href="/dashboard" class="text-sm text-gray-600 hover:text-gray-900">Dashboard</a>
-        <!-- Icône MENU à DROITE -->
         <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
           <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
         </button>
@@ -479,26 +451,20 @@
 </nav>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-  <!-- Navigation Tabs -->
+  <!-- Navigation Tabs - 4 boutons visibles sur mobile -->
   <div class="nav-tabs-container">
     <button onclick="switchTab('users')" class="tab-btn active" id="tab-users-btn">
       <i data-lucide="users" class="w-4 h-4 inline mr-1"></i> Users
     </button>
-    <button onclick="switchTab('vip')" class="tab-btn tab-btn-mobile-hidden" id="tab-vip-btn">
+    <button onclick="switchTab('vip')" class="tab-btn" id="tab-vip-btn">
       <i data-lucide="crown" class="w-4 h-4 inline mr-1"></i> VIP Codes
     </button>
-    <button onclick="switchTab('analytics')" class="tab-btn tab-btn-mobile-hidden" id="tab-analytics-btn">
+    <button onclick="switchTab('analytics')" class="tab-btn" id="tab-analytics-btn">
       <i data-lucide="bar-chart-3" class="w-4 h-4 inline mr-1"></i> Analytics
     </button>
-    <button onclick="switchTab('admins')" class="tab-btn tab-btn-mobile-hidden" id="tab-admins-btn">
-      <i data-lucide="shield" class="w-4 h-4 inline mr-1"></i> Admin Management
-    </button>
-    <button onclick="switchTab('settings')" class="tab-btn tab-btn-mobile-hidden" id="tab-settings-btn">
-      <i data-lucide="settings" class="w-4 h-4 inline mr-1"></i> Settings
-    </button>
     
-    <!-- Bouton More (visible uniquement sur mobile) -->
-    <div class="relative more-btn">
+    <!-- Bouton More (visible sur tous les écrans, contient les autres onglets) -->
+    <div class="relative">
       <button onclick="toggleMoreMenu()" id="moreMenuBtn" class="tab-btn inline-flex items-center gap-1">
         <i data-lucide="more-horizontal" class="w-4 h-4"></i> More
       </button>
@@ -506,14 +472,6 @@
       <!-- More Menu Card -->
       <div id="moreMenuCard" class="more-menu-card">
         <div class="p-1">
-          <button onclick="switchTab('vip'); closeMoreMenu();" class="more-menu-item">
-            <i data-lucide="crown" class="w-5 h-5"></i>
-            <span>VIP Codes</span>
-          </button>
-          <button onclick="switchTab('analytics'); closeMoreMenu();" class="more-menu-item">
-            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-            <span>Analytics</span>
-          </button>
           <button onclick="switchTab('admins'); closeMoreMenu();" class="more-menu-item">
             <i data-lucide="shield" class="w-5 h-5"></i>
             <span>Admin Management</span>
@@ -530,7 +488,7 @@
   <!-- TAB: USERS -->
   <div id="users-tab" class="tab-content animate-content">
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
-      <h2 class="text-xl font-semibold text-gray-900">User Management</h2>
+      <h2 class="text-xl font-semibold text-gray-900">👥 User Management</h2>
       <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
         <input type="text" id="searchUsers" placeholder="Search by name or email..." class="form-input w-full sm:w-64 text-sm">
         <select id="planFilter" class="form-input text-sm w-full sm:w-32">
@@ -554,7 +512,7 @@
         <tbody id="usersTableBody">
           <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading users...</td></tr>
         </tbody>
-       </table>
+      </table>
     </div>
 
     <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
@@ -562,45 +520,6 @@
       <div class="flex gap-2">
         <button onclick="prevPage()" class="pagination-btn" id="prevBtn">Previous</button>
         <button onclick="nextPage()" class="pagination-btn" id="nextBtn">Next</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- TAB: ADMIN MANAGEMENT -->
-  <div id="admins-tab" class="tab-content animate-content" style="display: none;">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="stat-card p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4">➕ Add Administrator</h3>
-        <p class="text-sm text-gray-500 mb-4">Enter the email of the user you want to promote to administrator.</p>
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">User Email</label>
-            <input type="email" id="adminEmailInput" placeholder="user@example.com" class="form-input">
-          </div>
-          <button onclick="addAdmin()" class="w-full py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition">
-            <i data-lucide="user-plus" class="w-4 h-4 inline mr-2"></i>
-            Add as Administrator
-          </button>
-        </div>
-      </div>
-
-      <div class="stat-card p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4">👑 Administrator List</h3>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="border-b">
-                <th class="text-left py-2">User</th>
-                <th class="text-left py-2">Email</th>
-                <th class="text-left py-2">Role</th>
-                <th class="text-left py-2">Actions</th>
-               </tr>
-            </thead>
-            <tbody id="adminsTableBody">
-               <tr><td colspan="4" class="text-center py-4 text-gray-500">Loading...</td></tr>
-            </tbody>
-           </table>
-        </div>
       </div>
     </div>
   </div>
@@ -641,13 +560,13 @@
 
       <div class="stat-card p-6">
         <h3 class="text-lg font-semibold text-gray-900 mb-4">📋 Existing VIP Codes</h3>
-        <div class="overflow-x-auto">
+        <div class="admin-table overflow-x-auto">
           <table class="w-full text-sm">
             <thead><tr class="border-b"><th class="text-left py-2">Code</th><th class="text-left">Plan</th><th class="text-left">Uses</th><th class="text-left">Expires</th><th class="text-left">Action</th></tr></thead>
             <tbody id="vipCodesTableBody">
-               <tr><td colspan="5" class="text-center py-4 text-gray-500">Loading...</td></tr>
+              <tr><td colspan="5" class="text-center py-4 text-gray-500">Loading...</td></tr>
             </tbody>
-           </table>
+          </table>
         </div>
       </div>
     </div>
@@ -673,10 +592,51 @@
     </div>
   </div>
 
+  <!-- TAB: ADMIN MANAGEMENT -->
+  <div id="admins-tab" class="tab-content animate-content" style="display: none;">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Add Admin Card -->
+      <div class="stat-card p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">➕ Add Administrator</h3>
+        <p class="text-sm text-gray-500 mb-4">Enter the email of the user you want to promote to administrator.</p>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">User Email</label>
+            <input type="email" id="adminEmailInput" placeholder="user@example.com" class="form-input">
+          </div>
+          <button onclick="addAdmin()" class="w-full py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition">
+            <i data-lucide="user-plus" class="w-4 h-4 inline mr-2"></i>
+            Add as Administrator
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin List Card -->
+      <div class="stat-card p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">👑 Administrator List</h3>
+        <div class="admin-table overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b">
+                <th class="text-left py-2">User</th>
+                <th class="text-left py-2">Email</th>
+                <th class="text-left py-2">Role</th>
+                <th class="text-left py-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminsTableBody">
+              <tr><td colspan="4" class="text-center py-4 text-gray-500">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TAB: SETTINGS -->
   <div id="settings-tab" class="tab-content animate-content" style="display: none;">
     <div class="stat-card p-6 max-w-2xl">
-      <h3 class="text-lg font-semibold text-gray-900 mb-4">Global Settings</h3>
+      <h3 class="text-lg font-semibold text-gray-900 mb-4">⚙️ Global Settings</h3>
       <div class="space-y-4">
         <div><label class="block text-sm font-medium text-gray-700 mb-1">Default Credits for New Users</label><input type="number" id="defaultCredits" value="1" class="form-input w-32"></div>
         <div><label class="flex items-center"><input type="checkbox" id="maintenanceMode" class="mr-2"> <span class="text-sm text-gray-700">Maintenance Mode (site inaccessible)</span></label></div>
@@ -694,7 +654,6 @@
   let currentSearch = '';
   let platformChart = null;
   let subscriptionChart = null;
-  let isSuperAdmin = false;
 
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
@@ -731,15 +690,18 @@
     
     // Cacher tous les contenus
     document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
-    document.getElementById(`${tab}-tab`).style.display = 'block';
+    const targetTab = document.getElementById(`${tab}-tab`);
+    if (targetTab) targetTab.style.display = 'block';
     
     // Mettre à jour les classes actives des boutons
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-    document.getElementById(`tab-${tab}-btn`)?.classList.add('active');
+    const activeBtn = document.getElementById(`tab-${tab}-btn`);
+    if (activeBtn) activeBtn.classList.add('active');
     
     // Mettre à jour la sidebar
     document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
-    document.getElementById(`tab-${tab}-nav`)?.classList.add('active');
+    const activeNav = document.getElementById(`tab-${tab}-nav`);
+    if (activeNav) activeNav.classList.add('active');
     
     // Charger les données si nécessaire
     if (tab === 'users') loadUsers();
@@ -897,7 +859,7 @@
     tbody.innerHTML = admins.map(a => `
       <tr class="border-b">
         <td class="py-2"><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs">${a.name ? a.name.charAt(0) : 'U'}</div>${escapeHtml(a.name)}</div></td>
-        <td class="py-2">${escapeHtml(a.email)}</td>
+        <td class="py-2 text-gray-600">${escapeHtml(a.email)}</td>
         <td class="py-2">${a.is_super_admin ? '<span class="super-admin-badge"><i data-lucide="crown" class="w-3 h-3"></i> Super Admin</span>' : '<span class="admin-badge"><i data-lucide="shield" class="w-3 h-3"></i> Admin</span>'}</td>
         <td class="py-2">${!a.is_super_admin ? `<button onclick="removeAdmin(${a.id})" class="text-red-500 hover:text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-gray-400">—</span>'}</td>
       </tr>
