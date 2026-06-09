@@ -4,6 +4,7 @@ Contient la logique métier, les interactions avec PostgreSQL, OAuth, etc.
 Version migrée vers PostgreSQL avec gestion des sessions de chat, PAT utilisateurs,
 et fonctions admin avec bcrypt.
 AVEC GESTION COMPLÈTE DES ADMINISTRATEURS (SUPER ADMIN + ADMINS AUTORISÉS)
+AVEC ANALYSE DE DÉPÔTS GIT (PUBLICS ET PRIVÉS) POUR L'IA
 """
 
 import os
@@ -1849,6 +1850,341 @@ def get_admin_stats() -> dict:
     except Exception as e:
         logger.error(f"Erreur get_admin_stats: {e}")
         return {'success': False, 'error': str(e)}
+
+
+# ==================== NOUVELLES FONCTIONS POUR ANALYSE DE DÉPÔTS GIT ====================
+
+def get_user_all_repositories(platform: str, access_token: str, username: str = None) -> list:
+    """
+    Récupère TOUS les dépôts de l'utilisateur (publics ET privés).
+    Utilise le PAT personnel si disponible, sinon OAuth.
+    Retourne une liste formatée de dépôts.
+    """
+    repositories = []
+    
+    try:
+        if platform == 'github':
+            headers = {
+                "Authorization": f"token {access_token}",
+                "Accept": "application/vnd.github.v3+json"
+            }
+            # Récupérer tous les dépôts (affiliation=owner permet d'avoir les privés)
+            url = "https://api.github.com/user/repos"
+            params = {
+                'per_page': 100,
+                'sort': 'updated',
+                'affiliation': 'owner',
+                'visibility': 'all'
+            }
+            
+            while url:
+                response = requests.get(url, headers=headers, params=params, timeout=30)
+                if response.status_code != 200:
+                    logger.error(f"Erreur GitHub API: {response.status_code}")
+                    break
+                
+                repos = response.json()
+                for repo in repos:
+                    repositories.append({
+                        'id': repo['id'],
+                        'name': repo['name'],
+                        'full_name': repo['full_name'],
+                        'private': repo['private'],
+                        'description': repo.get('description', ''),
+                        'default_branch': repo.get('default_branch', 'main'),
+                        'url': repo['html_url'],
+                        'clone_url': repo['clone_url'],
+                        'language': repo.get('language', 'Unknown'),
+                        'updated_at': repo.get('updated_at')
+                    })
+                
+                # Pagination
+                url = response.links.get('next', {}).get('url')
+                params = {}
+                
+        elif platform == 'gitlab':
+            headers = {"Authorization": f"Bearer {access_token}"}
+            url = "https://gitlab.com/api/v4/projects"
+            params = {
+                'membership': True,
+                'per_page': 100,
+                'visibility': 'all',
+                'order_by': 'updated_at',
+                'sort': 'desc'
+            }
+            
+            while url:
+                response = requests.get(url, headers=headers, params=params, timeout=30)
+                if response.status_code != 200:
+                    logger.error(f"Erreur GitLab API: {response.status_code}")
+                    break
+                
+                projects = response.json()
+                for project in projects:
+                    repositories.append({
+                        'id': project['id'],
+                        'name': project['name'],
+                        'full_name': project['path_with_namespace'],
+                        'private': project.get('visibility') == 'private',
+                        'description': project.get('description', ''),
+                        'default_branch': project.get('default_branch', 'main'),
+                        'url': project['web_url'],
+                        'clone_url': project['http_url_to_repo'],
+                        'language': project.get('primary_language', 'Unknown'),
+                        'updated_at': project.get('last_activity_at')
+                    })
+                
+                # Pagination (GitLab utilise en-tête Link)
+                next_url = None
+                if 'next' in response.links:
+                    next_url = response.links['next']['url']
+                url = next_url
+                params = {}
+                
+        elif platform == 'bitbucket':
+            headers = {"Authorization": f"Bearer {access_token}"}
+            url = "https://api.bitbucket.org/2.0/repositories"
+            params = {'pagelen': 100, 'role': 'member'}
+            
+            while url:
+                response = requests.get(url, headers=headers, params=params, timeout=30)
+                if response.status_code != 200:
+                    logger.error(f"Erreur Bitbucket API: {response.status_code}")
+                    break
+                
+                data = response.json()
+                for repo in data.get('values', []):
+                    workspace = repo.get('workspace', {}).get('slug', '')
+                    repositories.append({
+                        'id': repo['uuid'],
+                        'name': repo['name'],
+                        'full_name': f"{workspace}/{repo['slug']}",
+                        'private': repo.get('is_private', True),
+                        'description': repo.get('description', ''),
+                        'default_branch': repo.get('mainbranch', {}).get('name', 'main'),
+                        'url': repo['links']['html']['href'],
+                        'clone_url': repo['links']['clone'][0]['href'] if repo.get('links', {}).get('clone') else '',
+                        'language': repo.get('language', 'Unknown'),
+                        'updated_at': repo.get('updated_on')
+                    })
+                
+                # Pagination Bitbucket
+                url = data.get('next')
+                params = {}
+        
+        logger.info(f"✅ {len(repositories)} dépôts récupérés depuis {platform}")
+        return repositories
+        
+    except Exception as e:
+        logger.error(f"Erreur get_user_all_repositories {platform}: {str(e)}")
+        return []
+
+
+def fetch_repository_contents(platform: str, access_token: str, repo_full_name: str, 
+                               branch: str = 'main', path: str = '') -> list:
+    """
+    Récupère récursivement tous les fichiers d'un dépôt.
+    Limite: 500 fichiers max pour éviter l'overload.
+    Retourne une liste de dictionnaires avec path, name, content.
+    """
+    all_files = []
+    max_files = 500
+    max_file_size = 500000  # 500KB par fichier
+    
+    try:
+        if platform == 'github':
+            headers = {
+                "Authorization": f"token {access_token}",
+                "Accept": "application/vnd.github.v3+json"
+            }
+            url = f"https://api.github.com/repos/{repo_full_name}/contents/{path}"
+            if branch:
+                url += f"?ref={branch}"
+            
+            response = requests.get(url, headers=headers, timeout=30)
+            if response.status_code != 200:
+                logger.error(f"Erreur GitHub contents: {response.status_code}")
+                return []
+            
+            contents = response.json()
+            if not isinstance(contents, list):
+                contents = [contents]
+            
+            for item in contents:
+                if len(all_files) >= max_files:
+                    logger.warning(f"Limite de {max_files} fichiers atteinte")
+                    break
+                    
+                if item['type'] == 'file':
+                    # Récupérer le contenu du fichier
+                    content = ''
+                    if item.get('download_url'):
+                        try:
+                            file_response = requests.get(item['download_url'], timeout=30)
+                            if file_response.status_code == 200:
+                                content = file_response.text
+                                if len(content) > max_file_size:
+                                    content = f"[Fichier trop volumineux: {len(content)} caractères, seulement {max_file_size} caractères affichés]\n" + content[:max_file_size]
+                        except Exception as e:
+                            content = f"[Erreur de lecture: {str(e)}]"
+                    
+                    all_files.append({
+                        'path': item['path'],
+                        'name': item['name'],
+                        'size': item.get('size', 0),
+                        'type': 'file',
+                        'content': content
+                    })
+                elif item['type'] == 'dir':
+                    sub_files = fetch_repository_contents(platform, access_token, repo_full_name, branch, item['path'])
+                    all_files.extend(sub_files[:max_files - len(all_files)])
+        
+        elif platform == 'gitlab':
+            headers = {"Authorization": f"Bearer {access_token}"}
+            project_id = repo_full_name.replace('/', '%2F')
+            url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/tree"
+            params = {'per_page': 100, 'recursive': True, 'ref': branch}
+            
+            response = requests.get(url, headers=headers, params=params, timeout=30)
+            if response.status_code != 200:
+                logger.error(f"Erreur GitLab tree: {response.status_code}")
+                return []
+            
+            files = response.json()
+            for file in files:
+                if len(all_files) >= max_files:
+                    break
+                    
+                if file['type'] == 'blob':
+                    # Récupérer le contenu
+                    file_url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/files/{file['path'].replace('/', '%2F')}/raw"
+                    content = ''
+                    try:
+                        content_response = requests.get(file_url, headers=headers, params={'ref': branch}, timeout=30)
+                        if content_response.status_code == 200:
+                            content = content_response.text
+                            if len(content) > max_file_size:
+                                content = f"[Fichier trop volumineux: {len(content)} caractères]\n" + content[:max_file_size]
+                    except Exception as e:
+                        content = f"[Erreur de lecture: {str(e)}]"
+                    
+                    all_files.append({
+                        'path': file['path'],
+                        'name': file['name'],
+                        'size': file.get('size', 0),
+                        'type': 'file',
+                        'content': content
+                    })
+        
+        elif platform == 'bitbucket':
+            headers = {"Authorization": f"Bearer {access_token}"}
+            
+            def walk_bitbucket_tree(node_path=''):
+                tree_url = f"https://api.bitbucket.org/2.0/repositories/{repo_full_name}/src/{branch}/{node_path}"
+                try:
+                    tree_resp = requests.get(tree_url, headers=headers, timeout=30)
+                    if tree_resp.status_code != 200:
+                        return
+                    
+                    tree = tree_resp.json()
+                    for item in tree.get('values', []):
+                        if len(all_files) >= max_files:
+                            return
+                            
+                        if item.get('type') == 'commit_file' and not item.get('is_submodule', False):
+                            file_path = item['path']
+                            content = ''
+                            try:
+                                file_resp = requests.get(item['links']['self']['href'], headers=headers, timeout=30)
+                                if file_resp.status_code == 200:
+                                    content = file_resp.text
+                                    if len(content) > max_file_size:
+                                        content = f"[Fichier trop volumineux]\n" + content[:max_file_size]
+                            except Exception as e:
+                                content = f"[Erreur de lecture: {str(e)}]"
+                            
+                            all_files.append({
+                                'path': file_path,
+                                'name': file_path.split('/')[-1],
+                                'size': item.get('size', 0),
+                                'type': 'file',
+                                'content': content
+                            })
+                        elif item.get('type') == 'commit_directory':
+                            walk_bitbucket_tree(item['path'])
+                except Exception as e:
+                    logger.error(f"Erreur walk_bitbucket_tree: {e}")
+            
+            walk_bitbucket_tree()
+        
+        logger.info(f"✅ {len(all_files)} fichiers récupérés depuis {repo_full_name}")
+        return all_files[:max_files]
+        
+    except Exception as e:
+        logger.error(f"Erreur fetch_repository_contents: {str(e)}")
+        return []
+
+
+def format_repository_for_analysis(repo_name: str, files: list, max_files: int = 50) -> str:
+    """
+    Formate le contenu du dépôt pour l'analyse IA.
+    Limite à 50 fichiers les plus pertinents.
+    Retourne un prompt structuré pour l'IA.
+    """
+    # Prioriser les fichiers importants
+    priority_patterns = [
+        'README', 'package.json', 'requirements.txt', 'Dockerfile', 
+        'docker-compose', 'Makefile', '.env.example', 'config', 
+        'main.', 'app.', 'index.', 'server.', 'api.',
+        'setup.', 'install.', 'configuration', 'settings'
+    ]
+    
+    priority_files = []
+    other_files = []
+    
+    for f in files:
+        is_priority = any(p.lower() in f['path'].lower() for p in priority_patterns)
+        if is_priority:
+            priority_files.append(f)
+        else:
+            other_files.append(f)
+    
+    # Trier par importance (taille décroissante pour les fichiers prioritaires)
+    priority_files.sort(key=lambda x: x.get('size', 0), reverse=True)
+    other_files.sort(key=lambda x: x.get('size', 0), reverse=True)
+    
+    # Sélectionner les fichiers
+    selected_files = priority_files[:20] + other_files[:max_files - 20]
+    
+    # Construire le prompt d'analyse
+    analysis_prompt = f"""## Analyse du dépôt: {repo_name}
+
+Voici le contenu des fichiers principaux de ce dépôt. Analysez la structure, la stack technique, et expliquez ce que fait ce projet.
+
+### Fichiers trouvés ({len(files)} au total, {len(selected_files)} affichés):
+
+"""
+    for f in selected_files:
+        # Limiter le contenu affiché à 3000 caractères par fichier
+        content_preview = f['content'][:3000] if f['content'] else '[Fichier vide]'
+        if len(f['content']) > 3000:
+            content_preview += "\n... (contenu tronqué)"
+        
+        analysis_prompt += f"\n#### 📄 {f['path']}\n```\n{content_preview}\n```\n"
+    
+    analysis_prompt += """
+    
+### Questions pour l'analyse:
+1. Quel est le type de projet (API, application web, librairie, script, etc.) ?
+2. Quelle stack technique est utilisée (langages, frameworks, bases de données) ?
+3. Quelle est l'architecture générale ?
+4. Quelles sont les principales fonctionnalités ?
+5. Comment démarrer/utiliser ce projet ?
+6. Points forts et points faibles observés ?
+
+Réponds de manière claire et structurée."""
+    
+    return analysis_prompt
 
 
 # Test système de nommage
