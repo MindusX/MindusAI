@@ -98,6 +98,7 @@ Tu es Mindus Forge, un assistant IA spécialisé dans le génie logiciel et la c
     {"path": "src/main.py", "content": "contenu du fichier"}
   ]
 }
+"""
 
 # ============================================================
 # FIN DE LA ZONE À MODIFIER
