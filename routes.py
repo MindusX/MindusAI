@@ -5,6 +5,7 @@ La logique métier est dans handlers.py
 Version migrée vers PostgreSQL avec gestion des sessions de chat et tokens personnels (PAT)
 Avec support Device Flow pour GitHub, GitLab et Bitbucket
 AVEC ROUTE VIP ET ADMIN DASHBOARD
+AVEC ANALYSE DE DÉPÔTS GIT (PUBLICS ET PRIVÉS) POUR L'IA
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -25,7 +26,9 @@ from handlers import (
     update_conversation_title, OAUTH_CONFIG, get_user_info_from_platform,
     get_user_full_profile, get_baserow_headers, sync_chat_sessions,
     verify_github_pat_token, save_user_pat_token, get_user_pat_token,
-    delete_user_pat_token, get_user_pat_info, is_admin_user
+    delete_user_pat_token, get_user_pat_info, is_admin_user,
+    # NOUVELLES FONCTIONS POUR ANALYSE DE DÉPÔTS
+    get_user_all_repositories, fetch_repository_contents, format_repository_for_analysis
 )
 
 # Importer les nouveaux modules
@@ -2017,3 +2020,171 @@ def init_routes(app):
                 'success': False,
                 'error': str(e)
             }), 500
+    
+    # ==================== API ANALYSE DE DÉPÔTS GIT (NOUVELLES ROUTES) ====================
+    
+    @app.route('/api/repositories/list', methods=['GET'])
+    @login_required
+    def list_user_repositories():
+        """
+        Route pour lister TOUS les dépôts de l'utilisateur (publics ET privés).
+        Utilisée par le frontend pour le menu "Importer depuis un dépôt".
+        """
+        try:
+            user_id = session.get('user_id')
+            platform = session.get('user_platform')
+            access_token = session.get('access_token')
+            
+            if not user_id or not access_token or not platform:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Récupérer le PAT personnel si disponible
+            pat_token = get_user_pat_token(user_id, platform)
+            effective_token = pat_token if pat_token else access_token
+            
+            logger.info(f"📁 Récupération des dépôts pour user {user_id} sur {platform} (PAT: {bool(pat_token)})")
+            
+            repositories = get_user_all_repositories(platform, effective_token, session.get('user_name'))
+            
+            return jsonify({
+                'success': True,
+                'platform': platform,
+                'repositories': repositories,
+                'count': len(repositories),
+                'has_pat': bool(pat_token)
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur list_user_repositories: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/repositories/contents', methods=['POST'])
+    @login_required
+    def get_repository_contents():
+        """
+        Récupère le contenu complet d'un dépôt sélectionné.
+        """
+        try:
+            data = request.get_json()
+            repo_full_name = data.get('repo_full_name')
+            branch = data.get('branch', 'main')
+            
+            if not repo_full_name:
+                return jsonify({'success': False, 'error': 'Repository name is required'}), 400
+            
+            user_id = session.get('user_id')
+            platform = session.get('user_platform')
+            access_token = session.get('access_token')
+            
+            if not user_id or not access_token or not platform:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Récupérer le PAT personnel si disponible
+            pat_token = get_user_pat_token(user_id, platform)
+            effective_token = pat_token if pat_token else access_token
+            
+            logger.info(f"📂 Récupération du contenu de {repo_full_name} (branch: {branch})")
+            
+            # Récupérer tous les fichiers
+            files = fetch_repository_contents(platform, effective_token, repo_full_name, branch)
+            
+            return jsonify({
+                'success': True,
+                'repo_name': repo_full_name,
+                'branch': branch,
+                'files_count': len(files),
+                'files': files[:100]  # Limite à 100 fichiers pour la réponse
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur get_repository_contents: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/repositories/analyze', methods=['POST'])
+    @login_required
+    def analyze_repository():
+        """
+        Analyse un dépôt Git avec l'IA.
+        """
+        try:
+            data = request.get_json()
+            repo_full_name = data.get('repo_full_name')
+            branch = data.get('branch', 'main')
+            specific_question = data.get('question', '')
+            conversation_id = data.get('conversation_id')
+            
+            if not repo_full_name:
+                return jsonify({'success': False, 'error': 'Repository name is required'}), 400
+            
+            user_id = session.get('user_id')
+            platform = session.get('user_platform')
+            access_token = session.get('access_token')
+            
+            if not user_id or not access_token or not platform:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Générer un ID de conversation si non fourni
+            if not conversation_id:
+                conversation_id = str(uuid.uuid4())
+            
+            # Récupérer le PAT personnel si disponible
+            pat_token = get_user_pat_token(user_id, platform)
+            effective_token = pat_token if pat_token else access_token
+            
+            logger.info(f"🤖 Analyse du dépôt {repo_full_name} pour user {user_id}")
+            
+            # Récupérer les fichiers du dépôt
+            files = fetch_repository_contents(platform, effective_token, repo_full_name, branch)
+            
+            if not files:
+                return jsonify({'success': False, 'error': 'No files found in repository or repository is empty'}), 404
+            
+            # Formater pour l'analyse
+            analysis_prompt = format_repository_for_analysis(repo_full_name, files)
+            
+            if specific_question:
+                analysis_prompt += f"\n\n### Question spécifique de l'utilisateur:\n{specific_question}\n"
+            
+            # Sauvegarder le message utilisateur dans l'historique
+            user_message_content = f"📦 Analyse du dépôt: **{repo_full_name}**\n\n"
+            if specific_question:
+                user_message_content += f"**Question:** {specific_question}\n\n"
+            user_message_content += f"**Branche:** {branch}\n"
+            user_message_content += f"**Fichiers analysés:** {len(files)}"
+            
+            save_chat_message(app, str(user_id), conversation_id, 'user', user_message_content, '')
+            
+            # Appeler l'IA pour l'analyse
+            chat_engine = get_chat_engine()
+            if not chat_engine:
+                return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
+            
+            result = chat_engine.send_message(analysis_prompt)
+            
+            if result.get('success'):
+                ai_response = result.get('response', '')
+                
+                # Ajouter un résumé des fichiers analysés à la réponse
+                summary = f"\n\n---\n📊 **Résumé de l'analyse:**\n- Dépôt: {repo_full_name}\n- Branche: {branch}\n- Fichiers analysés: {len(files)}\n"
+                
+                full_response = ai_response + summary
+                
+                # Sauvegarder la réponse dans l'historique
+                save_chat_message(app, str(user_id), conversation_id, 'assistant', full_response, '')
+                
+                return jsonify({
+                    'success': True,
+                    'analysis': full_response,
+                    'files_analyzed': len(files),
+                    'conversation_id': conversation_id
+                })
+            else:
+                error_msg = result.get('error', 'AI analysis failed')
+                logger.error(f"Erreur analyse IA: {error_msg}")
+                return jsonify({'success': False, 'error': error_msg}), 500
+            
+        except Exception as e:
+            logger.error(f"Erreur analyze_repository: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return jsonify({'success': False, 'error': str(e)}), 500
