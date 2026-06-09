@@ -3,6 +3,7 @@ Moteur de chat pour l'intégration avec l'API OpenRouter.
 Gère la génération de texte, l'envoi de fichiers, l'historique des conversations,
 les sessions persistantes et la mémoire contextuelle.
 Version avec support complet des sessions PostgreSQL.
+AVEC MÉTHODE D'ANALYSE DE DÉPÔTS GIT POUR L'IA
 """
 
 import logging
@@ -440,6 +441,182 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                         
         except Exception as e:
             logger.error(f"Erreur dans stream_message_realtime: {str(e)}")
+            yield f"Erreur: {str(e)}"
+    
+    # ==================== NOUVELLE MÉTHODE POUR ANALYSE DE DÉPÔTS ====================
+    
+    def analyze_repository(
+        self,
+        repo_name: str,
+        files_content: str,
+        specific_question: str = "",
+        conversation_history: Optional[List[Dict[str, str]]] = None
+    ) -> Dict[str, Any]:
+        """
+        Analyse un dépôt Git complet avec l'IA.
+        
+        Args:
+            repo_name: Nom du dépôt à analyser
+            files_content: Contenu formaté des fichiers du dépôt
+            specific_question: Question spécifique de l'utilisateur (optionnel)
+            conversation_history: Historique de la conversation (optionnel)
+        
+        Returns:
+            Dictionnaire avec la réponse de l'IA
+        """
+        try:
+            # Construire le système prompt pour l'analyse de code
+            system_prompt = """Tu es un expert en architecture logicielle et analyse de code.
+Tu analyses des dépôts Git pour comprendre leur structure, leur stack technique,
+et fournir des insights utiles au développeur.
+
+Règles d'analyse:
+1. Identifie d'abord le type de projet (API, application web, librairie, script, etc.)
+2. Détaille la stack technique (langages, frameworks, bases de données)
+3. Explique l'architecture générale
+4. Liste les principales fonctionnalités
+5. Donne des instructions pour démarrer/utiliser le projet
+6. Mentionne les points forts et points faibles observés
+7. Sois concis mais complet (max 1500 mots)
+
+Structure ta réponse en sections claires avec des titres."""
+            
+            # Construire le message utilisateur
+            user_message = f"""## Analyse du dépôt: {repo_name}
+
+Voici le contenu des fichiers principaux de ce dépôt:
+
+{files_content[:20000]}
+
+{specific_question if specific_question else "Fais une analyse complète du projet selon les règles ci-dessus."}
+"""
+            
+            # Construire la liste des messages
+            messages = []
+            
+            # Ajouter l'historique si fourni
+            if conversation_history and len(conversation_history) > 0:
+                for msg in conversation_history:
+                    role = msg.get('role', 'user')
+                    content = msg.get('content', '')
+                    if content and len(content.strip()) > 0:
+                        messages.append({"role": role, "content": content})
+            
+            # Ajouter le système prompt (si pas déjà dans l'historique)
+            if not messages or messages[0].get('role') != 'system':
+                messages.insert(0, {"role": "system", "content": system_prompt})
+            
+            # Ajouter le message utilisateur
+            messages.append({"role": "user", "content": user_message})
+            
+            logger.info(f"Analyse du dépôt {repo_name} avec {len(messages)} messages")
+            
+            # Appeler l'API
+            response_text = self._call_deepseek_api(messages, temperature=0.3, max_tokens=4096)
+            
+            return {
+                'success': True,
+                'response': response_text,
+                'model': self.model_name,
+                'provider': 'openrouter',
+                'repo_name': repo_name
+            }
+            
+        except Exception as e:
+            logger.error(f"Erreur dans analyze_repository: {str(e)}")
+            return {
+                'success': False,
+                'error': str(e),
+                'response': f"Désolé, une erreur est survenue lors de l'analyse du dépôt: {str(e)}"
+            }
+    
+    def analyze_repository_streaming(
+        self,
+        repo_name: str,
+        files_content: str,
+        specific_question: str = "",
+        conversation_history: Optional[List[Dict[str, str]]] = None
+    ) -> Generator[str, None, None]:
+        """
+        Analyse un dépôt Git avec streaming en temps réel.
+        
+        Args:
+            repo_name: Nom du dépôt à analyser
+            files_content: Contenu formaté des fichiers du dépôt
+            specific_question: Question spécifique de l'utilisateur (optionnel)
+            conversation_history: Historique de la conversation (optionnel)
+        
+        Yields:
+            Chunks de texte de la réponse
+        """
+        try:
+            # Construire le système prompt
+            system_prompt = """Tu es un expert en architecture logicielle et analyse de code.
+Analyse ce dépôt Git de manière structurée: type de projet, stack technique, architecture, fonctionnalités, comment démarrer, points forts/faibles."""
+            
+            # Construire le message utilisateur
+            user_message = f"""## Analyse du dépôt: {repo_name}
+
+{files_content[:15000]}
+
+{specific_question if specific_question else "Fais une analyse complète du projet."}
+"""
+            
+            # Construire les messages
+            messages = []
+            
+            if conversation_history:
+                for msg in conversation_history[-10:]:  # Limiter à 10 messages pour le streaming
+                    role = msg.get('role', 'user')
+                    content = msg.get('content', '')
+                    if content and len(content.strip()) > 0:
+                        messages.append({"role": role, "content": content})
+            
+            messages.insert(0, {"role": "system", "content": system_prompt})
+            messages.append({"role": "user", "content": user_message})
+            
+            payload = {
+                "model": self.model_name,
+                "messages": messages,
+                "temperature": 0.3,
+                "max_tokens": 4096,
+                "top_p": 0.95,
+                "stream": True
+            }
+            
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}"
+            }
+            
+            with self.http_client.stream(
+                "POST",
+                f"{self.base_url}/chat/completions",
+                json=payload,
+                headers=headers,
+                timeout=120.0
+            ) as response:
+                if response.status_code != 200:
+                    yield f"Erreur API: {response.status_code}"
+                    return
+                
+                for line in response.iter_lines():
+                    if line:
+                        line = line.decode('utf-8') if isinstance(line, bytes) else line
+                        if line.startswith("data: "):
+                            data = line[6:]
+                            if data != "[DONE]":
+                                try:
+                                    chunk_data = json.loads(data)
+                                    if chunk_data.get("choices") and len(chunk_data["choices"]) > 0:
+                                        delta = chunk_data["choices"][0].get("delta", {})
+                                        if delta.get("content"):
+                                            yield delta["content"]
+                                except json.JSONDecodeError:
+                                    continue
+                        
+        except Exception as e:
+            logger.error(f"Erreur dans analyze_repository_streaming: {str(e)}")
             yield f"Erreur: {str(e)}"
 
 
