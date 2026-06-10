@@ -527,6 +527,16 @@
         .progress-bar {
             transition: width 0.3s ease;
         }
+        
+        .analyze-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            transition: all 0.2s ease;
+        }
+        
+        .analyze-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
     </style>
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
@@ -681,13 +691,13 @@
                         <i data-lucide="hammer" class="w-5 h-5"></i>
                     </button>
                     
-                    <div x-show="activeRepository" class="active-repo-badge ml-2" :class="{'analyzing': isAnalyzingRepo}">
+                    <div x-show="activeRepository" class="active-repo-badge ml-2" :class="{'analyzing': isLoadingRepository}">
                         <i data-lucide="folder-git" class="w-4 h-4"></i>
                         <span x-text="activeRepository.name"></span>
-                        <span x-show="!isAnalyzingRepo" class="text-xs opacity-90" x-text="`(${repositoryFiles.length} files)`"></span>
-                        <span x-show="isAnalyzingRepo" class="text-xs flex items-center gap-1">
+                        <span x-show="!isLoadingRepository" class="text-xs opacity-90" x-text="`(${repositoryFilesCount} files)`"></span>
+                        <span x-show="isLoadingRepository" class="text-xs flex items-center gap-1">
                             <div class="loading-spinner !border-white/30 !border-t-white w-3 h-3"></div>
-                            Analyzing...
+                            Loading...
                         </span>
                         <button @click="clearActiveRepository" class="ml-2 hover:bg-white/20 rounded-full p-1 transition-colors" title="Remove context">
                             <i data-lucide="x" class="w-3 h-3"></i>
@@ -745,7 +755,7 @@
             </div>
         </div>
 
-        <!-- Repository Selection Modal -->
+        <!-- Repository Selection Modal (IMPORT INTELLIGENT - SANS CHARGEMENT AUTOMATIQUE) -->
         <div x-show="repoModalOpen" @click.away="closeRepoModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="repo-card rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto" @click.stop>
                 <div class="p-5 border-b border-black/10 sticky top-0 bg-white/98 backdrop-blur-sm">
@@ -756,7 +766,7 @@
                             </div>
                             <div>
                                 <h2 class="text-xl font-bold text-gray-900">Select a Repository</h2>
-                                <p class="text-sm text-gray-500">Choose a GitHub/GitLab/Bitbucket repository to analyze</p>
+                                <p class="text-sm text-gray-500">Choose a GitHub/GitLab/Bitbucket repository</p>
                             </div>
                         </div>
                         <button @click="closeRepoModal" class="p-2 hover:bg-black/5 rounded-xl">
@@ -813,7 +823,7 @@
                         
                         <div class="space-y-2 max-h-[400px] overflow-y-auto custom-scrollbar">
                             <template x-for="repo in filteredRepositories" :key="repo.id">
-                                <div @click="selectAndAnalyzeRepository(repo)" 
+                                <div @click="importRepository(repo)" 
                                     class="repo-item p-3 rounded-xl border border-black/5 hover:border-black/10 transition-all cursor-pointer">
                                     <div class="flex items-start justify-between">
                                         <div class="flex-1">
@@ -870,17 +880,7 @@
             </div>
         </div>
 
-        <!-- Petit loader flottant pendant l'analyse (optionnel) -->
-        <div x-show="isAnalyzingRepo && !activeRepository" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
-            <div class="forge-card rounded-2xl max-w-md w-full p-6 text-center">
-                <div class="forge-spinner mx-auto mb-4"></div>
-                <h3 class="text-lg font-semibold text-gray-900 mb-2">Analyzing Repository</h3>
-                <p class="text-sm text-gray-500" x-text="analyzingRepoName"></p>
-                <p class="text-xs text-gray-400 mt-3">Fetching files and generating analysis...</p>
-                <button @click="cancelAnalysis" class="mt-4 text-sm text-gray-500 hover:text-gray-700">Cancel</button>
-            </div>
-        </div>
-
+        <!-- Git Push Modal -->
         <div x-show="gitModalOpen" @click.away="gitModalOpen = false" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="forge-card rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto" @click.stop>
                 <div class="p-5 border-b border-black/10">
@@ -1019,7 +1019,7 @@
                         <p class="text-gray-600 max-w-md mx-auto mb-6">I'm your AI coding assistant. I can help you with code analysis, debugging, explanations, and generating code snippets.</p>
                         <div class="flex justify-center gap-3 flex-wrap">
                             <button @click="openForgeModal" class="px-6 py-3 bg-black text-white rounded-xl hover:bg-gray-800 transition-all flex items-center gap-2"><i data-lucide="hammer" class="w-5 h-5"></i> Generate Code</button>
-                            <button @click="openRepositorySelector" class="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all flex items-center gap-2"><i data-lucide="folder-git" class="w-5 h-5"></i> Analyze Repository</button>
+                            <button @click="openRepositorySelector" class="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all flex items-center gap-2"><i data-lucide="folder-git" class="w-5 h-5"></i> Import Repository</button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-sm mx-auto mt-6"><button @click="suggestedPrompt('Create a React component for a todo list')" class="p-3 bg-white/50 backdrop-blur-sm rounded-xl text-left hover:bg-white/80 transition-all border border-black/5"><span class="text-sm font-medium text-gray-900">React todo component</span></button><button @click="suggestedPrompt('Create a Python function to fetch data from an API')" class="p-3 bg-white/50 backdrop-blur-sm rounded-xl text-left hover:bg-white/80 transition-all border border-black/5"><span class="text-sm font-medium text-gray-900">Python API function</span></button></div>
                     </div>
@@ -1071,35 +1071,41 @@
                 </div>
                 
                 <!-- Active Context Section -->
-                <div x-show="activeRepository" class="context-section p-3 mb-3 flex items-center justify-between" :class="{'analyzing': isAnalyzingRepo && !analysisComplete}">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="folder-git" class="w-5 h-5 text-blue-600"></i>
-                        <div>
-                            <p class="text-sm font-semibold text-gray-800">
-                                Active Context: <span x-text="activeRepository.name"></span>
-                                <span x-show="isAnalyzingRepo && !analysisComplete" class="text-amber-600 text-xs ml-2">
-                                    (Analyzing in progress...)
-                                </span>
-                            </p>
-                            <p class="text-xs text-gray-600">
-                                <span x-text="repositoryFiles.length"></span> files loaded 
-                                <span x-show="analysisComplete" class="text-green-600">✓ Ready for questions</span>
-                            </p>
+                <div x-show="activeRepository" class="context-section p-3 mb-3" :class="{'analyzing': isLoadingRepository}">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="folder-git" class="w-5 h-5 text-blue-600"></i>
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">
+                                    Active Context: <span x-text="activeRepository.name"></span>
+                                    <span x-show="isLoadingRepository" class="text-amber-600 text-xs ml-2">
+                                        (Loading structure...)
+                                    </span>
+                                </p>
+                                <p class="text-xs text-gray-600">
+                                    <span x-text="repositoryFilesCount"></span> files in repository
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button @click="analyzeFullRepository" 
+                                class="analyze-btn px-3 py-1.5 text-xs bg-green-600 hover:bg-green-700 text-white rounded-lg transition-all flex items-center gap-1 shadow-sm"
+                                title="Analyse complète du dépôt (consomme 1 crédit)">
+                                <i data-lucide="scan-search" class="w-3 h-3"></i> Analyze
+                            </button>
+                            <button @click="clearActiveRepository" class="px-3 py-1.5 text-xs bg-red-500/10 hover:bg-red-500/20 text-red-700 rounded-lg transition-colors flex items-center gap-1">
+                                <i data-lucide="x-circle" class="w-3 h-3"></i> Remove
+                            </button>
                         </div>
                     </div>
-                    <button @click="clearActiveRepository" class="px-3 py-1.5 text-xs bg-red-500/10 hover:bg-red-500/20 text-red-700 rounded-lg transition-colors flex items-center gap-1">
-                        <i data-lucide="x-circle" class="w-3 h-3"></i> Remove context
-                    </button>
-                </div>
-                
-                <!-- Progress bar pendant l'analyse -->
-                <div x-show="isAnalyzingRepo && activeRepository" class="mb-3">
-                    <div class="flex items-center justify-between text-xs text-gray-500 mb-1">
-                        <span>Analyzing repository...</span>
-                        <span x-text="analysisProgress + '%'"></span>
-                    </div>
-                    <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
-                        <div class="progress-bar h-1.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500" :style="`width: ${analysisProgress}%`"></div>
+                    <div x-show="isLoadingRepository" class="mt-2">
+                        <div class="flex items-center justify-between text-xs text-gray-500 mb-1">
+                            <span>Loading repository structure...</span>
+                            <span x-text="loadingProgress + '%'"></span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                            <div class="progress-bar h-1.5 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500" :style="`width: ${loadingProgress}%`"></div>
+                        </div>
                     </div>
                 </div>
                 
@@ -1124,7 +1130,7 @@
                 
                 <div x-show="importMenuOpen" @click.outside="importMenuOpen = false" class="absolute bottom-full left-0 mb-3 z-40 w-80 bg-white rounded-2xl model-card overflow-hidden" x-cloak>
                     <div class="p-4 border-b border-black/10"><h3 class="font-bold text-gray-900">Import files</h3><p class="text-[12px] text-gray-500 mt-1">Add files or repositories to use in your conversation</p></div>
-                    <div class="p-2"><button @click="addFileFromComputer" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-gray-50 rounded-xl text-left"><div class="w-10 h-10 bg-black/5 rounded-xl flex items-center justify-center"><i data-lucide="upload" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1"><span class="text-[13px] font-medium text-gray-900">From your computer</span><p class="text-[11px] text-gray-500">Import files from your PC</p></div></button><button @click="openRepositorySelector" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-gray-50 rounded-xl text-left"><div class="w-10 h-10 bg-black/5 rounded-xl flex items-center justify-center"><i data-lucide="folder-git" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1"><span class="text-[13px] font-medium text-gray-900">From a Git repository</span><p class="text-[11px] text-gray-500">Analyze a GitHub, GitLab, etc. repository</p></div></button><button @click="addSpace" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-gray-50 rounded-xl text-left"><div class="w-10 h-10 bg-black/5 rounded-xl flex items-center justify-center"><i data-lucide="database" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1"><span class="text-[13px] font-medium text-gray-900">From a space</span><p class="text-[11px] text-gray-500">Select files from your spaces</p></div></button></div>
+                    <div class="p-2"><button @click="addFileFromComputer" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-gray-50 rounded-xl text-left"><div class="w-10 h-10 bg-black/5 rounded-xl flex items-center justify-center"><i data-lucide="upload" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1"><span class="text-[13px] font-medium text-gray-900">From your computer</span><p class="text-[11px] text-gray-500">Import files from your PC</p></div></button><button @click="openRepositorySelector" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-gray-50 rounded-xl text-left"><div class="w-10 h-10 bg-black/5 rounded-xl flex items-center justify-center"><i data-lucide="folder-git" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1"><span class="text-[13px] font-medium text-gray-900">From a Git repository</span><p class="text-[11px] text-gray-500">Import a repository (structure only)</p></div></button><button @click="addSpace" class="w-full flex items-center gap-3 px-3 py-3 hover:bg-gray-50 rounded-xl text-left"><div class="w-10 h-10 bg-black/5 rounded-xl flex items-center justify-center"><i data-lucide="database" class="w-5 h-5 text-gray-600"></i></div><div class="flex-1"><span class="text-[13px] font-medium text-gray-900">From a space</span><p class="text-[11px] text-gray-500">Select files from your spaces</p></div></button></div>
                     <div class="p-3 bg-gray-50 border-t border-black/10"><p class="text-[11px] text-gray-500">Files are added to the current conversation</p></div>
                 </div>
 
@@ -1177,7 +1183,7 @@
                             </button>
                             <button @click="openRepositorySelector" class="flex items-center gap-1.5 hover:text-gray-700 text-[13px] transition-colors">
                                 <i data-lucide="folder-git" class="w-4 h-4"></i>
-                                <span class="hidden sm:inline text-xs">Analyze Repo</span>
+                                <span class="hidden sm:inline text-xs">Import Repo</span>
                             </button>
                         </div>
                         <div class="flex items-center gap-2">
@@ -1185,7 +1191,7 @@
                                 <span x-text="selectedModel"></span>
                                 <i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="modelMenuOpen ? 'rotate-180' : ''"></i>
                             </div>
-                            <button @click="sendMessage" :disabled="isStreaming || (isAnalyzingRepo && !analysisComplete)" class="transition-colors" :class="(chatInputValue.trim() || importedFiles.length > 0) && !isStreaming && !(isAnalyzingRepo && !analysisComplete) ? 'text-black hover:text-gray-700' : 'text-gray-300 cursor-not-allowed'">
+                            <button @click="sendMessage" :disabled="isStreaming || isLoadingRepository" class="transition-colors" :class="(chatInputValue.trim() || importedFiles.length > 0) && !isStreaming && !isLoadingRepository ? 'text-black hover:text-gray-700' : 'text-gray-300 cursor-not-allowed'">
                                 <i data-lucide="send" class="w-5 h-5"></i>
                             </button>
                         </div>
@@ -1239,8 +1245,10 @@
                 API_FORGE_REPOSITORIES_URL: "/forge/repositories",
                 API_USER_PROFILE_URL: "/api/user/profile",
                 API_REPOSITORIES_LIST_URL: "/api/repositories/list",
-                API_REPOSITORIES_CONTENTS_URL: "/api/repositories/contents",
-                API_REPOSITORIES_ANALYZE_URL: "/api/repositories/analyze",
+                API_REPOSITORIES_IMPORT_URL: "/api/repositories/import",
+                API_REPOSITORIES_STRUCTURE_URL: "/api/repositories/structure",
+                API_REPOSITORIES_FILE_URL: "/api/repositories/file",
+                API_REPOSITORIES_ANALYZE_FULL_URL: "/api/repositories/analyze-full",
                 FRONTEND_BASE_PATH: "/mindus_forge",
 
                 sidebarOpen: false, modelMenuOpen: false, selectedModel: 'Claude Haiku 4.5',
@@ -1252,20 +1260,19 @@
                 shareVisibility: 'private', profileMenuOpen: false, activeChatMenu: null,
                 userConversations: [], loadingConversations: false,
                 showToast: false, toastMessage: '',
-                currentAnalysisCancel: null,
-                analysisProgress: 0,
-                analysisComplete: false,
                 
                 forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
                 forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
                 
+                // Repository context (IMPORT INTELLIGENT - sans contenu chargé)
                 activeRepository: null,
-                repositoryFiles: [],
-                repositoryFullContent: '',
+                repositoryFilesCount: 0,
+                repositoryStructure: null,
+                isLoadingRepository: false,
+                loadingProgress: 0,
                 
                 repoModalOpen: false, userRepositoriesList: [], filteredRepositories: [], 
                 loadingRepositories: false, repoError: '', repoSearchQuery: '', repoPlatformFilter: 'all',
-                isAnalyzingRepo: false, analyzingRepoName: '',
                 
                 gitModalOpen: false, selectedPlatform: 'github', isCreatingNewRepo: false,
                 selectedRepository: '', userRepositories: [], newRepoName: '', pushBranch: 'main',
@@ -1463,200 +1470,168 @@
                     setTimeout(() => initLucide(), 50);
                 },
                 
-                selectAndAnalyzeRepository(repo) {
+                // ==================== IMPORT INTELLIGENT DE DÉPÔT ====================
+                // Cette fonction importe UNIQUEMENT les métadonnées et la structure
+                // Le contenu des fichiers N'EST PAS chargé automatiquement
+                
+                async importRepository(repo) {
                     // Fermeture immédiate de la modal
                     this.closeRepoModal();
                     
-                    // Afficher immédiatement le dépôt dans l'interface (sans les fichiers encore)
+                    // Afficher immédiatement le dépôt dans l'interface
                     this.activeRepository = {
                         name: repo.name,
                         full_name: repo.full_name,
                         platform: repo.platform,
                         branch: repo.default_branch || 'main'
                     };
-                    this.repositoryFiles = [];
-                    this.repositoryFullContent = '';
-                    this.isAnalyzingRepo = true;
-                    this.analysisComplete = false;
-                    this.analysisProgress = 0;
-                    this.analyzingRepoName = repo.full_name;
+                    this.repositoryFilesCount = 0;
+                    this.repositoryStructure = null;
+                    this.isLoadingRepository = true;
+                    this.loadingProgress = 0;
                     
-                    // Stocker l'AbortController pour pouvoir annuler
-                    const abortController = new AbortController();
-                    this.currentAnalysisCancel = abortController;
-                    
-                    // Démarrer l'analyse en arrière-plan
-                    this.performRepositoryAnalysis(repo, abortController.signal);
-                },
-                
-                cancelAnalysis() {
-                    if (this.currentAnalysisCancel) {
-                        this.currentAnalysisCancel.abort();
-                        this.currentAnalysisCancel = null;
-                    }
-                    this.isAnalyzingRepo = false;
-                    this.analysisComplete = false;
-                    this.analysisProgress = 0;
-                    this.activeRepository = null;
-                    this.repositoryFiles = [];
-                    this.repositoryFullContent = '';
-                    this.analyzingRepoName = '';
-                    this.showSuccessToast('Analysis cancelled');
-                    setTimeout(() => initLucide(), 100);
-                },
-                
-                async performRepositoryAnalysis(repo, signal) {
                     try {
-                        // Simuler la progression
-                        const progressInterval = setInterval(() => {
-                            if (this.analysisProgress < 90 && !signal.aborted) {
-                                this.analysisProgress += 10;
-                            }
-                        }, 500);
-                        
-                        // Étape 1: Récupérer le contenu
-                        const contentsResponse = await fetch(this.API_REPOSITORIES_CONTENTS_URL, {
+                        // Appel à l'API d'import (récupère seulement la structure, pas le contenu)
+                        const response = await fetch(this.API_REPOSITORIES_IMPORT_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
                                 repo_full_name: repo.full_name,
                                 branch: repo.default_branch || 'main'
-                            }),
-                            signal: signal
+                            })
                         });
                         
-                        if (signal.aborted) {
-                            clearInterval(progressInterval);
-                            return;
-                        }
+                        this.loadingProgress = 50;
                         
-                        if (!contentsResponse.ok) {
-                            throw new Error('Failed to fetch repository contents');
-                        }
-                        
-                        const contentsData = await contentsResponse.json();
-                        
-                        if (signal.aborted) {
-                            clearInterval(progressInterval);
-                            return;
-                        }
-                        
-                        if (contentsData.success && contentsData.files) {
-                            this.repositoryFiles = contentsData.files;
-                            this.analysisProgress = 60;
+                        if (response.ok) {
+                            const data = await response.json();
                             
-                            // Formater le contenu complet
-                            let fullContent = `Repository: ${repo.full_name}\n`;
-                            fullContent += `Platform: ${repo.platform}\n`;
-                            fullContent += `Branch: ${repo.default_branch || 'main'}\n`;
-                            fullContent += `Total files: ${contentsData.files.length}\n\n`;
-                            fullContent += `=== FILE CONTENTS ===\n\n`;
-                            
-                            for (const file of contentsData.files) {
-                                fullContent += `File: ${file.path}\n`;
-                                fullContent += `Size: ${file.size || 'unknown'} bytes\n`;
-                                fullContent += `Language: ${file.language || 'unknown'}\n`;
-                                fullContent += `Content:\n${file.content || '(empty file)'}\n`;
-                                fullContent += `\n${'='.repeat(60)}\n\n`;
-                            }
-                            
-                            this.repositoryFullContent = fullContent;
-                            this.analysisProgress = 80;
-                            
-                            // Étape 2: Analyser avec l'IA
-                            const analysisResponse = await fetch(this.API_REPOSITORIES_ANALYZE_URL, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                    repo_full_name: repo.full_name,
-                                    branch: repo.default_branch || 'main',
-                                    conversation_id: this.currentConversationId,
-                                    repository_content: fullContent
-                                }),
-                                signal: signal
-                            });
-                            
-                            if (signal.aborted) {
-                                clearInterval(progressInterval);
-                                return;
-                            }
-                            
-                            if (analysisResponse.ok) {
-                                const analysisData = await analysisResponse.json();
-                                if (analysisData.success) {
-                                    this.analysisProgress = 100;
-                                    this.analysisComplete = true;
-                                    
-                                    // Ajouter le message utilisateur
-                                    this.messages.push({
-                                        type: 'user',
-                                        content: `📦 **Analyze Repository:** ${repo.full_name}\n\nI'd like you to analyze this repository and provide insights about its structure, tech stack, and functionality.\n\n**Repository Context Loaded:** ${contentsData.files.length} files have been loaded for reference in follow-up questions.`,
-                                        expanded: true,
-                                        needsExpansion: false,
-                                        files: []
-                                    });
-                                    
-                                    // Ajouter la réponse de l'assistant
-                                    this.messages.push({
-                                        type: 'assistant',
-                                        content: analysisData.analysis,
-                                        expanded: true,
-                                        needsExpansion: analysisData.analysis.length > 500,
-                                        isStreaming: false
-                                    });
-                                    
-                                    this.showSuccessToast(`✅ Repository "${repo.name}" loaded successfully! ${contentsData.files.length} files available for analysis.`);
-                                    this.scrollToNewMessage();
-                                    await this.refreshConversations();
-                                } else {
-                                    this.showSuccessToast(`⚠️ Repository loaded but analysis failed: ${analysisData.error || 'Unknown error'}`);
-                                }
+                            if (data.success) {
+                                this.repositoryFilesCount = data.structure?.total_files || 0;
+                                this.repositoryStructure = data.structure;
+                                this.loadingProgress = 100;
+                                
+                                // Message de succès
+                                this.showSuccessToast(`✅ Repository "${repo.name}" imported successfully! ${this.repositoryFilesCount} files available for questions.`);
+                                
+                                // Message optionnel dans le chat
+                                this.messages.push({
+                                    type: 'assistant',
+                                    content: `📦 **Repository imported:** ${repo.full_name}\n\n` +
+                                        `I've loaded the structure of this repository. You can now ask me questions about it:\n\n` +
+                                        `📁 **Total files:** ${this.repositoryFilesCount}\n` +
+                                        `🌿 **Branch:** ${repo.default_branch || 'main'}\n` +
+                                        `🔧 **Platform:** ${repo.platform}\n\n` +
+                                        `**What would you like to know?**\n` +
+                                        `- "How many Python files are in this project?"\n` +
+                                        `- "What's the structure of this repository?"\n` +
+                                        `- "Show me the README content"\n` +
+                                        `- "Analyze this repository completely" (uses 1 credit)`,
+                                    expanded: true,
+                                    needsExpansion: false,
+                                    isStreaming: false
+                                });
+                                
+                                this.scrollToNewMessage();
                             } else {
-                                this.showSuccessToast(`⚠️ Repository loaded but analysis could not be completed`);
+                                this.showSuccessToast(`⚠️ Failed to import repository: ${data.error || 'Unknown error'}`);
                             }
                         } else {
-                            throw new Error('Failed to fetch repository contents');
+                            const errorData = await response.json();
+                            this.showSuccessToast(`❌ Failed to import repository: ${errorData.error || 'Server error'}`);
                         }
-                        
-                        clearInterval(progressInterval);
                         
                     } catch (error) {
-                        if (error.name === 'AbortError') {
-                            console.log('Analysis cancelled');
-                        } else {
-                            console.error('Error analyzing repository:', error);
-                            this.showSuccessToast(`❌ Failed to analyze repository: ${error.message}`);
-                        }
+                        console.error('Error importing repository:', error);
+                        this.showSuccessToast(`❌ Failed to import repository: ${error.message}`);
                     } finally {
-                        if (!signal.aborted) {
-                            this.isAnalyzingRepo = false;
-                            this.analyzingRepoName = '';
-                            this.currentAnalysisCancel = null;
-                            setTimeout(() => {
-                                if (this.analysisProgress >= 100) {
-                                    this.analysisProgress = 100;
-                                }
-                            }, 500);
+                        this.isLoadingRepository = false;
+                        this.loadingProgress = 0;
+                        setTimeout(() => initLucide(), 100);
+                    }
+                },
+                
+                // ==================== ANALYSE COMPLÈTE DU DÉPÔT ====================
+                // Cette fonction charge TOUT le contenu et analyse avec l'IA (consomme 1 crédit)
+                
+                async analyzeFullRepository() {
+                    if (!this.activeRepository) {
+                        this.showSuccessToast('No repository loaded to analyze');
+                        return;
+                    }
+                    
+                    if (this.isAnalyzingFull) return;
+                    
+                    this.isAnalyzingFull = true;
+                    
+                    try {
+                        this.showSuccessToast(`🔍 Starting full analysis of ${this.activeRepository.name}... (uses 1 credit)`);
+                        
+                        const response = await fetch(this.API_REPOSITORIES_ANALYZE_FULL_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                repo_full_name: this.activeRepository.full_name,
+                                branch: this.activeRepository.branch,
+                                conversation_id: this.currentConversationId,
+                                question: `Analyze this repository completely. Give me a detailed overview of the project structure, technologies used, main features, and how to get started.`
+                            })
+                        });
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            
+                            if (data.success) {
+                                this.messages.push({
+                                    type: 'user',
+                                    content: `🔬 **Request full analysis:** ${this.activeRepository.full_name}`,
+                                    expanded: true,
+                                    needsExpansion: false,
+                                    files: []
+                                });
+                                
+                                this.messages.push({
+                                    type: 'assistant',
+                                    content: data.analysis,
+                                    expanded: true,
+                                    needsExpansion: data.analysis.length > 500,
+                                    isStreaming: false
+                                });
+                                
+                                this.showSuccessToast(`✅ Analysis complete! ${data.files_analyzed} files analyzed. ${data.credits_remaining} credits remaining.`);
+                                this.scrollToNewMessage();
+                                await this.refreshConversations();
+                            } else {
+                                this.showSuccessToast(`❌ Analysis failed: ${data.error || 'Unknown error'}`);
+                            }
+                        } else {
+                            const errorData = await response.json();
+                            if (errorData.code === 'INSUFFICIENT_CREDITS') {
+                                this.showSuccessToast(`⚠️ No credits remaining. Please upgrade your plan to analyze repositories.`);
+                            } else {
+                                this.showSuccessToast(`❌ Analysis failed: ${errorData.error || 'Server error'}`);
+                            }
                         }
+                        
+                    } catch (error) {
+                        console.error('Error analyzing repository:', error);
+                        this.showSuccessToast(`❌ Analysis failed: ${error.message}`);
+                    } finally {
+                        this.isAnalyzingFull = false;
                         setTimeout(() => initLucide(), 100);
                     }
                 },
                 
                 clearActiveRepository() {
-                    if (this.currentAnalysisCancel) {
-                        this.currentAnalysisCancel.abort();
-                        this.currentAnalysisCancel = null;
-                    }
                     this.activeRepository = null;
-                    this.repositoryFiles = [];
-                    this.repositoryFullContent = '';
-                    this.isAnalyzingRepo = false;
-                    this.analysisComplete = false;
-                    this.analysisProgress = 0;
+                    this.repositoryFilesCount = 0;
+                    this.repositoryStructure = null;
+                    this.isLoadingRepository = false;
+                    this.loadingProgress = 0;
                     this.showSuccessToast('🔄 Repository context cleared');
                     this.messages.push({
                         type: 'assistant',
-                        content: '🔄 **Repository context cleared.** I will no longer have access to the previous repository files for analysis. You can import a new repository if needed.',
+                        content: '🔄 **Repository context cleared.** I will no longer have access to the repository structure. You can import a new repository if needed.',
                         expanded: true,
                         needsExpansion: false,
                         isStreaming: false
@@ -1666,9 +1641,9 @@
                 },
                 
                 async sendMessage() {
-                    if (this.isStreaming || (this.isAnalyzingRepo && !this.analysisComplete)) {
-                        if (this.isAnalyzingRepo && !this.analysisComplete) {
-                            this.showSuccessToast('Please wait for repository analysis to complete before asking questions.');
+                    if (this.isStreaming || this.isLoadingRepository) {
+                        if (this.isLoadingRepository) {
+                            this.showSuccessToast('Please wait for repository import to complete before asking questions.');
                         }
                         return;
                     }
@@ -1678,12 +1653,18 @@
                     if (!message && this.importedFiles.length === 0) return;
                     
                     let finalMessage = message;
-                    if (this.activeRepository && this.repositoryFullContent && this.analysisComplete) {
-                        const truncatedContent = this.repositoryFullContent.length > 15000 
-                            ? this.repositoryFullContent.substring(0, 15000) + "\n...[content truncated due to length]..."
-                            : this.repositoryFullContent;
+                    if (this.activeRepository) {
+                        // Ajouter le contexte du dépôt (structure seulement, pas le contenu)
+                        let contextInfo = `[CONTEXT: Repository '${this.activeRepository.name}' is loaded.\n`;
+                        contextInfo += `Total files: ${this.repositoryFilesCount}\n`;
+                        contextInfo += `Platform: ${this.activeRepository.platform}\n`;
+                        contextInfo += `Branch: ${this.activeRepository.branch}\n\n`;
+                        contextInfo += `The user is asking about this repository. You can suggest analyzing specific files or the entire repository.\n`;
+                        contextInfo += `To analyze a specific file, you can call the appropriate function.\n`;
+                        contextInfo += `To analyze the entire repository (costs 1 credit), suggest using the "Analyze" button.\n`;
+                        contextInfo += `]\n\nUser question: ${message}`;
                         
-                        finalMessage = `[CONTEXT: Analyzing repository '${this.activeRepository.name}' with ${this.repositoryFiles.length} files.\n\nRepository content:\n${truncatedContent}]\n\nUser question: ${message}`;
+                        finalMessage = contextInfo;
                     }
                     
                     const isNewChat = this.newChatMode || !this.currentConversationId;
@@ -2042,10 +2023,6 @@
                 
                 startNewChat() { 
                     if (this.isStreaming) this.stopStreaming();
-                    if (this.currentAnalysisCancel) {
-                        this.currentAnalysisCancel.abort();
-                        this.currentAnalysisCancel = null;
-                    }
                     this.messages = []; 
                     this.importedFiles = []; 
                     this.newChatMode = true; 
