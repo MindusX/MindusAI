@@ -5,7 +5,7 @@ La logique métier est dans handlers.py
 Version migrée vers PostgreSQL avec gestion des sessions de chat et tokens personnels (PAT)
 Avec support Device Flow pour GitHub, GitLab et Bitbucket
 AVEC ROUTE VIP ET ADMIN DASHBOARD
-AVEC ANALYSE DE DÉPÔTS GIT (PUBLICS ET PRIVÉS) POUR L'IA
+AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -27,8 +27,9 @@ from handlers import (
     get_user_full_profile, get_baserow_headers, sync_chat_sessions,
     verify_github_pat_token, save_user_pat_token, get_user_pat_token,
     delete_user_pat_token, get_user_pat_info, is_admin_user,
-    # NOUVELLES FONCTIONS POUR ANALYSE DE DÉPÔTS
-    get_user_all_repositories, fetch_repository_contents, format_repository_for_analysis
+    # NOUVELLES FONCTIONS POUR ANALYSE INTELLIGENTE DE DÉPÔTS
+    get_user_all_repositories, fetch_repository_contents, format_repository_for_analysis,
+    get_repository_structure, get_single_file_content, get_repository_summary
 )
 
 # Importer les nouveaux modules
@@ -2021,7 +2022,8 @@ def init_routes(app):
                 'error': str(e)
             }), 500
     
-    # ==================== API ANALYSE DE DÉPÔTS GIT (NOUVELLES ROUTES) ====================
+    # ==================== API ANALYSE INTELLIGENTE DE DÉPÔTS GIT ====================
+    # CES ROUTES PERMETTENT D'IMPORTER UN DÉPÔT SANS CHARGER TOUT LE CONTENU
     
     @app.route('/api/repositories/list', methods=['GET'])
     @login_required
@@ -2058,11 +2060,12 @@ def init_routes(app):
             logger.error(f"Erreur list_user_repositories: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    @app.route('/api/repositories/contents', methods=['POST'])
+    @app.route('/api/repositories/import', methods=['POST'])
     @login_required
-    def get_repository_contents():
+    def import_repository():
         """
-        Récupère le contenu complet d'un dépôt sélectionné.
+        IMPORT INTELLIGENT: Importe un dépôt sans charger tout son contenu.
+        Retourne uniquement les métadonnées et la structure.
         """
         try:
             data = request.get_json()
@@ -2083,28 +2086,154 @@ def init_routes(app):
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
             
-            logger.info(f"📂 Récupération du contenu de {repo_full_name} (branch: {branch})")
+            logger.info(f"📦 Import intelligent du dépôt {repo_full_name} pour user {user_id}")
             
-            # Récupérer tous les fichiers
-            files = fetch_repository_contents(platform, effective_token, repo_full_name, branch)
+            # Récupérer le résumé du dépôt
+            summary_result = get_repository_summary(platform, effective_token, repo_full_name, branch)
+            if not summary_result.get('success'):
+                return jsonify({'success': False, 'error': summary_result.get('error', 'Failed to get repository summary')}), 500
+            
+            # Récupérer la structure du dépôt (sans le contenu des fichiers)
+            structure_result = get_repository_structure(platform, effective_token, repo_full_name, branch)
+            if not structure_result.get('success'):
+                return jsonify({'success': False, 'error': structure_result.get('error', 'Failed to get repository structure')}), 500
             
             return jsonify({
                 'success': True,
                 'repo_name': repo_full_name,
                 'branch': branch,
-                'files_count': len(files),
-                'files': files[:100]  # Limite à 100 fichiers pour la réponse
+                'summary': summary_result.get('summary'),
+                'structure': structure_result.get('structure'),
+                'message': f"Dépôt importé avec succès. {structure_result['structure']['total_files']} fichiers disponibles."
             })
             
         except Exception as e:
-            logger.error(f"Erreur get_repository_contents: {str(e)}")
+            logger.error(f"Erreur import_repository: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    @app.route('/api/repositories/analyze', methods=['POST'])
+    @app.route('/api/repositories/structure', methods=['GET'])
     @login_required
-    def analyze_repository():
+    def get_repository_structure_route():
         """
-        Analyse un dépôt Git avec l'IA.
+        Récupère UNIQUEMENT la structure du dépôt (arborescence, pas le contenu).
+        Utilisé pour l'explorateur de fichiers.
+        """
+        try:
+            repo_full_name = request.args.get('repo_full_name')
+            branch = request.args.get('branch', 'main')
+            
+            if not repo_full_name:
+                return jsonify({'success': False, 'error': 'Repository name is required'}), 400
+            
+            user_id = session.get('user_id')
+            platform = session.get('user_platform')
+            access_token = session.get('access_token')
+            
+            if not user_id or not access_token or not platform:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Récupérer le PAT personnel si disponible
+            pat_token = get_user_pat_token(user_id, platform)
+            effective_token = pat_token if pat_token else access_token
+            
+            result = get_repository_structure(platform, effective_token, repo_full_name, branch)
+            
+            if result.get('success'):
+                return jsonify({
+                    'success': True,
+                    'structure': result.get('structure')
+                })
+            else:
+                return jsonify({'success': False, 'error': result.get('error')}), 500
+            
+        except Exception as e:
+            logger.error(f"Erreur get_repository_structure: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/repositories/summary', methods=['GET'])
+    @login_required
+    def get_repository_summary_route():
+        """
+        Récupère un résumé du dépôt (statistiques, sans le contenu des fichiers).
+        """
+        try:
+            repo_full_name = request.args.get('repo_full_name')
+            branch = request.args.get('branch', 'main')
+            
+            if not repo_full_name:
+                return jsonify({'success': False, 'error': 'Repository name is required'}), 400
+            
+            user_id = session.get('user_id')
+            platform = session.get('user_platform')
+            access_token = session.get('access_token')
+            
+            if not user_id or not access_token or not platform:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Récupérer le PAT personnel si disponible
+            pat_token = get_user_pat_token(user_id, platform)
+            effective_token = pat_token if pat_token else access_token
+            
+            result = get_repository_summary(platform, effective_token, repo_full_name, branch)
+            
+            if result.get('success'):
+                return jsonify({
+                    'success': True,
+                    'summary': result.get('summary')
+                })
+            else:
+                return jsonify({'success': False, 'error': result.get('error')}), 500
+            
+        except Exception as e:
+            logger.error(f"Erreur get_repository_summary: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/repositories/file', methods=['GET'])
+    @login_required
+    def get_file_content():
+        """
+        Récupère le contenu d'un fichier spécifique (à la demande).
+        Utilisé uniquement quand l'utilisateur demande un fichier particulier.
+        """
+        try:
+            repo_full_name = request.args.get('repo_full_name')
+            file_path = request.args.get('file_path')
+            branch = request.args.get('branch', 'main')
+            
+            if not repo_full_name or not file_path:
+                return jsonify({'success': False, 'error': 'Repository name and file path are required'}), 400
+            
+            user_id = session.get('user_id')
+            platform = session.get('user_platform')
+            access_token = session.get('access_token')
+            
+            if not user_id or not access_token or not platform:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Récupérer le PAT personnel si disponible
+            pat_token = get_user_pat_token(user_id, platform)
+            effective_token = pat_token if pat_token else access_token
+            
+            result = get_single_file_content(platform, effective_token, repo_full_name, file_path, branch)
+            
+            if result.get('success'):
+                return jsonify({
+                    'success': True,
+                    'file': result
+                })
+            else:
+                return jsonify({'success': False, 'error': result.get('error')}), 500
+            
+        except Exception as e:
+            logger.error(f"Erreur get_file_content: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/repositories/analyze-full', methods=['POST'])
+    @login_required
+    def analyze_full_repository():
+        """
+        ANALYSE COMPLÈTE (à la demande): Charge tout le contenu du dépôt et analyse avec l'IA.
+        Cette route consomme des crédits et doit être utilisée uniquement quand l'utilisateur le demande.
         """
         try:
             data = request.get_json()
@@ -2123,6 +2252,19 @@ def init_routes(app):
             if not user_id or not access_token or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
+            # Vérifier les crédits (1 crédit pour l'analyse complète)
+            from payments_handlers import get_user_credits, use_forge_credit
+            credits_before = get_user_credits(user_id)
+            
+            if credits_before <= 0:
+                return jsonify({
+                    'success': False,
+                    'error': 'No forge credits remaining. Please upgrade your plan to analyze repositories.',
+                    'code': 'INSUFFICIENT_CREDITS',
+                    'credits_remaining': 0,
+                    'upgrade_url': '/pricing'
+                }), 402
+            
             # Générer un ID de conversation si non fourni
             if not conversation_id:
                 conversation_id = str(uuid.uuid4())
@@ -2131,9 +2273,9 @@ def init_routes(app):
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
             
-            logger.info(f"🤖 Analyse du dépôt {repo_full_name} pour user {user_id}")
+            logger.info(f"🤖 Analyse complète du dépôt {repo_full_name} pour user {user_id} (consomme 1 crédit)")
             
-            # Récupérer les fichiers du dépôt
+            # Récupérer TOUS les fichiers du dépôt
             files = fetch_repository_contents(platform, effective_token, repo_full_name, branch)
             
             if not files:
@@ -2146,11 +2288,11 @@ def init_routes(app):
                 analysis_prompt += f"\n\n### Question spécifique de l'utilisateur:\n{specific_question}\n"
             
             # Sauvegarder le message utilisateur dans l'historique
-            user_message_content = f"📦 Analyse du dépôt: **{repo_full_name}**\n\n"
+            user_message_content = f"📦 **Analyse complète du dépôt:** {repo_full_name}\n\n"
             if specific_question:
                 user_message_content += f"**Question:** {specific_question}\n\n"
             user_message_content += f"**Branche:** {branch}\n"
-            user_message_content += f"**Fichiers analysés:** {len(files)}"
+            user_message_content += f"**Fichiers analysés:** {len(files)} (analyse complète)"
             
             save_chat_message(app, str(user_id), conversation_id, 'user', user_message_content, '')
             
@@ -2164,8 +2306,12 @@ def init_routes(app):
             if result.get('success'):
                 ai_response = result.get('response', '')
                 
+                # Déduire 1 crédit après analyse réussie
+                credit_used = use_forge_credit(user_id)
+                credits_remaining = get_user_credits(user_id)
+                
                 # Ajouter un résumé des fichiers analysés à la réponse
-                summary = f"\n\n---\n📊 **Résumé de l'analyse:**\n- Dépôt: {repo_full_name}\n- Branche: {branch}\n- Fichiers analysés: {len(files)}\n"
+                summary = f"\n\n---\n📊 **Résumé de l'analyse:**\n- Dépôt: {repo_full_name}\n- Branche: {branch}\n- Fichiers analysés: {len(files)}\n- Crédits utilisés: 1\n- Crédits restants: {credits_remaining}"
                 
                 full_response = ai_response + summary
                 
@@ -2176,7 +2322,9 @@ def init_routes(app):
                     'success': True,
                     'analysis': full_response,
                     'files_analyzed': len(files),
-                    'conversation_id': conversation_id
+                    'conversation_id': conversation_id,
+                    'credits_used': 1,
+                    'credits_remaining': credits_remaining
                 })
             else:
                 error_msg = result.get('error', 'AI analysis failed')
@@ -2184,7 +2332,7 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': error_msg}), 500
             
         except Exception as e:
-            logger.error(f"Erreur analyze_repository: {str(e)}")
+            logger.error(f"Erreur analyze_full_repository: {str(e)}")
             import traceback
             traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
