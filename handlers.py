@@ -4,7 +4,7 @@ Contient la logique métier, les interactions avec PostgreSQL, OAuth, etc.
 Version migrée vers PostgreSQL avec gestion des sessions de chat, PAT utilisateurs,
 et fonctions admin avec bcrypt.
 AVEC GESTION COMPLÈTE DES ADMINISTRATEURS (SUPER ADMIN + ADMINS AUTORISÉS)
-AVEC ANALYSE DE DÉPÔTS GIT (PUBLICS ET PRIVÉS) POUR L'IA
+AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
 """
 
 import os
@@ -1852,7 +1852,365 @@ def get_admin_stats() -> dict:
         return {'success': False, 'error': str(e)}
 
 
-# ==================== NOUVELLES FONCTIONS POUR ANALYSE DE DÉPÔTS GIT ====================
+# ==================== FONCTIONS POUR ANALYSE INTELLIGENTE DE DÉPÔTS GIT ====================
+# CES FONCTIONS PERMETTENT D'IMPORTER UN DÉPÔT SANS CHARGER TOUT LE CONTENU
+# LE CONTENU N'EST CHARGÉ QU'À LA DEMANDE (QUESTION SPÉCIFIQUE OU ÉDITION)
+
+def get_repository_structure(platform: str, access_token: str, repo_full_name: str, branch: str = 'main') -> dict:
+    """
+    Récupère UNIQUEMENT la structure du dépôt (arborescence, pas le contenu des fichiers).
+    Utilisé pour afficher l'explorateur de fichiers.
+    
+    Args:
+        platform: Plateforme ('github', 'gitlab', 'bitbucket')
+        access_token: Token d'accès OAuth ou PAT
+        repo_full_name: Nom complet du dépôt (ex: "owner/repo")
+        branch: Nom de la branche
+    
+    Returns:
+        Dictionnaire avec la structure du dépôt
+    """
+    structure = {
+        'files': [],
+        'directories': set(),
+        'total_files': 0,
+        'total_size': 0
+    }
+    
+    try:
+        if platform == 'github':
+            headers = {
+                "Authorization": f"token {access_token}",
+                "Accept": "application/vnd.github.v3+json"
+            }
+            
+            # Récupérer l'arborescence complète (sans le contenu)
+            url = f"https://api.github.com/repos/{repo_full_name}/git/trees/{branch}?recursive=1"
+            response = requests.get(url, headers=headers, timeout=30)
+            
+            if response.status_code == 200:
+                tree_data = response.json()
+                for item in tree_data.get('tree', []):
+                    if item.get('type') == 'blob':
+                        file_path = item.get('path')
+                        structure['files'].append({
+                            'path': file_path,
+                            'name': file_path.split('/')[-1],
+                            'size': item.get('size', 0),
+                            'type': 'file'
+                        })
+                        structure['total_size'] += item.get('size', 0)
+                        
+                        # Ajouter les dossiers parents
+                        if '/' in file_path:
+                            dir_path = '/'.join(file_path.split('/')[:-1])
+                            structure['directories'].add(dir_path)
+                    
+                    structure['total_files'] += 1
+                
+                structure['directories'] = sorted(list(structure['directories']))
+                logger.info(f"✅ Structure récupérée pour {repo_full_name}: {structure['total_files']} fichiers")
+                return {'success': True, 'structure': structure}
+            else:
+                logger.error(f"Erreur GitHub API: {response.status_code}")
+                return {'success': False, 'error': f"GitHub API error: {response.status_code}"}
+        
+        elif platform == 'gitlab':
+            headers = {"Authorization": f"Bearer {access_token}"}
+            project_id = repo_full_name.replace('/', '%2F')
+            
+            # Récupérer l'arborescence
+            url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/tree"
+            params = {'per_page': 100, 'recursive': True, 'ref': branch}
+            
+            response = requests.get(url, headers=headers, params=params, timeout=30)
+            
+            if response.status_code == 200:
+                items = response.json()
+                for item in items:
+                    if item.get('type') == 'blob':
+                        file_path = item.get('path')
+                        structure['files'].append({
+                            'path': file_path,
+                            'name': file_path.split('/')[-1],
+                            'size': item.get('size', 0),
+                            'type': 'file'
+                        })
+                        structure['total_size'] += item.get('size', 0)
+                        
+                        if '/' in file_path:
+                            dir_path = '/'.join(file_path.split('/')[:-1])
+                            structure['directories'].add(dir_path)
+                    
+                    structure['total_files'] += 1
+                
+                structure['directories'] = sorted(list(structure['directories']))
+                return {'success': True, 'structure': structure}
+            else:
+                return {'success': False, 'error': f"GitLab API error: {response.status_code}"}
+        
+        elif platform == 'bitbucket':
+            headers = {"Authorization": f"Bearer {access_token}"}
+            
+            def walk_bitbucket_tree(node_path=''):
+                tree_url = f"https://api.bitbucket.org/2.0/repositories/{repo_full_name}/src/{branch}/{node_path}"
+                try:
+                    tree_resp = requests.get(tree_url, headers=headers, timeout=30)
+                    if tree_resp.status_code != 200:
+                        return
+                    
+                    tree = tree_resp.json()
+                    for item in tree.get('values', []):
+                        if item.get('type') == 'commit_file' and not item.get('is_submodule', False):
+                            file_path = item['path']
+                            structure['files'].append({
+                                'path': file_path,
+                                'name': file_path.split('/')[-1],
+                                'size': item.get('size', 0),
+                                'type': 'file'
+                            })
+                            structure['total_size'] += item.get('size', 0)
+                            structure['total_files'] += 1
+                            
+                            if '/' in file_path:
+                                dir_path = '/'.join(file_path.split('/')[:-1])
+                                structure['directories'].add(dir_path)
+                        elif item.get('type') == 'commit_directory':
+                            walk_bitbucket_tree(item['path'])
+                except Exception as e:
+                    logger.error(f"Erreur walk_bitbucket_tree: {e}")
+            
+            walk_bitbucket_tree()
+            structure['directories'] = sorted(list(structure['directories']))
+            return {'success': True, 'structure': structure}
+        
+        else:
+            return {'success': False, 'error': f"Platform {platform} not supported"}
+        
+    except Exception as e:
+        logger.error(f"Erreur get_repository_structure: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+
+def get_single_file_content(platform: str, access_token: str, repo_full_name: str, file_path: str, branch: str = 'main') -> dict:
+    """
+    Récupère le contenu d'un fichier spécifique du dépôt.
+    Utilisé uniquement quand l'utilisateur demande un fichier particulier.
+    
+    Args:
+        platform: Plateforme ('github', 'gitlab', 'bitbucket')
+        access_token: Token d'accès OAuth ou PAT
+        repo_full_name: Nom complet du dépôt
+        file_path: Chemin du fichier dans le dépôt
+        branch: Nom de la branche
+    
+    Returns:
+        Dictionnaire avec le contenu du fichier
+    """
+    try:
+        if platform == 'github':
+            headers = {
+                "Authorization": f"token {access_token}",
+                "Accept": "application/vnd.github.v3+json"
+            }
+            
+            url = f"https://api.github.com/repos/{repo_full_name}/contents/{file_path}"
+            if branch:
+                url += f"?ref={branch}"
+            
+            response = requests.get(url, headers=headers, timeout=30)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data.get('encoding') == 'base64':
+                    import base64
+                    content = base64.b64decode(data.get('content', '')).decode('utf-8', errors='ignore')
+                else:
+                    content = data.get('content', '')
+                
+                return {
+                    'success': True,
+                    'path': file_path,
+                    'name': file_path.split('/')[-1],
+                    'content': content,
+                    'size': data.get('size', 0),
+                    'encoding': data.get('encoding', 'text')
+                }
+            else:
+                return {'success': False, 'error': f"GitHub API error: {response.status_code}"}
+        
+        elif platform == 'gitlab':
+            headers = {"Authorization": f"Bearer {access_token}"}
+            project_id = repo_full_name.replace('/', '%2F')
+            encoded_path = file_path.replace('/', '%2F')
+            
+            url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/files/{encoded_path}/raw"
+            params = {'ref': branch}
+            
+            response = requests.get(url, headers=headers, params=params, timeout=30)
+            
+            if response.status_code == 200:
+                return {
+                    'success': True,
+                    'path': file_path,
+                    'name': file_path.split('/')[-1],
+                    'content': response.text,
+                    'size': len(response.text)
+                }
+            else:
+                return {'success': False, 'error': f"GitLab API error: {response.status_code}"}
+        
+        elif platform == 'bitbucket':
+            headers = {"Authorization": f"Bearer {access_token}"}
+            url = f"https://api.bitbucket.org/2.0/repositories/{repo_full_name}/src/{branch}/{file_path}"
+            
+            response = requests.get(url, headers=headers, timeout=30)
+            
+            if response.status_code == 200:
+                return {
+                    'success': True,
+                    'path': file_path,
+                    'name': file_path.split('/')[-1],
+                    'content': response.text,
+                    'size': len(response.text)
+                }
+            else:
+                return {'success': False, 'error': f"Bitbucket API error: {response.status_code}"}
+        
+        else:
+            return {'success': False, 'error': f"Platform {platform} not supported"}
+        
+    except Exception as e:
+        logger.error(f"Erreur get_single_file_content: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+
+def get_repository_summary(platform: str, access_token: str, repo_full_name: str, branch: str = 'main') -> dict:
+    """
+    Récupère un résumé du dépôt (statistiques, sans le contenu des fichiers).
+    Utilisé pour l'affichage initial après import.
+    
+    Returns:
+        Dictionnaire avec les statistiques du dépôt
+    """
+    try:
+        if platform == 'github':
+            headers = {
+                "Authorization": f"token {access_token}",
+                "Accept": "application/vnd.github.v3+json"
+            }
+            
+            # Récupérer les infos du dépôt
+            repo_url = f"https://api.github.com/repos/{repo_full_name}"
+            repo_response = requests.get(repo_url, headers=headers, timeout=30)
+            
+            if repo_response.status_code != 200:
+                return {'success': False, 'error': f"GitHub API error: {repo_response.status_code}"}
+            
+            repo_data = repo_response.json()
+            
+            # Récupérer les langages utilisés
+            langs_url = f"https://api.github.com/repos/{repo_full_name}/languages"
+            langs_response = requests.get(langs_url, headers=headers, timeout=30)
+            languages = langs_response.json() if langs_response.status_code == 200 else {}
+            
+            # Récupérer les contributions
+            contributors_url = f"https://api.github.com/repos/{repo_full_name}/contributors?per_page=10"
+            contributors_response = requests.get(contributors_url, headers=headers, timeout=30)
+            contributors = []
+            if contributors_response.status_code == 200:
+                for c in contributors_response.json():
+                    contributors.append({
+                        'login': c.get('login'),
+                        'avatar_url': c.get('avatar_url'),
+                        'contributions': c.get('contributions')
+                    })
+            
+            return {
+                'success': True,
+                'summary': {
+                    'name': repo_data.get('name'),
+                    'full_name': repo_data.get('full_name'),
+                    'description': repo_data.get('description'),
+                    'private': repo_data.get('private'),
+                    'default_branch': repo_data.get('default_branch'),
+                    'stars': repo_data.get('stargazers_count', 0),
+                    'forks': repo_data.get('forks_count', 0),
+                    'open_issues': repo_data.get('open_issues_count', 0),
+                    'created_at': repo_data.get('created_at'),
+                    'updated_at': repo_data.get('updated_at'),
+                    'languages': languages,
+                    'top_contributors': contributors,
+                    'size_kb': repo_data.get('size', 0)
+                }
+            }
+        
+        elif platform == 'gitlab':
+            headers = {"Authorization": f"Bearer {access_token}"}
+            project_id = repo_full_name.replace('/', '%2F')
+            
+            url = f"https://gitlab.com/api/v4/projects/{project_id}"
+            response = requests.get(url, headers=headers, timeout=30)
+            
+            if response.status_code != 200:
+                return {'success': False, 'error': f"GitLab API error: {response.status_code}"}
+            
+            data = response.json()
+            
+            return {
+                'success': True,
+                'summary': {
+                    'name': data.get('name'),
+                    'full_name': data.get('path_with_namespace'),
+                    'description': data.get('description'),
+                    'private': data.get('visibility') == 'private',
+                    'default_branch': data.get('default_branch'),
+                    'stars': data.get('star_count', 0),
+                    'forks': data.get('forks_count', 0),
+                    'open_issues': data.get('open_issues_count', 0),
+                    'created_at': data.get('created_at'),
+                    'updated_at': data.get('last_activity_at'),
+                    'languages': data.get('primary_language', {}),
+                    'size_kb': data.get('statistics', {}).get('repository_size', 0)
+                }
+            }
+        
+        elif platform == 'bitbucket':
+            headers = {"Authorization": f"Bearer {access_token}"}
+            url = f"https://api.bitbucket.org/2.0/repositories/{repo_full_name}"
+            
+            response = requests.get(url, headers=headers, timeout=30)
+            
+            if response.status_code != 200:
+                return {'success': False, 'error': f"Bitbucket API error: {response.status_code}"}
+            
+            data = response.json()
+            
+            return {
+                'success': True,
+                'summary': {
+                    'name': data.get('name'),
+                    'full_name': data.get('full_name'),
+                    'description': data.get('description'),
+                    'private': data.get('is_private', True),
+                    'default_branch': data.get('mainbranch', {}).get('name', 'main'),
+                    'stars': 0,
+                    'forks': 0,
+                    'open_issues': 0,
+                    'created_at': data.get('created_on'),
+                    'updated_at': data.get('updated_on'),
+                    'languages': {},
+                    'size_kb': data.get('size', 0)
+                }
+            }
+        
+        else:
+            return {'success': False, 'error': f"Platform {platform} not supported"}
+        
+    except Exception as e:
+        logger.error(f"Erreur get_repository_summary: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
 
 def get_user_all_repositories(platform: str, access_token: str, username: str = None) -> list:
     """
@@ -1984,6 +2342,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
                                branch: str = 'main', path: str = '') -> list:
     """
     Récupère récursivement tous les fichiers d'un dépôt.
+    À UTILISER UNIQUEMENT POUR L'ANALYSE COMPLÈTE (quand l'utilisateur le demande explicitement)
     Limite: 500 fichiers max pour éviter l'overload.
     Retourne une liste de dictionnaires avec path, name, content.
     """
