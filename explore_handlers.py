@@ -1,13 +1,14 @@
 """
 Handlers pour le module Explore Hub - Mindus Forge
 Gère la synchronisation des dépôts publics via les API tierces et l'indexation PostgreSQL.
+VERSION AMÉLIORÉE : Support du chargement massif de dépôts publics GitHub (jusqu'à 100 000)
 """
 
 import logging
 import requests
 from datetime import datetime
 from typing import List, Dict, Optional, Any
-from sqlalchemy import or_, and_
+from sqlalchemy import or_, and_, func
 from flask import current_app
 
 from models import db, User, SharedRepository
@@ -19,27 +20,341 @@ GITHUB_API_URL = "https://api.github.com"
 GITLAB_API_URL = "https://gitlab.com/api/v4"
 BITBUCKET_API_URL = "https://api.bitbucket.org/2.0"
 
+# ============================================================
+# NOUVEAU : CHARGEMENT MASSIF DE DÉPÔTS PUBLICS GITHUB
+# ============================================================
+
+# Utilisateur système pour les dépôts officiels (créé automatiquement)
+SYSTEM_EXPLORE_USER_ID = None
+
+
+def get_or_create_system_explore_user() -> int:
+    """
+    Crée ou récupère un utilisateur système pour les dépôts officiels.
+    Cet utilisateur n'a pas de compte OAuth réel.
+    """
+    global SYSTEM_EXPLORE_USER_ID
+    
+    try:
+        # Vérifier si l'utilisateur système existe déjà
+        system_user = User.query.filter_by(username="explore_hub_system", platform="system").first()
+        
+        if system_user:
+            SYSTEM_EXPLORE_USER_ID = system_user.id
+            logger.info(f"✅ Utilisateur système Explore Hub trouvé: ID {SYSTEM_EXPLORE_USER_ID}")
+            return SYSTEM_EXPLORE_USER_ID
+        
+        # Créer l'utilisateur système
+        system_user = User(
+            username="explore_hub_system",
+            name="Explore Hub System",
+            email="system@explore.mindusforge.com",
+            platform="system",
+            platform_id="system_0",
+            is_active=True,
+            created_at=datetime.utcnow(),
+            last_login=datetime.utcnow()
+        )
+        db.session.add(system_user)
+        db.session.commit()
+        
+        SYSTEM_EXPLORE_USER_ID = system_user.id
+        logger.info(f"✅ Utilisateur système Explore Hub créé: ID {SYSTEM_EXPLORE_USER_ID}")
+        return SYSTEM_EXPLORE_USER_ID
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur création utilisateur système: {e}")
+        return 0
+
+
+def fetch_popular_github_repos(
+    github_token: str = None,
+    limit: int = 10000,
+    sort_by: str = "stars",
+    min_stars: int = 50
+) -> List[Dict[str, Any]]:
+    """
+    Récupère les dépôts GitHub les plus populaires.
+    
+    Args:
+        github_token: Token GitHub (optionnel, sans token limite à 60 req/h)
+        limit: Nombre maximum de dépôts à récupérer (max 100 000)
+        sort_by: 'stars', 'updated', 'created'
+        min_stars: Nombre minimum d'étoiles
+    
+    Returns:
+        Liste des dépôts publics
+    """
+    repositories = []
+    per_page = 100
+    max_pages = (limit + per_page - 1) // per_page
+    page = 1
+    
+    headers = {
+        'Accept': 'application/vnd.github.v3+json'
+    }
+    if github_token:
+        headers['Authorization'] = f'token {github_token}'
+        logger.info(f"🔑 Utilisation du token GitHub pour l'API (taux plus élevé)")
+    else:
+        logger.warning(f"⚠️ Pas de token GitHub - limite de 60 requêtes/heure")
+    
+    # Construire la requête de recherche
+    # Recherche des dépôts publics avec au moins min_stars étoiles
+    query = f"stars:>={min_stars}"
+    
+    if sort_by == "stars":
+        sort_param = "stars"
+    elif sort_by == "updated":
+        sort_param = "updated"
+    else:
+        sort_param = "created"
+    
+    url = f"{GITHUB_API_URL}/search/repositories"
+    
+    while page <= max_pages and len(repositories) < limit:
+        try:
+            params = {
+                'q': query,
+                'sort': sort_param,
+                'order': 'desc',
+                'per_page': per_page,
+                'page': page
+            }
+            
+            response = requests.get(url, headers=headers, params=params, timeout=30)
+            
+            if response.status_code != 200:
+                logger.error(f"Erreur GitHub API (page {page}): {response.status_code}")
+                if response.status_code == 403 and 'rate limit' in response.text.lower():
+                    logger.error("⚠️ Rate limit GitHub atteint. Utilisez un token pour plus de requêtes.")
+                break
+            
+            data = response.json()
+            items = data.get('items', [])
+            
+            if not items:
+                logger.info(f"Plus de dépôts trouvés à la page {page}")
+                break
+            
+            for repo in items:
+                if len(repositories) >= limit:
+                    break
+                
+                # Extraire les infos essentielles
+                language = repo.get('language', 'Unknown')
+                
+                # Estimer le nombre de fichiers (approximatif via size)
+                estimated_files = max(1, repo.get('size', 0) // 1024) if repo.get('size') else 0
+                
+                repositories.append({
+                    'repo_name': repo['name'],
+                    'platform': 'github',
+                    'html_url': repo['html_url'],
+                    'clone_url': repo['clone_url'],
+                    'description': repo.get('description', ''),
+                    'tech_stack': language,
+                    'files_count': estimated_files,
+                    'stars': repo.get('stargazers_count', 0),
+                    'forks': repo.get('forks_count', 0),
+                    'owner': repo['owner']['login'],
+                    'owner_avatar': repo['owner']['avatar_url']
+                })
+            
+            logger.info(f"📦 Page {page}: {len(items)} dépôts récupérés (total: {len(repositories)})")
+            page += 1
+            
+        except Exception as e:
+            logger.error(f"Exception lors de la récupération GitHub (page {page}): {str(e)}")
+            break
+    
+    logger.info(f"✅ {len(repositories)} dépôts populaires récupérés depuis GitHub")
+    return repositories
+
+
+def sync_popular_repos_to_hub(
+    github_token: str = None,
+    limit: int = 10000,
+    sort_by: str = "stars",
+    min_stars: int = 50,
+    clear_existing: bool = False
+) -> Dict[str, Any]:
+    """
+    Synchronise les dépôts GitHub populaires dans la table SharedRepository.
+    
+    Args:
+        github_token: Token GitHub optionnel
+        limit: Nombre maximum de dépôts à importer
+        sort_by: 'stars', 'updated', 'created'
+        min_stars: Nombre minimum d'étoiles
+        clear_existing: Si True, supprime les anciens dépôts officiels avant d'importer
+    
+    Returns:
+        Statistiques de synchronisation
+    """
+    try:
+        # Récupérer ou créer l'utilisateur système
+        system_user_id = get_or_create_system_explore_user()
+        if system_user_id == 0:
+            return {'success': False, 'error': 'Cannot create system user'}
+        
+        if clear_existing:
+            logger.info(f"🗑️ Suppression des anciens dépôts officiels...")
+            deleted_count = SharedRepository.query.filter_by(
+                user_id=system_user_id,
+                platform='github'
+            ).delete()
+            db.session.commit()
+            logger.info(f"   {deleted_count} dépôts supprimés")
+        
+        # Récupérer les dépôts populaires
+        repositories = fetch_popular_github_repos(
+            github_token=github_token,
+            limit=limit,
+            sort_by=sort_by,
+            min_stars=min_stars
+        )
+        
+        if not repositories:
+            return {'success': False, 'error': 'No repositories fetched'}
+        
+        # Statistiques
+        inserted_count = 0
+        updated_count = 0
+        skipped_count = 0
+        
+        # Noms des dépôts existants (pour éviter les doublons)
+        existing_repos = SharedRepository.query.filter_by(
+            user_id=system_user_id,
+            platform='github'
+        ).all()
+        existing_repo_names = {repo.repo_name for repo in existing_repos}
+        
+        for repo_data in repositories:
+            repo_name = repo_data['repo_name']
+            full_name = f"{repo_data.get('owner', 'unknown')}/{repo_name}"
+            
+            # Vérifier si le dépôt existe déjà (par nom complet pour plus de précision)
+            existing_repo = SharedRepository.query.filter_by(
+                user_id=system_user_id,
+                repo_name=full_name,
+                platform='github'
+            ).first()
+            
+            if existing_repo:
+                # Mise à jour
+                existing_repo.html_url = repo_data['html_url']
+                existing_repo.clone_url = repo_data['clone_url']
+                existing_repo.description = repo_data.get('description', '')
+                existing_repo.tech_stack = repo_data.get('tech_stack', 'Unknown')
+                existing_repo.files_count = repo_data.get('files_count', 0)
+                existing_repo.updated_at = datetime.utcnow()
+                updated_count += 1
+            else:
+                # Création
+                new_repo = SharedRepository(
+                    user_id=system_user_id,
+                    repo_name=full_name,
+                    platform='github',
+                    html_url=repo_data['html_url'],
+                    clone_url=repo_data['clone_url'],
+                    description=repo_data.get('description', ''),
+                    tech_stack=repo_data.get('tech_stack', 'Unknown'),
+                    files_count=repo_data.get('files_count', 0),
+                    is_indexed_for_ai=False,
+                    created_at=datetime.utcnow(),
+                    updated_at=datetime.utcnow()
+                )
+                db.session.add(new_repo)
+                inserted_count += 1
+        
+        db.session.commit()
+        
+        total_repos = SharedRepository.query.filter_by(
+            user_id=system_user_id,
+            platform='github'
+        ).count()
+        
+        logger.info(
+            f"✅ Synchronisation terminée: "
+            f"{inserted_count} insérés, {updated_count} mis à jour, {skipped_count} ignorés. "
+            f"Total dans le hub: {total_repos}"
+        )
+        
+        return {
+            'success': True,
+            'inserted': inserted_count,
+            'updated': updated_count,
+            'skipped': skipped_count,
+            'total_in_hub': total_repos,
+            'fetched': len(repositories)
+        }
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur lors de la synchronisation massive: {str(e)}")
+        return {'success': False, 'error': str(e)}
+
+
+def get_sync_status() -> Dict[str, Any]:
+    """
+    Récupère l'état actuel de la synchronisation des dépôts officiels.
+    """
+    try:
+        system_user_id = get_or_create_system_explore_user()
+        
+        total_official_repos = SharedRepository.query.filter_by(
+            user_id=system_user_id,
+            platform='github'
+        ).count()
+        
+        # Statistiques par tech stack
+        tech_stats = db.session.query(
+            SharedRepository.tech_stack,
+            func.count(SharedRepository.id).label('count')
+        ).filter_by(
+            user_id=system_user_id,
+            platform='github'
+        ).group_by(SharedRepository.tech_stack).order_by(func.count(SharedRepository.id).desc()).limit(20).all()
+        
+        return {
+            'success': True,
+            'total_official_repos': total_official_repos,
+            'last_sync': None,  # À implémenter avec un champ last_sync
+            'top_tech_stacks': [{'tech': ts[0], 'count': ts[1]} for ts in tech_stats]
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur get_sync_status: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+# ============================================================
+# FONCTIONS EXISTANTES (conservées et améliorées)
+# ============================================================
 
 def fetch_github_public_repos(access_token: str, username: str = None) -> List[Dict[str, Any]]:
     """
     Récupère tous les dépôts publics d'un utilisateur GitHub.
+    (Version améliorée avec meilleure gestion des erreurs)
     """
     repositories = []
     page = 1
     per_page = 100
+    max_pages = 50  # Limite de sécurité
     
     headers = {
         'Authorization': f'Bearer {access_token}',
         'Accept': 'application/vnd.github.v3+json'
     }
     
-    # URL: soit par username spécifique, soit l'utilisateur authentifié
     if username:
         url = f"{GITHUB_API_URL}/users/{username}/repos"
     else:
         url = f"{GITHUB_API_URL}/user/repos"
     
-    while True:
+    while page <= max_pages:
         try:
             response = requests.get(
                 url,
@@ -57,12 +372,9 @@ def fetch_github_public_repos(access_token: str, username: str = None) -> List[D
                 break
             
             for repo in repos:
-                # Ne garder que les dépôts publics
                 if not repo.get('private', True):
-                    # Déterminer la tech stack à partir du langage principal
                     language = repo.get('language', 'Unknown')
                     
-                    # Compter approximativement les fichiers (via l'API si disponible)
                     files_count = 0
                     try:
                         contents_url = repo.get('contents_url', '').replace('{+path}', '')
@@ -70,8 +382,8 @@ def fetch_github_public_repos(access_token: str, username: str = None) -> List[D
                             contents_response = requests.get(contents_url, headers=headers, timeout=10)
                             if contents_response.status_code == 200:
                                 files_count = len(contents_response.json())
-                    except Exception as e:
-                        logger.debug(f"Erreur comptage fichiers pour {repo['name']}: {e}")
+                    except Exception:
+                        pass
                     
                     repositories.append({
                         'repo_name': repo['name'],
@@ -83,7 +395,6 @@ def fetch_github_public_repos(access_token: str, username: str = None) -> List[D
                         'files_count': files_count
                     })
             
-            # Vérifier s'il y a une page suivante
             if 'next' in response.links:
                 page += 1
             else:
@@ -97,22 +408,20 @@ def fetch_github_public_repos(access_token: str, username: str = None) -> List[D
 
 
 def fetch_gitlab_public_repos(access_token: str, username: str = None) -> List[Dict[str, Any]]:
-    """
-    Récupère tous les dépôts publics d'un utilisateur GitLab.
-    """
+    """Récupère tous les dépôts publics d'un utilisateur GitLab."""
     repositories = []
     page = 1
     per_page = 100
+    max_pages = 50
     
     headers = {'Authorization': f'Bearer {access_token}'}
     
-    # URL: soit les projets de l'utilisateur, soit tous les projets publics
     if username:
         url = f"{GITLAB_API_URL}/users/{username}/projects"
     else:
         url = f"{GITLAB_API_URL}/projects"
     
-    while True:
+    while page <= max_pages:
         try:
             response = requests.get(
                 url,
@@ -130,7 +439,6 @@ def fetch_gitlab_public_repos(access_token: str, username: str = None) -> List[D
                 break
             
             for repo in repos:
-                # Ne garder que les projets publics
                 if repo.get('visibility', '') == 'public':
                     language = repo.get('primary_language', 'Unknown')
                     
@@ -144,36 +452,33 @@ def fetch_gitlab_public_repos(access_token: str, username: str = None) -> List[D
                         'files_count': repo.get('statistics', {}).get('repository_size', 0)
                     })
             
-            # Vérifier l'en-tête de pagination
             if 'next' in response.links:
                 page += 1
             else:
                 break
                 
         except Exception as e:
-            logger.error(f"Exception lors de la récupération GitLab: {str(e)}")
+            logger.error(f"Exception GitLab: {str(e)}")
             break
     
     return repositories
 
 
 def fetch_bitbucket_public_repos(access_token: str, username: str = None) -> List[Dict[str, Any]]:
-    """
-    Récupère tous les dépôts publics d'un utilisateur Bitbucket.
-    """
+    """Récupère tous les dépôts publics d'un utilisateur Bitbucket."""
     repositories = []
     page = 1
     pagelen = 100
+    max_pages = 50
     
     headers = {'Authorization': f'Bearer {access_token}'}
     
-    # URL: soit les dépôts de l'utilisateur, soit tous les dépôts
     if username:
         url = f"{BITBUCKET_API_URL}/repositories/{username}"
     else:
         url = f"{BITBUCKET_API_URL}/repositories"
     
-    while True:
+    while page <= max_pages:
         try:
             response = requests.get(
                 url,
@@ -193,12 +498,8 @@ def fetch_bitbucket_public_repos(access_token: str, username: str = None) -> Lis
                 break
             
             for repo in repos:
-                # Vérifier si le dépôt est public
                 if not repo.get('is_private', True):
                     language = repo.get('language', 'Unknown')
-                    
-                    # Récupérer la branche principale
-                    main_branch = repo.get('mainbranch', {}).get('name', 'main')
                     
                     repositories.append({
                         'repo_name': repo['name'],
@@ -207,44 +508,30 @@ def fetch_bitbucket_public_repos(access_token: str, username: str = None) -> Lis
                         'clone_url': repo['links']['clone'][0]['href'] if repo.get('links', {}).get('clone') else '',
                         'description': repo.get('description', ''),
                         'tech_stack': language,
-                        'files_count': 0  # Bitbucket ne fournit pas facilement le nombre de fichiers
+                        'files_count': 0
                     })
             
-            # Vérifier la pagination
             if 'next' in data.get('links', {}):
                 page += 1
             else:
                 break
                 
         except Exception as e:
-            logger.error(f"Exception lors de la récupération Bitbucket: {str(e)}")
+            logger.error(f"Exception Bitbucket: {str(e)}")
             break
     
     return repositories
 
 
 def sync_user_public_repos(user_id: int, platform: str, access_token: str) -> Dict[str, Any]:
-    """
-    Synchronise tous les dépôts publics d'un utilisateur dans la table SharedRepository.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        platform: Plateforme ('github', 'gitlab', 'bitbucket')
-        access_token: Token d'accès OAuth
-    
-    Returns:
-        Dictionnaire avec les statistiques de synchronisation
-    """
+    """Synchronise tous les dépôts publics d'un utilisateur."""
     try:
-        logger.info(f"Début synchronisation des dépôts publics pour user {user_id} sur {platform}")
+        logger.info(f"Début synchronisation user {user_id} sur {platform}")
         
-        # Vérifier que l'utilisateur existe
         user = User.query.get(user_id)
         if not user:
-            logger.error(f"Utilisateur {user_id} non trouvé")
             return {'success': False, 'error': 'User not found'}
         
-        # Récupérer les dépôts selon la plateforme
         repositories = []
         if platform == 'github':
             repositories = fetch_github_public_repos(access_token, user.username)
@@ -253,28 +540,22 @@ def sync_user_public_repos(user_id: int, platform: str, access_token: str) -> Di
         elif platform == 'bitbucket':
             repositories = fetch_bitbucket_public_repos(access_token, user.username)
         else:
-            logger.error(f"Plateforme non supportée: {platform}")
             return {'success': False, 'error': f'Unsupported platform: {platform}'}
         
         logger.info(f"{len(repositories)} dépôts publics trouvés pour user {user_id}")
         
-        # Statistiques
         inserted_count = 0
         updated_count = 0
         deleted_count = 0
         
-        # Récupérer les IDs des dépôts existants pour cet utilisateur
         existing_repos = SharedRepository.query.filter_by(user_id=user_id, platform=platform).all()
         existing_repo_names = {repo.repo_name for repo in existing_repos}
-        
-        # Noms des dépôts récupérés depuis l'API
         new_repo_names = set()
         
         for repo_data in repositories:
             repo_name = repo_data['repo_name']
             new_repo_names.add(repo_name)
             
-            # Vérifier si le dépôt existe déjà
             existing_repo = SharedRepository.query.filter_by(
                 user_id=user_id,
                 repo_name=repo_name,
@@ -282,7 +563,6 @@ def sync_user_public_repos(user_id: int, platform: str, access_token: str) -> Di
             ).first()
             
             if existing_repo:
-                # Mettre à jour le dépôt existant
                 existing_repo.html_url = repo_data['html_url']
                 existing_repo.clone_url = repo_data['clone_url']
                 existing_repo.description = repo_data.get('description', '')
@@ -291,7 +571,6 @@ def sync_user_public_repos(user_id: int, platform: str, access_token: str) -> Di
                 existing_repo.updated_at = datetime.utcnow()
                 updated_count += 1
             else:
-                # Créer un nouveau dépôt
                 new_repo = SharedRepository(
                     user_id=user_id,
                     repo_name=repo_name,
@@ -308,7 +587,6 @@ def sync_user_public_repos(user_id: int, platform: str, access_token: str) -> Di
                 db.session.add(new_repo)
                 inserted_count += 1
         
-        # Supprimer les dépôts qui n'existent plus (l'utilisateur les a rendus privés ou supprimés)
         for existing_repo in existing_repos:
             if existing_repo.repo_name not in new_repo_names:
                 db.session.delete(existing_repo)
@@ -316,10 +594,7 @@ def sync_user_public_repos(user_id: int, platform: str, access_token: str) -> Di
         
         db.session.commit()
         
-        logger.info(
-            f"Synchronisation terminée pour user {user_id}: "
-            f"{inserted_count} insérés, {updated_count} mis à jour, {deleted_count} supprimés"
-        )
+        logger.info(f"Synchronisation terminée: +{inserted_count} -{deleted_count} ~{updated_count}")
         
         return {
             'success': True,
@@ -331,7 +606,7 @@ def sync_user_public_repos(user_id: int, platform: str, access_token: str) -> Di
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"Erreur lors de la synchronisation pour user {user_id}: {str(e)}")
+        logger.error(f"Erreur synchronisation: {str(e)}")
         return {'success': False, 'error': str(e)}
 
 
@@ -341,26 +616,13 @@ def get_public_hub_repositories(
     page: int = 1,
     per_page: int = 12
 ) -> Dict[str, Any]:
-    """
-    Récupère les dépôts publics indexés avec pagination et filtres.
-    
-    Args:
-        search_query: Terme de recherche (titre, description, tech stack)
-        platform_filter: Filtre par plateforme ('github', 'gitlab', 'bitbucket')
-        page: Numéro de page
-        per_page: Nombre d'éléments par page
-    
-    Returns:
-        Dictionnaire avec les résultats et les métadonnées de pagination
-    """
+    """Récupère les dépôts publics indexés avec pagination."""
     try:
         query = SharedRepository.query
         
-        # Appliquer le filtre de plateforme
         if platform_filter and platform_filter in ['github', 'gitlab', 'bitbucket']:
             query = query.filter_by(platform=platform_filter)
         
-        # Appliquer la recherche textuelle
         if search_query and search_query.strip():
             search_term = f"%{search_query.strip()}%"
             query = query.filter(
@@ -371,27 +633,20 @@ def get_public_hub_repositories(
                 )
             )
         
-        # Compter le total
         total_count = query.count()
-        
-        # Calculer le décalage
         offset = (page - 1) * per_page
         
-        # Récupérer les dépôts avec pagination et jointure pour les infos utilisateur
         repositories = query.order_by(SharedRepository.created_at.desc()).offset(offset).limit(per_page).all()
         
-        # Formater les résultats
         results = []
         for repo in repositories:
             repo_dict = repo.to_dict()
-            # Ajouter le nom d'utilisateur et l'avatar depuis la relation User
             if repo.user:
                 repo_dict['user_name'] = repo.user.name or repo.user.username
                 repo_dict['user_username'] = repo.user.username
                 repo_dict['user_avatar'] = repo.user.avatar_url
             results.append(repo_dict)
         
-        # Calculer le nombre total de pages
         total_pages = (total_count + per_page - 1) // per_page if total_count > 0 else 1
         
         return {
@@ -408,7 +663,7 @@ def get_public_hub_repositories(
         }
         
     except Exception as e:
-        logger.error(f"Erreur lors de la récupération des dépôts: {str(e)}")
+        logger.error(f"Erreur get_public_hub_repositories: {str(e)}")
         return {
             'success': False,
             'error': str(e),
@@ -425,9 +680,7 @@ def get_public_hub_repositories(
 
 
 def get_repository_stats() -> Dict[str, Any]:
-    """
-    Récupère les statistiques globales des dépôts indexés.
-    """
+    """Récupère les statistiques globales des dépôts indexés."""
     try:
         total_repos = SharedRepository.query.count()
         repos_by_platform = {}
@@ -436,8 +689,6 @@ def get_repository_stats() -> Dict[str, Any]:
             count = SharedRepository.query.filter_by(platform=platform).count()
             repos_by_platform[platform] = count
         
-        # Top tech stacks
-        from sqlalchemy import func
         top_tech_stacks = db.session.query(
             SharedRepository.tech_stack,
             func.count(SharedRepository.id).label('count')
@@ -451,14 +702,12 @@ def get_repository_stats() -> Dict[str, Any]:
         }
         
     except Exception as e:
-        logger.error(f"Erreur lors de la récupération des stats: {str(e)}")
+        logger.error(f"Erreur get_repository_stats: {str(e)}")
         return {'success': False, 'error': str(e)}
 
 
 def get_repository_by_id(repo_id: int) -> Optional[Dict[str, Any]]:
-    """
-    Récupère un dépôt spécifique par son ID.
-    """
+    """Récupère un dépôt spécifique par son ID."""
     try:
         repo = SharedRepository.query.get(repo_id)
         if not repo:
@@ -474,5 +723,5 @@ def get_repository_by_id(repo_id: int) -> Optional[Dict[str, Any]]:
         return result
         
     except Exception as e:
-        logger.error(f"Erreur lors de la récupération du dépôt {repo_id}: {str(e)}")
+        logger.error(f"Erreur get_repository_by_id: {str(e)}")
         return None
