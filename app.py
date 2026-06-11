@@ -4,6 +4,7 @@ import os
 import logging
 from models import db
 import re
+from datetime import datetime
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -106,7 +107,7 @@ if not app.config.get('GITHUB_PAT_TOKEN'):
     logger.info("ℹ️ GITHUB_PAT_TOKEN non configuré - Les utilisateurs utiliseront leur propre token OAuth")
 else:
     masked_token = app.config['GITHUB_PAT_TOKEN'][:10] + "..." if len(app.config['GITHUB_PAT_TOKEN']) > 10 else "***"
-    logger.info(f"📦 Token GitHub PAT trouvé: {masked_token} (utilisé uniquement pour admin)")
+    logger.info(f"📦 Token GitHub PAT trouvé: {masked_token} (utilisé pour Explore Hub et admin)")
 
 # Vérification de la configuration PostgreSQL
 if not app.config['SQLALCHEMY_DATABASE_URI']:
@@ -383,12 +384,74 @@ with app.app_context():
             else:
                 logger.warning(f"⚠️ Table '{table}' non trouvée")
         
-        # Afficher le nombre de dépôts dans Explore Hub
+        # ============================================================
+        # CHARGEMENT AUTOMATIQUE DES DÉPÔTS OFFICIELS AU DÉMARRAGE
+        # ============================================================
+        try:
+            from models import SharedRepository
+            total_official = SharedRepository.query.filter_by(is_official=True).count()
+            logger.info(f"📊 Explore Hub: {total_official} dépôts officiels avant chargement")
+            
+            # Si aucun dépôt officiel, lancer le chargement automatique
+            if total_official == 0:
+                logger.info("🚀 PREMIER DÉMARRAGE - Chargement automatique des dépôts officiels...")
+                github_token = app.config.get('GITHUB_PAT_TOKEN')
+                
+                if github_token:
+                    logger.info("🔑 Token GitHub PAT trouvé - Lancement de la synchronisation...")
+                    
+                    # Importer la fonction de synchronisation
+                    from explore_handlers import sync_popular_repos_to_hub
+                    
+                    # Lancer la synchronisation avec 500 dépôts pour commencer
+                    result = sync_popular_repos_to_hub(
+                        github_token=github_token,
+                        limit=500,
+                        clear_existing=False
+                    )
+                    
+                    if result.get('success'):
+                        logger.info(f"✅ Chargement automatique réussi!")
+                        logger.info(f"   Nouveaux dépôts: {result.get('inserted', 0)}")
+                        logger.info(f"   Mis à jour: {result.get('updated', 0)}")
+                        logger.info(f"   Total officiels après: {result.get('total_official', 0)}")
+                    else:
+                        logger.error(f"❌ Échec du chargement automatique: {result.get('error')}")
+                else:
+                    logger.warning("⚠️ GITHUB_PAT_TOKEN non configuré - Chargement automatique impossible")
+                    logger.info("💡 Pour charger les dépôts manuellement, faites un POST sur /explore/api/admin/sync-popular")
+            else:
+                logger.info(f"✅ Explore Hub déjà alimenté: {total_official} dépôts officiels")
+                
+                # Vérifier si on veut forcer une mise à jour (optionnel)
+                force_sync = os.environ.get('FORCE_EXPLORE_SYNC', 'false').lower() == 'true'
+                if force_sync:
+                    logger.info("🔄 FORCE_EXPLORE_SYNC activé - Mise à jour des dépôts officiels...")
+                    github_token = app.config.get('GITHUB_PAT_TOKEN')
+                    if github_token:
+                        from explore_handlers import sync_popular_repos_to_hub
+                        result = sync_popular_repos_to_hub(
+                            github_token=github_token,
+                            limit=500,
+                            clear_existing=False
+                        )
+                        logger.info(f"   Mise à jour: {result}")
+                
+        except Exception as e:
+            logger.warning(f"⚠️ Erreur lors du chargement automatique des dépôts: {e}")
+            import traceback
+            traceback.print_exc()
+        
+        # Afficher le nombre final de dépôts
         try:
             from models import SharedRepository
             total_repos = SharedRepository.query.count()
             official_repos = SharedRepository.query.filter_by(is_official=True).count()
-            logger.info(f"📊 Explore Hub: {total_repos} dépôts au total ({official_repos} officiels)")
+            user_repos = total_repos - official_repos
+            logger.info(f"📊 RÉSUMÉ EXPLORE HUB:")
+            logger.info(f"   Total dépôts: {total_repos}")
+            logger.info(f"   Dépôts officiels: {official_repos}")
+            logger.info(f"   Dépôts utilisateurs: {user_repos}")
         except Exception as e:
             logger.warning(f"⚠️ Impossible de compter les dépôts Explore Hub: {e}")
         
@@ -465,6 +528,7 @@ logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
 logger.info("   ou avec leur Personal Access Token (PAT) configuré dans Paramètres")
 logger.info("👑 Les codes VIP permettent d'accéder aux plans exclusifs")
 logger.info("👑 Admin Dashboard accessible via /admin (nécessite is_admin=True)")
+logger.info("🌍 Explore Hub: Chargement automatique des dépôts GitHub populaires au premier démarrage")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
