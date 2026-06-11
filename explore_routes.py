@@ -1,17 +1,21 @@
 """
 Routes pour le module Explore Hub - Mindus Forge
 Blueprint Flask pour l'exploration publique des dépôts et la synchronisation.
+VERSION AMÉLIORÉE : Routes admin pour chargement massif de dépôts GitHub.
 """
 
 from flask import Blueprint, request, jsonify, session, current_app, render_template
 import logging
+import os
 
 from handlers import login_required
 from explore_handlers import (
     sync_user_public_repos,
     get_public_hub_repositories,
     get_repository_stats,
-    get_repository_by_id
+    get_repository_by_id,
+    sync_popular_repos_to_hub,
+    get_sync_status
 )
 from models import db, User
 
@@ -27,9 +31,7 @@ explore_bp = Blueprint('explore', __name__, url_prefix='/explore')
 
 @explore_bp.route('/')
 def explore_hub_page():
-    """
-    Page principale de l'Explore Hub.
-    """
+    """Page principale de l'Explore Hub."""
     return render_template('explore.html')
 
 
@@ -49,11 +51,9 @@ def get_public_repos():
         page = request.args.get('page', 1, type=int)
         per_page = min(request.args.get('per_page', 12, type=int), 50)
         
-        # Valider le filtre de plateforme
         if platform_filter and platform_filter not in ['github', 'gitlab', 'bitbucket']:
             platform_filter = None
         
-        # Récupérer les dépôts
         result = get_public_hub_repositories(
             search_query=search_query if search_query else None,
             platform_filter=platform_filter,
@@ -70,9 +70,7 @@ def get_public_repos():
 
 @explore_bp.route('/api/stats', methods=['GET'])
 def get_repos_stats():
-    """
-    API publique pour récupérer les statistiques des dépôts indexés.
-    """
+    """API publique pour récupérer les statistiques des dépôts indexés."""
     try:
         stats = get_repository_stats()
         return jsonify(stats), 200 if stats.get('success') else 500
@@ -84,9 +82,7 @@ def get_repos_stats():
 
 @explore_bp.route('/api/repo/<int:repo_id>', methods=['GET'])
 def get_repo_detail(repo_id):
-    """
-    API publique pour récupérer les détails d'un dépôt spécifique.
-    """
+    """API publique pour récupérer les détails d'un dépôt spécifique."""
     try:
         repo = get_repository_by_id(repo_id)
         if not repo:
@@ -100,15 +96,144 @@ def get_repo_detail(repo_id):
 
 
 # ============================================================
+# ROUTES ADMIN POUR CHARGEMENT MASSIF
+# ============================================================
+
+def is_admin_user() -> bool:
+    """Vérifie si l'utilisateur actuel est admin."""
+    user_id = session.get('user_id')
+    if not user_id:
+        return False
+    
+    try:
+        from models import User
+        user = User.query.get(user_id)
+        return user is not None and user.is_admin
+    except Exception:
+        return False
+
+
+@explore_bp.route('/api/admin/sync-popular', methods=['POST'])
+def admin_sync_popular_repos():
+    """
+    Route ADMIN : Lance la synchronisation massive des dépôts GitHub populaires.
+    Accessible uniquement aux administrateurs.
+    
+    Body JSON (optionnel):
+        - limit: nombre max de dépôts (défaut: 10000, max: 100000)
+        - sort_by: 'stars', 'updated', 'created' (défaut: 'stars')
+        - min_stars: nombre minimum d'étoiles (défaut: 50)
+        - clear_existing: supprimer les anciens dépôts avant import (défaut: False)
+    """
+    # Vérifier que l'utilisateur est admin
+    if not is_admin_user():
+        logger.warning(f"⛔ Tentative non autorisée d'accès à /admin/sync-popular")
+        return jsonify({'success': False, 'error': 'Admin access required'}), 403
+    
+    try:
+        data = request.get_json() or {}
+        
+        limit = min(data.get('limit', 10000), 100000)  # Max 100 000
+        sort_by = data.get('sort_by', 'stars')
+        min_stars = data.get('min_stars', 50)
+        clear_existing = data.get('clear_existing', False)
+        
+        # Récupérer le token GitHub depuis les variables d'environnement
+        github_token = os.environ.get('GITHUB_PAT_TOKEN')
+        
+        if not github_token:
+            logger.warning("⚠️ GITHUB_PAT_TOKEN non configuré - taux limité à 60 requêtes/heure")
+        
+        logger.info(f"🚀 Lancement synchronisation massive: limit={limit}, sort_by={sort_by}, min_stars={min_stars}")
+        
+        result = sync_popular_repos_to_hub(
+            github_token=github_token,
+            limit=limit,
+            sort_by=sort_by,
+            min_stars=min_stars,
+            clear_existing=clear_existing
+        )
+        
+        if result.get('success'):
+            return jsonify({
+                'success': True,
+                'message': f"Synchronisation terminée: {result.get('inserted', 0)} nouveaux dépôts",
+                'stats': {
+                    'inserted': result.get('inserted', 0),
+                    'updated': result.get('updated', 0),
+                    'total_in_hub': result.get('total_in_hub', 0),
+                    'fetched': result.get('fetched', 0)
+                }
+            }), 200
+        else:
+            return jsonify({
+                'success': False,
+                'error': result.get('error', 'Erreur lors de la synchronisation')
+            }), 500
+        
+    except Exception as e:
+        logger.error(f"Erreur dans admin_sync_popular_repos: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@explore_bp.route('/api/admin/sync-status', methods=['GET'])
+def admin_sync_status():
+    """
+    Route ADMIN : Récupère l'état actuel de la synchronisation.
+    """
+    if not is_admin_user():
+        return jsonify({'success': False, 'error': 'Admin access required'}), 403
+    
+    try:
+        status = get_sync_status()
+        return jsonify(status), 200 if status.get('success') else 500
+        
+    except Exception as e:
+        logger.error(f"Erreur dans admin_sync_status: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@explore_bp.route('/api/admin/clear-official', methods=['DELETE'])
+def admin_clear_official_repos():
+    """
+    Route ADMIN : Supprime tous les dépôts officiels (système) du hub.
+    """
+    if not is_admin_user():
+        return jsonify({'success': False, 'error': 'Admin access required'}), 403
+    
+    try:
+        from explore_handlers import get_or_create_system_explore_user
+        system_user_id = get_or_create_system_explore_user()
+        
+        deleted_count = SharedRepository.query.filter_by(
+            user_id=system_user_id,
+            platform='github'
+        ).delete()
+        
+        db.session.commit()
+        
+        logger.info(f"🗑️ Admin a supprimé {deleted_count} dépôts officiels")
+        
+        return jsonify({
+            'success': True,
+            'deleted_count': deleted_count,
+            'message': f'{deleted_count} official repositories removed'
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur dans admin_clear_official_repos: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
 # ROUTES PROTÉGÉES (authentification requise)
 # ============================================================
 
 @explore_bp.route('/api/sync', methods=['POST'])
 @login_required
 def sync_repositories():
-    """
-    Force la synchronisation des dépôts publics de l'utilisateur connecté.
-    """
+    """Force la synchronisation des dépôts publics de l'utilisateur connecté."""
     try:
         user_id = session.get('user_id')
         platform = session.get('user_platform')
@@ -120,7 +245,6 @@ def sync_repositories():
                 'error': 'User not fully authenticated. Missing platform or token.'
             }), 401
         
-        # Lancer la synchronisation
         result = sync_user_public_repos(user_id, platform, access_token)
         
         if result.get('success'):
@@ -148,15 +272,12 @@ def sync_repositories():
 @explore_bp.route('/api/my-repos', methods=['GET'])
 @login_required
 def get_my_shared_repos():
-    """
-    Récupère les dépôts partagés par l'utilisateur connecté.
-    """
+    """Récupère les dépôts partagés par l'utilisateur connecté."""
     try:
         user_id = session.get('user_id')
         page = request.args.get('page', 1, type=int)
         per_page = min(request.args.get('per_page', 12, type=int), 50)
         
-        from sqlalchemy import func
         query = SharedRepository.query.filter_by(user_id=user_id)
         total_count = query.count()
         offset = (page - 1) * per_page
@@ -185,10 +306,8 @@ def get_my_shared_repos():
 
 @explore_bp.route('/api/sync-status', methods=['GET'])
 @login_required
-def get_sync_status():
-    """
-    Vérifie si l'utilisateur a déjà synchronisé ses dépôts.
-    """
+def get_sync_status_user():
+    """Vérifie si l'utilisateur a déjà synchronisé ses dépôts."""
     try:
         user_id = session.get('user_id')
         platform = session.get('user_platform')
@@ -202,11 +321,11 @@ def get_sync_status():
             'success': True,
             'has_repos': repo_count > 0,
             'repo_count': repo_count,
-            'last_sync': None  # À implémenter si besoin
+            'last_sync': None
         }), 200
         
     except Exception as e:
-        logger.error(f"Erreur dans get_sync_status: {str(e)}")
+        logger.error(f"Erreur dans get_sync_status_user: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
