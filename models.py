@@ -31,7 +31,7 @@ class User(db.Model):
     access_token = db.Column(db.Text, default='')
     refresh_token = db.Column(db.Text, default='')
     is_active = db.Column(db.Boolean, default=True)
-    is_restricted = db.Column(db.Boolean, default=False)  # Nouveau: compte restreint/bloqué
+    is_restricted = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_login = db.Column(db.DateTime, default=datetime.utcnow)
     bio = db.Column(db.Text, default='')
@@ -260,37 +260,28 @@ class ForgeTask(db.Model):
 
 
 class Subscription(db.Model):
-    """
-    Modèle des abonnements Stripe - Table pour la gestion des paiements et crédits.
-    Lié à un utilisateur (relation un-à-un).
-    """
+    """Modèle des abonnements Stripe - Table pour la gestion des paiements et crédits."""
     __tablename__ = 'subscriptions'
     __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True)
     
-    # Identifiants Stripe
     stripe_customer_id = db.Column(db.String(255), nullable=True)
     stripe_subscription_id = db.Column(db.String(255), nullable=True)
     
-    # Informations du plan
     plan_type = db.Column(db.String(50), nullable=False, default='free_tier')
     plan_status = db.Column(db.String(50), nullable=False, default='active')
     
-    # Crédits et quotas
     forge_credits = db.Column(db.Integer, nullable=False, default=1)
     api_calls_count = db.Column(db.Integer, nullable=False, default=0)
     
-    # Période d'abonnement
     current_period_start = db.Column(db.DateTime, nullable=True)
     current_period_end = db.Column(db.DateTime, nullable=True)
     canceled_at = db.Column(db.DateTime, nullable=True)
     
-    # VIP activation (nouveau champ)
     vip_activated_at = db.Column(db.DateTime, nullable=True)
     
-    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -348,13 +339,14 @@ class Subscription(db.Model):
 class SharedRepository(db.Model):
     """
     Modèle pour les dépôts publics partagés dans l'Explore Hub.
-    Stocke les dépôts publics des utilisateurs pour une exploration rapide.
+    MODIFICATION: user_id peut être NULL pour les dépôts officiels (synchronisation massive)
     """
     __tablename__ = 'shared_repositories'
     __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)  # ← MODIFIÉ: nullable=True
+    is_official = db.Column(db.Boolean, default=False)  # ← NOUVEAU: pour distinguer les dépôts officiels
     
     repo_name = db.Column(db.String(255), nullable=False)
     platform = db.Column(db.String(50), nullable=False)
@@ -375,16 +367,16 @@ class SharedRepository(db.Model):
         db.Index('idx_shared_repo_platform', 'platform'),
         db.Index('idx_shared_repo_tech_stack', 'tech_stack'),
         db.Index('idx_shared_repo_created', 'created_at'),
-        db.UniqueConstraint('user_id', 'repo_name', 'platform', name='unique_user_repo'),
+        db.Index('idx_shared_repo_official', 'is_official'),
+        db.UniqueConstraint('repo_name', 'platform', name='unique_repo_platform'),
         {'extend_existing': True}
     )
     
     def to_dict(self):
-        return {
+        result = {
             'id': self.id,
             'user_id': self.user_id,
-            'user_name': self.user.name if self.user else 'Unknown',
-            'user_avatar': self.user.avatar_url if self.user else None,
+            'is_official': self.is_official,
             'repo_name': self.repo_name,
             'platform': self.platform,
             'html_url': self.html_url,
@@ -396,24 +388,30 @@ class SharedRepository(db.Model):
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None
         }
+        if self.user:
+            result['user_name'] = self.user.name or self.user.username
+            result['user_username'] = self.user.username
+            result['user_avatar'] = self.user.avatar_url
+        else:
+            result['user_name'] = 'Explore Hub'
+            result['user_username'] = 'system'
+            result['user_avatar'] = None
+        return result
     
     def __repr__(self):
-        return f'<SharedRepository {self.id}: {self.platform}/{self.repo_name} by user {self.user_id}>'
+        return f'<SharedRepository {self.id}: {self.platform}/{self.repo_name} (official={self.is_official})>'
 
 
 # ==================== TABLE POUR LES TOKENS PERSONNELS (PAT) ====================
 
 class UserPersonalToken(db.Model):
-    """
-    Modèle pour les tokens personnels (PAT) des utilisateurs.
-    Table séparée pour éviter de modifier la table users existante.
-    """
+    """Modèle pour les tokens personnels (PAT) des utilisateurs."""
     __tablename__ = 'user_personal_tokens'
     __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    platform = db.Column(db.String(50), nullable=False)  # 'github', 'gitlab', 'bitbucket'
+    platform = db.Column(db.String(50), nullable=False)
     token = db.Column(db.Text, default='')
     scopes = db.Column(db.Text, default='')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -443,16 +441,13 @@ class UserPersonalToken(db.Model):
 # ==================== TABLE POUR LES CODES VIP ====================
 
 class VipCode(db.Model):
-    """
-    Modèle pour les codes d'accès VIP.
-    Permet d'activer des plans premium avec un code secret.
-    """
+    """Modèle pour les codes d'accès VIP."""
     __tablename__ = 'vip_codes'
     __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     code = db.Column(db.String(50), unique=True, nullable=False)
-    plan_type = db.Column(db.String(50), nullable=False)  # 'vip_solo', 'vip_pro', 'vip_enterprise'
+    plan_type = db.Column(db.String(50), nullable=False)
     max_uses = db.Column(db.Integer, default=1)
     used_count = db.Column(db.Integer, default=0)
     expires_at = db.Column(db.DateTime, nullable=True)
@@ -467,13 +462,11 @@ class VipCode(db.Model):
     )
     
     def is_expired(self) -> bool:
-        """Vérifie si le code est expiré."""
         if self.expires_at:
             return datetime.utcnow() > self.expires_at
         return False
     
     def is_usable(self) -> bool:
-        """Vérifie si le code peut encore être utilisé."""
         return not self.is_expired() and self.used_count < self.max_uses
     
     def to_dict(self):
@@ -498,11 +491,7 @@ class VipCode(db.Model):
 # ==================== TABLE POUR LES ADMINISTRATEURS AUTORISÉS ====================
 
 class AuthorizedAdmin(db.Model):
-    """
-    Table des administrateurs autorisés.
-    Seul le SUPER ADMIN (propriétaire) peut ajouter/supprimer des entrées.
-    Cette table permet une gestion flexible des administrateurs sans modifier la table users.
-    """
+    """Table des administrateurs autorisés."""
     __tablename__ = 'authorized_admins'
     __table_args__ = {'extend_existing': True}
     
@@ -522,7 +511,6 @@ class AuthorizedAdmin(db.Model):
     )
     
     def to_dict(self):
-        # Récupérer l'utilisateur associé
         user = None
         if self.user_id:
             user = User.query.get(self.user_id)
@@ -546,11 +534,9 @@ class AuthorizedAdmin(db.Model):
 # ==================== MIGRATIONS AUTOMATIQUES ====================
 
 def run_migrations():
-    """
-    Fonction pour exécuter les migrations automatiques au démarrage.
-    À appeler dans app.py après l'initialisation de la base de données.
-    """
+    """Fonction pour exécuter les migrations automatiques au démarrage."""
     try:
+        import os
         from sqlalchemy import text, inspect
         
         inspector = inspect(db.engine)
@@ -567,7 +553,26 @@ def run_migrations():
                 db.session.commit()
                 logger.info("✅ Colonne 'is_restricted' ajoutée")
         
-        # Migration 2: Créer la table authorized_admins si elle n'existe pas
+        # Migration 2: Ajouter la colonne is_official à shared_repositories
+        if 'shared_repositories' in tables:
+            columns = inspector.get_columns('shared_repositories')
+            column_names = [col['name'] for col in columns]
+            
+            if 'is_official' not in column_names:
+                logger.info("🔄 Migration: Ajout de la colonne 'is_official' à shared_repositories...")
+                db.session.execute(text("ALTER TABLE shared_repositories ADD COLUMN is_official BOOLEAN DEFAULT FALSE;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'is_official' ajoutée")
+            
+            # Vérifier si user_id peut être NULL
+            for col in columns:
+                if col['name'] == 'user_id' and col.get('nullable') == False:
+                    logger.info("🔄 Migration: Modification de user_id pour accepter NULL...")
+                    db.session.execute(text("ALTER TABLE shared_repositories ALTER COLUMN user_id DROP NOT NULL;"))
+                    db.session.commit()
+                    logger.info("✅ user_id modifié pour accepter NULL")
+        
+        # Migration 3: Créer la table authorized_admins si elle n'existe pas
         if 'authorized_admins' not in tables:
             logger.info("🔄 Migration: Création de la table 'authorized_admins'...")
             db.session.execute(text("""
@@ -580,9 +585,9 @@ def run_migrations():
                     is_active BOOLEAN DEFAULT TRUE,
                     UNIQUE(user_id)
                 );
-                CREATE INDEX idx_auth_admin_email ON authorized_admins(email);
-                CREATE INDEX idx_auth_admin_user ON authorized_admins(user_id);
-                CREATE INDEX idx_auth_admin_active ON authorized_admins(is_active);
+                CREATE INDEX IF NOT EXISTS idx_auth_admin_email ON authorized_admins(email);
+                CREATE INDEX IF NOT EXISTS idx_auth_admin_user ON authorized_admins(user_id);
+                CREATE INDEX IF NOT EXISTS idx_auth_admin_active ON authorized_admins(is_active);
             """))
             db.session.commit()
             logger.info("✅ Table 'authorized_admins' créée")
@@ -594,3 +599,4 @@ def run_migrations():
 # Import pour les logs dans les migrations
 import logging
 logger = logging.getLogger(__name__)
+import os
