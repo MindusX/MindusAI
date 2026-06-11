@@ -2,6 +2,7 @@
 Routes pour le module Explore Hub - Mindus Forge
 Blueprint Flask pour l'exploration publique des dépôts et la synchronisation.
 VERSION AMÉLIORÉE : Routes admin pour chargement massif de dépôts GitHub.
+AVEC AFFICHAGE CORRECT DES STATISTIQUES (incluant dépôts officiels)
 """
 
 from flask import Blueprint, request, jsonify, session, current_app, render_template
@@ -17,7 +18,7 @@ from explore_handlers import (
     sync_popular_repos_to_hub,
     get_sync_status
 )
-from models import db, User
+from models import db, User, SharedRepository
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +71,10 @@ def get_public_repos():
 
 @explore_bp.route('/api/stats', methods=['GET'])
 def get_repos_stats():
-    """API publique pour récupérer les statistiques des dépôts indexés."""
+    """
+    API publique pour récupérer les statistiques des dépôts indexés.
+    INCLUT MAINTENANT LES DÉPÔTS OFFICIELS.
+    """
     try:
         stats = get_repository_stats()
         return jsonify(stats), 200 if stats.get('success') else 500
@@ -106,7 +110,6 @@ def is_admin_user() -> bool:
         return False
     
     try:
-        from models import User
         user = User.query.get(user_id)
         return user is not None and user.is_admin
     except Exception:
@@ -125,7 +128,6 @@ def admin_sync_popular_repos():
         - min_stars: nombre minimum d'étoiles (défaut: 50)
         - clear_existing: supprimer les anciens dépôts avant import (défaut: False)
     """
-    # Vérifier que l'utilisateur est admin
     if not is_admin_user():
         logger.warning(f"⛔ Tentative non autorisée d'accès à /admin/sync-popular")
         return jsonify({'success': False, 'error': 'Admin access required'}), 403
@@ -133,12 +135,11 @@ def admin_sync_popular_repos():
     try:
         data = request.get_json() or {}
         
-        limit = min(data.get('limit', 10000), 100000)  # Max 100 000
+        limit = min(data.get('limit', 10000), 100000)
         sort_by = data.get('sort_by', 'stars')
         min_stars = data.get('min_stars', 50)
         clear_existing = data.get('clear_existing', False)
         
-        # Récupérer le token GitHub depuis les variables d'environnement
         github_token = os.environ.get('GITHUB_PAT_TOKEN')
         
         if not github_token:
@@ -178,9 +179,7 @@ def admin_sync_popular_repos():
 
 @explore_bp.route('/api/admin/sync-status', methods=['GET'])
 def admin_sync_status():
-    """
-    Route ADMIN : Récupère l'état actuel de la synchronisation.
-    """
+    """Route ADMIN : Récupère l'état actuel de la synchronisation."""
     if not is_admin_user():
         return jsonify({'success': False, 'error': 'Admin access required'}), 403
     
@@ -195,21 +194,12 @@ def admin_sync_status():
 
 @explore_bp.route('/api/admin/clear-official', methods=['DELETE'])
 def admin_clear_official_repos():
-    """
-    Route ADMIN : Supprime tous les dépôts officiels (système) du hub.
-    """
+    """Route ADMIN : Supprime tous les dépôts officiels du hub."""
     if not is_admin_user():
         return jsonify({'success': False, 'error': 'Admin access required'}), 403
     
     try:
-        from explore_handlers import get_or_create_system_explore_user
-        system_user_id = get_or_create_system_explore_user()
-        
-        deleted_count = SharedRepository.query.filter_by(
-            user_id=system_user_id,
-            platform='github'
-        ).delete()
-        
+        deleted_count = SharedRepository.query.filter_by(is_official=True).delete()
         db.session.commit()
         
         logger.info(f"🗑️ Admin a supprimé {deleted_count} dépôts officiels")
@@ -223,6 +213,38 @@ def admin_clear_official_repos():
     except Exception as e:
         db.session.rollback()
         logger.error(f"Erreur dans admin_clear_official_repos: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# ROUTE DEBUG POUR VÉRIFIER L'ÉTAT DES DÉPÔTS
+# ============================================================
+
+@explore_bp.route('/api/debug/official-count', methods=['GET'])
+def debug_official_count():
+    """
+    Route DEBUG : Affiche le nombre de dépôts officiels.
+    Utilisée pour diagnostiquer les problèmes d'affichage.
+    """
+    try:
+        total = SharedRepository.query.count()
+        official = SharedRepository.query.filter_by(is_official=True).count()
+        with_user = SharedRepository.query.filter(SharedRepository.user_id.isnot(None)).count()
+        without_user = SharedRepository.query.filter(SharedRepository.user_id.is_(None)).count()
+        
+        # Récupérer un échantillon des dépôts officiels
+        sample = SharedRepository.query.filter_by(is_official=True).limit(5).all()
+        sample_data = [{'id': r.id, 'repo_name': r.repo_name, 'platform': r.platform} for r in sample]
+        
+        return jsonify({
+            'success': True,
+            'total_repositories': total,
+            'official_repositories': official,
+            'repositories_with_user': with_user,
+            'repositories_without_user': without_user,
+            'sample_official_repos': sample_data
+        })
+    except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -327,10 +349,3 @@ def get_sync_status_user():
     except Exception as e:
         logger.error(f"Erreur dans get_sync_status_user: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
-
-
-# ============================================================
-# IMPORT POUR ÉVITER LES IMPORTS CIRCULAIRES
-# ============================================================
-
-from models import SharedRepository
