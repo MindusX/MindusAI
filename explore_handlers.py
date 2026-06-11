@@ -2,6 +2,7 @@
 Handlers pour le module Explore Hub - Mindus Forge
 Gère la synchronisation des dépôts publics via les API tierces et l'indexation PostgreSQL.
 VERSION AMÉLIORÉE : Support du chargement massif de dépôts publics GitHub (jusqu'à 100 000)
+AVEC AFFICHAGE CORRECT DES DÉPÔTS OFFICIELS (user_id = NULL)
 """
 
 import logging
@@ -21,7 +22,7 @@ GITLAB_API_URL = "https://gitlab.com/api/v4"
 BITBUCKET_API_URL = "https://api.bitbucket.org/2.0"
 
 # ============================================================
-# NOUVEAU : CHARGEMENT MASSIF DE DÉPÔTS PUBLICS GITHUB
+# CHARGEMENT MASSIF DE DÉPÔTS PUBLICS GITHUB
 # ============================================================
 
 # Utilisateur système pour les dépôts officiels (créé automatiquement)
@@ -100,8 +101,6 @@ def fetch_popular_github_repos(
     else:
         logger.warning(f"⚠️ Pas de token GitHub - limite de 60 requêtes/heure")
     
-    # Construire la requête de recherche
-    # Recherche des dépôts publics avec au moins min_stars étoiles
     query = f"stars:>={min_stars}"
     
     if sort_by == "stars":
@@ -142,14 +141,11 @@ def fetch_popular_github_repos(
                 if len(repositories) >= limit:
                     break
                 
-                # Extraire les infos essentielles
                 language = repo.get('language', 'Unknown')
-                
-                # Estimer le nombre de fichiers (approximatif via size)
                 estimated_files = max(1, repo.get('size', 0) // 1024) if repo.get('size') else 0
                 
                 repositories.append({
-                    'repo_name': repo['name'],
+                    'repo_name': f"{repo['owner']['login']}/{repo['name']}",
                     'platform': 'github',
                     'html_url': repo['html_url'],
                     'clone_url': repo['clone_url'],
@@ -202,7 +198,7 @@ def sync_popular_repos_to_hub(
         if clear_existing:
             logger.info(f"🗑️ Suppression des anciens dépôts officiels...")
             deleted_count = SharedRepository.query.filter_by(
-                user_id=system_user_id,
+                is_official=True,
                 platform='github'
             ).delete()
             db.session.commit()
@@ -222,23 +218,13 @@ def sync_popular_repos_to_hub(
         # Statistiques
         inserted_count = 0
         updated_count = 0
-        skipped_count = 0
-        
-        # Noms des dépôts existants (pour éviter les doublons)
-        existing_repos = SharedRepository.query.filter_by(
-            user_id=system_user_id,
-            platform='github'
-        ).all()
-        existing_repo_names = {repo.repo_name for repo in existing_repos}
         
         for repo_data in repositories:
             repo_name = repo_data['repo_name']
-            full_name = f"{repo_data.get('owner', 'unknown')}/{repo_name}"
             
-            # Vérifier si le dépôt existe déjà (par nom complet pour plus de précision)
+            # Vérifier si le dépôt existe déjà (par nom complet)
             existing_repo = SharedRepository.query.filter_by(
-                user_id=system_user_id,
-                repo_name=full_name,
+                repo_name=repo_name,
                 platform='github'
             ).first()
             
@@ -249,19 +235,21 @@ def sync_popular_repos_to_hub(
                 existing_repo.description = repo_data.get('description', '')
                 existing_repo.tech_stack = repo_data.get('tech_stack', 'Unknown')
                 existing_repo.files_count = repo_data.get('files_count', 0)
+                existing_repo.is_official = True
                 existing_repo.updated_at = datetime.utcnow()
                 updated_count += 1
             else:
-                # Création
+                # Création - user_id = NULL car dépôt officiel
                 new_repo = SharedRepository(
-                    user_id=system_user_id,
-                    repo_name=full_name,
+                    user_id=None,  # Important: NULL pour les dépôts officiels
+                    repo_name=repo_name,
                     platform='github',
                     html_url=repo_data['html_url'],
                     clone_url=repo_data['clone_url'],
                     description=repo_data.get('description', ''),
                     tech_stack=repo_data.get('tech_stack', 'Unknown'),
                     files_count=repo_data.get('files_count', 0),
+                    is_official=True,
                     is_indexed_for_ai=False,
                     created_at=datetime.utcnow(),
                     updated_at=datetime.utcnow()
@@ -272,21 +260,20 @@ def sync_popular_repos_to_hub(
         db.session.commit()
         
         total_repos = SharedRepository.query.filter_by(
-            user_id=system_user_id,
-            platform='github'
+            platform='github',
+            is_official=True
         ).count()
         
         logger.info(
             f"✅ Synchronisation terminée: "
-            f"{inserted_count} insérés, {updated_count} mis à jour, {skipped_count} ignorés. "
-            f"Total dans le hub: {total_repos}"
+            f"{inserted_count} insérés, {updated_count} mis à jour. "
+            f"Total dépôts officiels dans le hub: {total_repos}"
         )
         
         return {
             'success': True,
             'inserted': inserted_count,
             'updated': updated_count,
-            'skipped': skipped_count,
             'total_in_hub': total_repos,
             'fetched': len(repositories)
         }
@@ -302,26 +289,22 @@ def get_sync_status() -> Dict[str, Any]:
     Récupère l'état actuel de la synchronisation des dépôts officiels.
     """
     try:
-        system_user_id = get_or_create_system_explore_user()
-        
         total_official_repos = SharedRepository.query.filter_by(
-            user_id=system_user_id,
-            platform='github'
+            is_official=True
         ).count()
         
         # Statistiques par tech stack
         tech_stats = db.session.query(
             SharedRepository.tech_stack,
             func.count(SharedRepository.id).label('count')
-        ).filter_by(
-            user_id=system_user_id,
-            platform='github'
-        ).group_by(SharedRepository.tech_stack).order_by(func.count(SharedRepository.id).desc()).limit(20).all()
+        ).filter_by(is_official=True).group_by(
+            SharedRepository.tech_stack
+        ).order_by(func.count(SharedRepository.id).desc()).limit(20).all()
         
         return {
             'success': True,
             'total_official_repos': total_official_repos,
-            'last_sync': None,  # À implémenter avec un champ last_sync
+            'last_sync': None,
             'top_tech_stacks': [{'tech': ts[0], 'count': ts[1]} for ts in tech_stats]
         }
         
@@ -335,14 +318,11 @@ def get_sync_status() -> Dict[str, Any]:
 # ============================================================
 
 def fetch_github_public_repos(access_token: str, username: str = None) -> List[Dict[str, Any]]:
-    """
-    Récupère tous les dépôts publics d'un utilisateur GitHub.
-    (Version améliorée avec meilleure gestion des erreurs)
-    """
+    """Récupère tous les dépôts publics d'un utilisateur GitHub."""
     repositories = []
     page = 1
     per_page = 100
-    max_pages = 50  # Limite de sécurité
+    max_pages = 50
     
     headers = {
         'Authorization': f'Bearer {access_token}',
@@ -568,6 +548,7 @@ def sync_user_public_repos(user_id: int, platform: str, access_token: str) -> Di
                 existing_repo.description = repo_data.get('description', '')
                 existing_repo.tech_stack = repo_data.get('tech_stack', 'Unknown')
                 existing_repo.files_count = repo_data.get('files_count', 0)
+                existing_repo.is_official = False
                 existing_repo.updated_at = datetime.utcnow()
                 updated_count += 1
             else:
@@ -580,6 +561,7 @@ def sync_user_public_repos(user_id: int, platform: str, access_token: str) -> Di
                     description=repo_data.get('description', ''),
                     tech_stack=repo_data.get('tech_stack', 'Unknown'),
                     files_count=repo_data.get('files_count', 0),
+                    is_official=False,
                     is_indexed_for_ai=False,
                     created_at=datetime.utcnow(),
                     updated_at=datetime.utcnow()
@@ -610,19 +592,29 @@ def sync_user_public_repos(user_id: int, platform: str, access_token: str) -> Di
         return {'success': False, 'error': str(e)}
 
 
+# ============================================================
+# FONCTIONS CORRIGÉES POUR L'AFFICHAGE DES DÉPÔTS OFFICIELS
+# ============================================================
+
 def get_public_hub_repositories(
     search_query: str = None,
     platform_filter: str = None,
     page: int = 1,
     per_page: int = 12
 ) -> Dict[str, Any]:
-    """Récupère les dépôts publics indexés avec pagination."""
+    """
+    Récupère les dépôts publics indexés avec pagination et filtres.
+    INCLUT MAINTENANT LES DÉPÔTS OFFICIELS (user_id = NULL).
+    """
     try:
+        # NE PAS filtrer par user_id - on veut TOUS les dépôts
         query = SharedRepository.query
         
+        # Appliquer le filtre de plateforme
         if platform_filter and platform_filter in ['github', 'gitlab', 'bitbucket']:
             query = query.filter_by(platform=platform_filter)
         
+        # Appliquer la recherche textuelle
         if search_query and search_query.strip():
             search_term = f"%{search_query.strip()}%"
             query = query.filter(
@@ -633,20 +625,31 @@ def get_public_hub_repositories(
                 )
             )
         
+        # Compter le total (TOUS les dépôts)
         total_count = query.count()
+        
+        # Calculer le décalage
         offset = (page - 1) * per_page
         
+        # Récupérer les dépôts avec pagination
         repositories = query.order_by(SharedRepository.created_at.desc()).offset(offset).limit(per_page).all()
         
+        # Formater les résultats
         results = []
         for repo in repositories:
             repo_dict = repo.to_dict()
+            # Gérer l'affichage pour les dépôts officiels (user_id = NULL)
             if repo.user:
                 repo_dict['user_name'] = repo.user.name or repo.user.username
                 repo_dict['user_username'] = repo.user.username
                 repo_dict['user_avatar'] = repo.user.avatar_url
+            else:
+                repo_dict['user_name'] = 'Explore Hub'
+                repo_dict['user_username'] = 'explore'
+                repo_dict['user_avatar'] = 'https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png'
             results.append(repo_dict)
         
+        # Calculer le nombre total de pages
         total_pages = (total_count + per_page - 1) // per_page if total_count > 0 else 1
         
         return {
@@ -680,8 +683,12 @@ def get_public_hub_repositories(
 
 
 def get_repository_stats() -> Dict[str, Any]:
-    """Récupère les statistiques globales des dépôts indexés."""
+    """
+    Récupère les statistiques globales des dépôts indexés.
+    INCLUT MAINTENANT LES DÉPÔTS OFFICIELS.
+    """
     try:
+        # Total TOUS les dépôts
         total_repos = SharedRepository.query.count()
         repos_by_platform = {}
         
@@ -689,6 +696,11 @@ def get_repository_stats() -> Dict[str, Any]:
             count = SharedRepository.query.filter_by(platform=platform).count()
             repos_by_platform[platform] = count
         
+        # Compter les dépôts officiels séparément
+        official_repos = SharedRepository.query.filter_by(is_official=True).count()
+        user_repos = SharedRepository.query.filter(SharedRepository.user_id.isnot(None)).count()
+        
+        # Top tech stacks
         top_tech_stacks = db.session.query(
             SharedRepository.tech_stack,
             func.count(SharedRepository.id).label('count')
@@ -697,6 +709,8 @@ def get_repository_stats() -> Dict[str, Any]:
         return {
             'success': True,
             'total_repositories': total_repos,
+            'official_repositories': official_repos,
+            'user_repositories': user_repos,
             'by_platform': repos_by_platform,
             'top_tech_stacks': [{'tech': ts[0], 'count': ts[1]} for ts in top_tech_stacks]
         }
@@ -719,6 +733,11 @@ def get_repository_by_id(repo_id: int) -> Optional[Dict[str, Any]]:
             result['user_username'] = repo.user.username
             result['user_avatar'] = repo.user.avatar_url
             result['user_bio'] = repo.user.bio
+        else:
+            result['user_name'] = 'Explore Hub'
+            result['user_username'] = 'explore'
+            result['user_avatar'] = 'https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png'
+            result['user_bio'] = 'Official curated repository'
         
         return result
         
