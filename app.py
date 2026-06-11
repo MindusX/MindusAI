@@ -41,24 +41,20 @@ else:
 # Configuration PostgreSQL avec Neon - Version corrigée SSL
 database_url = os.environ.get('DATABASE_URL')
 if database_url:
-    # Correction 1: postgres:// -> postgresql://
     if database_url.startswith('postgres://'):
         database_url = database_url.replace('postgres://', 'postgresql://', 1)
         logger.info("Correction: postgres:// -> postgresql://")
     
-    # Correction 2: sslmode=required -> sslmode=require
     if 'sslmode=required' in database_url:
         database_url = database_url.replace('sslmode=required', 'sslmode=require')
         logger.info("Correction: sslmode=required -> sslmode=require")
     
-    # Correction 3: Ajouter des paramètres de timeout et keepalive
     if '?' in database_url:
         database_url += "&connect_timeout=10&keepalives_idle=5&keepalives_count=5&keepalives_interval=5"
     else:
         database_url += "?connect_timeout=10&keepalives_idle=5&keepalives_count=5&keepalives_interval=5"
     
     app.config['SQLALCHEMY_DATABASE_URI'] = database_url
-    # OPTIMISATION: Réduire pool_size pour économiser la mémoire
     app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
         'pool_pre_ping': True,
         'pool_recycle': 300,
@@ -201,24 +197,45 @@ with app.app_context():
             logger.info(f"ℹ️ Migration is_restricted non nécessaire: {migrate_error}")
         
         # ============================================================
+        # MIGRATION: Ajouter la colonne is_official à shared_repositories
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            if 'shared_repositories' in inspector.get_table_names():
+                columns = inspector.get_columns('shared_repositories')
+                column_names = [col['name'] for col in columns]
+                
+                if 'is_official' not in column_names:
+                    logger.info("🔄 Migration: Ajout de la colonne 'is_official' à shared_repositories...")
+                    db.session.execute(text("ALTER TABLE shared_repositories ADD COLUMN is_official BOOLEAN DEFAULT FALSE;"))
+                    db.session.commit()
+                    logger.info("✅ Colonne 'is_official' ajoutée")
+                
+                # Vérifier si user_id peut être NULL
+                for col in columns:
+                    if col['name'] == 'user_id' and not col.get('nullable', True):
+                        logger.info("🔄 Migration: Modification de user_id pour accepter NULL...")
+                        db.session.execute(text("ALTER TABLE shared_repositories ALTER COLUMN user_id DROP NOT NULL;"))
+                        db.session.commit()
+                        logger.info("✅ user_id modifié pour accepter NULL")
+                        
+        except Exception as migrate_error:
+            logger.info(f"ℹ️ Migration shared_repositories non nécessaire: {migrate_error}")
+        
+        # ============================================================
         # MIGRATION: Convertir scopes de VARCHAR à TEXT
         # ============================================================
         try:
             inspector = inspect(db.engine)
-            columns = inspector.get_columns('user_personal_tokens')
-            current_type = None
-            for col in columns:
-                if col['name'] == 'scopes':
-                    current_type = str(col['type'])
-                    break
-            
-            if current_type and 'VARCHAR' in current_type.upper():
-                logger.info("🔄 Migration: Conversion de la colonne 'scopes' de VARCHAR à TEXT...")
-                db.session.execute(text("ALTER TABLE user_personal_tokens ALTER COLUMN scopes TYPE TEXT;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'scopes' migrée avec succès de VARCHAR à TEXT")
-            else:
-                logger.info("✅ Colonne 'scopes' déjà au format TEXT")
+            if 'user_personal_tokens' in inspector.get_table_names():
+                columns = inspector.get_columns('user_personal_tokens')
+                for col in columns:
+                    if col['name'] == 'scopes' and 'VARCHAR' in str(col['type']).upper():
+                        logger.info("🔄 Migration: Conversion de la colonne 'scopes' de VARCHAR à TEXT...")
+                        db.session.execute(text("ALTER TABLE user_personal_tokens ALTER COLUMN scopes TYPE TEXT;"))
+                        db.session.commit()
+                        logger.info("✅ Colonne 'scopes' migrée avec succès")
+                        break
                 
         except Exception as migrate_error:
             logger.info(f"ℹ️ Migration scopes non nécessaire: {migrate_error}")
@@ -228,16 +245,15 @@ with app.app_context():
         # ============================================================
         try:
             inspector = inspect(db.engine)
-            columns = inspector.get_columns('subscriptions')
-            has_vip_column = any(col['name'] == 'vip_activated_at' for col in columns)
-            
-            if not has_vip_column:
-                logger.info("🔄 Migration: Ajout de la colonne 'vip_activated_at' à la table subscriptions...")
-                db.session.execute(text("ALTER TABLE subscriptions ADD COLUMN vip_activated_at TIMESTAMP;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'vip_activated_at' ajoutée avec succès")
-            else:
-                logger.info("✅ Colonne 'vip_activated_at' déjà présente")
+            if 'subscriptions' in inspector.get_table_names():
+                columns = inspector.get_columns('subscriptions')
+                has_vip_column = any(col['name'] == 'vip_activated_at' for col in columns)
+                
+                if not has_vip_column:
+                    logger.info("🔄 Migration: Ajout de la colonne 'vip_activated_at' à la table subscriptions...")
+                    db.session.execute(text("ALTER TABLE subscriptions ADD COLUMN vip_activated_at TIMESTAMP;"))
+                    db.session.commit()
+                    logger.info("✅ Colonne 'vip_activated_at' ajoutée avec succès")
                 
         except Exception as migrate_error:
             logger.info(f"ℹ️ Migration vip_activated_at non nécessaire: {migrate_error}")
@@ -304,6 +320,34 @@ with app.app_context():
             logger.info(f"ℹ️ Création table authorized_admins non nécessaire: {migrate_error}")
         
         # ============================================================
+        # MIGRATION: Créer l'utilisateur système pour Explore Hub
+        # ============================================================
+        try:
+            from models import User
+            system_user = User.query.filter_by(username="explore_hub_system", platform="system").first()
+            
+            if not system_user:
+                logger.info("🔄 Migration: Création de l'utilisateur système pour Explore Hub...")
+                system_user = User(
+                    username="explore_hub_system",
+                    name="Explore Hub System",
+                    email="system@explore.mindusforge.com",
+                    platform="system",
+                    platform_id="system_0",
+                    is_active=True,
+                    created_at=datetime.utcnow(),
+                    last_login=datetime.utcnow()
+                )
+                db.session.add(system_user)
+                db.session.commit()
+                logger.info(f"✅ Utilisateur système Explore Hub créé (ID: {system_user.id})")
+            else:
+                logger.info(f"✅ Utilisateur système Explore Hub déjà existant (ID: {system_user.id})")
+                
+        except Exception as e:
+            logger.warning(f"⚠️ Erreur création utilisateur système: {e}")
+        
+        # ============================================================
         # CONFIGURATION ADMIN INITIAL: Définir un premier admin via variable d'environnement
         # ============================================================
         try:
@@ -330,33 +374,23 @@ with app.app_context():
         logger.info(f"📋 Tables existantes: {tables}")
         
         # Vérifications des tables importantes
-        if 'subscriptions' in tables:
-            logger.info("✅ Table 'subscriptions' créée")
-        else:
-            logger.warning("⚠️ Table 'subscriptions' non trouvée")
+        important_tables = ['subscriptions', 'shared_repositories', 'forge_tasks', 
+                           'chat_sessions', 'chat_messages', 'user_personal_tokens', 
+                           'vip_codes', 'authorized_admins']
+        for table in important_tables:
+            if table in tables:
+                logger.info(f"✅ Table '{table}' créée")
+            else:
+                logger.warning(f"⚠️ Table '{table}' non trouvée")
         
-        if 'shared_repositories' in tables:
-            logger.info("✅ Table 'shared_repositories' créée")
-        else:
-            logger.warning("⚠️ Table 'shared_repositories' non trouvée")
-        
-        if 'forge_tasks' in tables:
-            logger.info("✅ Table 'forge_tasks' créée")
-        
-        if 'chat_sessions' in tables:
-            logger.info("✅ Table 'chat_sessions' créée")
-        
-        if 'chat_messages' in tables:
-            logger.info("✅ Table 'chat_messages' créée")
-        
-        if 'user_personal_tokens' in tables:
-            logger.info("✅ Table 'user_personal_tokens' créée")
-        
-        if 'vip_codes' in tables:
-            logger.info("✅ Table 'vip_codes' créée")
-        
-        if 'authorized_admins' in tables:
-            logger.info("✅ Table 'authorized_admins' créée")
+        # Afficher le nombre de dépôts dans Explore Hub
+        try:
+            from models import SharedRepository
+            total_repos = SharedRepository.query.count()
+            official_repos = SharedRepository.query.filter_by(is_official=True).count()
+            logger.info(f"📊 Explore Hub: {total_repos} dépôts au total ({official_repos} officiels)")
+        except Exception as e:
+            logger.warning(f"⚠️ Impossible de compter les dépôts Explore Hub: {e}")
         
     except Exception as e:
         logger.warning(f"⚠️ Attention création tables: {str(e)}")
@@ -382,9 +416,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Explore: {e}")
     
-    # ============================================================
-    # BLUEPRINT VIP
-    # ============================================================
     try:
         from vip_routes import vip_bp
         app.register_blueprint(vip_bp)
@@ -392,9 +423,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint VIP: {e}")
     
-    # ============================================================
-    # BLUEPRINT ADMIN (NOUVEAU)
-    # ============================================================
     try:
         from admin_routes import admin_bp
         app.register_blueprint(admin_bp)
