@@ -83,34 +83,89 @@ def get_user_email_directly_from_baserow(app, user_id):
 
 def extract_files_from_ai_response(response_content: str) -> list:
     """
-    Extrait les fichiers d'une réponse IA en RESPECTANT les noms donnés par l'IA.
+    Extrait les fichiers d'une réponse IA en RESPECTANT STRICTEMENT les noms donnés par l'IA.
     
-    Formats supportés (par ordre de priorité):
-    1. Bloc JSON: ```json\n{"files": [{"path": "...", "content": "..."}]}\n```
-    2. Blocs de code avec nom: ```python:routes/user_routes.py\ncode\n```
-    3. Blocs de code simples (fallback avec détection intelligente)
+    PRIORITÉS (de la plus fiable à la moins fiable):
+    1. Blocs markdown avec titre explicite: ## Fichier: chemin/vers/fichier.py
+    2. Blocs de code avec nom dans l'en-tête: ```python:routes/user_routes.py
+    3. Bloc JSON complet: ```json\n{"files": [...]}\n```
+    4. Bloc JSON inline (sans backticks)
+    5. Fallback avec détection intelligente (NE RENOMME JAMAIS si un nom est trouvé)
     
     Returns:
-        Liste de fichiers avec 'path' et 'content'
+        Liste de dictionnaires avec 'path' et 'content'
     """
     files = []
     
     # ============================================================
-    # FORMAT 1: Bloc JSON (le plus fiable - l'IA répond souvent comme ça)
+    # NETTOYAGE INITIAL: Supprimer les commentaires JSON
+    # ============================================================
+    def clean_json_string(json_str):
+        """Nettoie les commentaires JSON (// et /* */)"""
+        # Supprimer les commentaires sur une ligne //
+        json_str = re.sub(r'//.*?$', '', json_str, flags=re.MULTILINE)
+        # Supprimer les commentaires multi-lignes /* */
+        json_str = re.sub(r'/\*.*?\*/', '', json_str, flags=re.DOTALL)
+        return json_str
+    
+    # ============================================================
+    # FORMAT 1: Blocs markdown avec titre explicite (PLUS FIABLE)
+    # Exemple: ## Fichier: app.py
+    #         ```python
+    #         print("Hello")
+    #         ```
+    # ============================================================
+    markdown_file_pattern = r'##\s*Fichier\s*:\s*([^\n]+)\n+```(\w*)\n([\s\S]*?)```'
+    matches = re.findall(markdown_file_pattern, response_content, re.IGNORECASE)
+    
+    for filepath, lang, code in matches:
+        if filepath and filepath.strip():
+            files.append({
+                'path': filepath.strip(),
+                'content': code.strip()
+            })
+            logger.info(f"📄 [Markdown] Fichier original: {filepath.strip()}")
+    
+    if files:
+        logger.info(f"✅ {len(files)} fichier(s) extraits des blocs markdown avec titre")
+        return files
+    
+    # ============================================================
+    # FORMAT 2: Blocs de code avec nom dans l'en-tête
+    # Exemple: ```python:routes/user_routes.py
+    # ============================================================
+    named_code_pattern = r'```(\w+):([^\n]+)\n([\s\S]*?)```'
+    matches = re.findall(named_code_pattern, response_content)
+    
+    for lang, filepath, code in matches:
+        if filepath and filepath.strip():
+            files.append({
+                'path': filepath.strip(),
+                'content': code.strip()
+            })
+            logger.info(f"📄 [Named] Fichier original: {filepath.strip()}")
+    
+    if files:
+        logger.info(f"✅ {len(files)} fichier(s) extraits des blocs nommés")
+        return files
+    
+    # ============================================================
+    # FORMAT 3: Bloc JSON complet
     # ============================================================
     json_pattern = r'```json\s*\n([\s\S]*?)\n```'
     json_matches = re.findall(json_pattern, response_content)
     
     for json_str in json_matches:
         try:
-            data = json.loads(json_str.strip())
+            cleaned_json = clean_json_string(json_str.strip())
+            data = json.loads(cleaned_json)
             if 'files' in data and isinstance(data['files'], list):
                 for file_data in data['files']:
                     if file_data.get('path') and file_data.get('content') is not None:
                         path = file_data['path'].strip()
                         content = str(file_data['content'])
                         files.append({'path': path, 'content': content})
-                        logger.info(f"📄 [JSON] Fichier: {path}")
+                        logger.info(f"📄 [JSON] Fichier original: {path}")
                 if files:
                     logger.info(f"✅ {len(files)} fichier(s) extraits du JSON")
                     return files
@@ -119,50 +174,57 @@ def extract_files_from_ai_response(response_content: str) -> list:
             continue
     
     # ============================================================
-    # FORMAT 2: Blocs de code avec nom dans l'en-tête
-    # Exemple: ```python:routes/user_routes.py
+    # FORMAT 4: Bloc JSON inline (sans backticks)
     # ============================================================
-    named_code_pattern = r'```(\w+(?::[^:\n]+)?)\n([\s\S]*?)```'
-    matches = re.findall(named_code_pattern, response_content)
-    
-    for lang_with_name, code in matches:
-        filename = None
-        language = lang_with_name
-        
-        # Extraire le nom du fichier si présent (séparé par ':')
-        if ':' in lang_with_name:
-            parts = lang_with_name.split(':', 1)
-            language = parts[0]
-            filename = parts[1].strip()
-        
-        if filename and filename != '':
-            # On a un nom de fichier explicite - on l'utilise TEL QUEL
-            files.append({'path': filename, 'content': code.strip()})
-            logger.info(f"📄 [Named] Fichier: {filename}")
-        else:
-            # Pas de nom explicite - fallback vers détection intelligente
-            detection = smart_file_detection(code, language)
-            files.append({'path': detection['path'], 'content': code.strip()})
-            logger.info(f"📄 [Named/Fallback] Fichier: {detection['path']}")
-    
-    if files:
-        logger.info(f"✅ {len(files)} fichier(s) extraits des blocs nommés")
-        return files
+    json_inline_match = re.search(r'\{[\s\S]*?"files"[\s\S]*?\[[\s\S]*?\][\s\S]*?\}', response_content)
+    if json_inline_match:
+        try:
+            cleaned_json = clean_json_string(json_inline_match.group())
+            data = json.loads(cleaned_json)
+            if 'files' in data and isinstance(data['files'], list):
+                for file_data in data['files']:
+                    if file_data.get('path') and file_data.get('content') is not None:
+                        path = file_data['path'].strip()
+                        content = str(file_data['content'])
+                        files.append({'path': path, 'content': content})
+                        logger.info(f"📄 [JSON Inline] Fichier original: {path}")
+                if files:
+                    logger.info(f"✅ {len(files)} fichier(s) extraits du JSON inline")
+                    return files
+        except json.JSONDecodeError as e:
+            logger.warning(f"Erreur parsing JSON inline: {e}")
     
     # ============================================================
-    # FORMAT 3: Fallback - extraction simple sans noms
+    # FORMAT 5: Blocs de code simples (avec détection intelligente)
+    # NE RENOMME QUE SI ABSOLUMENT NÉCESSAIRE
     # ============================================================
     simple_pattern = r'```(\w*)\n([\s\S]*?)```'
     simple_matches = re.findall(simple_pattern, response_content)
     
     for idx, (language, code) in enumerate(simple_matches):
-        detection = smart_file_detection(code, language or 'text')
-        files.append({'path': detection['path'], 'content': code.strip()})
-        logger.info(f"📄 [Fallback] Fichier: {detection['path']}")
+        # Tentative de détection d'un nom depuis le contexte
+        context_before = response_content[:response_content.find(f'```{language}')] if response_content.find(f'```{language}') > 0 else ''
+        
+        # Chercher un nom de fichier dans les lignes précédentes
+        filename_match = re.search(r'([\w\-/]+\.\w+)[\s\n]*```', context_before, re.IGNORECASE)
+        if filename_match:
+            filename = filename_match.group(1).strip()
+            files.append({'path': filename, 'content': code.strip()})
+            logger.info(f"📄 [Simple/Context] Fichier détecté: {filename}")
+        else:
+            # Fallback intelligent - mais on garde un nom logique
+            detection = smart_file_detection(code, language or 'text')
+            files.append({'path': detection['path'], 'content': code.strip()})
+            logger.info(f"📄 [Simple/Fallback] Fichier: {detection['path']}")
     
     if files:
         logger.info(f"✅ {len(files)} fichier(s) extraits en fallback")
+        return files
     
+    # ============================================================
+    # PAS DE FICHIERS TROUVÉS
+    # ============================================================
+    logger.warning("⚠️ Aucun fichier extrait de la réponse IA")
     return files
 
 
