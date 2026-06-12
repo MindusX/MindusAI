@@ -5,6 +5,7 @@ CORRECTION MAJEURE: Utilisation de la table user_personal_tokens pour les PAT.
 AVEC DÉDUCTION DES CRÉDITS À CHAQUE GÉNÉRATION.
 CORRECTION GITLAB: Gestion correcte de la création de dépôt + push en deux étapes.
 AVEC SUPPORT MULTI-PROVIDERS POUR LA GÉNÉRATION DE CODE.
+AVEC RESPECT STRICT DES NOMS DE FICHIERS DONNÉS PAR L'IA.
 """
 
 import os
@@ -143,7 +144,11 @@ class ForgeEngine:
         return self._call_api_with_fallback(prompt, feature='forge')
 
     def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
-        """Genere la structure du code."""
+        """
+        Genere la structure du code.
+        VERSION CORRIGÉE: Garde les noms de fichiers EXACTEMENT comme donnés par l'IA.
+        AUCUN RENOMMAGE AUTOMATIQUE.
+        """
         try:
             full_prompt = f"Genere le code complet pour : {user_prompt}"
             if project_context:
@@ -170,6 +175,10 @@ class ForgeEngine:
                         result['files'] = []
                         logger.warning("La reponse ne contient pas de liste 'files'")
                     
+                    # ============================================================
+                    # VALIDATION UNIQUEMENT - PAS DE RENOMMAGE
+                    # On garde les chemins EXACTEMENT comme fournis par l'IA
+                    # ============================================================
                     valid_files = []
                     generic_names_count = 0
                     
@@ -178,14 +187,22 @@ class ForgeEngine:
                             path = str(f.get('path'))
                             content = str(f.get('content'))
                             
+                            # Détecter les noms génériques (warning seulement, pas de renommage)
                             if re.match(r'^file_\d+\.\w+$', path) or re.match(r'^script_\d+\.\w+$', path):
                                 generic_names_count += 1
-                                logger.warning(f"⚠️ Nom generique detecte: {path}")
+                                logger.warning(f"⚠️ Nom generique detecte (mais conserve tel quel): {path}")
                             
+                            # Validation basique: pas de chemins dangereux
+                            if '..' in path or path.startswith('/'):
+                                logger.warning(f"⚠️ Chemin suspect ignore: {path}")
+                                continue
+                            
+                            # GARDER LE NOM EXACT DONNÉ PAR L'IA
                             valid_files.append({
-                                "path": path,
+                                "path": path,      # CONSERVATION STRICTE
                                 "content": content
                             })
+                            logger.info(f"📄 Fichier conserve tel quel: {path}")
                     
                     if valid_files:
                         result['files'] = valid_files
@@ -193,9 +210,13 @@ class ForgeEngine:
                         if 'project_name' not in result:
                             result['project_name'] = "mindus_project"
                         
-                        logger.info(f"✅ Generation terminee: {len(result['files'])} fichiers crees")
+                        logger.info(f"✅ Generation terminee: {len(result['files'])} fichiers crees (noms originaux conserves)")
                         if generic_names_count > 0:
-                            logger.warning(f"   ⚠️ Attention: {generic_names_count} fichier(s) avec nom generique detecte(s)")
+                            logger.warning(f"   ⚠️ Attention: {generic_names_count} fichier(s) avec nom generique detecte(s) mais conserves")
+                        
+                        # Log de tous les fichiers pour debug
+                        for f in result['files']:
+                            logger.info(f"   📄 {f['path']}")
                         
                         return result
                     else:
@@ -203,8 +224,10 @@ class ForgeEngine:
                         
                 except json.JSONDecodeError as je:
                     logger.error(f"Echec du decodage JSON: {je}")
+                    logger.error(f"JSON string (debut): {json_str[:500]}")
             else:
                 logger.warning("Aucun objet JSON trouve dans la reponse")
+                logger.warning(f"Reponse (debut): {response[:500]}")
             
             return self._default_project(user_prompt)
             
@@ -603,16 +626,18 @@ class ForgeEngine:
                     except Exception as e:
                         logger.warning(f"Impossible PAT: {e}")
                 
-                # Génération du code
+                # Génération du code - LES NOMS SONT CONSERVÉS TELS QUELS
+                logger.info(f"🤖 Generation du code pour: {user_prompt[:100]}...")
                 gen = self.generate_code(user_prompt, project_context)
                 files = gen.get("files", [])
                 
                 if not files:
+                    logger.warning("Aucun fichier genere, utilisation du projet par defaut")
                     files = [{"path": "README.md", "content": f"# Mindus Project\n\nPrompt: {user_prompt}"}]
                 
                 logger.info(f"📁 Fichiers generes: {len(files)}")
                 for f in files:
-                    logger.info(f"   📄 {f['path']}")
+                    logger.info(f"   📄 {f['path']} (conserve tel quel)")
                 
                 # Push
                 result = None
@@ -657,7 +682,7 @@ class ForgeEngine:
                         task.files_count = len(files)
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
-                    logger.info(f"✅ Tache {task_id} terminee")
+                    logger.info(f"✅ Tache {task_id} terminee avec {len(files)} fichiers")
                 else:
                     error = result.get("error", "Push failed") if result else "Internal error"
                     if task:
