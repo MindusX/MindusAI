@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Admin Dashboard · Mindus Forge</title>
-  <meta name="description" content="Administration panel for Mindus Forge">
+  <meta name="description" content="Administration panel for Mindus Forge - Manage users, VIP codes, API keys, and settings">
   
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -162,6 +162,20 @@
       color: white;
     }
 
+    .provider-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0.2rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.6rem;
+      font-weight: 600;
+    }
+    .provider-active { background: #dcfce7; color: #166534; }
+    .provider-inactive { background: #fee2e2; color: #991b1b; }
+    .key-active { background: #dbeafe; color: #1e40af; }
+    .key-inactive { background: #fef3c7; color: #92400e; }
+
     .btn-icon {
       padding: 0.4rem;
       border-radius: 0.4rem;
@@ -294,7 +308,7 @@
       background: white;
       border-radius: 0.75rem;
       box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
-      width: 200px;
+      width: 220px;
       z-index: 60;
       opacity: 0;
       visibility: hidden;
@@ -355,6 +369,20 @@
       color: white;
     }
 
+    /* API Key card styles */
+    .api-provider-card {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      transition: all 0.2s;
+    }
+    .api-provider-card:hover {
+      background: white;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
     /* Responsive */
     @media (max-width: 768px) {
       .admin-table th, .admin-table td {
@@ -366,6 +394,7 @@
       .sidebar { width: 85%; right: -85%; }
       .modal-container { width: 95%; padding: 1rem; }
       .tab-btn { padding: 0.4rem 0.7rem; font-size: 0.75rem; }
+      .api-provider-card { padding: 0.75rem; }
     }
 
     @media (max-width: 480px) {
@@ -417,6 +446,10 @@
       <i data-lucide="shield" class="w-5 h-5"></i>
       <span>Admin Management</span>
     </div>
+    <div onclick="switchTab('apikeys'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-apikeys-nav">
+      <i data-lucide="key" class="w-5 h-5"></i>
+      <span>API Keys</span>
+    </div>
     <div onclick="switchTab('settings'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-settings-nav">
       <i data-lucide="settings" class="w-5 h-5"></i>
       <span>Settings</span>
@@ -451,7 +484,7 @@
 </nav>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-  <!-- Navigation Tabs - 4 boutons visibles sur mobile -->
+  <!-- Navigation Tabs -->
   <div class="nav-tabs-container">
     <button onclick="switchTab('users')" class="tab-btn active" id="tab-users-btn">
       <i data-lucide="users" class="w-4 h-4 inline mr-1"></i> Users
@@ -463,7 +496,7 @@
       <i data-lucide="bar-chart-3" class="w-4 h-4 inline mr-1"></i> Analytics
     </button>
     
-    <!-- Bouton More (visible sur tous les écrans, contient les autres onglets) -->
+    <!-- Bouton More -->
     <div class="relative">
       <button onclick="toggleMoreMenu()" id="moreMenuBtn" class="tab-btn inline-flex items-center gap-1">
         <i data-lucide="more-horizontal" class="w-4 h-4"></i> More
@@ -475,6 +508,10 @@
           <button onclick="switchTab('admins'); closeMoreMenu();" class="more-menu-item">
             <i data-lucide="shield" class="w-5 h-5"></i>
             <span>Admin Management</span>
+          </button>
+          <button onclick="switchTab('apikeys'); closeMoreMenu();" class="more-menu-item">
+            <i data-lucide="key" class="w-5 h-5"></i>
+            <span>API Keys</span>
           </button>
           <button onclick="switchTab('settings'); closeMoreMenu();" class="more-menu-item">
             <i data-lucide="settings" class="w-5 h-5"></i>
@@ -512,7 +549,7 @@
         <tbody id="usersTableBody">
           <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading users...</td></tr>
         </tbody>
-      </table>
+       </table>
     </div>
 
     <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
@@ -595,7 +632,6 @@
   <!-- TAB: ADMIN MANAGEMENT -->
   <div id="admins-tab" class="tab-content animate-content" style="display: none;">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <!-- Add Admin Card -->
       <div class="stat-card p-6">
         <h3 class="text-lg font-semibold text-gray-900 mb-4">➕ Add Administrator</h3>
         <p class="text-sm text-gray-500 mb-4">Enter the email of the user you want to promote to administrator.</p>
@@ -611,7 +647,6 @@
         </div>
       </div>
 
-      <!-- Admin List Card -->
       <div class="stat-card p-6">
         <h3 class="text-lg font-semibold text-gray-900 mb-4">👑 Administrator List</h3>
         <div class="admin-table overflow-x-auto">
@@ -629,6 +664,35 @@
             </tbody>
           </table>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: API KEYS (NOUVEAU) -->
+  <div id="apikeys-tab" class="tab-content animate-content" style="display: none;">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
+      <h2 class="text-xl font-semibold text-gray-900">🔑 API Keys Management</h2>
+      <div class="flex gap-2">
+        <button onclick="refreshApiProviders()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4 inline mr-1"></i> Refresh
+        </button>
+        <button onclick="showAddProviderModal()" class="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition">
+          <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i> Add Provider
+        </button>
+      </div>
+    </div>
+
+    <div id="apiProvidersList" class="space-y-4">
+      <div class="text-center py-8 text-gray-500">Loading API providers...</div>
+    </div>
+
+    <div class="mt-6 stat-card p-4">
+      <h3 class="text-md font-semibold text-gray-900 mb-3">📊 API Usage Statistics (Last 7 days)</h3>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div><p class="text-xs text-gray-500">Total Calls</p><p class="text-xl font-bold" id="apiTotalCalls">0</p></div>
+        <div><p class="text-xs text-gray-500">Successful</p><p class="text-xl font-bold text-green-600" id="apiSuccessfulCalls">0</p></div>
+        <div><p class="text-xs text-gray-500">Success Rate</p><p class="text-xl font-bold" id="apiSuccessRate">0%</p></div>
+        <div><p class="text-xs text-gray-500">Active Providers</p><p class="text-xl font-bold" id="apiActiveProviders">0</p></div>
       </div>
     </div>
   </div>
@@ -666,7 +730,6 @@
     document.getElementById('sidebarOverlay').classList.remove('open'); 
   }
   
-  // More Menu functions
   function toggleMoreMenu() {
     const menu = document.getElementById('moreMenuCard');
     menu.classList.toggle('show');
@@ -676,7 +739,6 @@
     menu.classList.remove('show');
   }
   
-  // Close more menu when clicking outside
   document.addEventListener('click', function(event) {
     const menu = document.getElementById('moreMenuCard');
     const btn = document.getElementById('moreMenuBtn');
@@ -688,30 +750,28 @@
   function switchTab(tab) {
     closeMoreMenu();
     
-    // Cacher tous les contenus
     document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
     const targetTab = document.getElementById(`${tab}-tab`);
     if (targetTab) targetTab.style.display = 'block';
     
-    // Mettre à jour les classes actives des boutons
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     const activeBtn = document.getElementById(`tab-${tab}-btn`);
     if (activeBtn) activeBtn.classList.add('active');
     
-    // Mettre à jour la sidebar
     document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
     const activeNav = document.getElementById(`tab-${tab}-nav`);
     if (activeNav) activeNav.classList.add('active');
     
-    // Charger les données si nécessaire
     if (tab === 'users') loadUsers();
     if (tab === 'admins') loadAdmins();
     if (tab === 'vip') loadVipCodes();
     if (tab === 'analytics') loadStats();
+    if (tab === 'apikeys') { loadApiProviders(); loadApiStats(); }
     
     setTimeout(initLucide, 100);
   }
 
+  // ==================== USER MANAGEMENT ====================
   async function loadUsers() {
     try {
       const response = await fetch(`/admin/api/users?page=${currentPage}&per_page=20&search=${encodeURIComponent(currentSearch)}&plan_filter=${currentPlanFilter}`);
@@ -738,7 +798,7 @@
         <td class="font-mono">${u.forge_credits}</td>
         <td><span class="status-badge ${u.is_active ? 'status-active' : 'status-inactive'}">${u.is_active ? 'Active' : 'Suspended'}</span></td>
         <td>${u.is_super_admin ? '<span class="super-admin-badge"><i data-lucide="crown" class="w-3 h-3"></i> Super Admin</span>' : (u.is_admin ? '<span class="admin-badge"><i data-lucide="shield" class="w-3 h-3"></i> Admin</span>' : '<span class="text-gray-400 text-xs">—</span>')}</td>
-        <td><div class="flex gap-1"><button onclick="openUserModal(${u.id}, '${escapeHtml(u.name || '')}', '${escapeHtml(u.email || '')}', ${u.is_active}, ${u.is_admin}, '${u.plan_type}', ${u.forge_credits})" class="btn-icon"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="suspendUser(${u.id}, ${u.is_active})" class="btn-icon"><i data-lucide="${u.is_active ? 'pause-circle' : 'play-circle'}" class="w-4 h-4"></i></button><button onclick="restrictUser(${u.id})" class="btn-icon" title="Restrict/Unrestrict"><i data-lucide="ban" class="w-4 h-4"></i></button><button onclick="deleteUser(${u.id})" class="btn-icon text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>
+        <td><div class="flex gap-1"><button onclick="openUserModal(${u.id}, '${escapeHtml(u.name || '')}', '${escapeHtml(u.email || '')}', ${u.is_active}, ${u.is_admin}, '${u.plan_type}', ${u.forge_credits})" class="btn-icon"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="suspendUser(${u.id}, ${u.is_active})" class="btn-icon"><i data-lucide="${u.is_active ? 'pause-circle' : 'play-circle'}" class="w-4 h-4"></i></button><button onclick="restrictUser(${u.id})" class="btn-icon" title="Restrict"><i data-lucide="ban" class="w-4 h-4"></i></button><button onclick="deleteUser(${u.id})" class="btn-icon text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>
       </tr>
     `).join('');
     setTimeout(initLucide, 50);
@@ -748,10 +808,7 @@
     const modalHtml = `
       <div class="modal-overlay show" id="userModal">
         <div class="modal-container">
-          <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-semibold">Edit User</h3>
-            <button onclick="closeUserModal()" class="text-gray-400 hover:text-gray-600">✕</button>
-          </div>
+          <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold">Edit User</h3><button onclick="closeUserModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
           <input type="text" id="editName" value="${escapeHtml(name)}" placeholder="Name" class="form-input mb-3">
           <input type="email" id="editEmail" value="${escapeHtml(email)}" placeholder="Email" class="form-input mb-3">
           <select id="editPlan" class="form-input mb-3">
@@ -761,18 +818,9 @@
             <option value="vip_enterprise" ${planType === 'vip_enterprise' ? 'selected' : ''}>VIP Enterprise (10000 credits)</option>
           </select>
           <input type="number" id="editCredits" value="${credits}" class="form-input mb-3" placeholder="Credits">
-          <label class="flex items-center mb-2 cursor-pointer">
-            <input type="checkbox" id="editIsActive" ${isActive ? 'checked' : ''} class="mr-2">
-            <span class="text-sm text-gray-700">✅ Active Account</span>
-          </label>
-          <label class="flex items-center mb-4 cursor-pointer">
-            <input type="checkbox" id="editIsAdmin" ${isAdmin ? 'checked' : ''} class="mr-2">
-            <span class="text-sm text-gray-700"><i data-lucide="shield" class="w-4 h-4 inline mr-1 text-amber-600"></i> 👑 Admin (full access to admin panel)</span>
-          </label>
-          <div class="flex gap-2">
-            <button onclick="saveUserEdit(${id})" class="flex-1 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Save Changes</button>
-            <button onclick="closeUserModal()" class="flex-1 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition">Cancel</button>
-          </div>
+          <label class="flex items-center mb-2 cursor-pointer"><input type="checkbox" id="editIsActive" ${isActive ? 'checked' : ''} class="mr-2"><span class="text-sm text-gray-700">Active Account</span></label>
+          <label class="flex items-center mb-4 cursor-pointer"><input type="checkbox" id="editIsAdmin" ${isAdmin ? 'checked' : ''} class="mr-2"><span class="text-sm text-gray-700">Admin (full access)</span></label>
+          <div class="flex gap-2"><button onclick="saveUserEdit(${id})" class="flex-1 py-2 bg-blue-600 text-white rounded-lg">Save</button><button onclick="closeUserModal()" class="flex-1 py-2 border rounded-lg">Cancel</button></div>
         </div>
       </div>
     `;
@@ -792,117 +840,311 @@
       is_admin: document.getElementById('editIsAdmin').checked
     };
     try {
-      const response = await fetch(`/admin/api/users/${id}`, { 
-        method: 'PUT', 
-        headers: { 'Content-Type': 'application/json' }, 
-        body: JSON.stringify(data) 
-      });
+      const response = await fetch(`/admin/api/users/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
       const result = await response.json();
-      if (result.success) {
-        showToast('✅ User updated successfully');
-        closeUserModal();
-        loadUsers();
-        loadStats();
-        loadAdmins();
-      } else {
-        showToast(result.error || 'Error updating user', true);
-      }
-    } catch(e) { showToast('Error updating user', true); }
+      if (result.success) { showToast('User updated'); closeUserModal(); loadUsers(); loadStats(); loadAdmins(); }
+      else showToast(result.error || 'Error', true);
+    } catch(e) { showToast('Error', true); }
   }
 
   function suspendUser(id, isActive) { updateUserStatus(id, !isActive); }
-  async function restrictUser(id) { 
-    const restrict = confirm('Restrict this user? They will be blocked from accessing the platform.');
-    if (restrict) {
-      try {
-        await fetch(`/admin/api/users/${id}/restrict`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ restrict: true }) });
-        showToast('User restricted');
-        loadUsers();
-      } catch(e) { showToast('Error', true); }
-    }
-  }
-  function deleteUser(id) { if (confirm('⚠️ Permanently delete this user? All their data will be lost.')) performDeleteUser(id); }
+  async function restrictUser(id) { if (confirm('Restrict this user?')) { await fetch(`/admin/api/users/${id}/restrict`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ restrict: true }) }); showToast('User restricted'); loadUsers(); } }
+  function deleteUser(id) { if (confirm('Permanently delete this user?')) performDeleteUser(id); }
+  async function updateUserStatus(id, suspend) { await fetch(`/admin/api/users/${id}/suspend`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ suspend }) }); showToast(suspend ? 'Suspended' : 'Activated'); loadUsers(); }
+  async function performDeleteUser(id) { await fetch(`/admin/api/users/${id}`, { method: 'DELETE' }); showToast('User deleted'); loadUsers(); loadStats(); }
 
-  async function updateUserStatus(id, suspend) {
-    try { 
-      await fetch(`/admin/api/users/${id}/suspend`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ suspend }) }); 
-      showToast(suspend ? 'User suspended' : 'User activated');
-      loadUsers(); 
-    } catch(e) { showToast('Error', true); }
-  }
-  
-  async function performDeleteUser(id) {
-    try { 
-      await fetch(`/admin/api/users/${id}`, { method: 'DELETE' }); 
-      showToast('User deleted');
-      loadUsers(); 
-      loadStats();
-    } catch(e) { showToast('Error deleting user', true); }
-  }
-
+  // ==================== ADMIN MANAGEMENT ====================
   async function loadAdmins() {
-    try {
-      const response = await fetch('/admin/api/admins');
-      const data = await response.json();
-      if (data.success) {
-        renderAdminsTable(data.admins);
-      }
-    } catch(e) { console.error(e); }
+    try { const r = await fetch('/admin/api/admins'); const d = await r.json(); if (d.success) renderAdminsTable(d.admins); } catch(e) { console.error(e); }
   }
 
   function renderAdminsTable(admins) {
     const tbody = document.getElementById('adminsTableBody');
-    if (!admins || admins.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-gray-500">No administrators found</td></tr>';
-      return;
-    }
+    if (!admins || admins.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-gray-500">No administrators</td></tr>'; return; }
     tbody.innerHTML = admins.map(a => `
-      <tr class="border-b">
-        <td class="py-2"><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs">${a.name ? a.name.charAt(0) : 'U'}</div>${escapeHtml(a.name)}</div></td>
-        <td class="py-2 text-gray-600">${escapeHtml(a.email)}</td>
-        <td class="py-2">${a.is_super_admin ? '<span class="super-admin-badge"><i data-lucide="crown" class="w-3 h-3"></i> Super Admin</span>' : '<span class="admin-badge"><i data-lucide="shield" class="w-3 h-3"></i> Admin</span>'}</td>
-        <td class="py-2">${!a.is_super_admin ? `<button onclick="removeAdmin(${a.id})" class="text-red-500 hover:text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-gray-400">—</span>'}</td>
-      </tr>
+      <tr class="border-b"><td class="py-2"><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs">${a.name ? a.name.charAt(0) : 'U'}</div>${escapeHtml(a.name)}</div></td>
+      <td class="py-2 text-gray-600">${escapeHtml(a.email)}</td>
+      <td class="py-2">${a.is_super_admin ? '<span class="super-admin-badge"> Super Admin</span>' : '<span class="admin-badge"> Admin</span>'}</td>
+      <td class="py-2">${!a.is_super_admin ? `<button onclick="removeAdmin(${a.id})" class="text-red-500 hover:text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-gray-400">—</span>'}</td></tr>
     `).join('');
     setTimeout(initLucide, 50);
   }
 
   async function addAdmin() {
     const email = document.getElementById('adminEmailInput').value.trim();
-    if (!email) { showToast('Please enter an email', true); return; }
-    try {
-      const response = await fetch('/admin/api/admins', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      const data = await response.json();
-      if (data.success) {
-        showToast('✅ Administrator added successfully');
-        document.getElementById('adminEmailInput').value = '';
-        loadAdmins();
-        loadUsers();
-      } else {
-        showToast(data.error || 'Error adding admin', true);
-      }
-    } catch(e) { showToast('Error adding admin', true); }
+    if (!email) { showToast('Enter an email', true); return; }
+    try { const r = await fetch('/admin/api/admins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); const d = await r.json(); if (d.success) { showToast('Admin added'); document.getElementById('adminEmailInput').value = ''; loadAdmins(); loadUsers(); } else showToast(d.error || 'Error', true); } catch(e) { showToast('Error', true); }
   }
 
-  async function removeAdmin(adminId) {
-    if (!confirm('Remove this administrator?')) return;
-    try {
-      const response = await fetch(`/admin/api/admins/${adminId}`, { method: 'DELETE' });
-      const data = await response.json();
-      if (data.success) {
-        showToast('✅ Administrator removed');
-        loadAdmins();
-        loadUsers();
-      } else {
-        showToast(data.error || 'Error removing admin', true);
-      }
-    } catch(e) { showToast('Error removing admin', true); }
+  async function removeAdmin(adminId) { if (confirm('Remove this administrator?')) { await fetch(`/admin/api/admins/${adminId}`, { method: 'DELETE' }); showToast('Admin removed'); loadAdmins(); loadUsers(); } }
+
+  // ==================== VIP CODES ====================
+  async function loadVipCodes() {
+    try { const r = await fetch('/admin/api/vip-codes'); const d = await r.json(); if (d.success) { document.getElementById('vipCodesTableBody').innerHTML = d.codes.map(c => `<tr class="border-b"><td class="py-2 font-mono text-xs">${c.code}</td><td class="py-2">${c.plan_type}</td><td class="py-2">${c.used_count}/${c.max_uses}</td><td class="py-2">${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'Never'}</td><td class="py-2"><button onclick="deleteVipCode(${c.id})" class="text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`).join(''); setTimeout(initLucide, 50); } } catch(e) { console.error(e); }
+  }
+  
+  async function generateVipCode() {
+    const plan_type = document.getElementById('vipPlanType').value, max_uses = parseInt(document.getElementById('vipMaxUses').value), expires_days = document.getElementById('vipExpiresDays').value ? parseInt(document.getElementById('vipExpiresDays').value) : null;
+    try { const r = await fetch('/admin/api/vip-codes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan_type, max_uses, expires_days }) }); const d = await r.json(); if (d.success) { document.getElementById('generatedCodeValue').innerText = d.code; document.getElementById('generatedCode').classList.remove('hidden'); loadVipCodes(); } else alert('Error: ' + d.error); } catch(e) { alert('Error'); }
+  }
+  
+  function copyGeneratedCode() { navigator.clipboard.writeText(document.getElementById('generatedCodeValue').innerText); alert('Copied!'); }
+  async function deleteVipCode(id) { if (confirm('Delete this VIP code?')) { await fetch(`/admin/api/vip-codes/${id}`, { method: 'DELETE' }); loadVipCodes(); } }
+
+  // ==================== STATISTICS ====================
+  async function loadStats() {
+    try { const r = await fetch('/admin/api/stats'); const d = await r.json(); if (d.success) {
+      document.getElementById('statTotalUsers').innerText = d.users.total; document.getElementById('statActiveUsers').innerText = d.users.active;
+      const vipCount = (d.subscriptions.vip_solo||0)+(d.subscriptions.vip_pro||0)+(d.subscriptions.vip_enterprise||0);
+      document.getElementById('statVipUsers').innerText = vipCount; document.getElementById('statTotalCredits').innerText = d.subscriptions.total_credits;
+      document.getElementById('forgeTotal').innerText = d.forge.total_tasks; document.getElementById('forgeCompleted').innerText = d.forge.completed;
+      document.getElementById('forgeFailed').innerText = d.forge.failed; const pct = d.forge.total_tasks ? (d.forge.completed/d.forge.total_tasks)*100 : 0;
+      document.getElementById('forgeProgressBar').style.width = pct+'%'; document.getElementById('chatTotal').innerText = d.chat.total_messages;
+      if (platformChart) platformChart.destroy(); platformChart = new Chart(document.getElementById('platformChart'), { type: 'doughnut', data: { labels: ['GitHub', 'GitLab', 'Bitbucket'], datasets: [{ data: [d.users.by_platform.github||0, d.users.by_platform.gitlab||0, d.users.by_platform.bitbucket||0], backgroundColor: ['#24292e', '#fc6d26', '#0052cc'] }] } });
+      if (subscriptionChart) subscriptionChart.destroy(); subscriptionChart = new Chart(document.getElementById('subscriptionChart'), { type: 'bar', data: { labels: ['Free', 'VIP Solo', 'VIP Pro', 'VIP Enterprise'], datasets: [{ label: 'Users', data: [d.subscriptions.free||0, d.subscriptions.vip_solo||0, d.subscriptions.vip_pro||0, d.subscriptions.vip_enterprise||0], backgroundColor: '#3b82f6' }] } });
+    } } catch(e) { console.error(e); }
   }
 
+  // ==================== API KEYS MANAGEMENT ====================
+  async function loadApiProviders() {
+    try {
+      const response = await fetch('/admin/api/providers/with-keys');
+      const data = await response.json();
+      if (data.success) {
+        renderApiProviders(data.providers);
+        document.getElementById('apiActiveProviders').innerText = data.providers.filter(p => p.provider.is_active && p.has_active_key).length;
+      } else { document.getElementById('apiProvidersList').innerHTML = '<div class="text-center py-8 text-red-500">Error loading providers</div>'; }
+    } catch(e) { console.error(e); document.getElementById('apiProvidersList').innerHTML = '<div class="text-center py-8 text-gray-500">Error loading providers</div>'; }
+  }
+
+  function renderApiProviders(providers) {
+    if (!providers || providers.length === 0) {
+      document.getElementById('apiProvidersList').innerHTML = '<div class="text-center py-8 text-gray-500">No API providers configured</div>';
+      return;
+    }
+    
+    document.getElementById('apiProvidersList').innerHTML = providers.map(p => `
+      <div class="api-provider-card">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+              <i data-lucide="key" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <h3 class="font-semibold text-gray-900">${escapeHtml(p.provider.display_name)}</h3>
+              <p class="text-xs text-gray-500 font-mono">${escapeHtml(p.provider.name)}</p>
+            </div>
+          </div>
+          <div class="flex gap-2 mt-2 sm:mt-0">
+            <span class="provider-badge ${p.provider.is_active ? 'provider-active' : 'provider-inactive'}">
+              <i data-lucide="${p.provider.is_active ? 'check-circle' : 'x-circle'}" class="w-3 h-3"></i> ${p.provider.is_active ? 'Active' : 'Inactive'}
+            </span>
+            <span class="provider-badge ${p.has_active_key ? 'key-active' : 'key-inactive'}">
+              <i data-lucide="${p.has_active_key ? 'key' : 'alert-circle'}" class="w-3 h-3"></i> ${p.has_active_key ? 'Key configured' : 'No key'}
+            </span>
+            <button onclick="showAddKeyModal(${p.provider.id}, '${escapeHtml(p.provider.display_name)}')" class="btn-icon" title="Add API Key"><i data-lucide="plus-circle" class="w-4 h-4 text-green-600"></i></button>
+            <button onclick="showProviderModal(${p.provider.id}, '${escapeHtml(p.provider.name)}', '${escapeHtml(p.provider.display_name)}', '${escapeHtml(p.provider.base_url)}', '${escapeHtml(p.provider.default_model)}', ${p.provider.is_active}, ${p.provider.priority})" class="btn-icon" title="Edit Provider"><i data-lucide="edit-2" class="w-4 h-4 text-blue-600"></i></button>
+          </div>
+        </div>
+        <div class="text-xs text-gray-500 mb-2">Base URL: <code class="bg-gray-100 px-1 rounded">${escapeHtml(p.provider.base_url)}</code> | Model: <code class="bg-gray-100 px-1 rounded">${escapeHtml(p.provider.default_model)}</code> | Priority: ${p.provider.priority}</div>
+        ${p.provider.description ? `<p class="text-xs text-gray-500 mb-2">${escapeHtml(p.provider.description)}</p>` : ''}
+        ${p.keys && p.keys.length > 0 ? `
+          <div class="mt-3 pt-3 border-t border-gray-100">
+            <p class="text-xs font-medium text-gray-700 mb-2">API Keys:</p>
+            ${p.keys.map(k => `
+              <div class="flex justify-between items-center text-xs py-1 border-b border-gray-50">
+                <div class="flex items-center gap-2">
+                  <span class="provider-badge ${k.is_active && !k.is_expired ? 'key-active' : 'key-inactive'}">
+                    <i data-lucide="${k.is_active && !k.is_expired ? 'check' : 'x'}" class="w-3 h-3"></i>
+                  </span>
+                  <span class="font-mono text-gray-600">••••••••</span>
+                  <span class="text-gray-400">Added: ${k.created_at ? new Date(k.created_at).toLocaleDateString() : 'unknown'}</span>
+                  ${k.usage_count > 0 ? `<span class="text-gray-400">Uses: ${k.usage_count}</span>` : ''}
+                </div>
+                <div class="flex gap-1">
+                  <button onclick="testExistingKey(${k.id}, '${p.provider.name}')" class="btn-icon" title="Test Key"><i data-lucide="wifi" class="w-3 h-3 text-blue-500"></i></button>
+                  <button onclick="deleteKey(${k.id})" class="btn-icon" title="Delete Key"><i data-lucide="trash-2" class="w-3 h-3 text-red-500"></i></button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div class="mt-3 text-xs text-amber-600">⚠️ No API key configured. Add one to enable this provider.</div>'}
+      </div>
+    `).join('');
+    setTimeout(initLucide, 100);
+  }
+
+  async function loadApiStats() {
+    try {
+      const response = await fetch('/admin/api/stats/usage?days=7');
+      const data = await response.json();
+      if (data.success) {
+        document.getElementById('apiTotalCalls').innerText = data.total_calls || 0;
+        document.getElementById('apiSuccessfulCalls').innerText = data.successful_calls || 0;
+        document.getElementById('apiSuccessRate').innerText = Math.round(data.success_rate || 0) + '%';
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  function showAddKeyModal(providerId, providerName) {
+    const modalHtml = `
+      <div class="modal-overlay show" id="addKeyModal">
+        <div class="modal-container">
+          <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold">Add API Key for ${escapeHtml(providerName)}</h3><button onclick="closeAddKeyModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
+          <div class="space-y-4">
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">API Key</label><input type="password" id="newKeyValue" placeholder="sk-..." class="form-input"></div>
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">Expires (days, optional)</label><input type="number" id="newKeyExpires" placeholder="Leave empty for no expiration" class="form-input"></div>
+            <div class="flex gap-2"><button onclick="testAndAddKey(${providerId})" class="flex-1 py-2 bg-blue-600 text-white rounded-lg">Test & Add</button><button onclick="closeAddKeyModal()" class="flex-1 py-2 border rounded-lg">Cancel</button></div>
+            <div id="keyTestResult" class="hidden mt-2 p-2 rounded text-sm"></div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    setTimeout(initLucide, 50);
+  }
+
+  function closeAddKeyModal() { document.getElementById('addKeyModal')?.remove(); }
+
+  async function testAndAddKey(providerId) {
+    const keyValue = document.getElementById('newKeyValue').value.trim();
+    if (!keyValue) { showToast('Enter an API key', true); return; }
+    
+    const resultDiv = document.getElementById('keyTestResult');
+    resultDiv.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin inline mr-2"></i> Testing key...';
+    resultDiv.classList.remove('hidden');
+    setTimeout(initLucide, 50);
+    
+    try {
+      const testResponse = await fetch('/admin/api/keys/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider_id: providerId, key_value: keyValue }) });
+      const testData = await testResponse.json();
+      
+      if (testData.success) {
+        resultDiv.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 inline mr-2 text-green-600"></i> ${testData.message}`;
+        resultDiv.className = 'mt-2 p-2 rounded text-sm bg-green-50 text-green-700';
+        
+        const expiresDays = document.getElementById('newKeyExpires').value ? parseInt(document.getElementById('newKeyExpires').value) : null;
+        const addResponse = await fetch(`/admin/api/providers/${providerId}/keys`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key_value: keyValue, expires_days: expiresDays }) });
+        const addData = await addResponse.json();
+        
+        if (addData.success) {
+          showToast('✅ API key added successfully');
+          closeAddKeyModal();
+          loadApiProviders();
+        } else { showToast(addData.error || 'Error adding key', true); }
+      } else {
+        resultDiv.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 inline mr-2 text-red-600"></i> ${testData.error || 'Invalid key'}`;
+        resultDiv.className = 'mt-2 p-2 rounded text-sm bg-red-50 text-red-700';
+      }
+      setTimeout(initLucide, 50);
+    } catch(e) { resultDiv.innerHTML = 'Error testing key'; resultDiv.className = 'mt-2 p-2 rounded text-sm bg-red-50 text-red-700'; }
+  }
+
+  async function testExistingKey(keyId, providerName) {
+    showToast(`Testing key for ${providerName}...`);
+    try {
+      const response = await fetch(`/admin/api/keys/${keyId}/test`, { method: 'GET' });
+      const data = await response.json();
+      if (data.success) showToast(`✅ ${data.message}`);
+      else showToast(`❌ Key invalid: ${data.error}`, true);
+    } catch(e) { showToast('Error testing key', true); }
+  }
+
+  async function deleteKey(keyId) {
+    if (confirm('Delete this API key?')) {
+      await fetch(`/admin/api/keys/${keyId}`, { method: 'DELETE' });
+      showToast('Key deleted');
+      loadApiProviders();
+    }
+  }
+
+  function showProviderModal(id, name, displayName, baseUrl, defaultModel, isActive, priority) {
+    const modalHtml = `
+      <div class="modal-overlay show" id="providerModal">
+        <div class="modal-container">
+          <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold">Edit Provider</h3><button onclick="closeProviderModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
+          <div class="space-y-3">
+            <input type="text" id="editDisplayName" value="${escapeHtml(displayName)}" placeholder="Display Name" class="form-input">
+            <input type="text" id="editBaseUrl" value="${escapeHtml(baseUrl)}" placeholder="Base URL" class="form-input">
+            <input type="text" id="editDefaultModel" value="${escapeHtml(defaultModel)}" placeholder="Default Model" class="form-input">
+            <input type="number" id="editPriority" value="${priority}" placeholder="Priority (1=highest)" class="form-input">
+            <label class="flex items-center"><input type="checkbox" id="editIsActive" ${isActive ? 'checked' : ''} class="mr-2"><span class="text-sm text-gray-700">Active</span></label>
+            <div class="flex gap-2"><button onclick="saveProvider(${id})" class="flex-1 py-2 bg-blue-600 text-white rounded-lg">Save Changes</button><button onclick="closeProviderModal()" class="flex-1 py-2 border rounded-lg">Cancel</button></div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    setTimeout(initLucide, 50);
+  }
+
+  function closeProviderModal() { document.getElementById('providerModal')?.remove(); }
+
+  async function saveProvider(id) {
+    const data = {
+      display_name: document.getElementById('editDisplayName').value,
+      base_url: document.getElementById('editBaseUrl').value,
+      default_model: document.getElementById('editDefaultModel').value,
+      priority: parseInt(document.getElementById('editPriority').value),
+      is_active: document.getElementById('editIsActive').checked
+    };
+    try {
+      const response = await fetch(`/admin/api/providers/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const result = await response.json();
+      if (result.success) { showToast('Provider updated'); closeProviderModal(); loadApiProviders(); }
+      else showToast(result.error || 'Error', true);
+    } catch(e) { showToast('Error', true); }
+  }
+
+  function showAddProviderModal() {
+    const modalHtml = `
+      <div class="modal-overlay show" id="addProviderModal">
+        <div class="modal-container">
+          <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold">Add New Provider</h3><button onclick="closeAddProviderModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
+          <div class="space-y-3">
+            <input type="text" id="newProviderName" placeholder="Provider name (e.g., cohere)" class="form-input">
+            <input type="text" id="newProviderDisplayName" placeholder="Display Name (e.g., Cohere)" class="form-input">
+            <input type="text" id="newProviderBaseUrl" placeholder="Base URL" class="form-input">
+            <input type="text" id="newProviderDefaultModel" placeholder="Default Model" class="form-input">
+            <input type="number" id="newProviderPriority" value="10" placeholder="Priority" class="form-input">
+            <div class="flex gap-2"><button onclick="createProvider()" class="flex-1 py-2 bg-blue-600 text-white rounded-lg">Create Provider</button><button onclick="closeAddProviderModal()" class="flex-1 py-2 border rounded-lg">Cancel</button></div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    setTimeout(initLucide, 50);
+  }
+
+  function closeAddProviderModal() { document.getElementById('addProviderModal')?.remove(); }
+
+  async function createProvider() {
+    const data = {
+      name: document.getElementById('newProviderName').value.trim().toLowerCase(),
+      display_name: document.getElementById('newProviderDisplayName').value.trim(),
+      base_url: document.getElementById('newProviderBaseUrl').value.trim(),
+      default_model: document.getElementById('newProviderDefaultModel').value.trim(),
+      priority: parseInt(document.getElementById('newProviderPriority').value) || 10
+    };
+    if (!data.name || !data.display_name || !data.base_url || !data.default_model) { showToast('All fields required', true); return; }
+    try {
+      const response = await fetch('/admin/api/providers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      const result = await response.json();
+      if (result.success) { showToast('Provider created'); closeAddProviderModal(); loadApiProviders(); }
+      else showToast(result.error || 'Error', true);
+    } catch(e) { showToast('Error', true); }
+  }
+
+  function refreshApiProviders() { loadApiProviders(); loadApiStats(); }
+
+  // ==================== UTILITIES ====================
+  function prevPage() { if (currentPage > 1) { currentPage--; loadUsers(); } }
+  function nextPage() { if (currentPage < totalPages) { currentPage++; loadUsers(); } }
+  
+  document.getElementById('searchUsers')?.addEventListener('input', e => { currentSearch = e.target.value; currentPage = 1; loadUsers(); });
+  document.getElementById('planFilter')?.addEventListener('change', e => { currentPlanFilter = e.target.value; currentPage = 1; loadUsers(); });
+  
+  function saveSettings() { alert('Settings saved (demo)'); }
   function showToast(message, isError = false) {
     const toast = document.createElement('div');
     toast.className = `fixed bottom-4 right-4 px-4 py-2 rounded-lg text-white z-50 ${isError ? 'bg-red-500' : 'bg-gray-800'}`;
@@ -911,82 +1153,9 @@
     setTimeout(() => toast.remove(), 3000);
   }
 
-  async function loadVipCodes() {
-    try { 
-      const r = await fetch('/admin/api/vip-codes'); 
-      const d = await r.json(); 
-      if (d.success) { 
-        document.getElementById('vipCodesTableBody').innerHTML = d.codes.map(c => `<tr class="border-b"><td class="py-2 font-mono text-xs">${c.code}</td><td class="py-2">${c.plan_type}</td><td class="py-2">${c.used_count}/${c.max_uses}</td><td class="py-2">${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'Never'}</td><td class="py-2"><button onclick="deleteVipCode(${c.id})" class="text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`).join(''); 
-        setTimeout(initLucide, 50);
-      } 
-    } catch(e) { console.error(e); }
-  }
-  
-  async function generateVipCode() {
-    const plan_type = document.getElementById('vipPlanType').value, 
-          max_uses = parseInt(document.getElementById('vipMaxUses').value), 
-          expires_days = document.getElementById('vipExpiresDays').value ? parseInt(document.getElementById('vipExpiresDays').value) : null;
-    try { 
-      const r = await fetch('/admin/api/vip-codes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan_type, max_uses, expires_days }) }); 
-      const d = await r.json(); 
-      if (d.success) { 
-        document.getElementById('generatedCodeValue').innerText = d.code; 
-        document.getElementById('generatedCode').classList.remove('hidden'); 
-        loadVipCodes(); 
-      } else alert('Error: ' + d.error); 
-    } catch(e) { alert('Error'); }
-  }
-  
-  function copyGeneratedCode() { navigator.clipboard.writeText(document.getElementById('generatedCodeValue').innerText); alert('Copied!'); }
-  
-  async function deleteVipCode(id) { 
-    if (confirm('Delete this VIP code?')) { 
-      await fetch(`/admin/api/vip-codes/${id}`, { method: 'DELETE' }); 
-      loadVipCodes(); 
-    } 
-  }
-
-  async function loadStats() {
-    try { 
-      const r = await fetch('/admin/api/stats'); 
-      const d = await r.json(); 
-      if (d.success) {
-        document.getElementById('statTotalUsers').innerText = d.users.total; 
-        document.getElementById('statActiveUsers').innerText = d.users.active;
-        const vipCount = (d.subscriptions.vip_solo||0)+(d.subscriptions.vip_pro||0)+(d.subscriptions.vip_enterprise||0);
-        document.getElementById('statVipUsers').innerText = vipCount; 
-        document.getElementById('statTotalCredits').innerText = d.subscriptions.total_credits;
-        document.getElementById('forgeTotal').innerText = d.forge.total_tasks; 
-        document.getElementById('forgeCompleted').innerText = d.forge.completed;
-        document.getElementById('forgeFailed').innerText = d.forge.failed; 
-        const pct = d.forge.total_tasks ? (d.forge.completed/d.forge.total_tasks)*100 : 0;
-        document.getElementById('forgeProgressBar').style.width = pct+'%'; 
-        document.getElementById('chatTotal').innerText = d.chat.total_messages;
-        if (platformChart) platformChart.destroy(); 
-        platformChart = new Chart(document.getElementById('platformChart'), { type: 'doughnut', data: { labels: ['GitHub', 'GitLab', 'Bitbucket'], datasets: [{ data: [d.users.by_platform.github||0, d.users.by_platform.gitlab||0, d.users.by_platform.bitbucket||0], backgroundColor: ['#24292e', '#fc6d26', '#0052cc'] }] } });
-        if (subscriptionChart) subscriptionChart.destroy(); 
-        subscriptionChart = new Chart(document.getElementById('subscriptionChart'), { type: 'bar', data: { labels: ['Free', 'VIP Solo', 'VIP Pro', 'VIP Enterprise'], datasets: [{ label: 'Users', data: [d.subscriptions.free||0, d.subscriptions.vip_solo||0, d.subscriptions.vip_pro||0, d.subscriptions.vip_enterprise||0], backgroundColor: '#3b82f6' }] } });
-      }
-    } catch(e) { console.error(e); }
-  }
-
-  function prevPage() { if (currentPage > 1) { currentPage--; loadUsers(); } }
-  function nextPage() { if (currentPage < totalPages) { currentPage++; loadUsers(); } }
-  
-  document.getElementById('searchUsers')?.addEventListener('input', e => { currentSearch = e.target.value; currentPage = 1; loadUsers(); });
-  document.getElementById('planFilter')?.addEventListener('change', e => { currentPlanFilter = e.target.value; currentPage = 1; loadUsers(); });
-  
-  function saveSettings() { alert('Settings saved (demo)'); }
-
   function escapeHtml(t) { if (!t) return ''; const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
 
-  window.addEventListener('load', () => { 
-    initLucide(); 
-    loadUsers(); 
-    loadStats(); 
-    document.getElementById('tab-users-btn').classList.add('active');
-    document.getElementById('tab-users-nav').classList.add('active');
-  });
+  window.addEventListener('load', () => { initLucide(); loadUsers(); loadStats(); });
   setTimeout(initLucide, 100);
 </script>
 </body>
