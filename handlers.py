@@ -5,6 +5,7 @@ Version migrée vers PostgreSQL avec gestion des sessions de chat, PAT utilisate
 et fonctions admin avec bcrypt.
 AVEC GESTION COMPLÈTE DES ADMINISTRATEURS (SUPER ADMIN + ADMINS AUTORISÉS)
 AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
+VERSION AVEC DÉBOGAGE AMÉLIORÉ POUR LES CONVERSATIONS
 """
 
 import os
@@ -892,6 +893,7 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
             )
             db.session.add(new_session)
             db.session.commit()
+            logger.info(f"✅ Nouvelle session chat créée: {conversation_id} pour user {user_id_int}")
         else:
             existing_session.updated_at = datetime.utcnow()
             if existing_session.title == 'Nouvelle discussion' and role == 'user':
@@ -900,6 +902,7 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
                     title += '...'
                 existing_session.title = title
                 db.session.commit()
+                logger.info(f"🔄 Titre mis à jour pour session {conversation_id}: {title}")
         
         return {
             'id': new_message.id,
@@ -956,12 +959,20 @@ def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, li
 def get_user_conversations(app, user_id: str, limit: int = 50):
     """
     Récupère la liste des conversations d'un utilisateur.
-    Version CORRIGÉE - récupère TOUTES les conversations sans filtre problématique.
+    Version CORRIGÉE avec logs de debug améliorés.
     """
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        logger.info(f"🔍 get_user_conversations appelé pour user_id: {user_id_int}")
+        logger.info(f"🔍 [DEBUG] get_user_conversations appelé pour user_id: {user_id_int}")
+        
+        # Vérifier d'abord combien de messages existent pour cet utilisateur
+        total_messages = ChatMessage.query.filter_by(user_id=user_id_int).count()
+        logger.info(f"📊 [DEBUG] Total messages trouvés pour user {user_id_int}: {total_messages}")
+        
+        if total_messages == 0:
+            logger.info(f"ℹ️ [DEBUG] Aucun message trouvé pour user {user_id_int}")
+            return []
         
         from sqlalchemy import func, text
         
@@ -986,10 +997,10 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
         
         conversations_data = result.fetchall()
         
-        logger.info(f"📊 Conversations trouvées en base: {len(conversations_data)} pour user {user_id_int}")
+        logger.info(f"📊 [DEBUG] Conversations uniques trouvées: {len(conversations_data)} pour user {user_id_int}")
         
         if not conversations_data:
-            logger.info(f"ℹ️ Aucune conversation trouvée pour user {user_id_int}")
+            logger.info(f"ℹ️ [DEBUG] Aucune conversation groupée trouvée pour user {user_id_int}")
             return []
         
         conversations = []
@@ -998,6 +1009,8 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
             message_count = row[1]
             created_at = row[2]
             updated_at = row[3]
+            
+            logger.info(f"   [DEBUG] Conversation {conv_id}: {message_count} messages")
             
             # Récupérer le premier message utilisateur pour le titre
             first_user_msg = ChatMessage.query.filter_by(
@@ -1038,14 +1051,14 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 )
                 db.session.add(session_obj)
                 db.session.commit()
-                logger.info(f"✅ Nouvelle session créée: {conv_id} - {title}")
+                logger.info(f"✅ [DEBUG] Nouvelle session créée: {conv_id} - {title}")
             else:
                 # Mettre à jour le titre si nécessaire
                 if session_obj.title == 'Nouvelle discussion' and title != 'Nouvelle conversation':
                     session_obj.title = title
                     session_obj.updated_at = datetime.utcnow()
                     db.session.commit()
-                    logger.info(f"🔄 Titre mis à jour pour {conv_id}: {title}")
+                    logger.info(f"🔄 [DEBUG] Titre mis à jour pour {conv_id}: {title}")
             
             # Format du dernier message pour l'affichage
             last_message_preview = ""
@@ -1063,11 +1076,11 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 'created_at': created_at.isoformat() if created_at else datetime.utcnow().isoformat()
             })
         
-        logger.info(f"📋 {len(conversations)} conversation(s) formatée(s) pour user {user_id_int}")
+        logger.info(f"📋 [DEBUG] {len(conversations)} conversation(s) formatée(s) pour user {user_id_int}")
         return conversations
         
     except Exception as e:
-        logger.error(f"❌ Exception récupération conversations: {str(e)}")
+        logger.error(f"❌ [DEBUG] Exception dans get_user_conversations: {str(e)}")
         import traceback
         traceback.print_exc()
         return []
@@ -1076,10 +1089,10 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
 def delete_conversation(app, user_id: str, conversation_id: str):
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
-        ChatMessage.query.filter_by(user_id=user_id_int, conversation_id=str(conversation_id)).delete()
-        ChatSession.query.filter_by(user_id=user_id_int, session_uuid=str(conversation_id)).delete()
+        deleted_messages = ChatMessage.query.filter_by(user_id=user_id_int, conversation_id=str(conversation_id)).delete()
+        deleted_sessions = ChatSession.query.filter_by(user_id=user_id_int, session_uuid=str(conversation_id)).delete()
         db.session.commit()
-        logger.info(f"🗑️ Conversation {conversation_id} supprimée pour user {user_id_int}")
+        logger.info(f"🗑️ Conversation {conversation_id} supprimée pour user {user_id_int} - {deleted_messages} messages supprimés")
         return True
     except Exception as e:
         db.session.rollback()
