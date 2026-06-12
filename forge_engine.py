@@ -3,6 +3,7 @@ Moteur de forge pour la génération et le push de code IA vers les plateformes 
 Version robuste, optimisée pour le traitement en RAM (Zero-Storage).
 CORRECTION MAJEURE: Utilisation de la table user_personal_tokens pour les PAT.
 AVEC DÉDUCTION DES CRÉDITS À CHAQUE GÉNÉRATION.
+CORRECTION GITLAB: Gestion correcte de la création de dépôt + push en deux étapes.
 """
 
 import os
@@ -413,7 +414,10 @@ class ForgeEngine:
     def push_to_gitlab(self, token: str, project_id: str, files: List[Dict], 
                       branch: str = "main", msg: str = "AI Update",
                       user_pat_token: str = None) -> Dict:
-        """Push vers GitLab avec priorite au PAT utilisateur."""
+        """
+        Push vers GitLab avec priorite au PAT utilisateur.
+        CORRECTION MAJEURE: Création du dépôt et push en deux étapes séparées.
+        """
         try:
             # Priorite au PAT utilisateur
             effective_token = user_pat_token if user_pat_token else token
@@ -421,49 +425,216 @@ class ForgeEngine:
             if not effective_token:
                 return {"success": False, "error": "Aucun token valide pour GitLab"}
             
-            if '/' in project_id and not project_id.isdigit():
-                project_id = quote(project_id, safe='')
-            
             headers = {"Authorization": f"Bearer {effective_token}", "Content-Type": "application/json"}
-            actions = [{"action": "create", "file_path": f["path"], "content": f["content"], "encoding": "text"} for f in files]
             
-            url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/commits"
-            logger.info(f"Push GitLab vers: {url}")
+            # Déterminer le namespace (propriétaire) et le nom du projet
+            if '/' in project_id and not project_id.isdigit():
+                namespace = project_id.split('/')[0]
+                project_name = '/'.join(project_id.split('/')[1:])
+            else:
+                namespace = None
+                project_name = project_id
             
-            # Verifier le projet
-            test_url = f"https://gitlab.com/api/v4/projects/{project_id}"
-            test_res = requests.get(test_url, headers=headers, timeout=10)
-            if test_res.status_code == 404:
-                logger.info(f"Projet {project_id} non trouve, tentative de creation...")
+            logger.info(f"📤 Push GitLab: namespace={namespace}, project_name={project_name}, branch={branch}")
+            
+            # ============================================================
+            # ÉTAPE 1: Récupérer ou créer le projet
+            # ============================================================
+            
+            # Essayer de trouver le projet par son nom complet
+            project_info = None
+            project_found = False
+            
+            if namespace:
+                # Chercher le projet avec le namespace
+                encoded_path = quote(f"{namespace}/{project_name}", safe='')
+                search_url = f"https://gitlab.com/api/v4/projects/{encoded_path}"
+                search_res = requests.get(search_url, headers=headers, timeout=10)
+                
+                if search_res.status_code == 200:
+                    project_info = search_res.json()
+                    project_found = True
+                    project_id = str(project_info.get('id'))
+                    logger.info(f"✅ Projet existant trouvé: {project_info.get('path_with_namespace')} (ID: {project_id})")
+            
+            if not project_found:
+                # Chercher par le nom uniquement (projets personnels)
+                list_url = "https://gitlab.com/api/v4/projects"
+                list_params = {'search': project_name, 'per_page': 20}
+                list_res = requests.get(list_url, headers=headers, params=list_params, timeout=10)
+                
+                if list_res.status_code == 200:
+                    projects = list_res.json()
+                    for p in projects:
+                        if p.get('name') == project_name or p.get('path') == project_name:
+                            project_info = p
+                            project_found = True
+                            project_id = str(p.get('id'))
+                            logger.info(f"✅ Projet existant trouvé par recherche: {p.get('path_with_namespace')} (ID: {project_id})")
+                            break
+            
+            # Si le projet n'existe pas, le créer
+            if not project_found:
+                logger.info(f"📁 Creation du projet GitLab: {project_name}")
                 create_url = "https://gitlab.com/api/v4/projects"
                 project_data = {
-                    "name": project_id.replace("/", "-"),
+                    "name": project_name,
                     "visibility": "private",
                     "description": f"Genere par Mindus Forge"
                 }
+                
+                # Ajouter le namespace_id si spécifié
+                if namespace:
+                    # Récupérer l'ID du namespace (groupe ou utilisateur)
+                    user_url = "https://gitlab.com/api/v4/user"
+                    user_res = requests.get(user_url, headers=headers, timeout=10)
+                    if user_res.status_code == 200:
+                        user_data = user_res.json()
+                        if user_data.get('username') == namespace:
+                            # C'est l'utilisateur lui-même, pas besoin de namespace_id
+                            pass
+                        else:
+                            # Chercher le groupe par son nom
+                            group_url = f"https://gitlab.com/api/v4/groups/{quote(namespace, safe='')}"
+                            group_res = requests.get(group_url, headers=headers, timeout=10)
+                            if group_res.status_code == 200:
+                                group_data = group_res.json()
+                                project_data["namespace_id"] = group_data.get('id')
+                                logger.info(f"   Groupe trouve: {namespace} (ID: {group_data.get('id')})")
+                
                 create_res = requests.post(create_url, headers=headers, json=project_data, timeout=15)
+                
                 if create_res.status_code == 201:
-                    new_project = create_res.json()
-                    project_id = str(new_project.get("id"))
-                    logger.info(f"Projet cree avec succes, ID: {project_id}")
-                    url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/commits"
+                    project_info = create_res.json()
+                    project_id = str(project_info.get('id'))
+                    logger.info(f"✅ Projet cree avec succes: {project_info.get('path_with_namespace')} (ID: {project_id})")
+                elif create_res.status_code == 400:
+                    error_data = create_res.json()
+                    error_msg = error_data.get('message', {})
+                    
+                    # Vérifier si le projet existe déjà mais avec un chemin différent
+                    if 'has already been taken' in str(error_msg):
+                        # Essayer de trouver le projet avec un namespace différent
+                        alt_search = requests.get(
+                            f"https://gitlab.com/api/v4/projects?search={quote(project_name, safe='')}",
+                            headers=headers,
+                            timeout=10
+                        )
+                        if alt_search.status_code == 200:
+                            for p in alt_search.json():
+                                if p.get('name') == project_name:
+                                    project_info = p
+                                    project_found = True
+                                    project_id = str(p.get('id'))
+                                    logger.info(f"✅ Projet existant trouve: {p.get('path_with_namespace')} (ID: {project_id})")
+                                    break
+                        
+                        if not project_found:
+                            return {
+                                "success": False, 
+                                "error": f"Le projet '{project_name}' existe deja. Veuillez utiliser 'Existing Repository' et selectionner le depot existant, ou choisir un nom different."
+                            }
+                    else:
+                        return {"success": False, "error": f"Creation de projet impossible: {create_res.text}"}
                 else:
                     return {"success": False, "error": f"Creation de projet impossible: {create_res.text}"}
             
-            commit = requests.post(
-                url,
-                headers=headers,
-                json={"branch": branch, "commit_message": msg, "actions": actions},
-                timeout=30
-            )
-            if commit.status_code == 201:
-                logger.info(f"✅ Push GitLab reussi: {len(files)} fichiers vers {project_id}:{branch}")
-                return {"success": True, "commit_sha": commit.json().get("id")}
+            # ============================================================
+            # ÉTAPE 2: Préparer les actions pour les fichiers
+            # ============================================================
             
-            logger.error(f"GitLab API Error: {commit.status_code} - {commit.text}")
-            return {"success": False, "error": f"GitLab API Error: {commit.status_code} - {commit.text}"}
+            # Récupérer la branche par défaut du projet
+            default_branch = branch
+            if project_info:
+                default_branch = project_info.get('default_branch', branch)
+            
+            # Vérifier si la branche existe
+            branch_url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/branches/{quote(branch, safe='')}"
+            branch_res = requests.get(branch_url, headers=headers, timeout=10)
+            
+            if branch_res.status_code == 404:
+                logger.info(f"Branche '{branch}' inexistante, creation depuis la branche par defaut...")
+                # Créer la branche depuis la branche par défaut
+                create_branch_url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/branches"
+                create_branch_data = {
+                    "branch": branch,
+                    "ref": default_branch
+                }
+                create_branch_res = requests.post(create_branch_url, headers=headers, json=create_branch_data, timeout=10)
+                if create_branch_res.status_code != 201:
+                    logger.warning(f"Impossible de creer la branche {branch}: {create_branch_res.text}")
+            
+            # ============================================================
+            # ÉTAPE 3: Créer/update les fichiers un par un (plus fiable)
+            # ============================================================
+            
+            success_count = 0
+            failed_files = []
+            
+            for file_data in files:
+                file_path = file_data["path"]
+                file_content = file_data["content"]
+                encoded_path = quote(file_path, safe='')
+                
+                # Vérifier si le fichier existe déjà
+                file_url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/files/{encoded_path}"
+                file_check = requests.head(file_url, headers=headers, params={'ref': branch}, timeout=10)
+                file_exists = file_check.status_code == 200
+                
+                # Action: create ou update
+                action = 'update' if file_exists else 'create'
+                
+                # Payload pour créer/mettre à jour le fichier
+                file_payload = {
+                    "branch": branch,
+                    "content": file_content,
+                    "commit_message": f"{msg} - {file_path}",
+                    "encoding": "text"
+                }
+                
+                if action == 'create':
+                    # POST pour création
+                    file_res = requests.post(file_url, headers=headers, json=file_payload, timeout=30)
+                else:
+                    # PUT pour mise à jour
+                    file_res = requests.put(file_url, headers=headers, json=file_payload, timeout=30)
+                
+                if file_res.status_code in [200, 201]:
+                    success_count += 1
+                    logger.info(f"   ✅ {action}: {file_path}")
+                else:
+                    failed_files.append(file_path)
+                    logger.error(f"   ❌ Echec {action}: {file_path} - {file_res.text}")
+            
+            # ============================================================
+            # ÉTAPE 4: Résultat final
+            # ============================================================
+            
+            if success_count == len(files):
+                logger.info(f"✅ Push GitLab reussi: {success_count}/{len(files)} fichiers vers {namespace}/{project_name}:{branch}")
+                return {
+                    "success": True, 
+                    "message": f"Pushed {success_count} file(s) to {namespace}/{project_name}",
+                    "files_count": success_count
+                }
+            elif success_count > 0:
+                logger.warning(f"⚠️ Push GitLab partiel: {success_count}/{len(files)} fichiers reussis")
+                return {
+                    "success": True,
+                    "message": f"Partial success: {success_count}/{len(files)} files pushed to {namespace}/{project_name}. Failed: {failed_files}",
+                    "files_count": success_count,
+                    "failed_files": failed_files
+                }
+            else:
+                return {
+                    "success": False, 
+                    "error": f"GitLab push failed: 0/{len(files)} files pushed. Check your permissions and try again."
+                }
+                
         except Exception as e:
             logger.error(f"Exception dans push_to_gitlab: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return {"success": False, "error": str(e)}
 
     def push_to_bitbucket(self, token: str, workspace: str, repo: str, files: List[Dict], 
