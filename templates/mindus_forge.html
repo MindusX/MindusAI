@@ -755,7 +755,7 @@
             </div>
         </div>
 
-        <!-- Repository Selection Modal (IMPORT INTELLIGENT - SANS CHARGEMENT AUTOMATIQUE) -->
+        <!-- Repository Selection Modal -->
         <div x-show="repoModalOpen" @click.away="closeRepoModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" x-cloak>
             <div class="repo-card rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto" @click.stop>
                 <div class="p-5 border-b border-black/10 sticky top-0 bg-white/98 backdrop-blur-sm">
@@ -1249,7 +1249,6 @@
                 API_REPOSITORIES_STRUCTURE_URL: "/api/repositories/structure",
                 API_REPOSITORIES_FILE_URL: "/api/repositories/file",
                 API_REPOSITORIES_ANALYZE_FULL_URL: "/api/repositories/analyze-full",
-                // NOUVELLE ROUTE POUR L'EXTRACTION AMÉLIORÉE DES FICHIERS
                 API_EXTRACT_FILES_URL: "/api/gemini/chat/extract-files",
                 FRONTEND_BASE_PATH: "/mindus_forge",
 
@@ -1266,7 +1265,6 @@
                 forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
                 forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
                 
-                // Repository context (IMPORT INTELLIGENT - sans contenu chargé)
                 activeRepository: null,
                 repositoryFilesCount: 0,
                 repositoryStructure: null,
@@ -1472,8 +1470,6 @@
                     setTimeout(() => initLucide(), 50);
                 },
                 
-                // ==================== IMPORT INTELLIGENT DE DÉPÔT ====================
-                
                 async importRepository(repo) {
                     this.closeRepoModal();
                     
@@ -1545,8 +1541,6 @@
                         setTimeout(() => initLucide(), 100);
                     }
                 },
-                
-                // ==================== ANALYSE COMPLÈTE DU DÉPÔT ====================
                 
                 async analyzeFullRepository() {
                     if (!this.activeRepository) {
@@ -1875,13 +1869,8 @@
                 
                 showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
                 
-                // ==================== EXTRACTION INTELLIGENTE DES FICHIERS ====================
-                // Cette fonction utilise la nouvelle route /api/gemini/chat/extract-files
-                // qui respecte les noms donnés par l'IA
-                
                 async pushCodeToGit(message) {
                     try {
-                        // Appel à la nouvelle route d'extraction backend
                         const response = await fetch(this.API_EXTRACT_FILES_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
