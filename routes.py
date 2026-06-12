@@ -6,6 +6,7 @@ Version migrée vers PostgreSQL avec gestion des sessions de chat et tokens pers
 Avec support Device Flow pour GitHub, GitLab et Bitbucket
 AVEC ROUTE VIP ET ADMIN DASHBOARD
 AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
+ET EXTRACTION INTELLIGENTE DES FICHIERS DEPUIS LES REPONSES IA
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -15,6 +16,7 @@ import uuid
 import logging
 import secrets
 import requests
+import re
 from urllib.parse import urlencode
 
 from handlers import (
@@ -77,6 +79,218 @@ def get_user_email_directly_from_baserow(app, user_id):
     except Exception as e:
         logger.error(f"Exception récupération email directe: {str(e)}")
         return None
+
+
+def extract_files_from_ai_response(response_content: str) -> list:
+    """
+    Extrait les fichiers d'une réponse IA en RESPECTANT les noms donnés par l'IA.
+    
+    Formats supportés:
+    1. Bloc JSON: ```json\n{"files": [{"path": "...", "content": "..."}]}\n```
+    2. Blocs de code avec nom: ```python:routes/user_routes.py\ncode\n```
+    3. Blocs de code simples (fallback)
+    
+    Returns:
+        Liste de fichiers avec 'path' et 'content'
+    """
+    files = []
+    
+    # ============================================================
+    # FORMAT 1: Bloc JSON (le plus fiable)
+    # ============================================================
+    json_pattern = r'```json\s*\n([\s\S]*?)\n```'
+    json_matches = re.findall(json_pattern, response_content)
+    
+    for json_str in json_matches:
+        try:
+            data = json.loads(json_str.strip())
+            if 'files' in data and isinstance(data['files'], list):
+                for file_data in data['files']:
+                    if file_data.get('path') and file_data.get('content') is not None:
+                        files.append({
+                            'path': file_data['path'].strip(),
+                            'content': str(file_data['content'])
+                        })
+                        logger.info(f"📄 Fichier extrait du JSON: {file_data['path']}")
+                if files:
+                    return files  # Si on a trouvé des fichiers dans le JSON, on les retourne
+        except json.JSONDecodeError as e:
+            logger.warning(f"Erreur parsing JSON: {e}")
+            continue
+    
+    # ============================================================
+    # FORMAT 2: Blocs de code avec nom dans l'en-tête
+    # Exemple: ```python:routes/user_routes.py
+    # ============================================================
+    named_code_pattern = r'```(\w+(?::[^:\n]+)?)\n([\s\S]*?)```'
+    matches = re.findall(named_code_pattern, response_content)
+    
+    for idx, (lang_with_name, code) in enumerate(matches):
+        filename = None
+        language = lang_with_name
+        
+        # Extraire le nom du fichier si présent (séparé par ':')
+        if ':' in lang_with_name:
+            parts = lang_with_name.split(':', 1)
+            language = parts[0]
+            filename = parts[1].strip()
+        
+        if filename and filename != '':
+            # On a un nom de fichier explicite - on l'utilise TEL QUEL
+            files.append({
+                'path': filename,
+                'content': code.strip()
+            })
+            logger.info(f"📄 Fichier extrait avec nom explicite: {filename}")
+        else:
+            # Pas de nom explicite - fallback vers détection intelligente
+            detection = smart_file_detection(code, language)
+            files.append({
+                'path': detection['path'],
+                'content': code.strip()
+            })
+            logger.info(f"📄 Fichier extrait avec nom généré: {detection['path']}")
+    
+    # ============================================================
+    # FORMAT 3: Fallback - extraction simple sans noms
+    # ============================================================
+    if not files:
+        simple_pattern = r'```(\w*)\n([\s\S]*?)```'
+        simple_matches = re.findall(simple_pattern, response_content)
+        
+        for idx, (language, code) in enumerate(simple_matches):
+            detection = smart_file_detection(code, language or 'text')
+            files.append({
+                'path': detection['path'],
+                'content': code.strip()
+            })
+            logger.info(f"📄 Fichier extrait (fallback): {detection['path']}")
+    
+    return files
+
+
+def smart_file_detection(code: str, language: str) -> dict:
+    """
+    Détection intelligente du type de fichier pour générer un nom approprié.
+    Utilisé uniquement quand l'IA n'a pas fourni de nom explicite.
+    """
+    code_lower = code.lower()
+    
+    # Détection des routes API
+    if re.search(r'@app\.route|@router\.|@bp\.route|\.get\(|\.post\(|\.put\(|\.delete\(', code_lower):
+        resource = extract_resource_name(code)
+        if language == 'python':
+            return {'path': f'routes/{resource}_routes.py', 'type': 'route'}
+        else:
+            return {'path': f'routes/{resource}.js', 'type': 'route'}
+    
+    # Détection des modèles
+    if re.search(r'class\s+\w+\(.*Model\)|Column\(|Table\(|db\.Model', code_lower):
+        model_name = extract_class_name(code) or 'base'
+        if language == 'python':
+            return {'path': f'models/{model_name}_model.py', 'type': 'model'}
+        else:
+            return {'path': f'models/{model_name}.model.js', 'type': 'model'}
+    
+    # Détection des composants React
+    if re.search(r'import\s+React|useState|useEffect|export\s+default\s+function', code_lower):
+        component_name = extract_component_name(code) or 'Component'
+        ext = '.tsx' if 'typescript' in language or 'tsx' in language else '.jsx'
+        return {'path': f'components/{component_name}{ext}', 'type': 'react'}
+    
+    # Détection des tests
+    if re.search(r'def test_|@pytest|describe\(|it\(|test\(', code_lower):
+        test_name = extract_test_name(code) or 'module'
+        if language == 'python':
+            return {'path': f'tests/test_{test_name}.py', 'type': 'test'}
+        else:
+            return {'path': f'tests/{test_name}.test.js', 'type': 'test'}
+    
+    # Détection README
+    if language == 'markdown' and re.search(r'^#\s+\w+', code, re.MULTILINE):
+        return {'path': 'README.md', 'type': 'doc'}
+    
+    # Détection configuration
+    if re.search(r'config|settings|\.env', code_lower):
+        if language == 'json':
+            return {'path': 'config/config.json', 'type': 'config'}
+        elif language == 'yaml' or language == 'yml':
+            return {'path': 'config/config.yml', 'type': 'config'}
+        else:
+            return {'path': 'config/settings.py', 'type': 'config'}
+    
+    # Noms par défaut par langage
+    default_names = {
+        'python': 'script.py',
+        'javascript': 'script.js',
+        'typescript': 'script.ts',
+        'html': 'index.html',
+        'css': 'styles.css',
+        'json': 'data.json',
+        'yaml': 'config.yml',
+        'sql': 'query.sql',
+        'bash': 'script.sh',
+        'markdown': 'README.md',
+        'text': 'file.txt'
+    }
+    
+    return {'path': default_names.get(language, f'file.{language or "txt"}'), 'type': 'generic'}
+
+
+def extract_resource_name(code: str) -> str:
+    """Extrait le nom d'une ressource depuis du code de route."""
+    patterns = [
+        r"@(?:app|router|bp)\.route\(['\"]([^'\"<]+)['\"]",
+        r"\.(?:get|post|put|delete)\(['\"]([^'\"<]+)['\"]",
+        r"@(?:app|router|bp)\.(?:get|post|put|delete)\(['\"]([^'\"<]+)['\"]"
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, code)
+        if match:
+            route = match.group(1)
+            parts = route.strip('/').split('/')
+            if parts:
+                resource = parts[0].replace('{', '').replace('}', '').replace('<', '').replace('>', '')
+                return resource if resource else 'api'
+    return 'api'
+
+
+def extract_class_name(code: str) -> str:
+    """Extrait le nom d'une classe depuis du code."""
+    match = re.search(r'class\s+(\w+)(?:\s*\(|\s*:)', code)
+    if match:
+        return match.group(1).lower().replace('model', '')
+    return None
+
+
+def extract_component_name(code: str) -> str:
+    """Extrait le nom d'un composant React."""
+    patterns = [
+        r'function\s+(\w+)\s*\(',
+        r'const\s+(\w+)\s*=\s*\(?\)?\s*=>',
+        r'class\s+(\w+)\s+extends',
+        r'export\s+default\s+(\w+)'
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, code)
+        if match:
+            return match.group(1)
+    return None
+
+
+def extract_test_name(code: str) -> str:
+    """Extrait le nom d'un test."""
+    patterns = [
+        r'def\s+test_(\w+)',
+        r'describe\([\'"]([^\'"]+)[\'"]',
+        r'test\([\'"]([^\'"]+)[\'"]',
+        r'it\([\'"]([^\'"]+)[\'"]'
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, code)
+        if match:
+            return match.group(1).lower().replace(' ', '_')
+    return None
 
 
 def init_routes(app):
@@ -1691,106 +1905,42 @@ def init_routes(app):
             logger.error(f"Error in chat_message_with_files: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    @app.route('/api/gemini/chat/history/<conversation_id>')
+    # ==================== ROUTE D'EXTRACTION DE FICHIERS (NOUVEAU) ====================
+    
+    @app.route('/api/gemini/chat/extract-files', methods=['POST'])
     @login_required
-    def chat_history(conversation_id):
+    def extract_files_from_response():
+        """
+        Extrait les fichiers d'un message assistant en RESPECTANT les noms donnés par l'IA.
+        Utilisé par le frontend pour récupérer les fichiers à push.
+        """
         try:
-            user_id = str(session.get('user_id'))
-            messages = get_conversation_history(app, user_id, conversation_id, limit=100)
+            data = request.get_json()
+            message_content = data.get('message', '')
+            conversation_id = data.get('conversation_id')
+            message_index = data.get('message_index', None)
             
-            formatted_messages = []
-            for msg in messages:
-                content = msg.get('content') or msg.get('Content') or ''
-                role = msg.get('role') or msg.get('Role') or ''
-                files_data = msg.get('files_data') or msg.get('Files_data') or '[]'
-                
-                formatted_messages.append({
-                    'type': role,
-                    'content': content,
-                    'files': json.loads(files_data) if files_data else [],
-                    'timestamp': msg.get('timestamp') or msg.get('Timestamp')
-                })
+            if not message_content:
+                return jsonify({'success': False, 'error': 'Message content is required'}), 400
+            
+            # Utiliser la fonction d'extraction qui respecte les noms de l'IA
+            files = extract_files_from_ai_response(message_content)
+            
+            if files:
+                logger.info(f"✅ {len(files)} fichiers extraits du message (conversation: {conversation_id})")
+                for f in files:
+                    logger.info(f"   📄 {f['path']}")
+            else:
+                logger.info(f"ℹ️ Aucun fichier trouvé dans le message (conversation: {conversation_id})")
             
             return jsonify({
                 'success': True,
-                'history': formatted_messages,
-                'conversation_id': conversation_id,
-                'message_count': len(formatted_messages)
+                'files': files,
+                'count': len(files)
             })
             
         except Exception as e:
-            logger.error(f"Error in chat_history: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/conversations')
-    @login_required
-    def chat_conversations():
-        try:
-            user_id = str(session.get('user_id'))
-            
-            logger.info(f"chat_conversations appelé pour user_id: {user_id}")
-            
-            if not user_id:
-                logger.warning("User non authentifié dans chat_conversations")
-                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-            
-            conversations = get_user_conversations(app, user_id, limit=50)
-            
-            logger.info(f"{len(conversations)} conversation(s) trouvée(s)")
-            
-            return jsonify({
-                'success': True,
-                'conversations': conversations
-            }), 200
-            
-        except Exception as e:
-            logger.error(f"Erreur dans chat_conversations: {str(e)}")
-            import traceback
-            traceback.print_exc()
-            return jsonify({
-                'success': False, 
-                'error': str(e),
-                'conversations': []
-            }), 500
-    
-    @app.route('/api/gemini/chat/delete/<conversation_id>', methods=['DELETE'])
-    @login_required
-    def chat_delete(conversation_id):
-        try:
-            user_id = str(session.get('user_id'))
-            success = delete_conversation(app, user_id, conversation_id)
-            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Delete failed'}), 500
-        except Exception as e:
-            logger.error(f"Error in chat_delete: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/delete_all', methods=['DELETE'])
-    @login_required
-    def chat_delete_all():
-        try:
-            user_id = str(session.get('user_id'))
-            success = delete_all_user_conversations(app, user_id)
-            return jsonify({'success': success}) if success else jsonify({'success': False, 'error': 'Delete failed'}), 500
-        except Exception as e:
-            logger.error(f"Error in chat_delete_all: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/gemini/chat/rename', methods=['POST'])
-    @login_required
-    def chat_rename():
-        try:
-            data = request.get_json()
-            conversation_id = data.get('conversation_id')
-            new_title = data.get('new_title', '')
-            
-            if not conversation_id or not new_title:
-                return jsonify({'success': False, 'error': 'Missing parameters'}), 400
-            
-            user_id = str(session.get('user_id'))
-            success = update_conversation_title(app, user_id, conversation_id, new_title)
-            return jsonify({'success': success})
-        except Exception as e:
-            logger.error(f"Error in chat_rename: {str(e)}")
+            logger.error(f"Erreur extract_files_from_response: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== API FORGE ====================
