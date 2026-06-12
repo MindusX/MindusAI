@@ -33,6 +33,17 @@ app.config['STRIPE_WEBHOOK_SECRET'] = os.environ.get('STRIPE_WEBHOOK_SECRET')
 # Configuration VIP
 app.config['VIP_ACCESS_CODE'] = os.environ.get('VIP_ACCESS_CODE', 'MINDUS-VIP-2026-SECRET')
 
+# ============================================================
+# CONFIGURATION CHIFFREMENT API KEYS
+# ============================================================
+# Générer une clé de chiffrement pour les clés API des providers
+# Utiliser: openssl rand -base64 32
+API_KEY_ENCRYPTION_KEY = os.environ.get('API_KEY_ENCRYPTION_KEY')
+if not API_KEY_ENCRYPTION_KEY:
+    logger.warning("⚠️ API_KEY_ENCRYPTION_KEY non configurée - Les clés API ne seront pas chiffrées")
+else:
+    logger.info("✅ Clé de chiffrement API configurée")
+
 # Vérification de la configuration Stripe
 if not app.config.get('STRIPE_SECRET_KEY'):
     logger.warning("⚠️ STRIPE_SECRET_KEY manquante - Les paiements Stripe seront désactivés")
@@ -82,16 +93,16 @@ app.config['BASEROW_TABLE_ID'] = os.environ.get('BASEROW_TABLE_ID')
 app.config['BASEROW_CHAT_TABLE_ID'] = os.environ.get('BASEROW_CHAT_TABLE_ID', '928131')
 app.config['BASEROW_API_KEYS_TABLE_ID'] = os.environ.get('BASEROW_API_KEYS_TABLE_ID')
 
-# Configuration DeepSeek
+# Configuration DeepSeek (legacy, remplacé par la config dynamique)
 app.config['DEEPSEEK_API_KEY'] = os.environ.get('DEEPSEEK_API_KEY')
 
 # Configuration GitHub PAT (Optionnel - Non utilisé pour les utilisateurs normaux)
 app.config['GITHUB_PAT_TOKEN'] = os.environ.get('GITHUB_PAT_TOKEN')
 
 # URLs de redirection
-app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'https://mindusforge.onrender.com')
-app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'https://mindusforge.onrender.com/dashboard')
-app.config['BASE_URL'] = os.environ.get('BASE_URL', 'https://mindusforge.onrender.com')
+app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'https://mindushub.onrender.com')
+app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'https://mindushub.onrender.com/dashboard')
+app.config['BASE_URL'] = os.environ.get('BASE_URL', 'https://mindushub.onrender.com')
 
 # Vérification de la configuration OAuth
 required_vars = ['SECRET_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 
@@ -113,11 +124,11 @@ else:
 if not app.config['SQLALCHEMY_DATABASE_URI']:
     logger.error("❌ DATABASE_URL manquante - L'application ne peut pas fonctionner")
 
-# Vérification de la clé DeepSeek
+# Vérification de la clé DeepSeek (legacy)
 if not os.environ.get('DEEPSEEK_API_KEY'):
-    logger.warning("⚠️ DEEPSEEK_API_KEY manquante - Le chat sera désactivé")
+    logger.warning("⚠️ DEEPSEEK_API_KEY manquante - Utilisation de la configuration dynamique")
 else:
-    logger.info("🤖 Clé API DeepSeek trouvée")
+    logger.info("🤖 Clé API DeepSeek trouvée (legacy)")
 
 # Vérification du code VIP
 vip_code = app.config.get('VIP_ACCESS_CODE')
@@ -212,7 +223,6 @@ with app.app_context():
                     db.session.commit()
                     logger.info("✅ Colonne 'is_official' ajoutée")
                 
-                # Vérifier si user_id peut être NULL
                 for col in columns:
                     if col['name'] == 'user_id' and not col.get('nullable', True):
                         logger.info("🔄 Migration: Modification de user_id pour accepter NULL...")
@@ -321,6 +331,145 @@ with app.app_context():
             logger.info(f"ℹ️ Création table authorized_admins non nécessaire: {migrate_error}")
         
         # ============================================================
+        # NOUVELLES MIGRATIONS: Tables pour API Providers
+        # ============================================================
+        
+        # Migration: Créer la table api_providers
+        if 'api_providers' not in tables:
+            logger.info("🔄 Migration: Création de la table 'api_providers'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS api_providers (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR(50) UNIQUE NOT NULL,
+                    display_name VARCHAR(100) NOT NULL,
+                    base_url VARCHAR(255) NOT NULL,
+                    default_model VARCHAR(100) NOT NULL,
+                    is_active BOOLEAN DEFAULT TRUE,
+                    priority INTEGER DEFAULT 10,
+                    description TEXT,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                )
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'api_providers' créée")
+        
+        # Migration: Créer la table api_provider_keys
+        if 'api_provider_keys' not in tables:
+            logger.info("🔄 Migration: Création de la table 'api_provider_keys'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS api_provider_keys (
+                    id SERIAL PRIMARY KEY,
+                    provider_id INTEGER NOT NULL REFERENCES api_providers(id) ON DELETE CASCADE,
+                    key_encrypted TEXT NOT NULL,
+                    key_iv VARCHAR(64) NOT NULL,
+                    is_active BOOLEAN DEFAULT TRUE,
+                    expires_at TIMESTAMP,
+                    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    last_used TIMESTAMP,
+                    usage_count INTEGER DEFAULT 0
+                )
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'api_provider_keys' créée")
+        
+        # Migration: Créer la table model_fallback_chain
+        if 'model_fallback_chain' not in tables:
+            logger.info("🔄 Migration: Création de la table 'model_fallback_chain'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS model_fallback_chain (
+                    id SERIAL PRIMARY KEY,
+                    provider_id INTEGER NOT NULL REFERENCES api_providers(id) ON DELETE CASCADE,
+                    position INTEGER NOT NULL UNIQUE,
+                    is_enabled BOOLEAN DEFAULT TRUE,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                )
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'model_fallback_chain' créée")
+        
+        # Migration: Créer la table api_usage_logs
+        if 'api_usage_logs' not in tables:
+            logger.info("🔄 Migration: Création de la table 'api_usage_logs'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS api_usage_logs (
+                    id SERIAL PRIMARY KEY,
+                    provider_id INTEGER REFERENCES api_providers(id) ON DELETE SET NULL,
+                    provider_name VARCHAR(50) NOT NULL,
+                    model_used VARCHAR(100) NOT NULL,
+                    success BOOLEAN DEFAULT TRUE,
+                    response_time_ms INTEGER,
+                    error_message TEXT,
+                    tokens_used INTEGER,
+                    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    feature VARCHAR(50),
+                    created_at TIMESTAMP DEFAULT NOW()
+                )
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'api_usage_logs' créée")
+        
+        # Migration: Insérer les providers par défaut
+        logger.info("🔄 Migration: Insertion des providers API par défaut...")
+        db.session.execute(text("""
+            INSERT INTO api_providers (name, display_name, base_url, default_model, is_active, priority)
+            VALUES 
+                ('openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1', 'openrouter/free', true, 1),
+                ('openai', 'OpenAI', 'https://api.openai.com/v1', 'gpt-3.5-turbo', true, 2),
+                ('anthropic', 'Anthropic Claude', 'https://api.anthropic.com/v1', 'claude-3-haiku-20240307', true, 3),
+                ('deepseek', 'DeepSeek', 'https://api.deepseek.com/v1', 'deepseek-chat', true, 4),
+                ('groq', 'Groq', 'https://api.groq.com/openai/v1', 'llama3-70b-8192', true, 5)
+            ON CONFLICT (name) DO NOTHING
+        """))
+        db.session.commit()
+        logger.info("✅ Providers par défaut insérés")
+        
+        # Migration: Configurer la fallback chain par défaut
+        logger.info("🔄 Migration: Configuration de la fallback chain...")
+        db.session.execute(text("""
+            INSERT INTO model_fallback_chain (provider_id, position, is_enabled)
+            SELECT id, 1, true FROM api_providers WHERE name = 'openrouter'
+            UNION ALL
+            SELECT id, 2, true FROM api_providers WHERE name = 'openai'
+            UNION ALL
+            SELECT id, 3, true FROM api_providers WHERE name = 'anthropic'
+            UNION ALL
+            SELECT id, 4, true FROM api_providers WHERE name = 'deepseek'
+            UNION ALL
+            SELECT id, 5, true FROM api_providers WHERE name = 'groq'
+            ON CONFLICT (position) DO NOTHING
+        """))
+        db.session.commit()
+        logger.info("✅ Fallback chain configurée")
+        
+        # Migration: Créer les index
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_provider ON api_usage_logs(provider_id);"))
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_created ON api_usage_logs(created_at);"))
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_success ON api_usage_logs(success);"))
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_fallback_position ON model_fallback_chain(position);"))
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_fallback_provider ON model_fallback_chain(provider_id);"))
+        db.session.commit()
+        logger.info("✅ Index API providers créés")
+        
+        # ============================================================
+        # Migration: Vérifier si la clé OpenRouter existe déjà
+        # ============================================================
+        existing_keys = db.session.execute(text("SELECT COUNT(*) FROM api_provider_keys")).scalar()
+        if existing_keys == 0:
+            deepseek_key = os.environ.get('DEEPSEEK_API_KEY')
+            if deepseek_key:
+                logger.info("🔄 Migration: Import de la clé DeepSeek existante...")
+                from api_providers_handlers import add_api_key
+                from models import ApiProvider
+                
+                openrouter_provider = ApiProvider.query.filter_by(name='openrouter').first()
+                if openrouter_provider:
+                    add_api_key(openrouter_provider.id, deepseek_key, None, expires_days=365)
+                    logger.info("✅ Clé OpenRouter importée depuis DEEPSEEK_API_KEY")
+        
+        # ============================================================
         # MIGRATION: Créer l'utilisateur système pour Explore Hub
         # ============================================================
         try:
@@ -377,7 +526,8 @@ with app.app_context():
         # Vérifications des tables importantes
         important_tables = ['subscriptions', 'shared_repositories', 'forge_tasks', 
                            'chat_sessions', 'chat_messages', 'user_personal_tokens', 
-                           'vip_codes', 'authorized_admins']
+                           'vip_codes', 'authorized_admins', 'api_providers', 
+                           'api_provider_keys', 'model_fallback_chain', 'api_usage_logs']
         for table in important_tables:
             if table in tables:
                 logger.info(f"✅ Table '{table}' créée")
@@ -392,7 +542,6 @@ with app.app_context():
             total_official = SharedRepository.query.filter_by(is_official=True).count()
             logger.info(f"📊 Explore Hub: {total_official} dépôts officiels avant chargement")
             
-            # Si aucun dépôt officiel, lancer le chargement automatique
             if total_official == 0:
                 logger.info("🚀 PREMIER DÉMARRAGE - Chargement automatique des dépôts officiels...")
                 github_token = app.config.get('GITHUB_PAT_TOKEN')
@@ -400,10 +549,8 @@ with app.app_context():
                 if github_token:
                     logger.info("🔑 Token GitHub PAT trouvé - Lancement de la synchronisation...")
                     
-                    # Importer la fonction de synchronisation
                     from explore_handlers import sync_popular_repos_to_hub
                     
-                    # Lancer la synchronisation avec 500 dépôts pour commencer
                     result = sync_popular_repos_to_hub(
                         github_token=github_token,
                         limit=500,
@@ -423,7 +570,6 @@ with app.app_context():
             else:
                 logger.info(f"✅ Explore Hub déjà alimenté: {total_official} dépôts officiels")
                 
-                # Vérifier si on veut forcer une mise à jour (optionnel)
                 force_sync = os.environ.get('FORCE_EXPLORE_SYNC', 'false').lower() == 'true'
                 if force_sync:
                     logger.info("🔄 FORCE_EXPLORE_SYNC activé - Mise à jour des dépôts officiels...")
@@ -492,6 +638,16 @@ def register_blueprints():
         logger.info("👑 Blueprint Admin enregistré (préfixe /admin)")
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Admin: {e}")
+    
+    # ============================================================
+    # NOUVEAU BLUEPRINT: ADMIN API POUR LA GESTION DES PROVIDERS
+    # ============================================================
+    try:
+        from admin_api_routes import admin_api_bp
+        app.register_blueprint(admin_api_bp)
+        logger.info("🔑 Blueprint Admin API enregistré (préfixe /admin/api)")
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur blueprint Admin API: {e}")
 
 # Initialiser les routes
 init_routes(app)
@@ -514,7 +670,7 @@ if app.config['GITHUB_CLIENT_ID']:
     logger.info(f"   Scopes GitHub demandés: repo workflow user:email read:user delete_repo")
 logger.info(f"🔐 OAuth GitLab: {'✅' if app.config['GITLAB_CLIENT_ID'] else '❌'}")
 logger.info(f"🔐 OAuth Bitbucket: {'✅' if app.config['BITBUCKET_CLIENT_ID'] else '❌'}")
-logger.info(f"🤖 DeepSeek: {'✅' if app.config['DEEPSEEK_API_KEY'] else '❌'}")
+logger.info(f"🤖 DeepSeek: {'✅ (legacy)' if app.config['DEEPSEEK_API_KEY'] else '❌ (utilisation config dynamique)'}")
 logger.info(f"📦 GitHub PAT: {'✅ (admin only)' if app.config['GITHUB_PAT_TOKEN'] else '❌ (non utilisé)'}")
 logger.info(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}")
 logger.info(f"🌍 Explore Hub: {'✅' if 'shared_repositories' in db.metadata.tables else '❌'}")
@@ -522,6 +678,8 @@ logger.info(f"🔑 Tokens personnels: {'✅' if 'user_personal_tokens' in db.met
 logger.info(f"👑 Codes VIP: {'✅' if 'vip_codes' in db.metadata.tables else '❌'}")
 logger.info(f"👑 Admin Dashboard: {'✅ (colonne is_admin ajoutée)'}")
 logger.info(f"🔐 VIP Access Code: {'✅ configuré' if app.config.get('VIP_ACCESS_CODE') else '❌ non configuré'}")
+logger.info(f"🤖 API Providers: {'✅' if 'api_providers' in db.metadata.tables else '❌'}")
+logger.info(f"🔑 API Keys Management: {'✅' if 'api_provider_keys' in db.metadata.tables else '❌'}")
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
@@ -529,6 +687,7 @@ logger.info("   ou avec leur Personal Access Token (PAT) configuré dans Paramè
 logger.info("👑 Les codes VIP permettent d'accéder aux plans exclusifs")
 logger.info("👑 Admin Dashboard accessible via /admin (nécessite is_admin=True)")
 logger.info("🌍 Explore Hub: Chargement automatique des dépôts GitHub populaires au premier démarrage")
+logger.info("🤖 API Providers: Gestion dynamique des clés API via /admin/api")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
