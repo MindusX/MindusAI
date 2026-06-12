@@ -12,6 +12,7 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN apt-get update && apt-get install -y \
     gcc \
     libpq-dev \
+    libffi-dev \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
@@ -21,43 +22,83 @@ COPY requirements.txt .
 # Installer les dépendances Python
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copier tous les fichiers de l'application
+# ============================================================
+# COPIER TOUS LES FICHIERS DE L'APPLICATION
+# ============================================================
+
+# Fichiers principaux
 COPY app.py .
 COPY routes.py .
+COPY handlers.py .
+COPY models.py .
+
+# Moteurs
 COPY forge_engine.py .
 COPY forge_routes.py .
 COPY chat_engine.py .
-COPY handlers.py .
-COPY email_handlers.py .
-COPY email_routes.py .
-COPY file_namer.py .
-COPY file_namer_integration.py .
+
+# Paiements Stripe
 COPY payments_handlers.py .
 COPY payments_routes.py .
+
+# Explore Hub
 COPY explore_handlers.py .
 COPY explore_routes.py .
+
+# VIP Codes
 COPY vip_routes.py .
+
+# Administration
 COPY admin_routes.py .
+COPY admin_api_routes.py .
 
-# Modules pour la gestion dynamique des paramètres et clés API
-COPY api_keys_routes.py .
+# Gestion des clés API (Providers)
+COPY api_providers_handlers.py .
+
+# Gestion des tokens personnels et API keys utilisateurs
 COPY api_keys_handlers.py .
-COPY settings_routes.py .
+COPY api_keys_routes.py .
+
+# Paramètres utilisateurs
 COPY settings_handlers.py .
+COPY settings_routes.py .
 
-# Modèle SQLAlchemy pour PostgreSQL
-COPY models.py .
+# Email (si utilisé)
+COPY email_handlers.py .
+COPY email_routes.py .
 
-# Fichier de configuration Gunicorn
+# Système de nommage intelligent
+COPY file_namer.py .
+COPY file_namer_integration.py .
+
+# Configuration Gunicorn
 COPY gunicorn.conf.py .
 
-# Templates HTML
+# ============================================================
+# TEMPLATES HTML
+# ============================================================
 COPY templates/ ./templates/
 
-# Exposer le port
+# ============================================================
+# EXPOSER LE PORT
+# ============================================================
 EXPOSE 5000
 
-# OPTIMISATION: Utiliser gunicorn avec configuration réduite
+# ============================================================
+# COMMANDE DE DÉMARRAGE OPTIMISÉE
+# ============================================================
 # workers=2, threads=2 pour économiser la mémoire
 # timeout=120 pour éviter les timeouts au démarrage
-CMD ["gunicorn", "--config", "gunicorn.conf.py", "--bind", "0.0.0.0:5000", "--workers", "2", "--threads", "2", "--timeout", "120", "--worker-class", "gthread", "app:app"]
+# max-requests=1000 pour éviter les fuites mémoire
+# max-requests-jitter=100 pour étaler les redémarrages
+CMD ["gunicorn", \
+     "--config", "gunicorn.conf.py", \
+     "--bind", "0.0.0.0:5000", \
+     "--workers", "2", \
+     "--threads", "2", \
+     "--timeout", "120", \
+     "--keep-alive", "5", \
+     "--max-requests", "1000", \
+     "--max-requests-jitter", "100", \
+     "--worker-class", "gthread", \
+     "app:app"]
