@@ -1,6 +1,7 @@
 """
 Routes Admin pour la gestion des providers API et des clés.
 Accessible uniquement aux administrateurs authentifiés.
+AJOUT: Route /keys/direct pour ajout sans test.
 """
 
 from flask import Blueprint, request, jsonify, session
@@ -14,6 +15,7 @@ from api_providers_handlers import (
     update_provider,
     delete_provider,
     add_api_key,
+    add_api_key_direct,
     update_api_key,
     delete_api_key,
     test_api_key,
@@ -122,7 +124,7 @@ def api_get_provider_keys(provider_id):
 @admin_api_bp.route('/providers/<int:provider_id>/keys', methods=['POST'])
 @admin_required
 def api_add_provider_key(provider_id):
-    """Ajoute une clé API pour un provider."""
+    """Ajoute une clé API pour un provider (avec test)."""
     try:
         data = request.get_json()
         
@@ -142,6 +144,46 @@ def api_add_provider_key(provider_id):
         
     except Exception as e:
         logger.error(f"Erreur api_add_provider_key: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/keys/direct', methods=['POST'])
+@admin_required
+def api_add_key_direct():
+    """
+    Ajoute une clé API SANS test (force add).
+    Utilisé quand le test échoue à cause de problèmes d'encodage.
+    Body: {provider_id, key_value, expires_days}
+    """
+    try:
+        data = request.get_json()
+        
+        if 'provider_id' not in data or 'key_value' not in data:
+            return jsonify({'success': False, 'error': 'provider_id and key_value required'}), 400
+        
+        admin_id = session.get('user_id')
+        expires_days = data.get('expires_days')
+        
+        # Valider expires_days si fourni
+        if expires_days:
+            try:
+                expires_days = int(expires_days)
+                if expires_days < 1 or expires_days > 3650:  # Max 10 ans
+                    expires_days = 365
+            except (ValueError, TypeError):
+                expires_days = None
+        
+        result = add_api_key_direct(
+            provider_id=data['provider_id'],
+            key_value=data['key_value'],
+            admin_id=admin_id,
+            expires_days=expires_days
+        )
+        
+        return jsonify(result), 200 if result.get('success') else 400
+        
+    except Exception as e:
+        logger.error(f"Erreur api_add_key_direct: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -268,10 +310,6 @@ def api_get_usage_stats():
         logger.error(f"Erreur api_get_usage_stats: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
-
-# ============================================================
-# ROUTE DE TEST POUR L'APPEL AVEC FALLBACK
-# ============================================================
 
 @admin_api_bp.route('/test-call', methods=['POST'])
 @admin_required
