@@ -2,7 +2,8 @@
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
 Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub,
-codes VIP, ADMIN DASHBOARD, et GESTION DES ADMINISTRATEURS AUTORISÉS.
+codes VIP, ADMIN DASHBOARD, GESTION DES ADMINISTRATEURS AUTORISÉS,
+et CONFIGURATION DYNAMIQUE DES CLIÉS API (multi-providers).
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -104,7 +105,7 @@ class User(db.Model):
 
 
 class ApiKey(db.Model):
-    """Modèle des clés API pour l'authentification externe"""
+    """Modèle des clés API pour l'authentification externe (utilisateurs)"""
     __tablename__ = 'api_keys'
     __table_args__ = {'extend_existing': True}
     
@@ -132,6 +133,175 @@ class ApiKey(db.Model):
     def __repr__(self):
         return f'<ApiKey {self.id}: {self.name} (user {self.user_id})>'
 
+
+# ==================== NOUVELLES TABLES POUR CONFIGURATION DYNAMIQUE DES API ====================
+
+class ApiProvider(db.Model):
+    """
+    Table des fournisseurs d'API (OpenRouter, OpenAI, Anthropic, etc.)
+    Permet à l'admin de configurer dynamiquement les providers LLM.
+    """
+    __tablename__ = 'api_providers'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), unique=True, nullable=False)  # 'openrouter', 'openai', 'anthropic'
+    display_name = db.Column(db.String(100), nullable=False)  # 'OpenRouter', 'OpenAI', 'Claude'
+    base_url = db.Column(db.String(255), nullable=False)  # URL de base de l'API
+    default_model = db.Column(db.String(100), nullable=False)  # Modèle par défaut
+    is_active = db.Column(db.Boolean, default=True)  # Si actif ou non
+    priority = db.Column(db.Integer, default=10)  # Ordre de fallback (1 = prioritaire)
+    description = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relations
+    api_keys = db.relationship('ApiProviderKey', backref='provider', lazy='dynamic', cascade='all, delete-orphan')
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'name': self.name,
+            'display_name': self.display_name,
+            'base_url': self.base_url,
+            'default_model': self.default_model,
+            'is_active': self.is_active,
+            'priority': self.priority,
+            'description': self.description,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'has_active_key': any(k.is_active for k in self.api_keys) if self.api_keys else False
+        }
+    
+    def __repr__(self):
+        return f'<ApiProvider {self.name}>'
+
+
+class ApiProviderKey(db.Model):
+    """
+    Table des clés API chiffrées pour les providers.
+    Stocke les clés de manière sécurisée (chiffrement AES-256).
+    """
+    __tablename__ = 'api_provider_keys'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='CASCADE'), nullable=False)
+    key_encrypted = db.Column(db.Text, nullable=False)  # Clé chiffrée (base64)
+    key_iv = db.Column(db.String(64), nullable=False)  # IV pour déchiffrement (base64)
+    is_active = db.Column(db.Boolean, default=True)
+    expires_at = db.Column(db.DateTime, nullable=True)  # Date d'expiration (optionnelle)
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)  # Admin qui a ajouté
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    last_used = db.Column(db.DateTime, nullable=True)
+    usage_count = db.Column(db.Integer, default=0)
+    
+    # Relations
+    creator = db.relationship('User', foreign_keys=[created_by])
+    
+    def to_dict(self, include_key=False):
+        result = {
+            'id': self.id,
+            'provider_id': self.provider_id,
+            'is_active': self.is_active,
+            'expires_at': self.expires_at.isoformat() if self.expires_at else None,
+            'created_by': self.created_by,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'last_used': self.last_used.isoformat() if self.last_used else None,
+            'usage_count': self.usage_count,
+            'is_expired': self.expires_at and datetime.utcnow() > self.expires_at
+        }
+        if include_key:
+            result['key_preview'] = '[ENCRYPTED]'
+        return result
+    
+    def __repr__(self):
+        return f'<ApiProviderKey provider_id={self.provider_id} active={self.is_active}>'
+
+
+class ModelFallbackChain(db.Model):
+    """
+    Table pour configurer la chaîne de fallback entre providers.
+    Permet de définir l'ordre dans lequel les providers sont essayés.
+    """
+    __tablename__ = 'model_fallback_chain'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='CASCADE'), nullable=False)
+    position = db.Column(db.Integer, nullable=False)  # 1 = premier, 2 = second, etc.
+    is_enabled = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relation
+    provider = db.relationship('ApiProvider')
+    
+    __table_args__ = (
+        db.UniqueConstraint('position', name='unique_fallback_position'),
+        db.Index('idx_fallback_position', 'position'),
+        db.Index('idx_fallback_provider', 'provider_id'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'provider_id': self.provider_id,
+            'provider_name': self.provider.name if self.provider else None,
+            'provider_display_name': self.provider.display_name if self.provider else None,
+            'position': self.position,
+            'is_enabled': self.is_enabled
+        }
+    
+    def __repr__(self):
+        return f'<ModelFallbackChain position={self.position} provider_id={self.provider_id}>'
+
+
+class ApiUsageLog(db.Model):
+    """
+    Table pour journaliser les appels API (statistiques, debugging).
+    """
+    __tablename__ = 'api_usage_logs'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='SET NULL'), nullable=True)
+    provider_name = db.Column(db.String(50), nullable=False)
+    model_used = db.Column(db.String(100), nullable=False)
+    success = db.Column(db.Boolean, default=True)
+    response_time_ms = db.Column(db.Integer, nullable=True)
+    error_message = db.Column(db.Text, nullable=True)
+    tokens_used = db.Column(db.Integer, nullable=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    feature = db.Column(db.String(50), nullable=True)  # 'chat', 'forge', 'analyze'
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    __table_args__ = (
+        db.Index('idx_api_logs_provider', 'provider_id'),
+        db.Index('idx_api_logs_created', 'created_at'),
+        db.Index('idx_api_logs_success', 'success'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'provider_name': self.provider_name,
+            'model_used': self.model_used,
+            'success': self.success,
+            'response_time_ms': self.response_time_ms,
+            'error_message': self.error_message,
+            'tokens_used': self.tokens_used,
+            'feature': self.feature,
+            'created_at': self.created_at.isoformat() if self.created_at else None
+        }
+    
+    def __repr__(self):
+        return f'<ApiUsageLog provider={self.provider_name} success={self.success}>'
+
+
+# ==================== CLASSES EXISTANTES (conservées) ====================
 
 class ChatSession(db.Model):
     """Modèle des sessions de chat - Table pour grouper les conversations"""
@@ -169,7 +339,7 @@ class ChatSession(db.Model):
 
 
 class ChatMessage(db.Model):
-    """Modèle des messages de chat - Structure existante avec user_id et conversation_id"""
+    """Modèle des messages de chat"""
     __tablename__ = 'chat_messages'
     __table_args__ = {'extend_existing': True}
     
@@ -260,7 +430,7 @@ class ForgeTask(db.Model):
 
 
 class Subscription(db.Model):
-    """Modèle des abonnements Stripe - Table pour la gestion des paiements et crédits."""
+    """Modèle des abonnements Stripe"""
     __tablename__ = 'subscriptions'
     __table_args__ = {'extend_existing': True}
     
@@ -337,16 +507,13 @@ class Subscription(db.Model):
 
 
 class SharedRepository(db.Model):
-    """
-    Modèle pour les dépôts publics partagés dans l'Explore Hub.
-    MODIFICATION: user_id peut être NULL pour les dépôts officiels (synchronisation massive)
-    """
+    """Modèle pour les dépôts publics partagés dans l'Explore Hub"""
     __tablename__ = 'shared_repositories'
     __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)  # ← MODIFIÉ: nullable=True
-    is_official = db.Column(db.Boolean, default=False)  # ← NOUVEAU: pour distinguer les dépôts officiels
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    is_official = db.Column(db.Boolean, default=False)
     
     repo_name = db.Column(db.String(255), nullable=False)
     platform = db.Column(db.String(50), nullable=False)
@@ -402,10 +569,8 @@ class SharedRepository(db.Model):
         return f'<SharedRepository {self.id}: {self.platform}/{self.repo_name} (official={self.is_official})>'
 
 
-# ==================== TABLE POUR LES TOKENS PERSONNELS (PAT) ====================
-
 class UserPersonalToken(db.Model):
-    """Modèle pour les tokens personnels (PAT) des utilisateurs."""
+    """Modèle pour les tokens personnels (PAT) des utilisateurs"""
     __tablename__ = 'user_personal_tokens'
     __table_args__ = {'extend_existing': True}
     
@@ -438,10 +603,8 @@ class UserPersonalToken(db.Model):
         return f'<UserPersonalToken user={self.user_id} platform={self.platform}>'
 
 
-# ==================== TABLE POUR LES CODES VIP ====================
-
 class VipCode(db.Model):
-    """Modèle pour les codes d'accès VIP."""
+    """Modèle pour les codes d'accès VIP"""
     __tablename__ = 'vip_codes'
     __table_args__ = {'extend_existing': True}
     
@@ -488,10 +651,8 @@ class VipCode(db.Model):
         return f'<VipCode {self.code} plan={self.plan_type} uses={self.used_count}/{self.max_uses}>'
 
 
-# ==================== TABLE POUR LES ADMINISTRATEURS AUTORISÉS ====================
-
 class AuthorizedAdmin(db.Model):
-    """Table des administrateurs autorisés."""
+    """Table des administrateurs autorisés"""
     __tablename__ = 'authorized_admins'
     __table_args__ = {'extend_existing': True}
     
@@ -564,7 +725,6 @@ def run_migrations():
                 db.session.commit()
                 logger.info("✅ Colonne 'is_official' ajoutée")
             
-            # Vérifier si user_id peut être NULL
             for col in columns:
                 if col['name'] == 'user_id' and col.get('nullable') == False:
                     logger.info("🔄 Migration: Modification de user_id pour accepter NULL...")
@@ -572,7 +732,125 @@ def run_migrations():
                     db.session.commit()
                     logger.info("✅ user_id modifié pour accepter NULL")
         
-        # Migration 3: Créer la table authorized_admins si elle n'existe pas
+        # ============================================================
+        # NOUVELLES MIGRATIONS POUR LES TABLES API PROVIDERS
+        # ============================================================
+        
+        # Migration 3: Créer la table api_providers
+        if 'api_providers' not in tables:
+            logger.info("🔄 Migration: Création de la table 'api_providers'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS api_providers (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR(50) UNIQUE NOT NULL,
+                    display_name VARCHAR(100) NOT NULL,
+                    base_url VARCHAR(255) NOT NULL,
+                    default_model VARCHAR(100) NOT NULL,
+                    is_active BOOLEAN DEFAULT TRUE,
+                    priority INTEGER DEFAULT 10,
+                    description TEXT,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                )
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'api_providers' créée")
+        
+        # Migration 4: Créer la table api_provider_keys
+        if 'api_provider_keys' not in tables:
+            logger.info("🔄 Migration: Création de la table 'api_provider_keys'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS api_provider_keys (
+                    id SERIAL PRIMARY KEY,
+                    provider_id INTEGER NOT NULL REFERENCES api_providers(id) ON DELETE CASCADE,
+                    key_encrypted TEXT NOT NULL,
+                    key_iv VARCHAR(64) NOT NULL,
+                    is_active BOOLEAN DEFAULT TRUE,
+                    expires_at TIMESTAMP,
+                    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    last_used TIMESTAMP,
+                    usage_count INTEGER DEFAULT 0
+                )
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'api_provider_keys' créée")
+        
+        # Migration 5: Créer la table model_fallback_chain
+        if 'model_fallback_chain' not in tables:
+            logger.info("🔄 Migration: Création de la table 'model_fallback_chain'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS model_fallback_chain (
+                    id SERIAL PRIMARY KEY,
+                    provider_id INTEGER NOT NULL REFERENCES api_providers(id) ON DELETE CASCADE,
+                    position INTEGER NOT NULL UNIQUE,
+                    is_enabled BOOLEAN DEFAULT TRUE,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                )
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'model_fallback_chain' créée")
+        
+        # Migration 6: Créer la table api_usage_logs
+        if 'api_usage_logs' not in tables:
+            logger.info("🔄 Migration: Création de la table 'api_usage_logs'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS api_usage_logs (
+                    id SERIAL PRIMARY KEY,
+                    provider_id INTEGER REFERENCES api_providers(id) ON DELETE SET NULL,
+                    provider_name VARCHAR(50) NOT NULL,
+                    model_used VARCHAR(100) NOT NULL,
+                    success BOOLEAN DEFAULT TRUE,
+                    response_time_ms INTEGER,
+                    error_message TEXT,
+                    tokens_used INTEGER,
+                    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    feature VARCHAR(50),
+                    created_at TIMESTAMP DEFAULT NOW()
+                )
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'api_usage_logs' créée")
+        
+        # Migration 7: Insérer les providers par défaut
+        db.session.execute(text("""
+            INSERT INTO api_providers (name, display_name, base_url, default_model, is_active, priority)
+            VALUES 
+                ('openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1', 'openrouter/free', true, 1),
+                ('openai', 'OpenAI', 'https://api.openai.com/v1', 'gpt-3.5-turbo', true, 2),
+                ('anthropic', 'Anthropic Claude', 'https://api.anthropic.com/v1', 'claude-3-haiku-20240307', true, 3),
+                ('deepseek', 'DeepSeek', 'https://api.deepseek.com/v1', 'deepseek-chat', true, 4),
+                ('groq', 'Groq', 'https://api.groq.com/openai/v1', 'llama3-70b-8192', true, 5)
+            ON CONFLICT (name) DO NOTHING
+        """))
+        db.session.commit()
+        
+        # Migration 8: Configurer la fallback chain par défaut
+        db.session.execute(text("""
+            INSERT INTO model_fallback_chain (provider_id, position, is_enabled)
+            SELECT id, 1, true FROM api_providers WHERE name = 'openrouter'
+            UNION ALL
+            SELECT id, 2, true FROM api_providers WHERE name = 'openai'
+            UNION ALL
+            SELECT id, 3, true FROM api_providers WHERE name = 'anthropic'
+            UNION ALL
+            SELECT id, 4, true FROM api_providers WHERE name = 'deepseek'
+            UNION ALL
+            SELECT id, 5, true FROM api_providers WHERE name = 'groq'
+            ON CONFLICT (position) DO NOTHING
+        """))
+        db.session.commit()
+        
+        # Migration 9: Créer les index
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_provider ON api_usage_logs(provider_id);"))
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_created ON api_usage_logs(created_at);"))
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_success ON api_usage_logs(success);"))
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_fallback_position ON model_fallback_chain(position);"))
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_fallback_provider ON model_fallback_chain(provider_id);"))
+        db.session.commit()
+        
+        # Migration 10: Créer la table authorized_admins si elle n'existe pas
         if 'authorized_admins' not in tables:
             logger.info("🔄 Migration: Création de la table 'authorized_admins'...")
             db.session.execute(text("""
