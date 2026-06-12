@@ -549,7 +549,7 @@
         <tbody id="usersTableBody">
           <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading users...</td></tr>
         </tbody>
-       </table>
+      </table>
     </div>
 
     <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
@@ -584,8 +584,7 @@
             <input type="number" id="vipExpiresDays" placeholder="Leave empty for no expiration" class="form-input">
           </div>
           <button onclick="generateVipCode()" class="w-full py-2 bg-amber-500 text-white rounded-lg font-medium hover:bg-amber-600 transition">
-            <i data-lucide="crown" class="w-4 h-4 inline mr-2"></i>
-            Generate Code
+            <i data-lucide="crown" class="w-4 h-4 inline mr-2"></i> Generate Code
           </button>
           <div id="generatedCode" class="hidden mt-3 p-3 bg-gray-100 rounded-lg text-center">
             <p class="text-sm text-gray-600">Generated Code:</p>
@@ -641,8 +640,7 @@
             <input type="email" id="adminEmailInput" placeholder="user@example.com" class="form-input">
           </div>
           <button onclick="addAdmin()" class="w-full py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition">
-            <i data-lucide="user-plus" class="w-4 h-4 inline mr-2"></i>
-            Add as Administrator
+            <i data-lucide="user-plus" class="w-4 h-4 inline mr-2"></i> Add as Administrator
           </button>
         </div>
       </div>
@@ -668,7 +666,7 @@
     </div>
   </div>
 
-  <!-- TAB: API KEYS (NOUVEAU) -->
+  <!-- TAB: API KEYS (NOUVEAU AVEC FORCE ADD) -->
   <div id="apikeys-tab" class="tab-content animate-content" style="display: none;">
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
       <h2 class="text-xl font-semibold text-gray-900">🔑 API Keys Management</h2>
@@ -865,7 +863,8 @@
       <tr class="border-b"><td class="py-2"><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs">${a.name ? a.name.charAt(0) : 'U'}</div>${escapeHtml(a.name)}</div></td>
       <td class="py-2 text-gray-600">${escapeHtml(a.email)}</td>
       <td class="py-2">${a.is_super_admin ? '<span class="super-admin-badge"> Super Admin</span>' : '<span class="admin-badge"> Admin</span>'}</td>
-      <td class="py-2">${!a.is_super_admin ? `<button onclick="removeAdmin(${a.id})" class="text-red-500 hover:text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-gray-400">—</span>'}</td></tr>
+      <td class="py-2">${!a.is_super_admin ? `<button onclick="removeAdmin(${a.id})" class="text-red-500 hover:text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-gray-400">—</span>'}</td>
+      </tr>
     `).join('');
     setTimeout(initLucide, 50);
   }
@@ -994,7 +993,11 @@
           <div class="space-y-4">
             <div><label class="block text-sm font-medium text-gray-700 mb-1">API Key</label><input type="password" id="newKeyValue" placeholder="sk-..." class="form-input"></div>
             <div><label class="block text-sm font-medium text-gray-700 mb-1">Expires (days, optional)</label><input type="number" id="newKeyExpires" placeholder="Leave empty for no expiration" class="form-input"></div>
-            <div class="flex gap-2"><button onclick="testAndAddKey(${providerId})" class="flex-1 py-2 bg-blue-600 text-white rounded-lg">Test & Add</button><button onclick="closeAddKeyModal()" class="flex-1 py-2 border rounded-lg">Cancel</button></div>
+            <div class="flex gap-2">
+              <button onclick="testAndAddKey(${providerId})" class="flex-1 py-2 bg-blue-600 text-white rounded-lg">Test & Add</button>
+              <button onclick="forceAddKey(${providerId})" class="flex-1 py-2 bg-amber-500 text-white rounded-lg">⚡ Force Add (Skip Test)</button>
+              <button onclick="closeAddKeyModal()" class="flex-1 py-2 border rounded-lg">Cancel</button>
+            </div>
             <div id="keyTestResult" class="hidden mt-2 p-2 rounded text-sm"></div>
           </div>
         </div>
@@ -1038,6 +1041,52 @@
       }
       setTimeout(initLucide, 50);
     } catch(e) { resultDiv.innerHTML = 'Error testing key'; resultDiv.className = 'mt-2 p-2 rounded text-sm bg-red-50 text-red-700'; }
+  }
+
+  // NOUVELLE FONCTION: Force Add Key (sans test)
+  async function forceAddKey(providerId) {
+    const keyValue = document.getElementById('newKeyValue').value.trim();
+    if (!keyValue) { showToast('Enter an API key', true); return; }
+    
+    const resultDiv = document.getElementById('keyTestResult');
+    resultDiv.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin inline mr-2"></i> Adding key directly (skipping test)...';
+    resultDiv.classList.remove('hidden');
+    setTimeout(initLucide, 50);
+    
+    try {
+      const expiresDays = document.getElementById('newKeyExpires').value ? parseInt(document.getElementById('newKeyExpires').value) : null;
+      
+      const addResponse = await fetch('/admin/api/keys/direct', { 
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify({ 
+          provider_id: providerId, 
+          key_value: keyValue, 
+          expires_days: expiresDays 
+        }) 
+      });
+      
+      const addData = await addResponse.json();
+      
+      if (addData.success) {
+        resultDiv.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 inline mr-2 text-green-600"></i> ✅ Key added successfully (test skipped)!`;
+        resultDiv.className = 'mt-2 p-2 rounded text-sm bg-green-50 text-green-700';
+        showToast('✅ API key added successfully (force add)');
+        setTimeout(() => {
+          closeAddKeyModal();
+          loadApiProviders();
+        }, 1500);
+      } else {
+        resultDiv.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 inline mr-2 text-red-600"></i> Error: ${addData.error || 'Failed to add key'}`;
+        resultDiv.className = 'mt-2 p-2 rounded text-sm bg-red-50 text-red-700';
+        showToast(addData.error || 'Error adding key', true);
+      }
+      setTimeout(initLucide, 50);
+    } catch(e) { 
+      resultDiv.innerHTML = 'Error adding key'; 
+      resultDiv.className = 'mt-2 p-2 rounded text-sm bg-red-50 text-red-700';
+      showToast('Error adding key', true);
+    }
   }
 
   async function testExistingKey(keyId, providerName) {
