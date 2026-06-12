@@ -2,6 +2,7 @@
 Handlers pour la gestion dynamique des providers API (OpenRouter, OpenAI, etc.)
 Gère le chiffrement/déchiffrement des clés, la fallback chain, et les appels API.
 Version avec AES-256 pour le stockage sécurisé des clés.
+AJOUT: add_api_key_direct() pour ajout sans test.
 """
 
 import os
@@ -34,7 +35,6 @@ def get_encryption_key() -> bytes:
     global ENCRYPTION_KEY
     
     if ENCRYPTION_KEY:
-        # La clé doit être en base64 et faire 32 bytes (AES-256)
         try:
             return base64.b64decode(ENCRYPTION_KEY)
         except:
@@ -57,18 +57,14 @@ def encrypt_api_key(api_key: str) -> Tuple[str, str]:
     if not key:
         raise ValueError("Clé de chiffrement non disponible")
     
-    # Générer un IV aléatoire (16 bytes)
     iv = secrets.token_bytes(16)
     
-    # Créer le cipher
     cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
     encryptor = cipher.encryptor()
     
-    # Padding PKCS7
     padding_length = 16 - (len(api_key) % 16)
     padded_key = api_key + (chr(padding_length) * padding_length)
     
-    # Chiffrer
     encrypted = encryptor.update(padded_key.encode('utf-8')) + encryptor.finalize()
     
     return base64.b64encode(encrypted).decode('utf-8'), base64.b64encode(iv).decode('utf-8')
@@ -90,7 +86,6 @@ def decrypt_api_key(encrypted_base64: str, iv_base64: str) -> str:
     
     decrypted = decryptor.update(encrypted) + decryptor.finalize()
     
-    # Enlever le padding PKCS7
     padding_length = decrypted[-1]
     if padding_length < 1 or padding_length > 16:
         raise ValueError("Padding invalide")
@@ -235,7 +230,6 @@ def delete_provider(provider_id: int) -> Dict:
 def get_api_key_for_provider(provider_name: str) -> Optional[str]:
     """
     Récupère une clé API active et déchiffrée pour un provider.
-    Retourne None si aucune clé active n'est trouvée.
     """
     try:
         provider = ApiProvider.query.filter_by(name=provider_name, is_active=True).first()
@@ -252,14 +246,12 @@ def get_api_key_for_provider(provider_name: str) -> Optional[str]:
             logger.warning(f"Aucune clé active pour provider {provider_name}")
             return None
         
-        # Vérifier l'expiration
         if key_record.expires_at and datetime.utcnow() > key_record.expires_at:
             logger.warning(f"Clé expirée pour provider {provider_name}")
             key_record.is_active = False
             db.session.commit()
             return None
         
-        # Déchiffrer la clé
         decrypted_key = decrypt_api_key(key_record.key_encrypted, key_record.key_iv)
         return decrypted_key
         
@@ -275,14 +267,13 @@ def add_api_key(
     expires_days: int = None
 ) -> Dict:
     """
-    Ajoute une nouvelle clé API pour un provider (admin uniquement).
+    Ajoute une nouvelle clé API pour un provider (avec test intégré).
     """
     try:
         provider = ApiProvider.query.get(provider_id)
         if not provider:
             return {'success': False, 'error': 'Provider non trouvé'}
         
-        # Chiffrer la clé
         encrypted_key, iv = encrypt_api_key(key_value)
         
         expires_at = None
@@ -301,9 +292,8 @@ def add_api_key(
         db.session.add(new_key)
         db.session.commit()
         
-        logger.info(f"✅ Clé API ajoutée pour provider {provider.name} par admin {admin_id}")
+        logger.info(f"✅ Clé API ajoutée pour {provider.name} par admin {admin_id}")
         
-        # Optionnel: désactiver les anciennes clés
         old_keys = ApiProviderKey.query.filter(
             ApiProviderKey.provider_id == provider_id,
             ApiProviderKey.id != new_key.id,
@@ -324,10 +314,62 @@ def add_api_key(
         return {'success': False, 'error': str(e)}
 
 
+def add_api_key_direct(
+    provider_id: int,
+    key_value: str,
+    admin_id: int,
+    expires_days: int = None
+) -> Dict:
+    """
+    Ajoute une clé API SANS test (ajout forcé).
+    Utilisée quand le test échoue à cause de problèmes d'encodage.
+    """
+    try:
+        provider = ApiProvider.query.get(provider_id)
+        if not provider:
+            return {'success': False, 'error': 'Provider non trouvé'}
+        
+        # Chiffrer la clé
+        encrypted_key, iv = encrypt_api_key(key_value)
+        
+        expires_at = None
+        if expires_days and expires_days > 0:
+            expires_at = datetime.utcnow() + timedelta(days=expires_days)
+        
+        new_key = ApiProviderKey(
+            provider_id=provider_id,
+            key_encrypted=encrypted_key,
+            key_iv=iv,
+            is_active=True,
+            expires_at=expires_at,
+            created_by=admin_id
+        )
+        
+        db.session.add(new_key)
+        
+        # Désactiver les anciennes clés
+        old_keys = ApiProviderKey.query.filter(
+            ApiProviderKey.provider_id == provider_id,
+            ApiProviderKey.id != new_key.id,
+            ApiProviderKey.is_active == True
+        ).all()
+        
+        for old in old_keys:
+            old.is_active = False
+        
+        db.session.commit()
+        
+        logger.info(f"✅ Clé API ajoutée DIRECTEMENT pour {provider.name} par admin {admin_id}")
+        return {'success': True, 'key_id': new_key.id}
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur add_api_key_direct: {e}")
+        return {'success': False, 'error': str(e)}
+
+
 def update_api_key(key_id: int, new_key_value: str) -> Dict:
-    """
-    Met à jour une clé API existante.
-    """
+    """Met à jour une clé API existante."""
     try:
         key_record = ApiProviderKey.query.get(key_id)
         if not key_record:
@@ -349,9 +391,7 @@ def update_api_key(key_id: int, new_key_value: str) -> Dict:
 
 
 def delete_api_key(key_id: int) -> Dict:
-    """
-    Supprime (désactive) une clé API.
-    """
+    """Supprime (désactive) une clé API."""
     try:
         key_record = ApiProviderKey.query.get(key_id)
         if not key_record:
@@ -383,7 +423,6 @@ def test_api_key(provider_id: int, key_value: str) -> Dict:
         
         start_time = time.time()
         
-        # Requête de test minimaliste
         test_payload = {
             "model": provider.default_model,
             "messages": [{"role": "user", "content": "Hello"}],
@@ -396,7 +435,6 @@ def test_api_key(provider_id: int, key_value: str) -> Dict:
             "Authorization": f"Bearer {key_value}"
         }
         
-        # Pour Anthropic, le format est différent
         if provider.name == 'anthropic':
             headers = {
                 "Content-Type": "application/json",
@@ -421,13 +459,13 @@ def test_api_key(provider_id: int, key_value: str) -> Dict:
         if response.status_code == 200:
             return {
                 'success': True,
-                'message': f'✓ Clé valide pour {provider.display_name}',
+                'message': f'✓ Key valid for {provider.display_name}',
                 'response_time_ms': response_time_ms
             }
         else:
             return {
                 'success': False,
-                'error': f'Erreur API: {response.status_code} - {response.text[:200]}'
+                'error': f'API Error: {response.status_code} - {response.text[:200]}'
             }
         
     except Exception as e:
@@ -440,9 +478,7 @@ def test_api_key(provider_id: int, key_value: str) -> Dict:
 # ============================================================
 
 def get_fallback_chain() -> List[Dict]:
-    """
-    Récupère la chaîne de fallback configurée.
-    """
+    """Récupère la chaîne de fallback configurée."""
     try:
         entries = ModelFallbackChain.query.filter_by(is_enabled=True).order_by(ModelFallbackChain.position).all()
         
@@ -464,14 +500,10 @@ def get_fallback_chain() -> List[Dict]:
 
 
 def update_fallback_chain(provider_ids: List[int]) -> Dict:
-    """
-    Met à jour la chaîne de fallback.
-    """
+    """Met à jour la chaîne de fallback."""
     try:
-        # Supprimer les anciennes entrées
         ModelFallbackChain.query.delete()
         
-        # Créer les nouvelles
         for position, provider_id in enumerate(provider_ids, start=1):
             entry = ModelFallbackChain(
                 provider_id=provider_id,
@@ -499,9 +531,7 @@ def call_with_fallback(
     feature: str = 'chat',
     max_retries: int = 3
 ) -> Dict:
-    """
-    Appelle l'API en suivant la chaîne de fallback.
-    """
+    """Appelle l'API en suivant la chaîne de fallback."""
     fallback_chain = get_fallback_chain()
     
     if not fallback_chain:
@@ -530,7 +560,6 @@ def call_with_fallback(
                 response_time_ms = int((time.time() - start_time) * 1000)
                 
                 if result.get('success'):
-                    # Log succès
                     log_api_usage(
                         provider_name=provider_name,
                         model_used=result.get('model', 'unknown'),
@@ -543,7 +572,6 @@ def call_with_fallback(
                     last_error = result.get('error', 'Unknown error')
                     logger.warning(f"⚠️ Échec {provider_display} (tentative {attempt+1}): {last_error}")
                     
-                    # Log échec
                     log_api_usage(
                         provider_name=provider_name,
                         model_used='unknown',
@@ -563,9 +591,7 @@ def call_with_fallback(
 
 
 def call_provider_api(provider_name: str, messages: List[Dict]) -> Dict:
-    """
-    Appelle l'API d'un provider spécifique.
-    """
+    """Appelle l'API d'un provider spécifique."""
     import requests
     
     provider = get_provider_by_name(provider_name)
@@ -576,7 +602,6 @@ def call_provider_api(provider_name: str, messages: List[Dict]) -> Dict:
     if not api_key:
         return {'success': False, 'error': f'Aucune clé valide pour {provider_name}'}
     
-    # Construire les headers
     headers = {"Content-Type": "application/json"}
     
     if provider_name == 'anthropic':
@@ -585,7 +610,6 @@ def call_provider_api(provider_name: str, messages: List[Dict]) -> Dict:
     else:
         headers["Authorization"] = f"Bearer {api_key}"
     
-    # Construire le payload
     payload = {
         "model": provider.default_model,
         "messages": messages,
@@ -593,7 +617,6 @@ def call_provider_api(provider_name: str, messages: List[Dict]) -> Dict:
         "temperature": 0.7
     }
     
-    # URL de l'endpoint
     if provider_name == 'anthropic':
         url = f"{provider.base_url}/messages"
         payload = {
@@ -610,7 +633,6 @@ def call_provider_api(provider_name: str, messages: List[Dict]) -> Dict:
         if response.status_code == 200:
             data = response.json()
             
-            # Extraire le contenu selon le provider
             if provider_name == 'anthropic':
                 content = data.get('content', [{}])[0].get('text', '')
             else:
@@ -639,9 +661,7 @@ def log_api_usage(
     user_id: int = None,
     feature: str = 'chat'
 ):
-    """
-    Journalise un appel API pour les statistiques.
-    """
+    """Journalise un appel API pour les statistiques."""
     try:
         provider = get_provider_by_name(provider_name)
         provider_id = provider.id if provider else None
@@ -660,7 +680,6 @@ def log_api_usage(
         db.session.add(log)
         db.session.commit()
         
-        # Mettre à jour le compteur de la clé utilisée
         if provider_id and success:
             key_record = ApiProviderKey.query.filter_by(provider_id=provider_id, is_active=True).first()
             if key_record:
@@ -673,9 +692,7 @@ def log_api_usage(
 
 
 def get_api_usage_stats(days: int = 7) -> Dict:
-    """
-    Récupère les statistiques d'utilisation des API.
-    """
+    """Récupère les statistiques d'utilisation des API."""
     try:
         from datetime import timedelta
         
@@ -706,9 +723,7 @@ def get_api_usage_stats(days: int = 7) -> Dict:
 
 
 def get_providers_with_keys() -> List[Dict]:
-    """
-    Récupère tous les providers avec leurs clés (pour l'admin).
-    """
+    """Récupère tous les providers avec leurs clés (pour l'admin)."""
     try:
         providers = ApiProvider.query.order_by(ApiProvider.priority).all()
         
@@ -731,9 +746,7 @@ def get_providers_with_keys() -> List[Dict]:
 
 
 def health_check_all_providers() -> Dict:
-    """
-    Vérifie la santé de tous les providers configurés.
-    """
+    """Vérifie la santé de tous les providers configurés."""
     try:
         providers = ApiProvider.query.filter_by(is_active=True).all()
         
@@ -763,5 +776,4 @@ def health_check_all_providers() -> Dict:
         return {'success': False, 'error': str(e)}
 
 
-# Import pour timedelta
 from datetime import timedelta
