@@ -1870,6 +1870,7 @@
                 showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
                 
                 async pushCodeToGit(message) {
+                    // Appel à l'API d'extraction qui respecte les noms de fichiers donnés par l'IA
                     try {
                         const response = await fetch(this.API_EXTRACT_FILES_URL, {
                             method: 'POST',
@@ -1883,6 +1884,7 @@
                         const result = await response.json();
                         
                         if (result.success && result.files && result.files.length > 0) {
+                            // Garder les fichiers TELS QUELS - sans renommage
                             this.filesToPush = result.files;
                             this.selectedPlatform = 'github';
                             this.isCreatingNewRepo = false;
@@ -1894,7 +1896,10 @@
                             
                             this.loadUserRepositories();
                             
-                            this.showSuccessToast(`📁 ${result.files.length} file(s) extracted from the message`);
+                            this.showSuccessToast(`📁 ${result.files.length} file(s) extracted from the message (names preserved)`);
+                            
+                            // Log pour debug
+                            console.log('Files to push (original names):', this.filesToPush.map(f => f.path));
                         } else {
                             this.showPushStatus('No code blocks found in this message to push.', 'error');
                         }
@@ -1960,7 +1965,7 @@
                     const payload = {
                         platform: this.selectedPlatform,
                         repository_name: repositoryName,
-                        files: this.filesToPush,
+                        files: this.filesToPush,  // Noms originaux conservés
                         branch: this.pushBranch || 'main',
                         commit_message: `Mindus Forge: Added ${this.filesToPush.length} file(s)`
                     };
@@ -1982,7 +1987,7 @@
                             
                             this.messages.push({
                                 type: 'assistant',
-                                content: `✅ **Push successful!**\n\nI've pushed ${result.files_count || this.filesToPush.length} file(s) to **${repositoryName}** on branch **${this.pushBranch || 'main'}**.\n\nYou can now pull the changes to see the code.`,
+                                content: `✅ **Push successful!**\n\nI've pushed ${result.files_count || this.filesToPush.length} file(s) to **${repositoryName}** on branch **${this.pushBranch || 'main'}**.\n\nFiles pushed:\n${this.filesToPush.map(f => `- \`${f.path}\``).join('\n')}`,
                                 expanded: true,
                                 needsExpansion: false,
                                 isStreaming: false
