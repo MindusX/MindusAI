@@ -1249,6 +1249,8 @@
                 API_REPOSITORIES_STRUCTURE_URL: "/api/repositories/structure",
                 API_REPOSITORIES_FILE_URL: "/api/repositories/file",
                 API_REPOSITORIES_ANALYZE_FULL_URL: "/api/repositories/analyze-full",
+                // NOUVELLE ROUTE POUR L'EXTRACTION AMÉLIORÉE DES FICHIERS
+                API_EXTRACT_FILES_URL: "/api/gemini/chat/extract-files",
                 FRONTEND_BASE_PATH: "/mindus_forge",
 
                 sidebarOpen: false, modelMenuOpen: false, selectedModel: 'Claude Haiku 4.5',
@@ -1471,14 +1473,10 @@
                 },
                 
                 // ==================== IMPORT INTELLIGENT DE DÉPÔT ====================
-                // Cette fonction importe UNIQUEMENT les métadonnées et la structure
-                // Le contenu des fichiers N'EST PAS chargé automatiquement
                 
                 async importRepository(repo) {
-                    // Fermeture immédiate de la modal
                     this.closeRepoModal();
                     
-                    // Afficher immédiatement le dépôt dans l'interface
                     this.activeRepository = {
                         name: repo.name,
                         full_name: repo.full_name,
@@ -1491,7 +1489,6 @@
                     this.loadingProgress = 0;
                     
                     try {
-                        // Appel à l'API d'import (récupère seulement la structure, pas le contenu)
                         const response = await fetch(this.API_REPOSITORIES_IMPORT_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
@@ -1511,10 +1508,8 @@
                                 this.repositoryStructure = data.structure;
                                 this.loadingProgress = 100;
                                 
-                                // Message de succès
                                 this.showSuccessToast(`✅ Repository "${repo.name}" imported successfully! ${this.repositoryFilesCount} files available for questions.`);
                                 
-                                // Message optionnel dans le chat
                                 this.messages.push({
                                     type: 'assistant',
                                     content: `📦 **Repository imported:** ${repo.full_name}\n\n` +
@@ -1552,7 +1547,6 @@
                 },
                 
                 // ==================== ANALYSE COMPLÈTE DU DÉPÔT ====================
-                // Cette fonction charge TOUT le contenu et analyse avec l'IA (consomme 1 crédit)
                 
                 async analyzeFullRepository() {
                     if (!this.activeRepository) {
@@ -1654,7 +1648,6 @@
                     
                     let finalMessage = message;
                     if (this.activeRepository) {
-                        // Ajouter le contexte du dépôt (structure seulement, pas le contenu)
                         let contextInfo = `[CONTEXT: Repository '${this.activeRepository.name}' is loaded.\n`;
                         contextInfo += `Total files: ${this.repositoryFilesCount}\n`;
                         contextInfo += `Platform: ${this.activeRepository.platform}\n`;
@@ -1882,23 +1875,44 @@
                 
                 showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
                 
-                pushCodeToGit(message) {
-                    const files = this.extractFilesFromMessage(message.content);
-                    if (files.length === 0) {
-                        this.showPushStatus('No code blocks found in this message to push.', 'error');
-                        return;
+                // ==================== EXTRACTION INTELLIGENTE DES FICHIERS ====================
+                // Cette fonction utilise la nouvelle route /api/gemini/chat/extract-files
+                // qui respecte les noms donnés par l'IA
+                
+                async pushCodeToGit(message) {
+                    try {
+                        // Appel à la nouvelle route d'extraction backend
+                        const response = await fetch(this.API_EXTRACT_FILES_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                message: message.content,
+                                conversation_id: this.currentConversationId
+                            })
+                        });
+                        
+                        const result = await response.json();
+                        
+                        if (result.success && result.files && result.files.length > 0) {
+                            this.filesToPush = result.files;
+                            this.selectedPlatform = 'github';
+                            this.isCreatingNewRepo = false;
+                            this.selectedRepository = '';
+                            this.newRepoName = '';
+                            this.pushBranch = 'main';
+                            this.pushStatus = '';
+                            this.gitModalOpen = true;
+                            
+                            this.loadUserRepositories();
+                            
+                            this.showSuccessToast(`📁 ${result.files.length} file(s) extracted from the message`);
+                        } else {
+                            this.showPushStatus('No code blocks found in this message to push.', 'error');
+                        }
+                    } catch (error) {
+                        console.error('Error extracting files:', error);
+                        this.showPushStatus(`Error extracting files: ${error.message}`, 'error');
                     }
-                    
-                    this.filesToPush = files;
-                    this.selectedPlatform = 'github';
-                    this.isCreatingNewRepo = false;
-                    this.selectedRepository = '';
-                    this.newRepoName = '';
-                    this.pushBranch = 'main';
-                    this.pushStatus = '';
-                    this.gitModalOpen = true;
-                    
-                    this.loadUserRepositories();
                     
                     setTimeout(() => initLucide(), 100);
                 },
@@ -2204,131 +2218,6 @@
                 updateChatMenuPosition(event) { 
                     const rect = event.target.getBoundingClientRect(); 
                     this.chatManagementPosition = { x: rect.left, y: rect.bottom + window.scrollY }; 
-                },
-                
-                smartFileDetection(code, language, fileNameHint = null) {
-                    if (fileNameHint) {
-                        return { path: fileNameHint, type: this.getFileTypeFromPath(fileNameHint) };
-                    }
-                    
-                    const lowerCode = code.toLowerCase();
-                    
-                    if (lowerCode.includes('#') && (lowerCode.includes('getting started') || lowerCode.includes('installation') || lowerCode.includes('usage'))) {
-                        return { path: 'README.md', type: 'doc' };
-                    }
-                    
-                    if ((lowerCode.includes('@app.route') || lowerCode.includes('@router.get') || lowerCode.includes('@router.post') ||
-                         lowerCode.includes('app.get') || lowerCode.includes('app.post') || lowerCode.includes('express.Router()')) &&
-                        (language === 'python' || language === 'javascript')) {
-                        let routeName = 'api';
-                        const routeMatch = code.match(/@(?:app|router)\.(?:get|post|put|delete)\(['"]([^'"]+)['"]/);
-                        if (routeMatch) {
-                            const route = routeMatch[1].replace(/^\//, '').replace(/\//g, '_');
-                            routeName = route || 'routes';
-                        }
-                        const fileName = language === 'python' ? `${routeName}_routes.py` : `${routeName}_routes.js`;
-                        return { path: `routes/${fileName}`, type: 'route' };
-                    }
-                    
-                    if ((lowerCode.includes('class') && (lowerCode.includes('db.model') || lowerCode.includes('base') || 
-                         lowerCode.includes('column') || lowerCode.includes('integer') || lowerCode.includes('string')) ||
-                         lowerCode.includes('schema') || lowerCode.includes('mongoose.model'))) {
-                        let modelName = 'model';
-                        const classMatch = code.match(/class\s+(\w+)(?:\s*\(|\s*:)/);
-                        if (classMatch) {
-                            modelName = classMatch[1].toLowerCase().replace(/model$/, '');
-                        }
-                        const fileName = language === 'python' ? `${modelName}_model.py` : `${modelName}.model.js`;
-                        return { path: `models/${fileName}`, type: 'model' };
-                    }
-                    
-                    if ((lowerCode.includes('react') || lowerCode.includes('jsx') || lowerCode.includes('usestate') || 
-                         lowerCode.includes('useeffect') || lowerCode.includes('return (')) &&
-                        (language === 'javascript' || language === 'jsx')) {
-                        let componentName = 'Component';
-                        const componentMatch = code.match(/function\s+(\w+)\s*\(|const\s+(\w+)\s*=\s*\(?\)?\s*=>|class\s+(\w+)\s+extends/);
-                        if (componentMatch) {
-                            componentName = componentMatch[1] || componentMatch[2] || componentMatch[3] || 'Component';
-                        }
-                        const extension = code.includes('import React') ? '.jsx' : '.js';
-                        return { path: `components/${componentName}${extension}`, type: 'react' };
-                    }
-                    
-                    if ((lowerCode.includes('describe(') || lowerCode.includes('it(') || lowerCode.includes('test(') ||
-                         lowerCode.includes('pytest') || lowerCode.includes('unittest') || lowerCode.includes('@pytest'))) {
-                        let testName = 'test';
-                        const testMatch = code.match(/(?:describe|test)\s*\(\s*['"]([^'"]+)['"]/);
-                        if (testMatch) {
-                            testName = testMatch[1].toLowerCase().replace(/\s/g, '_');
-                        }
-                        const fileName = language === 'python' ? `test_${testName}.py` : `${testName}.test.js`;
-                        return { path: `tests/${fileName}`, type: 'test' };
-                    }
-                    
-                    if (lowerCode.includes('config') || lowerCode.includes('settings') || 
-                        (language === 'json' && (code.includes('"env"') || code.includes('"port"') || code.includes('"database"'))) ||
-                        (language === 'yaml' && (code.includes('database:') || code.includes('server:')))) {
-                        let configName = 'config';
-                        if (lowerCode.includes('docker')) configName = 'docker';
-                        if (lowerCode.includes('nginx')) configName = 'nginx';
-                        if (lowerCode.includes('env')) configName = '.env';
-                        const extension = language === 'json' ? '.json' : (language === 'yaml' || language === 'yml' ? '.yml' : '.conf');
-                        return { path: `config/${configName}${extension}`, type: 'config' };
-                    }
-                    
-                    const defaultNames = {
-                        'python': 'script.py',
-                        'javascript': 'script.js',
-                        'html': 'index.html',
-                        'css': 'styles.css',
-                        'json': 'data.json',
-                        'yaml': 'config.yml',
-                        'yml': 'config.yml',
-                        'sql': 'query.sql',
-                        'bash': 'script.sh',
-                        'shell': 'script.sh',
-                        'markdown': 'README.md',
-                        'md': 'README.md',
-                        'dockerfile': 'Dockerfile',
-                        'xml': 'config.xml'
-                    };
-                    
-                    const baseName = defaultNames[language] || `file.${language || 'txt'}`;
-                    return { path: baseName, type: 'generic' };
-                },
-                
-                getFileTypeFromPath(path) {
-                    if (path.includes('/routes/')) return 'route';
-                    if (path.includes('/models/')) return 'model';
-                    if (path.includes('/components/')) return 'react';
-                    if (path.includes('/tests/')) return 'test';
-                    if (path.includes('/config/')) return 'config';
-                    if (path.endsWith('README.md')) return 'doc';
-                    return 'generic';
-                },
-                
-                extractFilesFromMessage(messageContent) {
-                    const files = [];
-                    const codeBlockRegex = /```(\w*)\n([\s\S]*?)```/g;
-                    let match;
-                    
-                    while ((match = codeBlockRegex.exec(messageContent)) !== null) {
-                        let language = match[1] || 'text';
-                        let code = match[2].trim();
-                        let fileNameHint = null;
-                        
-                        if (language.includes(':')) {
-                            const parts = language.split(':');
-                            language = parts[0];
-                            fileNameHint = parts.slice(1).join(':');
-                        }
-                        
-                        const detection = this.smartFileDetection(code, language, fileNameHint);
-                        
-                        files.push({ path: detection.path, content: code });
-                    }
-                    
-                    return files;
                 },
                 
                 setupDragAndDrop() { 
