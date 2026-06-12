@@ -85,10 +85,10 @@ def extract_files_from_ai_response(response_content: str) -> list:
     """
     Extrait les fichiers d'une réponse IA en RESPECTANT les noms donnés par l'IA.
     
-    Formats supportés:
+    Formats supportés (par ordre de priorité):
     1. Bloc JSON: ```json\n{"files": [{"path": "...", "content": "..."}]}\n```
     2. Blocs de code avec nom: ```python:routes/user_routes.py\ncode\n```
-    3. Blocs de code simples (fallback)
+    3. Blocs de code simples (fallback avec détection intelligente)
     
     Returns:
         Liste de fichiers avec 'path' et 'content'
@@ -96,7 +96,7 @@ def extract_files_from_ai_response(response_content: str) -> list:
     files = []
     
     # ============================================================
-    # FORMAT 1: Bloc JSON (le plus fiable)
+    # FORMAT 1: Bloc JSON (le plus fiable - l'IA répond souvent comme ça)
     # ============================================================
     json_pattern = r'```json\s*\n([\s\S]*?)\n```'
     json_matches = re.findall(json_pattern, response_content)
@@ -107,13 +107,13 @@ def extract_files_from_ai_response(response_content: str) -> list:
             if 'files' in data and isinstance(data['files'], list):
                 for file_data in data['files']:
                     if file_data.get('path') and file_data.get('content') is not None:
-                        files.append({
-                            'path': file_data['path'].strip(),
-                            'content': str(file_data['content'])
-                        })
-                        logger.info(f"📄 Fichier extrait du JSON: {file_data['path']}")
+                        path = file_data['path'].strip()
+                        content = str(file_data['content'])
+                        files.append({'path': path, 'content': content})
+                        logger.info(f"📄 [JSON] Fichier: {path}")
                 if files:
-                    return files  # Si on a trouvé des fichiers dans le JSON, on les retourne
+                    logger.info(f"✅ {len(files)} fichier(s) extraits du JSON")
+                    return files
         except json.JSONDecodeError as e:
             logger.warning(f"Erreur parsing JSON: {e}")
             continue
@@ -125,7 +125,7 @@ def extract_files_from_ai_response(response_content: str) -> list:
     named_code_pattern = r'```(\w+(?::[^:\n]+)?)\n([\s\S]*?)```'
     matches = re.findall(named_code_pattern, response_content)
     
-    for idx, (lang_with_name, code) in enumerate(matches):
+    for lang_with_name, code in matches:
         filename = None
         language = lang_with_name
         
@@ -137,34 +137,31 @@ def extract_files_from_ai_response(response_content: str) -> list:
         
         if filename and filename != '':
             # On a un nom de fichier explicite - on l'utilise TEL QUEL
-            files.append({
-                'path': filename,
-                'content': code.strip()
-            })
-            logger.info(f"📄 Fichier extrait avec nom explicite: {filename}")
+            files.append({'path': filename, 'content': code.strip()})
+            logger.info(f"📄 [Named] Fichier: {filename}")
         else:
             # Pas de nom explicite - fallback vers détection intelligente
             detection = smart_file_detection(code, language)
-            files.append({
-                'path': detection['path'],
-                'content': code.strip()
-            })
-            logger.info(f"📄 Fichier extrait avec nom généré: {detection['path']}")
+            files.append({'path': detection['path'], 'content': code.strip()})
+            logger.info(f"📄 [Named/Fallback] Fichier: {detection['path']}")
+    
+    if files:
+        logger.info(f"✅ {len(files)} fichier(s) extraits des blocs nommés")
+        return files
     
     # ============================================================
     # FORMAT 3: Fallback - extraction simple sans noms
     # ============================================================
-    if not files:
-        simple_pattern = r'```(\w*)\n([\s\S]*?)```'
-        simple_matches = re.findall(simple_pattern, response_content)
-        
-        for idx, (language, code) in enumerate(simple_matches):
-            detection = smart_file_detection(code, language or 'text')
-            files.append({
-                'path': detection['path'],
-                'content': code.strip()
-            })
-            logger.info(f"📄 Fichier extrait (fallback): {detection['path']}")
+    simple_pattern = r'```(\w*)\n([\s\S]*?)```'
+    simple_matches = re.findall(simple_pattern, response_content)
+    
+    for idx, (language, code) in enumerate(simple_matches):
+        detection = smart_file_detection(code, language or 'text')
+        files.append({'path': detection['path'], 'content': code.strip()})
+        logger.info(f"📄 [Fallback] Fichier: {detection['path']}")
+    
+    if files:
+        logger.info(f"✅ {len(files)} fichier(s) extraits en fallback")
     
     return files
 
@@ -219,6 +216,18 @@ def smart_file_detection(code: str, language: str) -> dict:
         else:
             return {'path': 'config/settings.py', 'type': 'config'}
     
+    # Détection fichier principal Python (app.py, main.py)
+    if language == 'python' and ('if __name__ == "__main__"' in code or 'app.run(' in code):
+        return {'path': 'app.py', 'type': 'main'}
+    
+    # Détection requirements.txt
+    if language == 'text' and re.search(r'^[\w\-]+==[\d\.]+$', code, re.MULTILINE):
+        return {'path': 'requirements.txt', 'type': 'requirements'}
+    
+    # Détection Dockerfile
+    if language == 'dockerfile' or (code_lower.startswith('from ') and 'as ' in code_lower[:100]):
+        return {'path': 'Dockerfile', 'type': 'docker'}
+    
     # Noms par défaut par langage
     default_names = {
         'python': 'script.py',
@@ -231,7 +240,8 @@ def smart_file_detection(code: str, language: str) -> dict:
         'sql': 'query.sql',
         'bash': 'script.sh',
         'markdown': 'README.md',
-        'text': 'file.txt'
+        'text': 'file.txt',
+        'dockerfile': 'Dockerfile'
     }
     
     return {'path': default_names.get(language, f'file.{language or "txt"}'), 'type': 'generic'}
