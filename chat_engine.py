@@ -2,12 +2,13 @@
 Moteur de chat pour l'intégration avec l'API OpenRouter.
 Gère la génération de texte, l'envoi de fichiers, l'historique des conversations,
 les sessions persistantes et la mémoire contextuelle.
-VERSION AVEC SUPPORT MULTI-PROVIDERS ET FALLBACK CHAIN.
+VERSION SIMPLIFIÉE - Utilise directement la variable d'environnement DEEPSEEK_API_KEY.
 """
 
 import logging
 import json
 import time
+import os
 from typing import List, Dict, Any, Optional, Generator
 from datetime import datetime
 
@@ -17,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# ⚠️⚠️⚠️  ZONE À MODIFIER - PROMPT SYSTÈME MINDUS FORGE  ⚠️⚠️⚠️
+# ⚠️⚠️⚠️  PROMPT SYSTÈME MINDUS FORGE  ⚠️⚠️⚠️
 # ============================================================
 
 MINDUS_FORGE_SYSTEM_PROMPT = """
@@ -128,63 +129,33 @@ Rappelle-toi : tu représentes Mindus Forge et MindusHub. Sois fier de ton rôle
 
 class ChatEngine:
     """
-    Moteur de chat utilisant la configuration dynamique des providers API.
-    Gère le fallback automatique entre plusieurs providers.
+    Moteur de chat utilisant l'API OpenRouter avec la clé DEEPSEEK_API_KEY.
+    Version simplifiée qui ne dépend pas des providers en base.
     """
     
     def __init__(self, api_key: str = None):
         """
         Initialise le moteur de chat.
-        La clé API n'est plus utilisée directement - elle est récupérée depuis la base.
+        Utilise la clé API fournie ou la variable d'environnement DEEPSEEK_API_KEY.
         """
-        self.api_key = api_key  # Conservé pour compatibilité, non utilisé
+        # Priorité à la clé passée en paramètre, sinon variable d'environnement
+        self.api_key = api_key or os.environ.get('DEEPSEEK_API_KEY')
+        self.base_url = "https://openrouter.ai/api/v1"
+        self.model_name = "openrouter/free"
         self.system_prompt = MINDUS_FORGE_SYSTEM_PROMPT
         self.http_client = httpx.Client(timeout=120.0)
         
-        logger.info("ChatEngine initialisé avec support multi-providers")
+        if self.api_key:
+            logger.info("ChatEngine initialisé avec clé API OpenRouter")
+        else:
+            logger.warning("⚠️ ChatEngine initialisé SANS clé API - Les appels échoueront")
+        
         if self.system_prompt and len(self.system_prompt.strip()) > 10:
             logger.info("✅ Prompt système Mindus Forge chargé avec succès")
         else:
             logger.warning("⚠️ Aucun prompt système configuré")
     
-    def _call_api_with_fallback(
-        self, 
-        messages: List[Dict[str, str]],
-        max_retries: int = 3,
-        temperature: float = 0.7,
-        max_tokens: int = 8192,
-        feature: str = 'chat'
-    ) -> str:
-        """
-        Appelle l'API avec fallback automatique entre providers.
-        """
-        try:
-            # Import différé pour éviter les imports circulaires
-            from api_providers_handlers import call_with_fallback
-            
-            # Ajouter le système prompt aux messages si présent
-            full_messages = []
-            if self.system_prompt and len(self.system_prompt.strip()) > 10:
-                full_messages.append({"role": "system", "content": self.system_prompt})
-            full_messages.extend(messages)
-            
-            result = call_with_fallback(
-                messages=full_messages,
-                feature=feature,
-                max_retries=max_retries
-            )
-            
-            if result.get('success'):
-                return result.get('response', '')
-            else:
-                logger.error(f"Erreur fallback: {result.get('error')}")
-                return f"Désolé, une erreur est survenue: {result.get('error', 'Unknown error')}"
-                
-        except Exception as e:
-            logger.error(f"Erreur _call_api_with_fallback: {e}")
-            return f"Désolé, une erreur est survenue: {str(e)}"
-    
-    def _call_deepseek_api(
+    def _call_api(
         self, 
         messages: List[Dict[str, str]],
         max_retries: int = 3,
@@ -192,10 +163,76 @@ class ChatEngine:
         max_tokens: int = 8192
     ) -> str:
         """
-        Méthode legacy - redirige vers _call_api_with_fallback.
-        Conservée pour compatibilité ascendante.
+        Appelle l'API OpenRouter avec une liste de messages formatée.
         """
-        return self._call_api_with_fallback(messages, max_retries, temperature, max_tokens, 'chat')
+        if not self.api_key:
+            logger.error("Aucune clé API configurée")
+            return "Désolé, la clé API n'est pas configurée. Veuillez contacter l'administrateur."
+        
+        # Construction des messages avec le système prompt
+        full_messages = []
+        if self.system_prompt and len(self.system_prompt.strip()) > 10:
+            full_messages.append({"role": "system", "content": self.system_prompt})
+        full_messages.extend(messages)
+        
+        payload = {
+            "model": self.model_name,
+            "messages": full_messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "top_p": 0.95,
+            "stream": False
+        }
+        
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}"
+        }
+        
+        for attempt in range(max_retries):
+            try:
+                logger.info(f"Appel API OpenRouter, {len(full_messages)} messages")
+                
+                response = self.http_client.post(
+                    f"{self.base_url}/chat/completions",
+                    json=payload,
+                    headers=headers
+                )
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    if data.get("choices") and len(data["choices"]) > 0:
+                        content = data["choices"][0].get("message", {}).get("content", "")
+                        if content:
+                            return content
+                    
+                    logger.error("Structure de réponse inattendue")
+                    return "Je n'ai pas pu générer une réponse correcte. Veuillez réessayer."
+                else:
+                    logger.error(f"Erreur API: {response.status_code} - {response.text[:200]}")
+                    
+                    if response.status_code == 429:  # Rate limit
+                        wait_time = (attempt + 1) * 2
+                        logger.info(f"Rate limit, attente {wait_time}s...")
+                        time.sleep(wait_time)
+                        continue
+                    
+                    if attempt == max_retries - 1:
+                        return f"Désolé, une erreur est survenue (Code: {response.status_code})"
+                        
+            except Exception as e:
+                error_msg = str(e)
+                logger.error(f"Erreur API (tentative {attempt + 1}/{max_retries}): {error_msg}")
+                
+                if "rate_limit" in error_msg.lower() or "429" in error_msg:
+                    wait_time = (attempt + 1) * 2
+                    time.sleep(wait_time)
+                    continue
+                
+                if attempt == max_retries - 1:
+                    return f"Désolé, une erreur est survenue: {error_msg}"
+        
+        return "Désolé, la requête a échoué après plusieurs tentatives."
     
     def _build_messages(
         self,
@@ -206,7 +243,7 @@ class ChatEngine:
         """Construit les messages pour l'API."""
         messages = []
         
-        # Ajouter l'historique des conversations précédentes
+        # Ajouter l'historique
         if conversation_history:
             for msg in conversation_history:
                 role = msg.get('role', 'user')
@@ -218,44 +255,16 @@ class ChatEngine:
                     })
         
         # Construire le message actuel avec les fichiers
-        current_content = []
+        user_content = prompt
         
-        # Texte du message
-        if prompt:
-            current_content.append({
-                "type": "text",
-                "text": prompt
-            })
-        
-        # Fichiers joints
         if files:
             for file_data in files:
                 file_content = file_data.get('content', '')
                 file_name = file_data.get('name', 'fichier')
-                
                 if file_content:
-                    current_content.append({
-                        "type": "text",
-                        "text": f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```\n"
-                    })
+                    user_content += f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```"
         
-        # Ajouter le message utilisateur
-        if current_content:
-            if len(current_content) == 1:
-                messages.append({
-                    "role": "user",
-                    "content": current_content[0]["text"]
-                })
-            else:
-                messages.append({
-                    "role": "user",
-                    "content": current_content
-                })
-        else:
-            messages.append({
-                "role": "user",
-                "content": prompt
-            })
+        messages.append({"role": "user", "content": user_content})
         
         return messages
     
@@ -277,7 +286,7 @@ class ChatEngine:
                         "content": msg.content
                     })
             
-            logger.info(f"Historique chargé pour {conversation_id}: {len(formatted_messages)} messages")
+            logger.info(f"Historique chargé: {len(formatted_messages)} messages")
             return formatted_messages
             
         except Exception as e:
@@ -318,7 +327,7 @@ class ChatEngine:
                 session_obj.updated_at = datetime.utcnow()
             
             db.session.commit()
-            logger.info(f"Messages sauvegardés pour {conversation_id}")
+            logger.info(f"Messages sauvegardés")
             return True
             
         except Exception as e:
@@ -340,7 +349,7 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                 {"role": "user", "content": user_message}
             ]
             
-            title = self._call_api_with_fallback(messages, max_retries=2, temperature=0.3, max_tokens=50, feature='title')
+            title = self._call_api(messages, max_retries=2, temperature=0.3, max_tokens=50)
             
             if title and len(title) > 0:
                 title = title.strip().strip('"').strip("'").replace('\n', ' ')[:50]
@@ -355,7 +364,7 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                 if session_obj:
                     session_obj.title = title
                     db.session.commit()
-                    logger.info(f"Titre généré pour {conversation_id}: {title}")
+                    logger.info(f"Titre généré: {title}")
                     return title
             
             return None
@@ -374,19 +383,18 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
     ) -> Dict[str, Any]:
         """
         Méthode principale pour envoyer un message.
-        Utilise le fallback automatique entre providers.
         """
         try:
             messages = self._build_messages(prompt, conversation_history, files)
             logger.info(f"Envoi message: {len(messages)} messages")
             
-            response_text = self._call_api_with_fallback(messages, feature='chat')
+            response_text = self._call_api(messages)
             
             return {
                 'success': True,
                 'response': response_text,
-                'provider': 'dynamic_fallback',
-                'model': 'auto'
+                'provider': 'openrouter',
+                'model': self.model_name
             }
         except Exception as e:
             logger.error(f"Erreur send_message: {e}")
@@ -403,71 +411,79 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         files: Optional[List[Dict[str, Any]]] = None
     ) -> Generator[str, None, None]:
         """
-        Streaming en temps réel (version simplifiée - sans streaming multi-providers).
-        Pour le streaming, on utilise le premier provider disponible.
+        Streaming en temps réel via l'API OpenRouter.
         """
+        if not self.api_key:
+            yield "Erreur: Aucune clé API configurée. Veuillez contacter l'administrateur."
+            return
+        
         try:
-            messages = self._build_messages(prompt, conversation_history, files)
+            # Construction des messages
+            messages = []
             
-            # Pour le streaming, essayer d'abord openrouter
-            try:
-                from api_providers_handlers import get_api_key_for_provider, get_provider_by_name
-                
-                api_key = get_api_key_for_provider('openrouter')
-                if not api_key:
-                    yield "Erreur: Aucune clé API configurée pour le streaming"
+            # Ajouter le système prompt
+            if self.system_prompt and len(self.system_prompt.strip()) > 10:
+                messages.append({"role": "system", "content": self.system_prompt})
+            
+            if conversation_history:
+                for msg in conversation_history:
+                    role = msg.get('role', 'user')
+                    content = msg.get('content', '')
+                    if content and len(content.strip()) > 0:
+                        messages.append({"role": role, "content": content})
+            
+            # Ajouter le message actuel avec les fichiers
+            user_content = prompt
+            if files:
+                for file_data in files:
+                    file_content = file_data.get('content', '')
+                    file_name = file_data.get('name', 'fichier')
+                    if file_content:
+                        user_content += f"\n\n[Fichier joint: {file_name}]\n```\n{file_content}\n```"
+            
+            messages.append({"role": "user", "content": user_content})
+            
+            logger.info(f"Streaming avec {len(messages)} messages")
+            
+            payload = {
+                "model": self.model_name,
+                "messages": messages,
+                "temperature": 0.7,
+                "max_tokens": 8192,
+                "top_p": 0.95,
+                "stream": True
+            }
+            
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}"
+            }
+            
+            with self.http_client.stream(
+                "POST",
+                f"{self.base_url}/chat/completions",
+                json=payload,
+                headers=headers,
+                timeout=120.0
+            ) as response:
+                if response.status_code != 200:
+                    yield f"Erreur API: {response.status_code}"
                     return
                 
-                provider = get_provider_by_name('openrouter')
-                base_url = provider.base_url if provider else "https://openrouter.ai/api/v1"
-                model = provider.default_model if provider else "openrouter/free"
-                
-                full_messages = []
-                if self.system_prompt and len(self.system_prompt.strip()) > 10:
-                    full_messages.append({"role": "system", "content": self.system_prompt})
-                full_messages.extend(messages)
-                
-                payload = {
-                    "model": model,
-                    "messages": full_messages,
-                    "temperature": 0.7,
-                    "max_tokens": 8192,
-                    "top_p": 0.95,
-                    "stream": True
-                }
-                
-                headers = {
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {api_key}"
-                }
-                
-                with self.http_client.stream(
-                    "POST",
-                    f"{base_url}/chat/completions",
-                    json=payload,
-                    headers=headers
-                ) as response:
-                    if response.status_code != 200:
-                        yield f"Erreur API: {response.status_code}"
-                        return
-                    
-                    for line in response.iter_lines():
-                        if line:
-                            line = line.decode('utf-8') if isinstance(line, bytes) else line
-                            if line.startswith("data: "):
-                                data = line[6:]
-                                if data != "[DONE]":
-                                    try:
-                                        chunk_data = json.loads(data)
-                                        if chunk_data.get("choices") and len(chunk_data["choices"]) > 0:
-                                            delta = chunk_data["choices"][0].get("delta", {})
-                                            if delta.get("content"):
-                                                yield delta["content"]
-                                    except json.JSONDecodeError:
-                                        continue
-            except Exception as e:
-                logger.error(f"Erreur streaming: {e}")
-                yield f"Erreur: {str(e)}"
+                for line in response.iter_lines():
+                    if line:
+                        line = line.decode('utf-8') if isinstance(line, bytes) else line
+                        if line.startswith("data: "):
+                            data = line[6:]
+                            if data != "[DONE]":
+                                try:
+                                    chunk_data = json.loads(data)
+                                    if chunk_data.get("choices") and len(chunk_data["choices"]) > 0:
+                                        delta = chunk_data["choices"][0].get("delta", {})
+                                        if delta.get("content"):
+                                            yield delta["content"]
+                                except json.JSONDecodeError:
+                                    continue
                         
         except Exception as e:
             logger.error(f"Erreur stream_message_realtime: {e}")
@@ -491,7 +507,7 @@ Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionn
 
 {files_content[:20000]}
 
-{specific_question if specific_question else "Fais une analyse complete du projet selon les regles ci-dessus."}
+{specific_question if specific_question else "Fais une analyse complete du projet."}
 """
             
             messages = []
@@ -506,12 +522,13 @@ Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionn
             messages.insert(0, {"role": "system", "content": analysis_system_prompt})
             messages.append({"role": "user", "content": user_message})
             
-            response_text = self._call_api_with_fallback(messages, temperature=0.3, max_tokens=4096, feature='analyze')
+            response_text = self._call_api(messages, temperature=0.3, max_tokens=4096)
             
             return {
                 'success': True,
                 'response': response_text,
-                'provider': 'dynamic_fallback',
+                'provider': 'openrouter',
+                'model': self.model_name,
                 'repo_name': repo_name
             }
             
@@ -530,7 +547,11 @@ Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionn
         specific_question: str = "",
         conversation_history: Optional[List[Dict[str, str]]] = None
     ) -> Generator[str, None, None]:
-        """Analyse avec streaming - utilise le premier provider."""
+        """Analyse avec streaming."""
+        if not self.api_key:
+            yield "Erreur: Aucune clé API configurée"
+            return
+        
         try:
             analysis_system_prompt = """Tu es un expert en architecture logicielle.
 Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalités, comment démarrer, points forts/faibles."""
@@ -544,6 +565,8 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
             
             messages = []
             
+            messages.append({"role": "system", "content": analysis_system_prompt})
+            
             if conversation_history:
                 for msg in conversation_history[-10:]:
                     role = msg.get('role', 'user')
@@ -551,69 +574,47 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
                     if content and len(content.strip()) > 0:
                         messages.append({"role": role, "content": content})
             
-            messages.insert(0, {"role": "system", "content": analysis_system_prompt})
             messages.append({"role": "user", "content": user_message})
             
-            # Streaming simplifié
-            try:
-                from api_providers_handlers import get_api_key_for_provider, get_provider_by_name
-                
-                api_key = get_api_key_for_provider('openrouter')
-                if not api_key:
-                    yield "Erreur: Aucune clé API configurée"
+            payload = {
+                "model": self.model_name,
+                "messages": messages,
+                "temperature": 0.3,
+                "max_tokens": 4096,
+                "top_p": 0.95,
+                "stream": True
+            }
+            
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.api_key}"
+            }
+            
+            with self.http_client.stream(
+                "POST",
+                f"{self.base_url}/chat/completions",
+                json=payload,
+                headers=headers,
+                timeout=120.0
+            ) as response:
+                if response.status_code != 200:
+                    yield f"Erreur API: {response.status_code}"
                     return
                 
-                provider = get_provider_by_name('openrouter')
-                base_url = provider.base_url if provider else "https://openrouter.ai/api/v1"
-                model = provider.default_model if provider else "openrouter/free"
-                
-                full_messages = []
-                if self.system_prompt and len(self.system_prompt.strip()) > 10:
-                    full_messages.append({"role": "system", "content": self.system_prompt})
-                full_messages.extend(messages)
-                
-                payload = {
-                    "model": model,
-                    "messages": full_messages,
-                    "temperature": 0.3,
-                    "max_tokens": 4096,
-                    "top_p": 0.95,
-                    "stream": True
-                }
-                
-                headers = {
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {api_key}"
-                }
-                
-                with self.http_client.stream(
-                    "POST",
-                    f"{base_url}/chat/completions",
-                    json=payload,
-                    headers=headers,
-                    timeout=120.0
-                ) as response:
-                    if response.status_code != 200:
-                        yield f"Erreur API: {response.status_code}"
-                        return
-                    
-                    for line in response.iter_lines():
-                        if line:
-                            line = line.decode('utf-8') if isinstance(line, bytes) else line
-                            if line.startswith("data: "):
-                                data = line[6:]
-                                if data != "[DONE]":
-                                    try:
-                                        chunk_data = json.loads(data)
-                                        if chunk_data.get("choices") and len(chunk_data["choices"]) > 0:
-                                            delta = chunk_data["choices"][0].get("delta", {})
-                                            if delta.get("content"):
-                                                yield delta["content"]
-                                    except json.JSONDecodeError:
-                                        continue
-            except Exception as e:
-                logger.error(f"Erreur analyze_streaming: {e}")
-                yield f"Erreur: {str(e)}"
+                for line in response.iter_lines():
+                    if line:
+                        line = line.decode('utf-8') if isinstance(line, bytes) else line
+                        if line.startswith("data: "):
+                            data = line[6:]
+                            if data != "[DONE]":
+                                try:
+                                    chunk_data = json.loads(data)
+                                    if chunk_data.get("choices") and len(chunk_data["choices"]) > 0:
+                                        delta = chunk_data["choices"][0].get("delta", {})
+                                        if delta.get("content"):
+                                            yield delta["content"]
+                                except json.JSONDecodeError:
+                                    continue
                 
         except Exception as e:
             logger.error(f"Erreur analyze_repository_streaming: {e}")
