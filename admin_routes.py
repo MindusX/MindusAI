@@ -4,7 +4,7 @@ Sécurisée avec double authentification (OAuth + mot de passe admin).
 Gestion des utilisateurs, codes VIP, statistiques et configuration.
 AVEC ROUTE POUR CHANGER LE MOT DE PASSE ADMIN
 ET GESTION DES ADMINISTRATEURS (SUPER ADMIN)
-CORRECTION: Gestion des transactions PostgreSQL avortées
+AVEC NOUVEAU BLUEPRINT POUR API PROVIDERS
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
@@ -38,34 +38,7 @@ def rollback_db_session():
 
 
 def super_admin_required(f):
-    """
-    Décorateur pour les routes réservées au SUPER ADMIN (propriétaire).
-    """
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        try:
-            rollback_db_session()  # Nettoyer toute transaction avortée
-        except:
-            pass
-        
-        user_id = session.get('user_id')
-        
-        if not user_id:
-            return redirect(url_for('connect'))
-        
-        if not is_super_admin(user_id):
-            logger.warning(f"⛔ Tentative d'accès à une fonction super admin par user {user_id}")
-            return jsonify({'success': False, 'error': 'Accès réservé au super administrateur'}), 403
-        
-        return f(*args, **kwargs)
-    return decorated_function
-
-
-def admin_session_required(f):
-    """
-    Décorateur pour vérifier la session admin.
-    Utilisé pour les pages qui nécessitent DÉJÀ d'être admin authentifié.
-    """
+    """Décorateur pour les routes réservées au SUPER ADMIN."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         try:
@@ -78,29 +51,43 @@ def admin_session_required(f):
         if not user_id:
             return redirect(url_for('connect'))
         
-        # Vérifier que l'utilisateur est admin
+        if not is_super_admin(user_id):
+            logger.warning(f"⛔ Tentative d'accès super admin par user {user_id}")
+            return jsonify({'success': False, 'error': 'Accès réservé au super administrateur'}), 403
+        
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def admin_session_required(f):
+    """Décorateur pour vérifier la session admin."""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        try:
+            rollback_db_session()
+        except:
+            pass
+        
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return redirect(url_for('connect'))
+        
         if not is_admin_user(user_id):
-            # Si pas admin, rediriger vers setup-password pour devenir admin
             return redirect(url_for('admin.admin_setup_password'))
         
-        # Vérifier que la session admin est valide (mot de passe déjà entré)
         if not is_admin_session_valid(user_id):
-            # Session admin expirée, rediriger vers login admin
             return redirect(url_for('admin.admin_login_page'))
         
         return f(*args, **kwargs)
     return decorated_function
 
 
-# ==================== ROUTES HTML (ACCESSIBLES SANS SESSION ADMIN) ====================
+# ==================== ROUTES HTML ====================
 
 @admin_bp.route('/setup-password', methods=['GET', 'POST'])
 def admin_setup_password():
-    """
-    Page de configuration du mot de passe admin.
-    ⚠️ CRUCIAL: Vérifie d'abord si l'utilisateur est autorisé (ADMIN_EMAIL),
-    même s'il est déjà admin.
-    """
+    """Page de configuration du mot de passe admin."""
     try:
         rollback_db_session()
     except:
@@ -111,23 +98,17 @@ def admin_setup_password():
     if not user_id:
         return redirect(url_for('connect'))
     
-    # ============================================================
-    # VÉRIFICATION #1: Seul le propriétaire autorisé peut accéder
-    # (MÊME SI DÉJÀ ADMIN !)
-    # ============================================================
     if not is_authorized_admin(user_id):
         admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
         error_msg = f"""
         ⛔ ACCÈS REFUSÉ ⛔<br><br>
-        Cette section est réservée à l'administrateur principal de la plateforme.<br><br>
+        Cette section est réservée à l'administrateur principal.<br><br>
         <strong>Email autorisé :</strong> {admin_email}<br>
-        <strong>Votre email actuel :</strong> Non autorisé<br><br>
-        Si vous êtes le propriétaire, vérifiez que votre email correspond à la variable ADMIN_EMAIL dans la configuration.
+        <strong>Votre email :</strong> Non autorisé
         """
         logger.warning(f"⛔ Accès refusé à /admin/setup-password pour user {user_id}")
         return render_template('admin_setup_password.html', error=error_msg)
     
-    # Si l'utilisateur est déjà admin ET a déjà un mot de passe configuré
     if is_admin_user(user_id) and not needs_admin_password_setup(user_id):
         if is_admin_session_valid(user_id):
             return redirect(url_for('admin.admin_dashboard'))
@@ -148,20 +129,17 @@ def admin_setup_password():
             return render_template('admin_setup_password.html', error="Le mot de passe doit contenir au moins 6 caractères")
         
         if set_admin_password(user_id, password):
-            logger.info(f"✅ User {user_id} est maintenant admin suite à la création du mot de passe")
+            logger.info(f"✅ User {user_id} est maintenant admin")
             return redirect(url_for('admin.admin_login_page'))
         else:
-            return render_template('admin_setup_password.html', error="Erreur lors de la configuration du mot de passe")
+            return render_template('admin_setup_password.html', error="Erreur lors de la configuration")
     
     return render_template('admin_setup_password.html')
 
 
 @admin_bp.route('/login', methods=['GET', 'POST'])
 def admin_login_page():
-    """
-    Page de connexion admin (deuxième facteur).
-    Accessible à TOUS les utilisateurs qui ont déjà configuré leur mot de passe admin.
-    """
+    """Page de connexion admin (deuxième facteur)."""
     try:
         rollback_db_session()
     except:
@@ -172,30 +150,18 @@ def admin_login_page():
     if not user_id:
         return redirect(url_for('connect'))
     
-    # ============================================================
-    # VÉRIFICATION: Même pour le login, vérifier l'autorisation
-    # ============================================================
     if not is_authorized_admin(user_id):
         admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
-        error_msg = f"""
-        ⛔ ACCÈS REFUSÉ ⛔<br><br>
-        Cette section est réservée à l'administrateur principal de la plateforme.<br><br>
-        <strong>Email autorisé :</strong> {admin_email}<br>
-        <strong>Votre email actuel :</strong> Non autorisé
-        """
+        error_msg = f"⛔ ACCÈS REFUSÉ - Email autorisé: {admin_email}"
         logger.warning(f"⛔ Accès refusé à /admin/login pour user {user_id}")
         return render_template('admin_login.html', error=error_msg)
     
-    # Vérifier si l'utilisateur est admin
     if not is_admin_user(user_id):
-        # Si pas admin, rediriger vers setup-password
         return redirect(url_for('admin.admin_setup_password'))
     
-    # Vérifier si l'utilisateur a déjà configuré son mot de passe
     if needs_admin_password_setup(user_id):
         return redirect(url_for('admin.admin_setup_password'))
     
-    # Si déjà connecté en admin, rediriger vers dashboard
     if is_admin_session_valid(user_id):
         return redirect(url_for('admin.admin_dashboard'))
     
@@ -209,7 +175,7 @@ def admin_login_page():
             if create_admin_session(user_id):
                 return redirect(url_for('admin.admin_dashboard'))
             else:
-                return render_template('admin_login.html', error="Erreur lors de la création de la session")
+                return render_template('admin_login.html', error="Erreur création session")
         else:
             return render_template('admin_login.html', error="Mot de passe incorrect")
     
@@ -218,9 +184,7 @@ def admin_login_page():
 
 @admin_bp.route('/logout')
 def admin_logout():
-    """
-    Déconnexion de la session admin.
-    """
+    """Déconnexion de la session admin."""
     try:
         rollback_db_session()
     except:
@@ -234,19 +198,16 @@ def admin_logout():
 @admin_bp.route('/')
 @admin_session_required
 def admin_dashboard():
-    """
-    Dashboard admin principal.
-    Nécessite d'être admin ET d'avoir une session admin valide.
-    """
+    """Dashboard admin principal."""
     return render_template('admin_dashboard.html')
 
 
-# ==================== ROUTES API (NÉCESSITENT SESSION ADMIN VALIDE) ====================
+# ==================== ROUTES API UTILISATEURS ====================
 
 @admin_bp.route('/api/users', methods=['GET'])
 @admin_required
 def api_get_users():
-    """Récupère la liste des utilisateurs avec pagination et filtres."""
+    """Récupère la liste des utilisateurs avec pagination."""
     try:
         rollback_db_session()
         
@@ -270,13 +231,12 @@ def api_get_users():
 @admin_bp.route('/api/users/<int:user_id>', methods=['PUT'])
 @admin_required
 def api_update_user(user_id):
-    """Met à jour un utilisateur (champs basiques)."""
+    """Met à jour un utilisateur."""
     try:
         rollback_db_session()
         
         data = request.get_json()
         
-        # Empêcher un admin de se retirer ses propres droits admin
         if user_id == session.get('user_id') and 'is_admin' in data and not data['is_admin']:
             return jsonify({'success': False, 'error': "Vous ne pouvez pas retirer vos propres droits admin"}), 400
         
@@ -342,10 +302,7 @@ def api_suspend_user(user_id):
 @admin_bp.route('/api/users/<int:user_id>/restrict', methods=['POST'])
 @admin_required
 def api_restrict_user(user_id):
-    """
-    RESTREINT un utilisateur (blocage complet).
-    Différent de suspendre : l'utilisateur ne peut plus se connecter du tout.
-    """
+    """Restreint un utilisateur (blocage complet)."""
     try:
         rollback_db_session()
         
@@ -359,7 +316,6 @@ def api_restrict_user(user_id):
         if not user:
             return jsonify({'success': False, 'error': 'User not found'}), 404
         
-        # Restreindre = désactiver complètement le compte
         user.is_active = not restrict
         user.is_restricted = restrict
         
@@ -380,15 +336,12 @@ def api_restrict_user(user_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-# ==================== ROUTES ADMIN MANAGEMENT (SUPER ADMIN ONLY) ====================
+# ==================== ROUTES ADMIN MANAGEMENT ====================
 
 @admin_bp.route('/api/admins', methods=['GET'])
 @super_admin_required
 def api_get_admins():
-    """
-    Récupère la liste des administrateurs autorisés.
-    Seul le SUPER ADMIN peut accéder à cette route.
-    """
+    """Récupère la liste des administrateurs autorisés."""
     try:
         rollback_db_session()
         admins = get_authorized_admins()
@@ -406,11 +359,7 @@ def api_get_admins():
 @admin_bp.route('/api/admins', methods=['POST'])
 @super_admin_required
 def api_add_admin():
-    """
-    Ajoute un nouvel administrateur.
-    Body: {"email": "user@example.com"}
-    Seul le SUPER ADMIN peut accéder à cette route.
-    """
+    """Ajoute un nouvel administrateur."""
     try:
         rollback_db_session()
         
@@ -420,7 +369,6 @@ def api_add_admin():
         if not email:
             return jsonify({'success': False, 'error': 'Email requis'}), 400
         
-        # Vérifier que l'utilisateur existe
         user = User.query.filter(
             db.or_(
                 User.email == email,
@@ -429,12 +377,11 @@ def api_add_admin():
         ).first()
         
         if not user:
-            return jsonify({'success': False, 'error': f'Aucun utilisateur trouvé avec l\'email {email}'}), 404
+            return jsonify({'success': False, 'error': f'Aucun utilisateur trouvé avec {email}'}), 404
         
-        # Ajouter aux administrateurs autorisés
         if add_authorized_admin(user.id, email):
-            logger.info(f"✅ Super Admin a ajouté {email} comme administrateur")
-            return jsonify({'success': True, 'message': f'{email} a été ajouté comme administrateur'})
+            logger.info(f"✅ Super Admin a ajouté {email}")
+            return jsonify({'success': True, 'message': f'{email} ajouté comme administrateur'})
         else:
             return jsonify({'success': False, 'error': 'Cet utilisateur est déjà administrateur'}), 400
         
@@ -450,10 +397,7 @@ def api_add_admin():
 @admin_bp.route('/api/admins/<int:admin_id>', methods=['DELETE'])
 @super_admin_required
 def api_remove_admin(admin_id):
-    """
-    Supprime un administrateur de la liste.
-    Seul le SUPER ADMIN peut accéder à cette route.
-    """
+    """Supprime un administrateur de la liste."""
     try:
         rollback_db_session()
         
@@ -461,13 +405,12 @@ def api_remove_admin(admin_id):
         if not admin_entry:
             return jsonify({'success': False, 'error': 'Administrateur non trouvé'}), 404
         
-        # Vérifier qu'on ne supprime pas le Super Admin (propriétaire)
         super_admin_email = os.environ.get('ADMIN_EMAIL', '')
         if admin_entry.email == super_admin_email:
-            return jsonify({'success': False, 'error': 'Vous ne pouvez pas supprimer le Super Administrateur principal'}), 400
+            return jsonify({'success': False, 'error': 'Vous ne pouvez pas supprimer le Super Administrateur'}), 400
         
         if remove_authorized_admin(admin_id):
-            logger.info(f"✅ Super Admin a supprimé l'administrateur {admin_entry.email}")
+            logger.info(f"✅ Super Admin a supprimé {admin_entry.email}")
             return jsonify({'success': True, 'message': 'Administrateur supprimé'})
         else:
             return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500
@@ -484,10 +427,7 @@ def api_remove_admin(admin_id):
 @admin_bp.route('/api/admins/<int:user_id>/make-admin', methods=['POST'])
 @super_admin_required
 def api_make_admin(user_id):
-    """
-    Rend un utilisateur administrateur (à partir de son user_id).
-    Seul le SUPER ADMIN peut accéder à cette route.
-    """
+    """Rend un utilisateur administrateur."""
     try:
         rollback_db_session()
         
@@ -498,7 +438,7 @@ def api_make_admin(user_id):
         email = user.custom_email or user.email
         
         if add_authorized_admin(user_id, email):
-            logger.info(f"✅ Super Admin a promu user {user_id} ({email}) comme administrateur")
+            logger.info(f"✅ Super Admin a promu user {user_id}")
             return jsonify({'success': True, 'message': f'{email} est maintenant administrateur'})
         else:
             return jsonify({'success': False, 'error': 'Cet utilisateur est déjà administrateur'}), 400
@@ -515,10 +455,7 @@ def api_make_admin(user_id):
 @admin_bp.route('/api/admins/<int:user_id>/remove-admin', methods=['POST'])
 @super_admin_required
 def api_remove_admin_role(user_id):
-    """
-    Retire les droits administrateur à un utilisateur.
-    Seul le SUPER ADMIN peut accéder à cette route.
-    """
+    """Retire les droits administrateur."""
     try:
         rollback_db_session()
         
@@ -528,20 +465,18 @@ def api_remove_admin_role(user_id):
         
         email = user.custom_email or user.email
         
-        # Empêcher la suppression du Super Admin lui-même
         super_admin_email = os.environ.get('ADMIN_EMAIL', '')
         if email == super_admin_email:
-            return jsonify({'success': False, 'error': 'Vous ne pouvez pas retirer les droits du Super Administrateur principal'}), 400
+            return jsonify({'success': False, 'error': 'Vous ne pouvez pas retirer les droits du Super Admin'}), 400
         
         if remove_authorized_admin_by_email(email):
-            # Retirer aussi le flag is_admin dans la table users
             user.is_admin = False
             user.admin_has_set_password = False
             user.admin_password_hash = None
             db.session.commit()
             
             logger.info(f"✅ Super Admin a retiré les droits admin à {email}")
-            return jsonify({'success': True, 'message': f'Les droits admin ont été retirés à {email}'})
+            return jsonify({'success': True, 'message': f'Droits admin retirés à {email}'})
         else:
             return jsonify({'success': False, 'error': 'Cet utilisateur n\'est pas administrateur'}), 400
         
@@ -555,7 +490,7 @@ def api_remove_admin_role(user_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-# ==================== ROUTES STATS ====================
+# ==================== ROUTES STATS ET VIP ====================
 
 @admin_bp.route('/api/stats', methods=['GET'])
 @admin_required
@@ -581,6 +516,7 @@ def api_get_vip_codes():
     """Récupère tous les codes VIP."""
     try:
         rollback_db_session()
+        from payments_handlers import get_all_vip_codes
         codes = get_all_vip_codes()
         return jsonify({'success': True, 'codes': codes})
         
@@ -608,12 +544,13 @@ def api_create_vip_code():
         if plan_type not in ['vip_solo', 'vip_pro', 'vip_enterprise']:
             return jsonify({'success': False, 'error': 'Plan type invalide'}), 400
         
+        from payments_handlers import create_vip_code
         code = create_vip_code(plan_type, max_uses, expires_days)
         
         if code:
             return jsonify({'success': True, 'code': code})
         else:
-            return jsonify({'success': False, 'error': 'Erreur lors de la création du code'}), 500
+            return jsonify({'success': False, 'error': 'Erreur lors de la création'}), 500
         
     except Exception as e:
         logger.error(f"Erreur API create_vip_code: {e}")
@@ -630,6 +567,7 @@ def api_delete_vip_code(code_id):
     """Supprime un code VIP."""
     try:
         rollback_db_session()
+        from payments_handlers import delete_vip_code
         result = delete_vip_code(code_id)
         return jsonify({'success': result})
         
@@ -672,8 +610,6 @@ def api_settings():
             return jsonify({'success': False, 'error': str(e)}), 500
 
 
-# ==================== ROUTE POUR CHANGER LE MOT DE PASSE ADMIN ====================
-
 @admin_bp.route('/api/admin/change-password', methods=['POST'])
 @admin_required
 def api_change_admin_password():
@@ -701,7 +637,7 @@ def api_change_admin_password():
         
         user = User.query.get(user_id)
         if not user or not user.admin_password_hash:
-            return jsonify({'success': False, 'error': 'No admin password set. Please use setup first.'}), 400
+            return jsonify({'success': False, 'error': 'No admin password set'}), 400
         
         if not verify_admin_password(current_password, user.admin_password_hash):
             return jsonify({'success': False, 'error': 'Current password is incorrect'}), 400
