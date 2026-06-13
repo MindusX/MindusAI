@@ -7,6 +7,7 @@ Avec support Device Flow pour GitHub, GitLab et Bitbucket
 AVEC ROUTE VIP ET ADMIN DASHBOARD
 AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
 ET EXTRACTION INTELLIGENTE DES FICHIERS DEPUIS LES REPONSES IA
+AVEC NOUVELLE ROUTE D'EXTRACTION DE STRUCTURE POUR LE PUSH
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -98,7 +99,7 @@ def extract_files_from_ai_response(response_content: str) -> list:
     files = []
     
     # ============================================================
-    # NETTOYAGE INITIAL: Supprimer les commentaires JSON
+    # NETTOYAGE INITIAL: Supprimer les commentaires JSON et numéros de ligne
     # ============================================================
     def clean_json_string(json_str):
         """Nettoie les commentaires JSON (// et /* */)"""
@@ -107,6 +108,10 @@ def extract_files_from_ai_response(response_content: str) -> list:
         # Supprimer les commentaires multi-lignes /* */
         json_str = re.sub(r'/\*.*?\*/', '', json_str, flags=re.DOTALL)
         return json_str
+    
+    def clean_line_numbers(content):
+        """Supprime les numéros de ligne en début de ligne"""
+        return re.sub(r'^\d+\s+', '', content, flags=re.MULTILINE)
     
     # ============================================================
     # FORMAT 1: Blocs markdown avec titre explicite (PLUS FIABLE)
@@ -120,9 +125,10 @@ def extract_files_from_ai_response(response_content: str) -> list:
     
     for filepath, lang, code in matches:
         if filepath and filepath.strip():
+            cleaned_code = clean_line_numbers(code.strip())
             files.append({
                 'path': filepath.strip(),
-                'content': code.strip()
+                'content': cleaned_code
             })
             logger.info(f"📄 [Markdown] Fichier original: {filepath.strip()}")
     
@@ -139,9 +145,10 @@ def extract_files_from_ai_response(response_content: str) -> list:
     
     for lang, filepath, code in matches:
         if filepath and filepath.strip():
+            cleaned_code = clean_line_numbers(code.strip())
             files.append({
                 'path': filepath.strip(),
-                'content': code.strip()
+                'content': cleaned_code
             })
             logger.info(f"📄 [Named] Fichier original: {filepath.strip()}")
     
@@ -163,7 +170,7 @@ def extract_files_from_ai_response(response_content: str) -> list:
                 for file_data in data['files']:
                     if file_data.get('path') and file_data.get('content') is not None:
                         path = file_data['path'].strip()
-                        content = str(file_data['content'])
+                        content = clean_line_numbers(str(file_data['content']))
                         files.append({'path': path, 'content': content})
                         logger.info(f"📄 [JSON] Fichier original: {path}")
                 if files:
@@ -185,7 +192,7 @@ def extract_files_from_ai_response(response_content: str) -> list:
                 for file_data in data['files']:
                     if file_data.get('path') and file_data.get('content') is not None:
                         path = file_data['path'].strip()
-                        content = str(file_data['content'])
+                        content = clean_line_numbers(str(file_data['content']))
                         files.append({'path': path, 'content': content})
                         logger.info(f"📄 [JSON Inline] Fichier original: {path}")
                 if files:
@@ -202,6 +209,8 @@ def extract_files_from_ai_response(response_content: str) -> list:
     simple_matches = re.findall(simple_pattern, response_content)
     
     for idx, (language, code) in enumerate(simple_matches):
+        cleaned_code = clean_line_numbers(code.strip())
+        
         # Tentative de détection d'un nom depuis le contexte
         context_before = response_content[:response_content.find(f'```{language}')] if response_content.find(f'```{language}') > 0 else ''
         
@@ -209,12 +218,12 @@ def extract_files_from_ai_response(response_content: str) -> list:
         filename_match = re.search(r'([\w\-/]+\.\w+)[\s\n]*```', context_before, re.IGNORECASE)
         if filename_match:
             filename = filename_match.group(1).strip()
-            files.append({'path': filename, 'content': code.strip()})
+            files.append({'path': filename, 'content': cleaned_code})
             logger.info(f"📄 [Simple/Context] Fichier détecté: {filename}")
         else:
             # Fallback intelligent - mais on garde un nom logique
-            detection = smart_file_detection(code, language or 'text')
-            files.append({'path': detection['path'], 'content': code.strip()})
+            detection = smart_file_detection(cleaned_code, language or 'text')
+            files.append({'path': detection['path'], 'content': cleaned_code})
             logger.info(f"📄 [Simple/Fallback] Fichier: {detection['path']}")
     
     if files:
@@ -1977,7 +1986,7 @@ def init_routes(app):
             logger.error(f"Error in chat_message_with_files: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== ROUTE D'EXTRACTION DE FICHIERS (NOUVEAU) ====================
+    # ==================== ROUTE D'EXTRACTION DE FICHIERS (POUR LE PUSH) ====================
     
     @app.route('/api/gemini/chat/extract-files', methods=['POST'])
     @login_required
@@ -2013,6 +2022,63 @@ def init_routes(app):
             
         except Exception as e:
             logger.error(f"Erreur extract_files_from_response: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ==================== NOUVELLE ROUTE: EXTRACTION DE STRUCTURE DE FICHIERS ====================
+    
+    @app.route('/api/forge/extract-structure', methods=['POST'])
+    @login_required
+    def extract_file_structure():
+        """
+        NOUVELLE ROUTE: Extrait UNIQUEMENT la structure des fichiers (chemins) d'un message assistant.
+        Utilise un prompt spécifique qui demande à l'IA de lister uniquement les fichiers.
+        Retourne une liste de chemins de fichiers.
+        
+        Request body: {
+            "message_content": "contenu du message assistant",
+            "conversation_id": "optional"
+        }
+        
+        Response: {
+            "success": true,
+            "structure": ["app.py", "routes/api_routes.py", "templates/index.html"]
+        }
+        """
+        try:
+            data = request.get_json()
+            message_content = data.get('message_content', '')
+            conversation_id = data.get('conversation_id')
+            
+            if not message_content:
+                return jsonify({'success': False, 'error': 'Message content is required'}), 400
+            
+            logger.info(f"🔍 Extraction de structure pour message (conversation: {conversation_id})")
+            logger.info(f"   Longueur du message: {len(message_content)} caractères")
+            
+            chat_engine = get_chat_engine()
+            if not chat_engine:
+                return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
+            
+            # Utiliser la nouvelle méthode extract_file_structure du chat_engine
+            structure = chat_engine.extract_file_structure(message_content)
+            
+            if structure:
+                logger.info(f"✅ Structure extraite: {len(structure)} fichier(s)")
+                for f in structure:
+                    logger.info(f"   📁 {f}")
+            else:
+                logger.info(f"ℹ️ Aucune structure trouvée dans le message")
+            
+            return jsonify({
+                'success': True,
+                'structure': structure,
+                'count': len(structure)
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur extract_file_structure: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== API FORGE ====================
