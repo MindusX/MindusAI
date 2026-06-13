@@ -3,6 +3,7 @@ Moteur de chat pour l'intégration avec l'API OpenRouter.
 Gère la génération de texte, l'envoi de fichiers, l'historique des conversations,
 les sessions persistantes et la mémoire contextuelle.
 VERSION SIMPLIFIÉE - Utilise directement la variable d'environnement DEEPSEEK_API_KEY.
+AVEC MÉTHODE D'EXTRACTION DE STRUCTURE DE FICHIERS POUR LE PUSH.
 """
 
 import logging
@@ -123,8 +124,32 @@ Rappelle-toi : tu représentes Mindus Forge et MindusHub. Sois fier de ton rôle
 """
 
 # ============================================================
-# FIN DE LA ZONE À MODIFIER
+# PROMPT SPÉCIFIQUE POUR L'EXTRACTION DE STRUCTURE DE FICHIERS
 # ============================================================
+
+EXTRACT_STRUCTURE_PROMPT = """Tu es un assistant spécialisé dans l'extraction de structure de fichiers.
+
+Ta tâche est d'analyser le message précédent de l'assistant (qui contient du code généré) et d'extraire UNIQUEMENT la liste des chemins de fichiers.
+
+RÈGLES STRICTES :
+1. Tu ne dois répondre QUE par la liste des fichiers, un par ligne
+2. Pas de texte explicatif avant ou après
+3. Pas de numéros de ligne
+4. Pas de tirets ou puces
+5. Uniquement les chemins relatifs des fichiers
+
+Exemple de réponse attendue :
+app.py
+routes/user_routes.py
+routes/products_routes.py
+templates/index.html
+templates/login.html
+requirements.txt
+README.md
+
+Si aucun fichier n'est trouvé, réponds par une ligne vide.
+
+Ne réponds que par la liste. Pas d'autre texte."""
 
 
 class ChatEngine:
@@ -143,6 +168,7 @@ class ChatEngine:
         self.base_url = "https://openrouter.ai/api/v1"
         self.model_name = "openrouter/free"
         self.system_prompt = MINDUS_FORGE_SYSTEM_PROMPT
+        self.extract_structure_prompt = EXTRACT_STRUCTURE_PROMPT
         self.http_client = httpx.Client(timeout=120.0)
         
         if self.api_key:
@@ -160,18 +186,26 @@ class ChatEngine:
         messages: List[Dict[str, str]],
         max_retries: int = 3,
         temperature: float = 0.7,
-        max_tokens: int = 8192
+        max_tokens: int = 8192,
+        use_system_prompt: bool = True
     ) -> str:
         """
         Appelle l'API OpenRouter avec une liste de messages formatée.
+        
+        Args:
+            messages: Liste des messages
+            max_retries: Nombre de tentatives
+            temperature: Température de génération
+            max_tokens: Nombre maximum de tokens
+            use_system_prompt: Si True, ajoute le prompt système
         """
         if not self.api_key:
             logger.error("Aucune clé API configurée")
-            return "Désolé, la clé API n'est pas configurée. Veuillez contacter l'administrateur."
+            return ""
         
-        # Construction des messages avec le système prompt
+        # Construction des messages
         full_messages = []
-        if self.system_prompt and len(self.system_prompt.strip()) > 10:
+        if use_system_prompt and self.system_prompt and len(self.system_prompt.strip()) > 10:
             full_messages.append({"role": "system", "content": self.system_prompt})
         full_messages.extend(messages)
         
@@ -207,7 +241,7 @@ class ChatEngine:
                             return content
                     
                     logger.error("Structure de réponse inattendue")
-                    return "Je n'ai pas pu générer une réponse correcte. Veuillez réessayer."
+                    return ""
                 else:
                     logger.error(f"Erreur API: {response.status_code} - {response.text[:200]}")
                     
@@ -218,7 +252,8 @@ class ChatEngine:
                         continue
                     
                     if attempt == max_retries - 1:
-                        return f"Désolé, une erreur est survenue (Code: {response.status_code})"
+                        logger.error(f"Erreur API après {max_retries} tentatives")
+                        return ""
                         
             except Exception as e:
                 error_msg = str(e)
@@ -230,9 +265,10 @@ class ChatEngine:
                     continue
                 
                 if attempt == max_retries - 1:
-                    return f"Désolé, une erreur est survenue: {error_msg}"
+                    logger.error(f"Échec après {max_retries} tentatives: {error_msg}")
+                    return ""
         
-        return "Désolé, la requête a échoué après plusieurs tentatives."
+        return ""
     
     def _build_messages(
         self,
@@ -390,12 +426,19 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             
             response_text = self._call_api(messages)
             
-            return {
-                'success': True,
-                'response': response_text,
-                'provider': 'openrouter',
-                'model': self.model_name
-            }
+            if response_text:
+                return {
+                    'success': True,
+                    'response': response_text,
+                    'provider': 'openrouter',
+                    'model': self.model_name
+                }
+            else:
+                return {
+                    'success': False,
+                    'error': 'No response from API',
+                    'response': "Désolé, je n'ai pas pu générer une réponse."
+                }
         except Exception as e:
             logger.error(f"Erreur send_message: {e}")
             return {
@@ -489,6 +532,79 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             logger.error(f"Erreur stream_message_realtime: {e}")
             yield f"Erreur: {str(e)}"
     
+    # ==================== NOUVELLE MÉTHODE POUR L'EXTRACTION DE STRUCTURE ====================
+    
+    def extract_file_structure(self, assistant_message_content: str) -> List[str]:
+        """
+        Extrait la structure des fichiers depuis le message de l'assistant.
+        Utilise un prompt SPÉCIFIQUE (pas le prompt système principal).
+        
+        Args:
+            assistant_message_content: Le contenu du message de l'assistant
+            
+        Returns:
+            Liste des chemins de fichiers (ex: ['app.py', 'routes/api_routes.py', ...])
+        """
+        if not self.api_key:
+            logger.error("Aucune clé API configurée pour l'extraction de structure")
+            return []
+        
+        if not assistant_message_content or len(assistant_message_content.strip()) == 0:
+            logger.warning("Message assistant vide, impossible d'extraire la structure")
+            return []
+        
+        try:
+            # Construire le message pour l'IA
+            # On utilise le prompt spécifique SANS le système prompt principal
+            messages = [
+                {"role": "system", "content": self.extract_structure_prompt},
+                {"role": "user", "content": f"Voici le message de l'assistant. Extrais UNIQUEMENT la liste des fichiers générés :\n\n{assistant_message_content}"}
+            ]
+            
+            logger.info(f"Extraction de structure depuis message de {len(assistant_message_content)} caractères")
+            
+            # Appel API avec température basse pour être plus précis
+            response = self._call_api(
+                messages=messages,
+                max_retries=2,
+                temperature=0.1,
+                max_tokens=500,
+                use_system_prompt=False  # On utilise notre propre prompt système pour cette tâche
+            )
+            
+            if not response:
+                logger.warning("Aucune réponse de l'API pour l'extraction de structure")
+                return []
+            
+            # Parser la réponse - attendu: une ligne par fichier
+            files = []
+            for line in response.strip().split('\n'):
+                line = line.strip()
+                # Ignorer les lignes vides
+                if not line:
+                    continue
+                # Ignorer les lignes qui commencent par des caractères spéciaux
+                if line.startswith('-') or line.startswith('*') or line.startswith('•'):
+                    line = line[1:].strip()
+                # Vérifier que ça ressemble à un chemin de fichier
+                if '.' in line and not line.startswith('#'):
+                    files.append(line)
+                    logger.info(f"📄 Structure extraite: {line}")
+            
+            if files:
+                logger.info(f"✅ {len(files)} fichier(s) extraits de la structure")
+            else:
+                logger.warning("Aucun fichier trouvé dans la réponse de l'IA")
+                logger.debug(f"Réponse brute: {response[:200]}")
+            
+            return files
+            
+        except Exception as e:
+            logger.error(f"Erreur extract_file_structure: {e}")
+            import traceback
+            traceback.print_exc()
+            return []
+    
     # ==================== MÉTHODE POUR ANALYSE DE DÉPÔTS ====================
     
     def analyze_repository(
@@ -524,13 +640,20 @@ Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionn
             
             response_text = self._call_api(messages, temperature=0.3, max_tokens=4096)
             
-            return {
-                'success': True,
-                'response': response_text,
-                'provider': 'openrouter',
-                'model': self.model_name,
-                'repo_name': repo_name
-            }
+            if response_text:
+                return {
+                    'success': True,
+                    'response': response_text,
+                    'provider': 'openrouter',
+                    'model': self.model_name,
+                    'repo_name': repo_name
+                }
+            else:
+                return {
+                    'success': False,
+                    'error': 'No response from API',
+                    'response': f"Erreur analyse de {repo_name}"
+                }
             
         except Exception as e:
             logger.error(f"Erreur analyze_repository: {e}")
