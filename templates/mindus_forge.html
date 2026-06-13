@@ -1243,6 +1243,7 @@
                 API_FORGE_GENERATE_URL: "/api/forge/generate",
                 API_FORGE_PUSH_DIRECT_URL: "/forge/push-direct",
                 API_FORGE_REPOSITORIES_URL: "/forge/repositories",
+                API_FORGE_EXTRACT_STRUCTURE_URL: "/api/forge/extract-structure",
                 API_USER_PROFILE_URL: "/api/user/profile",
                 API_REPOSITORIES_LIST_URL: "/api/repositories/list",
                 API_REPOSITORIES_IMPORT_URL: "/api/repositories/import",
@@ -1870,22 +1871,30 @@
                 showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
                 
                 async pushCodeToGit(message) {
-                    // Appel à l'API d'extraction qui respecte les noms de fichiers donnés par l'IA
+                    // NOUVELLE VERSION: Utilise la route /api/forge/extract-structure
+                    // pour extraire UNIQUEMENT la structure des fichiers
                     try {
-                        const response = await fetch(this.API_EXTRACT_FILES_URL, {
+                        this.showPushStatus('Analyzing message structure...', 'info');
+                        
+                        const response = await fetch(this.API_FORGE_EXTRACT_STRUCTURE_URL, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
-                                message: message.content,
+                                message_content: message.content,
                                 conversation_id: this.currentConversationId
                             })
                         });
                         
                         const result = await response.json();
                         
-                        if (result.success && result.files && result.files.length > 0) {
-                            // Garder les fichiers TELS QUELS - sans renommage
-                            this.filesToPush = result.files;
+                        if (result.success && result.structure && result.structure.length > 0) {
+                            // Convertir la structure en objets file avec path et content vide pour l'instant
+                            // Le contenu sera récupéré depuis le message original
+                            this.filesToPush = result.structure.map(filePath => ({
+                                path: filePath,
+                                content: this.extractFileContentFromMessage(message.content, filePath)
+                            }));
+                            
                             this.selectedPlatform = 'github';
                             this.isCreatingNewRepo = false;
                             this.selectedRepository = '';
@@ -1896,19 +1905,40 @@
                             
                             this.loadUserRepositories();
                             
-                            this.showSuccessToast(`📁 ${result.files.length} file(s) extracted from the message (names preserved)`);
+                            this.showSuccessToast(`📁 ${result.structure.length} file(s) detected in the message structure`);
                             
-                            // Log pour debug
-                            console.log('Files to push (original names):', this.filesToPush.map(f => f.path));
+                            console.log('Files to push (from structure):', this.filesToPush.map(f => f.path));
                         } else {
-                            this.showPushStatus('No code blocks found in this message to push.', 'error');
+                            this.showPushStatus('No file structure found in this message to push.', 'error');
                         }
                     } catch (error) {
-                        console.error('Error extracting files:', error);
-                        this.showPushStatus(`Error extracting files: ${error.message}`, 'error');
+                        console.error('Error extracting structure:', error);
+                        this.showPushStatus(`Error extracting structure: ${error.message}`, 'error');
                     }
                     
                     setTimeout(() => initLucide(), 100);
+                },
+                
+                extractFileContentFromMessage(messageContent, filePath) {
+                    // Essaie d'extraire le contenu du fichier depuis le message
+                    // Cherche un bloc de code avec le chemin correspondant
+                    const patterns = [
+                        new RegExp(`\`\`\`(?:\\w+)?:?${filePath.replace(/\./g, '\\.')}\\n([\\s\\S]*?)\`\`\``, 'i'),
+                        new RegExp(`##\\s*Fichier\\s*:\\s*${filePath.replace(/\./g, '\\.')}\\n+\\\`\\\`\\\`\\w*\\n([\\s\\S]*?)\\\`\\\`\\\``, 'i'),
+                        new RegExp(`"path":\\s*"${filePath.replace(/\./g, '\\.')}",\\s*"content":\\s*"([^"]*)"`, 'i')
+                    ];
+                    
+                    for (const pattern of patterns) {
+                        const match = messageContent.match(pattern);
+                        if (match && match[1]) {
+                            // Décoder les échappements JSON si nécessaire
+                            let content = match[1];
+                            content = content.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+                            return content;
+                        }
+                    }
+                    
+                    return `// Content for ${filePath} could not be extracted automatically.\n// Please check the original message.`;
                 },
                 
                 async loadUserRepositories() {
@@ -1965,7 +1995,7 @@
                     const payload = {
                         platform: this.selectedPlatform,
                         repository_name: repositoryName,
-                        files: this.filesToPush,  // Noms originaux conservés
+                        files: this.filesToPush,
                         branch: this.pushBranch || 'main',
                         commit_message: `Mindus Forge: Added ${this.filesToPush.length} file(s)`
                     };
