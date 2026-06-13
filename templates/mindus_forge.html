@@ -1235,6 +1235,7 @@
             Alpine.data('appData', () => ({
                 API_MESSAGE_URL: "/api/gemini/chat/message",
                 API_MESSAGE_STREAM_URL: "/api/gemini/chat/message/stream",
+                API_MESSAGE_WITH_FILES_URL: "/api/gemini/chat/message_with_files",
                 API_HISTORY_URL: "/api/gemini/chat/history",
                 API_CONVERSATIONS_URL: "/api/gemini/chat/conversations",
                 API_DELETE_SINGLE_URL: "/api/gemini/chat/delete",
@@ -1664,67 +1665,112 @@
                     }
                     
                     this.messages.push({ type: 'user', content: message, expanded: true, needsExpansion: false, files: [...this.importedFiles] });
-                    const aiMessageIndex = this.messages.push({ type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true }) - 1;
                     
                     input.value = '';
+                    const filesToSend = [...this.importedFiles];
                     this.importedFiles = [];
                     this.adjustTextareaHeight();
                     this.isStreaming = true;
                     this.scrollToNewMessage();
                     
-                    try {
-                        const response = await fetch(this.API_MESSAGE_STREAM_URL, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ prompt: finalMessage, conversation_id: this.currentConversationId })
-                        });
+                    // S'il y a des fichiers, utiliser FormData
+                    if (filesToSend.length > 0) {
+                        const formData = new FormData();
+                        formData.append('prompt', finalMessage);
+                        formData.append('conversation_id', this.currentConversationId);
                         
-                        const reader = response.body.getReader();
-                        const decoder = new TextDecoder();
-                        let fullResponse = '';
+                        for (const file of filesToSend) {
+                            if (file.file) {
+                                formData.append('files', file.file);
+                            }
+                        }
                         
-                        while (true) {
-                            const { done, value } = await reader.read();
-                            if (done) break;
+                        try {
+                            const response = await fetch(this.API_MESSAGE_WITH_FILES_URL, {
+                                method: 'POST',
+                                body: formData
+                            });
                             
-                            const chunk = decoder.decode(value);
-                            const lines = chunk.split('\n');
+                            const result = await response.json();
                             
-                            for (const line of lines) {
-                                if (line.startsWith('data: ')) {
-                                    try {
-                                        const data = JSON.parse(line.slice(6));
-                                        if (data.chunk) {
-                                            fullResponse += data.chunk;
-                                            this.messages[aiMessageIndex].content = fullResponse;
-                                            this.messages[aiMessageIndex].needsExpansion = fullResponse.length > 500;
-                                            this.scrollToNewMessage();
-                                        } else if (data.done) {
-                                            this.messages[aiMessageIndex].isStreaming = false;
-                                            await this.refreshConversations();
-                                            this.$nextTick(() => {
-                                                this.highlightCodeBlocks();
-                                                setTimeout(() => initLucide(), 100);
-                                            });
-                                        } else if (data.error) {
-                                            this.messages[aiMessageIndex].content = `Error: ${data.error}`;
-                                            this.messages[aiMessageIndex].isStreaming = false;
+                            if (result.success) {
+                                const aiMessageIndex = this.messages.push({ type: 'assistant', content: result.response, expanded: true, needsExpansion: result.response.length > 500, isStreaming: false }) - 1;
+                                this.messages[aiMessageIndex].isStreaming = false;
+                                await this.refreshConversations();
+                                this.$nextTick(() => {
+                                    this.highlightCodeBlocks();
+                                    setTimeout(() => initLucide(), 100);
+                                });
+                            } else {
+                                this.messages.push({ type: 'assistant', content: `Error: ${result.error || 'Failed to get response'}`, expanded: true, needsExpansion: false, isStreaming: false });
+                            }
+                        } catch (error) {
+                            console.error('Error sending message with files:', error);
+                            this.messages.push({ type: 'assistant', content: `Sorry, an error occurred: ${error.message}`, expanded: true, needsExpansion: false, isStreaming: false });
+                        } finally {
+                            this.isStreaming = false;
+                            this.scrollToNewMessage();
+                            await this.refreshConversations();
+                            setTimeout(() => initLucide(), 100);
+                        }
+                    } else {
+                        // Pas de fichiers, utiliser l'API stream normale
+                        const aiMessageIndex = this.messages.push({ type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true }) - 1;
+                        
+                        try {
+                            const response = await fetch(this.API_MESSAGE_STREAM_URL, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ prompt: finalMessage, conversation_id: this.currentConversationId })
+                            });
+                            
+                            const reader = response.body.getReader();
+                            const decoder = new TextDecoder();
+                            let fullResponse = '';
+                            
+                            while (true) {
+                                const { done, value } = await reader.read();
+                                if (done) break;
+                                
+                                const chunk = decoder.decode(value);
+                                const lines = chunk.split('\n');
+                                
+                                for (const line of lines) {
+                                    if (line.startsWith('data: ')) {
+                                        try {
+                                            const data = JSON.parse(line.slice(6));
+                                            if (data.chunk) {
+                                                fullResponse += data.chunk;
+                                                this.messages[aiMessageIndex].content = fullResponse;
+                                                this.messages[aiMessageIndex].needsExpansion = fullResponse.length > 500;
+                                                this.scrollToNewMessage();
+                                            } else if (data.done) {
+                                                this.messages[aiMessageIndex].isStreaming = false;
+                                                await this.refreshConversations();
+                                                this.$nextTick(() => {
+                                                    this.highlightCodeBlocks();
+                                                    setTimeout(() => initLucide(), 100);
+                                                });
+                                            } else if (data.error) {
+                                                this.messages[aiMessageIndex].content = `Error: ${data.error}`;
+                                                this.messages[aiMessageIndex].isStreaming = false;
+                                            }
+                                        } catch (e) {
+                                            console.error('Parse error:', e);
                                         }
-                                    } catch (e) {
-                                        console.error('Parse error:', e);
                                     }
                                 }
                             }
+                        } catch (error) {
+                            console.error('Stream error:', error);
+                            this.messages[aiMessageIndex].content = `Sorry, an error occurred: ${error.message}`;
+                            this.messages[aiMessageIndex].isStreaming = false;
+                        } finally {
+                            this.isStreaming = false;
+                            this.scrollToNewMessage();
+                            await this.refreshConversations();
+                            setTimeout(() => initLucide(), 100);
                         }
-                    } catch (error) {
-                        console.error('Stream error:', error);
-                        this.messages[aiMessageIndex].content = `Sorry, an error occurred: ${error.message}`;
-                        this.messages[aiMessageIndex].isStreaming = false;
-                    } finally {
-                        this.isStreaming = false;
-                        this.scrollToNewMessage();
-                        await this.refreshConversations();
-                        setTimeout(() => initLucide(), 100);
                     }
                 },
                 
