@@ -9,6 +9,7 @@ AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
 ET EXTRACTION INTELLIGENTE DES FICHIERS DEPUIS LES REPONSES IA
 AVEC NOUVELLE ROUTE D'EXTRACTION DE STRUCTURE POUR LE PUSH
 AVEC ROUTE POUR RÉCUPÉRER LES CONVERSATIONS (BARRE LATÉRALE)
+AVEC ROUTE POUR RÉCUPÉRER L'HISTORIQUE D'UNE CONVERSATION
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -1985,6 +1986,58 @@ def init_routes(app):
                 
         except Exception as e:
             logger.error(f"Error in chat_message_with_files: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ==================== ROUTE POUR RÉCUPÉRER L'HISTORIQUE D'UNE CONVERSATION ====================
+    
+    @app.route('/api/gemini/chat/history/<conversation_id>', methods=['GET'])
+    @login_required
+    def get_chat_history(conversation_id):
+        """
+        Récupère l'historique des messages d'une conversation spécifique.
+        Utilisé par le frontend pour charger les messages d'une conversation sélectionnée.
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            logger.info(f"📜 Récupération de l'historique pour conversation: {conversation_id}, user: {user_id}")
+            
+            # Récupérer l'historique depuis la base de données
+            messages = get_conversation_history(app, user_id, conversation_id, limit=200)
+            
+            # Formater les messages pour le frontend
+            formatted_messages = []
+            for msg in messages:
+                # Parser les fichiers si présents
+                files = []
+                if msg.get('files_data'):
+                    try:
+                        files = json.loads(msg['files_data'])
+                    except:
+                        files = []
+                
+                formatted_messages.append({
+                    'type': msg['role'],
+                    'content': msg['content'],
+                    'timestamp': msg['timestamp'],
+                    'files': files
+                })
+            
+            logger.info(f"✅ {len(formatted_messages)} messages récupérés pour la conversation {conversation_id}")
+            
+            return jsonify({
+                'success': True,
+                'history': formatted_messages,
+                'conversation_id': conversation_id
+            })
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans get_chat_history: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== ROUTE POUR RÉCUPÉRER LES CONVERSATIONS (BARRE LATÉRALE) ====================
