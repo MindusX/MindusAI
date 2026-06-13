@@ -8,6 +8,7 @@ AVEC ROUTE VIP ET ADMIN DASHBOARD
 AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
 ET EXTRACTION INTELLIGENTE DES FICHIERS DEPUIS LES REPONSES IA
 AVEC NOUVELLE ROUTE D'EXTRACTION DE STRUCTURE POUR LE PUSH
+AVEC ROUTE POUR RÉCUPÉRER LES CONVERSATIONS (BARRE LATÉRALE)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -1984,6 +1985,39 @@ def init_routes(app):
                 
         except Exception as e:
             logger.error(f"Error in chat_message_with_files: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ==================== ROUTE POUR RÉCUPÉRER LES CONVERSATIONS (BARRE LATÉRALE) ====================
+    
+    @app.route('/api/gemini/chat/conversations', methods=['GET'])
+    @login_required
+    def get_conversations():
+        """
+        Récupère la liste des conversations de l'utilisateur pour la barre latérale.
+        Cette route était manquante et causait l'erreur 404.
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            logger.info(f"📋 Récupération des conversations pour user_id: {user_id}")
+            
+            # Utiliser la fonction existante dans handlers.py
+            conversations = get_user_conversations(app, user_id, limit=50)
+            
+            logger.info(f"✅ {len(conversations)} conversation(s) récupérées")
+            
+            return jsonify({
+                'success': True,
+                'conversations': conversations
+            })
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans get_conversations: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== ROUTE D'EXTRACTION DE FICHIERS (POUR LE PUSH) ====================
