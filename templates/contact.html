@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>Mindus Forge | Contact & Support</title>
+  <meta name="description" content="Contact Mindus Forge support team. Get help, report issues, or inquire about our AI code generation platform.">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .content-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+
+    nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .contact-card {
+      background: white;
+      border: 1px solid #eef2f6;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 24px;
+    }
+    
+    .contact-card:hover {
+      border: 1px solid #3b82f6;
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 0.875rem 1rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      font-size: 0.875rem;
+      transition: all 0.2s ease;
+      background: white;
+    }
+    
+    .form-input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .form-textarea {
+      width: 100%;
+      padding: 0.875rem 1rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      font-size: 0.875rem;
+      transition: all 0.2s ease;
+      background: white;
+      resize: vertical;
+      font-family: inherit;
+    }
+    
+    .form-textarea:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      border: none;
+      padding: 0.875rem 1.5rem;
+      border-radius: 16px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      width: 100%;
+    }
+    
+    .btn-submit:hover {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    }
+    
+    .btn-submit:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .info-icon {
+      width: 48px;
+      height: 48px;
+      background: #f0f7ff;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .section-badge {
+      display: inline-flex;
+      align-items: center;
+      background-color: #000000;
+      color: white;
+      font-family: 'Roboto Mono', monospace;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      margin-bottom: 20px;
+    }
+
+    .section-badge i {
+      margin-right: 8px;
+      width: 14px;
+      height: 14px;
+    }
+
+    .section-heading {
+      font-family: 'Impact', 'Inter Tight', 'Helvetica Neue', sans-serif;
+      font-weight: 900;
+      text-transform: uppercase;
+      font-size: clamp(32px, 6vw, 48px);
+      line-height: 0.95;
+      color: #000000;
+      margin-top: 0;
+      margin-bottom: 20px;
+      letter-spacing: -1px;
+    }
+
+    .section-description {
+      font-size: 16px;
+      line-height: 1.6;
+      max-width: 600px;
+      margin: 0 auto;
+      color: #666;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    .text-gradient-modern {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    .toast-message {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      animation: slideIn 0.3s ease-out;
+      background: #1e293b;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    
+    .toast-message.success { background: #10b981; }
+    .toast-message.error { background: #ef4444; }
+
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .footer-dark {
+      background: #0a0a0a;
+      border-top: 1px solid #1f1f1f;
+    }
+    
+    .footer-dark a {
+      transition: color 0.2s ease;
+    }
+    
+    .footer-dark a:hover {
+      color: #3b82f6 !important;
+    }
+
+    @keyframes fadeSlide {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .animate-content {
+      animation: fadeSlide 0.5s ease-out;
+    }
+
+    @media (max-width: 768px) {
+      .contact-card {
+        padding: 20px;
+      }
+      .section-heading {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="content-wrapper">
+  
+  <!-- Navigation -->
+  <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+    <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+          Mindus Forge
+        </span>
+      </div>
+
+      <div class="hidden md:flex items-center space-x-10">
+        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+        <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
+        <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
+        <a href="/explore" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Explore</a>
+        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+      </div>
+
+      <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+        <div id="auth-buttons">
+          <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
+            <i data-lucide="user" class="w-5 h-5"></i>
+            <span class="font-medium">Sign in</span>
+          </a>
+        </div>
+        <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
+          <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
+      <div class="flex flex-col space-y-2">
+        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+        <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
+        <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
+        <a href="/explore" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Explore</a>
+        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+        <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
+          <i data-lucide="user" class="w-5 h-5"></i>
+          <span>Sign in</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="pt-28 pb-20 relative w-full overflow-x-hidden">
+    
+    <!-- Header Section -->
+    <section class="max-w-4xl mx-auto px-4 md:px-6 text-center mb-12 animate-content">
+      <div class="section-badge">
+        <i data-lucide="mail"></i>
+        <span>GET_IN_TOUCH</span>
+      </div>
+      <h1 class="section-heading">Contact <span class="text-gradient-modern">Support</span></h1>
+      <p class="section-description">
+        Have a question, feedback, or need assistance? Our team is here to help you 24/7.
+      </p>
+      <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 mx-auto mt-8 rounded-full"></div>
+    </section>
+
+    <!-- Main Contact Grid -->
+    <div class="max-w-6xl mx-auto px-4 md:px-6">
+      <div class="grid lg:grid-cols-3 gap-8">
+        
+        <!-- Contact Info Cards -->
+        <div class="space-y-6">
+          <!-- Email Card -->
+          <div class="contact-card p-6 text-center hover:shadow-xl transition-all">
+            <div class="info-icon mx-auto mb-4">
+              <i data-lucide="mail" class="w-6 h-6 text-blue-600"></i>
+            </div>
+            <h3 class="font-bold text-gray-900 mb-2">Email Us</h3>
+            <p class="text-sm text-gray-600 mb-3">For general inquiries and support</p>
+            <a href="mailto:parisienthis@gmail.com" class="text-blue-600 font-mono text-sm hover:underline break-all">parisienthis@gmail.com</a>
+            <p class="text-xs text-gray-400 mt-3">Response within 24 hours</p>
+          </div>
+
+          <!-- Phone Card -->
+          <div class="contact-card p-6 text-center hover:shadow-xl transition-all">
+            <div class="info-icon mx-auto mb-4">
+              <i data-lucide="phone" class="w-6 h-6 text-blue-600"></i>
+            </div>
+            <h3 class="font-bold text-gray-900 mb-2">Call Us</h3>
+            <p class="text-sm text-gray-600 mb-3">Mon-Fri, 9am - 6pm (EST)</p>
+            <a href="tel:+8092031628" class="text-blue-600 font-mono text-lg font-bold hover:underline">+809 203 1628</a>
+            <p class="text-xs text-gray-400 mt-3">Emergency support available 24/7</p>
+          </div>
+
+          <!-- Office Card -->
+          <div class="contact-card p-6 text-center hover:shadow-xl transition-all">
+            <div class="info-icon mx-auto mb-4">
+              <i data-lucide="map-pin" class="w-6 h-6 text-blue-600"></i>
+            </div>
+            <h3 class="font-bold text-gray-900 mb-2">Headquarters</h3>
+            <p class="text-sm text-gray-600 mb-1">Mindus SAS</p>
+            <p class="text-sm text-gray-600">15 rue de la République</p>
+            <p class="text-sm text-gray-600">69001 Lyon, France</p>
+          </div>
+        </div>
+
+        <!-- Contact Form Column -->
+        <div class="lg:col-span-2">
+          <div class="contact-card p-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">Send us a message</h2>
+            <p class="text-gray-500 text-sm mb-6">Fill out the form below and we'll get back to you as soon as possible.</p>
+            
+            <!-- Formspree Form -->
+            <form id="contactForm" action="https://formspree.io/f/xgvornnr" method="POST">
+              <!-- Honeypot field for spam protection -->
+              <input type="text" name="_gotcha" style="display:none" />
+              
+              <div class="grid md:grid-cols-2 gap-5 mb-5">
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
+                  <input type="text" name="name" id="name" required class="form-input" placeholder="John Doe">
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 mb-2">Email Address *</label>
+                  <input type="email" name="email" id="email" required class="form-input" placeholder="john@example.com">
+                </div>
+              </div>
+              
+              <div class="mb-5">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Subject *</label>
+                <input type="text" name="subject" id="subject" required class="form-input" placeholder="How can we help you?">
+              </div>
+              
+              <div class="mb-5">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Message *</label>
+                <textarea name="message" id="message" rows="5" required class="form-textarea" placeholder="Please describe your question or issue in detail..."></textarea>
+              </div>
+              
+              <div class="mb-5">
+                <label class="flex items-center gap-3 text-sm text-gray-600">
+                  <input type="checkbox" name="_replyto" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                  <span>Send me a copy of this message</span>
+                </label>
+              </div>
+              
+              <button type="submit" id="submitBtn" class="btn-submit">
+                <span id="btnText">Send Message</span>
+                <span id="btnSpinner" class="hidden">
+                  <svg class="animate-spin h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Sending...
+                </span>
+              </button>
+              
+              <p class="text-xs text-gray-400 text-center mt-4">
+                <i data-lucide="shield" class="w-3 h-3 inline mr-1"></i>
+                Your information is encrypted and never shared with third parties.
+              </p>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ Preview Section -->
+      <div class="mt-16">
+        <div class="text-center mb-10">
+          <div class="section-badge inline-flex">
+            <i data-lucide="help-circle"></i>
+            <span>COMMON_QUESTIONS</span>
+          </div>
+          <h2 class="text-3xl font-bold text-gray-900">Frequently Asked <span class="text-gradient-modern">Questions</span></h2>
+        </div>
+        
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="contact-card p-6">
+            <div class="flex items-start gap-4">
+              <i data-lucide="message-circle" class="w-6 h-6 text-blue-500 flex-shrink-0 mt-1"></i>
+              <div>
+                <h3 class="font-semibold text-gray-900 mb-2">How do I get started with Mindus Forge?</h3>
+                <p class="text-sm text-gray-600">Simply sign in with your GitHub, GitLab, or Bitbucket account. Once connected, you can start generating code immediately with our AI assistant.</p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="contact-card p-6">
+            <div class="flex items-start gap-4">
+              <i data-lucide="message-circle" class="w-6 h-6 text-blue-500 flex-shrink-0 mt-1"></i>
+              <div>
+                <h3 class="font-semibold text-gray-900 mb-2">What payment methods do you accept?</h3>
+                <p class="text-sm text-gray-600">We accept all major credit cards (Visa, Mastercard, Amex), Apple Pay, Google Pay, and wire transfers for Enterprise plans.</p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="contact-card p-6">
+            <div class="flex items-start gap-4">
+              <i data-lucide="message-circle" class="w-6 h-6 text-blue-500 flex-shrink-0 mt-1"></i>
+              <div>
+                <h3 class="font-semibold text-gray-900 mb-2">Is there a free trial?</h3>
+                <p class="text-sm text-gray-600">Yes! New users receive 1 free credit to test our platform. No credit card required for the initial trial.</p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="contact-card p-6">
+            <div class="flex items-start gap-4">
+              <i data-lucide="message-circle" class="w-6 h-6 text-blue-500 flex-shrink-0 mt-1"></i>
+              <div>
+                <h3 class="font-semibold text-gray-900 mb-2">Can I cancel my subscription anytime?</h3>
+                <p class="text-sm text-gray-600">Absolutely. You can cancel your subscription from your account settings at any time with no questions asked.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Support Hours Banner -->
+      <div class="mt-12 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-8 text-center text-white">
+        <i data-lucide="clock" class="w-10 h-10 mx-auto mb-3 opacity-90"></i>
+        <h3 class="text-2xl font-bold mb-2">24/7 Enterprise Support</h3>
+        <p class="text-blue-100 max-w-2xl mx-auto">
+          Enterprise customers get priority support with dedicated account managers and guaranteed response times under 30 minutes.
+        </p>
+        <a href="/pricing" class="inline-block mt-5 bg-white text-blue-600 px-6 py-2 rounded-xl font-semibold hover:bg-gray-100 transition">
+          View Enterprise Plans
+        </a>
+      </div>
+
+      <!-- Back to Home Link -->
+      <div class="text-center mt-12">
+        <a href="/" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          Back to Home
+        </a>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer-dark">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+        <div class="lg:col-span-2">
+          <div class="flex items-center space-x-3 mb-6">
+            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-10 w-auto">
+            <span class="font-bold text-xl bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+              Mindus Forge
+            </span>
+          </div>
+          <p class="text-slate-400 text-sm leading-relaxed mb-6 max-w-md">
+            The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
+          </p>
+          <div class="flex space-x-4">
+            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+              <i data-lucide="github" class="w-5 h-5"></i>
+            </a>
+            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+              <i data-lucide="twitter" class="w-5 h-5"></i>
+            </a>
+            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+              <i data-lucide="linkedin" class="w-5 h-5"></i>
+            </a>
+          </div>
+        </div>
+        
+        <div>
+          <h4 class="text-white font-semibold text-base mb-4">Platform</h4>
+          <ul class="space-y-3">
+            <li><a href="/" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Home</a></li>
+            <li><a href="/explore" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Explore Hub</a></li>
+            <li><a href="/pricing" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Pricing</a></li>
+            <li><a href="/about" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">About</a></li>
+          </ul>
+        </div>
+        
+        <div>
+          <h4 class="text-white font-semibold text-base mb-4">Product</h4>
+          <ul class="space-y-3">
+            <li><a href="/dashboard" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Dashboard</a></li>
+            <li><a href="/all_project" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">All Projects</a></li>
+            <li><a href="/parametre" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Settings</a></li>
+            <li><a href="/credits" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Credits</a></li>
+          </ul>
+        </div>
+        
+        <div>
+          <h4 class="text-white font-semibold text-base mb-4">Legal</h4>
+          <ul class="space-y-3">
+            <li><a href="/privacy" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Privacy Policy</a></li>
+            <li><a href="/terme" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Terms of Service</a></li>
+            <li><a href="/notice" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Legal Notice</a></li>
+          </ul>
+        </div>
+      </div>
+      
+      <div class="pt-8 border-t border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
+        <p class="text-slate-500 text-sm">© 2026 Mindus Forge. All rights reserved.</p>
+        <div class="flex space-x-6">
+          <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Privacy</a>
+          <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Terms</a>
+          <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Legal</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+  // Initialize Lucide icons
+  function initLucide() {
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  }
+  
+  // Mobile menu toggle
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function() {
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+  
+  // Navbar scroll effect
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) {
+      nav.classList.add('scrolled');
+    } else {
+      nav.classList.remove('scrolled');
+    }
+  });
+  
+  // Show toast notification
+  function showToast(message, type = 'success') {
+    const existingToast = document.querySelector('.toast-message');
+    if (existingToast) existingToast.remove();
+    
+    const toast = document.createElement('div');
+    toast.className = `toast-message ${type}`;
+    toast.innerHTML = `
+      <i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}" class="w-5 h-5"></i>
+      <span>${message}</span>
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => { lucide.createIcons(); }, 10);
+    setTimeout(() => { toast.remove(); }, 5000);
+  }
+  
+  // Form handling
+  const form = document.getElementById('contactForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const btnText = document.getElementById('btnText');
+  const btnSpinner = document.getElementById('btnSpinner');
+  
+  if (form) {
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      // Validate fields
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const subject = document.getElementById('subject').value.trim();
+      const message = document.getElementById('message').value.trim();
+      
+      if (!name || !email || !subject || !message) {
+        showToast('Please fill in all required fields', 'error');
+        return;
+      }
+      
+      if (!email.includes('@') || !email.includes('.')) {
+        showToast('Please enter a valid email address', 'error');
+        return;
+      }
+      
+      // Show loading state
+      btnText.classList.add('hidden');
+      btnSpinner.classList.remove('hidden');
+      submitBtn.disabled = true;
+      
+      try {
+        // Send to Formspree
+        const formData = new FormData(form);
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: formData,
+          headers: { 'Accept': 'application/json' }
+        });
+        
+        if (response.ok) {
+          showToast('✓ Message sent successfully! We\'ll respond within 24 hours.', 'success');
+          form.reset();
+        } else {
+          const data = await response.json();
+          showToast(data.error || 'Failed to send message. Please try again.', 'error');
+        }
+      } catch (error) {
+        console.error('Form submission error:', error);
+        showToast('Network error. Please check your connection and try again.', 'error');
+      } finally {
+        // Reset button state
+        btnText.classList.remove('hidden');
+        btnSpinner.classList.add('hidden');
+        submitBtn.disabled = false;
+      }
+    });
+  }
+  
+  // Check authentication for sign in button
+  async function checkAuth() {
+    try {
+      const response = await fetch('/api/session-status');
+      const data = await response.json();
+      const authButtons = document.getElementById('auth-buttons');
+      if (data.logged_in) {
+        authButtons.innerHTML = `
+          <a href="/dashboard" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span class="font-medium">Dashboard</span>
+          </a>
+        `;
+      } else {
+        authButtons.innerHTML = `
+          <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
+            <i data-lucide="user" class="w-5 h-5"></i>
+            <span class="font-medium">Sign in</span>
+          </a>
+        `;
+      }
+      if (window.lucide) lucide.createIcons();
+    } catch (error) {
+      console.error('Auth check failed:', error);
+    }
+  }
+  
+  window.addEventListener('load', () => {
+    initLucide();
+    checkAuth();
+  });
+  setTimeout(initLucide, 100);
+  setTimeout(initLucide, 300);
+</script>
+
+</body>
+</html>
