@@ -10,6 +10,7 @@ ET EXTRACTION INTELLIGENTE DES FICHIERS DEPUIS LES REPONSES IA
 AVEC NOUVELLE ROUTE D'EXTRACTION DE STRUCTURE POUR LE PUSH
 AVEC ROUTE POUR RÉCUPÉRER LES CONVERSATIONS (BARRE LATÉRALE)
 AVEC ROUTE POUR RÉCUPÉRER L'HISTORIQUE D'UNE CONVERSATION
+AVEC ROUTE CONTACT (PAGE DE CONTACT AVEC FORMSPREE)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -420,6 +421,16 @@ def init_routes(app):
     @app.route('/connect')
     def connect():
         return render_template('conect.html')
+    
+    # ==================== ROUTE CONTACT (NOUVELLE) ====================
+    
+    @app.route('/contact')
+    def contact():
+        """
+        Page de contact avec formulaire intégré (Formspree)
+        Envoie les messages à parisienthis@gmail.com
+        """
+        return render_template('contact.html')
     
     # ==================== ROUTE EXPLORE HUB ====================
     
