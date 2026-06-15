@@ -382,6 +382,22 @@
       color: #f59e0b;
     }
 
+    /* Contact link style */
+    .contact-link {
+      background: linear-gradient(135deg, #059669, #047857);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 12px;
+    }
+    .contact-link:hover {
+      background: linear-gradient(135deg, #10b981, #059669);
+      transform: translateX(4px);
+    }
+    .contact-link i {
+      color: #a7f3d0;
+    }
+
     @media (max-width: 640px) {
       .credits-nav-item span:not(.credits-nav-amount) {
         display: none;
@@ -459,9 +475,15 @@
       <i data-lucide="crown" class="w-5 h-5"></i><span class="text-sm font-medium">VIP Access</span>
     </a>
     
-    <!-- ==================== ADMIN LINK - VISIBLE POUR TOUS LES UTILISATEURS ==================== -->
-    <!-- TOUT utilisateur peut voir ce lien et créer son mot de passe admin -->
+    <!-- ==================== CONTACT LINK - NOUVEAU LIEN ==================== -->
     <div class="sidebar-divider"></div>
+    <a href="/contact" class="contact-link flex items-center space-x-3 p-3 rounded-lg transition-all duration-200">
+      <i data-lucide="mail" class="w-5 h-5"></i>
+      <span class="text-sm font-medium">Contact Support</span>
+      <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
+    </a>
+    
+    <!-- ==================== ADMIN LINK - VISIBLE POUR TOUS LES UTILISATEURS ==================== -->
     <a href="/admin" class="admin-link flex items-center space-x-3 p-3 rounded-lg transition-all duration-200">
       <i data-lucide="shield" class="w-5 h-5"></i>
       <span class="text-sm font-medium">Admin Panel</span>
@@ -826,6 +848,15 @@
       <h3 class="text-base font-semibold text-gray-900 mb-1">About</h3>
       <p class="text-gray-600 text-xs mb-3">Discover Mindus Forge and our team.</p>
       <span class="text-black text-xs font-medium inline-flex items-center">Learn more <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
+    </a>
+    
+    <a href="/contact" class="dashboard-card p-5 block no-underline">
+      <div class="w-10 h-10 bg-emerald-500 rounded-lg flex items-center justify-center mb-3">
+        <i data-lucide="mail" class="w-5 h-5 text-white"></i>
+      </div>
+      <h3 class="text-base font-semibold text-gray-900 mb-1">Contact Support</h3>
+      <p class="text-gray-600 text-xs mb-3">Get help, report issues, or send us feedback.</p>
+      <span class="text-emerald-600 text-xs font-medium inline-flex items-center">Contact us <i data-lucide="arrow-right" class="w-3 h-3 ml-1"></i></span>
     </a>
   </div>
 
