@@ -10,7 +10,8 @@ ET EXTRACTION INTELLIGENTE DES FICHIERS DEPUIS LES REPONSES IA
 AVEC NOUVELLE ROUTE D'EXTRACTION DE STRUCTURE POUR LE PUSH
 AVEC ROUTE POUR RÉCUPÉRER LES CONVERSATIONS (BARRE LATÉRALE)
 AVEC ROUTE POUR RÉCUPÉRER L'HISTORIQUE D'UNE CONVERSATION
-AVEC ROUTE CONTACT (PAGE DE CONTACT AVEC FORMSPREE)
+AVEC ROUTE CONTACT (PAGE DE CONTACT)
+AVEC ROUTE API CONTACT SUBMIT (SAUVEGARDE EN BASE DE DONNÉES)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -48,7 +49,7 @@ from settings_handlers import (
 )
 
 # Importer les modèles PostgreSQL
-from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken
+from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken, ContactMessage
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -422,15 +423,97 @@ def init_routes(app):
     def connect():
         return render_template('conect.html')
     
-    # ==================== ROUTE CONTACT (NOUVELLE) ====================
+    # ==================== ROUTE CONTACT ====================
     
     @app.route('/contact')
     def contact():
         """
-        Page de contact avec formulaire intégré (Formspree)
-        Envoie les messages à parisienthis@gmail.com
+        Page de contact avec formulaire
         """
         return render_template('contact.html')
+    
+    # ==================== ROUTE API CONTACT SUBMIT (NOUVELLE) ====================
+    
+    @app.route('/api/contact/submit', methods=['POST'])
+    def submit_contact():
+        """
+        API endpoint pour recevoir les messages du formulaire de contact.
+        Sauvegarde le message dans la table contact_messages.
+        """
+        try:
+            # Récupérer les données du formulaire
+            data = request.get_json()
+            
+            if not data:
+                # Si pas de JSON, essayer form-data
+                name = request.form.get('name', '').strip()
+                email = request.form.get('email', '').strip()
+                subject = request.form.get('subject', '').strip()
+                message = request.form.get('message', '').strip()
+            else:
+                name = data.get('name', '').strip()
+                email = data.get('email', '').strip()
+                subject = data.get('subject', '').strip()
+                message = data.get('message', '').strip()
+            
+            # Validation des champs obligatoires
+            if not name:
+                return jsonify({'success': False, 'error': 'Name is required'}), 400
+            if not email:
+                return jsonify({'success': False, 'error': 'Email is required'}), 400
+            if not subject:
+                return jsonify({'success': False, 'error': 'Subject is required'}), 400
+            if not message:
+                return jsonify({'success': False, 'error': 'Message is required'}), 400
+            
+            # Validation du format email
+            if '@' not in email or '.' not in email:
+                return jsonify({'success': False, 'error': 'Invalid email address'}), 400
+            
+            # Récupérer l'ID utilisateur si connecté
+            user_id = session.get('user_id')
+            
+            # Récupérer l'adresse IP
+            ip_address = request.headers.get('X-Forwarded-For', request.remote_addr)
+            if ip_address and ',' in ip_address:
+                ip_address = ip_address.split(',')[0].strip()
+            
+            # Récupérer le User Agent
+            user_agent = request.headers.get('User-Agent', '')
+            
+            # Créer le message en base de données
+            contact_message = ContactMessage(
+                name=name,
+                email=email,
+                subject=subject,
+                message=message,
+                status='unread',
+                user_id=user_id,
+                ip_address=ip_address,
+                user_agent=user_agent,
+                created_at=datetime.utcnow()
+            )
+            
+            db.session.add(contact_message)
+            db.session.commit()
+            
+            logger.info(f"📧 Nouveau message de contact reçu de {name} ({email}) - Sujet: {subject}")
+            
+            # Optionnel: Envoyer une notification email à l'admin (à implémenter plus tard)
+            # send_admin_notification(contact_message)
+            
+            return jsonify({
+                'success': True,
+                'message': 'Your message has been sent successfully. We will get back to you soon!'
+            }), 200
+            
+        except Exception as e:
+            logger.error(f"Erreur lors de l'envoi du message de contact: {str(e)}")
+            db.session.rollback()
+            return jsonify({
+                'success': False,
+                'error': 'An internal error occurred. Please try again later.'
+            }), 500
     
     # ==================== ROUTE EXPLORE HUB ====================
     
