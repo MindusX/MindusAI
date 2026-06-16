@@ -3,7 +3,8 @@ Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
 Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub,
 codes VIP, ADMIN DASHBOARD, GESTION DES ADMINISTRATEURS AUTORISÉS,
-et CONFIGURATION DYNAMIQUE DES CLIÉS API (multi-providers).
+CONFIGURATION DYNAMIQUE DES CLIÉS API (multi-providers),
+et CONTACT MESSAGES pour la gestion des demandes utilisateurs.
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -63,6 +64,7 @@ class User(db.Model):
     subscription = db.relationship('Subscription', backref='user', uselist=False, cascade='all, delete-orphan')
     shared_repositories = db.relationship('SharedRepository', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     personal_tokens = db.relationship('UserPersonalToken', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    contact_messages = db.relationship('ContactMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
         return {
@@ -132,6 +134,91 @@ class ApiKey(db.Model):
     
     def __repr__(self):
         return f'<ApiKey {self.id}: {self.name} (user {self.user_id})>'
+
+
+# ==================== TABLE CONTACT MESSAGES (NOUVELLE) ====================
+
+class ContactMessage(db.Model):
+    """
+    Table des messages de contact des utilisateurs.
+    Stocke toutes les demandes envoyées via le formulaire de contact.
+    """
+    __tablename__ = 'contact_messages'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(255), nullable=False)
+    subject = db.Column(db.String(255), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    
+    # Statut du message: unread, read, replied, archived, spam
+    status = db.Column(db.String(50), default='unread')
+    
+    # ID de l'utilisateur si connecté (sinon NULL)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    
+    # Informations techniques
+    ip_address = db.Column(db.String(45), nullable=True)  # IPv4 ou IPv6
+    user_agent = db.Column(db.Text, nullable=True)
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    read_at = db.Column(db.DateTime, nullable=True)
+    replied_at = db.Column(db.DateTime, nullable=True)
+    
+    # Notes admin (interne)
+    admin_notes = db.Column(db.Text, nullable=True)
+    
+    # Index pour optimiser les recherches
+    __table_args__ = (
+        db.Index('idx_contact_email', 'email'),
+        db.Index('idx_contact_status', 'status'),
+        db.Index('idx_contact_created', 'created_at'),
+        db.Index('idx_contact_user', 'user_id'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        """Convertit l'objet en dictionnaire pour les réponses API"""
+        return {
+            'id': self.id,
+            'name': self.name,
+            'email': self.email,
+            'subject': self.subject,
+            'message': self.message,
+            'status': self.status,
+            'user_id': self.user_id,
+            'ip_address': self.ip_address,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'read_at': self.read_at.isoformat() if self.read_at else None,
+            'replied_at': self.replied_at.isoformat() if self.replied_at else None,
+            'admin_notes': self.admin_notes,
+            'is_read': self.status != 'unread',
+            'is_replied': self.status == 'replied'
+        }
+    
+    def mark_as_read(self):
+        """Marque le message comme lu"""
+        if self.status == 'unread':
+            self.status = 'read'
+            self.read_at = datetime.utcnow()
+    
+    def mark_as_replied(self):
+        """Marque le message comme répondu"""
+        self.status = 'replied'
+        self.replied_at = datetime.utcnow()
+    
+    def archive(self):
+        """Archive le message"""
+        self.status = 'archived'
+    
+    def mark_as_spam(self):
+        """Marque le message comme spam"""
+        self.status = 'spam'
+    
+    def __repr__(self):
+        return f'<ContactMessage {self.id}: {self.name} - {self.subject[:30]}>'
 
 
 # ==================== NOUVELLES TABLES POUR CONFIGURATION DYNAMIQUE DES API ====================
@@ -733,6 +820,39 @@ def run_migrations():
                     logger.info("✅ user_id modifié pour accepter NULL")
         
         # ============================================================
+        # NOUVELLE MIGRATION: Créer la table contact_messages
+        # ============================================================
+        if 'contact_messages' not in tables:
+            logger.info("🔄 Migration: Création de la table 'contact_messages'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS contact_messages (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR(255) NOT NULL,
+                    email VARCHAR(255) NOT NULL,
+                    subject VARCHAR(255) NOT NULL,
+                    message TEXT NOT NULL,
+                    status VARCHAR(50) DEFAULT 'unread',
+                    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    ip_address VARCHAR(45),
+                    user_agent TEXT,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    read_at TIMESTAMP,
+                    replied_at TIMESTAMP,
+                    admin_notes TEXT
+                )
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'contact_messages' créée")
+            
+            # Créer les index pour la table contact_messages
+            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_email ON contact_messages(email);"))
+            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_status ON contact_messages(status);"))
+            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_created ON contact_messages(created_at);"))
+            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_user ON contact_messages(user_id);"))
+            db.session.commit()
+            logger.info("✅ Index de la table contact_messages créés")
+        
+        # ============================================================
         # NOUVELLES MIGRATIONS POUR LES TABLES API PROVIDERS
         # ============================================================
         
@@ -869,6 +989,19 @@ def run_migrations():
             """))
             db.session.commit()
             logger.info("✅ Table 'authorized_admins' créée")
+        
+        # ============================================================
+        # MIGRATION 11: Ajouter la colonne vip_activated_at à subscriptions
+        # ============================================================
+        if 'subscriptions' in tables:
+            columns = inspector.get_columns('subscriptions')
+            has_vip_column = any(col['name'] == 'vip_activated_at' for col in columns)
+            
+            if not has_vip_column:
+                logger.info("🔄 Migration: Ajout de la colonne 'vip_activated_at' à la table subscriptions...")
+                db.session.execute(text("ALTER TABLE subscriptions ADD COLUMN vip_activated_at TIMESTAMP;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'vip_activated_at' ajoutée avec succès")
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur lors des migrations: {e}")
