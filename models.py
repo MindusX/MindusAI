@@ -4,7 +4,8 @@ Définit la structure des tables PostgreSQL pour l'application
 Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub,
 codes VIP, ADMIN DASHBOARD, GESTION DES ADMINISTRATEURS AUTORISÉS,
 CONFIGURATION DYNAMIQUE DES CLIÉS API (multi-providers),
-et CONTACT MESSAGES pour la gestion des demandes utilisateurs.
+CONTACT MESSAGES pour la gestion des demandes utilisateurs,
+et MASTER ADMIN CODE pour connexion super admin via variable d'environnement.
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -57,6 +58,9 @@ class User(db.Model):
     admin_has_set_password = db.Column(db.Boolean, default=False)
     admin_session_created_at = db.Column(db.DateTime, nullable=True)
     
+    # ==================== COLONNE MASTER ADMIN (NOUVEAU) ====================
+    is_master_admin = db.Column(db.Boolean, default=False)
+    
     # Relations
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -97,6 +101,7 @@ class User(db.Model):
             'Max_Tokens': self.max_tokens,
             'Temperature': self.temperature,
             'is_admin': self.is_admin,
+            'is_master_admin': self.is_master_admin,
             'admin_has_set_password': self.admin_has_set_password,
             'Date_Creation': self.created_at.isoformat() if self.created_at else None,
             'Derniere_Connexion': self.last_login.isoformat() if self.last_login else None
@@ -136,7 +141,7 @@ class ApiKey(db.Model):
         return f'<ApiKey {self.id}: {self.name} (user {self.user_id})>'
 
 
-# ==================== TABLE CONTACT MESSAGES (NOUVELLE) ====================
+# ==================== TABLE CONTACT MESSAGES ====================
 
 class ContactMessage(db.Model):
     """
@@ -221,7 +226,7 @@ class ContactMessage(db.Model):
         return f'<ContactMessage {self.id}: {self.name} - {self.subject[:30]}>'
 
 
-# ==================== NOUVELLES TABLES POUR CONFIGURATION DYNAMIQUE DES API ====================
+# ==================== TABLES POUR CONFIGURATION DYNAMIQUE DES API ====================
 
 class ApiProvider(db.Model):
     """
@@ -388,7 +393,7 @@ class ApiUsageLog(db.Model):
         return f'<ApiUsageLog provider={self.provider_name} success={self.success}>'
 
 
-# ==================== CLASSES EXISTANTES (conservées) ====================
+# ==================== CLASSES EXISTANTES ====================
 
 class ChatSession(db.Model):
     """Modèle des sessions de chat - Table pour grouper les conversations"""
@@ -818,6 +823,19 @@ def run_migrations():
                     db.session.execute(text("ALTER TABLE shared_repositories ALTER COLUMN user_id DROP NOT NULL;"))
                     db.session.commit()
                     logger.info("✅ user_id modifié pour accepter NULL")
+        
+        # ============================================================
+        # NOUVELLE MIGRATION: Ajouter la colonne is_master_admin à users
+        # ============================================================
+        if 'users' in tables:
+            columns = inspector.get_columns('users')
+            column_names = [col['name'] for col in columns]
+            
+            if 'is_master_admin' not in column_names:
+                logger.info("🔄 Migration: Ajout de la colonne 'is_master_admin' à la table users...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN is_master_admin BOOLEAN DEFAULT FALSE;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'is_master_admin' ajoutée")
         
         # ============================================================
         # NOUVELLE MIGRATION: Créer la table contact_messages
