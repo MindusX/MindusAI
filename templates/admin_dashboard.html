@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Admin Dashboard · Mindus Forge</title>
-  <meta name="description" content="Administration panel for Mindus Forge - Manage users, VIP codes, API keys, and settings">
+  <meta name="description" content="Administration panel for Mindus Forge - Manage users, VIP codes, API keys, messages, and settings">
   
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -125,6 +125,20 @@
     .status-inactive { background: #fee2e2; color: #991b1b; }
     .status-restricted { background: #fef3c7; color: #92400e; }
 
+    .message-status {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.65rem;
+      font-weight: 500;
+    }
+    .status-unread { background: #fee2e2; color: #dc2626; }
+    .status-read { background: #dbeafe; color: #2563eb; }
+    .status-replied { background: #d1fae5; color: #059669; }
+    .status-archived { background: #f1f5f9; color: #64748b; }
+    .status-spam { background: #fef3c7; color: #d97706; }
+
     .plan-badge {
       display: inline-flex;
       align-items: center;
@@ -203,7 +217,7 @@
     .modal-container {
       background: white;
       border-radius: 1rem;
-      max-width: 500px;
+      max-width: 600px;
       width: 90%;
       max-height: 90vh;
       overflow-y: auto;
@@ -308,7 +322,7 @@
       background: white;
       border-radius: 0.75rem;
       box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
-      width: 220px;
+      width: 240px;
       z-index: 60;
       opacity: 0;
       visibility: hidden;
@@ -383,6 +397,18 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     }
 
+    /* Message detail styles */
+    .message-detail {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 1rem;
+      margin: 1rem 0;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
     /* Responsive */
     @media (max-width: 768px) {
       .admin-table th, .admin-table td {
@@ -399,7 +425,7 @@
 
     @media (max-width: 480px) {
       .admin-table th, .admin-table td { font-size: 0.6rem; padding: 0.35rem; }
-      .status-badge, .plan-badge { font-size: 0.55rem; padding: 0.15rem 0.4rem; }
+      .status-badge, .plan-badge, .message-status { font-size: 0.55rem; padding: 0.15rem 0.4rem; }
       .btn-icon { padding: 0.25rem; }
     }
 
@@ -449,6 +475,10 @@
     <div onclick="switchTab('apikeys'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-apikeys-nav">
       <i data-lucide="key" class="w-5 h-5"></i>
       <span>API Keys</span>
+    </div>
+    <div onclick="switchTab('messages'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-messages-nav">
+      <i data-lucide="mail" class="w-5 h-5"></i>
+      <span>User Messages</span>
     </div>
     <div onclick="switchTab('settings'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-settings-nav">
       <i data-lucide="settings" class="w-5 h-5"></i>
@@ -513,6 +543,10 @@
             <i data-lucide="key" class="w-5 h-5"></i>
             <span>API Keys</span>
           </button>
+          <button onclick="switchTab('messages'); closeMoreMenu();" class="more-menu-item">
+            <i data-lucide="mail" class="w-5 h-5"></i>
+            <span>User Messages</span>
+          </button>
           <button onclick="switchTab('settings'); closeMoreMenu();" class="more-menu-item">
             <i data-lucide="settings" class="w-5 h-5"></i>
             <span>Settings</span>
@@ -549,7 +583,7 @@
         <tbody id="usersTableBody">
           <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading users...</td></tr>
         </tbody>
-      </table>
+       </table>
     </div>
 
     <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
@@ -666,7 +700,7 @@
     </div>
   </div>
 
-  <!-- TAB: API KEYS (NOUVEAU AVEC FORCE ADD) -->
+  <!-- TAB: API KEYS -->
   <div id="apikeys-tab" class="tab-content animate-content" style="display: none;">
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
       <h2 class="text-xl font-semibold text-gray-900">🔑 API Keys Management</h2>
@@ -695,6 +729,95 @@
     </div>
   </div>
 
+  <!-- TAB: USER MESSAGES (NOUVEAU) -->
+  <div id="messages-tab" class="tab-content animate-content" style="display: none;">
+    <!-- Stats Row -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Total</p>
+        <p class="text-xl font-bold" id="msgTotal">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Unread</p>
+        <p class="text-xl font-bold text-red-600" id="msgUnread">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Read</p>
+        <p class="text-xl font-bold text-blue-600" id="msgRead">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Replied</p>
+        <p class="text-xl font-bold text-green-600" id="msgReplied">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Archived</p>
+        <p class="text-xl font-bold text-gray-600" id="msgArchived">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Last 7d</p>
+        <p class="text-xl font-bold text-purple-600" id="msgRecent">0</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+      <h2 class="text-xl font-semibold text-gray-900">📬 User Messages</h2>
+      <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <input type="text" id="searchMessages" placeholder="Search by name, email or subject..." class="form-input w-full sm:w-64 text-sm">
+        <select id="statusFilter" class="form-input text-sm w-full sm:w-32">
+          <option value="all">All status</option>
+          <option value="unread">Unread</option>
+          <option value="read">Read</option>
+          <option value="replied">Replied</option>
+          <option value="archived">Archived</option>
+          <option value="spam">Spam</option>
+        </select>
+        <button onclick="exportMessages()" class="px-3 py-2 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 transition">
+          <i data-lucide="download" class="w-4 h-4 inline mr-1"></i> Export CSV
+        </button>
+        <button onclick="loadMessages()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages Table -->
+    <div class="admin-table">
+      <table class="w-full">
+        <thead>
+          <tr>
+            <th class="w-10"><input type="checkbox" id="selectAllMessages" onclick="toggleSelectAll()"></th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Subject</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="messagesTableBody">
+          <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading messages......</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
+      <span class="text-sm text-gray-500" id="msgPaginationInfo">Showing 0-0 of 0</span>
+      <div class="flex gap-2">
+        <button onclick="prevMsgPage()" class="pagination-btn" id="msgPrevBtn">Previous</button>
+        <button onclick="nextMsgPage()" class="pagination-btn" id="msgNextBtn">Next</button>
+      </div>
+    </div>
+
+    <!-- Bulk Actions -->
+    <div class="mt-4 flex gap-2 justify-end">
+      <button onclick="bulkMarkAsRead()" class="px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-xs hover:bg-blue-200 transition">Mark as Read</button>
+      <button onclick="bulkArchive()" class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg text-xs hover:bg-gray-200 transition">Archive</button>
+      <button onclick="bulkDelete()" class="px-3 py-1.5 bg-red-100 text-red-700 rounded-lg text-xs hover:bg-red-200 transition">Delete Selected</button>
+    </div>
+  </div>
+
   <!-- TAB: SETTINGS -->
   <div id="settings-tab" class="tab-content animate-content" style="display: none;">
     <div class="stat-card p-6 max-w-2xl">
@@ -709,6 +832,40 @@
   </div>
 </main>
 
+<!-- Message Detail Modal -->
+<div id="messageDetailModal" class="modal-overlay">
+  <div class="modal-container">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-lg font-semibold text-gray-900">Message Details</h3>
+      <button onclick="closeMessageModal()" class="text-gray-400 hover:text-gray-600">✕</button>
+    </div>
+    <div id="messageDetailContent">
+      <div class="space-y-3">
+        <div><label class="font-semibold text-gray-700">From:</label> <span id="detailName" class="text-gray-600"></span></div>
+        <div><label class="font-semibold text-gray-700">Email:</label> <span id="detailEmail" class="text-gray-600"></span></div>
+        <div><label class="font-semibold text-gray-700">Subject:</label> <span id="detailSubject" class="text-gray-600"></span></div>
+        <div><label class="font-semibold text-gray-700">Date:</label> <span id="detailDate" class="text-gray-600"></span></div>
+        <div><label class="font-semibold text-gray-700">Status:</label> <span id="detailStatus" class="text-gray-600"></span></div>
+        <div><label class="font-semibold text-gray-700">IP Address:</label> <span id="detailIp" class="text-gray-600 text-sm font-mono"></span></div>
+        <div><label class="font-semibold text-gray-700">Message:</label></div>
+        <div id="detailMessage" class="message-detail text-gray-700 text-sm"></div>
+        <div class="flex gap-2 mt-4">
+          <select id="modalStatusSelect" class="form-input text-sm w-auto">
+            <option value="unread">Unread</option>
+            <option value="read">Read</option>
+            <option value="replied">Replied</option>
+            <option value="archived">Archived</option>
+            <option value="spam">Spam</option>
+          </select>
+          <button onclick="updateMessageStatus()" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm">Update Status</button>
+          <button onclick="replyToMessage()" class="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm">Reply by Email</button>
+          <button onclick="deleteCurrentMessage()" class="px-3 py-1.5 bg-red-600 text-white rounded-lg text-sm">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   let currentPage = 1;
   let totalPages = 1;
@@ -716,6 +873,14 @@
   let currentSearch = '';
   let platformChart = null;
   let subscriptionChart = null;
+
+  // Messages variables
+  let currentMsgPage = 1;
+  let totalMsgPages = 1;
+  let currentStatusFilter = 'all';
+  let currentMsgSearch = '';
+  let currentMessageId = null;
+  let selectedMessages = new Set();
 
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
@@ -765,6 +930,7 @@
     if (tab === 'vip') loadVipCodes();
     if (tab === 'analytics') loadStats();
     if (tab === 'apikeys') { loadApiProviders(); loadApiStats(); }
+    if (tab === 'messages') { loadMessagesStats(); loadMessages(); }
     
     setTimeout(initLucide, 100);
   }
@@ -903,6 +1069,194 @@
       if (subscriptionChart) subscriptionChart.destroy(); subscriptionChart = new Chart(document.getElementById('subscriptionChart'), { type: 'bar', data: { labels: ['Free', 'VIP Solo', 'VIP Pro', 'VIP Enterprise'], datasets: [{ label: 'Users', data: [d.subscriptions.free||0, d.subscriptions.vip_solo||0, d.subscriptions.vip_pro||0, d.subscriptions.vip_enterprise||0], backgroundColor: '#3b82f6' }] } });
     } } catch(e) { console.error(e); }
   }
+
+  // ==================== MESSAGES MANAGEMENT (NOUVEAU) ====================
+  async function loadMessagesStats() {
+    try {
+      const response = await fetch('/admin/api/messages/stats');
+      const data = await response.json();
+      if (data.success) {
+        document.getElementById('msgTotal').innerText = data.stats.total;
+        document.getElementById('msgUnread').innerText = data.stats.unread;
+        document.getElementById('msgRead').innerText = data.stats.read;
+        document.getElementById('msgReplied').innerText = data.stats.replied;
+        document.getElementById('msgArchived').innerText = data.stats.archived;
+        document.getElementById('msgRecent').innerText = data.stats.recent_7days;
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  async function loadMessages() {
+    try {
+      const response = await fetch(`/admin/api/messages?page=${currentMsgPage}&per_page=20&status=${currentStatusFilter}&search=${encodeURIComponent(currentMsgSearch)}`);
+      const data = await response.json();
+      if (data.success) {
+        renderMessagesTable(data.messages);
+        const pag = data.pagination;
+        totalMsgPages = pag.total_pages;
+        document.getElementById('msgPaginationInfo').innerHTML = `Showing ${(pag.current_page-1)*pag.per_page+1}-${Math.min(pag.current_page*pag.per_page, pag.total)} of ${pag.total}`;
+        document.getElementById('msgPrevBtn').disabled = !pag.has_prev;
+        document.getElementById('msgNextBtn').disabled = !pag.has_next;
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  function renderMessagesTable(messages) {
+    const tbody = document.getElementById('messagesTableBody');
+    if (!messages || messages.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-500">No messages found</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = messages.map(msg => `
+      <tr class="border-b hover:bg-gray-50">
+        <td class="text-center"><input type="checkbox" class="message-checkbox" value="${msg.id}" onclick="toggleMessageSelect(${msg.id})"></td>
+        <td class="font-medium">${escapeHtml(msg.name)}</td>
+        <td class="text-gray-600">${escapeHtml(msg.email)}</td>
+        <td class="max-w-xs truncate">${escapeHtml(msg.subject)}</td>
+        <td class="text-gray-500 text-sm">${new Date(msg.created_at).toLocaleDateString()}</td>
+        <td><span class="message-status status-${msg.status}">${msg.status}</span></td>
+        <td>
+          <div class="flex gap-1">
+            <button onclick="viewMessage(${msg.id})" class="btn-icon" title="View Details"><i data-lucide="eye" class="w-4 h-4 text-blue-600"></i></button>
+            <button onclick="markAsRead(${msg.id})" class="btn-icon" title="Mark as Read"><i data-lucide="check-circle" class="w-4 h-4 text-green-600"></i></button>
+            <button onclick="deleteMessage(${msg.id})" class="btn-icon" title="Delete"><i data-lucide="trash-2" class="w-4 h-4 text-red-500"></i></button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+    setTimeout(initLucide, 50);
+  }
+
+  function toggleMessageSelect(id) {
+    if (selectedMessages.has(id)) selectedMessages.delete(id);
+    else selectedMessages.add(id);
+    updateSelectAllCheckbox();
+  }
+
+  function toggleSelectAll() {
+    const checkboxes = document.querySelectorAll('.message-checkbox');
+    const selectAll = document.getElementById('selectAllMessages');
+    if (selectAll.checked) {
+      checkboxes.forEach(cb => { cb.checked = true; selectedMessages.add(parseInt(cb.value)); });
+    } else {
+      checkboxes.forEach(cb => { cb.checked = false; selectedMessages.clear(); });
+    }
+  }
+
+  function updateSelectAllCheckbox() {
+    const checkboxes = document.querySelectorAll('.message-checkbox');
+    const selectAll = document.getElementById('selectAllMessages');
+    if (selectAll) selectAll.checked = checkboxes.length > 0 && checkboxes.length === selectedMessages.size;
+  }
+
+  async function viewMessage(id) {
+    currentMessageId = id;
+    try {
+      const response = await fetch(`/admin/api/messages/${id}`);
+      const data = await response.json();
+      if (data.success) {
+        const msg = data.message;
+        document.getElementById('detailName').innerHTML = escapeHtml(msg.name);
+        document.getElementById('detailEmail').innerHTML = escapeHtml(msg.email);
+        document.getElementById('detailSubject').innerHTML = escapeHtml(msg.subject);
+        document.getElementById('detailDate').innerHTML = new Date(msg.created_at).toLocaleString();
+        document.getElementById('detailStatus').innerHTML = `<span class="message-status status-${msg.status}">${msg.status}</span>`;
+        document.getElementById('detailIp').innerHTML = msg.ip_address || 'Not recorded';
+        document.getElementById('detailMessage').innerHTML = escapeHtml(msg.message).replace(/\n/g, '<br>');
+        document.getElementById('modalStatusSelect').value = msg.status;
+        document.getElementById('messageDetailModal').classList.add('show');
+        if (msg.status === 'unread') await markAsRead(id);
+      }
+    } catch(e) { console.error(e); showToast('Error loading message', true); }
+  }
+
+  function closeMessageModal() {
+    document.getElementById('messageDetailModal').classList.remove('show');
+    currentMessageId = null;
+  }
+
+  async function markAsRead(id) {
+    try {
+      const response = await fetch(`/admin/api/messages/${id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'read' })
+      });
+      const data = await response.json();
+      if (data.success) { loadMessages(); loadMessagesStats(); showToast('Message marked as read'); }
+    } catch(e) { showToast('Error updating status', true); }
+  }
+
+  async function updateMessageStatus() {
+    if (!currentMessageId) return;
+    const newStatus = document.getElementById('modalStatusSelect').value;
+    try {
+      const response = await fetch(`/admin/api/messages/${currentMessageId}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+      const data = await response.json();
+      if (data.success) { loadMessages(); loadMessagesStats(); showToast(`Status updated to ${newStatus}`); closeMessageModal(); }
+    } catch(e) { showToast('Error updating status', true); }
+  }
+
+  async function deleteMessage(id) {
+    if (!confirm('Delete this message permanently?')) return;
+    try {
+      const response = await fetch(`/admin/api/messages/${id}`, { method: 'DELETE' });
+      const data = await response.json();
+      if (data.success) { loadMessages(); loadMessagesStats(); showToast('Message deleted'); }
+    } catch(e) { showToast('Error deleting message', true); }
+  }
+
+  function deleteCurrentMessage() { if (currentMessageId) deleteMessage(currentMessageId); }
+
+  function replyToMessage() {
+    const email = document.getElementById('detailEmail').innerText;
+    const subject = document.getElementById('detailSubject').innerText;
+    window.location.href = `mailto:${email}?subject=Re: ${subject}`;
+  }
+
+  async function bulkMarkAsRead() {
+    if (selectedMessages.size === 0) { showToast('No messages selected', true); return; }
+    for (const id of selectedMessages) {
+      await fetch(`/admin/api/messages/${id}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'read' }) });
+    }
+    selectedMessages.clear();
+    loadMessages(); loadMessagesStats(); showToast('Messages marked as read');
+  }
+
+  async function bulkArchive() {
+    if (selectedMessages.size === 0) { showToast('No messages selected', true); return; }
+    for (const id of selectedMessages) {
+      await fetch(`/admin/api/messages/${id}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'archived' }) });
+    }
+    selectedMessages.clear();
+    loadMessages(); loadMessagesStats(); showToast('Messages archived');
+  }
+
+  async function bulkDelete() {
+    if (selectedMessages.size === 0) { showToast('No messages selected', true); return; }
+    if (!confirm(`Delete ${selectedMessages.size} message(s) permanently?`)) return;
+    const ids = Array.from(selectedMessages);
+    try {
+      const response = await fetch('/admin/api/messages/bulk-delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message_ids: ids }) });
+      const data = await response.json();
+      if (data.success) { selectedMessages.clear(); loadMessages(); loadMessagesStats(); showToast(`${data.deleted_count} messages deleted`); }
+    } catch(e) { showToast('Error deleting messages', true); }
+  }
+
+  async function exportMessages() {
+    window.location.href = `/admin/api/messages/export?status=${currentStatusFilter}`;
+  }
+
+  function prevMsgPage() { if (currentMsgPage > 1) { currentMsgPage--; loadMessages(); } }
+  function nextMsgPage() { if (currentMsgPage < totalMsgPages) { currentMsgPage++; loadMessages(); } }
+
+  document.getElementById('searchMessages')?.addEventListener('input', e => { currentMsgSearch = e.target.value; currentMsgPage = 1; loadMessages(); });
+  document.getElementById('statusFilter')?.addEventListener('change', e => { currentStatusFilter = e.target.value; currentMsgPage = 1; loadMessages(); });
 
   // ==================== API KEYS MANAGEMENT ====================
   async function loadApiProviders() {
@@ -1043,7 +1397,6 @@
     } catch(e) { resultDiv.innerHTML = 'Error testing key'; resultDiv.className = 'mt-2 p-2 rounded text-sm bg-red-50 text-red-700'; }
   }
 
-  // NOUVELLE FONCTION: Force Add Key (sans test)
   async function forceAddKey(providerId) {
     const keyValue = document.getElementById('newKeyValue').value.trim();
     if (!keyValue) { showToast('Enter an API key', true); return; }
