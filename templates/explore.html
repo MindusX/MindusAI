@@ -79,63 +79,242 @@
       z-index: 1;
     }
 
-    /* ========== SIDEBAR CORRIGÉE ========== */
+    main, nav, footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ========== SIDEBAR STYLES ========== */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 350px;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 50;
+      padding: 2rem 1.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar.open { right: 0; }
+    
     .sidebar-overlay {
       position: fixed;
       top: 0;
       left: 0;
       width: 100%;
       height: 100%;
-      background: rgba(0, 0, 0, 0.5);
+      background: rgba(0, 0, 0, 0.3);
       backdrop-filter: blur(4px);
-      z-index: 998;
+      z-index: 40;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.3s ease, visibility 0.3s ease;
-      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+    /* Sidebar scrollable content */
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 1rem;
     }
 
-    .sidebar-overlay.open {
+    /* Sidebar footer for logout */
+    .sidebar-footer {
+      flex-shrink: 0;
+      padding-top: 1rem;
+      border-top: 1px solid #e5e7eb;
+      margin-top: 0.5rem;
+    }
+
+    /* Sidebar links */
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.75rem;
+      transition: all 0.2s;
+      color: #374151;
+      text-decoration: none;
+    }
+    .sidebar-link:hover {
+      background: #f3f4f6;
+    }
+    .sidebar-link i {
+      flex-shrink: 0;
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+    .sidebar-link.active {
+      background: #f3f4f6;
+      color: #111827;
+    }
+
+    /* Admin link style */
+    .admin-link {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 12px;
+    }
+    .admin-link:hover {
+      background: linear-gradient(135deg, #334155, #1e293b);
+      transform: translateX(4px);
+    }
+    .admin-link i {
+      color: #f59e0b;
+    }
+
+    /* Contact link style */
+    .contact-link {
+      background: linear-gradient(135deg, #059669, #047857);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 12px;
+    }
+    .contact-link:hover {
+      background: linear-gradient(135deg, #10b981, #059669);
+      transform: translateX(4px);
+    }
+    .contact-link i {
+      color: #a7f3d0;
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #e5e7eb, transparent);
+      margin: 0.75rem 0;
+    }
+    /* ========== FIN SIDEBAR ========== */
+
+    nav.main-nav {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    #mobile-menu {
+      background: rgba(255, 255, 255, 0.95) !important;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    /* Credits display in navbar */
+    .credits-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(0, 0, 0, 0.05);
+      padding: 0.5rem 1rem;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-right: 0.5rem;
+    }
+    .credits-nav-item:hover {
+      background: rgba(0, 0, 0, 0.1);
+      transform: translateY(-1px);
+    }
+    .credits-nav-amount {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #1e293b;
+    }
+    .credits-nav-label {
+      font-size: 0.7rem;
+      color: #64748b;
+    }
+    .vip-dot {
+      width: 8px;
+      height: 8px;
+      background: #f59e0b;
+      border-radius: 50%;
+      display: inline-block;
+      margin-left: 4px;
+    }
+
+    /* Credit popup card */
+    .credit-popup {
+      position: absolute;
+      top: 60px;
+      right: 80px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
+      width: 280px;
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .credit-popup.show {
       opacity: 1;
       visibility: visible;
     }
-
-    .sidebar {
-      position: fixed;
-      top: 0;
-      right: -100%;
-      width: 320px;
-      max-width: 85vw;
-      height: 100vh;
-      background: rgba(255, 255, 255, 0.98);
-      backdrop-filter: blur(20px);
-      box-shadow: -5px 0 30px rgba(0, 0, 0, 0.15);
-      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 999;
-      padding: 1.5rem;
-      overflow-y: auto;
-      border-left: 1px solid rgba(0, 0, 0, 0.05);
+    .credit-popup-header {
+      padding: 1rem;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-radius: 20px 20px 0 0;
+      color: white;
+    }
+    .credit-amount-large {
+      font-size: 2rem;
+      font-weight: 800;
+    }
+    .credit-plan-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      border-radius: 40px;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.7rem;
+      margin-top: 0.5rem;
+    }
+    .upgrade-message {
+      background: #fef3c7;
+      padding: 0.75rem;
+      margin: 0.75rem;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      color: #92400e;
+    }
+    .popup-action-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: transparent;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+      color: #1e293b;
+      text-align: left;
+    }
+    .popup-action-btn:hover {
+      background: #f1f5f9;
+    }
+    .popup-divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 0.5rem 1rem;
     }
 
-    .sidebar.open {
-      right: 0;
-    }
-
-    /* ========== FIN SIDEBAR ========== */
-
-    nav {
-      background: transparent !important;
-      backdrop-filter: none !important;
-      border-bottom: none !important;
-      transition: backdrop-filter 0.3s ease, background 0.3s ease;
-    }
-    
-    nav.scrolled {
-      background: rgba(255, 255, 255, 0.7) !important;
-      backdrop-filter: blur(10px) !important;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
-    
     .repo-card {
       background: white;
       border: 1px solid #eef2f6;
@@ -275,12 +454,41 @@
       -webkit-text-fill-color: transparent;
       background-clip: text;
     }
+
+    .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 0.1rem 0.3rem;
+      border-radius: 9999px;
+      border: 2px solid white;
+    }
+
+    .footer-link {
+      color: #64748b;
+      transition: color 0.2s ease;
+      font-size: 0.875rem;
+    }
+    .footer-link:hover { color: #2563eb; }
+
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
     
-    /* Mobile menu styles */
-    #mobile-menu {
-      background: rgba(255, 255, 255, 0.95) !important;
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    .animate-slide-in {
+      animation: slideIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
     }
 
     @media (max-width: 768px) {
@@ -292,8 +500,24 @@
         border-radius: 16px;
       }
       .sidebar {
-        width: 85%;
-        right: -85%;
+        width: 300px;
+        right: -340px;
+        padding: 1.5rem 1rem;
+      }
+      .credits-nav-item span:not(.credits-nav-amount) {
+        display: none;
+      }
+      .credit-popup {
+        right: 10px;
+        width: 260px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .sidebar {
+        width: 280px;
+        right: -300px;
+        padding: 1rem 0.75rem;
       }
     }
   </style>
@@ -302,24 +526,26 @@
 
 <div class="content-wrapper">
   
-  <!-- Sidebar Overlay - CORRIGÉ : overlay visible et cliquable -->
+  <!-- Sidebar Overlay -->
   <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-  <!-- Sidebar - CORRIGÉE -->
+  <!-- ==================== SIDEBAR ==================== -->
   <div id="sidebar" class="sidebar">
-    <div class="flex justify-between items-center mb-6">
-      <div class="flex items-center gap-3">
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-6 flex-shrink-0">
+      <div class="flex items-center">
         <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
           <span class="text-white font-bold text-sm">MF</span>
         </div>
-        <span class="font-semibold text-gray-900">Menu</span>
+        <span class="ml-3 font-semibold text-gray-900">Menu</span>
       </div>
       <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
         <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
       </button>
     </div>
 
-    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg">
+    <!-- User Info -->
+    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
       <div class="flex-shrink-0">
         <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold" id="sidebar-avatar">U</div>
       </div>
@@ -329,55 +555,92 @@
       </div>
     </div>
 
-    <div class="space-y-1">
-      <a href="/dashboard" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-sm font-medium">Dashboard</span>
-      </a>
-      <a href="/mindus_forge" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="hammer" class="w-5 h-5"></i><span class="text-sm font-medium">Mindus Forge</span>
-      </a>
-      <a href="/all_project" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="folder" class="w-5 h-5"></i><span class="text-sm font-medium">My Projects</span>
-      </a>
-      <a href="/explore" class="flex items-center space-x-3 p-3 bg-gray-100 text-gray-900 rounded-lg transition-colors">
-        <i data-lucide="compass" class="w-5 h-5"></i><span class="text-sm font-medium">Explore Hub</span>
-      </a>
-      <a href="/credits" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="coins" class="w-5 h-5"></i><span class="text-sm font-medium">Credits</span>
-      </a>
-      <a href="/vip" class="flex items-center space-x-3 p-3 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors">
-        <i data-lucide="crown" class="w-5 h-5"></i><span class="text-sm font-medium">VIP Access</span>
-      </a>
-      <div class="h-px bg-gray-200 my-2"></div>
-      <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
-      </a>
-      <a href="/api-keys" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="key" class="w-5 h-5"></i><span class="text-sm font-medium">API Keys</span>
-      </a>
-      <a href="/token-documentation" class="flex items-center space-x-3 p-3 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
-        <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Token Guide</span>
-      </a>
-      <a href="/documentation" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Documentation</span>
-      </a>
-      <a href="/about" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="info" class="w-5 h-5"></i><span class="text-sm font-medium">About</span>
-      </a>
-      <a href="/pricing" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="credit-card" class="w-5 h-5"></i><span class="text-sm font-medium">Pricing</span>
-      </a>
+    <!-- ==================== SIDEBAR CONTENT (SCROLLABLE) ==================== -->
+    <div class="sidebar-content">
+      <div class="space-y-1">
+        <a href="/dashboard" class="sidebar-link">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Dashboard</span>
+        </a>
+        <a href="/mindus_forge" class="sidebar-link">
+          <i data-lucide="hammer" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Mindus Forge</span>
+        </a>
+        <a href="/all_project" class="sidebar-link">
+          <i data-lucide="folder" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">My Projects</span>
+        </a>
+        <a href="/explore" class="sidebar-link active">
+          <i data-lucide="compass" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Explore Hub</span>
+        </a>
+        <a href="/credits" class="sidebar-link">
+          <i data-lucide="coins" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Credits</span>
+        </a>
+        <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
+          <i data-lucide="crown" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">VIP Access</span>
+        </a>
+        
+        <!-- Divider -->
+        <div class="sidebar-divider"></div>
+
+        <!-- Contact Support -->
+        <a href="/contact" class="contact-link sidebar-link">
+          <i data-lucide="mail" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Contact Support</span>
+          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
+        </a>
+        
+        <!-- Admin Panel -->
+        <a href="/admin" class="admin-link sidebar-link">
+          <i data-lucide="shield" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Admin Panel</span>
+          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
+        </a>
+        
+        <!-- Divider -->
+        <div class="sidebar-divider"></div>
+
+        <a href="/parametre" class="sidebar-link">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Settings</span>
+        </a>
+        <a href="/api-keys" class="sidebar-link">
+          <i data-lucide="key" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">API Keys</span>
+        </a>
+        <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Token Guide</span>
+        </a>
+        <a href="/documentation" class="sidebar-link">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Documentation</span>
+        </a>
+        <a href="/about" class="sidebar-link">
+          <i data-lucide="info" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">About</span>
+        </a>
+        <a href="/pricing" class="sidebar-link">
+          <i data-lucide="credit-card" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Pricing</span>
+        </a>
+      </div>
     </div>
 
-    <div class="absolute bottom-8 left-6 right-6">
-      <a href="/auth/logout" class="flex items-center space-x-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
-        <i data-lucide="log-out" class="w-5 h-5"></i><span class="text-sm font-medium">Logout</span>
+    <!-- ==================== SIDEBAR FOOTER (LOGOUT) ==================== -->
+    <div class="sidebar-footer">
+      <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+        <i data-lucide="log-out" class="w-5 h-5"></i>
+        <span class="text-sm font-medium">Logout</span>
       </a>
     </div>
   </div>
 
-  <!-- Navigation -->
-  <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+  <!-- ==================== NAVBAR ==================== -->
+  <nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
     <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
       <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
         <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
@@ -388,62 +651,98 @@
 
       <div class="hidden md:flex items-center space-x-10">
         <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
-        <a href="/#features" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+        <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
+        <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
         <a href="/explore" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Explore</a>
+        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
         <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
       </div>
 
       <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-        <div id="auth-buttons" class="hidden md:flex items-center space-x-3">
-          <a href="/connect" class="flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
-            <i data-lucide="github" class="w-5 h-5"></i>
-            <span class="font-medium">Sign in</span>
-          </a>
-        </div>
-        <div id="user-menu" class="hidden md:flex items-center space-x-3">
-          <div class="relative">
-            <button id="user-menu-btn" class="flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-4 py-2 rounded-xl transition-all">
-              <i data-lucide="user" class="w-5 h-5 text-slate-600"></i>
-              <span id="user-name-display" class="text-slate-700 font-medium text-sm">Account</span>
-              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500"></i>
-            </button>
-            <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-100 py-2 z-50">
-              <a href="/dashboard" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Dashboard</a>
-              <a href="/parametre" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Settings</a>
-              <div class="border-t border-slate-100 my-1"></div>
-              <a href="/auth/logout" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Sign out</a>
-            </div>
+        <!-- CREDITS DISPLAY IN NAVBAR -->
+        <div class="credits-nav-item" id="credits-nav-trigger">
+          <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+          <div>
+            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
+            <span class="credits-nav-label"> credits</span>
           </div>
+          <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
         </div>
-        <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
-          <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+
+        <button class="relative p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <i data-lucide="bell" class="w-4 h-4 text-gray-600"></i>
+          <span class="notification-badge">3</span>
+        </button>
+        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
         </button>
       </div>
     </div>
 
-    <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
+    <div id="mobile-menu" class="hidden md:hidden mt-2 mx-4 p-4 rounded-xl shadow-lg">
       <div class="flex flex-col space-y-2">
         <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
-        <a href="/#features" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
-        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+        <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
+        <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
         <a href="/explore" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Explore</a>
+        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
         <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
-        <div id="mobile-auth-links">
-          <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
-            <i data-lucide="github" class="w-5 h-5"></i>
-            <span>Sign in</span>
-          </a>
-        </div>
-        <div id="mobile-user-links" class="hidden">
-          <a href="/dashboard" class="flex items-center space-x-2 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100">Dashboard</a>
-          <a href="/parametre" class="flex items-center space-x-2 px-4 py-3 rounded-xl text-slate-700 hover:bg-slate-100">Settings</a>
-          <a href="/auth/logout" class="flex items-center space-x-2 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50">Sign out</a>
-        </div>
+        <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
+        <a href="/contact" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-emerald-600 font-medium">Contact Support</a>
+        <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+          <span>Logout</span>
+        </a>
       </div>
     </div>
   </nav>
 
+  <!-- CREDIT POPUP CARD -->
+  <div id="credit-popup" class="credit-popup">
+    <div class="credit-popup-header">
+      <div class="flex justify-between items-center">
+        <span class="text-sm font-medium">Your Credits</span>
+        <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
+      <div>
+        <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+      </div>
+    </div>
+    <div class="p-3">
+      <div id="upgrade-message-container" class="upgrade-message" style="display: none;">
+        <div class="flex items-start gap-2">
+          <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
+          <div>
+            <strong>Upgrade for more features</strong><br>
+            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+          </div>
+        </div>
+      </div>
+      
+      <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
+        <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+        <span>Credits Management</span>
+      </button>
+      <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
+        <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+        <span>View Pricing Plans</span>
+      </button>
+      <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
+        <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+        <span>VIP Access</span>
+      </button>
+      <div class="popup-divider"></div>
+      <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
+        <i data-lucide="chevron-down" class="w-5 h-5"></i>
+        <span>Close</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
   <main class="pt-28 pb-12 relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     
     <!-- Section Header -->
@@ -538,12 +837,44 @@
       <p class="text-slate-500">Try adjusting your search or filter criteria.</p>
     </div>
 
+    <!-- Back to Dashboard Link -->
+    <div class="text-center mt-12">
+      <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        Back to Dashboard
+      </a>
+    </div>
   </main>
 
-  <!-- Footer -->
-  <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-8">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-      <p class="text-sm text-slate-500">© 2025 Mindus Forge. All rights reserved.</p>
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
+        <a href="/all_project" class="footer-link">All Projects</a>
+        <span class="text-gray-300">•</span>
+        <a href="/explore" class="footer-link">Explore Hub</a>
+        <span class="text-gray-300">•</span>
+        <a href="/parametre" class="footer-link">Settings</a>
+        <span class="text-gray-300">•</span>
+        <a href="/credits" class="footer-link">Credits</a>
+        <span class="text-gray-300">•</span>
+        <a href="/api-keys" class="footer-link">API Keys</a>
+        <span class="text-gray-300">•</span>
+        <a href="/documentation" class="footer-link">Documentation</a>
+        <span class="text-gray-300">•</span>
+        <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
+        <span class="text-gray-300">•</span>
+        <a href="/about" class="footer-link">About</a>
+        <span class="text-gray-300">•</span>
+        <a href="/pricing" class="footer-link">Pricing</a>
+        <span class="text-gray-300">•</span>
+        <a href="/contact" class="footer-link text-emerald-600 hover:text-emerald-700">Contact</a>
+        <span class="text-gray-300">•</span>
+        <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
+      </div>
+      <div class="text-center mt-3">
+        <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
+      </div>
     </div>
   </footer>
 </div>
@@ -554,40 +885,89 @@
   let currentSearch = '';
   let isLoggedIn = false;
   let currentUser = null;
+  let currentPlanType = 'free_tier';
+  let isVip = false;
 
-  // ========== SIDEBAR FUNCTIONS CORRIGÉES ==========
+  // ========== SIDEBAR FUNCTIONS ==========
   function toggleSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    const body = document.body;
-    
-    sidebar.classList.toggle('open');
-    overlay.classList.toggle('open');
-    
-    if (sidebar.classList.contains('open')) {
-      body.classList.add('sidebar-open');
-    } else {
-      body.classList.remove('sidebar-open');
-    }
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
   }
-
   function closeSidebar() {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    const body = document.body;
-    
-    sidebar.classList.remove('open');
-    overlay.classList.remove('open');
-    body.classList.remove('sidebar-open');
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
   }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+  // ========== FIN SIDEBAR ==========
 
-  // Fermer la sidebar avec la touche Échap
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-      closeSidebar();
+  // Credit popup functions
+  function openCreditPopup() {
+    document.getElementById('credit-popup').classList.add('show');
+  }
+  function closeCreditPopup() {
+    document.getElementById('credit-popup').classList.remove('show');
+  }
+  
+  // Close popup when clicking outside
+  document.addEventListener('click', function(event) {
+    const popup = document.getElementById('credit-popup');
+    const trigger = document.getElementById('credits-nav-trigger');
+    if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+      closeCreditPopup();
     }
   });
-  // ========== FIN SIDEBAR ==========
+
+  // ==================== CREDITS FUNCTIONS ====================
+  async function loadCredits() {
+    try {
+      const response = await fetch('/payments/credits');
+      const data = await response.json();
+      
+      if (data.success) {
+        const navCreditsAmount = document.getElementById('nav-credits-amount');
+        const navVipIndicator = document.getElementById('nav-vip-indicator');
+        
+        if (navCreditsAmount) navCreditsAmount.textContent = data.forge_credits;
+        
+        const popupCreditsAmount = document.getElementById('popup-credits-amount');
+        if (popupCreditsAmount) popupCreditsAmount.textContent = data.forge_credits;
+        
+        const popupPlanBadge = document.getElementById('popup-plan-badge');
+        if (popupPlanBadge) {
+          if (data.is_vip) {
+            popupPlanBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
+            popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
+            if (navVipIndicator) navVipIndicator.style.display = 'inline-block';
+            isVip = true;
+          } else {
+            popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
+            popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
+            if (navVipIndicator) navVipIndicator.style.display = 'none';
+            isVip = false;
+          }
+        }
+        
+        currentPlanType = data.plan_type || 'free_tier';
+        
+        const upgradeMessageContainer = document.getElementById('upgrade-message-container');
+        if (upgradeMessageContainer) {
+          if (currentPlanType === 'free_tier' || (data.forge_credits <= 5 && !isVip)) {
+            upgradeMessageContainer.style.display = 'block';
+          } else {
+            upgradeMessageContainer.style.display = 'none';
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error loading credits:', error);
+    }
+  }
+  
+  let creditsInterval = null;
+  function startCreditsRefresh() {
+    if (creditsInterval) clearInterval(creditsInterval);
+    creditsInterval = setInterval(() => { loadCredits(); }, 30000);
+  }
 
   // Initialize Lucide
   function initLucide() {
@@ -742,24 +1122,12 @@
       if (response.data.logged_in) {
         isLoggedIn = true;
         currentUser = response.data.user;
-        document.getElementById('auth-buttons').classList.add('hidden');
-        document.getElementById('user-menu').classList.remove('hidden');
-        document.getElementById('mobile-auth-links').classList.add('hidden');
-        document.getElementById('mobile-user-links').classList.remove('hidden');
         document.getElementById('sync-section').classList.remove('hidden');
         
         const userName = currentUser.name || currentUser.email || 'Account';
-        document.getElementById('user-name-display').innerText = userName.length > 20 ? userName.substring(0, 20) + '...' : userName;
-        
-        // Mettre à jour la sidebar avec les infos utilisateur
         document.getElementById('sidebar-name').innerText = userName;
         document.getElementById('sidebar-email').innerText = currentUser.email || 'Email not set';
         document.getElementById('sidebar-avatar').innerHTML = userName.charAt(0).toUpperCase();
-      } else {
-        document.getElementById('auth-buttons').classList.remove('hidden');
-        document.getElementById('user-menu').classList.add('hidden');
-        document.getElementById('mobile-auth-links').classList.remove('hidden');
-        document.getElementById('mobile-user-links').classList.add('hidden');
       }
     } catch (error) {
       console.error('Auth check failed:', error);
@@ -824,72 +1192,39 @@
   });
   
   document.getElementById('sync-btn')?.addEventListener('click', syncRepositories);
-  
-  // Bouton menu pour ouvrir la sidebar (fonctionne sur mobile ET desktop)
-  const menuBtn = document.getElementById('mobile-menu-btn');
-  if (menuBtn) {
-    menuBtn.addEventListener('click', toggleSidebar);
-  }
-  
-  // User dropdown
-  const userMenuBtn = document.getElementById('user-menu-btn');
-  const userDropdown = document.getElementById('user-dropdown');
-  if (userMenuBtn && userDropdown) {
-    userMenuBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      userDropdown.classList.toggle('hidden');
-    });
-    document.addEventListener('click', () => userDropdown?.classList.add('hidden'));
-  }
-  
-  // Mobile menu (le menu déroulant classique, pas la sidebar)
-  const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-  const mobileMenu = document.getElementById('mobile-menu');
-  const menuIcon = document.getElementById('menu-icon');
-  if (mobileMenuBtn && mobileMenu) {
-    mobileMenuBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isHidden = mobileMenu.classList.contains('hidden');
-      mobileMenu.classList.toggle('hidden');
-      if (menuIcon) {
-        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
-        if (window.lucide) lucide.createIcons();
+
+  // Event listener for credits nav trigger
+  document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openCreditPopup();
+  });
+
+  function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
+
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      if (mutation.attributeName === 'class') {
+        const popup = document.getElementById('credit-popup');
+        if (popup && popup.classList.contains('show')) reinitLucide();
       }
     });
-  }
-  
-  // Navbar scroll
-  const nav = document.getElementById('mainNav');
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 10) nav.classList.add('scrolled');
-    else nav.classList.remove('scrolled');
   });
+  const popupElement = document.getElementById('credit-popup');
+  if (popupElement) observer.observe(popupElement, { attributes: true });
   
   // Initialize
   window.addEventListener('load', () => {
     checkAuth();
     loadStats();
     loadRepositories();
+    loadCredits();
+    startCreditsRefresh();
     initLucide();
   });
+  setTimeout(initLucide, 100);
   setTimeout(initLucide, 200);
+  setTimeout(initLucide, 300);
 </script>
-
-<style>
-  .line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .animate-slide-in {
-    animation: slideIn 0.3s ease-out;
-  }
-  @keyframes slideIn {
-    from { transform: translateX(100%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
-  }
-</style>
 
 </body>
 </html>
