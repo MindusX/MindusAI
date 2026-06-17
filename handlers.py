@@ -2,7 +2,7 @@
 Handlers - Fonctions utilitaires pour l'application MindusForge
 Contient la logique métier, les interactions avec PostgreSQL, OAuth, etc.
 Version migrée vers PostgreSQL avec gestion des sessions de chat, PAT utilisateurs,
-et fonctions admin avec bcrypt.
+et fonctions admin avec CODE D'ACCÈS (variable d'environnement).
 AVEC GESTION COMPLÈTE DES ADMINISTRATEURS (SUPER ADMIN + ADMINS AUTORISÉS)
 AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
 VERSION AVEC DÉBOGAGE AMÉLIORÉ POUR LES CONVERSATIONS
@@ -18,7 +18,6 @@ import json
 import uuid
 from functools import wraps
 from flask import session, redirect, url_for, request
-import bcrypt
 
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
@@ -1204,29 +1203,29 @@ def test_file_naming_system():
         return False
 
 
-# ==================== FONCTIONS ADMIN AVEC BCRYPT ====================
+# ==================== FONCTIONS ADMIN - CODE D'ACCÈS (MISE À JOUR) ====================
 
-# === FONCTIONS DE HACHAGE MOT DE PASSE ===
-
-def hash_admin_password(password: str) -> str:
+def get_admin_access_code() -> str:
     """
-    Hache un mot de passe avec bcrypt.
-    Retourne le hash sous forme de string.
+    Récupère le code d'accès admin depuis la variable d'environnement.
     """
-    salt = bcrypt.gensalt(rounds=12)
-    hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
-    return hashed.decode('utf-8')
+    return os.environ.get('ADMIN_ACCESS_CODE', '')
 
 
-def verify_admin_password(password: str, hashed: str) -> bool:
+def verify_admin_access_code(code: str) -> bool:
     """
-    Vérifie un mot de passe par rapport à son hash bcrypt.
-    Retourne True si le mot de passe correspond.
+    Vérifie si le code d'accès saisi correspond à celui stocké en variable d'environnement.
     """
-    try:
-        return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
-    except Exception:
+    if not code or len(code.strip()) == 0:
         return False
+    
+    admin_code = get_admin_access_code()
+    if not admin_code:
+        logger.warning("⚠️ ADMIN_ACCESS_CODE non configuré dans les variables d'environnement")
+        return False
+    
+    # Comparaison sécurisée (évite les attaques par timing)
+    return secrets.compare_digest(code.strip(), admin_code)
 
 
 def is_admin_user(user_id: int) -> bool:
@@ -1294,81 +1293,14 @@ def is_authorized_admin(user_id: int) -> bool:
         return False
 
 
-def set_admin_password(user_id: int, password: str) -> bool:
-    """
-    Définit ou modifie le mot de passe admin d'un utilisateur.
-    ⚠️ IMPORTANT : Seul le SUPER ADMIN peut définir son mot de passe.
-    Les autres admins n'ont pas de mot de passe admin séparé.
-    """
-    try:
-        user = User.query.get(user_id)
-        if not user:
-            logger.error(f"User {user_id} non trouvé pour set_admin_password")
-            return False
-        
-        # Vérifier que l'utilisateur est SUPER ADMIN (propriétaire)
-        if not is_super_admin(user_id):
-            logger.warning(f"❌ User {user_id} ({user.email}) a tenté de définir un mot de passe admin mais n'est pas SUPER ADMIN")
-            return False
-        
-        hashed = hash_admin_password(password)
-        user.admin_password_hash = hashed
-        user.admin_has_set_password = True
-        user.is_admin = True
-        db.session.commit()
-        logger.info(f"✅ Mot de passe admin défini pour SUPER ADMIN user {user_id} ({user.email})")
-        return True
-    except Exception as e:
-        db.session.rollback()
-        logger.error(f"Erreur set_admin_password: {e}")
-        return False
-
-
-def verify_admin_second_factor(user_id: int, password: str) -> bool:
-    """
-    Vérifie le second facteur (mot de passe admin).
-    Utilisé uniquement pour le SUPER ADMIN.
-    """
-    try:
-        user = User.query.get(user_id)
-        if not user or not user.admin_password_hash:
-            return False
-        
-        return verify_admin_password(password, user.admin_password_hash)
-    except Exception as e:
-        logger.error(f"Erreur verify_admin_second_factor: {e}")
-        return False
-
-
-def needs_admin_password_setup(user_id: int) -> bool:
-    """
-    Vérifie si l'utilisateur a besoin de définir son mot de passe admin.
-    Utilisé uniquement pour le SUPER ADMIN.
-    """
-    try:
-        user = User.query.get(user_id)
-        # Seul le SUPER ADMIN peut avoir un mot de passe admin
-        if not is_super_admin(user_id):
-            return False
-        return user is not None and user.is_admin and not user.admin_has_set_password
-    except Exception:
-        return False
-
-
 def create_admin_session(user_id: int, timeout_minutes: int = 60) -> bool:
     """
-    Crée une session admin (stockée en session Flask et en DB).
-    Utilisé uniquement pour le SUPER ADMIN.
+    Crée une session admin (stockée en session Flask).
+    ✅ VERSION SIMPLIFIÉE - Plus besoin de mot de passe.
     """
     try:
         session['admin_authenticated'] = True
         session['admin_authenticated_at'] = datetime.utcnow().isoformat()
-        
-        # Mettre à jour en DB
-        user = User.query.get(user_id)
-        if user:
-            user.admin_session_created_at = datetime.utcnow()
-            db.session.commit()
         
         logger.info(f"✅ Session admin créée pour user {user_id}")
         return True
@@ -1380,7 +1312,6 @@ def create_admin_session(user_id: int, timeout_minutes: int = 60) -> bool:
 def is_admin_session_valid(user_id: int, timeout_minutes: int = 60) -> bool:
     """
     Vérifie si la session admin est valide (non expirée).
-    Utilisé uniquement pour le SUPER ADMIN.
     """
     try:
         if not session.get('admin_authenticated'):
@@ -1399,8 +1330,8 @@ def is_admin_session_valid(user_id: int, timeout_minutes: int = 60) -> bool:
             session.pop('admin_authenticated_at', None)
             return False
         
-        # Vérifier aussi que l'utilisateur est toujours SUPER ADMIN
-        return is_super_admin(user_id)
+        # Vérifier que l'utilisateur est toujours admin
+        return is_authorized_admin(user_id)
     except Exception:
         return False
 
@@ -1408,8 +1339,8 @@ def is_admin_session_valid(user_id: int, timeout_minutes: int = 60) -> bool:
 def admin_required(f):
     """
     Décorateur pour les routes admin.
-    Vérifie que l'utilisateur est connecté, est admin autorisé, 
-    et a une session admin valide (pour le SUPER ADMIN).
+    Vérifie que l'utilisateur est connecté, est admin autorisé,
+    et a une session admin valide.
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -1423,8 +1354,8 @@ def admin_required(f):
             logger.warning(f"⛔ Accès refusé: user {user_id} n'est pas admin autorisé")
             return redirect(url_for('dashboard'))
         
-        # Pour le SUPER ADMIN, vérifier aussi la session
-        if is_super_admin(user_id) and not is_admin_session_valid(user_id):
+        # Vérifier la session admin
+        if not is_admin_session_valid(user_id):
             return redirect(url_for('admin.admin_login_page'))
         
         return f(*args, **kwargs)
@@ -1547,9 +1478,6 @@ def update_user_by_admin(user_id: int, data: dict) -> dict:
                 admin_entry = AuthorizedAdmin.query.filter_by(user_id=user_id).first()
                 if admin_entry:
                     admin_entry.is_active = False
-                user.admin_password_hash = None
-                user.admin_has_set_password = False
-                user.admin_session_created_at = None
         
         db.session.commit()
         
@@ -1710,8 +1638,6 @@ def remove_authorized_admin(admin_id: int) -> bool:
         user = User.query.get(admin_entry.user_id)
         if user:
             user.is_admin = False
-            user.admin_has_set_password = False
-            user.admin_password_hash = None
             db.session.commit()
         
         logger.info(f"🗑️ Admin autorisé supprimé: {admin_entry.email}")
@@ -1744,8 +1670,6 @@ def remove_authorized_admin_by_email(email: str) -> bool:
         user = User.query.get(admin_entry.user_id)
         if user:
             user.is_admin = False
-            user.admin_has_set_password = False
-            user.admin_password_hash = None
             db.session.commit()
         
         logger.info(f"🗑️ Admin autorisé supprimé: {email}")
