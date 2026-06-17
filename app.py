@@ -34,6 +34,17 @@ app.config['STRIPE_WEBHOOK_SECRET'] = os.environ.get('STRIPE_WEBHOOK_SECRET')
 app.config['VIP_ACCESS_CODE'] = os.environ.get('VIP_ACCESS_CODE', 'MINDUS-VIP-2026-SECRET')
 
 # ============================================================
+# CONFIGURATION ADMIN ACCESS CODE (NOUVEAU)
+# ============================================================
+app.config['ADMIN_ACCESS_CODE'] = os.environ.get('ADMIN_ACCESS_CODE')
+if app.config['ADMIN_ACCESS_CODE']:
+    masked_code = app.config['ADMIN_ACCESS_CODE'][:8] + "..." if len(app.config['ADMIN_ACCESS_CODE']) > 8 else "***"
+    logger.info(f"🔐 Admin Access Code configuré: {masked_code}")
+else:
+    logger.warning("⚠️ ADMIN_ACCESS_CODE non configuré - L'accès admin sera désactivé")
+    logger.info("   💡 Définissez ADMIN_ACCESS_CODE dans les variables d'environnement")
+
+# ============================================================
 # CONFIGURATION CHIFFREMENT API KEYS
 # ============================================================
 # Générer une clé de chiffrement pour les clés API des providers
@@ -137,6 +148,16 @@ if vip_code:
 else:
     logger.warning("⚠️ VIP_ACCESS_CODE non configuré - La page VIP sera désactivée")
 
+# ============================================================
+# VÉRIFICATION ADMIN ACCESS CODE
+# ============================================================
+admin_code = app.config.get('ADMIN_ACCESS_CODE')
+if admin_code:
+    masked = admin_code[:6] + "..." if len(admin_code) > 6 else "***"
+    logger.info(f"🔐 Admin Access Code: {masked} (configuré)")
+else:
+    logger.warning("⚠️ ADMIN_ACCESS_CODE non configuré - Interface admin inaccessible")
+
 # Initialisation de SQLAlchemy
 db.init_app(app)
 
@@ -156,6 +177,7 @@ with app.app_context():
         
         # ============================================================
         # MIGRATION: Ajouter les colonnes admin à la table users
+        # (Conservées pour compatibilité - non utilisées avec le code d'accès)
         # ============================================================
         try:
             inspector = inspect(db.engine)
@@ -172,13 +194,13 @@ with app.app_context():
                 logger.info("🔄 Migration: Ajout de la colonne 'admin_password_hash'...")
                 db.session.execute(text("ALTER TABLE users ADD COLUMN admin_password_hash VARCHAR(255);"))
                 db.session.commit()
-                logger.info("✅ Colonne 'admin_password_hash' ajoutée")
+                logger.info("✅ Colonne 'admin_password_hash' ajoutée (conservée pour compatibilité)")
             
             if 'admin_has_set_password' not in existing_columns:
                 logger.info("🔄 Migration: Ajout de la colonne 'admin_has_set_password'...")
                 db.session.execute(text("ALTER TABLE users ADD COLUMN admin_has_set_password BOOLEAN DEFAULT FALSE;"))
                 db.session.commit()
-                logger.info("✅ Colonne 'admin_has_set_password' ajoutée")
+                logger.info("✅ Colonne 'admin_has_set_password' ajoutée (conservée pour compatibilité)")
             
             if 'admin_session_created_at' not in existing_columns:
                 logger.info("🔄 Migration: Ajout de la colonne 'admin_session_created_at'...")
@@ -678,6 +700,7 @@ logger.info(f"🔑 Tokens personnels: {'✅' if 'user_personal_tokens' in db.met
 logger.info(f"👑 Codes VIP: {'✅' if 'vip_codes' in db.metadata.tables else '❌'}")
 logger.info(f"👑 Admin Dashboard: {'✅ (colonne is_admin ajoutée)'}")
 logger.info(f"🔐 VIP Access Code: {'✅ configuré' if app.config.get('VIP_ACCESS_CODE') else '❌ non configuré'}")
+logger.info(f"🔐 Admin Access Code: {'✅ configuré' if app.config.get('ADMIN_ACCESS_CODE') else '❌ non configuré'}")
 logger.info(f"🤖 API Providers: {'✅' if 'api_providers' in db.metadata.tables else '❌'}")
 logger.info(f"🔑 API Keys Management: {'✅' if 'api_provider_keys' in db.metadata.tables else '❌'}")
 logger.info("=" * 60)
@@ -685,7 +708,7 @@ logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dép�
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
 logger.info("   ou avec leur Personal Access Token (PAT) configuré dans Paramètres")
 logger.info("👑 Les codes VIP permettent d'accéder aux plans exclusifs")
-logger.info("👑 Admin Dashboard accessible via /admin (nécessite is_admin=True)")
+logger.info("🔐 Admin Dashboard accessible via /admin avec code d'accès")
 logger.info("🌍 Explore Hub: Chargement automatique des dépôts GitHub populaires au premier démarrage")
 logger.info("🤖 API Providers: Gestion dynamique des clés API via /admin/api")
 logger.info("=" * 60)
