@@ -1,9 +1,8 @@
 """
 Routes Admin - Interface d'administration Mindus Forge
-Sécurisée avec double authentification (OAuth + mot de passe admin).
+Sécurisée avec CODE D'ACCÈS ADMIN (variable d'environnement).
 Gestion des utilisateurs, codes VIP, statistiques et configuration.
-AVEC ROUTE POUR CHANGER LE MOT DE PASSE ADMIN
-ET GESTION DES ADMINISTRATEURS (SUPER ADMIN)
+AVEC GESTION DES ADMINISTRATEURS (SUPER ADMIN)
 AVEC NOUVEAU BLUEPRINT POUR API PROVIDERS
 """
 
@@ -14,12 +13,21 @@ import os
 from datetime import datetime
 
 from handlers import (
-    admin_required, is_admin_user, needs_admin_password_setup,
-    set_admin_password, verify_admin_second_factor, create_admin_session,
-    get_admin_users, update_user_by_admin, delete_user_by_admin,
-    suspend_user, get_admin_stats, is_admin_session_valid,
-    verify_admin_password, is_authorized_admin, is_super_admin,
-    add_authorized_admin, remove_authorized_admin, get_authorized_admins,
+    admin_required,
+    is_admin_user,
+    is_authorized_admin,
+    is_super_admin,
+    verify_admin_access_code,
+    create_admin_session,
+    is_admin_session_valid,
+    get_admin_users,
+    update_user_by_admin,
+    delete_user_by_admin,
+    suspend_user,
+    get_admin_stats,
+    add_authorized_admin,
+    remove_authorized_admin,
+    get_authorized_admins,
     remove_authorized_admin_by_email
 )
 from models import db, User, Subscription, VipCode, AuthorizedAdmin
@@ -59,87 +67,14 @@ def super_admin_required(f):
     return decorated_function
 
 
-def admin_session_required(f):
-    """Décorateur pour vérifier la session admin."""
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        try:
-            rollback_db_session()
-        except:
-            pass
-        
-        user_id = session.get('user_id')
-        
-        if not user_id:
-            return redirect(url_for('connect'))
-        
-        if not is_admin_user(user_id):
-            return redirect(url_for('admin.admin_setup_password'))
-        
-        if not is_admin_session_valid(user_id):
-            return redirect(url_for('admin.admin_login_page'))
-        
-        return f(*args, **kwargs)
-    return decorated_function
-
-
 # ==================== ROUTES HTML ====================
-
-@admin_bp.route('/setup-password', methods=['GET', 'POST'])
-def admin_setup_password():
-    """Page de configuration du mot de passe admin."""
-    try:
-        rollback_db_session()
-    except:
-        pass
-    
-    user_id = session.get('user_id')
-    
-    if not user_id:
-        return redirect(url_for('connect'))
-    
-    if not is_authorized_admin(user_id):
-        admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
-        error_msg = f"""
-        ⛔ ACCÈS REFUSÉ ⛔<br><br>
-        Cette section est réservée à l'administrateur principal.<br><br>
-        <strong>Email autorisé :</strong> {admin_email}<br>
-        <strong>Votre email :</strong> Non autorisé
-        """
-        logger.warning(f"⛔ Accès refusé à /admin/setup-password pour user {user_id}")
-        return render_template('admin_setup_password.html', error=error_msg)
-    
-    if is_admin_user(user_id) and not needs_admin_password_setup(user_id):
-        if is_admin_session_valid(user_id):
-            return redirect(url_for('admin.admin_dashboard'))
-        else:
-            return redirect(url_for('admin.admin_login_page'))
-    
-    if request.method == 'POST':
-        password = request.form.get('password', '').strip()
-        confirm_password = request.form.get('confirm_password', '').strip()
-        
-        if not password:
-            return render_template('admin_setup_password.html', error="Le mot de passe est requis")
-        
-        if password != confirm_password:
-            return render_template('admin_setup_password.html', error="Les mots de passe ne correspondent pas")
-        
-        if len(password) < 6:
-            return render_template('admin_setup_password.html', error="Le mot de passe doit contenir au moins 6 caractères")
-        
-        if set_admin_password(user_id, password):
-            logger.info(f"✅ User {user_id} est maintenant admin")
-            return redirect(url_for('admin.admin_login_page'))
-        else:
-            return render_template('admin_setup_password.html', error="Erreur lors de la configuration")
-    
-    return render_template('admin_setup_password.html')
-
 
 @admin_bp.route('/login', methods=['GET', 'POST'])
 def admin_login_page():
-    """Page de connexion admin (deuxième facteur)."""
+    """
+    Page de connexion admin.
+    L'admin doit entrer le code d'accès stocké dans ADMIN_ACCESS_CODE.
+    """
     try:
         rollback_db_session()
     except:
@@ -150,34 +85,33 @@ def admin_login_page():
     if not user_id:
         return redirect(url_for('connect'))
     
+    # Vérifier que l'utilisateur est un admin autorisé
     if not is_authorized_admin(user_id):
         admin_email = os.environ.get('ADMIN_EMAIL', 'non configuré')
         error_msg = f"⛔ ACCÈS REFUSÉ - Email autorisé: {admin_email}"
         logger.warning(f"⛔ Accès refusé à /admin/login pour user {user_id}")
         return render_template('admin_login.html', error=error_msg)
     
-    if not is_admin_user(user_id):
-        return redirect(url_for('admin.admin_setup_password'))
-    
-    if needs_admin_password_setup(user_id):
-        return redirect(url_for('admin.admin_setup_password'))
-    
+    # Si déjà connecté, rediriger vers le dashboard
     if is_admin_session_valid(user_id):
         return redirect(url_for('admin.admin_dashboard'))
     
     if request.method == 'POST':
-        password = request.form.get('password', '').strip()
+        access_code = request.form.get('access_code', '').strip()
         
-        if not password:
-            return render_template('admin_login.html', error="Mot de passe requis")
+        if not access_code:
+            return render_template('admin_login.html', error="Code d'accès requis")
         
-        if verify_admin_second_factor(user_id, password):
+        # Vérifier le code d'accès
+        if verify_admin_access_code(access_code):
             if create_admin_session(user_id):
+                logger.info(f"✅ Admin connecté avec code d'accès - user {user_id}")
                 return redirect(url_for('admin.admin_dashboard'))
             else:
                 return render_template('admin_login.html', error="Erreur création session")
         else:
-            return render_template('admin_login.html', error="Mot de passe incorrect")
+            logger.warning(f"⚠️ Tentative de connexion admin avec code incorrect - user {user_id}")
+            return render_template('admin_login.html', error="Code d'accès incorrect")
     
     return render_template('admin_login.html')
 
@@ -192,11 +126,12 @@ def admin_logout():
     
     session.pop('admin_authenticated', None)
     session.pop('admin_authenticated_at', None)
+    logger.info("👤 Admin déconnecté")
     return redirect(url_for('dashboard'))
 
 
 @admin_bp.route('/')
-@admin_session_required
+@admin_required
 def admin_dashboard():
     """Dashboard admin principal."""
     return render_template('admin_dashboard.html')
@@ -608,50 +543,3 @@ def api_settings():
         except Exception as e:
             logger.error(f"Erreur API update_settings: {e}")
             return jsonify({'success': False, 'error': str(e)}), 500
-
-
-@admin_bp.route('/api/admin/change-password', methods=['POST'])
-@admin_required
-def api_change_admin_password():
-    """Change le mot de passe admin de l'utilisateur connecté."""
-    try:
-        rollback_db_session()
-        
-        data = request.get_json()
-        current_password = data.get('current_password', '').strip()
-        new_password = data.get('new_password', '').strip()
-        
-        if not current_password or not new_password:
-            return jsonify({'success': False, 'error': 'Current and new password required'}), 400
-        
-        if len(new_password) < 6:
-            return jsonify({'success': False, 'error': 'Password must be at least 6 characters'}), 400
-        
-        user_id = session.get('user_id')
-        
-        if not user_id:
-            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-        
-        if not is_admin_user(user_id):
-            return jsonify({'success': False, 'error': 'User is not an admin'}), 403
-        
-        user = User.query.get(user_id)
-        if not user or not user.admin_password_hash:
-            return jsonify({'success': False, 'error': 'No admin password set'}), 400
-        
-        if not verify_admin_password(current_password, user.admin_password_hash):
-            return jsonify({'success': False, 'error': 'Current password is incorrect'}), 400
-        
-        if set_admin_password(user_id, new_password):
-            logger.info(f"✅ Admin password changed for user {user_id}")
-            return jsonify({'success': True, 'message': 'Admin password updated successfully'})
-        else:
-            return jsonify({'success': False, 'error': 'Error updating password'}), 500
-        
-    except Exception as e:
-        logger.error(f"Erreur API change_admin_password: {e}")
-        try:
-            rollback_db_session()
-        except:
-            pass
-        return jsonify({'success': False, 'error': str(e)}), 500
