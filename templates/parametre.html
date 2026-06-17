@@ -216,23 +216,20 @@
       color: #f59e0b;
     }
 
-    /* Admin Password Section */
-    .admin-card {
-      border: 1px solid #e2e8f0;
-      background: rgba(0, 0, 0, 0.02);
-      border-radius: 20px;
-      padding: 1.5rem;
-      margin-bottom: 1.5rem;
-    }
-    .admin-card h3 {
-      color: #1e293b;
-      font-weight: 600;
+    /* Contact link style */
+    .contact-link {
+      background: linear-gradient(135deg, #059669, #047857);
+      color: white !important;
+      margin-top: 0.5rem;
       margin-bottom: 0.5rem;
+      border-radius: 12px;
     }
-    .admin-card .help-text {
-      font-size: 0.75rem;
-      color: #64748b;
-      margin-bottom: 1rem;
+    .contact-link:hover {
+      background: linear-gradient(135deg, #10b981, #059669);
+      transform: translateX(4px);
+    }
+    .contact-link i {
+      color: #a7f3d0;
     }
 
     nav.main-nav {
@@ -652,6 +649,12 @@
       color: #0284c7;
     }
 
+    .sidebar-divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #e5e7eb, transparent);
+      margin: 0.75rem 0;
+    }
+
     @media (max-width: 768px) {
       .settings-card {
         padding: 20px;
@@ -724,6 +727,14 @@
     <i data-lucide="book-open" class="w-5 h-5"></i>
     <span>📖 Token Creation Guide</span>
     <i data-lucide="external-link" class="w-3 h-3 ml-auto"></i>
+  </a>
+
+  <!-- ==================== CONTACT LINK - NOUVEAU ==================== -->
+  <div class="sidebar-divider"></div>
+  <a href="/contact" class="contact-link flex items-center space-x-3 p-3 rounded-lg transition-all duration-200">
+    <i data-lucide="mail" class="w-5 h-5"></i>
+    <span class="text-sm font-medium">Contact Support</span>
+    <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
   </a>
 
   <!-- ==================== ADMIN LINK - VISIBLE POUR TOUS LES UTILISATEURS ==================== -->
@@ -833,6 +844,7 @@
       <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
       <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
       <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Settings</a>
+      <a href="/contact" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-emerald-600 font-medium">Contact Support</a>
       <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
         <i data-lucide="log-out" class="w-5 h-5"></i>
         <span>Logout</span>
@@ -914,56 +926,6 @@
         <div id="email-status-badge" class="email-status-badge email-status-warning">
           <i data-lucide="alert-circle" class="w-4 h-4"></i>
           <span>Checking...</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== ADMIN PASSWORD SECTION (visible pour TOUS - s'active après création du mot de passe) ==================== -->
-  <div class="settings-card p-6 md:p-8">
-    <h2 class="text-xl font-semibold mb-4 flex items-center">
-      <i data-lucide="shield" class="w-6 h-6 mr-2 text-gray-700"></i>
-      Admin Security
-    </h2>
-    <p class="text-sm text-gray-500 mb-4">
-      <strong>Want to become an administrator?</strong> Click the "Admin Panel" link in the menu, set up your admin password, and you'll gain full access to the administration dashboard.
-    </p>
-    
-    <div class="admin-card">
-      <h3>🔐 Admin Password Management</h3>
-      <p class="help-text">Once you've set up your admin password via the Admin Panel, you can change it here.</p>
-      
-      <div class="space-y-3">
-        <div class="password-wrapper">
-          <input type="password" id="admin-current-password" placeholder="Current admin password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
-          <button type="button" class="toggle-password" onclick="togglePassword('admin-current-password')">
-            <i data-lucide="eye" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <div class="password-wrapper">
-          <input type="password" id="admin-new-password" placeholder="New admin password (min 6 characters)" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
-          <button type="button" class="toggle-password" onclick="togglePassword('admin-new-password')">
-            <i data-lucide="eye" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <div class="password-wrapper">
-          <input type="password" id="admin-confirm-password" placeholder="Confirm new admin password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
-          <button type="button" class="toggle-password" onclick="togglePassword('admin-confirm-password')">
-            <i data-lucide="eye" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <div>
-          <button onclick="changeAdminPassword()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
-            <i data-lucide="key" class="w-4 h-4 inline mr-2"></i>
-            Update Admin Password
-          </button>
-        </div>
-      </div>
-      
-      <div class="mt-4 pt-3 border-t border-gray-100">
-        <div class="flex items-start gap-2 text-xs text-amber-700 bg-amber-50 p-3 rounded-lg">
-          <i data-lucide="info" class="w-4 h-4 mt-0.5"></i>
-          <span>Your admin password is stored securely using bcrypt encryption. First-time admins should visit the <strong>Admin Panel</strong> to set up their password.</span>
         </div>
       </div>
     </div>
@@ -1510,45 +1472,6 @@
   function startCreditsRefresh() {
     if (creditsInterval) clearInterval(creditsInterval);
     creditsInterval = setInterval(() => { loadCredits(); }, 30000);
-  }
-
-  // ==================== ADMIN PASSWORD FUNCTIONS ====================
-  async function changeAdminPassword() {
-    const current = document.getElementById('admin-current-password').value;
-    const newPass = document.getElementById('admin-new-password').value;
-    const confirm = document.getElementById('admin-confirm-password').value;
-    
-    if (!current || !newPass) {
-      showToast('Please fill all admin password fields', true);
-      return;
-    }
-    if (newPass !== confirm) {
-      showToast('Admin passwords do not match', true);
-      return;
-    }
-    if (newPass.length < 6) {
-      showToast('Admin password must be at least 6 characters', true);
-      return;
-    }
-    
-    try {
-      const response = await fetch('/admin/api/admin/change-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ current_password: current, new_password: newPass })
-      });
-      const data = await response.json();
-      if (data.success) {
-        showToast('✅ Admin password updated successfully');
-        document.getElementById('admin-current-password').value = '';
-        document.getElementById('admin-new-password').value = '';
-        document.getElementById('admin-confirm-password').value = '';
-      } else {
-        showToast(data.error || 'Error updating admin password', true);
-      }
-    } catch (error) {
-      showToast('Error updating admin password', true);
-    }
   }
 
   // ==================== EMAIL FUNCTIONS ====================
