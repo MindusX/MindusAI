@@ -94,6 +94,8 @@
       z-index: 50;
       padding: 2rem 1.5rem;
       overflow-y: auto;
+      display: flex;
+      flex-direction: column;
     }
 
     .sidebar.open { right: 0; }
@@ -112,6 +114,83 @@
       transition: all 0.3s ease;
     }
     .sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+    /* Sidebar scrollable content */
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 1rem;
+    }
+
+    /* Sidebar footer for logout */
+    .sidebar-footer {
+      flex-shrink: 0;
+      padding-top: 1rem;
+      border-top: 1px solid #e5e7eb;
+      margin-top: 0.5rem;
+    }
+
+    /* Sidebar links */
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.75rem;
+      transition: all 0.2s;
+      color: #374151;
+      text-decoration: none;
+    }
+    .sidebar-link:hover {
+      background: #f3f4f6;
+    }
+    .sidebar-link i {
+      flex-shrink: 0;
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+    .sidebar-link.active {
+      background: #f3f4f6;
+      color: #111827;
+    }
+
+    /* Admin link style */
+    .admin-link {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 12px;
+    }
+    .admin-link:hover {
+      background: linear-gradient(135deg, #334155, #1e293b);
+      transform: translateX(4px);
+    }
+    .admin-link i {
+      color: #f59e0b;
+    }
+
+    /* Contact link style */
+    .contact-link {
+      background: linear-gradient(135deg, #059669, #047857);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 12px;
+    }
+    .contact-link:hover {
+      background: linear-gradient(135deg, #10b981, #059669);
+      transform: translateX(4px);
+    }
+    .contact-link i {
+      color: #a7f3d0;
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #e5e7eb, transparent);
+      margin: 0.75rem 0;
+    }
 
     /* Navbar styles */
     nav.main-nav {
@@ -417,13 +496,25 @@
     @media (max-width: 768px) {
       .credits-number { font-size: 2.5rem; }
       .btn-primary, .btn-secondary, .btn-danger { width: 100%; justify-content: center; }
-      .sidebar { width: 85%; }
+      .sidebar {
+        width: 300px;
+        right: -340px;
+        padding: 1.5rem 1rem;
+      }
       .credits-nav-item span:not(.credits-nav-amount) {
         display: none;
       }
       .credit-popup {
         right: 10px;
         width: 260px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .sidebar {
+        width: 280px;
+        right: -300px;
+        padding: 1rem 0.75rem;
       }
     }
   </style>
@@ -435,9 +526,10 @@
   <!-- Sidebar Overlay -->
   <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-  <!-- Sidebar -->
+  <!-- ==================== SIDEBAR ==================== -->
   <div id="sidebar" class="sidebar">
-    <div class="flex justify-between items-center mb-8">
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-6 flex-shrink-0">
       <div class="flex items-center">
         <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
           <span class="text-white font-bold text-sm">MF</span>
@@ -449,7 +541,8 @@
       </button>
     </div>
 
-    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg">
+    <!-- User Info -->
+    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
       <div class="flex-shrink-0">
         <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold" id="sidebar-avatar">U</div>
       </div>
@@ -459,54 +552,91 @@
       </div>
     </div>
 
-    <div class="space-y-1">
-      <a href="/dashboard" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-sm font-medium">Dashboard</span>
-      </a>
-      <a href="/mindus_forge" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="hammer" class="w-5 h-5"></i><span class="text-sm font-medium">Mindus Forge</span>
-      </a>
-      <a href="/all_project" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="folder" class="w-5 h-5"></i><span class="text-sm font-medium">My Projects</span>
-      </a>
-      <a href="/explore" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="compass" class="w-5 h-5"></i><span class="text-sm font-medium">Explore Hub</span>
-      </a>
-      <a href="/credits" class="flex items-center space-x-3 p-3 bg-gray-100 text-gray-900 rounded-lg transition-colors">
-        <i data-lucide="coins" class="w-5 h-5"></i><span class="text-sm font-medium">Credits</span>
-      </a>
-      <a href="/vip" class="flex items-center space-x-3 p-3 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors">
-        <i data-lucide="crown" class="w-5 h-5"></i><span class="text-sm font-medium">VIP Access</span>
-      </a>
-      <div class="h-px bg-gray-200 my-2"></div>
-      <a href="/parametre" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="settings" class="w-5 h-5"></i><span class="text-sm font-medium">Settings</span>
-      </a>
-      <a href="/api-keys" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="key" class="w-5 h-5"></i><span class="text-sm font-medium">API Keys</span>
-      </a>
-      <a href="/token-documentation" class="flex items-center space-x-3 p-3 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
-        <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Token Guide</span>
-      </a>
-      <a href="/documentation" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="book-open" class="w-5 h-5"></i><span class="text-sm font-medium">Documentation</span>
-      </a>
-      <a href="/about" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="info" class="w-5 h-5"></i><span class="text-sm font-medium">About</span>
-      </a>
-      <a href="/pricing" class="flex items-center space-x-3 p-3 text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="credit-card" class="w-5 h-5"></i><span class="text-sm font-medium">Pricing</span>
-      </a>
+    <!-- ==================== SIDEBAR CONTENT (SCROLLABLE) ==================== -->
+    <div class="sidebar-content">
+      <div class="space-y-1">
+        <a href="/dashboard" class="sidebar-link">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Dashboard</span>
+        </a>
+        <a href="/mindus_forge" class="sidebar-link">
+          <i data-lucide="hammer" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Mindus Forge</span>
+        </a>
+        <a href="/all_project" class="sidebar-link">
+          <i data-lucide="folder" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">My Projects</span>
+        </a>
+        <a href="/explore" class="sidebar-link">
+          <i data-lucide="compass" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Explore Hub</span>
+        </a>
+        <a href="/credits" class="sidebar-link active">
+          <i data-lucide="coins" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Credits</span>
+        </a>
+        <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
+          <i data-lucide="crown" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">VIP Access</span>
+        </a>
+        
+        <!-- Divider -->
+        <div class="sidebar-divider"></div>
+
+        <!-- Contact Support -->
+        <a href="/contact" class="contact-link sidebar-link">
+          <i data-lucide="mail" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Contact Support</span>
+          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
+        </a>
+        
+        <!-- Admin Panel -->
+        <a href="/admin" class="admin-link sidebar-link">
+          <i data-lucide="shield" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Admin Panel</span>
+          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
+        </a>
+        
+        <!-- Divider -->
+        <div class="sidebar-divider"></div>
+
+        <a href="/parametre" class="sidebar-link">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Settings</span>
+        </a>
+        <a href="/api-keys" class="sidebar-link">
+          <i data-lucide="key" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">API Keys</span>
+        </a>
+        <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Token Guide</span>
+        </a>
+        <a href="/documentation" class="sidebar-link">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Documentation</span>
+        </a>
+        <a href="/about" class="sidebar-link">
+          <i data-lucide="info" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">About</span>
+        </a>
+        <a href="/pricing" class="sidebar-link">
+          <i data-lucide="credit-card" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Pricing</span>
+        </a>
+      </div>
     </div>
 
-    <div class="absolute bottom-8 left-6 right-6">
-      <a href="/auth/logout" class="flex items-center space-x-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
-        <i data-lucide="log-out" class="w-5 h-5"></i><span class="text-sm font-medium">Logout</span>
+    <!-- ==================== SIDEBAR FOOTER (LOGOUT) ==================== -->
+    <div class="sidebar-footer">
+      <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+        <i data-lucide="log-out" class="w-5 h-5"></i>
+        <span class="text-sm font-medium">Logout</span>
       </a>
     </div>
   </div>
 
-  <!-- Navigation Bar -->
+  <!-- ==================== NAVBAR ==================== -->
   <nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
     <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
       <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
@@ -557,6 +687,7 @@
         <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
         <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
         <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
+        <a href="/contact" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-emerald-600 font-medium">Contact Support</a>
         <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
           <i data-lucide="log-out" class="w-5 h-5"></i>
           <span>Logout</span>
@@ -610,6 +741,7 @@
     </div>
   </div>
 
+  <!-- ==================== MAIN CONTENT ==================== -->
   <main class="pt-28 pb-12 relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     
     <!-- Section Header -->
@@ -725,6 +857,7 @@
     </div>
   </main>
 
+  <!-- ==================== FOOTER ==================== -->
   <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-4">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
@@ -745,6 +878,8 @@
         <a href="/about" class="footer-link">About</a>
         <span class="text-gray-300">•</span>
         <a href="/pricing" class="footer-link">Pricing</a>
+        <span class="text-gray-300">•</span>
+        <a href="/contact" class="footer-link text-emerald-600 hover:text-emerald-700">Contact</a>
         <span class="text-gray-300">•</span>
         <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
       </div>
@@ -1108,16 +1243,6 @@
       }
     });
   }
-
-  // Navbar scroll effect
-  const nav = document.getElementById('mainNav');
-  window.addEventListener('scroll', function() {
-    if (window.scrollY > 10) {
-      nav.classList.add('scrolled');
-    } else {
-      nav.classList.remove('scrolled');
-    }
-  });
 
   // Initialize
   window.addEventListener('load', () => {
