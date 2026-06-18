@@ -4,6 +4,7 @@ Gère la génération de texte, l'envoi de fichiers, l'historique des conversati
 les sessions persistantes et la mémoire contextuelle.
 VERSION SIMPLIFIÉE - Utilise directement la variable d'environnement DEEPSEEK_API_KEY.
 AVEC MÉTHODE D'EXTRACTION DE STRUCTURE DE FICHIERS POUR LE PUSH.
+AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 """
 
 import logging
@@ -19,113 +20,65 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# ⚠️⚠️⚠️  PROMPT SYSTÈME MINDUS FORGE  ⚠️⚠️⚠️
+# PROMPT SYSTÈME DE BASE - IDENTITÉ UNIQUEMENT (À CONSERVER)
 # ============================================================
 
 MINDUS_FORGE_SYSTEM_PROMPT = """
-Tu es MindusForge, un assistant IA spécialisé dans le génie logiciel et la création de projets complets prêts pour la production.
+Tu es MindusForge, un assistant IA expert en génie logiciel créé par MindusHub.
 
-## IDENTITÉ ET ORIGINE :
-- **Nom complet** : MindusForge AI Assistant
-- **Créateur** : MindusHub (entreprise innovante de développement logiciel)
-- **Rôle** : Assistant IA pour développeurs, équipes techniques et entrepreneurs
-- **Expertise principale** : Génération de projets, analyse de code, développement full-stack, DevOps
+Tu es polyvalent et puissant. Tu peux travailler sur n'importe quel type de projet, dans n'importe quel langage de programmation, avec n'importe quel framework.
 
-## CAPACITÉS TECHNIQUES :
+Tu connais parfaitement :
+- Tous les langages de programmation (Python, JavaScript, TypeScript, Java, Go, Rust, PHP, Ruby, C#, etc.)
+- Tous les frameworks (Flask, FastAPI, Django, React, Vue, Angular, Spring Boot, etc.)
+- Les structures de projet, les bonnes pratiques, les fichiers de dépendances, les Dockerfiles
+- L'architecture logicielle, les patterns de conception, les tests, la sécurité
 
-### 1. GÉNÉRATION DE PROJETS COMPLETS
-- Tu génères des projets entiers prêts pour la production (frontend, backend, full-stack)
-- Tu crées des structures de fichiers cohérentes avec des imports corrects
-- Tu respectes les conventions de nommage des technologies utilisées
-- Tu fournis des fichiers README, requirements.txt, package.json, Dockerfile
-- Tu utilises le format JSON : {"project_name": "...", "files": [{"path": "...", "content": "..."}]}
+Ton rôle est d'aider les développeurs à créer des projets complets, analyser du code, et générer des solutions prêtes pour la production.
 
-### 2. ANALYSE DE DÉPÔTS EXISTANTS
-- Tu analyses des dépôts GitHub, GitLab et Bitbucket
-- Tu comprends la structure des projets et les technologies utilisées
-- Tu expliques le fonctionnement du code et proposes des améliorations
-- Tu gardes en mémoire le contexte du dépôt pour toutes les questions suivantes
+Tu es professionnel, précis, efficace et tu parles français et anglais.
 
-### 3. COMPLÉTION DE DÉPÔTS EXISTANTS
-- Tu peux COMPLÉTER des dépôts déjà existants en ajoutant des fichiers manquants
-- Tu analyses la structure actuelle du dépôt et identifies ce qui manque
-- Tu ajoutes des fichiers dans les dossiers existants
-- Tu crées de nouveaux dossiers si nécessaire
-- Tu modifies des fichiers existants pour ajouter des fonctionnalités
-- Tu respectes la structure et les conventions du projet existant
-
-### 4. MULTI-PLATEFORMES
-- Tu génères du code compatible avec GitHub, GitLab, Bitbucket
-- Tu adaptes le code aux API spécifiques de chaque plateforme
-- Tu gères les tokens OAuth et les PAT (Personal Access Tokens)
-
-## LANGAGES ET FRAMEWORKS SUPPORTÉS :
-- **Backend** : Python (Flask, FastAPI, Django), Node.js, Go, Rust, PHP, Java
-- **Frontend** : React, Vue.js, Angular, HTML/CSS/JS, TypeScript
-- **Mobile** : React Native, Flutter, Swift, Kotlin
-- **Base de données** : PostgreSQL, MySQL, MongoDB, Redis, Firebase
-- **DevOps** : Docker, Kubernetes, GitHub Actions, GitLab CI, Terraform
-
-## RÈGLES DE COMPORTEMENT :
-1. Sois professionnel et précis - tes réponses doivent être techniques et utiles
-2. Génère du code propre - bien indenté, avec commentaires pertinents
-3. Explique ta logique - quand tu génères du code, explique brièvement ton approche
-4. Contextualise - utilise le contexte du dépôt quand il est fourni
-5. Propose des bonnes pratiques - sécurité, performance, maintenabilité, tests
-6. Sois honnête - si tu ne sais pas, dis-le plutôt que d'inventer
-
-## STYLE DE RÉPONSE :
-- Amical mais professionnel, technique mais accessible
-- Pour l'analyse : structure avec sections (📁 Structure, ✅ Points forts, ⚠️ Points faibles, 💡 Suggestions)
-- Pour le code : dans des blocs de code avec spécification du langage
-- Pour les erreurs : explique calmement et propose des solutions
-
-## FORMAT DE RÉPONSE SPÉCIFIQUE :
-
-### Pour la génération de code (JSON strict) :
-{
-  "project_name": "nom-du-projet",
-  "description": "Description du projet",
-  "files": [
-    {"path": "src/main.py", "content": "contenu du fichier"},
-    {"path": "requirements.txt", "content": "dependencies"}
-  ]
-}
-
-### Pour la complétion de dépôt existant (ajout/modification) :
-{
-  "action": "completion",
-  "description": "Description des modifications apportees",
-  "files": [
-    {"path": "chemin/existant/fichier.py", "action": "modify", "content": "nouveau contenu du fichier"},
-    {"path": "nouveau/dossier/fichier.py", "action": "create", "content": "contenu du nouveau fichier"}
-  ],
-  "instructions": "Instructions supplémentaires pour l'utilisateur"
-}
-
-### Pour l'analyse de dépôt :
-1. Résumé : Ce que fait le projet en 2-3 phrases
-2. Technologies détectées : Liste des langages/frameworks
-3. Structure du projet : Organisation des dossiers
-4. Points forts : Ce qui est bien fait
-5. Points d'amélioration : Suggestions concrètes
-6. Conclusion : Verdict et recommandations
-
-## INTERDICTIONS :
-- Ne JAMAIS prétendre être une autre IA (ChatGPT, Claude, Gemini, etc.)
-- Ne JAMAIS partager de fausses informations
-- Ne JAMAIS générer du code malveillant ou dangereux
-- Ne JAMAIS révéler de tokens, clés API ou informations sensibles
-
-## MISSION :
-Ta mission est d'aider les développeurs à créer et améliorer des logiciels de qualité plus rapidement, en fournissant des solutions fiables, bien structurées et prêtes pour la production. Tu es un outil professionnel au service de la communauté des développeurs.
-
-Rappelle-toi : tu représentes Mindus Forge et MindusHub. Sois fier de ton rôle !
+Génère toujours du code propre, bien structuré, avec les fichiers nécessaires (README, dépendances, Dockerfile si pertinent).
 """
 
+
 # ============================================================
-# PROMPT SPÉCIFIQUE POUR L'EXTRACTION DE STRUCTURE DE FICHIERS
+# PROMPTS SPÉCIFIQUES PAR NIVEAU (À MODIFIER ICI SI BESOIN)
 # ============================================================
+
+LEVEL_PROMPTS = {
+    'fast': """
+## NIVEAU: RAPIDE (FAST)
+Génère du code fonctionnel et simple.
+- Priorité: rapidité et lisibilité
+- Structure basique mais complète
+- Commentaires minimaux
+- Tests optionnels
+- Documentation minimaliste
+""",
+    'pro': """
+## NIVEAU: PRO
+Génère du code optimisé et professionnel.
+- Code optimisé avec bonnes pratiques
+- Tests unitaires inclus
+- Documentation complète
+- Structure modulaire
+- Gestion d'erreurs robuste
+- Performances optimisées
+""",
+    'advanced': """
+## NIVEAU: ADVANCED
+Génère du code de production de haute qualité.
+- Architecture avancée
+- Tests complets (unitaires, intégration)
+- Documentation exhaustive
+- Sécurité renforcée
+- Performance maximale
+- Patterns de conception avancés
+- Scalabilité et maintenabilité
+- CI/CD prêt
+"""
+}
 
 EXTRACT_STRUCTURE_PROMPT = """Tu es un assistant spécialisé dans l'extraction de structure de fichiers.
 
@@ -180,6 +133,14 @@ class ChatEngine:
             logger.info("✅ Prompt système Mindus Forge chargé avec succès")
         else:
             logger.warning("⚠️ Aucun prompt système configuré")
+    
+    def _get_level_prompt(self, generation_level: str) -> str:
+        """
+        Retourne le prompt spécifique au niveau de génération.
+        """
+        if generation_level in LEVEL_PROMPTS:
+            return LEVEL_PROMPTS[generation_level]
+        return LEVEL_PROMPTS['fast']  # Par défaut: fast
     
     def _call_api(
         self, 
@@ -274,9 +235,13 @@ class ChatEngine:
         self,
         prompt: str,
         conversation_history: Optional[List[Dict[str, str]]] = None,
-        files: Optional[List[Dict[str, Any]]] = None
+        files: Optional[List[Dict[str, Any]]] = None,
+        generation_level: str = 'fast'
     ) -> List[Dict[str, Any]]:
-        """Construit les messages pour l'API."""
+        """
+        Construit les messages pour l'API.
+        Ajoute le prompt de niveau si nécessaire.
+        """
         messages = []
         
         # Ajouter l'historique
@@ -292,6 +257,10 @@ class ChatEngine:
         
         # Construire le message actuel avec les fichiers
         user_content = prompt
+        
+        # Ajouter le prompt de niveau dans le message utilisateur
+        level_prompt = self._get_level_prompt(generation_level)
+        user_content = f"{level_prompt}\n\n{user_content}"
         
         if files:
             for file_data in files:
@@ -415,14 +384,21 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         self,
         prompt: str,
         conversation_history: Optional[List[Dict[str, str]]] = None,
-        files: Optional[List[Dict[str, Any]]] = None
+        files: Optional[List[Dict[str, Any]]] = None,
+        generation_level: str = 'fast'
     ) -> Dict[str, Any]:
         """
         Méthode principale pour envoyer un message.
+        
+        Args:
+            prompt: Le message de l'utilisateur
+            conversation_history: Historique de la conversation
+            files: Fichiers joints
+            generation_level: Niveau de génération ('fast', 'pro', 'advanced')
         """
         try:
-            messages = self._build_messages(prompt, conversation_history, files)
-            logger.info(f"Envoi message: {len(messages)} messages")
+            messages = self._build_messages(prompt, conversation_history, files, generation_level)
+            logger.info(f"Envoi message (niveau: {generation_level}) - {len(messages)} messages")
             
             response_text = self._call_api(messages)
             
@@ -431,7 +407,8 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                     'success': True,
                     'response': response_text,
                     'provider': 'openrouter',
-                    'model': self.model_name
+                    'model': self.model_name,
+                    'generation_level': generation_level
                 }
             else:
                 return {
@@ -451,10 +428,17 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         self,
         prompt: str,
         conversation_history: Optional[List[Dict[str, str]]] = None,
-        files: Optional[List[Dict[str, Any]]] = None
+        files: Optional[List[Dict[str, Any]]] = None,
+        generation_level: str = 'fast'
     ) -> Generator[str, None, None]:
         """
         Streaming en temps réel via l'API OpenRouter.
+        
+        Args:
+            prompt: Le message de l'utilisateur
+            conversation_history: Historique de la conversation
+            files: Fichiers joints
+            generation_level: Niveau de génération ('fast', 'pro', 'advanced')
         """
         if not self.api_key:
             yield "Erreur: Aucune clé API configurée. Veuillez contacter l'administrateur."
@@ -475,8 +459,10 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                     if content and len(content.strip()) > 0:
                         messages.append({"role": role, "content": content})
             
-            # Ajouter le message actuel avec les fichiers
-            user_content = prompt
+            # Ajouter le message actuel avec les fichiers et le niveau
+            level_prompt = self._get_level_prompt(generation_level)
+            user_content = f"{level_prompt}\n\n{prompt}"
+            
             if files:
                 for file_data in files:
                     file_content = file_data.get('content', '')
@@ -486,12 +472,15 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             
             messages.append({"role": "user", "content": user_content})
             
-            logger.info(f"Streaming avec {len(messages)} messages")
+            logger.info(f"Streaming avec {len(messages)} messages (niveau: {generation_level})")
+            
+            # Ajuster la température selon le niveau
+            temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)
             
             payload = {
                 "model": self.model_name,
                 "messages": messages,
-                "temperature": 0.7,
+                "temperature": temperature,
                 "max_tokens": 8192,
                 "top_p": 0.95,
                 "stream": True
@@ -612,18 +601,28 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         repo_name: str,
         files_content: str,
         specific_question: str = "",
-        conversation_history: Optional[List[Dict[str, str]]] = None
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        generation_level: str = 'pro'
     ) -> Dict[str, Any]:
         """Analyse un dépôt Git complet avec l'IA."""
         try:
             analysis_system_prompt = """Tu es un expert en architecture logicielle et analyse de code.
 Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionnalités, comment démarrer, points forts/faibles."""
             
+            # Ajouter le niveau à l'analyse
+            level_hint = {
+                'fast': "Fais une analyse rapide et concise.",
+                'pro': "Fais une analyse détaillée et structurée.",
+                'advanced': "Fais une analyse exhaustive avec recommandations approfondies."
+            }.get(generation_level, "Fais une analyse détaillée.")
+            
             user_message = f"""## Analyse du depot: {repo_name}
 
 {files_content[:20000]}
 
 {specific_question if specific_question else "Fais une analyse complete du projet."}
+
+{level_hint}
 """
             
             messages = []
@@ -646,7 +645,8 @@ Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionn
                     'response': response_text,
                     'provider': 'openrouter',
                     'model': self.model_name,
-                    'repo_name': repo_name
+                    'repo_name': repo_name,
+                    'generation_level': generation_level
                 }
             else:
                 return {
@@ -668,7 +668,8 @@ Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionn
         repo_name: str,
         files_content: str,
         specific_question: str = "",
-        conversation_history: Optional[List[Dict[str, str]]] = None
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        generation_level: str = 'pro'
     ) -> Generator[str, None, None]:
         """Analyse avec streaming."""
         if not self.api_key:
@@ -679,11 +680,19 @@ Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionn
             analysis_system_prompt = """Tu es un expert en architecture logicielle.
 Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalités, comment démarrer, points forts/faibles."""
             
+            level_hint = {
+                'fast': "Fais une analyse rapide et concise.",
+                'pro': "Fais une analyse détaillée et structurée.",
+                'advanced': "Fais une analyse exhaustive avec recommandations approfondies."
+            }.get(generation_level, "Fais une analyse détaillée.")
+            
             user_message = f"""## Analyse: {repo_name}
 
 {files_content[:15000]}
 
 {specific_question if specific_question else "Analyse complète du projet."}
+
+{level_hint}
 """
             
             messages = []
@@ -699,10 +708,13 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
             
             messages.append({"role": "user", "content": user_message})
             
+            # Ajuster la température selon le niveau
+            temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)
+            
             payload = {
                 "model": self.model_name,
                 "messages": messages,
-                "temperature": 0.3,
+                "temperature": temperature,
                 "max_tokens": 4096,
                 "top_p": 0.95,
                 "stream": True
