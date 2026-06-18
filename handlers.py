@@ -6,6 +6,7 @@ et fonctions admin avec CODE D'ACCÈS (variable d'environnement).
 AVEC GESTION COMPLÈTE DES ADMINISTRATEURS (SUPER ADMIN + ADMINS AUTORISÉS)
 AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
 VERSION AVEC DÉBOGAGE AMÉLIORÉ POUR LES CONVERSATIONS
+AVEC GESTION DES DÉPÔTS VIDES (ERREUR 409)
 """
 
 import os
@@ -1797,6 +1798,7 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
     """
     Récupère UNIQUEMENT la structure du dépôt (arborescence, pas le contenu des fichiers).
     Utilisé pour afficher l'explorateur de fichiers.
+    Gère les dépôts vides (erreur 409).
     
     Args:
         platform: Plateforme ('github', 'gitlab', 'bitbucket')
@@ -1811,7 +1813,8 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
         'files': [],
         'directories': set(),
         'total_files': 0,
-        'total_size': 0
+        'total_size': 0,
+        'is_empty': False  # Flag pour indiquer un dépôt vide
     }
     
     try:
@@ -1821,36 +1824,79 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
                 "Accept": "application/vnd.github.v3+json"
             }
             
-            # Récupérer l'arborescence complète (sans le contenu)
-            url = f"https://api.github.com/repos/{repo_full_name}/git/trees/{branch}?recursive=1"
-            response = requests.get(url, headers=headers, timeout=30)
+            # Récupérer les infos du dépôt d'abord pour connaître la branche par défaut
+            repo_info_url = f"https://api.github.com/repos/{repo_full_name}"
+            repo_info = requests.get(repo_info_url, headers=headers, timeout=10)
             
-            if response.status_code == 200:
-                tree_data = response.json()
-                for item in tree_data.get('tree', []):
-                    if item.get('type') == 'blob':
-                        file_path = item.get('path')
-                        structure['files'].append({
-                            'path': file_path,
-                            'name': file_path.split('/')[-1],
-                            'size': item.get('size', 0),
-                            'type': 'file'
-                        })
-                        structure['total_size'] += item.get('size', 0)
-                        
-                        # Ajouter les dossiers parents
-                        if '/' in file_path:
-                            dir_path = '/'.join(file_path.split('/')[:-1])
-                            structure['directories'].add(dir_path)
-                    
-                    structure['total_files'] += 1
-                
-                structure['directories'] = sorted(list(structure['directories']))
-                logger.info(f"✅ Structure récupérée pour {repo_full_name}: {structure['total_files']} fichiers")
-                return {'success': True, 'structure': structure}
+            if repo_info.status_code == 404:
+                logger.warning(f"❌ Dépôt non trouvé: {repo_full_name}")
+                return {'success': False, 'error': f"Repository '{repo_full_name}' not found"}
+            
+            default_branch = 'main'
+            if repo_info.status_code == 200:
+                default_branch = repo_info.json().get('default_branch', 'main')
+                logger.info(f"📁 Branche par défaut du dépôt: {default_branch}")
+            
+            # Si la branche spécifiée n'est pas la branche par défaut, essayer d'abord avec la branche par défaut
+            branches_to_try = [branch, default_branch]
+            if branch == default_branch:
+                branches_to_try = [branch]
             else:
-                logger.error(f"Erreur GitHub API: {response.status_code}")
+                branches_to_try = [branch, default_branch]
+            
+            logger.info(f"🔍 Tentative avec les branches: {branches_to_try}")
+            
+            for try_branch in branches_to_try:
+                url = f"https://api.github.com/repos/{repo_full_name}/git/trees/{try_branch}?recursive=1"
+                response = requests.get(url, headers=headers, timeout=30)
+                
+                # Erreur 409 = dépôt vide ou branche sans commit
+                if response.status_code == 409:
+                    logger.info(f"📦 Dépôt vide ou branche '{try_branch}' sans commit: {repo_full_name}")
+                    structure['is_empty'] = True
+                    branch = try_branch
+                    return {
+                        'success': True, 
+                        'structure': structure, 
+                        'branch': try_branch,
+                        'message': f"Repository is empty (branch: {try_branch})"
+                    }
+                
+                if response.status_code == 200:
+                    logger.info(f"✅ Structure récupérée avec la branche: {try_branch}")
+                    branch = try_branch
+                    break
+                else:
+                    logger.warning(f"⚠️ Erreur avec la branche {try_branch}: {response.status_code}")
+                    continue
+            
+            # Si toutes les branches ont échoué
+            if response.status_code != 200:
+                logger.error(f"❌ Erreur GitHub API: {response.status_code}")
                 return {'success': False, 'error': f"GitHub API error: {response.status_code}"}
+            
+            tree_data = response.json()
+            for item in tree_data.get('tree', []):
+                if item.get('type') == 'blob':
+                    file_path = item.get('path')
+                    structure['files'].append({
+                        'path': file_path,
+                        'name': file_path.split('/')[-1],
+                        'size': item.get('size', 0),
+                        'type': 'file'
+                    })
+                    structure['total_size'] += item.get('size', 0)
+                    
+                    # Ajouter les dossiers parents
+                    if '/' in file_path:
+                        dir_path = '/'.join(file_path.split('/')[:-1])
+                        structure['directories'].add(dir_path)
+                
+                structure['total_files'] += 1
+            
+            structure['directories'] = sorted(list(structure['directories']))
+            logger.info(f"✅ Structure récupérée pour {repo_full_name}: {structure['total_files']} fichiers (branche: {branch})")
+            return {'success': True, 'structure': structure, 'branch': branch}
         
         elif platform == 'gitlab':
             headers = {"Authorization": f"Bearer {access_token}"}
@@ -1864,6 +1910,10 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
             
             if response.status_code == 200:
                 items = response.json()
+                if not items:
+                    structure['is_empty'] = True
+                    return {'success': True, 'structure': structure, 'message': 'Repository is empty'}
+                
                 for item in items:
                     if item.get('type') == 'blob':
                         file_path = item.get('path')
@@ -1897,6 +1947,10 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
                         return
                     
                     tree = tree_resp.json()
+                    if not tree.get('values', []):
+                        structure['is_empty'] = True
+                        return
+                    
                     for item in tree.get('values', []):
                         if item.get('type') == 'commit_file' and not item.get('is_submodule', False):
                             file_path = item['path']
@@ -1919,6 +1973,11 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
             
             walk_bitbucket_tree()
             structure['directories'] = sorted(list(structure['directories']))
+            
+            if structure['total_files'] == 0:
+                structure['is_empty'] = True
+                return {'success': True, 'structure': structure, 'message': 'Repository is empty'}
+            
             return {'success': True, 'structure': structure}
         
         else:
@@ -2041,6 +2100,9 @@ def get_repository_summary(platform: str, access_token: str, repo_full_name: str
             repo_url = f"https://api.github.com/repos/{repo_full_name}"
             repo_response = requests.get(repo_url, headers=headers, timeout=30)
             
+            if repo_response.status_code == 404:
+                return {'success': False, 'error': f"Repository '{repo_full_name}' not found"}
+            
             if repo_response.status_code != 200:
                 return {'success': False, 'error': f"GitHub API error: {repo_response.status_code}"}
             
@@ -2078,7 +2140,8 @@ def get_repository_summary(platform: str, access_token: str, repo_full_name: str
                     'updated_at': repo_data.get('updated_at'),
                     'languages': languages,
                     'top_contributors': contributors,
-                    'size_kb': repo_data.get('size', 0)
+                    'size_kb': repo_data.get('size', 0),
+                    'has_commits': True
                 }
             }
         
@@ -2088,6 +2151,9 @@ def get_repository_summary(platform: str, access_token: str, repo_full_name: str
             
             url = f"https://gitlab.com/api/v4/projects/{project_id}"
             response = requests.get(url, headers=headers, timeout=30)
+            
+            if response.status_code == 404:
+                return {'success': False, 'error': f"Repository '{repo_full_name}' not found"}
             
             if response.status_code != 200:
                 return {'success': False, 'error': f"GitLab API error: {response.status_code}"}
@@ -2108,7 +2174,8 @@ def get_repository_summary(platform: str, access_token: str, repo_full_name: str
                     'created_at': data.get('created_at'),
                     'updated_at': data.get('last_activity_at'),
                     'languages': data.get('primary_language', {}),
-                    'size_kb': data.get('statistics', {}).get('repository_size', 0)
+                    'size_kb': data.get('statistics', {}).get('repository_size', 0),
+                    'has_commits': data.get('last_activity_at') is not None
                 }
             }
         
@@ -2117,6 +2184,9 @@ def get_repository_summary(platform: str, access_token: str, repo_full_name: str
             url = f"https://api.bitbucket.org/2.0/repositories/{repo_full_name}"
             
             response = requests.get(url, headers=headers, timeout=30)
+            
+            if response.status_code == 404:
+                return {'success': False, 'error': f"Repository '{repo_full_name}' not found"}
             
             if response.status_code != 200:
                 return {'success': False, 'error': f"Bitbucket API error: {response.status_code}"}
@@ -2137,7 +2207,8 @@ def get_repository_summary(platform: str, access_token: str, repo_full_name: str
                     'created_at': data.get('created_on'),
                     'updated_at': data.get('updated_on'),
                     'languages': {},
-                    'size_kb': data.get('size', 0)
+                    'size_kb': data.get('size', 0),
+                    'has_commits': True
                 }
             }
         
@@ -2190,7 +2261,8 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
                         'url': repo['html_url'],
                         'clone_url': repo['clone_url'],
                         'language': repo.get('language', 'Unknown'),
-                        'updated_at': repo.get('updated_at')
+                        'updated_at': repo.get('updated_at'),
+                        'empty': repo.get('size', 0) == 0  # Indique si le dépôt est vide
                     })
                 
                 # Pagination
@@ -2226,7 +2298,8 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
                         'url': project['web_url'],
                         'clone_url': project['http_url_to_repo'],
                         'language': project.get('primary_language', 'Unknown'),
-                        'updated_at': project.get('last_activity_at')
+                        'updated_at': project.get('last_activity_at'),
+                        'empty': project.get('last_activity_at') is None  # Indique si le dépôt est vide
                     })
                 
                 # Pagination (GitLab utilise en-tête Link)
@@ -2260,7 +2333,8 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
                         'url': repo['links']['html']['href'],
                         'clone_url': repo['links']['clone'][0]['href'] if repo.get('links', {}).get('clone') else '',
                         'language': repo.get('language', 'Unknown'),
-                        'updated_at': repo.get('updated_on')
+                        'updated_at': repo.get('updated_on'),
+                        'empty': repo.get('size', 0) == 0
                     })
                 
                 # Pagination Bitbucket
