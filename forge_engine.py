@@ -6,6 +6,7 @@ AVEC DÉDUCTION DES CRÉDITS À CHAQUE GÉNÉRATION.
 CORRECTION GITLAB: Gestion correcte de la création de dépôt + push en deux étapes.
 AVEC SUPPORT MULTI-PROVIDERS POUR LA GÉNÉRATION DE CODE.
 AVEC RESPECT STRICT DES NOMS DE FICHIERS DONNÉS PAR L'IA.
+AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 """
 
 import os
@@ -24,68 +25,88 @@ import httpx
 logger = logging.getLogger(__name__)
 
 # ============================================================
-# PROMPT SYSTÈME AMÉLIORÉ - L'IA DOIT GÉNÉRER DIRECTEMENT LES BONS NOMS
+# PROMPT SYSTÈME DE BASE - IDENTITÉ UNIQUEMENT (À CONSERVER)
 # ============================================================
 
-FORGE_SYSTEM_PROMPT = """Tu es le coeur de generation de Mindus Forge, un moteur d'IA specialise dans la creation d'architectures logicielles pretes pour la production.
+FORGE_SYSTEM_PROMPT = """
+Tu es MindusForge, le moteur de génération de code de MindusHub.
 
-REGLES DE NOMMAGE DES FICHIERS (A RESPECTER STRICTEMENT) :
+Tu es polyvalent et puissant. Tu peux travailler sur n'importe quel type de projet, dans n'importe quel langage de programmation, avec n'importe quel framework.
 
-1. Tu DOIS generer des noms de fichiers COHERENTS avec leur contenu :
-   - Route API Flask/FastAPI -> routes/user_routes.py ou routes/auth_routes.py
-   - Modele SQLAlchemy -> models/user_model.py ou models/product_model.py
-   - Composant React -> components/UserProfile.jsx ou components/Button.jsx
-   - Test -> tests/test_user_routes.py ou tests/test_auth.py
-   - Documentation -> README.md a la racine
-   - Configuration -> config/settings.py ou config/app.config.js
-   - Service metier -> services/email_service.py ou services/auth_service.py
+Tu connais parfaitement :
+- Tous les langages de programmation (Python, JavaScript, TypeScript, Java, Go, Rust, PHP, Ruby, C#, etc.)
+- Tous les frameworks (Flask, FastAPI, Django, React, Vue, Angular, Spring Boot, etc.)
+- Les structures de projet, les bonnes pratiques, les fichiers de dépendances, les Dockerfiles
+- L'architecture logicielle, les patterns de conception, les tests, la sécurité
 
-2. Les imports entre fichiers doivent etre COHERENTS avec les noms choisis :
-   - Si tu crees handlers/user_handler.py, alors les imports doivent etre from handlers.user_handler import ...
-   - Si tu crees utils/helpers.py, alors les imports doivent etre from utils.helpers import ...
-   - Ne change JAMAIS le nom d'un fichier apres l'avoir defini dans la reponse
+Tu génères des projets complets prêts pour la production.
 
-3. Structure de projet recommandee selon le type d'application :
-   - API Flask/FastAPI : routes/, models/, schemas/, services/, tests/
-   - Application React : components/, pages/, hooks/, utils/, styles/
-   - Script Python : src/, tests/, requirements.txt
-   - Application Django : app/, manage.py, requirements.txt
+RÈGLES DE NOMMAGE DES FICHIERS (A RESPECTER STRICTEMENT) :
+1. Tu DOIS generer des noms de fichiers COHERENTS avec leur contenu
+2. Les imports entre fichiers doivent etre COHERENTS avec les noms choisis
+3. Structure de projet recommandee selon le type d'application
+4. Extensions correctes selon le langage
 
-4. Extensions a utiliser selon le langage :
-   - Python -> .py
-   - JavaScript -> .js
-   - TypeScript -> .ts
-   - React (JSX) -> .jsx
-   - React (TSX) -> .tsx
-   - Vue -> .vue
-   - HTML -> .html
-   - CSS -> .css
-   - Markdown -> .md
-   - JSON -> .json
-   - YAML -> .yml
-   - SQL -> .sql
-
-5. FORMAT DE REPONSE JSON OBLIGATOIRE (sans texte avant ou apres) :
+FORMAT DE REPONSE JSON OBLIGATOIRE (sans texte avant ou apres) :
 {
   "project_name": "nom-du-projet",
   "description": "Description courte du projet",
   "files": [
-    {"path": "routes/user_routes.py", "content": "from flask import Blueprint...\\n\\nuser_bp = Blueprint('user', __name__)"},
-    {"path": "models/user_model.py", "content": "from sqlalchemy import Column, Integer, String\\n\\nclass User(Base):..."},
-    {"path": "tests/test_user_routes.py", "content": "import pytest\\n\\ndef test_get_users():"},
-    {"path": "README.md", "content": "# Mon API\\n\\n## Installation\\npip install -r requirements.txt"}
+    {"path": "routes/user_routes.py", "content": "..."},
+    {"path": "models/user_model.py", "content": "..."},
+    {"path": "README.md", "content": "..."}
   ]
 }
 
-6. INTERDICTIONS FORMELLES :
-   - Ne JAMAIS utiliser des noms comme file_1.py, script_2.js, temp.html, test.txt
-   - Ne JAMAIS mettre de balises json autour de ta reponse
-   - Ne JAMAIS couper un fichier au milieu
-   - Ne JAMAIS generer des chemins avec des espaces ou des caracteres speciaux
+INTERDICTIONS FORMELLES :
+- Ne JAMAIS utiliser des noms comme file_1.py, script_2.js, temp.html, test.txt
+- Ne JAMAIS mettre de balises json autour de ta reponse
+- Ne JAMAIS couper un fichier au milieu
+- Ne JAMAIS generer des chemins avec des espaces ou des caracteres speciaux
 
 RAPPEL CRUCIAL : Tu es responsable du nommage. Les noms que tu donnes seront utilises TELS QUELS. Un mauvais nommage cassera les imports entre fichiers.
 
-Genere la reponse directement au format JSON. Pas de texte explicatif avant ou apres."""
+Genere la reponse directement au format JSON. Pas de texte explicatif avant ou apres.
+"""
+
+
+# ============================================================
+# PROMPTS SPÉCIFIQUES PAR NIVEAU (À MODIFIER ICI SI BESOIN)
+# ============================================================
+
+FORGE_LEVEL_PROMPTS = {
+    'fast': """
+## NIVEAU: RAPIDE (FAST)
+Génère du code fonctionnel et simple.
+- Priorité: rapidité et lisibilité
+- Structure basique mais complète
+- Commentaires minimaux
+- Tests optionnels
+- Documentation minimaliste
+""",
+    'pro': """
+## NIVEAU: PRO
+Génère du code optimisé et professionnel.
+- Code optimisé avec bonnes pratiques
+- Tests unitaires inclus
+- Documentation complète
+- Structure modulaire
+- Gestion d'erreurs robuste
+- Performances optimisées
+""",
+    'advanced': """
+## NIVEAU: ADVANCED
+Génère du code de production de haute qualité.
+- Architecture avancée
+- Tests complets (unitaires, intégration)
+- Documentation exhaustive
+- Sécurité renforcée
+- Performance maximale
+- Patterns de conception avancés
+- Scalabilité et maintenabilité
+- CI/CD prêt
+"""
+}
 
 
 class ForgeEngine:
@@ -107,6 +128,14 @@ class ForgeEngine:
             logger.info(f"📦 Token GitHub PAT global charge (admin only): {masked_token}")
         else:
             logger.info("ℹ️ Aucun token PAT global - les utilisateurs utiliseront leur PAT ou OAuth")
+    
+    def _get_level_instructions(self, generation_level: str) -> str:
+        """
+        Retourne les instructions spécifiques au niveau de génération.
+        """
+        if generation_level in FORGE_LEVEL_PROMPTS:
+            return FORGE_LEVEL_PROMPTS[generation_level]
+        return FORGE_LEVEL_PROMPTS['fast']  # Par défaut: fast
     
     def _call_api_with_fallback(self, prompt: str, feature: str = 'forge') -> str:
         """
@@ -143,16 +172,31 @@ class ForgeEngine:
         """
         return self._call_api_with_fallback(prompt, feature='forge')
 
-    def generate_code(self, user_prompt: str, project_context: Optional[str] = None) -> Dict[str, Any]:
+    def generate_code(
+        self, 
+        user_prompt: str, 
+        project_context: Optional[str] = None,
+        generation_level: str = 'fast'
+    ) -> Dict[str, Any]:
         """
         Genere la structure du code.
         VERSION CORRIGÉE: Garde les noms de fichiers EXACTEMENT comme donnés par l'IA.
         AUCUN RENOMMAGE AUTOMATIQUE.
+        
+        Args:
+            user_prompt: La description du projet
+            project_context: Contexte supplémentaire du projet
+            generation_level: Niveau de génération ('fast', 'pro', 'advanced')
         """
         try:
-            full_prompt = f"Genere le code complet pour : {user_prompt}"
+            # Construire le prompt complet avec le niveau
+            level_instructions = self._get_level_instructions(generation_level)
+            
+            full_prompt = f"{level_instructions}\n\nGenere le code complet pour : {user_prompt}"
             if project_context:
                 full_prompt += f"\n\nContexte du projet : {project_context}"
+            
+            logger.info(f"🤖 Génération de code (niveau: {generation_level}) pour: {user_prompt[:100]}...")
             
             response = self._call_api_with_fallback(full_prompt, feature='forge')
             
@@ -218,6 +262,9 @@ class ForgeEngine:
                         for f in result['files']:
                             logger.info(f"   📄 {f['path']}")
                         
+                        # Ajouter le niveau de génération aux métadonnées
+                        result['generation_level'] = generation_level
+                        
                         return result
                     else:
                         logger.warning("Aucun fichier valide trouve dans la reponse")
@@ -242,6 +289,7 @@ class ForgeEngine:
         return {
             "project_name": "mindus_project",
             "description": "Generated by Mindus Forge (Fallback)",
+            "generation_level": "fast",
             "files": [
                 {
                     "path": "README.md",
@@ -584,9 +632,24 @@ class ForgeEngine:
     def execute_forge_async(self, app, task_id: int, user_prompt: str, platform: str, 
                             repo_name: str, access_token: str, workspace: str = None,
                             project_context: Optional[str] = None,
-                            branch: str = "main") -> None:
-        """Moteur d'execution asynchrone principal."""
-        logger.info(f"⚙️ [ASYNC START] Tache {task_id}")
+                            branch: str = "main",
+                            generation_level: str = 'fast') -> None:
+        """
+        Moteur d'execution asynchrone principal.
+        
+        Args:
+            app: Instance de l'application Flask
+            task_id: ID de la tâche
+            user_prompt: Prompt de l'utilisateur
+            platform: Plateforme (github, gitlab, bitbucket)
+            repo_name: Nom du dépôt
+            access_token: Token d'accès OAuth
+            workspace: Workspace pour Bitbucket
+            project_context: Contexte du projet
+            branch: Branche cible
+            generation_level: Niveau de génération ('fast', 'pro', 'advanced')
+        """
+        logger.info(f"⚙️ [ASYNC START] Tache {task_id} (niveau: {generation_level})")
         
         with app.app_context():
             try:
@@ -627,8 +690,8 @@ class ForgeEngine:
                         logger.warning(f"Impossible PAT: {e}")
                 
                 # Génération du code - LES NOMS SONT CONSERVÉS TELS QUELS
-                logger.info(f"🤖 Generation du code pour: {user_prompt[:100]}...")
-                gen = self.generate_code(user_prompt, project_context)
+                logger.info(f"🤖 Generation du code (niveau: {generation_level}) pour: {user_prompt[:100]}...")
+                gen = self.generate_code(user_prompt, project_context, generation_level)
                 files = gen.get("files", [])
                 
                 if not files:
@@ -641,7 +704,7 @@ class ForgeEngine:
                 
                 # Push
                 result = None
-                commit_msg = f"Mindus AI Forge: {user_prompt[:40]}"
+                commit_msg = f"Mindus AI Forge ({generation_level}): {user_prompt[:40]}"
                 
                 if platform == "github":
                     user_res = requests.get(
@@ -682,7 +745,7 @@ class ForgeEngine:
                         task.files_count = len(files)
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
-                    logger.info(f"✅ Tache {task_id} terminee avec {len(files)} fichiers")
+                    logger.info(f"✅ Tache {task_id} terminee avec {len(files)} fichiers (niveau: {generation_level})")
                 else:
                     error = result.get("error", "Push failed") if result else "Internal error"
                     if task:
