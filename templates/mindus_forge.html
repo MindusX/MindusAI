@@ -115,7 +115,7 @@
             50% { opacity: 0; }
         }
 
-        .model-card, .forge-card, .share-card, .profile-card, .chat-management-menu, .repo-card {
+        .model-card, .forge-card, .profile-card, .chat-management-menu, .repo-card, .level-card {
             background: rgba(255, 255, 255, 0.98);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(0, 0, 0, 0.08);
@@ -537,6 +537,117 @@
             transform: scale(1.02);
             box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
         }
+
+        /* Level selector styles */
+        .level-trigger {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(0,0,0,0.08);
+            background: rgba(255,255,255,0.5);
+            backdrop-filter: blur(4px);
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .level-trigger:hover {
+            background: rgba(255,255,255,0.8);
+            border-color: rgba(0,0,0,0.15);
+        }
+        .level-trigger .level-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .level-dot-fast { background: #10b981; }
+        .level-dot-pro { background: #3b82f6; }
+        .level-dot-advanced { background: #8b5cf6; }
+
+        .level-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: 'Inter', sans-serif;
+            text-align: left;
+            font-size: 13px;
+            color: #1e293b;
+        }
+        .level-menu-item:hover {
+            background: #f1f5f9;
+        }
+        .level-menu-item.active {
+            background: #eef2ff;
+        }
+        .level-menu-item .level-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 10px;
+            border-radius: 20px;
+        }
+        .level-badge-free { background: #d1fae5; color: #065f46; }
+        .level-badge-pro { background: #dbeafe; color: #1e40af; }
+        .level-badge-advanced { background: #ede9fe; color: #5b21b6; }
+        .level-menu-item.locked {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .level-menu-item.locked:hover {
+            background: transparent;
+        }
+        .level-upgrade-banner {
+            background: #fef3c7;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin: 8px 12px 12px;
+            font-size: 12px;
+            color: #92400e;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .level-upgrade-banner a {
+            color: #d97706;
+            font-weight: 600;
+            text-decoration: underline;
+        }
+        .level-upgrade-banner a:hover {
+            color: #b45309;
+        }
+
+        .level-card {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: 280px;
+            border-radius: 16px;
+            padding: 8px;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px);
+            transition: all 0.2s ease;
+        }
+        .level-card.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .level-card .divider {
+            height: 1px;
+            background: #e5e7eb;
+            margin: 4px 12px;
+        }
     </style>
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
@@ -651,7 +762,7 @@
                             <div class="mb-4">
                                 <p class="text-sm font-medium text-gray-700" x-text="userName">User</p>
                                 <p class="text-xs text-gray-500" x-text="userEmailDisplay">No email</p>
-                                <p class="text-xs text-gray-400 mt-1">Copilot Free</p>
+                                <p class="text-xs text-gray-400 mt-1" x-text="currentPlanDisplay">Free Plan</p>
                             </div>
                             <div class="space-y-1">
                                 <a href="/parametre" class="w-full flex items-center gap-3 px-3 py-2 hover:bg-gray-50 rounded-lg text-sm text-gray-700">
@@ -704,18 +815,53 @@
                         </button>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <div class="relative">
-                        <button @click="shareMenuOpen = !shareMenuOpen" class="flex items-center gap-2 border border-black/10 bg-white/50 backdrop-blur-sm px-3 py-1.5 rounded-xl text-[13px] font-medium hover:bg-white/80 transition-all">
-                            <i data-lucide="share-2" class="w-4 h-4"></i> <span class="hidden sm:inline">Share</span>
-                        </button>
-                        <div x-show="shareMenuOpen" @click.outside="shareMenuOpen = false" class="absolute right-0 top-full mt-2 share-card rounded-2xl z-50" x-cloak>
-                            <div class="p-5">
-                                <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-gray-900">Share chat</h3><button @click="shareMenuOpen = false" class="p-1 hover:bg-gray-100 rounded"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-                                <div class="mb-4"><label class="block text-sm font-medium text-gray-700 mb-2">Visibility</label><div class="flex items-center gap-3"><label class="flex items-center gap-2 cursor-pointer"><input type="radio" x-model="shareVisibility" value="private" class="text-blue-600"><span class="text-sm text-gray-700">Private</span></label><label class="flex items-center gap-2 cursor-pointer"><input type="radio" x-model="shareVisibility" value="public" class="text-blue-600"><span class="text-sm text-gray-700">Public</span></label></div></div>
-                                <div class="mb-4"><label class="block text-sm font-medium text-gray-700 mb-2">Link</label><div class="flex items-center gap-2"><input type="text" :value="shareUrl" readonly class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm bg-gray-50"><button @click="copyShareUrl" class="px-3 py-2 bg-black text-white rounded-xl text-sm font-medium hover:bg-gray-800 transition-all">Copy</button></div></div>
-                                <p class="text-xs text-gray-500"><span x-show="shareVisibility === 'private'">Only people with the link can access this chat.</span><span x-show="shareVisibility === 'public'">Anyone with the link can access this chat.</span></p>
+
+                <!-- GENERATION LEVEL SELECTOR -->
+                <div class="flex items-center gap-2 relative">
+                    <button @click="levelMenuOpen = !levelMenuOpen" class="level-trigger" :class="{'border-blue-400 bg-white/80': levelMenuOpen}">
+                        <span class="level-dot" :class="`level-dot-${generationLevel}`"></span>
+                        <span x-text="generationLevelDisplay"></span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform" :class="levelMenuOpen ? 'rotate-180' : ''"></i>
+                    </button>
+
+                    <!-- Level Menu Card -->
+                    <div class="level-card" :class="{'open': levelMenuOpen}" @click.outside="levelMenuOpen = false">
+                        <button @click="selectLevel('fast')" class="level-menu-item" :class="{'active': generationLevel === 'fast'}">
+                            <span class="level-dot level-dot-fast"></span>
+                            <div class="flex-1">
+                                <span class="font-medium">Fast</span>
+                                <span class="text-xs text-gray-500 block">Basic code generation</span>
                             </div>
+                            <span class="level-badge level-badge-free">Free</span>
+                        </button>
+                        
+                        <button @click="selectLevel('pro')" class="level-menu-item" :class="{'active': generationLevel === 'pro', 'locked': !isPaidUser}">
+                            <span class="level-dot level-dot-pro"></span>
+                            <div class="flex-1">
+                                <span class="font-medium">Pro</span>
+                                <span class="text-xs text-gray-500 block">Optimized with tests & docs</span>
+                            </div>
+                            <span class="level-badge level-badge-pro">Pro</span>
+                        </button>
+                        
+                        <button @click="selectLevel('advanced')" class="level-menu-item" :class="{'active': generationLevel === 'advanced', 'locked': !isPaidUser}">
+                            <span class="level-dot level-dot-advanced"></span>
+                            <div class="flex-1">
+                                <span class="font-medium">Advanced</span>
+                                <span class="text-xs text-gray-500 block">Production-grade with security</span>
+                            </div>
+                            <span class="level-badge level-badge-advanced">Advanced</span>
+                        </button>
+
+                        <div class="divider"></div>
+
+                        <div x-show="!isPaidUser" class="level-upgrade-banner">
+                            <i data-lucide="crown" class="w-4 h-4 text-amber-500"></i>
+                            <span>Upgrade to <a href="/pricing" target="_blank">Pro</a> or <a href="/pricing" target="_blank">Advanced</a> for more features</span>
+                        </div>
+                        <div x-show="isPaidUser" class="level-upgrade-banner" style="background: #d1fae5; color: #065f46;">
+                            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-500"></i>
+                            <span>✓ All levels unlocked</span>
                         </div>
                     </div>
                 </div>
@@ -1169,7 +1315,7 @@
                         </div>
                     </div>
                     
-                    <div class="relative"><textarea id="chatInput" class="w-full p-4 pr-16 bg-transparent outline-none text-[15px] resize-none overflow-y-auto custom-scrollbar" placeholder="Ask anything..." rows="1" style="max-height: 200px;" @input="adjustTextareaHeight" @focus="chatInputFocused = true; importMenuOpen = false; modelMenuOpen = false;" @blur="chatInputFocused = false" @keydown.ctrl.enter="sendMessage" @keydown.cmd.enter="sendMessage"></textarea></div>
+                    <div class="relative"><textarea id="chatInput" class="w-full p-4 pr-16 bg-transparent outline-none text-[15px] resize-none overflow-y-auto custom-scrollbar" placeholder="Ask anything..." rows="1" style="max-height: 200px;" @input="adjustTextareaHeight" @focus="chatInputFocused = true; importMenuOpen = false; modelMenuOpen = false; levelMenuOpen = false;" @blur="chatInputFocused = false" @keydown.ctrl.enter="sendMessage" @keydown.cmd.enter="sendMessage"></textarea></div>
                     
                     <div class="flex items-center justify-between px-4 pb-3">
                         <div class="flex items-center gap-3 text-gray-500">
@@ -1252,6 +1398,7 @@
                 API_REPOSITORIES_FILE_URL: "/api/repositories/file",
                 API_REPOSITORIES_ANALYZE_FULL_URL: "/api/repositories/analyze-full",
                 API_EXTRACT_FILES_URL: "/api/gemini/chat/extract-files",
+                API_SUBSCRIPTION_URL: "/payments/subscription",
                 FRONTEND_BASE_PATH: "/mindus_forge",
 
                 sidebarOpen: false, modelMenuOpen: false, selectedModel: 'Claude Haiku 4.5',
@@ -1259,8 +1406,7 @@
                 isGenerating: false, isStreaming: false, isDragging: false, newChatMode: true, dragCounter: 0,
                 chatManagementOpen: false, chatInputFocused: false, currentChatTitle: 'New chat',
                 currentConversationId: null, chatManagementPosition: { x: 0, y: 0 },
-                shareMenuOpen: false, shareUrl: 'https://mindusforge.com/chat/abc123',
-                shareVisibility: 'private', profileMenuOpen: false, activeChatMenu: null,
+                profileMenuOpen: false, activeChatMenu: null,
                 userConversations: [], loadingConversations: false,
                 showToast: false, toastMessage: '',
                 
@@ -1281,12 +1427,74 @@
                 filesToPush: [], isPushing: false, pushStatus: '', pushStatusType: '',
                 
                 userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
+                
+                // Generation Level
+                generationLevel: 'fast',
+                levelMenuOpen: false,
+                userPlan: 'free_tier',
+                isPaidUser: false,
+
+                get generationLevelDisplay() {
+                    const names = {
+                        'fast': 'Fast',
+                        'pro': 'Pro',
+                        'advanced': 'Advanced'
+                    };
+                    return names[this.generationLevel] || 'Fast';
+                },
+
+                get currentPlanDisplay() {
+                    const plans = {
+                        'free_tier': 'Free Plan',
+                        'solo_web': 'Solo Plan',
+                        'pro_web': 'Pro Plan',
+                        'api_dev': 'Scale Plan',
+                        'api_scale': 'Enterprise Plan'
+                    };
+                    if (this.userPlan.startsWith('vip_')) {
+                        return 'VIP ' + this.userPlan.replace('vip_', '').toUpperCase();
+                    }
+                    return plans[this.userPlan] || 'Free Plan';
+                },
+
+                selectLevel(level) {
+                    const levelInfo = {
+                        'fast': { free: true, label: 'Fast' },
+                        'pro': { free: false, label: 'Pro' },
+                        'advanced': { free: false, label: 'Advanced' }
+                    };
+                    
+                    if (levelInfo[level].free || this.isPaidUser) {
+                        this.generationLevel = level;
+                        this.levelMenuOpen = false;
+                        this.showSuccessToast(`✅ Generation level set to: ${levelInfo[level].label}`);
+                    } else {
+                        this.levelMenuOpen = false;
+                        this.showSuccessToast(`⚠️ Please upgrade to unlock Pro and Advanced levels. Visit <a href="/pricing" target="_blank" style="color: #d97706; text-decoration: underline;">/pricing</a>`);
+                    }
+                },
+
+                async loadUserPlan() {
+                    try {
+                        const response = await fetch(this.API_SUBSCRIPTION_URL);
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success && data.subscription) {
+                                this.userPlan = data.subscription.plan_type || 'free_tier';
+                                this.isPaidUser = this.userPlan !== 'free_tier' && !this.userPlan.startsWith('vip_');
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error loading user plan:', error);
+                    }
+                },
 
                 init() { 
                     this.setupDragAndDrop(); 
                     this.loadConversationId(); 
                     this.loadUserConversations();
                     this.loadUserProfile();
+                    this.loadUserPlan();
                     this.handleResize(); 
                     window.addEventListener('resize', () => this.handleResize());
                     setTimeout(() => initLucide(), 100);
@@ -1297,7 +1505,7 @@
                     this.showToast = true;
                     setTimeout(() => {
                         this.showToast = false;
-                    }, 3000);
+                    }, 4000);
                 },
                 
                 async loadUserProfile() {
@@ -1678,6 +1886,7 @@
                         const formData = new FormData();
                         formData.append('prompt', finalMessage);
                         formData.append('conversation_id', this.currentConversationId);
+                        formData.append('generation_level', this.generationLevel);
                         
                         for (const file of filesToSend) {
                             if (file.file) {
@@ -1721,7 +1930,11 @@
                             const response = await fetch(this.API_MESSAGE_STREAM_URL, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ prompt: finalMessage, conversation_id: this.currentConversationId })
+                                body: JSON.stringify({ 
+                                    prompt: finalMessage, 
+                                    conversation_id: this.currentConversationId,
+                                    generation_level: this.generationLevel
+                                })
                             });
                             
                             const reader = response.body.getReader();
@@ -1860,7 +2073,8 @@
                             prompt: this.forgePrompt,
                             platform: 'github',
                             repository_name: 'temp',
-                            project_context: this.forgeContext || ''
+                            project_context: this.forgeContext || '',
+                            generation_level: this.generationLevel
                         };
                         const response = await fetch(this.API_FORGE_GENERATE_URL, { 
                             method: 'POST', 
@@ -1917,8 +2131,6 @@
                 showForgeStatus(message, type) { this.forgeStatus = message; this.forgeStatusType = type; if (type !== 'info') { setTimeout(() => { if (this.forgeStatus === message) this.forgeStatus = ''; }, 5000); } },
                 
                 async pushCodeToGit(message) {
-                    // NOUVELLE VERSION: Utilise la route /api/forge/extract-structure
-                    // pour extraire UNIQUEMENT la structure des fichiers
                     try {
                         this.showPushStatus('Analyzing message structure...', 'info');
                         
@@ -1934,8 +2146,6 @@
                         const result = await response.json();
                         
                         if (result.success && result.structure && result.structure.length > 0) {
-                            // Convertir la structure en objets file avec path et content vide pour l'instant
-                            // Le contenu sera récupéré depuis le message original
                             this.filesToPush = result.structure.map(filePath => ({
                                 path: filePath,
                                 content: this.extractFileContentFromMessage(message.content, filePath)
@@ -1966,8 +2176,6 @@
                 },
                 
                 extractFileContentFromMessage(messageContent, filePath) {
-                    // Essaie d'extraire le contenu du fichier depuis le message
-                    // Cherche un bloc de code avec le chemin correspondant
                     const patterns = [
                         new RegExp(`\`\`\`(?:\\w+)?:?${filePath.replace(/\./g, '\\.')}\\n([\\s\\S]*?)\`\`\``, 'i'),
                         new RegExp(`##\\s*Fichier\\s*:\\s*${filePath.replace(/\./g, '\\.')}\\n+\\\`\\\`\\\`\\w*\\n([\\s\\S]*?)\\\`\\\`\\\``, 'i'),
@@ -1977,7 +2185,6 @@
                     for (const pattern of patterns) {
                         const match = messageContent.match(pattern);
                         if (match && match[1]) {
-                            // Décoder les échappements JSON si nécessaire
                             let content = match[1];
                             content = content.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
                             return content;
@@ -2043,7 +2250,8 @@
                         repository_name: repositoryName,
                         files: this.filesToPush,
                         branch: this.pushBranch || 'main',
-                        commit_message: `Mindus Forge: Added ${this.filesToPush.length} file(s)`
+                        commit_message: `Mindus Forge: Added ${this.filesToPush.length} file(s)`,
+                        generation_level: this.generationLevel
                     };
                     
                     if (workspace) payload.workspace = workspace;
@@ -2268,13 +2476,6 @@
                         setTimeout(() => { copyBtn.innerHTML = '<i data-lucide="copy" class="w-4 h-4 text-gray-500"></i>'; initLucide(); }, 2000); 
                         initLucide();
                         this.showSuccessToast('Copied to clipboard!');
-                    }); 
-                },
-                
-                copyShareUrl() { 
-                    navigator.clipboard.writeText(this.shareUrl).then(() => { 
-                        this.showSuccessToast('URL copied to clipboard!');
-                        this.shareMenuOpen = false; 
                     }); 
                 },
                 
