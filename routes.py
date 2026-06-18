@@ -12,6 +12,7 @@ AVEC ROUTE POUR RÉCUPÉRER LES CONVERSATIONS (BARRE LATÉRALE)
 AVEC ROUTE POUR RÉCUPÉRER L'HISTORIQUE D'UNE CONVERSATION
 AVEC ROUTE CONTACT (PAGE DE CONTACT)
 AVEC ROUTE API CONTACT SUBMIT (SAUVEGARDE EN BASE DE DONNÉES)
+AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -1927,6 +1928,7 @@ def init_routes(app):
             data = request.get_json()
             prompt = data.get('prompt', '')
             conversation_id = data.get('conversation_id')
+            generation_level = data.get('generation_level', 'fast')  # NOUVEAU
             
             if not prompt:
                 return jsonify({'success': False, 'error': 'Empty message'}), 400
@@ -1942,7 +1944,9 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': 'Failed to save message'}), 500
             
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
-            result = chat_engine.send_message(prompt, ai_history)
+            
+            # Passer le niveau de génération au moteur de chat
+            result = chat_engine.send_message(prompt, ai_history, generation_level=generation_level)
             
             if result.get('success'):
                 ai_response = result.get('response', '')
@@ -1952,7 +1956,8 @@ def init_routes(app):
                     'success': True,
                     'response': ai_response,
                     'conversation_id': conversation_id,
-                    'provider': 'deepseek'
+                    'provider': 'deepseek',
+                    'generation_level': generation_level
                 })
             else:
                 return jsonify({
@@ -1975,6 +1980,7 @@ def init_routes(app):
             data = request.get_json()
             prompt = data.get('prompt', '')
             conversation_id = data.get('conversation_id')
+            generation_level = data.get('generation_level', 'fast')  # NOUVEAU
             
             if not prompt:
                 return jsonify({'success': False, 'error': 'Empty message'}), 400
@@ -1990,7 +1996,8 @@ def init_routes(app):
             def generate():
                 full_response = ""
                 try:
-                    for chunk in chat_engine.stream_message_realtime(prompt, ai_history):
+                    # Passer le niveau de génération au moteur de chat
+                    for chunk in chat_engine.stream_message_realtime(prompt, ai_history, generation_level=generation_level):
                         if chunk:
                             full_response += chunk
                             yield f"data: {json.dumps({'chunk': chunk, 'conversation_id': conversation_id})}\n\n"
@@ -2002,7 +2009,7 @@ def init_routes(app):
                     
                 except AttributeError:
                     logger.warning("stream_message_realtime not available, using fallback")
-                    result = chat_engine.send_message(prompt, ai_history)
+                    result = chat_engine.send_message(prompt, ai_history, generation_level=generation_level)
                     if result.get('success'):
                         full_response = result.get('response', '')
                         save_chat_message(app, user_id, conversation_id, 'assistant', full_response, '')
@@ -2035,6 +2042,7 @@ def init_routes(app):
         try:
             prompt = request.form.get('prompt', '')
             conversation_id = request.form.get('conversation_id')
+            generation_level = request.form.get('generation_level', 'fast')  # NOUVEAU
             files = request.files.getlist('files')
             
             if not prompt and not files:
@@ -2063,7 +2071,9 @@ def init_routes(app):
             
             save_chat_message(app, user_id, conversation_id, 'user', prompt, json.dumps(files_data))
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
-            result = chat_engine.send_message(prompt, ai_history, files_content)
+            
+            # Passer le niveau de génération au moteur de chat
+            result = chat_engine.send_message(prompt, ai_history, files_content, generation_level=generation_level)
             
             if result.get('success'):
                 ai_response = result.get('response', '')
@@ -2073,7 +2083,8 @@ def init_routes(app):
                     'success': True,
                     'response': ai_response,
                     'conversation_id': conversation_id,
-                    'provider': 'deepseek'
+                    'provider': 'deepseek',
+                    'generation_level': generation_level
                 })
             else:
                 return jsonify({'success': False, 'error': result.get('error', 'AI Error')}), 500
@@ -2275,6 +2286,7 @@ def init_routes(app):
             repository = data.get('repository', {})
             branch = data.get('branch', 'main')
             project_context = data.get('project_context', '')
+            generation_level = data.get('generation_level', 'fast')  # NOUVEAU
             
             if not prompt:
                 return jsonify({'success': False, 'error': 'Prompt is required'}), 400
@@ -2336,7 +2348,7 @@ def init_routes(app):
             task_id = new_task.id
             task_uuid = new_task.task_uuid
             
-            logger.info(f"Nouvelle tâche forge créée via route legacy: {task_uuid}")
+            logger.info(f"Nouvelle tâche forge créée via route legacy: {task_uuid} (niveau: {generation_level})")
             
             forge_engine = get_forge_engine()
             
@@ -2354,7 +2366,8 @@ def init_routes(app):
                 kwargs={
                     'workspace': workspace,
                     'project_context': project_context,
-                    'branch': branch
+                    'branch': branch,
+                    'generation_level': generation_level  # NOUVEAU
                 }
             )
             thread.daemon = True
