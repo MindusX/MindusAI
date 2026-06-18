@@ -57,7 +57,6 @@ FORMAT DE REPONSE JSON OBLIGATOIRE (sans texte avant ou apres) :
     {"path": "README.md", "content": "..."}
   ]
 }
-
 INTERDICTIONS FORMELLES :
 - Ne JAMAIS utiliser des noms comme file_1.py, script_2.js, temp.html, test.txt
 - Ne JAMAIS mettre de balises json autour de ta reponse
