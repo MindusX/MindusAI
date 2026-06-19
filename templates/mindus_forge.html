@@ -730,6 +730,52 @@
             background: #e5e7eb;
             margin: 4px 12px;
         }
+
+        /* Active repository in input area */
+        .input-repo-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 20px;
+            padding: 4px 12px 4px 10px;
+            font-size: 12px;
+            color: #1e40af;
+            animation: slideInUp 0.3s ease-out;
+        }
+        .input-repo-badge .repo-name {
+            font-weight: 500;
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .input-repo-badge .file-count {
+            color: #64748b;
+            font-size: 10px;
+        }
+        .input-repo-badge .remove-repo-btn {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 2px;
+            border-radius: 50%;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .input-repo-badge .remove-repo-btn:hover {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+        .input-repo-badge.analyzing {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e;
+        }
     </style>
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
@@ -908,19 +954,7 @@
                     <button @click="openForgeModal" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Forge - Generate and push code">
                         <i data-lucide="hammer" class="w-5 h-5"></i>
                     </button>
-                    
-                    <div x-show="activeRepository" class="active-repo-badge ml-2" :class="{'analyzing': isLoadingRepository}">
-                        <i data-lucide="folder-git" class="w-4 h-4"></i>
-                        <span x-text="activeRepository.name"></span>
-                        <span x-show="!isLoadingRepository" class="text-xs opacity-90" x-text="`(${repositoryFilesCount} files)`"></span>
-                        <span x-show="isLoadingRepository" class="text-xs flex items-center gap-1">
-                            <div class="loading-spinner !border-white/30 !border-t-white w-3 h-3"></div>
-                            Loading...
-                        </span>
-                        <button @click="clearActiveRepository" class="ml-2 hover:bg-white/20 rounded-full p-1 transition-colors" title="Remove context">
-                            <i data-lucide="x" class="w-3 h-3"></i>
-                        </button>
-                    </div>
+                    <!-- Supprimé le badge de dépôt ici - déplacé en bas -->
                 </div>
 
                 <!-- GENERATION LEVEL SELECTOR -->
@@ -1323,7 +1357,7 @@
                     <button @click="stopStreaming" class="ml-auto text-white/70 hover:text-white text-xs px-2 py-1 rounded-full bg-white/10 hover:bg-white/20 transition-colors">Stop</button>
                 </div>
                 
-                <!-- Active Context Section -->
+                <!-- Active Context Section (DÉPLACÉ ICI) -->
                 <div x-show="activeRepository" class="context-section p-3 mb-3" :class="{'analyzing': isLoadingRepository}">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -1565,6 +1599,9 @@
                 },
 
                 selectLevel(level) {
+                    // CORRECTION: Garder le menu fermé pendant le traitement
+                    this.levelMenuOpen = false;
+                    
                     const levelInfo = {
                         'fast': { free: true, label: 'Fast' },
                         'pro': { free: false, label: 'Pro' },
@@ -1573,10 +1610,8 @@
                     
                     if (levelInfo[level].free || this.isPaidUser) {
                         this.generationLevel = level;
-                        this.levelMenuOpen = false;
                         this.showSuccessToast(`✅ Generation level set to: ${levelInfo[level].label}`);
                     } else {
-                        this.levelMenuOpen = false;
                         this.showSuccessToast(`⚠️ Please upgrade to unlock Pro and Advanced levels. Visit <a href="/pricing" target="_blank" style="color: #d97706; text-decoration: underline;">/pricing</a>`);
                     }
                 },
