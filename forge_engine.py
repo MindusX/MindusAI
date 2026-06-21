@@ -8,6 +8,7 @@ AVEC SUPPORT MULTI-PROVIDERS POUR LA GÉNÉRATION DE CODE.
 AVEC RESPECT STRICT DES NOMS DE FICHIERS DONNÉS PAR L'IA.
 AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 AVEC SYSTÈME DE NOTIFICATIONS POUR LES TÂCHES FORGE
+AVEC VÉRIFICATION DE SÉCURITÉ POUR LES NIVEAUX DE GÉNÉRATION
 """
 
 import os
@@ -108,6 +109,13 @@ Génère du code de production de haute qualité.
 """
 }
 
+# ============================================================
+# NIVEAUX AUTORISÉS (SÉCURITÉ)
+# ============================================================
+
+ALLOWED_LEVELS = ['fast', 'pro', 'advanced']
+DEFAULT_LEVEL = 'fast'
+
 
 class ForgeEngine:
     
@@ -129,12 +137,39 @@ class ForgeEngine:
         else:
             logger.info("ℹ️ Aucun token PAT global - les utilisateurs utiliseront leur PAT ou OAuth")
     
+    def _validate_level(self, generation_level: str) -> str:
+        """
+        Valide le niveau de génération et retourne un niveau valide.
+        Si le niveau est invalide, retourne 'fast' par défaut.
+        
+        Args:
+            generation_level: Niveau de génération à valider
+        
+        Returns:
+            Niveau valide ('fast', 'pro', ou 'advanced')
+        """
+        if generation_level in ALLOWED_LEVELS:
+            return generation_level
+        
+        logger.warning(f"⚠️ Niveau de génération invalide: '{generation_level}', rabaissé à '{DEFAULT_LEVEL}'")
+        return DEFAULT_LEVEL
+    
     def _get_level_instructions(self, generation_level: str) -> str:
         """
         Retourne les instructions spécifiques au niveau de génération.
+        Valide d'abord le niveau pour éviter les injections.
+        
+        Args:
+            generation_level: Niveau de génération
+        
+        Returns:
+            Instructions pour le niveau
         """
-        if generation_level in FORGE_LEVEL_PROMPTS:
-            return FORGE_LEVEL_PROMPTS[generation_level]
+        validated_level = self._validate_level(generation_level)
+        
+        if validated_level in FORGE_LEVEL_PROMPTS:
+            return FORGE_LEVEL_PROMPTS[validated_level]
+        
         return FORGE_LEVEL_PROMPTS['fast']  # Par défaut: fast
     
     def _call_api_with_fallback(self, prompt: str, feature: str = 'forge') -> str:
@@ -188,15 +223,22 @@ class ForgeEngine:
             project_context: Contexte supplémentaire du projet
             generation_level: Niveau de génération ('fast', 'pro', 'advanced')
         """
+        # ============================================================
+        # SÉCURITÉ: Valider le niveau de génération
+        # ============================================================
+        validated_level = self._validate_level(generation_level)
+        if validated_level != generation_level:
+            logger.warning(f"⚠️ Niveau de génération invalide: '{generation_level}', utilisation de '{validated_level}'")
+        
         try:
-            # Construire le prompt complet avec le niveau
-            level_instructions = self._get_level_instructions(generation_level)
+            # Construire le prompt complet avec le niveau validé
+            level_instructions = self._get_level_instructions(validated_level)
             
             full_prompt = f"{level_instructions}\n\nGenere le code complet pour : {user_prompt}"
             if project_context:
                 full_prompt += f"\n\nContexte du projet : {project_context}"
             
-            logger.info(f"🤖 Génération de code (niveau: {generation_level}) pour: {user_prompt[:100]}...")
+            logger.info(f"🤖 Génération de code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
             
             response = self._call_api_with_fallback(full_prompt, feature='forge')
             
@@ -263,7 +305,7 @@ class ForgeEngine:
                             logger.info(f"   📄 {f['path']}")
                         
                         # Ajouter le niveau de génération aux métadonnées
-                        result['generation_level'] = generation_level
+                        result['generation_level'] = validated_level
                         
                         return result
                     else:
@@ -666,7 +708,14 @@ class ForgeEngine:
             branch: Branche cible
             generation_level: Niveau de génération ('fast', 'pro', 'advanced')
         """
-        logger.info(f"⚙️ [ASYNC START] Tache {task_id} (niveau: {generation_level})")
+        # ============================================================
+        # SÉCURITÉ: Valider le niveau de génération
+        # ============================================================
+        validated_level = self._validate_level(generation_level)
+        if validated_level != generation_level:
+            logger.warning(f"⚠️ Niveau de génération invalide pour la tâche {task_id}: '{generation_level}', utilisation de '{validated_level}'")
+        
+        logger.info(f"⚙️ [ASYNC START] Tache {task_id} (niveau: {validated_level})")
         
         with app.app_context():
             try:
@@ -716,8 +765,8 @@ class ForgeEngine:
                         logger.warning(f"Impossible PAT: {e}")
                 
                 # Génération du code - LES NOMS SONT CONSERVÉS TELS QUELS
-                logger.info(f"🤖 Generation du code (niveau: {generation_level}) pour: {user_prompt[:100]}...")
-                gen = self.generate_code(user_prompt, project_context, generation_level)
+                logger.info(f"🤖 Generation du code (niveau: {validated_level}) pour: {user_prompt[:100]}...")
+                gen = self.generate_code(user_prompt, project_context, validated_level)
                 files = gen.get("files", [])
                 
                 if not files:
@@ -730,7 +779,7 @@ class ForgeEngine:
                 
                 # Push
                 result = None
-                commit_msg = f"Mindus AI Forge ({generation_level}): {user_prompt[:40]}"
+                commit_msg = f"Mindus AI Forge ({validated_level}): {user_prompt[:40]}"
                 
                 if platform == "github":
                     user_res = requests.get(
@@ -782,7 +831,7 @@ class ForgeEngine:
                             files_count=len(files)
                         )
                     
-                    logger.info(f"✅ Tache {task_id} terminee avec {len(files)} fichiers (niveau: {generation_level})")
+                    logger.info(f"✅ Tache {task_id} terminee avec {len(files)} fichiers (niveau: {validated_level})")
                 else:
                     error = result.get("error", "Push failed") if result else "Internal error"
                     if task:
