@@ -6,6 +6,7 @@ codes VIP, ADMIN DASHBOARD, GESTION DES ADMINISTRATEURS AUTORISÉS,
 CONFIGURATION DYNAMIQUE DES CLIÉS API (multi-providers),
 CONTACT MESSAGES pour la gestion des demandes utilisateurs,
 et SYSTÈME DE NOTIFICATIONS COMPLET.
+AVEC COLONNE PREFERRED_GENERATION_LEVEL POUR LA PERSISTANCE DU NIVEAU.
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -51,6 +52,11 @@ class User(db.Model):
     auto_save = db.Column(db.Boolean, default=True)
     max_tokens = db.Column(db.Integer, default=4096)
     temperature = db.Column(db.Float, default=0.7)
+    
+    # ============================================================
+    # NOUVEAU: Niveau de génération préféré (persistant)
+    # ============================================================
+    preferred_generation_level = db.Column(db.String(20), default='fast')
     
     # ==================== COLONNES ADMIN ====================
     is_admin = db.Column(db.Boolean, default=False)
@@ -100,6 +106,7 @@ class User(db.Model):
             'Auto_Save': self.auto_save,
             'Max_Tokens': self.max_tokens,
             'Temperature': self.temperature,
+            'preferred_generation_level': self.preferred_generation_level,
             'is_admin': self.is_admin,
             'admin_has_set_password': self.admin_has_set_password,
             'Date_Creation': self.created_at.isoformat() if self.created_at else None,
@@ -890,6 +897,21 @@ def run_migrations():
                 db.session.execute(text("ALTER TABLE users ADD COLUMN is_restricted BOOLEAN DEFAULT FALSE;"))
                 db.session.commit()
                 logger.info("✅ Colonne 'is_restricted' ajoutée")
+        
+        # ============================================================
+        # NOUVELLE MIGRATION: Ajouter la colonne preferred_generation_level
+        # ============================================================
+        if 'users' in tables:
+            columns = inspector.get_columns('users')
+            column_names = [col['name'] for col in columns]
+            
+            if 'preferred_generation_level' not in column_names:
+                logger.info("🔄 Migration: Ajout de la colonne 'preferred_generation_level' à la table users...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN preferred_generation_level VARCHAR(20) DEFAULT 'fast';"))
+                db.session.commit()
+                logger.info("✅ Colonne 'preferred_generation_level' ajoutée avec succès")
+            else:
+                logger.info("✅ Colonne 'preferred_generation_level' déjà présente")
         
         # Migration 2: Ajouter la colonne is_official à shared_repositories
         if 'shared_repositories' in tables:
