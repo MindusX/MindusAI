@@ -66,7 +66,9 @@ class User(db.Model):
     shared_repositories = db.relationship('SharedRepository', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     personal_tokens = db.relationship('UserPersonalToken', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     contact_messages = db.relationship('ContactMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
-    notifications = db.relationship('Notification', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    
+    # ⚠️ CORRECTION: backref='notifications' au lieu de 'user' pour éviter le conflit
+    notifications = db.relationship('Notification', backref='notifications', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
         return {
@@ -409,9 +411,6 @@ class Notification(db.Model):
     title = db.Column(db.String(255), nullable=False)
     message = db.Column(db.Text, nullable=False)
     link = db.Column(db.String(500), nullable=True)
-    
-    # ⚠️ CORRECTION: 'metadata' est un mot réservé dans SQLAlchemy
-    # On utilise 'extra_data' à la place
     extra_data = db.Column(db.JSON, nullable=True, default={})
     
     is_read = db.Column(db.Boolean, default=False)
@@ -419,6 +418,7 @@ class Notification(db.Model):
     read_at = db.Column(db.DateTime, nullable=True)
     
     # Relations
+    # ⚠️ CORRECTION: backref='notifications' pour correspondre à la relation dans User
     user = db.relationship('User', backref=db.backref('notifications', lazy='dynamic', cascade='all, delete-orphan'))
     
     __table_args__ = (
