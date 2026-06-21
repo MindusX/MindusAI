@@ -768,7 +768,20 @@ logger.info(f"🔐 Admin Access Code: {'✅ configuré' if app.config.get('ADMIN
 logger.info(f"🤖 API Providers: {'✅' if 'api_providers' in db.metadata.tables else '❌'}")
 logger.info(f"🔑 API Keys Management: {'✅' if 'api_provider_keys' in db.metadata.tables else '❌'}")
 logger.info(f"🔔 Notifications: {'✅' if 'notifications' in db.metadata.tables else '❌'}")
-logger.info(f"🎯 Generation Level: {'✅' if 'preferred_generation_level' in db.metadata.tables.users.columns else '❌'}")
+
+# ============================================================
+# CORRECTION: Vérification de la colonne preferred_generation_level
+# ============================================================
+try:
+    inspector = inspect(db.engine)
+    columns = inspector.get_columns('users')
+    column_names = [col['name'] for col in columns]
+    has_gen_level = 'preferred_generation_level' in column_names
+    logger.info(f"🎯 Generation Level: {'✅' if has_gen_level else '❌'}")
+except Exception as e:
+    logger.info(f"🎯 Generation Level: ❌ (non vérifié)")
+    logger.warning(f"⚠️ Erreur vérification colonne generation_level: {e}")
+
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
