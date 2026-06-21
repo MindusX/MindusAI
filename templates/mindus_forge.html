@@ -1854,6 +1854,10 @@
                 API_REPOSITORIES_ANALYZE_FULL_URL: "/api/repositories/analyze-full",
                 API_EXTRACT_FILES_URL: "/api/gemini/chat/extract-files",
                 API_SUBSCRIPTION_URL: "/payments/subscription",
+                // ============================================================
+                // NOUVELLE URL POUR LA PERSISTANCE DU NIVEAU
+                // ============================================================
+                API_GENERATION_LEVEL_URL: "/api/user/generation-level",
                 FRONTEND_BASE_PATH: "/mindus_forge",
 
                 // ============================================================
@@ -1867,6 +1871,7 @@
                 profileMenuOpen: false, activeChatMenu: null,
                 userConversations: [], loadingConversations: false,
                 showToast: false, toastMessage: '',
+                isSavingLevel: false,
                 
                 forgeModalOpen: false, forgePrompt: '', forgeContext: '', forgeExecuting: false, 
                 forgeStatus: '', forgeStatusType: '', forgeGeneratedFiles: [],
@@ -1956,9 +1961,9 @@
                 },
 
                 // ============================================================
-                // LEVEL PANEL - APPLICATION DU NIVEAU
+                // LEVEL PANEL - APPLICATION DU NIVEAU AVEC PERSISTANCE
                 // ============================================================
-                applyLevelInPanel() {
+                async applyLevelInPanel() {
                     const isLocked = !this.isPaidUser && this.selectedLevel !== 'fast';
                     
                     if (isLocked) {
@@ -1966,15 +1971,84 @@
                         return;
                     }
                     
-                    this.generationLevel = this.selectedLevel;
-                    this.closeLevelPanel();
+                    // Sauvegarder le niveau avant de l'appliquer
+                    this.isSavingLevel = true;
+                    const saved = await this.saveGenerationLevel(this.selectedLevel);
+                    this.isSavingLevel = false;
                     
-                    const levelNames = {
-                        'fast': 'Fast',
-                        'pro': 'Pro',
-                        'advanced': 'Advanced'
-                    };
-                    this.showSuccessToast(`✅ Generation level set to: ${levelNames[this.generationLevel]}`);
+                    if (saved) {
+                        this.generationLevel = this.selectedLevel;
+                        this.closeLevelPanel();
+                        
+                        const levelNames = {
+                            'fast': 'Fast',
+                            'pro': 'Pro',
+                            'advanced': 'Advanced'
+                        };
+                        this.showSuccessToast(`✅ Generation level set to: ${levelNames[this.generationLevel]}`);
+                    } else {
+                        this.showSuccessToast(`❌ Failed to save generation level. Please try again.`);
+                    }
+                },
+
+                // ============================================================
+                // SAUVEGARDE DU NIVEAU VIA API
+                // ============================================================
+                async saveGenerationLevel(level) {
+                    try {
+                        const response = await fetch(this.API_GENERATION_LEVEL_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ level: level })
+                        });
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success) {
+                                console.log('✅ Niveau sauvegardé:', level);
+                                return true;
+                            } else {
+                                console.error('❌ Erreur sauvegarde:', data.error);
+                                this.showSuccessToast(`⚠️ ${data.error}`);
+                                return false;
+                            }
+                        }
+                        return false;
+                    } catch (error) {
+                        console.error('Error saving generation level:', error);
+                        return false;
+                    }
+                },
+
+                // ============================================================
+                // CHARGEMENT DU NIVEAU SAUVEGARDÉ VIA API
+                // ============================================================
+                async loadSavedGenerationLevel() {
+                    try {
+                        const response = await fetch(this.API_GENERATION_LEVEL_URL);
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data.success) {
+                                // Mettre à jour le niveau avec celui sauvegardé
+                                if (data.level) {
+                                    this.generationLevel = data.level;
+                                    this.selectedLevel = data.level;
+                                }
+                                // Mettre à jour les infos de plan
+                                if (data.is_paid !== undefined) {
+                                    this.isPaidUser = data.is_paid;
+                                }
+                                if (data.plan_type) {
+                                    this.userPlan = data.plan_type;
+                                }
+                                console.log('📌 Niveau chargé:', this.generationLevel, 'Payant:', this.isPaidUser);
+                            }
+                        } else {
+                            console.warn('⚠️ Erreur chargement du niveau, utilisation de "fast" par défaut');
+                        }
+                    } catch (error) {
+                        console.error('Error loading generation level:', error);
+                    }
                 },
 
                 // ============================================================
@@ -1999,7 +2073,7 @@
                 },
 
                 // ============================================================
-                // INITIALISATION
+                // INITIALISATION - AVEC CHARGEMENT DU NIVEAU SAUVEGARDÉ
                 // ============================================================
                 init() { 
                     this.setupDragAndDrop(); 
@@ -2007,6 +2081,8 @@
                     this.loadUserConversations();
                     this.loadUserProfile();
                     this.loadUserPlan();
+                    // Charger le niveau sauvegardé après le plan
+                    this.loadSavedGenerationLevel();
                     this.handleResize(); 
                     window.addEventListener('resize', () => this.handleResize());
                     setTimeout(() => initLucide(), 100);
