@@ -856,6 +856,33 @@
             color: #2563eb;
         }
 
+        /* ============================================================
+           NOUVEAU: LIEN "Learn more about generation levels"
+        ============================================================ */
+        .level-learn-more {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.5rem 0.75rem;
+            margin: 0.25rem 1.5rem 0.5rem;
+            background: #f8fafc;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            color: #3b82f6;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+        .level-learn-more:hover {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #2563eb;
+        }
+        .level-learn-more i {
+            flex-shrink: 0;
+        }
+
         /* Pied de page */
         .level-footer {
             display: flex;
@@ -926,6 +953,10 @@
             }
             .level-title h3 {
                 font-size: 1rem;
+            }
+            .level-learn-more {
+                margin: 0.25rem 1rem 0.5rem;
+                font-size: 0.7rem;
             }
         }
 
@@ -1016,12 +1047,184 @@
             color: #60a5fa;
             font-weight: 600;
         }
+
+        /* ============================================================
+           NOUVELLES ANIMATIONS POUR L'ANALYSE AVANCÉE
+        ============================================================ */
+        .analysis-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(16, 185, 129, 0.2);
+            border-top: 3px solid #10b981;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .analysis-progress-container {
+            width: 100%;
+            background: rgba(255,255,255,0.15);
+            border-radius: 8px;
+            overflow: hidden;
+            height: 6px;
+            margin-top: 8px;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .analysis-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #059669, #10b981);
+            background-size: 200% 100%;
+            border-radius: 8px;
+            transition: width 0.4s ease;
+            animation: shimmerProgress 2s infinite;
+            width: 0%;
+        }
+
+        @keyframes shimmerProgress {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .analysis-status-text {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: rgba(255,255,255,0.85);
+            font-weight: 500;
+        }
+
+        .analysis-percentage {
+            font-size: 14px;
+            font-weight: 700;
+            color: #60a5fa;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        .analyzing-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 998;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s ease;
+        }
+
+        .analyzing-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .analyzing-overlay-content {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px 50px;
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+            animation: slideUpFade 0.4s ease-out;
+        }
+
+        @keyframes slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .analyzing-overlay-content .spinner-circle {
+            width: 64px;
+            height: 64px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #60a5fa;
+            border-right: 4px solid #8b5cf6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        .analyzing-overlay-content .title {
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .analyzing-overlay-content .subtitle {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        .analyzing-overlay-content .progress-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .analyzing-overlay-content .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6, #3b82f6);
+            background-size: 200% 100%;
+            border-radius: 6px;
+            transition: width 0.3s ease;
+            animation: shimmerProgress 2s infinite;
+        }
+
+        .analyzing-overlay-content .percentage-text {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
 
     <!-- ============================================================
-    ANIMATION DE FOND PENDANT L'ANALYSE DE DÉPÔT
+    OVERLAY D'ANALYSE AVEC SPINNER ET BARRE DE PROGRESSION
+    ============================================================ -->
+    <div class="analyzing-overlay" :class="{'active': isAnalyzingFull}">
+        <div class="analyzing-overlay-content">
+            <div class="spinner-circle"></div>
+            <div class="title">🔬 Analyzing Repository</div>
+            <div class="subtitle" x-text="`${activeRepository?.name || 'repository'} — scanning files...`"></div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" :style="`width: ${analysisProgress}%`"></div>
+            </div>
+            <div class="percentage-text" x-text="`${Math.round(analysisProgress)}% complete`"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    ANIMATION DE FOND PENDANT L'ANALYSE DE DÉPÔT (import structure)
     ============================================================ -->
     <div class="analysis-background" :class="{'active': isLoadingRepository}">
         <div class="particle"></div>
@@ -1131,6 +1334,14 @@
                     </div>
                 </div>
             </div>
+
+            <!-- ============================================================
+            NOUVEAU: LIEN "Learn more about generation levels"
+            ============================================================ -->
+            <a href="/generation-levels" class="level-learn-more" target="_blank">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+                Learn more about generation levels
+            </a>
 
             <!-- Information sur le plan actuel -->
             <div class="level-plan-info" id="level-plan-info">
@@ -1668,7 +1879,7 @@
                     <button @click="stopStreaming" class="ml-auto text-white/70 hover:text-white text-xs px-2 py-1 rounded-full bg-white/10 hover:bg-white/20 transition-colors">Stop</button>
                 </div>
                 
-                <!-- Active Context Section (DÉPLACÉ ICI) -->
+                <!-- Active Context Section -->
                 <div x-show="activeRepository" class="context-section p-3 mb-3" :class="{'analyzing': isLoadingRepository}">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -1688,8 +1899,11 @@
                         <div class="flex gap-2">
                             <button @click="analyzeFullRepository" 
                                 class="analyze-btn px-3 py-1.5 text-xs bg-green-600 hover:bg-green-700 text-white rounded-lg transition-all flex items-center gap-1 shadow-sm"
+                                :disabled="isAnalyzingFull"
                                 title="Analyse complète du dépôt (consomme 1 crédit)">
-                                <i data-lucide="scan-search" class="w-3 h-3"></i> Analyze
+                                <span x-show="isAnalyzingFull" class="analysis-spinner" style="width:14px;height:14px;border-width:2px;"></span>
+                                <i data-lucide="scan-search" class="w-3 h-3" x-show="!isAnalyzingFull"></i>
+                                <span x-text="isAnalyzingFull ? 'Analyzing...' : 'Analyze'"></span>
                             </button>
                             <button @click="clearActiveRepository" class="px-3 py-1.5 text-xs bg-red-500/10 hover:bg-red-500/20 text-red-700 rounded-lg transition-colors flex items-center gap-1">
                                 <i data-lucide="x-circle" class="w-3 h-3"></i> Remove
@@ -1789,7 +2003,7 @@
                                 <span x-text="selectedModel"></span>
                                 <i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="modelMenuOpen ? 'rotate-180' : ''"></i>
                             </div>
-                            <button @click="sendMessage" :disabled="isStreaming || isLoadingRepository" class="transition-colors" :class="(chatInputValue.trim() || importedFiles.length > 0) && !isStreaming && !isLoadingRepository ? 'text-black hover:text-gray-700' : 'text-gray-300 cursor-not-allowed'">
+                            <button @click="sendMessage" :disabled="isStreaming || isLoadingRepository || isAnalyzingFull" class="transition-colors" :class="(chatInputValue.trim() || importedFiles.length > 0) && !isStreaming && !isLoadingRepository && !isAnalyzingFull ? 'text-black hover:text-gray-700' : 'text-gray-300 cursor-not-allowed'">
                                 <i data-lucide="send" class="w-5 h-5"></i>
                             </button>
                         </div>
@@ -1854,9 +2068,6 @@
                 API_REPOSITORIES_ANALYZE_FULL_URL: "/api/repositories/analyze-full",
                 API_EXTRACT_FILES_URL: "/api/gemini/chat/extract-files",
                 API_SUBSCRIPTION_URL: "/payments/subscription",
-                // ============================================================
-                // NOUVELLE URL POUR LA PERSISTANCE DU NIVEAU
-                // ============================================================
                 API_GENERATION_LEVEL_URL: "/api/user/generation-level",
                 FRONTEND_BASE_PATH: "/mindus_forge",
 
@@ -1881,6 +2092,12 @@
                 repositoryStructure: null,
                 isLoadingRepository: false,
                 loadingProgress: 0,
+                
+                // ============================================================
+                // NOUVEAUX ÉTATS POUR L'ANALYSE AVANCÉE
+                // ============================================================
+                isAnalyzingFull: false,
+                analysisProgress: 0,
                 
                 repoModalOpen: false, userRepositoriesList: [], filteredRepositories: [], 
                 loadingRepositories: false, repoError: '', repoSearchQuery: '', repoPlatformFilter: 'all',
@@ -1971,7 +2188,6 @@
                         return;
                     }
                     
-                    // Sauvegarder le niveau avant de l'appliquer
                     this.isSavingLevel = true;
                     const saved = await this.saveGenerationLevel(this.selectedLevel);
                     this.isSavingLevel = false;
@@ -2029,12 +2245,10 @@
                         if (response.ok) {
                             const data = await response.json();
                             if (data.success) {
-                                // Mettre à jour le niveau avec celui sauvegardé
                                 if (data.level) {
                                     this.generationLevel = data.level;
                                     this.selectedLevel = data.level;
                                 }
-                                // Mettre à jour les infos de plan
                                 if (data.is_paid !== undefined) {
                                     this.isPaidUser = data.is_paid;
                                 }
@@ -2052,7 +2266,7 @@
                 },
 
                 // ============================================================
-                // CHARGEMENT DU PLAN UTILISATEUR - CORRECTION VIP
+                // CHARGEMENT DU PLAN UTILISATEUR
                 // ============================================================
                 async loadUserPlan() {
                     try {
@@ -2061,8 +2275,6 @@
                             const data = await response.json();
                             if (data.success && data.subscription) {
                                 this.userPlan = data.subscription.plan_type || 'free_tier';
-                                // ✅ CORRECTION: Les VIP sont des utilisateurs payants
-                                // Un plan est payant s'il n'est pas 'free_tier'
                                 this.isPaidUser = this.userPlan !== 'free_tier';
                                 console.log('💰 Plan utilisateur chargé:', this.userPlan, 'Payant:', this.isPaidUser);
                             }
@@ -2073,7 +2285,98 @@
                 },
 
                 // ============================================================
-                // INITIALISATION - AVEC CHARGEMENT DU NIVEAU SAUVEGARDÉ
+                // ANALYSE COMPLÈTE DU DÉPÔT AVEC ANIMATIONS
+                // ============================================================
+                async analyzeFullRepository() {
+                    if (!this.activeRepository) {
+                        this.showSuccessToast('No repository loaded to analyze');
+                        return;
+                    }
+                    
+                    if (this.isAnalyzingFull) return;
+                    
+                    this.isAnalyzingFull = true;
+                    this.analysisProgress = 0;
+                    
+                    // Animation de progression simulée (0% → 100%)
+                    let progressInterval = setInterval(() => {
+                        if (this.analysisProgress < 95) {
+                            // Progression aléatoire mais réaliste
+                            const increment = Math.random() * 8 + 2;
+                            this.analysisProgress = Math.min(this.analysisProgress + increment, 95);
+                        }
+                    }, 300);
+                    
+                    try {
+                        this.showSuccessToast(`🔍 Starting full analysis of ${this.activeRepository.name}... (uses 1 credit)`);
+                        
+                        const response = await fetch(this.API_REPOSITORIES_ANALYZE_FULL_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                repo_full_name: this.activeRepository.full_name,
+                                branch: this.activeRepository.branch,
+                                conversation_id: this.currentConversationId,
+                                question: `Analyze this repository completely. Give me a detailed overview of the project structure, technologies used, main features, and how to get started.`
+                            })
+                        });
+                        
+                        // Arrêter la progression simulée
+                        clearInterval(progressInterval);
+                        
+                        if (response.ok) {
+                            const data = await response.json();
+                            
+                            if (data.success) {
+                                this.analysisProgress = 100;
+                                
+                                // Petite pause pour voir l'animation à 100%
+                                await new Promise(resolve => setTimeout(resolve, 400));
+                                
+                                this.messages.push({
+                                    type: 'user',
+                                    content: `🔬 **Request full analysis:** ${this.activeRepository.full_name}`,
+                                    expanded: true,
+                                    needsExpansion: false,
+                                    files: []
+                                });
+                                
+                                this.messages.push({
+                                    type: 'assistant',
+                                    content: data.analysis,
+                                    expanded: true,
+                                    needsExpansion: data.analysis.length > 500,
+                                    isStreaming: false
+                                });
+                                
+                                this.showSuccessToast(`✅ Analysis complete! ${data.files_analyzed} files analyzed. ${data.credits_remaining} credits remaining.`);
+                                this.scrollToNewMessage();
+                                await this.refreshConversations();
+                            } else {
+                                this.showSuccessToast(`❌ Analysis failed: ${data.error || 'Unknown error'}`);
+                            }
+                        } else {
+                            const errorData = await response.json();
+                            if (errorData.code === 'INSUFFICIENT_CREDITS') {
+                                this.showSuccessToast(`⚠️ No credits remaining. Please upgrade your plan to analyze repositories.`);
+                            } else {
+                                this.showSuccessToast(`❌ Analysis failed: ${errorData.error || 'Server error'}`);
+                            }
+                        }
+                        
+                    } catch (error) {
+                        console.error('Error analyzing repository:', error);
+                        this.showSuccessToast(`❌ Analysis failed: ${error.message}`);
+                    } finally {
+                        this.isAnalyzingFull = false;
+                        this.analysisProgress = 0;
+                        clearInterval(progressInterval);
+                        setTimeout(() => initLucide(), 100);
+                    }
+                },
+
+                // ============================================================
+                // INITIALISATION
                 // ============================================================
                 init() { 
                     this.setupDragAndDrop(); 
@@ -2081,7 +2384,6 @@
                     this.loadUserConversations();
                     this.loadUserProfile();
                     this.loadUserPlan();
-                    // Charger le niveau sauvegardé après le plan
                     this.loadSavedGenerationLevel();
                     this.handleResize(); 
                     window.addEventListener('resize', () => this.handleResize());
@@ -2096,6 +2398,9 @@
                     }, 4000);
                 },
                 
+                // ============================================================
+                // AUTRES FONCTIONS (inchangées)
+                // ============================================================
                 async loadUserProfile() {
                     try {
                         const response = await fetch(this.API_USER_PROFILE_URL);
@@ -2340,74 +2645,6 @@
                     }
                 },
                 
-                async analyzeFullRepository() {
-                    if (!this.activeRepository) {
-                        this.showSuccessToast('No repository loaded to analyze');
-                        return;
-                    }
-                    
-                    if (this.isAnalyzingFull) return;
-                    
-                    this.isAnalyzingFull = true;
-                    
-                    try {
-                        this.showSuccessToast(`🔍 Starting full analysis of ${this.activeRepository.name}... (uses 1 credit)`);
-                        
-                        const response = await fetch(this.API_REPOSITORIES_ANALYZE_FULL_URL, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                repo_full_name: this.activeRepository.full_name,
-                                branch: this.activeRepository.branch,
-                                conversation_id: this.currentConversationId,
-                                question: `Analyze this repository completely. Give me a detailed overview of the project structure, technologies used, main features, and how to get started.`
-                            })
-                        });
-                        
-                        if (response.ok) {
-                            const data = await response.json();
-                            
-                            if (data.success) {
-                                this.messages.push({
-                                    type: 'user',
-                                    content: `🔬 **Request full analysis:** ${this.activeRepository.full_name}`,
-                                    expanded: true,
-                                    needsExpansion: false,
-                                    files: []
-                                });
-                                
-                                this.messages.push({
-                                    type: 'assistant',
-                                    content: data.analysis,
-                                    expanded: true,
-                                    needsExpansion: data.analysis.length > 500,
-                                    isStreaming: false
-                                });
-                                
-                                this.showSuccessToast(`✅ Analysis complete! ${data.files_analyzed} files analyzed. ${data.credits_remaining} credits remaining.`);
-                                this.scrollToNewMessage();
-                                await this.refreshConversations();
-                            } else {
-                                this.showSuccessToast(`❌ Analysis failed: ${data.error || 'Unknown error'}`);
-                            }
-                        } else {
-                            const errorData = await response.json();
-                            if (errorData.code === 'INSUFFICIENT_CREDITS') {
-                                this.showSuccessToast(`⚠️ No credits remaining. Please upgrade your plan to analyze repositories.`);
-                            } else {
-                                this.showSuccessToast(`❌ Analysis failed: ${errorData.error || 'Server error'}`);
-                            }
-                        }
-                        
-                    } catch (error) {
-                        console.error('Error analyzing repository:', error);
-                        this.showSuccessToast(`❌ Analysis failed: ${error.message}`);
-                    } finally {
-                        this.isAnalyzingFull = false;
-                        setTimeout(() => initLucide(), 100);
-                    }
-                },
-                
                 clearActiveRepository() {
                     this.activeRepository = null;
                     this.repositoryFilesCount = 0;
@@ -2427,9 +2664,12 @@
                 },
                 
                 async sendMessage() {
-                    if (this.isStreaming || this.isLoadingRepository) {
+                    if (this.isStreaming || this.isLoadingRepository || this.isAnalyzingFull) {
                         if (this.isLoadingRepository) {
                             this.showSuccessToast('Please wait for repository import to complete before asking questions.');
+                        }
+                        if (this.isAnalyzingFull) {
+                            this.showSuccessToast('Please wait for the analysis to complete.');
                         }
                         return;
                     }
@@ -2469,7 +2709,6 @@
                     this.isStreaming = true;
                     this.scrollToNewMessage();
                     
-                    // S'il y a des fichiers, utiliser FormData
                     if (filesToSend.length > 0) {
                         const formData = new FormData();
                         formData.append('prompt', finalMessage);
@@ -2511,7 +2750,6 @@
                             setTimeout(() => initLucide(), 100);
                         }
                     } else {
-                        // Pas de fichiers, utiliser l'API stream normale
                         const aiMessageIndex = this.messages.push({ type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true }) - 1;
                         
                         try {
