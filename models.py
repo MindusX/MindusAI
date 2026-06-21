@@ -67,8 +67,8 @@ class User(db.Model):
     personal_tokens = db.relationship('UserPersonalToken', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     contact_messages = db.relationship('ContactMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
-    # ⚠️ CORRECTION: backref='notifications' au lieu de 'user' pour éviter le conflit
-    notifications = db.relationship('Notification', backref='notifications', lazy='dynamic', cascade='all, delete-orphan')
+    # ⚠️ CORRECTION: Suppression de la relation notifications ici
+    # La relation est définie uniquement dans Notification avec backref
     
     def to_dict(self):
         return {
@@ -417,9 +417,9 @@ class Notification(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     read_at = db.Column(db.DateTime, nullable=True)
     
-    # Relations
-    # ⚠️ CORRECTION: backref='notifications' pour correspondre à la relation dans User
-    user = db.relationship('User', backref=db.backref('notifications', lazy='dynamic', cascade='all, delete-orphan'))
+    # ⚠️ CORRECTION: UNIQUEMENT cette relation, avec backref='user_notifications'
+    # pour éviter tout conflit avec d'autres relations
+    user = db.relationship('User', backref=db.backref('user_notifications', lazy='dynamic', cascade='all, delete-orphan'))
     
     __table_args__ = (
         db.Index('idx_notif_user', 'user_id'),
