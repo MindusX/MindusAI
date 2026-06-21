@@ -1,10 +1,11 @@
-"""
+ """
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
 Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub,
 codes VIP, ADMIN DASHBOARD, GESTION DES ADMINISTRATEURS AUTORISÉS,
 CONFIGURATION DYNAMIQUE DES CLIÉS API (multi-providers),
-et CONTACT MESSAGES pour la gestion des demandes utilisateurs.
+CONTACT MESSAGES pour la gestion des demandes utilisateurs,
+et SYSTÈME DE NOTIFICATIONS COMPLET.
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -65,6 +66,7 @@ class User(db.Model):
     shared_repositories = db.relationship('SharedRepository', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     personal_tokens = db.relationship('UserPersonalToken', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     contact_messages = db.relationship('ContactMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    notifications = db.relationship('Notification', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
         return {
@@ -136,7 +138,7 @@ class ApiKey(db.Model):
         return f'<ApiKey {self.id}: {self.name} (user {self.user_id})>'
 
 
-# ==================== TABLE CONTACT MESSAGES (NOUVELLE) ====================
+# ==================== TABLE CONTACT MESSAGES ====================
 
 class ContactMessage(db.Model):
     """
@@ -221,7 +223,7 @@ class ContactMessage(db.Model):
         return f'<ContactMessage {self.id}: {self.name} - {self.subject[:30]}>'
 
 
-# ==================== NOUVELLES TABLES POUR CONFIGURATION DYNAMIQUE DES API ====================
+# ==================== TABLES POUR CONFIGURATION DYNAMIQUE DES API ====================
 
 class ApiProvider(db.Model):
     """
@@ -388,7 +390,92 @@ class ApiUsageLog(db.Model):
         return f'<ApiUsageLog provider={self.provider_name} success={self.success}>'
 
 
-# ==================== CLASSES EXISTANTES (conservées) ====================
+# ==================== NOUVEAU MODÈLE: NOTIFICATIONS ====================
+
+class Notification(db.Model):
+    """
+    Table des notifications utilisateur.
+    Gère toutes les notifications envoyées aux utilisateurs.
+    """
+    __tablename__ = 'notifications'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    
+    # Type de notification: forge_success, forge_failed, new_contact_message, system, chat_message
+    type = db.Column(db.String(50), nullable=False)
+    
+    title = db.Column(db.String(255), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    link = db.Column(db.String(500), nullable=True)
+    metadata = db.Column(db.JSON, nullable=True, default={})
+    
+    is_read = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    read_at = db.Column(db.DateTime, nullable=True)
+    
+    # Relations
+    user = db.relationship('User', backref=db.backref('notifications', lazy='dynamic', cascade='all, delete-orphan'))
+    
+    __table_args__ = (
+        db.Index('idx_notif_user', 'user_id'),
+        db.Index('idx_notif_user_read', 'user_id', 'is_read'),
+        db.Index('idx_notif_created', 'created_at'),
+        db.Index('idx_notif_type', 'type'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        """Convertit l'objet en dictionnaire pour les réponses API"""
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'type': self.type,
+            'title': self.title,
+            'message': self.message,
+            'link': self.link,
+            'metadata': self.metadata,
+            'is_read': self.is_read,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'read_at': self.read_at.isoformat() if self.read_at else None,
+            'time_ago': self._get_time_ago()
+        }
+    
+    def _get_time_ago(self):
+        """Retourne un texte du type 'il y a 5 minutes'."""
+        if not self.created_at:
+            return 'Récemment'
+        
+        now = datetime.utcnow()
+        diff = now - self.created_at
+        
+        if diff.days > 30:
+            months = diff.days // 30
+            return f'il y a {months} mois'
+        elif diff.days > 0:
+            days = diff.days
+            return f'il y a {days} jour{"s" if days > 1 else ""}'
+        elif diff.seconds > 3600:
+            hours = diff.seconds // 3600
+            return f'il y a {hours} heure{"s" if hours > 1 else ""}'
+        elif diff.seconds > 60:
+            minutes = diff.seconds // 60
+            return f'il y a {minutes} minute{"s" if minutes > 1 else ""}'
+        else:
+            return 'à l\'instant'
+    
+    def mark_as_read(self):
+        """Marque la notification comme lue"""
+        if not self.is_read:
+            self.is_read = True
+            self.read_at = datetime.utcnow()
+    
+    def __repr__(self):
+        return f'<Notification {self.id}: {self.type} - {self.title[:30]}>'
+
+
+# ==================== CLASSES EXISTANTES ====================
 
 class ChatSession(db.Model):
     """Modèle des sessions de chat - Table pour grouper les conversations"""
@@ -820,7 +907,7 @@ def run_migrations():
                     logger.info("✅ user_id modifié pour accepter NULL")
         
         # ============================================================
-        # NOUVELLE MIGRATION: Créer la table contact_messages
+        # MIGRATION: Créer la table contact_messages
         # ============================================================
         if 'contact_messages' not in tables:
             logger.info("🔄 Migration: Création de la table 'contact_messages'...")
@@ -853,7 +940,7 @@ def run_migrations():
             logger.info("✅ Index de la table contact_messages créés")
         
         # ============================================================
-        # NOUVELLES MIGRATIONS POUR LES TABLES API PROVIDERS
+        # MIGRATIONS POUR LES TABLES API PROVIDERS
         # ============================================================
         
         # Migration 3: Créer la table api_providers
@@ -991,7 +1078,7 @@ def run_migrations():
             logger.info("✅ Table 'authorized_admins' créée")
         
         # ============================================================
-        # MIGRATION 11: Ajouter la colonne vip_activated_at à subscriptions
+        # MIGRATION: Ajouter la colonne vip_activated_at à subscriptions
         # ============================================================
         if 'subscriptions' in tables:
             columns = inspector.get_columns('subscriptions')
@@ -1002,6 +1089,34 @@ def run_migrations():
                 db.session.execute(text("ALTER TABLE subscriptions ADD COLUMN vip_activated_at TIMESTAMP;"))
                 db.session.commit()
                 logger.info("✅ Colonne 'vip_activated_at' ajoutée avec succès")
+        
+        # ============================================================
+        # MIGRATION: Créer la table notifications
+        # ============================================================
+        if 'notifications' not in tables:
+            logger.info("🔄 Migration: Création de la table 'notifications'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS notifications (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    type VARCHAR(50) NOT NULL,
+                    title VARCHAR(255) NOT NULL,
+                    message TEXT NOT NULL,
+                    link VARCHAR(500),
+                    metadata JSONB DEFAULT '{}',
+                    is_read BOOLEAN DEFAULT FALSE,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    read_at TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id);
+                CREATE INDEX IF NOT EXISTS idx_notif_user_read ON notifications(user_id, is_read);
+                CREATE INDEX IF NOT EXISTS idx_notif_created ON notifications(created_at);
+                CREATE INDEX IF NOT EXISTS idx_notif_type ON notifications(type);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'notifications' créée avec succès")
+        else:
+            logger.info("✅ Table 'notifications' déjà présente")
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur lors des migrations: {e}")
