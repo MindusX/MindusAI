@@ -14,6 +14,7 @@ AVEC ROUTE CONTACT (PAGE DE CONTACT)
 AVEC ROUTE API CONTACT SUBMIT (SAUVEGARDE EN BASE DE DONNÉES)
 AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 AVEC SYSTÈME DE NOTIFICATIONS COMPLET
+AVEC VÉRIFICATION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -40,7 +41,15 @@ from handlers import (
     get_user_all_repositories, fetch_repository_contents, format_repository_for_analysis,
     get_repository_structure, get_single_file_content, get_repository_summary,
     # FONCTIONS POUR LES NOTIFICATIONS
-    is_authorized_admin
+    is_authorized_admin,
+    # ============================================================
+    # NOUVELLES FONCTIONS POUR LA GESTION DES NIVEAUX DE GÉNÉRATION
+    # ============================================================
+    enforce_generation_level,
+    can_use_generation_level,
+    is_paid_user,
+    get_max_allowed_level,
+    get_user_plan_type
 )
 
 # Importer les nouveaux modules
@@ -1960,7 +1969,7 @@ def init_routes(app):
             logger.error(f"Erreur synchronisation: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== API CHAT ====================
+    # ==================== API CHAT (AVEC VÉRIFICATION DES NIVEAUX) ====================
     
     @app.route('/api/gemini/chat/message', methods=['POST'])
     @login_required
@@ -1973,7 +1982,7 @@ def init_routes(app):
             data = request.get_json()
             prompt = data.get('prompt', '')
             conversation_id = data.get('conversation_id')
-            generation_level = data.get('generation_level', 'fast')  # NOUVEAU
+            requested_level = data.get('generation_level', 'fast')
             
             if not prompt:
                 return jsonify({'success': False, 'error': 'Empty message'}), 400
@@ -1983,6 +1992,13 @@ def init_routes(app):
             
             user_id = str(session.get('user_id'))
             
+            # ============================================================
+            # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
+            # ============================================================
+            effective_level = enforce_generation_level(user_id, requested_level)
+            if effective_level != requested_level:
+                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à {effective_level}")
+            
             user_msg_saved = save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
             if not user_msg_saved:
                 logger.error("Failed to save user message")
@@ -1990,8 +2006,8 @@ def init_routes(app):
             
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
             
-            # Passer le niveau de génération au moteur de chat
-            result = chat_engine.send_message(prompt, ai_history, generation_level=generation_level)
+            # Passer le niveau de génération effectif au moteur de chat
+            result = chat_engine.send_message(prompt, ai_history, generation_level=effective_level)
             
             if result.get('success'):
                 ai_response = result.get('response', '')
@@ -2002,7 +2018,9 @@ def init_routes(app):
                     'response': ai_response,
                     'conversation_id': conversation_id,
                     'provider': 'deepseek',
-                    'generation_level': generation_level
+                    'generation_level': effective_level,
+                    'requested_level': requested_level,
+                    'level_enforced': effective_level != requested_level
                 })
             else:
                 return jsonify({
@@ -2025,7 +2043,7 @@ def init_routes(app):
             data = request.get_json()
             prompt = data.get('prompt', '')
             conversation_id = data.get('conversation_id')
-            generation_level = data.get('generation_level', 'fast')  # NOUVEAU
+            requested_level = data.get('generation_level', 'fast')
             
             if not prompt:
                 return jsonify({'success': False, 'error': 'Empty message'}), 400
@@ -2035,14 +2053,21 @@ def init_routes(app):
             
             user_id = str(session.get('user_id'))
             
+            # ============================================================
+            # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
+            # ============================================================
+            effective_level = enforce_generation_level(user_id, requested_level)
+            if effective_level != requested_level:
+                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à {effective_level}")
+            
             save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
             
             def generate():
                 full_response = ""
                 try:
-                    # Passer le niveau de génération au moteur de chat
-                    for chunk in chat_engine.stream_message_realtime(prompt, ai_history, generation_level=generation_level):
+                    # Passer le niveau de génération effectif au moteur de chat
+                    for chunk in chat_engine.stream_message_realtime(prompt, ai_history, generation_level=effective_level):
                         if chunk:
                             full_response += chunk
                             yield f"data: {json.dumps({'chunk': chunk, 'conversation_id': conversation_id})}\n\n"
@@ -2050,16 +2075,16 @@ def init_routes(app):
                     if full_response:
                         save_chat_message(app, user_id, conversation_id, 'assistant', full_response, '')
                     
-                    yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id})}\n\n"
+                    yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id, 'generation_level': effective_level})}\n\n"
                     
                 except AttributeError:
                     logger.warning("stream_message_realtime not available, using fallback")
-                    result = chat_engine.send_message(prompt, ai_history, generation_level=generation_level)
+                    result = chat_engine.send_message(prompt, ai_history, generation_level=effective_level)
                     if result.get('success'):
                         full_response = result.get('response', '')
                         save_chat_message(app, user_id, conversation_id, 'assistant', full_response, '')
                         yield f"data: {json.dumps({'chunk': full_response, 'conversation_id': conversation_id})}\n\n"
-                        yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id})}\n\n"
+                        yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id, 'generation_level': effective_level})}\n\n"
                 except Exception as e:
                     logger.error(f"Error in stream: {str(e)}")
                     yield f"data: {json.dumps({'error': str(e)})}\n\n"
@@ -2087,7 +2112,7 @@ def init_routes(app):
         try:
             prompt = request.form.get('prompt', '')
             conversation_id = request.form.get('conversation_id')
-            generation_level = request.form.get('generation_level', 'fast')  # NOUVEAU
+            requested_level = request.form.get('generation_level', 'fast')
             files = request.files.getlist('files')
             
             if not prompt and not files:
@@ -2097,6 +2122,13 @@ def init_routes(app):
                 conversation_id = str(uuid.uuid4())
             
             user_id = str(session.get('user_id'))
+            
+            # ============================================================
+            # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
+            # ============================================================
+            effective_level = enforce_generation_level(user_id, requested_level)
+            if effective_level != requested_level:
+                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à {effective_level}")
             
             files_data = []
             files_content = []
@@ -2117,8 +2149,8 @@ def init_routes(app):
             save_chat_message(app, user_id, conversation_id, 'user', prompt, json.dumps(files_data))
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
             
-            # Passer le niveau de génération au moteur de chat
-            result = chat_engine.send_message(prompt, ai_history, files_content, generation_level=generation_level)
+            # Passer le niveau de génération effectif au moteur de chat
+            result = chat_engine.send_message(prompt, ai_history, files_content, generation_level=effective_level)
             
             if result.get('success'):
                 ai_response = result.get('response', '')
@@ -2129,7 +2161,9 @@ def init_routes(app):
                     'response': ai_response,
                     'conversation_id': conversation_id,
                     'provider': 'deepseek',
-                    'generation_level': generation_level
+                    'generation_level': effective_level,
+                    'requested_level': requested_level,
+                    'level_enforced': effective_level != requested_level
                 })
             else:
                 return jsonify({'success': False, 'error': result.get('error', 'AI Error')}), 500
@@ -2331,13 +2365,21 @@ def init_routes(app):
             repository = data.get('repository', {})
             branch = data.get('branch', 'main')
             project_context = data.get('project_context', '')
-            generation_level = data.get('generation_level', 'fast')  # NOUVEAU
+            requested_level = data.get('generation_level', 'fast')
             
             if not prompt:
                 return jsonify({'success': False, 'error': 'Prompt is required'}), 400
             
             if platform not in ['github', 'gitlab', 'bitbucket']:
                 return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
+            
+            # ============================================================
+            # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
+            # ============================================================
+            user_id = session.get('user_id')
+            effective_level = enforce_generation_level(user_id, requested_level)
+            if effective_level != requested_level:
+                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à {effective_level}")
             
             repo_name = None
             workspace = None
@@ -2373,7 +2415,6 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': 'Repository name could not be determined'}), 400
             
             access_token = session.get('access_token')
-            user_id = session.get('user_id')
             
             if not user_id or not access_token:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
@@ -2393,7 +2434,7 @@ def init_routes(app):
             task_id = new_task.id
             task_uuid = new_task.task_uuid
             
-            logger.info(f"Nouvelle tâche forge créée via route legacy: {task_uuid} (niveau: {generation_level})")
+            logger.info(f"Nouvelle tâche forge créée via route legacy: {task_uuid} (niveau: {effective_level})")
             
             forge_engine = get_forge_engine()
             
@@ -2409,7 +2450,7 @@ def init_routes(app):
             # Fonction wrapper pour capturer le résultat de la tâche et créer une notification
             def forge_task_with_notification():
                 try:
-                    # Exécuter la tâche
+                    # Exécuter la tâche avec le niveau effectif
                     forge_engine.execute_forge_async(
                         app=app,
                         task_id=task_id,
@@ -2420,7 +2461,7 @@ def init_routes(app):
                         workspace=workspace,
                         project_context=project_context,
                         branch=branch,
-                        generation_level=generation_level
+                        generation_level=effective_level
                     )
                     
                     # Récupérer la tâche pour voir le résultat
@@ -2461,13 +2502,14 @@ def init_routes(app):
             thread.daemon = True
             thread.start()
             
-            logger.info(f"Thread de forge démarré pour tâche {task_uuid}")
+            logger.info(f"Thread de forge démarré pour tâche {task_uuid} (niveau: {effective_level})")
             
             return jsonify({
                 'success': True,
                 'task_id': task_id,
                 'task_uuid': task_uuid,
                 'status': 'pending',
+                'generation_level': effective_level,
                 'message': 'Project generation started asynchronously',
                 'check_status_url': f'/api/forge/tasks/{task_id}'
             }), 202
@@ -2905,4 +2947,39 @@ def init_routes(app):
             logger.error(f"Erreur analyze_full_repository: {str(e)}")
             import traceback
             traceback.print_exc()
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ==================== ROUTE POUR VÉRIFIER LE NIVEAU DE GÉNÉRATION ====================
+    
+    @app.route('/api/gemini/chat/check-level', methods=['GET'])
+    @login_required
+    def check_generation_level_route():
+        """
+        Route pour vérifier si un utilisateur peut utiliser un niveau donné.
+        Utile pour le frontend pour déterminer les niveaux disponibles.
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            requested_level = request.args.get('level', 'fast')
+            
+            # Vérifier si le niveau est autorisé
+            is_allowed = can_use_generation_level(user_id, requested_level)
+            max_level = get_max_allowed_level(user_id)
+            plan_type = get_user_plan_type(user_id)
+            
+            return jsonify({
+                'success': True,
+                'level': requested_level,
+                'is_allowed': is_allowed,
+                'max_level': max_level,
+                'plan_type': plan_type,
+                'is_paid': is_paid_user(user_id)
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur dans check_generation_level_route: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
