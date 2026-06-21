@@ -7,6 +7,7 @@ CORRECTION GITLAB: Gestion correcte de la création de dépôt + push en deux é
 AVEC SUPPORT MULTI-PROVIDERS POUR LA GÉNÉRATION DE CODE.
 AVEC RESPECT STRICT DES NOMS DE FICHIERS DONNÉS PAR L'IA.
 AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
+AVEC SYSTÈME DE NOTIFICATIONS POUR LES TÂCHES FORGE
 """
 
 import os
@@ -628,6 +629,23 @@ class ForgeEngine:
             logger.error(f"Exception push_to_bitbucket: {str(e)}")
             return {"success": False, "error": str(e)}
 
+    def _create_forge_notification(self, user_id: int, task_id: int, repo_name: str, 
+                                    success: bool, files_count: int = 0) -> None:
+        """
+        Crée une notification pour une tâche Forge.
+        """
+        try:
+            from notification_handlers import create_forge_notification
+            create_forge_notification(
+                user_id=user_id,
+                task_id=task_id,
+                repository_name=repo_name,
+                success=success,
+                files_count=files_count
+            )
+        except Exception as e:
+            logger.warning(f"⚠️ Erreur lors de la création de la notification Forge: {e}")
+
     def execute_forge_async(self, app, task_id: int, user_prompt: str, platform: str, 
                             repo_name: str, access_token: str, workspace: str = None,
                             project_context: Optional[str] = None,
@@ -656,6 +674,8 @@ class ForgeEngine:
                 from payments_handlers import get_user_credits, use_forge_credit
                 
                 task = ForgeTask.query.get(task_id)
+                user_id = task.user_id if task else None
+                
                 if task:
                     task.status = 'processing'
                     db.session.commit()
@@ -663,7 +683,6 @@ class ForgeEngine:
                 logger.info(f"Execution asynchrone {task_id} ({platform}/{repo_name})")
                 
                 user_pat_token = None
-                user_id = task.user_id if task else None
                 
                 if user_id:
                     credits_before = get_user_credits(user_id)
@@ -674,6 +693,14 @@ class ForgeEngine:
                             task.error_message = 'No forge credits remaining'
                             task.completed_at = datetime.utcnow()
                             db.session.commit()
+                        
+                        # Créer une notification d'échec
+                        self._create_forge_notification(
+                            user_id=user_id,
+                            task_id=task_id,
+                            repo_name=repo_name,
+                            success=False
+                        )
                         return
                     logger.info(f"💰 Credits avant: {credits_before}")
                 
@@ -732,7 +759,7 @@ class ForgeEngine:
                 else:
                     raise Exception(f"Plateforme non supportee: {platform}")
                 
-                # Mise à jour
+                # Mise à jour et notification
                 if result and result.get("success"):
                     if user_id:
                         credit_used = use_forge_credit(user_id)
@@ -744,6 +771,17 @@ class ForgeEngine:
                         task.files_count = len(files)
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
+                    
+                    # Créer une notification de succès
+                    if user_id:
+                        self._create_forge_notification(
+                            user_id=user_id,
+                            task_id=task_id,
+                            repo_name=repo_name,
+                            success=True,
+                            files_count=len(files)
+                        )
+                    
                     logger.info(f"✅ Tache {task_id} terminee avec {len(files)} fichiers (niveau: {generation_level})")
                 else:
                     error = result.get("error", "Push failed") if result else "Internal error"
@@ -752,6 +790,16 @@ class ForgeEngine:
                         task.error_message = error
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
+                    
+                    # Créer une notification d'échec
+                    if user_id:
+                        self._create_forge_notification(
+                            user_id=user_id,
+                            task_id=task_id,
+                            repo_name=repo_name,
+                            success=False
+                        )
+                    
                     logger.error(f"❌ Tache {task_id} echouee: {error}")
                     
             except Exception as e:
@@ -766,5 +814,14 @@ class ForgeEngine:
                         task.error_message = str(e)
                         task.completed_at = datetime.utcnow()
                         db.session.commit()
+                    
+                    # Créer une notification d'échec
+                    if task and task.user_id:
+                        self._create_forge_notification(
+                            user_id=task.user_id,
+                            task_id=task_id,
+                            repo_name=repo_name,
+                            success=False
+                        )
                 except Exception as dbe:
                     logger.error(f"Erreur mise a jour PostgreSQL: {dbe}")
