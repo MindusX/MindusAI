@@ -15,6 +15,7 @@ AVEC ROUTE API CONTACT SUBMIT (SAUVEGARDE EN BASE DE DONNÉES)
 AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 AVEC SYSTÈME DE NOTIFICATIONS COMPLET
 AVEC VÉRIFICATION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION
+AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -43,13 +44,19 @@ from handlers import (
     # FONCTIONS POUR LES NOTIFICATIONS
     is_authorized_admin,
     # ============================================================
-    # NOUVELLES FONCTIONS POUR LA GESTION DES NIVEAUX DE GÉNÉRATION
+    # FONCTIONS POUR LA GESTION DES NIVEAUX DE GÉNÉRATION
     # ============================================================
     enforce_generation_level,
     can_use_generation_level,
     is_paid_user,
     get_max_allowed_level,
-    get_user_plan_type
+    get_user_plan_type,
+    # ============================================================
+    # NOUVELLES FONCTIONS POUR LA PERSISTANCE DU NIVEAU
+    # ============================================================
+    get_user_generation_level,
+    set_user_generation_level,
+    get_effective_generation_level
 )
 
 # Importer les nouveaux modules
@@ -1136,7 +1143,8 @@ def init_routes(app):
                     'auto_save': user.auto_save if user.auto_save is not None else True,
                     'max_tokens': user.max_tokens or 4096,
                     'temperature': user.temperature or 0.7,
-                    'is_admin': user.is_admin
+                    'is_admin': user.is_admin,
+                    'preferred_generation_level': user.preferred_generation_level
                 })
             
             return jsonify({
@@ -1993,11 +2001,11 @@ def init_routes(app):
             user_id = str(session.get('user_id'))
             
             # ============================================================
-            # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
+            # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION
             # ============================================================
-            effective_level = enforce_generation_level(user_id, requested_level)
+            effective_level = get_effective_generation_level(user_id, requested_level)
             if effective_level != requested_level:
-                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à {effective_level}")
+                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, utilisation de {effective_level}")
             
             user_msg_saved = save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
             if not user_msg_saved:
@@ -2054,11 +2062,11 @@ def init_routes(app):
             user_id = str(session.get('user_id'))
             
             # ============================================================
-            # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
+            # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION
             # ============================================================
-            effective_level = enforce_generation_level(user_id, requested_level)
+            effective_level = get_effective_generation_level(user_id, requested_level)
             if effective_level != requested_level:
-                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à {effective_level}")
+                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, utilisation de {effective_level}")
             
             save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
@@ -2124,11 +2132,11 @@ def init_routes(app):
             user_id = str(session.get('user_id'))
             
             # ============================================================
-            # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
+            # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION
             # ============================================================
-            effective_level = enforce_generation_level(user_id, requested_level)
+            effective_level = get_effective_generation_level(user_id, requested_level)
             if effective_level != requested_level:
-                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à {effective_level}")
+                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, utilisation de {effective_level}")
             
             files_data = []
             files_content = []
@@ -2374,12 +2382,12 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
             
             # ============================================================
-            # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
+            # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION
             # ============================================================
             user_id = session.get('user_id')
-            effective_level = enforce_generation_level(user_id, requested_level)
+            effective_level = get_effective_generation_level(user_id, requested_level)
             if effective_level != requested_level:
-                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à {effective_level}")
+                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, utilisation de {effective_level}")
             
             repo_name = None
             workspace = None
@@ -2982,4 +2990,106 @@ def init_routes(app):
             
         except Exception as e:
             logger.error(f"Erreur dans check_generation_level_route: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+
+    # ============================================================
+    # NOUVELLES ROUTES: PERSISTANCE DU NIVEAU DE GÉNÉRATION
+    # ============================================================
+    
+    @app.route('/api/user/generation-level', methods=['GET'])
+    @login_required
+    def get_user_generation_level_route():
+        """
+        Récupère le niveau de génération préféré de l'utilisateur.
+        
+        Returns:
+            JSON avec le niveau préféré, le niveau maximum autorisé,
+            et si l'utilisateur est payant
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Récupérer le niveau depuis la base de données
+            level = get_user_generation_level(user_id)
+            max_level = get_max_allowed_level(user_id)
+            is_paid = is_paid_user(user_id)
+            plan_type = get_user_plan_type(user_id)
+            
+            logger.info(f"📌 Niveau récupéré pour user {user_id}: {level} (max: {max_level})")
+            
+            return jsonify({
+                'success': True,
+                'level': level,
+                'max_level': max_level,
+                'is_paid': is_paid,
+                'plan_type': plan_type,
+                'message': f'Niveau de génération actuel: {level}'
+            })
+            
+        except Exception as e:
+            logger.error(f"Erreur dans get_user_generation_level_route: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/api/user/generation-level', methods=['POST'])
+    @login_required
+    def set_user_generation_level_route():
+        """
+        Sauvegarde le niveau de génération préféré de l'utilisateur.
+        
+        Request body:
+        {
+            "level": "fast" | "pro" | "advanced"
+        }
+        
+        Returns:
+            JSON avec le niveau sauvegardé
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            data = request.get_json()
+            requested_level = data.get('level', 'fast')
+            
+            # Valider le niveau
+            allowed_levels = ['fast', 'pro', 'advanced']
+            if requested_level not in allowed_levels:
+                return jsonify({
+                    'success': False,
+                    'error': f'Niveau invalide. Choisissez parmi: {", ".join(allowed_levels)}'
+                }), 400
+            
+            # Vérifier si l'utilisateur a le droit d'utiliser ce niveau
+            if not can_use_generation_level(user_id, requested_level):
+                max_level = get_max_allowed_level(user_id)
+                return jsonify({
+                    'success': False,
+                    'error': f'You do not have permission to use the "{requested_level}" level. Your maximum allowed level is "{max_level}".',
+                    'max_level': max_level,
+                    'is_paid': is_paid_user(user_id)
+                }), 403
+            
+            # Sauvegarder le niveau
+            saved = set_user_generation_level(user_id, requested_level)
+            
+            if saved:
+                logger.info(f"✅ Niveau sauvegardé pour user {user_id}: {requested_level}")
+                return jsonify({
+                    'success': True,
+                    'level': requested_level,
+                    'message': f'Generation level set to {requested_level}'
+                })
+            else:
+                return jsonify({
+                    'success': False,
+                    'error': 'Failed to save generation level'
+                }), 500
+            
+        except Exception as e:
+            logger.error(f"Erreur dans set_user_generation_level_route: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
