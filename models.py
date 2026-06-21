@@ -1,4 +1,4 @@
- """
+"""
 Modèles SQLAlchemy pour Mindus Forge
 Définit la structure des tables PostgreSQL pour l'application
 Version avec gestion des sessions de chat, abonnements Stripe, Explore Hub,
