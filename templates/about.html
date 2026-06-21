@@ -7,7 +7,7 @@
   <meta name="description" content="Learn about Mindus Forge - the world's first complete project generation platform in a single prompt. Founded to revolutionize AI-assisted development.">
   
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -140,77 +140,74 @@
       display: block;
     }
 
-    /* Content sections */
-    .content-section {
-      background: white;
-      border-radius: 24px;
-      padding: 32px;
-      margin-bottom: 24px;
-      border: 1px solid #eef2f6;
-      transition: all 0.3s ease;
-    }
-
-    .content-section:hover {
-      border-color: #3b82f6;
-      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
-    }
-
-    .content-section h2 {
-      font-size: 1.8rem;
-      font-weight: 700;
-      margin-bottom: 1.5rem;
-      color: #0f172a;
-    }
-
-    .content-section h3 {
-      font-size: 1.3rem;
-      font-weight: 600;
-      margin: 1.5rem 0 1rem;
-      color: #1e293b;
-    }
-
-    .content-section p {
-      color: #475569;
+    .legal-text p {
+      margin-bottom: 1.2rem;
       line-height: 1.7;
-      margin-bottom: 1rem;
+      color: #334155;
       font-size: 1rem;
     }
-
-    .content-section ul {
-      list-style-type: disc;
-      padding-left: 1.8rem;
-      margin: 1rem 0;
-      color: #475569;
+    
+    .legal-text h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-top: 2.5rem;
+      margin-bottom: 1rem;
+      color: #0f172a;
     }
-
-    .content-section li {
+    
+    .legal-text h3 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+      color: #0f172a;
+    }
+    
+    .legal-text h4 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-top: 1.5rem;
       margin-bottom: 0.5rem;
-      line-height: 1.6;
+      color: #1e293b;
+    }
+    
+    .legal-text ul, .legal-text ol {
+      margin-bottom: 1.5rem;
+      padding-left: 1.8rem;
+      color: #334155;
+    }
+    
+    .legal-text li {
+      margin-bottom: 0.5rem;
+    }
+    
+    .legal-text hr {
+      margin: 2rem 0;
+      border-color: #e2e8f0;
     }
 
-    .badge {
-      background: linear-gradient(135deg, #f0f9ff, #eef2ff);
-      border: 1px solid #bae6fd;
-      border-radius: 100px;
-      padding: 0.25rem 1rem;
-      display: inline-flex;
-      align-items: center;
-      font-size: 0.9rem;
-      color: #0369a1;
+    .highlight-box {
+      background: #f8fafc;
+      border-left: 4px solid #3b82f6;
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.5rem 0;
     }
+    .highlight-box.blue { border-left-color: #3b82f6; }
+    .highlight-box.green { border-left-color: #10b981; }
+    .highlight-box.purple { border-left-color: #8b5cf6; }
 
-    /* Stats grid */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 20px;
-      margin-top: 20px;
+      margin: 2rem 0;
     }
 
     .stat-card {
       background: #f8fafc;
       border-radius: 16px;
-      padding: 20px;
+      padding: 24px 16px;
       text-align: center;
       border: 1px solid #e2e8f0;
       transition: all 0.3s ease;
@@ -235,12 +232,11 @@
       margin-top: 8px;
     }
 
-    /* Values grid */
     .values-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 24px;
-      margin-top: 20px;
+      gap: 20px;
+      margin: 1.5rem 0;
     }
 
     .value-item {
@@ -275,105 +271,16 @@
       height: 24px;
     }
 
-    .value-content h3 {
+    .value-content h4 {
       margin: 0 0 8px 0;
-      font-size: 1.2rem;
+      font-size: 1.1rem;
+      color: #0f172a;
     }
 
     .value-content p {
       margin: 0;
-      font-size: 0.9rem;
-    }
-
-    /* Workflow steps */
-    .workflow-steps {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      margin-top: 20px;
-    }
-
-    .workflow-step {
-      display: flex;
-      gap: 20px;
-      padding: 20px;
-      background: #f8fafc;
-      border-radius: 16px;
-      border-left: 4px solid #3b82f6;
-      transition: all 0.3s ease;
-    }
-
-    .workflow-step:hover {
-      background: white;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    }
-
-    .step-number {
-      width: 48px;
-      height: 48px;
-      background: linear-gradient(135deg, #2563eb, #4f46e5);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: white;
-      flex-shrink: 0;
-    }
-
-    .step-content h3 {
-      margin: 0 0 8px 0;
-      font-size: 1.2rem;
-    }
-
-    .step-content p {
-      margin: 0;
-    }
-
-    /* FAQ items */
-    .faq-item {
-      border: 1px solid #e2e8f0;
-      border-radius: 16px;
-      margin-bottom: 16px;
-      overflow: hidden;
-      transition: all 0.3s ease;
-    }
-
-    .faq-item:hover {
-      border-color: #3b82f6;
-    }
-
-    .faq-question {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 20px;
-      background: white;
-      border: none;
-      cursor: pointer;
-      text-align: left;
-      font-weight: 600;
-      font-size: 1rem;
-      color: #0f172a;
-      transition: background 0.2s;
-    }
-
-    .faq-question:hover {
-      background: #f8fafc;
-    }
-
-    .faq-answer {
-      padding: 0 20px 20px 20px;
+      font-size: 0.95rem;
       color: #475569;
-      line-height: 1.6;
-      border-top: 1px solid #e2e8f0;
-      background: #fafafa;
-    }
-
-    .faq-answer.hidden {
-      display: none;
     }
 
     /* Footer Styles */
@@ -391,21 +298,17 @@
     }
 
     @media (max-width: 768px) {
-      .content-section {
-        padding: 20px;
-      }
-      .content-section h2 {
+      .legal-text h2 {
         font-size: 1.5rem;
+      }
+      .legal-text h3 {
+        font-size: 1.3rem;
       }
       .values-grid {
         grid-template-columns: 1fr;
       }
-      .workflow-step {
-        flex-direction: column;
-        text-align: center;
-      }
-      .step-number {
-        margin: 0 auto;
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
       }
     }
   </style>
@@ -426,10 +329,8 @@
 
       <div class="hidden md:flex items-center space-x-10">
         <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
-        <a href="/#features" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-        <a href="/#how_it_works" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">How it works</a>
-        <a href="/#faq" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
         <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+        <a href="/generation-levels" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Levels</a>
         <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">About</a>
       </div>
 
@@ -448,11 +349,9 @@
     <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
       <div class="flex flex-col space-y-2">
         <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
-        <a href="/#features" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
-        <a href="/#how_it_works" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">How it works</a>
-        <a href="/#faq" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">FAQ</a>
-        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium">Pricing</a>
-        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-blue-600 font-medium">About</a>
+        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+        <a href="/generation-levels" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Levels</a>
+        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">About</a>
         <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
           <i data-lucide="github" class="w-5 h-5"></i>
           <span>Sign in</span>
@@ -473,14 +372,13 @@
         Mindus: <span class="text-gradient-modern block mt-2">The Future of Development</span>
       </h1>
       <p class="text-lg text-slate-600 mt-6 max-w-2xl mx-auto">
-        Founded in June 2025, Mindus is the first company to offer a single-prompt project generation platform.
-        We brought together the best talent to create an autonomous, resilient, and contextual agent.
+        Founded in June 2025, Mindus is the first company to offer a single-prompt project generation platform. We brought together the best talent to create an autonomous, resilient, and contextual agent.
       </p>
       <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 mx-auto mt-8 rounded-full"></div>
     </section>
 
     <!-- Stats Section -->
-    <div class="max-w-4xl mx-auto px-4 md:px-6 mb-12">
+    <div class="max-w-4xl mx-auto px-4 md:px-6 mb-8">
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-number">2025</div>
@@ -501,243 +399,200 @@
       </div>
     </div>
 
-    <!-- Story Section -->
-    <div class="max-w-4xl mx-auto px-4 md:px-6 mb-8">
-      <div class="content-section">
-        <h2>A Vision, A Date, A Revolution</h2>
-        <p>Mindus was founded in June 2025 with a clear ambition: to become the world's first platform for single-prompt project generation. While code assistants were limited to line-by-line suggestions, our founders envisioned an autonomous agent capable of understanding entire business contexts and generating complete projects, from architecture to deployment.</p>
-        
-        <p>Based in Paris, our company brings together experts in artificial intelligence, compilers, and developer experience. We designed Mindus Forge as a tool that reads your existing repository, respects your naming conventions, and produces code ready to be pushed, tested, and deployed.</p>
-        
-        <p>In just a few months, we've attracted a community of demanding beta testers: tech startups, IT services companies, and research labs. Their feedback shaped our product: offline resilience, automatic Git sync, and a Gemini-powered prompt enhancer.</p>
-        
-        <p>We are not a simple completion tool. Mindus Forge analyzes the complete structure of your repositories, detects the frameworks used, and generates code in appropriate subfolders. The developer remains master of their architecture but saves considerable time on implementation.</p>
-        
-        <p>Today, Mindus is a team of 35 passionate people, offices in Paris, and a community of over 2,000 active developers. We were selected by Google for the "AI First" program and work hand in hand with the Gemini teams to push the boundaries of code generation.</p>
-      </div>
-    </div>
+    <!-- Main Content -->
+    <div class="max-w-4xl mx-auto px-4 md:px-6 legal-text pb-12">
+      
+      <!-- Story -->
+      <h2>1. A Vision, A Date, A Revolution</h2>
+      <p>
+        Mindus was founded in June 2025 with a clear ambition: to become the world's first platform for single-prompt project generation. While code assistants were limited to line-by-line suggestions, our founders envisioned an autonomous agent capable of understanding entire business contexts and generating complete projects, from architecture to deployment.
+      </p>
+      <p>
+        Based in Paris, our company brings together experts in artificial intelligence, compilers, and developer experience. We designed Mindus Forge as a tool that reads your existing repository, respects your naming conventions, and produces code ready to be pushed, tested, and deployed.
+      </p>
+      <p>
+        In just a few months, we've attracted a community of demanding beta testers: tech startups, IT services companies, and research labs. Their feedback shaped our product: offline resilience, automatic Git sync, and a Gemini-powered prompt enhancer.
+      </p>
+      <p>
+        We are not a simple completion tool. Mindus Forge analyzes the complete structure of your repositories, detects the frameworks used, and generates code in appropriate subfolders. The developer remains master of their architecture but saves considerable time on implementation.
+      </p>
+      <p>
+        Today, Mindus is a team of 35 passionate people, offices in Paris, and a community of over 2,000 active developers. We were selected by Google for the "AI First" program and work hand in hand with the Gemini teams to push the boundaries of code generation.
+      </p>
 
-    <!-- Mission & Values -->
-    <div class="max-w-4xl mx-auto px-4 md:px-6 mb-8">
-      <div class="content-section">
-        <div class="text-center mb-8">
-          <div class="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
-            <i data-lucide="target" class="w-4 h-4 mr-2"></i>
-            Mission & Values
-          </div>
-          <h2>Why Mindus Exists</h2>
-        </div>
-        
-        <div class="values-grid">
-          <div class="value-item">
-            <div class="value-icon">
-              <i data-lucide="gem"></i>
-            </div>
-            <div class="value-content">
-              <h3>Single-prompt pioneer</h3>
-              <p>Mindus is the first software company to offer complete project generation in a single prompt. Where others complete code, we build folders, tests, and configurations.</p>
-            </div>
-          </div>
-          
-          <div class="value-item">
-            <div class="value-icon">
-              <i data-lucide="building"></i>
-            </div>
-            <div class="value-content">
-              <h3>A French company</h3>
-              <p>Based in Paris, we develop sovereign technology that respects data and interoperates with Git, GitHub, and GitLab ecosystems.</p>
-            </div>
-          </div>
-          
-          <div class="value-item">
-            <div class="value-icon">
-              <i data-lucide="bot"></i>
-            </div>
-            <div class="value-content">
-              <h3>Agent, not a copilot</h3>
-              <p>Our AI acts as a senior architect. It analyzes, generates, tests, and fixes autonomously, freeing developers from repetitive tasks.</p>
-            </div>
-          </div>
-          
-          <div class="value-item">
-            <div class="value-icon">
-              <i data-lucide="zap"></i>
-            </div>
-            <div class="value-content">
-              <h3>Contextual generation</h3>
-              <p>Forge never starts from scratch. It syncs with your existing codebase and generates in dedicated subfolders without overwriting your work.</p>
-            </div>
-          </div>
-        </div>
-        
-        <div class="mt-8 p-6 bg-slate-50 rounded-xl border border-slate-200">
-          <h3 class="text-xl font-bold mb-3 text-slate-800">Our Manifesto</h3>
-          <p class="italic text-slate-600">"We believe developers should focus on design and user experience, not repetitive code writing. Mindus Forge acts as a tireless junior software architect: it understands context, generates skeletons, tests, and integrates perfectly with your Git. We bet on resilience: even offline, you keep forging. In June 2025, we planted the first tree of an intelligent code forest."</p>
-          <p class="text-slate-500 mt-3">— The founders, Paris</p>
-        </div>
-      </div>
-    </div>
+      <hr />
 
-    <!-- Team & Achievements -->
-    <div class="max-w-4xl mx-auto px-4 md:px-6 mb-8">
-      <div class="content-section">
-        <div class="text-center mb-8">
-          <div class="inline-flex items-center px-4 py-2 bg-slate-100 rounded-full text-slate-700 text-sm font-medium mb-4 border border-slate-200">
-            <i data-lucide="award" class="w-4 h-4 mr-2"></i>
-            The Team Behind the Forge
-          </div>
-          <h2>Experts Serving AI</h2>
-        </div>
-        
-        <p>Our founders bring over 30 years of combined experience in AI and compilers. Before Mindus, they led teams at Google DeepMind, Microsoft Research, and GitHub Next. Their observation was simple: existing code assistants are reactive, not proactive. So they designed an agent capable of generating entire projects, from architecture to unit tests.</p>
-        
-        <p>Today, the technical team brings together specialists in NLP, static analysis, and continuous integration. We work closely with Google to integrate the latest advances in Gemini models, while developing our own contextual orchestration layer.</p>
-        
-        <div class="mt-6 p-5 bg-slate-50 rounded-xl border border-slate-200">
-          <h3 class="font-bold text-lg mb-3">Key Milestones</h3>
-          <ul>
-            <li>Founders from Google DeepMind and top French engineering schools.</li>
-            <li>€12M funding round in July 2025 to accelerate R&D.</li>
-            <li>Strategic partnership with Google Cloud for Gemini Pro models access.</li>
-            <li>500+ developers in early-access, generating thousands of projects weekly.</li>
-          </ul>
-        </div>
+      <!-- Mission & Values -->
+      <h2>2. Mission & Values</h2>
+      <div class="highlight-box blue">
+        <p class="font-medium text-slate-800">Our Manifesto</p>
+        <p class="italic text-slate-600">"We believe developers should focus on design and user experience, not repetitive code writing. Mindus Forge acts as a tireless junior software architect: it understands context, generates skeletons, tests, and integrates perfectly with your Git. We bet on resilience: even offline, you keep forging. In June 2025, we planted the first tree of an intelligent code forest."</p>
+        <p class="text-slate-500 mt-2">— The founders, Paris</p>
       </div>
-    </div>
 
-    <!-- How It Works -->
-    <div class="max-w-4xl mx-auto px-4 md:px-6 mb-8">
-      <div class="content-section">
-        <div class="text-center mb-8">
-          <div class="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-4 border border-blue-200">
-            <i data-lucide="workflow" class="w-4 h-4 mr-2"></i>
-            Intelligent Workflow
+      <div class="values-grid">
+        <div class="value-item">
+          <div class="value-icon">
+            <i data-lucide="gem"></i>
           </div>
-          <h2>From <span class="text-gradient-modern">Idea</span> to Push</h2>
-          <p class="text-slate-600 mt-2">A frictionless workflow, just 4 steps</p>
+          <div class="value-content">
+            <h4>Single-prompt pioneer</h4>
+            <p>Mindus is the first software company to offer complete project generation in a single prompt. Where others complete code, we build folders, tests, and configurations.</p>
+          </div>
         </div>
         
-        <div class="workflow-steps">
-          <div class="workflow-step">
-            <div class="step-number">1</div>
-            <div class="step-content">
-              <h3>You have an idea</h3>
-              <p>Express it in natural language: "I want a JWT authentication module with refresh token, PostgreSQL storage, and routes prefixed with /auth". Forge understands the context, underlying technologies, and associated best practices.</p>
-            </div>
+        <div class="value-item">
+          <div class="value-icon">
+            <i data-lucide="building"></i>
           </div>
-          
-          <div class="workflow-step">
-            <div class="step-number">2</div>
-            <div class="step-content">
-              <h3>Forge analyzes your repository</h3>
-              <p>Our agent traverses your existing project structure, detects frameworks (React, Spring, Django, etc.), naming conventions, and identifies dependencies. It modifies nothing but builds a complete mental map of your architecture to generate perfectly adapted code.</p>
-            </div>
+          <div class="value-content">
+            <h4>A French company</h4>
+            <p>Based in Paris, we develop sovereign technology that respects data and interoperates with Git, GitHub, and GitLab ecosystems.</p>
           </div>
-          
-          <div class="workflow-step">
-            <div class="step-number">3</div>
-            <div class="step-content">
-              <h3>Generation in subfolder</h3>
-              <p>Forge creates a dedicated folder (default ./forge/[feature]/) and generates all the code: source files, unit tests, documentation, Docker configuration if needed, and even usage examples. Everything is ready to use, without ever overwriting your existing files.</p>
-            </div>
+        </div>
+        
+        <div class="value-item">
+          <div class="value-icon">
+            <i data-lucide="bot"></i>
           </div>
-          
-          <div class="workflow-step">
-            <div class="step-number">4</div>
-            <div class="step-content">
-              <h3>Review and push</h3>
-              <p>You review the generated code, run it, modify it if needed. Then, with one command, Forge commits and pushes to your repository, creates a dedicated branch, and even opens a Pull Request if you wish. GitHub/GitLab integration is seamless.</p>
-            </div>
+          <div class="value-content">
+            <h4>Agent, not a copilot</h4>
+            <p>Our AI acts as a senior architect. It analyzes, generates, tests, and fixes autonomously, freeing developers from repetitive tasks.</p>
+          </div>
+        </div>
+        
+        <div class="value-item">
+          <div class="value-icon">
+            <i data-lucide="zap"></i>
+          </div>
+          <div class="value-content">
+            <h4>Contextual generation</h4>
+            <p>Forge never starts from scratch. It syncs with your existing codebase and generates in dedicated subfolders without overwriting your work.</p>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- FAQ -->
-    <div class="max-w-4xl mx-auto px-4 md:px-6 mb-8">
-      <div class="content-section">
-        <div class="text-center mb-8">
-          <div class="inline-flex items-center px-4 py-2 bg-slate-100 rounded-full text-slate-700 text-sm font-medium mb-4 border border-slate-200">
-            <i data-lucide="help-circle" class="w-4 h-4 mr-2"></i>
-            Frequently Asked Questions
-          </div>
-          <h2>Technical <span class="text-gradient-modern">Questions</span></h2>
-          <p class="text-slate-600 mt-2">Everything you need to know about Mindus</p>
-        </div>
-        
-        <div class="faq-list">
-          <div class="faq-item">
-            <button class="faq-question" data-index="0">
-              <span>Is Mindus truly the first to offer single-prompt generation?</span>
-              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-500 transition-transform"></i>
-            </button>
-            <div class="faq-answer hidden" data-answer="0">
-              Yes, we hold a major technological advantage: our contextual analysis and file tree generation engine allows us to create complete projects, whereas competitors only generate code fragments. Mindus Forge is the first AI project creation agent.
-            </div>
-          </div>
-          
-          <div class="faq-item">
-            <button class="faq-question" data-index="1">
-              <span>How do you guarantee existing code is not destroyed?</span>
-              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-500 transition-transform"></i>
-            </button>
-            <div class="faq-answer hidden" data-answer="1">
-              Our algorithm reads your repository, identifies folders, conventions, and generates in a dedicated forge/ subfolder (configurable). No files are modified without explicit validation. You remain in full control.
-            </div>
-          </div>
-          
-          <div class="faq-item">
-            <button class="faq-question" data-index="2">
-              <span>Can I use Mindus Forge offline?</span>
-              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-500 transition-transform"></i>
-            </button>
-            <div class="faq-answer hidden" data-answer="2">
-              Absolutely. Resilience is our trademark. In case of network interruption, Forge switches to local mode, saves all your modifications, and automatically syncs upon reconnection.
-            </div>
-          </div>
-          
-          <div class="faq-item">
-            <button class="faq-question" data-index="3">
-              <span>Which languages are natively supported?</span>
-              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-500 transition-transform"></i>
-            </button>
-            <div class="faq-answer hidden" data-answer="3">
-              JavaScript/TypeScript, Python, Java, Go, Rust, PHP, Ruby, and C# are supported. We add adapters every month. The engine also adapts to frameworks (React, Spring, Django, etc.).
-            </div>
-          </div>
-          
-          <div class="faq-item">
-            <button class="faq-question" data-index="4">
-              <span>Does Mindus offer enterprise support?</span>
-              <i data-lucide="chevron-down" class="w-5 h-5 text-slate-500 transition-transform"></i>
-            </button>
-            <div class="faq-answer hidden" data-answer="4">
-              Yes, we support large teams with dedicated plans including SLA, SSO integration, and an account manager. Contact us for a personalized demo.
-            </div>
-          </div>
-        </div>
+      <hr />
+
+      <!-- Team & Achievements -->
+      <h2>3. The Team Behind the Forge</h2>
+      <p>
+        Our founders bring over 30 years of combined experience in AI and compilers. Before Mindus, they led teams at Google DeepMind, Microsoft Research, and GitHub Next. Their observation was simple: existing code assistants are reactive, not proactive. So they designed an agent capable of generating entire projects, from architecture to unit tests.
+      </p>
+      <p>
+        Today, the technical team brings together specialists in NLP, static analysis, and continuous integration. We work closely with Google to integrate the latest advances in Gemini models, while developing our own contextual orchestration layer.
+      </p>
+
+      <div class="highlight-box green">
+        <p class="font-medium text-slate-800">Key Milestones</p>
+        <ul>
+          <li>Founders from Google DeepMind and top French engineering schools.</li>
+          <li>€12M funding round in July 2025 to accelerate R&D.</li>
+          <li>Strategic partnership with Google Cloud for Gemini Pro models access.</li>
+          <li>500+ developers in early-access, generating thousands of projects weekly.</li>
+        </ul>
       </div>
-    </div>
 
-    <!-- CTA -->
-    <div class="max-w-4xl mx-auto px-4 md:px-6 mb-8">
-      <div class="gradient-border p-8 md:p-12 rounded-3xl text-center" style="background: white;">
-        <h2 class="text-3xl md:text-4xl font-bold mb-4">Ready to <span class="text-gradient-modern">forge</span> with us?</h2>
-        <p class="text-lg text-slate-600 mb-8 max-w-2xl mx-auto">Join the first single-prompt project generation platform.</p>
-        <div class="flex flex-col sm:flex-row justify-center gap-4">
-          <a href="/connect" class="btn-primary px-8 py-4 rounded-xl font-semibold text-lg inline-flex items-center justify-center shadow-lg">
-            <i data-lucide="zap" class="w-5 h-5 mr-2"></i>
+      <hr />
+
+      <!-- How It Works -->
+      <h2>4. From Idea to Push</h2>
+      <p>A frictionless workflow, just 4 steps:</p>
+
+      <h3>4.1 You have an idea</h3>
+      <p>Express it in natural language: "I want a JWT authentication module with refresh token, PostgreSQL storage, and routes prefixed with /auth". Forge understands the context, underlying technologies, and associated best practices.</p>
+
+      <h3>4.2 Forge analyzes your repository</h3>
+      <p>Our agent traverses your existing project structure, detects frameworks (React, Spring, Django, etc.), naming conventions, and identifies dependencies. It modifies nothing but builds a complete mental map of your architecture to generate perfectly adapted code.</p>
+
+      <h3>4.3 Generation in subfolder</h3>
+      <p>Forge creates a dedicated folder (default ./forge/[feature]/) and generates all the code: source files, unit tests, documentation, Docker configuration if needed, and even usage examples. Everything is ready to use, without ever overwriting your existing files.</p>
+
+      <h3>4.4 Review and push</h3>
+      <p>You review the generated code, run it, modify it if needed. Then, with one command, Forge commits and pushes to your repository, creates a dedicated branch, and even opens a Pull Request if you wish. GitHub/GitLab integration is seamless.</p>
+
+      <hr />
+
+      <!-- FAQ -->
+      <h2>5. Frequently Asked Questions</h2>
+
+      <h3>Is Mindus truly the first to offer single-prompt generation?</h3>
+      <p>Yes, we hold a major technological advantage: our contextual analysis and file tree generation engine allows us to create complete projects, whereas competitors only generate code fragments. Mindus Forge is the first AI project creation agent.</p>
+
+      <h3>How do you guarantee existing code is not destroyed?</h3>
+      <p>Our algorithm reads your repository, identifies folders, conventions, and generates in a dedicated forge/ subfolder (configurable). No files are modified without explicit validation. You remain in full control.</p>
+
+      <h3>Can I use Mindus Forge offline?</h3>
+      <p>Absolutely. Resilience is our trademark. In case of network interruption, Forge switches to local mode, saves all your modifications, and automatically syncs upon reconnection.</p>
+
+      <h3>Which languages are natively supported?</h3>
+      <p>JavaScript/TypeScript, Python, Java, Go, Rust, PHP, Ruby, and C# are supported. We add adapters every month. The engine also adapts to frameworks (React, Spring, Django, etc.).</p>
+
+      <h3>Does Mindus offer enterprise support?</h3>
+      <p>Yes, we support large teams with dedicated plans including SLA, SSO integration, and an account manager. Contact us for a personalized demo.</p>
+
+      <hr />
+
+      <!-- CTA -->
+      <div class="bg-blue-50/50 rounded-xl p-8 border border-blue-100 text-center mt-8">
+        <i data-lucide="sparkles" class="w-10 h-10 text-blue-500 mx-auto mb-4"></i>
+        <h4 class="text-xl font-bold mb-2">Ready to Forge with Us?</h4>
+        <p class="text-slate-600 mb-4">Join the first single-prompt project generation platform.</p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="/connect" class="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all shadow-md hover:shadow-lg">
+            <i data-lucide="zap" class="w-5 h-5"></i>
             Start for free
           </a>
-          <a href="/connect" class="btn-secondary px-8 py-4 rounded-xl font-semibold text-lg inline-flex items-center justify-center">
-            <i data-lucide="calendar" class="w-5 h-5 mr-2"></i>
-            Schedule a demo
+          <a href="/pricing" class="inline-flex items-center gap-2 px-6 py-3 bg-white hover:bg-slate-50 text-slate-700 rounded-xl border border-slate-200 transition-all">
+            <i data-lucide="credit-card" class="w-5 h-5"></i>
+            View Pricing
           </a>
         </div>
-        <p class="text-sm text-slate-500 mt-6 flex items-center justify-center">
+        <p class="text-sm text-slate-500 mt-4 flex items-center justify-center">
           <i data-lucide="shield" class="w-4 h-4 mr-2"></i>
           No commitment, cancel anytime
         </p>
+      </div>
+
+      <!-- Quick Links to Other Pages -->
+      <div class="bg-slate-50/50 rounded-xl p-8 border border-slate-200 text-center mt-8">
+        <i data-lucide="book-open" class="w-10 h-10 text-slate-500 mx-auto mb-4"></i>
+        <h4 class="text-xl font-bold mb-2">Explore More</h4>
+        <p class="text-slate-600 mb-4">Discover our platform, pricing, and legal documents.</p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="/mindus_forge" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl border border-slate-200 transition-all">
+            <i data-lucide="hammer" class="w-4 h-4"></i>
+            Mindus Forge
+          </a>
+          <a href="/pricing" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl border border-slate-200 transition-all">
+            <i data-lucide="credit-card" class="w-4 h-4"></i>
+            Pricing
+          </a>
+          <a href="/generation-levels" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl border border-slate-200 transition-all">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            Generation Levels
+          </a>
+        </div>
+      </div>
+
+      <!-- Footer Info -->
+      <div class="mt-12 text-sm text-slate-400 text-center border-t border-slate-200 pt-8">
+        <p>Mindus SAS – 15 rue de la République, 69001 Lyon – RCS Lyon 928 374 837 – VAT FR23928374837</p>
+        <p class="mt-2">Publication Director: Alexandre Moreau, CEO</p>
+      </div>
+
+    </div>
+
+    <!-- Back to Home Link -->
+    <div class="max-w-4xl mx-auto px-4 md:px-6 mt-8">
+      <div class="border-t border-slate-200 pt-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+        <div>
+          <span class="text-slate-500 text-sm">Consolidated version as of May 24, 2026</span>
+          <p class="text-slate-600 mt-1">Also see our <a href="/privacy" class="text-blue-600 underline decoration-blue-300">Privacy Policy</a> and <a href="/terme" class="text-blue-600 underline decoration-blue-300">Terms of Service</a>.</p>
+        </div>
+        <a href="/" class="btn-secondary px-6 py-3 rounded-xl inline-flex items-center gap-2 bg-white border border-slate-200 hover:border-blue-300 transition-all">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i> Back to Home
+        </a>
       </div>
     </div>
 
@@ -746,8 +601,10 @@
   <!-- Footer - Dark Professional -->
   <footer class="footer-dark">
     <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
+      <!-- Main Footer Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
         
+        <!-- Brand Column -->
         <div class="lg:col-span-2">
           <div class="flex items-center space-x-3 mb-6">
             <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-10 w-auto">
@@ -759,12 +616,19 @@
             The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
           </p>
           <div class="flex space-x-4">
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors"><i data-lucide="github" class="w-5 h-5"></i></a>
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors"><i data-lucide="twitter" class="w-5 h-5"></i></a>
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors"><i data-lucide="linkedin" class="w-5 h-5"></i></a>
+            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+              <i data-lucide="github" class="w-5 h-5"></i>
+            </a>
+            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+              <i data-lucide="twitter" class="w-5 h-5"></i>
+            </a>
+            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+              <i data-lucide="linkedin" class="w-5 h-5"></i>
+            </a>
           </div>
         </div>
         
+        <!-- Platform Column -->
         <div>
           <h4 class="text-white font-semibold text-base mb-4">Platform</h4>
           <ul class="space-y-3">
@@ -775,6 +639,7 @@
           </ul>
         </div>
         
+        <!-- Product Column -->
         <div>
           <h4 class="text-white font-semibold text-base mb-4">Product</h4>
           <ul class="space-y-3">
@@ -785,22 +650,28 @@
           </ul>
         </div>
         
+        <!-- Legal Column -->
         <div>
           <h4 class="text-white font-semibold text-base mb-4">Legal</h4>
           <ul class="space-y-3">
             <li><a href="/privacy" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Privacy Policy</a></li>
             <li><a href="/terme" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Terms of Service</a></li>
             <li><a href="/notice" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Legal Notice</a></li>
+            <li><a href="/generation-levels" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Generation Levels</a></li>
           </ul>
         </div>
       </div>
       
+      <!-- Bottom Bar -->
       <div class="pt-8 border-t border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
-        <p class="text-slate-500 text-sm">© 2026 Mindus Forge. All rights reserved.</p>
+        <p class="text-slate-500 text-sm">
+          © 2026 Mindus Forge. All rights reserved.
+        </p>
         <div class="flex space-x-6">
           <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Privacy</a>
           <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Terms</a>
           <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Legal</a>
+          <a href="/generation-levels" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Levels</a>
         </div>
       </div>
     </div>
@@ -839,28 +710,6 @@
     } else {
       nav.classList.remove('scrolled');
     }
-  });
-  
-  // FAQ toggles
-  const faqQuestions = document.querySelectorAll('.faq-question');
-  faqQuestions.forEach(question => {
-    question.addEventListener('click', function() {
-      const index = this.getAttribute('data-index');
-      const answer = document.querySelector(`.faq-answer[data-answer="${index}"]`);
-      const icon = this.querySelector('i');
-      
-      if (answer) {
-        answer.classList.toggle('hidden');
-        if (icon) {
-          if (answer.classList.contains('hidden')) {
-            icon.setAttribute('data-lucide', 'chevron-down');
-          } else {
-            icon.setAttribute('data-lucide', 'chevron-up');
-          }
-          if (window.lucide) lucide.createIcons();
-        }
-      }
-    });
   });
   
   // Smooth scroll for anchor links
