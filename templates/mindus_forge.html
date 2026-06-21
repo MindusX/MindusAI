@@ -28,6 +28,9 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     
     <style>
+        /* ============================================================
+           STYLES GÉNÉRAUX
+           ============================================================ */
         * {
             margin: 0;
             padding: 0;
@@ -71,8 +74,50 @@
         }
 
         /* ============================================================
-        ANIMATION DE FOND PENDANT L'ANALYSE DE DÉPÔT
-        ============================================================ */
+           NOTIFICATIONS - STYLES
+           ============================================================ */
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.3rem;
+            border-radius: 9999px;
+            border: 2px solid white;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .notification-badge.hidden {
+            display: none;
+        }
+
+        .notif-bell-btn {
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+        }
+
+        .notif-bell-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1f2937;
+        }
+
+        /* ============================================================
+           ANIMATION DE FOND PENDANT L'ANALYSE DE DÉPÔT
+           ============================================================ */
         .analysis-background {
             position: fixed;
             top: 0;
@@ -152,6 +197,9 @@
             font-weight: 600;
         }
 
+        /* ============================================================
+           AUTRES STYLES
+           ============================================================ */
         .sidebar, main, .forge-modal-content, .repo-modal-content {
             position: relative;
             z-index: 1;
@@ -620,7 +668,9 @@
             box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
         }
 
-        /* Level selector styles */
+        /* ============================================================
+           LEVEL SELECTOR - STYLES CORRIGÉS
+           ============================================================ */
         .level-trigger {
             display: flex;
             align-items: center;
@@ -634,6 +684,8 @@
             backdrop-filter: blur(4px);
             font-size: 13px;
             font-weight: 500;
+            position: relative;
+            z-index: 20;
         }
         .level-trigger:hover {
             background: rgba(255,255,255,0.8);
@@ -707,6 +759,7 @@
             color: #b45309;
         }
 
+        /* LE MENU DÉROULANT - CORRECTION CRITIQUE */
         .level-card {
             position: absolute;
             top: calc(100% + 8px);
@@ -717,13 +770,15 @@
             z-index: 100;
             opacity: 0;
             visibility: hidden;
-            transform: translateY(-8px);
-            transition: all 0.2s ease;
+            transform: translateY(-8px) scale(0.95);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            background: white;
+            box-shadow: 0 20px 60px -15px rgba(0,0,0,0.2);
         }
         .level-card.open {
             opacity: 1;
             visibility: visible;
-            transform: translateY(0);
+            transform: translateY(0) scale(1);
         }
         .level-card .divider {
             height: 1px;
@@ -731,7 +786,10 @@
             margin: 4px 12px;
         }
 
-        /* Active repository in input area */
+        /* ============================================================
+           FIN STYLES LEVEL SELECTOR
+           ============================================================ */
+
         .input-repo-badge {
             display: inline-flex;
             align-items: center;
@@ -954,18 +1012,19 @@
                     <button @click="openForgeModal" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Forge - Generate and push code">
                         <i data-lucide="hammer" class="w-5 h-5"></i>
                     </button>
-                    <!-- Supprimé le badge de dépôt ici - déplacé en bas -->
                 </div>
 
-                <!-- GENERATION LEVEL SELECTOR -->
-                <div class="flex items-center gap-2 relative">
-                    <button @click="levelMenuOpen = !levelMenuOpen" class="level-trigger" :class="{'border-blue-400 bg-white/80': levelMenuOpen}">
+                <!-- ============================================================
+                     LEVEL SELECTOR - AVEC Z-INDEX CORRIGÉ
+                     ============================================================ -->
+                <div class="flex items-center gap-2 relative" style="z-index: 50;">
+                    <button @click="toggleLevelMenu()" class="level-trigger" :class="{'border-blue-400 bg-white/80': levelMenuOpen}">
                         <span class="level-dot" :class="`level-dot-${generationLevel}`"></span>
                         <span x-text="generationLevelDisplay"></span>
                         <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform" :class="levelMenuOpen ? 'rotate-180' : ''"></i>
                     </button>
 
-                    <!-- Level Menu Card -->
+                    <!-- LEVEL MENU CARD -->
                     <div class="level-card" :class="{'open': levelMenuOpen}" @click.outside="levelMenuOpen = false">
                         <button @click="selectLevel('fast')" class="level-menu-item" :class="{'active': generationLevel === 'fast'}">
                             <span class="level-dot level-dot-fast"></span>
@@ -1005,6 +1064,16 @@
                             <span>✓ All levels unlocked</span>
                         </div>
                     </div>
+                </div>
+
+                <!-- ============================================================
+                     BOUTON DE NOTIFICATIONS AVEC BADGE
+                     ============================================================ -->
+                <div class="flex items-center gap-1">
+                    <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span id="notification-count" class="notification-badge hidden">0</span>
+                    </button>
                 </div>
             </div>
         </header>
@@ -1357,7 +1426,7 @@
                     <button @click="stopStreaming" class="ml-auto text-white/70 hover:text-white text-xs px-2 py-1 rounded-full bg-white/10 hover:bg-white/20 transition-colors">Stop</button>
                 </div>
                 
-                <!-- Active Context Section (DÉPLACÉ ICI) -->
+                <!-- Active Context Section -->
                 <div x-show="activeRepository" class="context-section p-3 mb-3" :class="{'analyzing': isLoadingRepository}">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -1488,6 +1557,12 @@
         </footer>
     </main>
 
+    <!-- ============================================================
+         PANEL DE NOTIFICATIONS (INCLUS)
+         ============================================================ -->
+    <div id="notifications-container"></div>
+    {% include 'notifications_panel.html' %}
+
     <div x-show="showToast" x-transition.opacity.duration.300ms class="success-toast" x-text="toastMessage" x-cloak></div>
 
     <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden" x-transition.opacity x-cloak></div>
@@ -1569,7 +1644,7 @@
                 
                 userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
                 
-                // Generation Level
+                // Generation Level - CORRIGÉ AVEC toggleLevelMenu()
                 generationLevel: 'fast',
                 levelMenuOpen: false,
                 userPlan: 'free_tier',
@@ -1598,8 +1673,20 @@
                     return plans[this.userPlan] || 'Free Plan';
                 },
 
+                // ============================================================
+                // TOGGLE LEVEL MENU - CORRECTION CRITIQUE
+                // ============================================================
+                toggleLevelMenu() {
+                    this.levelMenuOpen = !this.levelMenuOpen;
+                    // Fermer les autres menus ouverts
+                    this.modelMenuOpen = false;
+                    this.importMenuOpen = false;
+                    this.profileMenuOpen = false;
+                    console.log('Level menu toggled:', this.levelMenuOpen);
+                },
+
                 selectLevel(level) {
-                    // CORRECTION: Garder le menu fermé pendant le traitement
+                    // Garder le menu fermé pendant le traitement
                     this.levelMenuOpen = false;
                     
                     const levelInfo = {
@@ -2023,7 +2110,6 @@
                     this.isStreaming = true;
                     this.scrollToNewMessage();
                     
-                    // S'il y a des fichiers, utiliser FormData
                     if (filesToSend.length > 0) {
                         const formData = new FormData();
                         formData.append('prompt', finalMessage);
@@ -2065,7 +2151,6 @@
                             setTimeout(() => initLucide(), 100);
                         }
                     } else {
-                        // Pas de fichiers, utiliser l'API stream normale
                         const aiMessageIndex = this.messages.push({ type: 'assistant', content: '', expanded: true, needsExpansion: false, isStreaming: true }) - 1;
                         
                         try {
