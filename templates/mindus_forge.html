@@ -116,7 +116,7 @@
         }
 
         /* ============================================================
-           LEVEL SELECTOR - STYLES CORRIGÉS POUR MOBILE
+           LEVEL SELECTOR - CORRECTION POUR LE FLOU SUR MOBILE
            ============================================================ */
         .level-trigger {
             display: flex;
@@ -129,6 +129,7 @@
             border: 1px solid rgba(0,0,0,0.08);
             background: rgba(255,255,255,0.5);
             backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
             font-size: 13px;
             font-weight: 500;
             position: relative;
@@ -220,12 +221,14 @@
             color: #b45309;
         }
 
-        /* LE MENU DÉROULANT - CORRECTION POUR MOBILE */
+        /* ============================================================
+           MENU NIVEAU - CORRECTION POUR ÉVITER LE FLOU
+           ============================================================ */
         .level-card {
             position: fixed;
             top: 50%;
             left: 50%;
-            transform: translate(-50%, -50%) scale(0.9);
+            transform: translate(-50%, -50%) scale(0.95);
             width: 320px;
             max-width: 92vw;
             border-radius: 20px;
@@ -238,6 +241,7 @@
             box-shadow: 0 25px 80px -15px rgba(0,0,0,0.3);
             max-height: 80vh;
             overflow-y: auto;
+            /* SUPPRESSION DE backdrop-filter pour éviter le flou */
         }
         .level-card.open {
             opacity: 1;
@@ -250,12 +254,12 @@
             margin: 4px 12px;
         }
 
-        /* Overlay pour le menu niveau */
+        /* Overlay pour le menu niveau - SANS FLOU */
         .level-overlay {
             position: fixed;
             inset: 0;
             background: rgba(0,0,0,0.4);
-            backdrop-filter: blur(4px);
+            /* SUPPRESSION DE backdrop-filter pour éviter le flou */
             z-index: 999;
             opacity: 0;
             visibility: hidden;
@@ -896,6 +900,9 @@
             .level-card {
                 width: 92vw;
                 max-width: 360px;
+                /* S'assurer que le texte reste net */
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
             }
             .level-trigger {
                 font-size: 12px;
@@ -914,7 +921,7 @@
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
 
     <!-- ============================================================
-    OVERLAY POUR LE MENU NIVEAU (MOBILE)
+    OVERLAY POUR LE MENU NIVEAU (MOBILE) - SANS FLOU
     ============================================================ -->
     <div class="level-overlay" :class="{'open': levelMenuOpen}" @click="levelMenuOpen = false"></div>
 
@@ -1095,7 +1102,7 @@
                 </div>
 
                 <!-- ============================================================
-                     LEVEL SELECTOR - CORRIGÉ POUR MOBILE
+                     LEVEL SELECTOR - CORRIGÉ POUR MOBILE (SANS FLOU)
                      ============================================================ -->
                 <div class="flex items-center gap-2 relative" style="z-index: 50;">
                     <button @click.prevent="toggleLevelMenu()" @touchstart.prevent="toggleLevelMenu()" 
@@ -1107,7 +1114,7 @@
                         <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform" :class="levelMenuOpen ? 'rotate-180' : ''"></i>
                     </button>
 
-                    <!-- LEVEL MENU CARD -->
+                    <!-- LEVEL MENU CARD - SANS FLOU -->
                     <div class="level-card" :class="{'open': levelMenuOpen}" @click.outside="levelMenuOpen = false">
                         <button @click="selectLevel('fast')" class="level-menu-item" :class="{'active': generationLevel === 'fast'}">
                             <span class="level-dot level-dot-fast"></span>
@@ -1727,7 +1734,7 @@
                 
                 userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
                 
-                // Generation Level - CORRIGÉ POUR MOBILE
+                // Generation Level
                 generationLevel: 'fast',
                 levelMenuOpen: false,
                 userPlan: 'free_tier',
@@ -1757,7 +1764,7 @@
                 },
 
                 // ============================================================
-                // TOGGLE LEVEL MENU - CORRECTION POUR MOBILE
+                // TOGGLE LEVEL MENU
                 // ============================================================
                 toggleLevelMenu() {
                     this.levelMenuOpen = !this.levelMenuOpen;
