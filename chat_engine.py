@@ -5,6 +5,7 @@ les sessions persistantes et la mémoire contextuelle.
 VERSION SIMPLIFIÉE - Utilise directement la variable d'environnement DEEPSEEK_API_KEY.
 AVEC MÉTHODE D'EXTRACTION DE STRUCTURE DE FICHIERS POUR LE PUSH.
 AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
+AVEC SYSTÈME DE NOTIFICATIONS POUR LES RÉPONSES DU CHAT
 """
 
 import logging
@@ -378,6 +379,40 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             logger.error(f"Erreur generate_session_title: {e}")
             return None
     
+    # ==================== MÉTHODE POUR CRÉER UNE NOTIFICATION DE CHAT ====================
+    
+    def _create_chat_notification(self, user_id: int, conversation_id: str, message_preview: str) -> None:
+        """
+        Crée une notification pour une nouvelle réponse du chat.
+        """
+        try:
+            from notification_handlers import create_notification
+            
+            # Ne pas créer de notification si le message est vide ou trop court
+            if not message_preview or len(message_preview.strip()) < 10:
+                return
+            
+            # Tronquer le message pour le titre
+            title = message_preview[:50] if len(message_preview) > 50 else message_preview
+            if len(message_preview) > 50:
+                title += '...'
+            
+            create_notification(
+                user_id=user_id,
+                notification_type='chat_message',
+                title='💬 Nouvelle réponse',
+                message=f'L\'assistant a répondu: {title}',
+                link=f'/mindus_forge/{conversation_id}',
+                metadata={
+                    'conversation_id': conversation_id,
+                    'message_preview': message_preview[:200]
+                }
+            )
+            logger.info(f"🔔 Notification de chat créée pour user {user_id}")
+            
+        except Exception as e:
+            logger.warning(f"⚠️ Erreur lors de la création de la notification de chat: {e}")
+    
     # ==================== MÉTHODES PRINCIPALES ====================
     
     def send_message(
@@ -385,7 +420,9 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         prompt: str,
         conversation_history: Optional[List[Dict[str, str]]] = None,
         files: Optional[List[Dict[str, Any]]] = None,
-        generation_level: str = 'fast'
+        generation_level: str = 'fast',
+        user_id: Optional[int] = None,
+        conversation_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Méthode principale pour envoyer un message.
@@ -395,6 +432,8 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             conversation_history: Historique de la conversation
             files: Fichiers joints
             generation_level: Niveau de génération ('fast', 'pro', 'advanced')
+            user_id: ID de l'utilisateur (pour les notifications)
+            conversation_id: ID de la conversation (pour les notifications)
         """
         try:
             messages = self._build_messages(prompt, conversation_history, files, generation_level)
@@ -403,6 +442,10 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             response_text = self._call_api(messages)
             
             if response_text:
+                # Créer une notification si user_id et conversation_id sont fournis
+                if user_id and conversation_id:
+                    self._create_chat_notification(user_id, conversation_id, response_text)
+                
                 return {
                     'success': True,
                     'response': response_text,
@@ -429,7 +472,9 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         prompt: str,
         conversation_history: Optional[List[Dict[str, str]]] = None,
         files: Optional[List[Dict[str, Any]]] = None,
-        generation_level: str = 'fast'
+        generation_level: str = 'fast',
+        user_id: Optional[int] = None,
+        conversation_id: Optional[str] = None
     ) -> Generator[str, None, None]:
         """
         Streaming en temps réel via l'API OpenRouter.
@@ -439,6 +484,8 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             conversation_history: Historique de la conversation
             files: Fichiers joints
             generation_level: Niveau de génération ('fast', 'pro', 'advanced')
+            user_id: ID de l'utilisateur (pour les notifications)
+            conversation_id: ID de la conversation (pour les notifications)
         """
         if not self.api_key:
             yield "Erreur: Aucune clé API configurée. Veuillez contacter l'administrateur."
@@ -491,6 +538,8 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                 "Authorization": f"Bearer {self.api_key}"
             }
             
+            full_response = ""
+            
             with self.http_client.stream(
                 "POST",
                 f"{self.base_url}/chat/completions",
@@ -513,15 +562,21 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                                     if chunk_data.get("choices") and len(chunk_data["choices"]) > 0:
                                         delta = chunk_data["choices"][0].get("delta", {})
                                         if delta.get("content"):
-                                            yield delta["content"]
+                                            chunk = delta["content"]
+                                            full_response += chunk
+                                            yield chunk
                                 except json.JSONDecodeError:
                                     continue
-                        
+            
+            # Créer une notification à la fin du streaming
+            if user_id and conversation_id and full_response:
+                self._create_chat_notification(user_id, conversation_id, full_response)
+                
         except Exception as e:
             logger.error(f"Erreur stream_message_realtime: {e}")
             yield f"Erreur: {str(e)}"
     
-    # ==================== NOUVELLE MÉTHODE POUR L'EXTRACTION DE STRUCTURE ====================
+    # ==================== MÉTHODE POUR L'EXTRACTION DE STRUCTURE ====================
     
     def extract_file_structure(self, assistant_message_content: str) -> List[str]:
         """
@@ -602,7 +657,9 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         files_content: str,
         specific_question: str = "",
         conversation_history: Optional[List[Dict[str, str]]] = None,
-        generation_level: str = 'pro'
+        generation_level: str = 'pro',
+        user_id: Optional[int] = None,
+        conversation_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """Analyse un dépôt Git complet avec l'IA."""
         try:
@@ -640,6 +697,10 @@ Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionn
             response_text = self._call_api(messages, temperature=0.3, max_tokens=4096)
             
             if response_text:
+                # Créer une notification si user_id et conversation_id sont fournis
+                if user_id and conversation_id:
+                    self._create_chat_notification(user_id, conversation_id, response_text)
+                
                 return {
                     'success': True,
                     'response': response_text,
@@ -669,7 +730,9 @@ Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionn
         files_content: str,
         specific_question: str = "",
         conversation_history: Optional[List[Dict[str, str]]] = None,
-        generation_level: str = 'pro'
+        generation_level: str = 'pro',
+        user_id: Optional[int] = None,
+        conversation_id: Optional[str] = None
     ) -> Generator[str, None, None]:
         """Analyse avec streaming."""
         if not self.api_key:
@@ -725,6 +788,8 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
                 "Authorization": f"Bearer {self.api_key}"
             }
             
+            full_response = ""
+            
             with self.http_client.stream(
                 "POST",
                 f"{self.base_url}/chat/completions",
@@ -747,9 +812,15 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
                                     if chunk_data.get("choices") and len(chunk_data["choices"]) > 0:
                                         delta = chunk_data["choices"][0].get("delta", {})
                                         if delta.get("content"):
-                                            yield delta["content"]
+                                            chunk = delta["content"]
+                                            full_response += chunk
+                                            yield chunk
                                 except json.JSONDecodeError:
                                     continue
+            
+            # Créer une notification à la fin du streaming
+            if user_id and conversation_id and full_response:
+                self._create_chat_notification(user_id, conversation_id, full_response)
                 
         except Exception as e:
             logger.error(f"Erreur analyze_repository_streaming: {e}")
