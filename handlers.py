@@ -7,6 +7,7 @@ AVEC GESTION COMPLÈTE DES ADMINISTRATEURS (SUPER ADMIN + ADMINS AUTORISÉS)
 AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
 VERSION AVEC DÉBOGAGE AMÉLIORÉ POUR LES CONVERSATIONS
 AVEC GESTION DES DÉPÔTS VIDES (ERREUR 409)
+AVEC SYSTÈME DE NOTIFICATIONS COMPLET
 """
 
 import os
@@ -22,7 +23,7 @@ from flask import session, redirect, url_for, request
 
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
-from models import db, User, ChatMessage, ChatSession, UserPersonalToken, Subscription, VipCode, AuthorizedAdmin
+from models import db, User, ChatMessage, ChatSession, UserPersonalToken, Subscription, VipCode, AuthorizedAdmin, Notification
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)
