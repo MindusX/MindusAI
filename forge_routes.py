@@ -3,6 +3,7 @@ Routes pour le système de forge.
 Blueprint Flask pour la génération de code multi-plateforme et le push direct.
 Version avec support du PAT personnel utilisateur (table user_personal_tokens)
 et déduction automatique des crédits à chaque push.
+AVEC VÉRIFICATION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION (FAST / PRO / ADVANCED)
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -13,7 +14,15 @@ import uuid
 import requests
 
 from models import db, ForgeTask, User, UserPersonalToken
-from handlers import login_required, get_forge_engine, get_user_pat_token
+from handlers import (
+    login_required, 
+    get_forge_engine, 
+    get_user_pat_token,
+    enforce_generation_level,
+    can_use_generation_level,
+    is_paid_user,
+    get_max_allowed_level
+)
 from forge_engine import ForgeEngine
 
 logger = logging.getLogger(__name__)
@@ -40,6 +49,7 @@ def generate_project():
         project_context = data.get('project_context', '')
         branch = data.get('branch', 'main')
         workspace = data.get('workspace', None)
+        requested_level = data.get('generation_level', 'fast')
         
         if not prompt:
             return jsonify({'success': False, 'error': 'Prompt is required'}), 400
@@ -56,6 +66,13 @@ def generate_project():
         if not user_id or not access_token:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
+        # ============================================================
+        # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
+        # ============================================================
+        effective_level = enforce_generation_level(user_id, requested_level)
+        if effective_level != requested_level:
+            logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à {effective_level}")
+        
         # Vérifier les crédits avant de lancer la tâche
         from payments_handlers import get_user_credits
         credits_before = get_user_credits(user_id)
@@ -70,6 +87,7 @@ def generate_project():
             }), 402
         
         logger.info(f"💰 Crédits avant génération: {credits_before} pour user {user_id}")
+        logger.info(f"🎯 Niveau de génération: {effective_level} (demandé: {requested_level})")
         
         new_task = ForgeTask(
             user_id=user_id,
@@ -105,19 +123,21 @@ def generate_project():
             kwargs={
                 'workspace': workspace,
                 'project_context': project_context,
-                'branch': branch
+                'branch': branch,
+                'generation_level': effective_level
             }
         )
         thread.daemon = True
         thread.start()
         
-        logger.info(f"Thread de forge démarré pour tâche {task_uuid}")
+        logger.info(f"Thread de forge démarré pour tâche {task_uuid} (niveau: {effective_level})")
         
         return jsonify({
             'success': True,
             'task_id': task_id,
             'task_uuid': task_uuid,
             'status': 'pending',
+            'generation_level': effective_level,
             'message': 'Project generation started. You can check status at /forge/tasks',
             'status_url': f'/forge/tasks/{task_id}'
         }), 202
@@ -131,7 +151,10 @@ def generate_project():
 @forge_bp.route('/push-direct', methods=['POST'])
 @login_required
 def push_direct():
-    """Route synchrone pour le push direct de code vers Git avec support PAT et déduction des crédits."""
+    """
+    Route synchrone pour le push direct de code vers Git avec support PAT et déduction des crédits.
+    AVEC VÉRIFICATION DU NIVEAU DE GÉNÉRATION.
+    """
     try:
         data = request.get_json()
         
@@ -146,6 +169,7 @@ def push_direct():
         branch = data.get('branch', 'main')
         workspace = data.get('workspace', None)
         commit_message = data.get('commit_message', 'Mindus Forge: Code push')
+        requested_level = data.get('generation_level', 'fast')
         
         if platform not in ['github', 'gitlab', 'bitbucket']:
             return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
@@ -168,6 +192,13 @@ def push_direct():
         
         if not access_token or not user_id:
             return jsonify({'success': False, 'error': 'User not authenticated. Please login again.'}), 401
+        
+        # ============================================================
+        # VÉRIFICATION DU NIVEAU DE GÉNÉRATION
+        # ============================================================
+        effective_level = enforce_generation_level(user_id, requested_level)
+        if effective_level != requested_level:
+            logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à {effective_level}")
         
         # ============================================================
         # VÉRIFIER LES CRÉDITS AVANT LE PUSH
@@ -194,6 +225,7 @@ def push_direct():
         
         logger.info(f"📤 Push direct initié par user {user_id} vers {platform}/{repository_name} ({len(files)} fichiers)")
         logger.info(f"💰 Crédits avant push: {credits_before}")
+        logger.info(f"🎯 Niveau de génération: {effective_level} (demandé: {requested_level})")
         
         for f in files:
             logger.info(f"   📄 {f['path']}")
@@ -292,7 +324,8 @@ def push_direct():
                 'files_count': len(files),
                 'files': [f['path'] for f in files],
                 'credits_used': 1,
-                'credits_remaining': credits_remaining
+                'credits_remaining': credits_remaining,
+                'generation_level': effective_level
             }), 200
         
         else:
@@ -634,4 +667,38 @@ def get_forge_stats():
         
     except Exception as e:
         logger.error(f"Erreur dans get_forge_stats: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@forge_bp.route('/check-level', methods=['GET'])
+@login_required
+def check_generation_level():
+    """
+    Route pour vérifier si un utilisateur peut utiliser un niveau donné.
+    Utile pour le frontend pour déterminer les niveaux disponibles.
+    """
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        requested_level = request.args.get('level', 'fast')
+        
+        # Vérifier si le niveau est autorisé
+        is_allowed = can_use_generation_level(user_id, requested_level)
+        max_level = get_max_allowed_level(user_id)
+        plan_type = get_user_plan_type(user_id) if 'get_user_plan_type' in globals() else 'free_tier'
+        
+        return jsonify({
+            'success': True,
+            'level': requested_level,
+            'is_allowed': is_allowed,
+            'max_level': max_level,
+            'plan_type': plan_type,
+            'is_paid': is_paid_user(user_id)
+        })
+        
+    except Exception as e:
+        logger.error(f"Erreur dans check_generation_level: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
