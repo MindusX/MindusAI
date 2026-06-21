@@ -9,6 +9,7 @@ VERSION AVEC DÉBOGAGE AMÉLIORÉ POUR LES CONVERSATIONS
 AVEC GESTION DES DÉPÔTS VIDES (ERREUR 409)
 AVEC SYSTÈME DE NOTIFICATIONS COMPLET
 AVEC GESTION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION (FAST / PRO / ADVANCED)
+AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 """
 
 import os
@@ -590,7 +591,7 @@ def verify_bitbucket_pat_token(token: str) -> tuple:
 
 
 # ============================================================
-# NOUVELLES FONCTIONS POUR LA GESTION DES NIVEAUX DE GÉNÉRATION
+# FONCTIONS POUR LA GESTION DES NIVEAUX DE GÉNÉRATION
 # ============================================================
 
 def is_paid_user(user_id: int) -> bool:
@@ -728,6 +729,106 @@ def has_vip_plan(user_id: int) -> bool:
         return False
 
 
+# ============================================================
+# NOUVELLES FONCTIONS POUR LA PERSISTANCE DU NIVEAU DE GÉNÉRATION
+# ============================================================
+
+def get_user_generation_level(user_id: int) -> str:
+    """
+    Récupère le niveau de génération préféré de l'utilisateur depuis la base de données.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        Le niveau de génération préféré ('fast', 'pro', ou 'advanced')
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            logger.warning(f"⚠️ Utilisateur {user_id} non trouvé pour récupérer le niveau de génération")
+            return 'fast'
+        
+        # Si l'utilisateur a un niveau préféré, vérifier qu'il est toujours autorisé
+        if user.preferred_generation_level:
+            level = user.preferred_generation_level
+            # Vérifier que le niveau est autorisé pour l'utilisateur
+            if can_use_generation_level(user_id, level):
+                logger.info(f"📌 Niveau préféré chargé pour user {user_id}: {level}")
+                return level
+            else:
+                # Si le niveau n'est plus autorisé, retourner 'fast'
+                logger.info(f"ℹ️ Niveau préféré {level} non autorisé pour user {user_id}, retour à 'fast'")
+                return 'fast'
+        
+        # Si aucun niveau préféré, utiliser la logique par défaut
+        default_level = 'advanced' if is_paid_user(user_id) else 'fast'
+        logger.info(f"📌 Aucun niveau préféré pour user {user_id}, utilisation du niveau par défaut: {default_level}")
+        return default_level
+        
+    except Exception as e:
+        logger.error(f"Erreur get_user_generation_level pour user {user_id}: {e}")
+        return 'fast'
+
+
+def set_user_generation_level(user_id: int, level: str) -> bool:
+    """
+    Sauvegarde le niveau de génération préféré de l'utilisateur en base de données.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        level: Niveau à sauvegarder ('fast', 'pro', 'advanced')
+    
+    Returns:
+        True si la sauvegarde a réussi, False sinon
+    """
+    try:
+        # Vérifier que l'utilisateur a le droit d'utiliser ce niveau
+        if not can_use_generation_level(user_id, level):
+            logger.warning(f"⚠️ User {user_id} n'a pas le droit d'utiliser le niveau {level}")
+            return False
+        
+        user = User.query.get(user_id)
+        if not user:
+            logger.error(f"❌ Utilisateur {user_id} non trouvé pour sauvegarder le niveau")
+            return False
+        
+        user.preferred_generation_level = level
+        db.session.commit()
+        logger.info(f"✅ Niveau de génération sauvegardé pour user {user_id}: {level}")
+        return True
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur set_user_generation_level pour user {user_id}: {e}")
+        return False
+
+
+def get_effective_generation_level(user_id: int, requested_level: str = None) -> str:
+    """
+    Retourne le niveau de génération effectif à utiliser.
+    Combine le niveau préféré de l'utilisateur et le niveau demandé.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        requested_level: Niveau demandé (optionnel)
+    
+    Returns:
+        Le niveau effectif à utiliser
+    """
+    # Si un niveau est demandé, l'utiliser s'il est autorisé
+    if requested_level and can_use_generation_level(user_id, requested_level):
+        return requested_level
+    
+    # Sinon, utiliser le niveau préféré
+    preferred = get_user_generation_level(user_id)
+    if can_use_generation_level(user_id, preferred):
+        return preferred
+    
+    # En dernier recours, utiliser 'fast'
+    return 'fast'
+
+
 # ==================== FONCTIONS BASEROW PROFIL ====================
 
 def get_user_full_profile(app, user_id):
@@ -764,6 +865,7 @@ def get_user_full_profile(app, user_id):
             'Auto_Save': user.auto_save,
             'Max_Tokens': user.max_tokens,
             'Temperature': user.temperature,
+            'preferred_generation_level': user.preferred_generation_level,
             'Date_Creation': user.created_at.isoformat() if user.created_at else None,
             'Derniere_Connexion': user.last_login.isoformat() if user.last_login else None
         }
@@ -1554,6 +1656,7 @@ def get_admin_users(page: int = 1, per_page: int = 20, search: str = None, plan_
                 'is_super_admin': is_super_admin(user.id),
                 'plan_type': subscription.plan_type if subscription else 'free_tier',
                 'forge_credits': subscription.forge_credits if subscription else 1,
+                'preferred_generation_level': user.preferred_generation_level,
                 'created_at': user.created_at.isoformat() if user.created_at else None,
                 'last_login': user.last_login.isoformat() if user.last_login else None
             })
