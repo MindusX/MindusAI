@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>Generation Levels | Mindus Forge</title>
+  <meta name="description" content="Mindus Forge Generation Levels - Understand Fast, Pro, and Advanced AI code generation tiers with detailed feature comparisons.">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Texture grain en arrière-plan */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Grille discrète */
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .content-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+
+    .max-w-7xl {
+      max-width: 1280px;
+      width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    .max-w-4xl {
+      max-width: 896px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    img, video, iframe, canvas, svg, i, .lucide {
+      max-width: 100%;
+      height: auto;
+    }
+
+    h1, .section-title, h2, h3 {
+      word-break: break-word;
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
+
+    .section-title {
+      font-size: clamp(2rem, 8vw, 3.5rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    /* Navigation styles */
+    nav {
+      background: transparent !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: none !important;
+      box-shadow: none !important;
+      transition: backdrop-filter 0.3s ease, background 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+    
+    #mobile-menu {
+      background: rgba(255, 255, 255, 0.95) !important;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .text-gradient-modern {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    /* Level cards inline styling */
+    .level-badge-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .level-badge-dot.fast { background: #10b981; }
+    .level-badge-dot.pro { background: #3b82f6; }
+    .level-badge-dot.advanced { background: #8b5cf6; }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    @media (min-width: 768px) {
+      .comparison-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .comparison-card {
+      background: white;
+      border-radius: 16px;
+      padding: 1.75rem;
+      border: 2px solid #e5e7eb;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .comparison-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+    }
+    .comparison-card.fast-card { border-color: #d1fae5; }
+    .comparison-card.pro-card { border-color: #bfdbfe; }
+    .comparison-card.advanced-card { border-color: #ede9fe; }
+    .comparison-card .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .comparison-card .card-header .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .comparison-card .card-header .dot.fast { background: #10b981; }
+    .comparison-card .card-header .dot.pro { background: #3b82f6; }
+    .comparison-card .card-header .dot.advanced { background: #8b5cf6; }
+    .comparison-card .card-header h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 0;
+      color: #0f172a;
+    }
+    .comparison-card .badge {
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 0.15rem 0.7rem;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-free { background: #d1fae5; color: #065f46; }
+    .badge-pro { background: #dbeafe; color: #1e40af; }
+    .badge-advanced { background: #ede9fe; color: #5b21b6; }
+
+    .comparison-card ul {
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0 0;
+    }
+    .comparison-card ul li {
+      padding: 0.4rem 0;
+      font-size: 0.9rem;
+      color: #334155;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .comparison-card ul li:last-child {
+      border-bottom: none;
+    }
+    .comparison-card ul li .check {
+      color: #10b981;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .comparison-card ul li .cross {
+      color: #94a3b8;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .legal-text p {
+      margin-bottom: 1.2rem;
+      line-height: 1.7;
+      color: #334155;
+      font-size: 1rem;
+    }
+    
+    .legal-text h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-top: 2.5rem;
+      margin-bottom: 1rem;
+      color: #0f172a;
+    }
+    
+    .legal-text h3 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+      color: #0f172a;
+    }
+    
+    .legal-text h4 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-top: 1.5rem;
+      margin-bottom: 0.5rem;
+      color: #1e293b;
+    }
+    
+    .legal-text ul, .legal-text ol {
+      margin-bottom: 1.5rem;
+      padding-left: 1.8rem;
+      color: #334155;
+    }
+    
+    .legal-text li {
+      margin-bottom: 0.5rem;
+    }
+    
+    .legal-text hr {
+      margin: 2rem 0;
+      border-color: #e2e8f0;
+    }
+
+    /* Footer Styles */
+    .footer-dark {
+      background: #0a0a0a;
+      border-top: 1px solid #1f1f1f;
+    }
+    
+    .footer-dark a {
+      transition: color 0.2s ease;
+    }
+    
+    .footer-dark a:hover {
+      color: #3b82f6 !important;
+    }
+
+    .highlight-box {
+      background: #f8fafc;
+      border-left: 4px solid #3b82f6;
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.5rem 0;
+    }
+    .highlight-box.green { border-left-color: #10b981; }
+    .highlight-box.purple { border-left-color: #8b5cf6; }
+    .highlight-box.amber { border-left-color: #f59e0b; }
+
+    @media (max-width: 768px) {
+      .legal-text h2 {
+        font-size: 1.5rem;
+      }
+      .legal-text h3 {
+        font-size: 1.3rem;
+      }
+      .comparison-card {
+        padding: 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="content-wrapper">
+  
+  <!-- Navigation -->
+  <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
+    <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+          Mindus Forge
+        </span>
+      </div>
+
+      <div class="hidden md:flex items-center space-x-10">
+        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+        <a href="/terme" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Terms</a>
+        <a href="/privacy" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Privacy</a>
+        <a href="/generation-levels" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Levels</a>
+      </div>
+
+      <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+        <a href="/connect" class="hidden md:flex items-center space-x-2 bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-blue-300 px-5 py-2.5 rounded-xl text-slate-700 hover:text-blue-600 transition-all shadow-sm">
+          <i data-lucide="github" class="w-5 h-5"></i>
+          <span class="font-medium">Sign in</span>
+        </a>
+        
+        <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
+          <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
+      <div class="flex flex-col space-y-2">
+        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+        <a href="/terme" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Terms</a>
+        <a href="/privacy" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Privacy</a>
+        <a href="/generation-levels" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Levels</a>
+        <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
+          <i data-lucide="github" class="w-5 h-5"></i>
+          <span>Sign in</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="pt-28 pb-20 relative w-full overflow-x-hidden">
+    
+    <!-- Header -->
+    <section class="max-w-4xl mx-auto px-4 md:px-6 text-center mb-12 animate-enter">
+      <div class="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-6 border border-blue-200">
+        <i data-lucide="zap" class="w-4 h-4 mr-2"></i>
+        Generation Tiers
+      </div>
+      <h1 class="section-title font-black leading-tight">
+        <span class="text-gradient-modern">Generation</span> Levels
+      </h1>
+      <p class="text-lg text-slate-600 mt-6 max-w-2xl mx-auto">
+        Choose the AI code generation tier that matches your project complexity, quality standards, and budget.
+      </p>
+      <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 mx-auto mt-8 rounded-full"></div>
+    </section>
+
+    <!-- Main Content -->
+    <div class="max-w-4xl mx-auto px-4 md:px-6 legal-text pb-12">
+      
+      <!-- Introduction -->
+      <p class="text-slate-700 text-base leading-relaxed mb-6">
+        <span class="font-bold text-slate-900">Mindus Forge</span> offers three distinct generation levels — <strong>Fast</strong>, <strong>Pro</strong>, and <strong>Advanced</strong> — each designed to match different development workflows, quality expectations, and budget constraints. This page explains the differences in detail to help you choose the right tier for your project.
+      </p>
+
+      <hr />
+
+      <!-- Quick Comparison Cards -->
+      <h2>Quick Comparison</h2>
+      <p>At a glance, here is how the three levels compare across key dimensions:</p>
+
+      <div class="comparison-grid">
+        <!-- Fast -->
+        <div class="comparison-card fast-card">
+          <div class="card-header">
+            <span class="dot fast"></span>
+            <h3>Fast</h3>
+            <span class="badge badge-free">Free</span>
+          </div>
+          <ul>
+            <li><span class="check">✓</span> Basic code generation</li>
+            <li><span class="check">✓</span> Single-file responses</li>
+            <li><span class="check">✓</span> Minimal comments</li>
+            <li><span class="cross">✗</span> No tests included</li>
+            <li><span class="cross">✗</span> No documentation</li>
+            <li><span class="cross">✗</span> No security analysis</li>
+          </ul>
+        </div>
+
+        <!-- Pro -->
+        <div class="comparison-card pro-card">
+          <div class="card-header">
+            <span class="dot pro"></span>
+            <h3>Pro</h3>
+            <span class="badge badge-pro">Pro</span>
+          </div>
+          <ul>
+            <li><span class="check">✓</span> Optimized code</li>
+            <li><span class="check">✓</span> Multi-file projects</li>
+            <li><span class="check">✓</span> Unit tests included</li>
+            <li><span class="check">✓</span> Comprehensive docs</li>
+            <li><span class="check">✓</span> Error handling</li>
+            <li><span class="cross">✗</span> Security review</li>
+          </ul>
+        </div>
+
+        <!-- Advanced -->
+        <div class="comparison-card advanced-card">
+          <div class="card-header">
+            <span class="dot advanced"></span>
+            <h3>Advanced</h3>
+            <span class="badge badge-advanced">Advanced</span>
+          </div>
+          <ul>
+            <li><span class="check">✓</span> Production-grade code</li>
+            <li><span class="check">✓</span> Full project structure</li>
+            <li><span class="check">✓</span> Complete test suite</li>
+            <li><span class="check">✓</span> Exhaustive docs</li>
+            <li><span class="check">✓</span> Security hardening</li>
+            <li><span class="check">✓</span> CI/CD readiness</li>
+          </ul>
+        </div>
+      </div>
+
+      <hr />
+
+      <!-- Detailed Descriptions -->
+      <h2>Level by Level</h2>
+
+      <!-- Fast -->
+      <h3><span class="level-badge-dot fast"></span> Fast — Speed First</h3>
+      <p>
+        The <strong>Fast</strong> level is designed for rapid prototyping, quick experiments, and learning scenarios where speed and simplicity matter more than perfection. It generates clean, functional code with a focus on readability and minimal overhead.
+      </p>
+      <div class="highlight-box">
+        <p class="text-sm font-medium text-slate-800 mb-1">🎯 Best for:</p>
+        <ul class="text-sm text-slate-600">
+          <li>Quick prototypes and proof-of-concepts</li>
+          <li>Learning new languages or frameworks</li>
+          <li>Single-file scripts and utilities</li>
+          <li>Getting unstuck on small problems</li>
+        </ul>
+      </div>
+      <h4>What you get</h4>
+      <ul>
+        <li><strong>Code quality:</strong> Clean, readable, and functional — but not optimized for performance or security.</li>
+        <li><strong>Structure:</strong> Single-file or minimal multi-file responses. No complex folder hierarchies.</li>
+        <li><strong>Comments:</strong> Light comments to explain logic, but no extensive documentation.</li>
+        <li><strong>Tests:</strong> No automated tests are generated.</li>
+        <li><strong>Security:</strong> No security analysis or hardening.</li>
+        <li><strong>Speed:</strong> Fastest generation time, ideal for iterative development.</li>
+      </ul>
+      <p><strong>Availability:</strong> Included in all plans, including Free.</p>
+
+      <!-- Pro -->
+      <h3><span class="level-badge-dot pro"></span> Pro — Quality &amp; Professionalism</h3>
+      <p>
+        The <strong>Pro</strong> level is the go-to choice for professional developers who need well-structured, tested, and documented code. It balances quality and speed, making it suitable for most production use cases where maintainability matters.
+      </p>
+      <div class="highlight-box green">
+        <p class="text-sm font-medium text-slate-800 mb-1">🎯 Best for:</p>
+        <ul class="text-sm text-slate-600">
+          <li>Production applications and APIs</li>
+          <li>Team collaboration and shared codebases</li>
+          <li>Projects requiring tests and documentation</li>
+          <li>Startups and SMBs building fast</li>
+        </ul>
+      </div>
+      <h4>What you get</h4>
+      <ul>
+        <li><strong>Code quality:</strong> Optimized, clean, and maintainable. Follows best practices for the target language.</li>
+        <li><strong>Structure:</strong> Multi-file projects with modular architecture. Includes <code>/routes</code>, <code>/models</code>, <code>/utils</code> where relevant.</li>
+        <li><strong>Comments:</strong> Comprehensive comments explaining each function, class, and module.</li>
+        <li><strong>Tests:</strong> Unit tests are generated for critical functions and edge cases.</li>
+        <li><strong>Documentation:</strong> Full README, API documentation, and setup guides included.</li>
+        <li><strong>Error handling:</strong> Robust error handling with proper logging and user feedback.</li>
+        <li><strong>Security:</strong> Basic security measures (input validation, escape, authentication patterns).</li>
+        <li><strong>Speed:</strong> Slightly slower than Fast, but still efficient for most workflows.</li>
+      </ul>
+      <p><strong>Availability:</strong> Requires a paid plan (Pro or higher).</p>
+
+      <!-- Advanced -->
+      <h3><span class="level-badge-dot advanced"></span> Advanced — Production-Grade Excellence</h3>
+      <p>
+        The <strong>Advanced</strong> level is for teams and enterprises building mission-critical applications that demand the highest standards of quality, security, and scalability. It generates code that is ready for CI/CD, security audits, and large-scale deployments.
+      </p>
+      <div class="highlight-box purple">
+        <p class="text-sm font-medium text-slate-800 mb-1">🎯 Best for:</p>
+        <ul class="text-sm text-slate-600">
+          <li>Enterprise applications and microservices</li>
+          <li>High-security and compliance-sensitive projects</li>
+          <li>Systems requiring high performance and scalability</li>
+          <li>Teams adopting Shift-Left security practices</li>
+        </ul>
+      </div>
+      <h4>What you get</h4>
+      <ul>
+        <li><strong>Code quality:</strong> Production-grade code with advanced patterns (dependency injection, factories, repositories, etc.).</li>
+        <li><strong>Structure:</strong> Full project structure with clear separation of concerns. Follows industry-standard conventions for the chosen framework.</li>
+        <li><strong>Comments:</strong> Exhaustive comments, including JSDoc/JavaDoc/Sphinx compatible formats.</li>
+        <li><strong>Tests:</strong> Complete test suite including unit tests, integration tests, and contract tests.</li>
+        <li><strong>Documentation:</strong> Comprehensive documentation including README, API reference, deployment guides, and contributing guidelines.</li>
+        <li><strong>Error handling:</strong> Advanced error handling with retry policies, circuit breakers, and observability hooks.</li>
+        <li><strong>Security:</strong> Security hardening including input sanitization, rate limiting, authentication/authorization patterns, and dependency vulnerability scanning.</li>
+        <li><strong>Performance:</strong> Optimized for performance with caching, query optimization, and asynchronous patterns.</li>
+        <li><strong>CI/CD:</strong> Includes sample GitHub Actions, Dockerfile, and deployment configurations.</li>
+        <li><strong>Scalability:</strong> Designed with horizontal scaling in mind, with stateless patterns and database connection pooling.</li>
+        <li><strong>Speed:</strong> Takes longer to generate due to the depth of analysis and output, but delivers the highest quality.</li>
+      </ul>
+      <p><strong>Availability:</strong> Requires a paid plan (Advanced or higher).</p>
+
+      <hr />
+
+      <!-- Comparison Table -->
+      <h2>Feature Comparison Table</h2>
+      <p>A side-by-side comparison of what each level delivers across key dimensions.</p>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full border-collapse border border-slate-200 text-sm" style="font-size:0.9rem;">
+          <thead>
+            <tr class="bg-slate-50">
+              <th class="border border-slate-200 px-4 py-3 text-left font-semibold text-slate-700">Feature</th>
+              <th class="border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700">Fast</th>
+              <th class="border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700">Pro</th>
+              <th class="border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700">Advanced</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">Generation Speed</td><td class="border border-slate-200 px-4 py-2 text-center text-emerald-600">⚡ Very Fast</td><td class="border border-slate-200 px-4 py-2 text-center text-blue-600">⚡ Fast</td><td class="border border-slate-200 px-4 py-2 text-center text-indigo-600">⚡ Moderate</td></tr>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">Code Quality</td><td class="border border-slate-200 px-4 py-2 text-center">Basic</td><td class="border border-slate-200 px-4 py-2 text-center text-blue-600">Optimized</td><td class="border border-slate-200 px-4 py-2 text-center text-indigo-600">Production-Grade</td></tr>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">Project Structure</td><td class="border border-slate-200 px-4 py-2 text-center">Single-file</td><td class="border border-slate-200 px-4 py-2 text-center text-blue-600">Multi-file</td><td class="border border-slate-200 px-4 py-2 text-center text-indigo-600">Full Project</td></tr>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">Unit Tests</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">✗</td><td class="border border-slate-200 px-4 py-2 text-center text-emerald-600">✓</td><td class="border border-slate-200 px-4 py-2 text-center text-emerald-600">✓ Complete</td></tr>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">Integration Tests</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">✗</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">✗</td><td class="border border-slate-200 px-4 py-2 text-center text-emerald-600">✓</td></tr>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">Documentation</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">Minimal</td><td class="border border-slate-200 px-4 py-2 text-center text-blue-600">Comprehensive</td><td class="border border-slate-200 px-4 py-2 text-center text-indigo-600">Exhaustive</td></tr>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">Error Handling</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">Basic</td><td class="border border-slate-200 px-4 py-2 text-center text-blue-600">Robust</td><td class="border border-slate-200 px-4 py-2 text-center text-indigo-600">Advanced</td></tr>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">Security Hardening</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">✗</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">Basic</td><td class="border border-slate-200 px-4 py-2 text-center text-emerald-600">✓ Comprehensive</td></tr>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">CI/CD Templates</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">✗</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">✗</td><td class="border border-slate-200 px-4 py-2 text-center text-emerald-600">✓</td></tr>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">Performance Optimization</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">✗</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">Basic</td><td class="border border-slate-200 px-4 py-2 text-center text-emerald-600">✓ Advanced</td></tr>
+            <tr><td class="border border-slate-200 px-4 py-2 font-medium">Scalability Patterns</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">✗</td><td class="border border-slate-200 px-4 py-2 text-center text-slate-400">✗</td><td class="border border-slate-200 px-4 py-2 text-center text-emerald-600">✓</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <hr />
+
+      <!-- Use Cases -->
+      <h2>When to Choose Each Level</h2>
+
+      <h3>Choose Fast when…</h3>
+      <ul>
+        <li>You need a quick answer or boilerplate for a small script.</li>
+        <li>You are learning a new programming language or framework.</li>
+        <li>You are building a prototype that will not go to production.</li>
+        <li>You need to generate a single file or a simple utility.</li>
+        <li>You are on a tight budget and do not need advanced features.</li>
+      </ul>
+
+      <h3>Choose Pro when…</h3>
+      <ul>
+        <li>You are building a production application that will be used by real users.</li>
+        <li>You need maintainable code that your team can understand and modify.</li>
+        <li>You require unit tests to ensure code reliability.</li>
+        <li>You want comprehensive documentation to onboard new developers.</li>
+        <li>You are working on a project with moderate complexity (CRUD APIs, web apps).</li>
+      </ul>
+
+      <h3>Choose Advanced when…</h3>
+      <ul>
+        <li>You are building a mission-critical system (finance, healthcare, infrastructure).</li>
+        <li>Security and compliance are top priorities for your project.</li>
+        <li>You need integration tests and CI/CD pipelines out of the box.</li>
+        <li>Your application must handle high traffic and scale horizontally.</li>
+        <li>You are following Shift-Left security practices and need code that passes security audits.</li>
+        <li>You want to reduce the time from development to deployment significantly.</li>
+        <li>You are building a microservices architecture or distributed system.</li>
+      </ul>
+
+      <hr />
+
+      <!-- FAQ -->
+      <h2>Frequently Asked Questions</h2>
+
+      <h4>Can I upgrade from Fast to Pro or Advanced?</h4>
+      <p>Yes, absolutely! You can upgrade your plan at any time from your account settings. Your existing projects and conversations will remain available.</p>
+
+      <h4>Do I lose anything if I downgrade?</h4>
+      <p>If you downgrade from Pro or Advanced to Fast, your existing generated code remains accessible. However, new generations will be limited to the Fast tier features. You will keep your Pro/Advanced code but will not be able to generate new code at that level.</p>
+
+      <h4>Is Advanced worth the extra cost?</h4>
+      <p>If your project is critical, security-sensitive, or needs to scale, Advanced pays for itself through reduced technical debt, fewer bugs, and faster time-to-market. The generated code is designed to pass security audits and be production-ready from day one.</p>
+
+      <h4>What about enterprise custom requirements?</h4>
+      <p>We offer custom Enterprise plans with tailored generation levels, private model fine-tuning, and dedicated support. Contact us at <a href="mailto:sales@mindusforge.dev" class="text-blue-600 hover:underline">sales@mindusforge.dev</a> to discuss your needs.</p>
+
+      <h4>Can I use my own API key with these levels?</h4>
+      <p>Yes! Scale and Enterprise plan users can bring their own API key (e.g., Gemini, OpenAI) and use it with any generation level. This gives you full control over the AI model powering your generations.</p>
+
+      <hr />
+
+      <!-- CTA Section -->
+      <div class="bg-blue-50/50 rounded-xl p-8 border border-blue-100 text-center mt-8">
+        <i data-lucide="sparkles" class="w-10 h-10 text-blue-500 mx-auto mb-4"></i>
+        <h4 class="text-xl font-bold mb-2">Ready to Choose Your Level?</h4>
+        <p class="text-slate-600 mb-4">Upgrade your plan today and unlock the generation tier that fits your needs.</p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="/pricing" class="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all shadow-md hover:shadow-lg">
+            <i data-lucide="credit-card" class="w-5 h-5"></i>
+            View Pricing
+          </a>
+          <a href="/mindus_forge" class="inline-flex items-center gap-2 px-6 py-3 bg-white hover:bg-slate-50 text-slate-700 rounded-xl border border-slate-200 transition-all">
+            <i data-lucide="hammer" class="w-5 h-5"></i>
+            Try Mindus Forge
+          </a>
+        </div>
+      </div>
+
+      <!-- Footer Info -->
+      <div class="mt-12 text-sm text-slate-400 text-center border-t border-slate-200 pt-8">
+        <p>Mindus SAS – 12 rue de la Fonderie, 75011 Paris – RCS Paris 912 345 678 – VAT FR23912345678</p>
+        <p class="mt-2">Publication Director: Claire Delacroix, President</p>
+      </div>
+
+    </div>
+
+    <!-- Back to Home Link -->
+    <div class="max-w-4xl mx-auto px-4 md:px-6 mt-8">
+      <div class="border-t border-slate-200 pt-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+        <div>
+          <span class="text-slate-500 text-sm">Consolidated version as of May 24, 2026</span>
+          <p class="text-slate-600 mt-1">Also see our <a href="/terme" class="text-blue-600 underline decoration-blue-300">Terms of Service</a> and <a href="/privacy" class="text-blue-600 underline decoration-blue-300">Privacy Policy</a>.</p>
+        </div>
+        <a href="/" class="btn-secondary px-6 py-3 rounded-xl inline-flex items-center gap-2 bg-white border border-slate-200 hover:border-blue-300 transition-all">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i> Back to Home
+        </a>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer - Dark Professional -->
+  <footer class="footer-dark">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
+      <!-- Main Footer Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+        
+        <!-- Brand Column -->
+        <div class="lg:col-span-2">
+          <div class="flex items-center space-x-3 mb-6">
+            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-10 w-auto">
+            <span class="font-bold text-xl bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
+              Mindus Forge
+            </span>
+          </div>
+          <p class="text-slate-400 text-sm leading-relaxed mb-6 max-w-md">
+            The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
+          </p>
+          <div class="flex space-x-4">
+            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+              <i data-lucide="github" class="w-5 h-5"></i>
+            </a>
+            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+              <i data-lucide="twitter" class="w-5 h-5"></i>
+            </a>
+            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
+              <i data-lucide="linkedin" class="w-5 h-5"></i>
+            </a>
+          </div>
+        </div>
+        
+        <!-- Platform Column -->
+        <div>
+          <h4 class="text-white font-semibold text-base mb-4">Platform</h4>
+          <ul class="space-y-3">
+            <li><a href="/" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Home</a></li>
+            <li><a href="/pricing" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Pricing</a></li>
+            <li><a href="/about" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">About</a></li>
+            <li><a href="/mindus_forge" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Mindus Forge</a></li>
+          </ul>
+        </div>
+        
+        <!-- Product Column -->
+        <div>
+          <h4 class="text-white font-semibold text-base mb-4">Product</h4>
+          <ul class="space-y-3">
+            <li><a href="/dashboard" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Dashboard</a></li>
+            <li><a href="/all_project" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">All Projects</a></li>
+            <li><a href="/parametre" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Settings</a></li>
+            <li><a href="/connect" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Sign in</a></li>
+          </ul>
+        </div>
+        
+        <!-- Legal Column -->
+        <div>
+          <h4 class="text-white font-semibold text-base mb-4">Legal</h4>
+          <ul class="space-y-3">
+            <li><a href="/privacy" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Privacy Policy</a></li>
+            <li><a href="/terme" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Terms of Service</a></li>
+            <li><a href="/notice" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Legal Notice</a></li>
+            <li><a href="/generation-levels" class="text-blue-400 hover:text-blue-300 transition-colors text-sm font-medium">Generation Levels</a></li>
+          </ul>
+        </div>
+      </div>
+      
+      <!-- Bottom Bar -->
+      <div class="pt-8 border-t border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
+        <p class="text-slate-500 text-sm">
+          © 2026 Mindus Forge. All rights reserved.
+        </p>
+        <div class="flex space-x-6">
+          <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Privacy</a>
+          <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Terms</a>
+          <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Legal</a>
+          <a href="/generation-levels" class="text-blue-400 hover:text-blue-300 transition-colors text-xs">Levels</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+  // Initialize Lucide icons
+  function initLucide() {
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  }
+  
+  // Mobile menu toggle
+  const menuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuIcon = document.getElementById('menu-icon');
+  
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function() {
+      const isHidden = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden');
+      if (menuIcon) {
+        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+  }
+  
+  // Navbar scroll effect
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) {
+      nav.classList.add('scrolled');
+    } else {
+      nav.classList.remove('scrolled');
+    }
+  });
+  
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function (e) {
+      const href = this.getAttribute('href');
+      if (href && href !== '#') {
+        e.preventDefault();
+        const target = document.querySelector(href);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+    });
+  });
+  
+  window.addEventListener('load', initLucide);
+  setTimeout(initLucide, 100);
+  setTimeout(initLucide, 300);
+</script>
+
+</body>
+</html>
