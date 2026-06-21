@@ -140,63 +140,62 @@
       display: block;
     }
 
-    .legal-section {
-      background: white;
-      border-radius: 24px;
-      padding: 32px;
-      margin-bottom: 24px;
-      border: 1px solid #eef2f6;
-      transition: all 0.3s ease;
-    }
-
-    .legal-section:hover {
-      border-color: #3b82f6;
-      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
-    }
-
-    .legal-section h2 {
-      font-size: 1.8rem;
-      font-weight: 700;
-      margin-bottom: 1.5rem;
-      color: #0f172a;
-    }
-
-    .legal-section h3 {
-      font-size: 1.3rem;
-      font-weight: 600;
-      margin: 1.5rem 0 1rem;
-      color: #1e293b;
-    }
-
-    .legal-section p {
-      color: #475569;
+    .legal-text p {
+      margin-bottom: 1.2rem;
       line-height: 1.7;
-      margin-bottom: 1rem;
+      color: #334155;
       font-size: 1rem;
     }
-
-    .legal-section ul {
-      list-style-type: disc;
-      padding-left: 1.8rem;
-      margin: 1rem 0;
-      color: #475569;
+    
+    .legal-text h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-top: 2.5rem;
+      margin-bottom: 1rem;
+      color: #0f172a;
     }
-
-    .legal-section li {
+    
+    .legal-text h3 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+      color: #0f172a;
+    }
+    
+    .legal-text h4 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-top: 1.5rem;
       margin-bottom: 0.5rem;
-      line-height: 1.6;
+      color: #1e293b;
+    }
+    
+    .legal-text ul, .legal-text ol {
+      margin-bottom: 1.5rem;
+      padding-left: 1.8rem;
+      color: #334155;
+    }
+    
+    .legal-text li {
+      margin-bottom: 0.5rem;
+    }
+    
+    .legal-text hr {
+      margin: 2rem 0;
+      border-color: #e2e8f0;
     }
 
-    .badge-legal {
-      background: linear-gradient(135deg, #f0f9ff, #eef2ff);
-      border: 1px solid #bae6fd;
-      border-radius: 100px;
-      padding: 0.25rem 1rem;
-      display: inline-flex;
-      align-items: center;
-      font-size: 0.9rem;
-      color: #0369a1;
+    .highlight-box {
+      background: #f8fafc;
+      border-left: 4px solid #3b82f6;
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 12px 12px 0;
+      margin: 1.5rem 0;
     }
+    .highlight-box.blue { border-left-color: #3b82f6; }
+    .highlight-box.green { border-left-color: #10b981; }
+    .highlight-box.purple { border-left-color: #8b5cf6; }
 
     /* Footer Styles */
     .footer-dark {
@@ -212,15 +211,25 @@
       color: #3b82f6 !important;
     }
 
+    .badge-legal {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: linear-gradient(135deg, #f0f9ff, #eef2ff);
+      border: 1px solid #bae6fd;
+      border-radius: 100px;
+      padding: 0.3rem 1.2rem;
+      font-size: 0.85rem;
+      color: #0369a1;
+      font-weight: 500;
+    }
+
     @media (max-width: 768px) {
-      .legal-section {
-        padding: 20px;
-      }
-      .legal-section h2 {
+      .legal-text h2 {
         font-size: 1.5rem;
       }
-      .legal-section h3 {
-        font-size: 1.2rem;
+      .legal-text h3 {
+        font-size: 1.3rem;
       }
     }
   </style>
@@ -243,6 +252,7 @@
         <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
         <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
         <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+        <a href="/generation-levels" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Levels</a>
         <a href="/notice" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Legal</a>
       </div>
 
@@ -263,6 +273,7 @@
         <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
         <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
         <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+        <a href="/generation-levels" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Levels</a>
         <a href="/notice" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Legal</a>
         <a href="/connect" class="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 px-4 py-3 rounded-xl text-white mt-2">
           <i data-lucide="github" class="w-5 h-5"></i>
@@ -289,142 +300,162 @@
       <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 mx-auto mt-8 rounded-full"></div>
     </section>
 
-    <!-- Legal Content - Direct display, no cards/accordions -->
-    <div class="max-w-4xl mx-auto px-4 md:px-6 pb-12">
+    <!-- Legal Content - Direct text flow (same style as terme.html) -->
+    <div class="max-w-4xl mx-auto px-4 md:px-6 legal-text pb-12">
       
       <!-- Section 1: Legal Notice (Publisher & Host) -->
-      <div class="legal-section animate-enter">
-        <h2 class="flex items-center">
-          <i data-lucide="building-2" class="w-7 h-7 text-blue-600 mr-3"></i>
-          Legal Notice (Publisher & Host)
-        </h2>
-        
-        <h3>Publisher of the Platform</h3>
-        <p><strong>Mindus Forge</strong> is published by Mindus SAS, a company registered under French law.<br>
-        <strong>Company name:</strong> Mindus SAS<br>
-        <strong>Registered office:</strong> 15 rue de la République, 69001 Lyon, France<br>
-        <strong>Phone:</strong> +33 4 81 68 11 22<br>
-        <strong>Email:</strong> contact@mindusforge.dev<br>
-        <strong>Publication Director:</strong> Alexandre Moreau, CEO<br>
-        <strong>Registration number:</strong> RCS Lyon 928 374 837<br>
-        <strong>VAT number:</strong> FR23928374837</p>
-        
-        <h3>Hosting Provider</h3>
-        <p><strong>Render Services, Inc.</strong><br>
-        525 Brannan Street, Suite 300, San Francisco, CA 94107, United States<br>
-        Website: <a href="https://render.com" target="_blank" class="text-blue-600 hover:underline">https://render.com</a><br>
-        Hosting is provided on servers located in the United States (Oregon region) and Europe (Frankfurt) to ensure high availability and low latency. Render.com is SOC2 Type II certified and GDPR compliant.</p>
-        
-        <h3>Platform Creation</h3>
-        <p>Mindus Forge was designed and developed by the Mindus SAS team. It is the world's first complete project generation platform in a single prompt, featuring an autonomous agent, contextual Git repository analysis, offline resilient mode, and an AI engine based on proprietary models and Google Gemini.</p>
-      </div>
+      <h2>1. Legal Notice (Publisher & Host)</h2>
+      
+      <h3>1.1 Publisher of the Platform</h3>
+      <p><strong>Mindus Forge</strong> is published by Mindus SAS, a company registered under French law.<br>
+      <strong>Company name:</strong> Mindus SAS<br>
+      <strong>Registered office:</strong> 15 rue de la République, 69001 Lyon, France<br>
+      <strong>Phone:</strong> +33 4 81 68 11 22<br>
+      <strong>Email:</strong> contact@mindusforge.dev<br>
+      <strong>Publication Director:</strong> Alexandre Moreau, CEO<br>
+      <strong>Registration number:</strong> RCS Lyon 928 374 837<br>
+      <strong>VAT number:</strong> FR23928374837</p>
+      
+      <h3>1.2 Hosting Provider</h3>
+      <p><strong>Render Services, Inc.</strong><br>
+      525 Brannan Street, Suite 300, San Francisco, CA 94107, United States<br>
+      Website: <a href="https://render.com" target="_blank" class="text-blue-600 hover:underline">https://render.com</a><br>
+      Hosting is provided on servers located in the United States (Oregon region) and Europe (Frankfurt) to ensure high availability and low latency. Render.com is SOC2 Type II certified and GDPR compliant.</p>
+      
+      <h3>1.3 Platform Creation</h3>
+      <p>Mindus Forge was designed and developed by the Mindus SAS team. It is the world's first complete project generation platform in a single prompt, featuring an autonomous agent, contextual Git repository analysis, offline resilient mode, and an AI engine based on proprietary models and Google Gemini.</p>
+
+      <hr />
 
       <!-- Section 2: Terms of Service -->
-      <div class="legal-section animate-enter">
-        <h2 class="flex items-center">
-          <i data-lucide="file-text" class="w-7 h-7 text-blue-600 mr-3"></i>
-          Terms of Service (TOS)
-        </h2>
-        
-        <p><strong>1. Purpose:</strong> These Terms of Service govern access to and use of the Mindus Forge platform, published by Mindus SAS. The platform enables complete software project generation from a single prompt, existing repository analysis, and Git synchronization.</p>
-        
-        <p><strong>2. Acceptance:</strong> By creating an account and using the service, you unconditionally accept these TOS. Mindus Forge reserves the right to modify them at any time; the current version is available at this address.</p>
-        
-        <p><strong>3. One-prompt Project Creation:</strong> Mindus Forge is the world's first platform capable of generating a complete architecture, unit tests, documentation, and business code from a single natural language instruction. The AI analyzes context, respects your naming conventions, and generates code in dedicated subfolders without ever overwriting your existing files.</p>
-        
-        <p><strong>4. Responsible Use:</strong> The user agrees not to use the platform to generate malicious code, violate intellectual property rights, or breach applicable laws. Mindus Forge reserves the right to suspend any account in case of abusive use.</p>
-        
-        <p><strong>5. Account and Security:</strong> The user is responsible for the confidentiality of their credentials. Any activity from their account is attributable to them. In case of loss or theft, they must immediately contact support.</p>
-        
-        <p><strong>6. Intellectual Property:</strong> Generated code belongs to the user. Mindus Forge claims no ownership over the productions. However, algorithms, interface, and trademarks (Mindus Forge, logo, etc.) are the exclusive property of Mindus SAS.</p>
-        
-        <p><strong>7. Resilience and Offline Mode:</strong> In case of disconnection, Forge switches to local mode, saves your progress, and synchronizes upon reconnection. This feature guarantees zero data loss.</p>
-        
-        <p><strong>8. Availability:</strong> Mindus Forge strives to maintain high availability but cannot guarantee complete absence of interruptions, particularly for maintenance. Hosting is provided by Render.com (cloud infrastructure).</p>
-        
-        <p><strong>9. Personal Data:</strong> In accordance with our Privacy Policy, we collect certain data necessary for operation (email address, Git identifiers, preferences). You have the right to access, rectify, and delete your data.</p>
-        
-        <p><strong>10. Governing Law and Jurisdiction:</strong> These TOS are governed by French law. Any dispute shall be subject to the jurisdiction of the courts of Lyon, France, unless otherwise required by mandatory law.</p>
-      </div>
+      <h2>2. Terms of Service (TOS)</h2>
+      
+      <p><strong>2.1 Purpose:</strong> These Terms of Service govern access to and use of the Mindus Forge platform, published by Mindus SAS. The platform enables complete software project generation from a single prompt, existing repository analysis, and Git synchronization.</p>
+      
+      <p><strong>2.2 Acceptance:</strong> By creating an account and using the service, you unconditionally accept these TOS. Mindus Forge reserves the right to modify them at any time; the current version is available at this address.</p>
+      
+      <p><strong>2.3 One-prompt Project Creation:</strong> Mindus Forge is the world's first platform capable of generating a complete architecture, unit tests, documentation, and business code from a single natural language instruction. The AI analyzes context, respects your naming conventions, and generates code in dedicated subfolders without ever overwriting your existing files.</p>
+      
+      <p><strong>2.4 Generation Levels:</strong> Mindus Forge offers three generation tiers — Fast, Pro, and Advanced. Each level provides a different balance of speed, quality, testing, documentation, and security hardening. <a href="/generation-levels" class="text-blue-600 hover:underline">Learn more about generation levels</a>.</p>
+      
+      <p><strong>2.5 Responsible Use:</strong> The user agrees not to use the platform to generate malicious code, violate intellectual property rights, or breach applicable laws. Mindus Forge reserves the right to suspend any account in case of abusive use.</p>
+      
+      <p><strong>2.6 Account and Security:</strong> The user is responsible for the confidentiality of their credentials. Any activity from their account is attributable to them. In case of loss or theft, they must immediately contact support.</p>
+      
+      <p><strong>2.7 Intellectual Property:</strong> Generated code belongs to the user. Mindus Forge claims no ownership over the productions. However, algorithms, interface, and trademarks (Mindus Forge, logo, etc.) are the exclusive property of Mindus SAS.</p>
+      
+      <p><strong>2.8 Resilience and Offline Mode:</strong> In case of disconnection, Forge switches to local mode, saves your progress, and synchronizes upon reconnection. This feature guarantees zero data loss.</p>
+      
+      <p><strong>2.9 Availability:</strong> Mindus Forge strives to maintain high availability but cannot guarantee complete absence of interruptions, particularly for maintenance. Hosting is provided by Render.com (cloud infrastructure).</p>
+      
+      <p><strong>2.10 Personal Data:</strong> In accordance with our Privacy Policy, we collect certain data necessary for operation (email address, Git identifiers, preferences). You have the right to access, rectify, and delete your data.</p>
+      
+      <p><strong>2.11 Governing Law and Jurisdiction:</strong> These TOS are governed by French law. Any dispute shall be subject to the jurisdiction of the courts of Lyon, France, unless otherwise required by mandatory law.</p>
+
+      <hr />
 
       <!-- Section 3: Privacy Policy -->
-      <div class="legal-section animate-enter">
-        <h2 class="flex items-center">
-          <i data-lucide="lock" class="w-7 h-7 text-blue-600 mr-3"></i>
-          Privacy Policy
-        </h2>
-        
-        <p><strong>1. Data Controller:</strong> Mindus SAS, whose registered office is located at 15 rue de la République, 69001 Lyon, France.</p>
-        
-        <p><strong>2. Data Collected:</strong> We collect the following data: name, email address, GitHub/GitLab account identifiers (via OAuth), payment information (processed through a secure provider), usage logs, generated code (anonymized for service improvement). No banking data is stored on our servers.</p>
-        
-        <p><strong>3. Purposes:</strong> Data is used to: provide the service (code generation, Git synchronization), improve AI models, ensure security, contact you in case of legal notification or update, and establish aggregate statistics.</p>
-        
-        <p><strong>4. Legal Basis:</strong> Processing is based on contract execution (TOS), your consent (for non-essential cookies), and our legitimate interest in improving our services.</p>
-        
-        <p><strong>5. Data Sharing:</strong> We do not sell any data to third parties. Data may be transmitted to our technical subcontractors (Render.com for hosting, Stripe for payments, Google Cloud for AI services) within the strict scope of their services. These partners comply with GDPR and strict confidentiality clauses.</p>
-        
-        <p><strong>6. Data Retention Period:</strong> Account data is retained as long as the account is active. Usage logs and data are anonymized after 13 months. Generated code is stored on your Git repositories and our servers for the duration of your subscription; upon termination, we delete internal copies within 30 days.</p>
-        
-        <p><strong>7. Security:</strong> We implement technical and organizational measures (TLS encryption, restricted access, audits) to protect your data. However, no internet transmission is completely secure.</p>
-        
-        <p><strong>8. Your Rights:</strong> You may request access, rectification, deletion of your data, or object to processing. To do so, write to privacy@mindusforge.dev. You also have the right to lodge a complaint with the CNIL (French data protection authority).</p>
-        
-        <p><strong>9. Cookies:</strong> We use technical cookies to ensure connection and analytical cookies (anonymized). You can configure them in your browser.</p>
-      </div>
+      <h2>3. Privacy Policy</h2>
+      
+      <p><strong>3.1 Data Controller:</strong> Mindus SAS, whose registered office is located at 15 rue de la République, 69001 Lyon, France.</p>
+      
+      <p><strong>3.2 Data Collected:</strong> We collect the following data: name, email address, GitHub/GitLab account identifiers (via OAuth), payment information (processed through a secure provider), usage logs, generated code (anonymized for service improvement). No banking data is stored on our servers.</p>
+      
+      <p><strong>3.3 Purposes:</strong> Data is used to: provide the service (code generation, Git synchronization), improve AI models, ensure security, contact you in case of legal notification or update, and establish aggregate statistics.</p>
+      
+      <p><strong>3.4 Legal Basis:</strong> Processing is based on contract execution (TOS), your consent (for non-essential cookies), and our legitimate interest in improving our services.</p>
+      
+      <p><strong>3.5 Data Sharing:</strong> We do not sell any data to third parties. Data may be transmitted to our technical subcontractors (Render.com for hosting, Stripe for payments, Google Cloud for AI services) within the strict scope of their services. These partners comply with GDPR and strict confidentiality clauses.</p>
+      
+      <p><strong>3.6 Data Retention Period:</strong> Account data is retained as long as the account is active. Usage logs and data are anonymized after 13 months. Generated code is stored on your Git repositories and our servers for the duration of your subscription; upon termination, we delete internal copies within 30 days.</p>
+      
+      <p><strong>3.7 Security:</strong> We implement technical and organizational measures (TLS encryption, restricted access, audits) to protect your data. However, no internet transmission is completely secure.</p>
+      
+      <p><strong>3.8 Your Rights:</strong> You may request access, rectification, deletion of your data, or object to processing. To do so, write to privacy@mindusforge.dev. You also have the right to lodge a complaint with the CNIL (French data protection authority).</p>
+      
+      <p><strong>3.9 Cookies:</strong> We use technical cookies to ensure connection and analytical cookies (anonymized). You can configure them in your browser.</p>
+
+      <hr />
 
       <!-- Section 4: Corporate Information -->
-      <div class="legal-section animate-enter">
-        <h2 class="flex items-center">
-          <i data-lucide="building" class="w-7 h-7 text-blue-600 mr-3"></i>
-          Corporate Information & Special Mentions
-        </h2>
-        
-        <p><strong>Mindus Forge: The Revolution in AI-Assisted Development</strong><br>
-        Founded in May 2026 in Lyon, France, Mindus SAS aims to democratize software creation by enabling any developer, startup, or company to generate complete, robust, and maintainable projects with a single instruction.</p>
-        
-        <p><strong>Our Mission:</strong> To offer a sovereign, resilient, and intelligent platform that understands existing code and integrates naturally into Git workflows. Mindus Forge is the result of years of research in contextual AI and offline synchronization.</p>
-        
-        <p><strong>Why "World First"?</strong> Unlike classic code assistants (Copilot, Codeium) that only provide autocompletion, Mindus Forge generates an entire feature: tree structure, files, tests, documentation, and offers automatic push to your repository — all with semantic analysis of your existing architecture. No other platform offers this level of autonomy and offline resilience.</p>
-        
-        <p><strong>Key Figures:</strong><br>
-        - Founding date: May 2026<br>
-        - Headquarters: Lyon, France<br>
-        - Team size: 15+ collaborators (fully remote-friendly)<br>
-        - Initial funding: €2.5M (equity and innovation grants)<br>
-        - Patents: 3 patents filed for contextual AI and offline synchronization</p>
-        
-        <p><strong>Press Contact:</strong> press@mindusforge.dev</p>
-      </div>
+      <h2>4. Corporate Information & Special Mentions</h2>
+      
+      <p><strong>Mindus Forge: The Revolution in AI-Assisted Development</strong><br>
+      Founded in May 2026 in Lyon, France, Mindus SAS aims to democratize software creation by enabling any developer, startup, or company to generate complete, robust, and maintainable projects with a single instruction.</p>
+      
+      <p><strong>Our Mission:</strong> To offer a sovereign, resilient, and intelligent platform that understands existing code and integrates naturally into Git workflows. Mindus Forge is the result of years of research in contextual AI and offline synchronization.</p>
+      
+      <p><strong>Why "World First"?</strong> Unlike classic code assistants (Copilot, Codeium) that only provide autocompletion, Mindus Forge generates an entire feature: tree structure, files, tests, documentation, and offers automatic push to your repository — all with semantic analysis of your existing architecture. No other platform offers this level of autonomy and offline resilience.</p>
+      
+      <p><strong>Key Figures:</strong><br>
+      - Founding date: May 2026<br>
+      - Headquarters: Lyon, France<br>
+      - Team size: 15+ collaborators (fully remote-friendly)<br>
+      - Initial funding: €2.5M (equity and innovation grants)<br>
+      - Patents: 3 patents filed for contextual AI and offline synchronization</p>
+      
+      <p><strong>Press Contact:</strong> press@mindusforge.dev</p>
+
+      <hr />
 
       <!-- Section 5: Additional Information -->
-      <div class="legal-section animate-enter">
-        <h2 class="flex items-center">
-          <i data-lucide="info" class="w-7 h-7 text-blue-600 mr-3"></i>
-          Additional Information (SaaS Compliance)
-        </h2>
-        
-        <h3>Hosting & Infrastructure</h3>
-        <p><strong>Render.com</strong> (Render Services, Inc.) hosts the entire platform. Servers: United States (Oregon) and Germany (Frankfurt). Security guarantees: ISO 27001, SOC 2 Type II, HIPAA compliance. Render is also committed to the EU-US Data Privacy Framework. Our databases are encrypted at rest (AES-256) and communications are TLS 1.3.</p>
-        
-        <h3>Contact Details</h3>
-        <p><strong>Postal address:</strong> 15 rue de la République, 69001 Lyon, France<br>
-        <strong>Phone:</strong> +33 4 81 68 11 22 (available 9am-6pm CET)<br>
-        <strong>DPO Email:</strong> dpo@mindusforge.dev<br>
-        <strong>Technical Support:</strong> support@mindusforge.dev</p>
-        
-        <h3>International Reach & Recognition</h3>
-        <p>Mindus Forge is the first complete project generation platform operating from France with global ambition. With servers based in the United States and Europe, we comply with GDPR for European users and applicable laws for users worldwide. Mindus SAS is registered as an innovative company with the Lyon Trade and Companies Register (RCS Lyon 928 374 837).</p>
-        
-        <p><strong>First online date:</strong> May 24, 2026<br>
-        <strong>Current notice version:</strong> 2.0 (updated May 24, 2026)</p>
+      <h2>5. Additional Information (SaaS Compliance)</h2>
+      
+      <h3>5.1 Hosting & Infrastructure</h3>
+      <p><strong>Render.com</strong> (Render Services, Inc.) hosts the entire platform. Servers: United States (Oregon) and Germany (Frankfurt). Security guarantees: ISO 27001, SOC 2 Type II, HIPAA compliance. Render is also committed to the EU-US Data Privacy Framework. Our databases are encrypted at rest (AES-256) and communications are TLS 1.3.</p>
+      
+      <h3>5.2 Contact Details</h3>
+      <p><strong>Postal address:</strong> 15 rue de la République, 69001 Lyon, France<br>
+      <strong>Phone:</strong> +33 4 81 68 11 22 (available 9am-6pm CET)<br>
+      <strong>DPO Email:</strong> dpo@mindusforge.dev<br>
+      <strong>Technical Support:</strong> support@mindusforge.dev</p>
+      
+      <h3>5.3 International Reach & Recognition</h3>
+      <p>Mindus Forge is the first complete project generation platform operating from France with global ambition. With servers based in the United States and Europe, we comply with GDPR for European users and applicable laws for users worldwide. Mindus SAS is registered as an innovative company with the Lyon Trade and Companies Register (RCS Lyon 928 374 837).</p>
+      
+      <p><strong>First online date:</strong> May 24, 2026<br>
+      <strong>Current notice version:</strong> 3.0 (updated May 24, 2026)</p>
+
+      <hr />
+
+      <!-- Quick Links to Other Legal Pages -->
+      <div class="bg-blue-50/50 rounded-xl p-8 border border-blue-100 text-center mt-8">
+        <i data-lucide="book-open" class="w-10 h-10 text-blue-500 mx-auto mb-4"></i>
+        <h4 class="text-xl font-bold mb-2">Legal Resources</h4>
+        <p class="text-slate-600 mb-4">Explore our other legal documents for complete transparency.</p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="/terme" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl border border-slate-200 transition-all">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            Terms of Service
+          </a>
+          <a href="/privacy" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl border border-slate-200 transition-all">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+            Privacy Policy
+          </a>
+          <a href="/generation-levels" class="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 rounded-xl border border-slate-200 transition-all">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            Generation Levels
+          </a>
+        </div>
       </div>
 
-      <!-- Back to Home Link -->
-      <div class="mt-8 text-center">
-        <a href="/" class="inline-flex items-center text-blue-600 hover:text-blue-800 font-medium transition-colors">
-          <i data-lucide="arrow-left" class="w-5 h-5 mr-2"></i>
-          Back to Mindus Forge Home
+      <!-- Footer Info -->
+      <div class="mt-12 text-sm text-slate-400 text-center border-t border-slate-200 pt-8">
+        <p>Mindus SAS – 15 rue de la République, 69001 Lyon – RCS Lyon 928 374 837 – VAT FR23928374837</p>
+        <p class="mt-2">Publication Director: Alexandre Moreau, CEO</p>
+      </div>
+
+    </div>
+
+    <!-- Back to Home Link -->
+    <div class="max-w-4xl mx-auto px-4 md:px-6 mt-8">
+      <div class="border-t border-slate-200 pt-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+        <div>
+          <span class="text-slate-500 text-sm">Consolidated version as of May 24, 2026</span>
+          <p class="text-slate-600 mt-1">Also see our <a href="/terme" class="text-blue-600 underline decoration-blue-300">Terms of Service</a> and <a href="/privacy" class="text-blue-600 underline decoration-blue-300">Privacy Policy</a>.</p>
+        </div>
+        <a href="/" class="btn-secondary px-6 py-3 rounded-xl inline-flex items-center gap-2 bg-white border border-slate-200 hover:border-blue-300 transition-all">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i> Back to Home
         </a>
       </div>
     </div>
@@ -490,6 +521,7 @@
             <li><a href="/privacy" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Privacy Policy</a></li>
             <li><a href="/terme" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Terms of Service</a></li>
             <li><a href="/notice" class="text-blue-400 hover:text-blue-300 transition-colors text-sm font-medium">Legal Notice</a></li>
+            <li><a href="/generation-levels" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Generation Levels</a></li>
           </ul>
         </div>
       </div>
@@ -503,6 +535,7 @@
           <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Privacy</a>
           <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Terms</a>
           <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Legal</a>
+          <a href="/generation-levels" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Levels</a>
         </div>
       </div>
     </div>
