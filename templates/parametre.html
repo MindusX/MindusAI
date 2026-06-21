@@ -63,6 +63,48 @@
       z-index: 1;
     }
 
+    /* ============================================================
+       STYLES POUR LE SYSTÈME DE NOTIFICATIONS
+       ============================================================ */
+    .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 0.1rem 0.3rem;
+      border-radius: 9999px;
+      border: 2px solid white;
+      min-width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .notification-badge.hidden {
+      display: none;
+    }
+
+    .notif-bell-btn {
+      position: relative;
+      padding: 0.5rem;
+      border-radius: 9999px;
+      transition: all 0.2s;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #4b5563;
+    }
+
+    .notif-bell-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: #1f2937;
+    }
+
     /* Credits display in navbar */
     .credits-nav-item {
       display: flex;
@@ -444,19 +486,6 @@
       ring: 2px solid black;
     }
 
-    .notification-badge {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      background: #ef4444;
-      color: white;
-      font-size: 0.6rem;
-      font-weight: 600;
-      padding: 0.1rem 0.3rem;
-      border-radius: 9999px;
-      border: 2px solid white;
-    }
-
     .password-wrapper {
       position: relative;
       display: flex;
@@ -697,6 +726,14 @@
       color: #0284c7;
     }
 
+    /* Footer styles - identique à dashboard.html */
+    .footer-link {
+      color: #64748b;
+      transition: color 0.2s ease;
+      font-size: 0.875rem;
+    }
+    .footer-link:hover { color: #2563eb; }
+
     @media (max-width: 768px) {
       .settings-card {
         padding: 20px;
@@ -900,10 +937,14 @@
         <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
       </div>
 
-      <button class="relative p-2 hover:bg-gray-100 rounded-full transition-colors">
-        <i data-lucide="bell" class="w-4 h-4 text-gray-600"></i>
-        <span class="notification-badge">3</span>
+      <!-- ============================================================
+           BOUTON DE NOTIFICATIONS AVEC BADGE
+           ============================================================ -->
+      <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+        <i data-lucide="bell" class="w-5 h-5"></i>
+        <span id="notification-count" class="notification-badge hidden">0</span>
       </button>
+
       <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
         <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
       </button>
@@ -973,6 +1014,16 @@
     </button>
   </div>
 </div>
+
+<!-- ============================================================
+     PANEL DE NOTIFICATIONS
+     ============================================================ -->
+<div id="notifications-container"></div>
+
+<!-- ============================================================
+     INCLUSION DU FICHIER DU PANEL DE NOTIFICATIONS
+     ============================================================ -->
+{% include 'notifications_panel.html' %}
 
 <!-- ==================== MAIN CONTENT ==================== -->
 <main class="pt-28 pb-12 relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1444,21 +1495,12 @@
       <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
     </div>
     <div class="text-center mt-3">
-      <p class="text-2xs text-gray-400">© 2025 Mindus Forge. All rights reserved.</p>
+      <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
     </div>
   </div>
 </footer>
 
 <div id="toast" class="toast-notification"></div>
-
-<style>
-  .footer-link {
-    color: #64748b;
-    transition: color 0.2s ease;
-    font-size: 0.875rem;
-  }
-  .footer-link:hover { color: #2563eb; }
-</style>
 
 <script>
   let phoneInputInstance = null;
@@ -2092,6 +2134,10 @@
       } else { showToast(data.error || 'Error deleting token', true); }
     } catch (error) { showToast('Error deleting token', true); }
   }
+
+  // ========== NOTIFICATION SYSTEM INITIALIZATION ==========
+  // Le système de notifications est initialisé automatiquement
+  // via le fichier notifications_panel.html inclus ci-dessus
 
   // Mobile menu
   const menuBtn = document.getElementById('mobile-menu-btn');
