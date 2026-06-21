@@ -1978,7 +1978,7 @@
                 },
 
                 // ============================================================
-                // CHARGEMENT DU PLAN UTILISATEUR
+                // CHARGEMENT DU PLAN UTILISATEUR - CORRECTION VIP
                 // ============================================================
                 async loadUserPlan() {
                     try {
@@ -1987,7 +1987,10 @@
                             const data = await response.json();
                             if (data.success && data.subscription) {
                                 this.userPlan = data.subscription.plan_type || 'free_tier';
-                                this.isPaidUser = this.userPlan !== 'free_tier' && !this.userPlan.startsWith('vip_');
+                                // ✅ CORRECTION: Les VIP sont des utilisateurs payants
+                                // Un plan est payant s'il n'est pas 'free_tier'
+                                this.isPaidUser = this.userPlan !== 'free_tier';
+                                console.log('💰 Plan utilisateur chargé:', this.userPlan, 'Payant:', this.isPaidUser);
                             }
                         }
                     } catch (error) {
