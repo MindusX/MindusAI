@@ -176,6 +176,25 @@ with app.app_context():
         logger.info("✅ Tables PostgreSQL créées/vérifiées avec succès")
         
         # ============================================================
+        # NOUVELLE MIGRATION: Ajouter la colonne preferred_generation_level
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            columns = inspector.get_columns('users')
+            existing_columns = [col['name'] for col in columns]
+            
+            if 'preferred_generation_level' not in existing_columns:
+                logger.info("🔄 Migration: Ajout de la colonne 'preferred_generation_level' à la table users...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN preferred_generation_level VARCHAR(20) DEFAULT 'fast';"))
+                db.session.commit()
+                logger.info("✅ Colonne 'preferred_generation_level' ajoutée avec succès")
+            else:
+                logger.info("✅ Colonne 'preferred_generation_level' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.info(f"ℹ️ Migration preferred_generation_level non nécessaire: {migrate_error}")
+        
+        # ============================================================
         # MIGRATION: Ajouter les colonnes admin à la table users
         # (Conservées pour compatibilité - non utilisées avec le code d'accès)
         # ============================================================
@@ -749,6 +768,7 @@ logger.info(f"🔐 Admin Access Code: {'✅ configuré' if app.config.get('ADMIN
 logger.info(f"🤖 API Providers: {'✅' if 'api_providers' in db.metadata.tables else '❌'}")
 logger.info(f"🔑 API Keys Management: {'✅' if 'api_provider_keys' in db.metadata.tables else '❌'}")
 logger.info(f"🔔 Notifications: {'✅' if 'notifications' in db.metadata.tables else '❌'}")
+logger.info(f"🎯 Generation Level: {'✅' if 'preferred_generation_level' in db.metadata.tables.users.columns else '❌'}")
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
@@ -758,6 +778,7 @@ logger.info("🔐 Admin Dashboard accessible via /admin avec code d'accès")
 logger.info("🌍 Explore Hub: Chargement automatique des dépôts GitHub populaires au premier démarrage")
 logger.info("🤖 API Providers: Gestion dynamique des clés API via /admin/api")
 logger.info("🔔 Notifications: Système de notifications complet avec polling toutes les 30s")
+logger.info("🎯 Generation Level: Les utilisateurs peuvent sauvegarder leur niveau préféré (Fast/Pro/Advanced)")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
