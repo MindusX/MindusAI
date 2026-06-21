@@ -2268,6 +2268,53 @@ def init_routes(app):
             import traceback
             traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
+
+    # ==================== ROUTE POUR SUPPRIMER TOUTES LES CONVERSATIONS ====================
+    
+    @app.route('/api/gemini/chat/delete_all', methods=['DELETE'])
+    @login_required
+    def delete_all_chat_conversations():
+        """
+        Supprime TOUTES les conversations et messages de l'utilisateur.
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            # Compter combien de messages seront supprimés
+            from sqlalchemy import func
+            count_result = db.session.query(
+                func.count(ChatMessage.id)
+            ).filter_by(user_id=user_id).scalar()
+            
+            logger.info(f"🗑️ Suppression de toutes les conversations pour user {user_id} ({count_result} messages)")
+            
+            # Appeler la fonction de handlers.py
+            success = delete_all_user_conversations(app, str(user_id))
+            
+            if success:
+                # Rafraîchir les sessions
+                sync_chat_sessions(app, user_id)
+                
+                return jsonify({
+                    'success': True,
+                    'message': f'All conversations deleted successfully ({count_result} messages removed)',
+                    'deleted_count': count_result
+                })
+            else:
+                return jsonify({
+                    'success': False,
+                    'error': 'Failed to delete conversations'
+                }), 500
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans delete_all_chat_conversations: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            db.session.rollback()
+            return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== ROUTE D'EXTRACTION DE FICHIERS (POUR LE PUSH) ====================
     
