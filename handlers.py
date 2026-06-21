@@ -8,6 +8,7 @@ AVEC ANALYSE INTELLIGENTE DE DÉPÔTS GIT (IMPORT SANS CHARGEMENT AUTOMATIQUE)
 VERSION AVEC DÉBOGAGE AMÉLIORÉ POUR LES CONVERSATIONS
 AVEC GESTION DES DÉPÔTS VIDES (ERREUR 409)
 AVEC SYSTÈME DE NOTIFICATIONS COMPLET
+AVEC GESTION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION (FAST / PRO / ADVANCED)
 """
 
 import os
@@ -586,6 +587,145 @@ def verify_bitbucket_pat_token(token: str) -> tuple:
             return False, "limited", "Token Bitbucket manque les scopes 'repository' ou 'write'"
     except Exception as e:
         return False, None, str(e)
+
+
+# ============================================================
+# NOUVELLES FONCTIONS POUR LA GESTION DES NIVEAUX DE GÉNÉRATION
+# ============================================================
+
+def is_paid_user(user_id: int) -> bool:
+    """
+    Vérifie si un utilisateur a un plan payant (inclut VIP).
+    Un plan est payant s'il n'est pas 'free_tier'.
+    Les plans VIP (vip_solo, vip_pro, vip_enterprise) sont inclus.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        True si l'utilisateur a un plan payant, False sinon
+    """
+    try:
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        if not subscription:
+            logger.debug(f"ℹ️ Aucun abonnement trouvé pour user {user_id}")
+            return False
+        
+        is_paid = subscription.plan_type != 'free_tier'
+        if is_paid:
+            logger.info(f"💰 User {user_id} a un plan payant: {subscription.plan_type}")
+        else:
+            logger.debug(f"💰 User {user_id} est sur le plan gratuit")
+        
+        return is_paid
+    except Exception as e:
+        logger.error(f"Erreur is_paid_user pour user {user_id}: {e}")
+        return False
+
+
+def get_user_plan_type(user_id: int) -> str:
+    """
+    Récupère le type de plan de l'utilisateur.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        Le type de plan ('free_tier', 'solo_web', 'pro_web', 'api_dev', 'api_scale', 'vip_*')
+    """
+    try:
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        if not subscription:
+            return 'free_tier'
+        return subscription.plan_type
+    except Exception as e:
+        logger.error(f"Erreur get_user_plan_type pour user {user_id}: {e}")
+        return 'free_tier'
+
+
+def can_use_generation_level(user_id: int, level: str) -> bool:
+    """
+    Vérifie si un utilisateur peut utiliser un niveau de génération donné.
+    
+    Niveaux disponibles:
+        - 'fast': Toujours autorisé (gratuit)
+        - 'pro': Nécessite un plan payant (Pro)
+        - 'advanced': Nécessite un plan payant (Advanced)
+    
+    Args:
+        user_id: ID de l'utilisateur
+        level: Niveau de génération ('fast', 'pro', 'advanced')
+    
+    Returns:
+        True si l'utilisateur peut utiliser ce niveau, False sinon
+    """
+    if level == 'fast':
+        return True
+    
+    # Pro et Advanced nécessitent un plan payant
+    if level in ['pro', 'advanced']:
+        return is_paid_user(user_id)
+    
+    # Niveau inconnu -> refuser par sécurité
+    logger.warning(f"⚠️ Niveau de génération inconnu: {level} pour user {user_id}")
+    return False
+
+
+def get_max_allowed_level(user_id: int) -> str:
+    """
+    Retourne le niveau maximum autorisé pour un utilisateur.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        Le niveau maximum autorisé ('fast', 'pro', ou 'advanced')
+    """
+    if is_paid_user(user_id):
+        return 'advanced'  # Les utilisateurs payants ont accès à tout
+    return 'fast'  # Les utilisateurs gratuits ont uniquement Fast
+
+
+def enforce_generation_level(user_id: int, requested_level: str) -> str:
+    """
+    Applique la politique de niveau de génération.
+    Si le niveau demandé n'est pas autorisé, retourne 'fast'.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        requested_level: Niveau demandé
+    
+    Returns:
+        Le niveau effectif à utiliser
+    """
+    if can_use_generation_level(user_id, requested_level):
+        return requested_level
+    
+    # Si le niveau demandé n'est pas autorisé, on rabaisse à 'fast'
+    if requested_level != 'fast':
+        logger.warning(f"⚠️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à 'fast'")
+    
+    return 'fast'
+
+
+def has_vip_plan(user_id: int) -> bool:
+    """
+    Vérifie si un utilisateur a un plan VIP.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        True si l'utilisateur a un plan VIP, False sinon
+    """
+    try:
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        if not subscription:
+            return False
+        return subscription.plan_type.startswith('vip_')
+    except Exception as e:
+        logger.error(f"Erreur has_vip_plan pour user {user_id}: {e}")
+        return False
 
 
 # ==================== FONCTIONS BASEROW PROFIL ====================
