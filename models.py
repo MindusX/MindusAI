@@ -409,7 +409,10 @@ class Notification(db.Model):
     title = db.Column(db.String(255), nullable=False)
     message = db.Column(db.Text, nullable=False)
     link = db.Column(db.String(500), nullable=True)
-    metadata = db.Column(db.JSON, nullable=True, default={})
+    
+    # ⚠️ CORRECTION: 'metadata' est un mot réservé dans SQLAlchemy
+    # On utilise 'extra_data' à la place
+    extra_data = db.Column(db.JSON, nullable=True, default={})
     
     is_read = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -435,7 +438,7 @@ class Notification(db.Model):
             'title': self.title,
             'message': self.message,
             'link': self.link,
-            'metadata': self.metadata,
+            'extra_data': self.extra_data,
             'is_read': self.is_read,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'read_at': self.read_at.isoformat() if self.read_at else None,
@@ -1103,7 +1106,7 @@ def run_migrations():
                     title VARCHAR(255) NOT NULL,
                     message TEXT NOT NULL,
                     link VARCHAR(500),
-                    metadata JSONB DEFAULT '{}',
+                    extra_data JSONB DEFAULT '{}',
                     is_read BOOLEAN DEFAULT FALSE,
                     created_at TIMESTAMP DEFAULT NOW(),
                     read_at TIMESTAMP
