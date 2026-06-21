@@ -776,6 +776,56 @@
             border-color: #fde68a;
             color: #92400e;
         }
+
+        /* ============================================================
+           STYLES POUR LE SYSTÈME DE NOTIFICATIONS
+           ============================================================ */
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.3rem;
+            border-radius: 9999px;
+            border: 2px solid white;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .notification-badge.hidden {
+            display: none;
+        }
+
+        .notif-bell-btn {
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+        }
+
+        .notif-bell-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1f2937;
+        }
+
+        /* Footer styles - identique à dashboard.html */
+        .footer-link {
+            color: #64748b;
+            transition: color 0.2s ease;
+            font-size: 0.875rem;
+        }
+        .footer-link:hover { color: #2563eb; }
     </style>
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
@@ -954,7 +1004,6 @@
                     <button @click="openForgeModal" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Forge - Generate and push code">
                         <i data-lucide="hammer" class="w-5 h-5"></i>
                     </button>
-                    <!-- Supprimé le badge de dépôt ici - déplacé en bas -->
                 </div>
 
                 <!-- GENERATION LEVEL SELECTOR -->
@@ -1006,8 +1055,26 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- ============================================================
+                     BOUTON DE NOTIFICATIONS AVEC BADGE
+                     ============================================================ -->
+                <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span id="notification-count" class="notification-badge hidden">0</span>
+                </button>
             </div>
         </header>
+
+        <!-- ============================================================
+             PANEL DE NOTIFICATIONS
+             ============================================================ -->
+        <div id="notifications-container"></div>
+
+        <!-- ============================================================
+             INCLUSION DU FICHIER DU PANEL DE NOTIFICATIONS
+             ============================================================ -->
+        {% include 'notifications_panel.html' %}
 
         <!-- Drag and Drop Overlay -->
         <div x-show="isDragging" @dragover.prevent @drop.prevent="handleDrop" @dragleave="handleDragLeave" class="fixed inset-0 z-50 bg-white/90 flex items-center justify-center pointer-events-auto" x-cloak>
@@ -1357,7 +1424,7 @@
                     <button @click="stopStreaming" class="ml-auto text-white/70 hover:text-white text-xs px-2 py-1 rounded-full bg-white/10 hover:bg-white/20 transition-colors">Stop</button>
                 </div>
                 
-                <!-- Active Context Section (DÉPLACÉ ICI) -->
+                <!-- Active Context Section -->
                 <div x-show="activeRepository" class="context-section p-3 mb-3" :class="{'analyzing': isLoadingRepository}">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -1487,6 +1554,40 @@
             </div>
         </footer>
     </main>
+
+    <!-- ============================================================
+         FOOTER - Identique à dashboard.html
+         ============================================================ -->
+    <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
+                <a href="/all_project" class="footer-link">All Projects</a>
+                <span class="text-gray-300">•</span>
+                <a href="/explore" class="footer-link">Explore Hub</a>
+                <span class="text-gray-300">•</span>
+                <a href="/parametre" class="footer-link">Settings</a>
+                <span class="text-gray-300">•</span>
+                <a href="/credits" class="footer-link">Credits</a>
+                <span class="text-gray-300">•</span>
+                <a href="/api-keys" class="footer-link">API Keys</a>
+                <span class="text-gray-300">•</span>
+                <a href="/documentation" class="footer-link">Documentation</a>
+                <span class="text-gray-300">•</span>
+                <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
+                <span class="text-gray-300">•</span>
+                <a href="/about" class="footer-link">About</a>
+                <span class="text-gray-300">•</span>
+                <a href="/pricing" class="footer-link">Pricing</a>
+                <span class="text-gray-300">•</span>
+                <a href="/contact" class="footer-link text-emerald-600 hover:text-emerald-700">Contact</a>
+                <span class="text-gray-300">•</span>
+                <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
+            </div>
+            <div class="text-center mt-3">
+                <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
 
     <div x-show="showToast" x-transition.opacity.duration.300ms class="success-toast" x-text="toastMessage" x-cloak></div>
 
