@@ -116,7 +116,7 @@
         }
 
         /* ============================================================
-           LEVEL SELECTOR - CORRECTION POUR LE FLOU SUR MOBILE
+           LEVEL SELECTOR - CORRIGÉ POUR MOBILE
            ============================================================ */
         .level-trigger {
             display: flex;
@@ -150,6 +150,7 @@
             height: 8px;
             border-radius: 50%;
             display: inline-block;
+            flex-shrink: 0;
         }
         .level-dot-fast { background: #10b981; }
         .level-dot-pro { background: #3b82f6; }
@@ -159,7 +160,7 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            padding: 10px 16px;
+            padding: 12px 16px;
             border-radius: 12px;
             cursor: pointer;
             transition: all 0.15s ease;
@@ -168,7 +169,7 @@
             background: transparent;
             font-family: 'Inter', sans-serif;
             text-align: left;
-            font-size: 13px;
+            font-size: 14px;
             color: #1e293b;
             -webkit-tap-highlight-color: transparent;
             touch-action: manipulation;
@@ -187,6 +188,7 @@
             font-weight: 600;
             padding: 2px 10px;
             border-radius: 20px;
+            flex-shrink: 0;
         }
         .level-badge-free { background: #d1fae5; color: #065f46; }
         .level-badge-pro { background: #dbeafe; color: #1e40af; }
@@ -222,24 +224,24 @@
         }
 
         /* ============================================================
-           MENU NIVEAU - ALIGNEMENT VERTICAL
+           MENU NIVEAU - CORRIGÉ POUR MOBILE (PLEINE VISIBILITÉ)
            ============================================================ */
         .level-card {
             position: fixed;
             top: 50%;
             left: 50%;
-            transform: translate(-50%, -50%) scale(0.95);
-            width: 320px;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 340px;
             max-width: 92vw;
-            border-radius: 20px;
-            padding: 12px;
+            border-radius: 24px;
+            padding: 16px;
             z-index: 1000;
             opacity: 0;
             visibility: hidden;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             background: white;
-            box-shadow: 0 25px 80px -15px rgba(0,0,0,0.3);
-            max-height: 80vh;
+            box-shadow: 0 30px 80px -15px rgba(0,0,0,0.4);
+            max-height: 90vh;
             overflow-y: auto;
         }
         .level-card.open {
@@ -250,18 +252,20 @@
         .level-card .divider {
             height: 1px;
             background: #e5e7eb;
-            margin: 4px 12px;
+            margin: 8px 12px;
         }
 
         /* Overlay pour le menu niveau */
         .level-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(0,0,0,0.4);
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
             z-index: 999;
             opacity: 0;
             visibility: hidden;
-            transition: all 0.25s ease;
+            transition: all 0.3s ease;
         }
         .level-overlay.open {
             opacity: 1;
@@ -276,11 +280,11 @@
                 left: auto;
                 right: 0;
                 transform: translateY(-8px) scale(0.95);
-                width: 280px;
+                width: 300px;
                 border-radius: 16px;
-                padding: 8px;
+                padding: 12px;
                 z-index: 100;
-                box-shadow: 0 20px 60px -15px rgba(0,0,0,0.2);
+                box-shadow: 0 20px 60px -15px rgba(0,0,0,0.25);
                 max-height: 80vh;
                 overflow-y: auto;
             }
@@ -295,18 +299,29 @@
         @media (max-width: 640px) {
             .level-card {
                 width: 92vw;
-                max-width: 360px;
+                max-width: 380px;
+                padding: 16px;
+                border-radius: 24px;
             }
             .level-trigger {
                 font-size: 12px;
-                padding: 4px 10px;
+                padding: 5px 12px;
             }
             .level-trigger span {
                 font-size: 12px;
             }
             .level-menu-item {
-                padding: 12px 14px;
-                font-size: 14px;
+                padding: 14px 16px;
+                font-size: 15px;
+                gap: 14px;
+            }
+            .level-menu-item .level-badge {
+                font-size: 11px;
+                padding: 3px 12px;
+            }
+            .level-upgrade-banner {
+                font-size: 13px;
+                padding: 14px 16px;
             }
         }
 
@@ -1128,7 +1143,7 @@
                 </div>
 
                 <!-- ============================================================
-                     LEVEL SELECTOR - ALIGNEMENT VERTICAL
+                     LEVEL SELECTOR - CORRIGÉ POUR MOBILE
                      ============================================================ -->
                 <div class="flex items-center gap-2 relative" style="z-index: 50;">
                     <button @click.prevent="toggleLevelMenu()" @touchstart.prevent="toggleLevelMenu()" 
@@ -1140,7 +1155,7 @@
                         <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform" :class="levelMenuOpen ? 'rotate-180' : ''"></i>
                     </button>
 
-                    <!-- LEVEL MENU CARD - Alignement vertical -->
+                    <!-- LEVEL MENU CARD - CORRIGÉ POUR MOBILE (PLEINE VISIBILITÉ) -->
                     <div class="level-card" :class="{'open': levelMenuOpen}" @click.outside="levelMenuOpen = false">
                         <!-- Fast -->
                         <button @click="selectLevel('fast')" class="level-menu-item" :class="{'active': generationLevel === 'fast'}">
@@ -2116,7 +2131,6 @@
                     try {
                         this.showSuccessToast(`🔍 Starting full analysis of ${this.activeRepository.name}... (uses 1 credit)`);
                         
-                        // Simulate progress for better UX
                         const progressInterval = setInterval(() => {
                             if (this.loadingProgress < 90) {
                                 this.loadingProgress += Math.random() * 8 + 2;
