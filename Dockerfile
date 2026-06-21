@@ -37,6 +37,12 @@ COPY forge_engine.py .
 COPY forge_routes.py .
 COPY chat_engine.py .
 
+# ============================================================
+# SYSTÈME DE NOTIFICATIONS (NOUVEAU)
+# ============================================================
+COPY notification_handlers.py .
+COPY notification_routes.py .
+
 # Paiements Stripe
 COPY payments_handlers.py .
 COPY payments_routes.py .
@@ -75,9 +81,19 @@ COPY file_namer_integration.py .
 COPY gunicorn.conf.py .
 
 # ============================================================
-# TEMPLATES HTML
+# DOSSIERS STATIQUES ET TEMPLATES
 # ============================================================
+
+# Templates HTML
 COPY templates/ ./templates/
+
+# Fichiers statiques (CSS, JS, images)
+# ============================================================
+# NOTE IMPORTANTE: Le fichier notifications_panel.html DOIT
+# être placé dans le dossier templates/ car il est inclus
+# via {% include 'notifications_panel.html' %}
+# ============================================================
+COPY static/ ./static/
 
 # ============================================================
 # EXPOSER LE PORT
