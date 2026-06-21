@@ -557,6 +557,41 @@ with app.app_context():
                 logger.warning(f"⚠️ Table '{table}' non trouvée")
         
         # ============================================================
+        # MIGRATION: Créer la table notifications
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'notifications' not in tables:
+                logger.info("🔄 Migration: Création de la table 'notifications'...")
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS notifications (
+                        id SERIAL PRIMARY KEY,
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        type VARCHAR(50) NOT NULL,
+                        title VARCHAR(255) NOT NULL,
+                        message TEXT NOT NULL,
+                        link VARCHAR(500),
+                        metadata JSONB DEFAULT '{}',
+                        is_read BOOLEAN DEFAULT FALSE,
+                        created_at TIMESTAMP DEFAULT NOW(),
+                        read_at TIMESTAMP
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id);
+                    CREATE INDEX IF NOT EXISTS idx_notif_user_read ON notifications(user_id, is_read);
+                    CREATE INDEX IF NOT EXISTS idx_notif_created ON notifications(created_at);
+                    CREATE INDEX IF NOT EXISTS idx_notif_type ON notifications(type);
+                """))
+                db.session.commit()
+                logger.info("✅ Table 'notifications' créée avec succès")
+            else:
+                logger.info("✅ Table 'notifications' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.info(f"ℹ️ Migration notifications non nécessaire: {migrate_error}")
+        
+        # ============================================================
         # CHARGEMENT AUTOMATIQUE DES DÉPÔTS OFFICIELS AU DÉMARRAGE
         # ============================================================
         try:
@@ -662,7 +697,7 @@ def register_blueprints():
         logger.warning(f"⚠️ Erreur blueprint Admin: {e}")
     
     # ============================================================
-    # NOUVEAU BLUEPRINT: ADMIN API POUR LA GESTION DES PROVIDERS
+    # BLUEPRINT: ADMIN API POUR LA GESTION DES PROVIDERS
     # ============================================================
     try:
         from admin_api_routes import admin_api_bp
@@ -670,6 +705,16 @@ def register_blueprints():
         logger.info("🔑 Blueprint Admin API enregistré (préfixe /admin/api)")
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Admin API: {e}")
+    
+    # ============================================================
+    # NOUVEAU BLUEPRINT: NOTIFICATIONS
+    # ============================================================
+    try:
+        from notification_routes import notification_bp
+        app.register_blueprint(notification_bp)
+        logger.info("🔔 Blueprint Notifications enregistré (préfixe /api/notifications)")
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur blueprint Notifications: {e}")
 
 # Initialiser les routes
 init_routes(app)
@@ -703,6 +748,7 @@ logger.info(f"🔐 VIP Access Code: {'✅ configuré' if app.config.get('VIP_ACC
 logger.info(f"🔐 Admin Access Code: {'✅ configuré' if app.config.get('ADMIN_ACCESS_CODE') else '❌ non configuré'}")
 logger.info(f"🤖 API Providers: {'✅' if 'api_providers' in db.metadata.tables else '❌'}")
 logger.info(f"🔑 API Keys Management: {'✅' if 'api_provider_keys' in db.metadata.tables else '❌'}")
+logger.info(f"🔔 Notifications: {'✅' if 'notifications' in db.metadata.tables else '❌'}")
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
@@ -711,6 +757,7 @@ logger.info("👑 Les codes VIP permettent d'accéder aux plans exclusifs")
 logger.info("🔐 Admin Dashboard accessible via /admin avec code d'accès")
 logger.info("🌍 Explore Hub: Chargement automatique des dépôts GitHub populaires au premier démarrage")
 logger.info("🤖 API Providers: Gestion dynamique des clés API via /admin/api")
+logger.info("🔔 Notifications: Système de notifications complet avec polling toutes les 30s")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
