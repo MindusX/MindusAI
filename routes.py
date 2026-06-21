@@ -13,6 +13,7 @@ AVEC ROUTE POUR RÉCUPÉRER L'HISTORIQUE D'UNE CONVERSATION
 AVEC ROUTE CONTACT (PAGE DE CONTACT)
 AVEC ROUTE API CONTACT SUBMIT (SAUVEGARDE EN BASE DE DONNÉES)
 AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
+AVEC SYSTÈME DE NOTIFICATIONS COMPLET
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -37,7 +38,9 @@ from handlers import (
     delete_user_pat_token, get_user_pat_info, is_admin_user,
     # NOUVELLES FONCTIONS POUR ANALYSE INTELLIGENTE DE DÉPÔTS
     get_user_all_repositories, fetch_repository_contents, format_repository_for_analysis,
-    get_repository_structure, get_single_file_content, get_repository_summary
+    get_repository_structure, get_single_file_content, get_repository_summary,
+    # FONCTIONS POUR LES NOTIFICATIONS
+    is_authorized_admin
 )
 
 # Importer les nouveaux modules
@@ -51,6 +54,19 @@ from settings_handlers import (
 
 # Importer les modèles PostgreSQL
 from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken, ContactMessage
+
+# Importer les handlers de notifications
+from notification_handlers import (
+    create_notification,
+    create_forge_notification,
+    create_contact_message_notification,
+    get_user_notifications,
+    get_unread_count,
+    mark_notification_as_read,
+    mark_all_notifications_as_read,
+    delete_notification,
+    delete_all_notifications
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -433,13 +449,14 @@ def init_routes(app):
         """
         return render_template('contact.html')
     
-    # ==================== ROUTE API CONTACT SUBMIT (NOUVELLE) ====================
+    # ==================== ROUTE API CONTACT SUBMIT (AVEC NOTIFICATIONS) ====================
     
     @app.route('/api/contact/submit', methods=['POST'])
     def submit_contact():
         """
         API endpoint pour recevoir les messages du formulaire de contact.
         Sauvegarde le message dans la table contact_messages.
+        Envoie une notification aux administrateurs.
         """
         try:
             # Récupérer les données du formulaire
@@ -500,8 +517,36 @@ def init_routes(app):
             
             logger.info(f"📧 Nouveau message de contact reçu de {name} ({email}) - Sujet: {subject}")
             
-            # Optionnel: Envoyer une notification email à l'admin (à implémenter plus tard)
-            # send_admin_notification(contact_message)
+            # ============================================================
+            # ENVOYER DES NOTIFICATIONS AUX ADMINISTRATEURS
+            # ============================================================
+            try:
+                # Récupérer les administrateurs autorisés
+                from models import AuthorizedAdmin
+                admin_entries = AuthorizedAdmin.query.filter_by(is_active=True).all()
+                admin_user_ids = [entry.user_id for entry in admin_entries]
+                
+                # Ajouter le super admin si défini
+                super_admin_email = app.config.get('ADMIN_EMAIL')
+                if super_admin_email:
+                    super_admin = User.query.filter_by(email=super_admin_email).first()
+                    if super_admin and super_admin.id not in admin_user_ids:
+                        admin_user_ids.append(super_admin.id)
+                
+                if admin_user_ids:
+                    from notification_handlers import create_contact_message_notification
+                    
+                    notifications = create_contact_message_notification(
+                        admin_user_ids=admin_user_ids,
+                        message_id=contact_message.id,
+                        sender_name=name,
+                        subject=subject
+                    )
+                    
+                    logger.info(f"🔔 {len(notifications)} notifications envoyées aux administrateurs")
+                
+            except Exception as notif_error:
+                logger.warning(f"⚠️ Erreur lors de l'envoi des notifications: {notif_error}")
             
             return jsonify({
                 'success': True,
@@ -2273,7 +2318,7 @@ def init_routes(app):
             traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== API FORGE ====================
+    # ==================== API FORGE (AVEC NOTIFICATIONS) ====================
     
     @app.route('/api/forge/execute', methods=['POST'])
     @login_required
@@ -2360,15 +2405,58 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': 'Forge engine not available'}), 503
             
             import threading
+            
+            # Fonction wrapper pour capturer le résultat de la tâche et créer une notification
+            def forge_task_with_notification():
+                try:
+                    # Exécuter la tâche
+                    forge_engine.execute_forge_async(
+                        app=app,
+                        task_id=task_id,
+                        user_prompt=prompt,
+                        platform=platform,
+                        repo_name=repo_name,
+                        access_token=access_token,
+                        workspace=workspace,
+                        project_context=project_context,
+                        branch=branch,
+                        generation_level=generation_level
+                    )
+                    
+                    # Récupérer la tâche pour voir le résultat
+                    with app.app_context():
+                        task = ForgeTask.query.get(task_id)
+                        if task:
+                            # Créer une notification en fonction du statut
+                            if task.status == 'completed':
+                                create_forge_notification(
+                                    user_id=user_id,
+                                    task_id=task_id,
+                                    repository_name=repo_name,
+                                    success=True,
+                                    files_count=task.files_count or 0
+                                )
+                            elif task.status == 'failed':
+                                create_forge_notification(
+                                    user_id=user_id,
+                                    task_id=task_id,
+                                    repository_name=repo_name,
+                                    success=False
+                                )
+                            
+                except Exception as e:
+                    logger.error(f"Erreur dans forge_task_with_notification: {e}")
+                    # Créer une notification d'échec
+                    with app.app_context():
+                        create_forge_notification(
+                            user_id=user_id,
+                            task_id=task_id,
+                            repository_name=repo_name,
+                            success=False
+                        )
+            
             thread = threading.Thread(
-                target=forge_engine.execute_forge_async,
-                args=(task_id, prompt, platform, repo_name, access_token),
-                kwargs={
-                    'workspace': workspace,
-                    'project_context': project_context,
-                    'branch': branch,
-                    'generation_level': generation_level  # NOUVEAU
-                }
+                target=forge_task_with_notification
             )
             thread.daemon = True
             thread.start()
