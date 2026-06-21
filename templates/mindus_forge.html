@@ -28,6 +28,9 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     
     <style>
+        /* ============================================================
+           STYLES DE BASE
+        ============================================================ */
         * {
             margin: 0;
             padding: 0;
@@ -70,96 +73,12 @@
             background-size: 40px 40px;
         }
 
-        /* ============================================================
-        ANIMATION DE FOND PENDANT L'ANALYSE DE DÉPÔT
-        ============================================================ */
-        .analysis-background {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 0;
-            pointer-events: none;
-            overflow: hidden;
-            opacity: 0;
-            transition: opacity 0.8s ease;
-        }
-        .analysis-background.active {
-            opacity: 1;
-        }
-        .analysis-background .particle {
-            position: absolute;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(59, 130, 246, 0.3), rgba(139, 92, 246, 0.1));
-            animation: floatParticle 8s infinite ease-in-out;
-        }
-        .analysis-background .particle:nth-child(1) { width: 60px; height: 60px; top: 10%; left: 5%; animation-delay: 0s; }
-        .analysis-background .particle:nth-child(2) { width: 100px; height: 100px; top: 60%; right: 8%; animation-delay: 2s; }
-        .analysis-background .particle:nth-child(3) { width: 40px; height: 40px; top: 30%; right: 25%; animation-delay: 4s; }
-        .analysis-background .particle:nth-child(4) { width: 80px; height: 80px; bottom: 15%; left: 20%; animation-delay: 1s; }
-        .analysis-background .particle:nth-child(5) { width: 50px; height: 50px; top: 5%; right: 40%; animation-delay: 3s; }
-        .analysis-background .particle:nth-child(6) { width: 120px; height: 120px; bottom: 40%; right: 50%; animation-delay: 5s; }
-        .analysis-background .particle:nth-child(7) { width: 30px; height: 30px; top: 50%; left: 10%; animation-delay: 2.5s; }
-        .analysis-background .particle:nth-child(8) { width: 70px; height: 70px; top: 75%; left: 60%; animation-delay: 0.5s; }
-
-        @keyframes floatParticle {
-            0% { transform: translate(0, 0) scale(1); opacity: 0.3; }
-            25% { transform: translate(30px, -40px) scale(1.2); opacity: 0.6; }
-            50% { transform: translate(-20px, -80px) scale(0.8); opacity: 0.4; }
-            75% { transform: translate(40px, -30px) scale(1.1); opacity: 0.7; }
-            100% { transform: translate(0, 0) scale(1); opacity: 0.3; }
-        }
-
-        .analysis-background .loading-bar-container {
-            position: absolute;
-            bottom: 20%;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 300px;
-            max-width: 80vw;
-        }
-        .analysis-background .loading-bar {
-            height: 4px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 4px;
-            overflow: hidden;
-            margin-top: 8px;
-        }
-        .analysis-background .loading-bar .fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #3b82f6, #8b5cf6, #3b82f6);
-            background-size: 200% 100%;
-            animation: shimmer 2s infinite;
-            border-radius: 4px;
-            transition: width 0.3s ease;
-        }
-        @keyframes shimmer {
-            0% { background-position: -200% 0; }
-            100% { background-position: 200% 0; }
-        }
-        .analysis-background .status-text {
-            color: rgba(255,255,255,0.7);
-            font-size: 14px;
-            font-weight: 500;
-            text-align: center;
-            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
-            font-family: 'Inter', sans-serif;
-        }
-        .analysis-background .status-text .highlight {
-            color: #60a5fa;
-            font-weight: 600;
-        }
-
         .sidebar, main, .forge-modal-content, .repo-modal-content {
             position: relative;
             z-index: 1;
         }
 
-        header {
-            z-index: 10;
-        }
+        header { z-index: 10; }
 
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
@@ -620,7 +539,9 @@
             box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
         }
 
-        /* Level selector styles */
+        /* ============================================================
+           STYLES DU SELECTEUR DE NIVEAU (dans la barre d'en-tête)
+        ============================================================ */
         .level-trigger {
             display: flex;
             align-items: center;
@@ -649,132 +570,451 @@
         .level-dot-pro { background: #3b82f6; }
         .level-dot-advanced { background: #8b5cf6; }
 
-        .level-menu-item {
+        /* ============================================================
+           STYLES DU LEVEL PANEL (intégré depuis level_panel.html)
+        ============================================================ */
+        /* Overlay */
+        .level-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .level-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Drawer */
+        .level-drawer {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 400px;
+            max-width: 92vw;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .level-panel.active .level-drawer {
+            right: 0;
+        }
+
+        /* En-tête */
+        .level-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            flex-shrink: 0;
+            background: white;
+        }
+        .level-title {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 10px 16px;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.15s ease;
-            width: 100%;
+            gap: 0.75rem;
+        }
+        .level-title h3 {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+        }
+        .level-badge-indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.2rem 0.75rem;
+            background: #eef2ff;
+            color: #3b82f6;
+            font-size: 0.7rem;
+            font-weight: 600;
+            border-radius: 9999px;
+            border: 1px solid #bfdbfe;
+            text-transform: capitalize;
+        }
+        .level-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .level-close-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
             border: none;
             background: transparent;
-            font-family: 'Inter', sans-serif;
-            text-align: left;
-            font-size: 13px;
+            color: #64748b;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .level-close-btn:hover {
+            background: #f1f5f9;
             color: #1e293b;
         }
-        .level-menu-item:hover {
-            background: #f1f5f9;
+
+        /* Description */
+        .level-description {
+            padding: 1rem 1.5rem;
+            background: #f8fafc;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            flex-shrink: 0;
         }
-        .level-menu-item.active {
-            background: #eef2ff;
+        .level-desc-text {
+            font-size: 0.8125rem;
+            color: #475569;
+            line-height: 1.5;
+            margin: 0;
         }
-        .level-menu-item .level-badge {
-            font-size: 10px;
+
+        /* Liste des niveaux */
+        .level-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.75rem 1.25rem;
+        }
+        .level-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .level-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .level-list::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
+
+        .level-option {
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 0.875rem 1rem;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        .level-option:hover {
+            border-color: #d1d5db;
+            transform: translateX(2px);
+        }
+        .level-option.active {
+            border-color: #3b82f6;
+            background: #f0f9ff;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .level-option.active .level-checkmark {
+            display: inline-flex;
+        }
+        .level-option.locked {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        .level-option.locked:hover {
+            transform: none;
+            border-color: #e5e7eb;
+        }
+        .level-option.locked .level-option-content {
+            opacity: 0.6;
+        }
+        .level-option-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+        .level-option-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1;
+            min-width: 0;
+        }
+        .level-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .level-dot-fast { background: #10b981; }
+        .level-dot-pro { background: #3b82f6; }
+        .level-dot-advanced { background: #8b5cf6; }
+        .level-option-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .level-option-title {
             font-weight: 600;
-            padding: 2px 10px;
-            border-radius: 20px;
+            color: #0f172a;
+            font-size: 0.875rem;
+        }
+        .level-option-desc {
+            color: #64748b;
+            font-size: 0.75rem;
+            margin-top: 1px;
+        }
+        .level-option-right {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+        .level-badge {
+            font-size: 0.65rem;
+            font-weight: 600;
+            padding: 0.15rem 0.6rem;
+            border-radius: 9999px;
         }
         .level-badge-free { background: #d1fae5; color: #065f46; }
         .level-badge-pro { background: #dbeafe; color: #1e40af; }
         .level-badge-advanced { background: #ede9fe; color: #5b21b6; }
-        .level-menu-item.locked {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-        .level-menu-item.locked:hover {
-            background: transparent;
-        }
-        .level-upgrade-banner {
-            background: #fef3c7;
-            border-radius: 12px;
-            padding: 12px 16px;
-            margin: 8px 12px 12px;
-            font-size: 12px;
-            color: #92400e;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .level-upgrade-banner a {
-            color: #d97706;
-            font-weight: 600;
-            text-decoration: underline;
-        }
-        .level-upgrade-banner a:hover {
-            color: #b45309;
-        }
-
-        .level-card {
-            position: absolute;
-            top: calc(100% + 8px);
-            right: 0;
-            width: 280px;
-            border-radius: 16px;
-            padding: 8px;
-            z-index: 100;
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(-8px);
-            transition: all 0.2s ease;
-        }
-        .level-card.open {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0);
-        }
-        .level-card .divider {
-            height: 1px;
-            background: #e5e7eb;
-            margin: 4px 12px;
-        }
-
-        /* Active repository in input area */
-        .input-repo-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            border-radius: 20px;
-            padding: 4px 12px 4px 10px;
-            font-size: 12px;
-            color: #1e40af;
-            animation: slideInUp 0.3s ease-out;
-        }
-        .input-repo-badge .repo-name {
-            font-weight: 500;
-            max-width: 120px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .input-repo-badge .file-count {
-            color: #64748b;
-            font-size: 10px;
-        }
-        .input-repo-badge .remove-repo-btn {
-            background: transparent;
-            border: none;
-            color: #94a3b8;
-            cursor: pointer;
-            padding: 2px;
-            border-radius: 50%;
-            transition: all 0.2s;
-            display: flex;
+        .level-checkmark {
+            display: none;
             align-items: center;
             justify-content: center;
+            width: 22px;
+            height: 22px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 700;
         }
-        .input-repo-badge .remove-repo-btn:hover {
-            color: #ef4444;
-            background: rgba(239, 68, 68, 0.1);
-        }
-        .input-repo-badge.analyzing {
-            background: #fffbeb;
-            border-color: #fde68a;
+        .level-option-lock {
+            display: none;
+            align-items: center;
+            gap: 0.4rem;
+            margin-top: 0.5rem;
+            padding: 0.4rem 0.6rem;
+            background: #fef3c7;
+            border-radius: 6px;
+            font-size: 0.7rem;
             color: #92400e;
+        }
+        .level-option.locked .level-option-lock {
+            display: flex;
+        }
+        .level-option-lock i {
+            flex-shrink: 0;
+        }
+
+        /* Plan info */
+        .level-plan-info {
+            padding: 0.75rem 1.5rem 0.25rem;
+            border-top: 1px solid rgba(0, 0, 0, 0.04);
+            flex-shrink: 0;
+            background: white;
+        }
+        .level-plan-banner {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: #f8fafc;
+            border-radius: 8px;
+            font-size: 0.8125rem;
+            color: #475569;
+        }
+        .level-plan-banner strong {
+            color: #0f172a;
+        }
+        .level-upgrade-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            margin-top: 0.4rem;
+            padding: 0.3rem 0.75rem;
+            color: #3b82f6;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-decoration: none;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .level-upgrade-link:hover {
+            background: #eff6ff;
+            color: #2563eb;
+        }
+
+        /* Pied de page */
+        .level-footer {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 0.75rem 1.5rem;
+            border-top: 1px solid rgba(0, 0, 0, 0.06);
+            flex-shrink: 0;
+            background: white;
+            gap: 0.75rem;
+        }
+        .level-save-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1.5rem;
+            border: none;
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+        .level-save-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        .level-save-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Responsive pour le Level Panel */
+        @media (max-width: 640px) {
+            .level-drawer {
+                width: 100%;
+                max-width: 100%;
+                right: -100%;
+                border-left: none;
+                border-radius: 0;
+            }
+            .level-panel.active .level-drawer {
+                right: 0;
+            }
+            .level-header {
+                padding: 1rem 1rem;
+            }
+            .level-option {
+                padding: 0.75rem 0.875rem;
+            }
+            .level-option-desc {
+                font-size: 0.7rem;
+            }
+            .level-description {
+                padding: 0.75rem 1rem;
+            }
+            .level-plan-info {
+                padding: 0.75rem 1rem 0.25rem;
+            }
+            .level-footer {
+                padding: 0.75rem 1rem;
+            }
+            .level-list {
+                padding: 0.5rem 1rem;
+            }
+            .level-title h3 {
+                font-size: 1rem;
+            }
+        }
+
+        @media (min-width: 641px) and (max-width: 1024px) {
+            .level-drawer {
+                width: 380px;
+            }
+        }
+
+        /* ============================================================
+           ANIMATION DE FOND PENDANT L'ANALYSE DE DÉPÔT
+        ============================================================ */
+        .analysis-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        .analysis-background.active {
+            opacity: 1;
+        }
+        .analysis-background .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.3), rgba(139, 92, 246, 0.1));
+            animation: floatParticle 8s infinite ease-in-out;
+        }
+        .analysis-background .particle:nth-child(1) { width: 60px; height: 60px; top: 10%; left: 5%; animation-delay: 0s; }
+        .analysis-background .particle:nth-child(2) { width: 100px; height: 100px; top: 60%; right: 8%; animation-delay: 2s; }
+        .analysis-background .particle:nth-child(3) { width: 40px; height: 40px; top: 30%; right: 25%; animation-delay: 4s; }
+        .analysis-background .particle:nth-child(4) { width: 80px; height: 80px; bottom: 15%; left: 20%; animation-delay: 1s; }
+        .analysis-background .particle:nth-child(5) { width: 50px; height: 50px; top: 5%; right: 40%; animation-delay: 3s; }
+        .analysis-background .particle:nth-child(6) { width: 120px; height: 120px; bottom: 40%; right: 50%; animation-delay: 5s; }
+        .analysis-background .particle:nth-child(7) { width: 30px; height: 30px; top: 50%; left: 10%; animation-delay: 2.5s; }
+        .analysis-background .particle:nth-child(8) { width: 70px; height: 70px; top: 75%; left: 60%; animation-delay: 0.5s; }
+
+        @keyframes floatParticle {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.3; }
+            25% { transform: translate(30px, -40px) scale(1.2); opacity: 0.6; }
+            50% { transform: translate(-20px, -80px) scale(0.8); opacity: 0.4; }
+            75% { transform: translate(40px, -30px) scale(1.1); opacity: 0.7; }
+            100% { transform: translate(0, 0) scale(1); opacity: 0.3; }
+        }
+
+        .analysis-background .loading-bar-container {
+            position: absolute;
+            bottom: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            max-width: 80vw;
+        }
+        .analysis-background .loading-bar {
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .analysis-background .loading-bar .fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6, #3b82f6);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .analysis-background .status-text {
+            color: rgba(255,255,255,0.7);
+            font-size: 14px;
+            font-weight: 500;
+            text-align: center;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            font-family: 'Inter', sans-serif;
+        }
+        .analysis-background .status-text .highlight {
+            color: #60a5fa;
+            font-weight: 600;
         }
     </style>
 </head>
@@ -805,7 +1045,118 @@
         </div>
     </div>
 
-    <!-- Sidebar -->
+    <!-- ============================================================
+    LEVEL PANEL (intégré depuis level_panel.html)
+    ============================================================ -->
+    <div id="level-panel" class="level-panel" :class="{'active': levelPanelOpen}">
+        <div class="level-overlay" :class="{'active': levelPanelOpen}" @click="closeLevelPanel()"></div>
+        <div class="level-drawer">
+            <!-- En-tête -->
+            <div class="level-header">
+                <div class="level-title">
+                    <i data-lucide="zap" class="w-5 h-5"></i>
+                    <h3>Generation Level</h3>
+                    <span id="level-badge-header" class="level-badge-indicator" x-text="generationLevelDisplay"></span>
+                </div>
+                <div class="level-actions">
+                    <button class="level-close-btn" @click="closeLevelPanel()">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="level-description">
+                <p class="level-desc-text">Choose the generation level that best suits your needs. Higher levels provide better quality but may cost more credits.</p>
+            </div>
+
+            <!-- Liste des niveaux -->
+            <div id="level-list" class="level-list">
+                <!-- Fast -->
+                <div class="level-option" :class="{'active': selectedLevel === 'fast'}" @click="selectLevelInPanel('fast')">
+                    <div class="level-option-content">
+                        <div class="level-option-left">
+                            <div class="level-dot level-dot-fast"></div>
+                            <div class="level-option-info">
+                                <div class="level-option-title">Fast</div>
+                                <div class="level-option-desc">Basic code generation</div>
+                            </div>
+                        </div>
+                        <div class="level-option-right">
+                            <span class="level-badge level-badge-free">Free</span>
+                            <span class="level-checkmark" :class="{'hidden': selectedLevel !== 'fast'}">✓</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pro -->
+                <div class="level-option" :class="{'active': selectedLevel === 'pro', 'locked': !isPaidUser}" @click="selectLevelInPanel('pro')">
+                    <div class="level-option-content">
+                        <div class="level-option-left">
+                            <div class="level-dot level-dot-pro"></div>
+                            <div class="level-option-info">
+                                <div class="level-option-title">Pro</div>
+                                <div class="level-option-desc">Optimized with tests & docs</div>
+                            </div>
+                        </div>
+                        <div class="level-option-right">
+                            <span class="level-badge level-badge-pro">Pro</span>
+                            <span class="level-checkmark" :class="{'hidden': selectedLevel !== 'pro'}">✓</span>
+                        </div>
+                    </div>
+                    <div class="level-option-lock" x-show="!isPaidUser">
+                        <i data-lucide="lock" class="w-3 h-3"></i>
+                        <span>Requires Pro plan</span>
+                    </div>
+                </div>
+
+                <!-- Advanced -->
+                <div class="level-option" :class="{'active': selectedLevel === 'advanced', 'locked': !isPaidUser}" @click="selectLevelInPanel('advanced')">
+                    <div class="level-option-content">
+                        <div class="level-option-left">
+                            <div class="level-dot level-dot-advanced"></div>
+                            <div class="level-option-info">
+                                <div class="level-option-title">Advanced</div>
+                                <div class="level-option-desc">Production-grade with security</div>
+                            </div>
+                        </div>
+                        <div class="level-option-right">
+                            <span class="level-badge level-badge-advanced">Advanced</span>
+                            <span class="level-checkmark" :class="{'hidden': selectedLevel !== 'advanced'}">✓</span>
+                        </div>
+                    </div>
+                    <div class="level-option-lock" x-show="!isPaidUser">
+                        <i data-lucide="lock" class="w-3 h-3"></i>
+                        <span>Requires Advanced plan</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Information sur le plan actuel -->
+            <div class="level-plan-info" id="level-plan-info">
+                <div class="level-plan-banner">
+                    <i data-lucide="crown" class="w-4 h-4 text-amber-500"></i>
+                    <span id="level-plan-text" x-html="isPaidUser ? `You are on the <strong>${currentPlanDisplay}</strong> — all levels are unlocked! ✨` : `You are on the <strong>${currentPlanDisplay}</strong> — upgrade to unlock more levels`"></span>
+                </div>
+                <a href="/pricing" class="level-upgrade-link" target="_blank" x-show="!isPaidUser">
+                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                    Upgrade to unlock more levels
+                </a>
+            </div>
+
+            <!-- Pied de page -->
+            <div class="level-footer">
+                <button class="level-save-btn" @click="applyLevelInPanel()">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    Apply Level
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    SIDEBAR
+    ============================================================ -->
     <aside 
         x-cloak
         :class="sidebarOpen ? 'w-80 translate-x-0' : 'w-0 -translate-x-full lg:translate-x-[-100%]'" 
@@ -940,7 +1291,9 @@
         </div>
     </aside>
 
-    <!-- Main Content -->
+    <!-- ============================================================
+    MAIN CONTENT
+    ============================================================ -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
         <header class="flex-none bg-transparent backdrop-blur-sm pt-safe">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
@@ -954,57 +1307,15 @@
                     <button @click="openForgeModal" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Forge - Generate and push code">
                         <i data-lucide="hammer" class="w-5 h-5"></i>
                     </button>
-                    <!-- Supprimé le badge de dépôt ici - déplacé en bas -->
                 </div>
 
-                <!-- GENERATION LEVEL SELECTOR -->
+                <!-- GENERATION LEVEL SELECTOR - OUVRE LE LEVEL PANEL -->
                 <div class="flex items-center gap-2 relative">
-                    <button @click="levelMenuOpen = !levelMenuOpen" class="level-trigger" :class="{'border-blue-400 bg-white/80': levelMenuOpen}">
+                    <button @click="openLevelPanel()" class="level-trigger" :class="{'border-blue-400 bg-white/80': levelPanelOpen}">
                         <span class="level-dot" :class="`level-dot-${generationLevel}`"></span>
                         <span x-text="generationLevelDisplay"></span>
-                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform" :class="levelMenuOpen ? 'rotate-180' : ''"></i>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
                     </button>
-
-                    <!-- Level Menu Card -->
-                    <div class="level-card" :class="{'open': levelMenuOpen}" @click.outside="levelMenuOpen = false">
-                        <button @click="selectLevel('fast')" class="level-menu-item" :class="{'active': generationLevel === 'fast'}">
-                            <span class="level-dot level-dot-fast"></span>
-                            <div class="flex-1">
-                                <span class="font-medium">Fast</span>
-                                <span class="text-xs text-gray-500 block">Basic code generation</span>
-                            </div>
-                            <span class="level-badge level-badge-free">Free</span>
-                        </button>
-                        
-                        <button @click="selectLevel('pro')" class="level-menu-item" :class="{'active': generationLevel === 'pro', 'locked': !isPaidUser}">
-                            <span class="level-dot level-dot-pro"></span>
-                            <div class="flex-1">
-                                <span class="font-medium">Pro</span>
-                                <span class="text-xs text-gray-500 block">Optimized with tests & docs</span>
-                            </div>
-                            <span class="level-badge level-badge-pro">Pro</span>
-                        </button>
-                        
-                        <button @click="selectLevel('advanced')" class="level-menu-item" :class="{'active': generationLevel === 'advanced', 'locked': !isPaidUser}">
-                            <span class="level-dot level-dot-advanced"></span>
-                            <div class="flex-1">
-                                <span class="font-medium">Advanced</span>
-                                <span class="text-xs text-gray-500 block">Production-grade with security</span>
-                            </div>
-                            <span class="level-badge level-badge-advanced">Advanced</span>
-                        </button>
-
-                        <div class="divider"></div>
-
-                        <div x-show="!isPaidUser" class="level-upgrade-banner">
-                            <i data-lucide="crown" class="w-4 h-4 text-amber-500"></i>
-                            <span>Upgrade to <a href="/pricing" target="_blank">Pro</a> or <a href="/pricing" target="_blank">Advanced</a> for more features</span>
-                        </div>
-                        <div x-show="isPaidUser" class="level-upgrade-banner" style="background: #d1fae5; color: #065f46;">
-                            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-500"></i>
-                            <span>✓ All levels unlocked</span>
-                        </div>
-                    </div>
                 </div>
             </div>
         </header>
@@ -1456,7 +1767,7 @@
                         </div>
                     </div>
                     
-                    <div class="relative"><textarea id="chatInput" class="w-full p-4 pr-16 bg-transparent outline-none text-[15px] resize-none overflow-y-auto custom-scrollbar" placeholder="Ask anything..." rows="1" style="max-height: 200px;" @input="adjustTextareaHeight" @focus="chatInputFocused = true; importMenuOpen = false; modelMenuOpen = false; levelMenuOpen = false;" @blur="chatInputFocused = false" @keydown.ctrl.enter="sendMessage" @keydown.cmd.enter="sendMessage"></textarea></div>
+                    <div class="relative"><textarea id="chatInput" class="w-full p-4 pr-16 bg-transparent outline-none text-[15px] resize-none overflow-y-auto custom-scrollbar" placeholder="Ask anything..." rows="1" style="max-height: 200px;" @input="adjustTextareaHeight" @focus="chatInputFocused = true; importMenuOpen = false; modelMenuOpen = false; levelPanelOpen = false;" @blur="chatInputFocused = false" @keydown.ctrl.enter="sendMessage" @keydown.cmd.enter="sendMessage"></textarea></div>
                     
                     <div class="flex items-center justify-between px-4 pb-3">
                         <div class="flex items-center gap-3 text-gray-500">
@@ -1520,6 +1831,9 @@
         
         document.addEventListener('alpine:init', () => {
             Alpine.data('appData', () => ({
+                // ============================================================
+                // CONFIGURATION DES URLs
+                // ============================================================
                 API_MESSAGE_URL: "/api/gemini/chat/message",
                 API_MESSAGE_STREAM_URL: "/api/gemini/chat/message/stream",
                 API_MESSAGE_WITH_FILES_URL: "/api/gemini/chat/message_with_files",
@@ -1542,6 +1856,9 @@
                 API_SUBSCRIPTION_URL: "/payments/subscription",
                 FRONTEND_BASE_PATH: "/mindus_forge",
 
+                // ============================================================
+                // ÉTATS DE L'APPLICATION
+                // ============================================================
                 sidebarOpen: false, modelMenuOpen: false, selectedModel: 'Claude Haiku 4.5',
                 importMenuOpen: false, importedFiles: [], messages: [], isLoading: false,
                 isGenerating: false, isStreaming: false, isDragging: false, newChatMode: true, dragCounter: 0,
@@ -1569,12 +1886,18 @@
                 
                 userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
                 
-                // Generation Level
+                // ============================================================
+                // GENERATION LEVEL (intégré avec le Level Panel)
+                // ============================================================
                 generationLevel: 'fast',
-                levelMenuOpen: false,
+                levelPanelOpen: false,
+                selectedLevel: 'fast',
                 userPlan: 'free_tier',
                 isPaidUser: false,
 
+                // ============================================================
+                // GETTERS / COMPUTED
+                // ============================================================
                 get generationLevelDisplay() {
                     const names = {
                         'fast': 'Fast',
@@ -1598,24 +1921,65 @@
                     return plans[this.userPlan] || 'Free Plan';
                 },
 
-                selectLevel(level) {
-                    // CORRECTION: Garder le menu fermé pendant le traitement
-                    this.levelMenuOpen = false;
-                    
-                    const levelInfo = {
-                        'fast': { free: true, label: 'Fast' },
-                        'pro': { free: false, label: 'Pro' },
-                        'advanced': { free: false, label: 'Advanced' }
-                    };
-                    
-                    if (levelInfo[level].free || this.isPaidUser) {
-                        this.generationLevel = level;
-                        this.showSuccessToast(`✅ Generation level set to: ${levelInfo[level].label}`);
-                    } else {
-                        this.showSuccessToast(`⚠️ Please upgrade to unlock Pro and Advanced levels. Visit <a href="/pricing" target="_blank" style="color: #d97706; text-decoration: underline;">/pricing</a>`);
-                    }
+                // ============================================================
+                // LEVEL PANEL - OUVERTURE / FERMETURE
+                // ============================================================
+                openLevelPanel() {
+                    this.levelPanelOpen = true;
+                    this.selectedLevel = this.generationLevel;
+                    document.body.style.overflow = 'hidden';
+                    setTimeout(() => {
+                        if (window.lucide) lucide.createIcons();
+                    }, 50);
                 },
 
+                closeLevelPanel() {
+                    this.levelPanelOpen = false;
+                    document.body.style.overflow = '';
+                    setTimeout(() => {
+                        if (window.lucide) lucide.createIcons();
+                    }, 50);
+                },
+
+                // ============================================================
+                // LEVEL PANEL - SÉLECTION D'UN NIVEAU
+                // ============================================================
+                selectLevelInPanel(level) {
+                    const isLocked = !this.isPaidUser && level !== 'fast';
+                    
+                    if (isLocked) {
+                        this.showSuccessToast(`⚠️ Please upgrade to unlock ${level.charAt(0).toUpperCase() + level.slice(1)} level. Visit <a href="/pricing" target="_blank" style="color: #d97706; text-decoration: underline;">/pricing</a>`);
+                        return;
+                    }
+                    
+                    this.selectedLevel = level;
+                },
+
+                // ============================================================
+                // LEVEL PANEL - APPLICATION DU NIVEAU
+                // ============================================================
+                applyLevelInPanel() {
+                    const isLocked = !this.isPaidUser && this.selectedLevel !== 'fast';
+                    
+                    if (isLocked) {
+                        this.showSuccessToast(`⚠️ Please upgrade to unlock ${this.selectedLevel.charAt(0).toUpperCase() + this.selectedLevel.slice(1)} level. Visit <a href="/pricing" target="_blank" style="color: #d97706; text-decoration: underline;">/pricing</a>`);
+                        return;
+                    }
+                    
+                    this.generationLevel = this.selectedLevel;
+                    this.closeLevelPanel();
+                    
+                    const levelNames = {
+                        'fast': 'Fast',
+                        'pro': 'Pro',
+                        'advanced': 'Advanced'
+                    };
+                    this.showSuccessToast(`✅ Generation level set to: ${levelNames[this.generationLevel]}`);
+                },
+
+                // ============================================================
+                // CHARGEMENT DU PLAN UTILISATEUR
+                // ============================================================
                 async loadUserPlan() {
                     try {
                         const response = await fetch(this.API_SUBSCRIPTION_URL);
@@ -1631,6 +1995,9 @@
                     }
                 },
 
+                // ============================================================
+                // INITIALISATION
+                // ============================================================
                 init() { 
                     this.setupDragAndDrop(); 
                     this.loadConversationId(); 
