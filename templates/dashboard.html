@@ -130,6 +130,9 @@
     }
     .sidebar-overlay.open { opacity: 1; visibility: visible; }
 
+    /* ============================================================
+       STYLES POUR LE SYSTÈME DE NOTIFICATIONS
+       ============================================================ */
     .notification-badge {
       position: absolute;
       top: -5px;
@@ -141,7 +144,38 @@
       padding: 0.1rem 0.3rem;
       border-radius: 9999px;
       border: 2px solid white;
+      min-width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
     }
+
+    .notification-badge.hidden {
+      display: none;
+    }
+
+    /* Override pour le bouton de notification */
+    .notif-bell-btn {
+      position: relative;
+      padding: 0.5rem;
+      border-radius: 9999px;
+      transition: all 0.2s;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #4b5563;
+    }
+
+    .notif-bell-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: #1f2937;
+    }
+
+    /* ============================================================
+       FIN STYLES NOTIFICATIONS
+       ============================================================ */
 
     .project-card {
       background: rgba(255, 255, 255, 0.85);
@@ -613,10 +647,14 @@
           <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
         </div>
 
-        <button class="relative p-2 hover:bg-gray-100 rounded-full transition-colors">
-          <i data-lucide="bell" class="w-4 h-4 text-gray-600"></i>
-          <span class="notification-badge">3</span>
+        <!-- ============================================================
+             BOUTON DE NOTIFICATIONS AVEC BADGE
+             ============================================================ -->
+        <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span id="notification-count" class="notification-badge hidden">0</span>
         </button>
+
         <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
           <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
         </button>
@@ -669,6 +707,16 @@
     </button>
   </div>
 </div>
+
+<!-- ============================================================
+     PANEL DE NOTIFICATIONS
+     ============================================================ -->
+<div id="notifications-container"></div>
+
+<!-- ============================================================
+     INCLUSION DU FICHIER DU PANEL DE NOTIFICATIONS
+     ============================================================ -->
+{% include 'notifications_panel.html' %}
 
 <!-- ==================== MAIN CONTENT ==================== -->
 <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -972,10 +1020,14 @@
   </div>
 </footer>
 
+<!-- ============================================================
+     JAVASCRIPT - GESTION DES NOTIFICATIONS + LOGIQUE EXISTANTE
+     ============================================================ -->
 <script>
   let currentPlanType = 'free_tier';
   let isVip = false;
 
+  // ========== SIDEBAR FUNCTIONS ==========
   function toggleSidebar() {
     document.getElementById('sidebar').classList.toggle('open');
     document.getElementById('sidebarOverlay').classList.toggle('open');
@@ -986,9 +1038,11 @@
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
   
-  function initLucide() { if (window.lucide) lucide.createIcons(); }
+  function initLucide() { 
+    if (window.lucide) lucide.createIcons(); 
+  }
   
-  // Credit popup functions
+  // ========== CREDIT POPUP FUNCTIONS ==========
   function openCreditPopup() {
     document.getElementById('credit-popup').classList.add('show');
   }
@@ -1128,12 +1182,18 @@
     return div.innerHTML;
   }
   
+  // ========== NOTIFICATION SYSTEM INITIALIZATION ==========
+  // Le système de notifications est initialisé automatiquement
+  // via le fichier notifications_panel.html inclus ci-dessus
+  
+  // ========== EVENT LISTENERS ==========
   // Event listener for credits nav trigger
   document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
     e.stopPropagation();
     openCreditPopup();
   });
   
+  // ========== REINIT LUCIDE ==========
   function reinitLucide() {
     setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
   }
@@ -1149,14 +1209,19 @@
   const popupElement = document.getElementById('credit-popup');
   if (popupElement) observer.observe(popupElement, { attributes: true });
   
+  // ========== INITIALISATION ==========
   window.addEventListener('load', () => {
     initLucide();
     checkEmailStatus();
     loadCredits();
     startCreditsRefresh();
+    
+    // Le système de notifications est initialisé automatiquement
+    // par le script dans notifications_panel.html
   });
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 300);
 </script>
+
 </body>
 </html>
