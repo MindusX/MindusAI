@@ -1,6 +1,5 @@
 <!-- ============================================================
      PANEL DE NOTIFICATIONS - Mindus Forge
-     Ce fichier est inclus dans toutes les pages via {% include 'notifications_panel.html' %}
      ============================================================ -->
 
 <!-- Structure HTML du Panneau de Notifications -->
@@ -51,7 +50,6 @@
      STYLES CSS DU PANEL
      ============================================================ -->
 <style>
-    /* Overlay de fond */
     .notifications-overlay {
         position: fixed;
         top: 0;
@@ -71,7 +69,6 @@
         visibility: visible;
     }
 
-    /* Drawer latéral (comme une sidebar) */
     .notifications-drawer {
         position: fixed;
         top: 0;
@@ -94,7 +91,6 @@
         right: 0;
     }
 
-    /* En-tête */
     .notifications-header {
         display: flex;
         justify-content: space-between;
@@ -103,7 +99,6 @@
         border-bottom: 1px solid rgba(0, 0, 0, 0.06);
         flex-shrink: 0;
         background: white;
-        border-radius: 0 0 0 0;
     }
     
     .notifications-title {
@@ -180,7 +175,6 @@
         color: #1e293b;
     }
 
-    /* Liste des notifications */
     .notifications-list {
         flex: 1;
         overflow-y: auto;
@@ -200,7 +194,6 @@
         border-radius: 10px;
     }
 
-    /* Élément de notification */
     .notif-item {
         display: flex;
         gap: 0.75rem;
@@ -310,7 +303,6 @@
         color: #059669;
     }
 
-    /* État vide */
     .notif-empty {
         display: flex;
         flex-direction: column;
@@ -338,7 +330,6 @@
         margin-top: 0.25rem;
     }
 
-    /* État de chargement */
     .notif-loading {
         display: flex;
         flex-direction: column;
@@ -362,7 +353,6 @@
         to { transform: rotate(360deg); }
     }
 
-    /* Pied de page */
     .notifications-footer {
         display: flex;
         justify-content: space-between;
@@ -418,7 +408,6 @@
         color: #dc2626;
     }
 
-    /* Responsive */
     @media (max-width: 640px) {
         .notifications-drawer {
             width: 100%;
@@ -454,20 +443,13 @@
      JAVASCRIPT - GESTION DES NOTIFICATIONS
      ============================================================ -->
 <script>
-    /**
-     * Système de Notifications - Mindus Forge
-     * Gère l'affichage et les interactions avec les notifications
-     */
     const NotificationSystem = {
-        // Configuration
         config: {
             apiBase: '/api/notifications',
-            pollingInterval: 30000, // 30 secondes
-            maxNotifications: 50,
+            pollingInterval: 30000,
             limit: 20
         },
         
-        // État
         state: {
             notifications: [],
             unreadCount: 0,
@@ -477,14 +459,9 @@
             isOpen: false
         },
         
-        // Éléments DOM
         elements: {},
         
-        /**
-         * Initialise le système de notifications
-         */
         init() {
-            // Récupérer les éléments DOM
             this.elements = {
                 panel: document.getElementById('notifications-panel'),
                 overlay: document.getElementById('notifications-overlay'),
@@ -497,32 +474,20 @@
                 bellIcon: document.querySelector('[data-notif-bell]') || document.querySelector('#notification-bell')
             };
             
-            // Si le panneau n'existe pas, ne pas continuer
             if (!this.elements.panel) {
                 console.warn('⚠️ Panneau de notifications non trouvé');
                 return;
             }
             
-            // Configurer les écouteurs d'événements
             this.setupEventListeners();
-            
-            // Charger les notifications initiales
             this.loadNotifications();
-            
-            // Démarrer le polling
             this.startPolling();
-            
-            // Mettre à jour le badge de la navbar
             this.updateNavbarBadge();
             
             console.log('🔔 Système de notifications initialisé');
         },
         
-        /**
-         * Configure les écouteurs d'événements
-         */
         setupEventListeners() {
-            // Ouverture via l'icône cloche
             if (this.elements.bellIcon) {
                 this.elements.bellIcon.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -530,42 +495,36 @@
                 });
             }
             
-            // Fermeture via le bouton X
             if (this.elements.closeBtn) {
                 this.elements.closeBtn.addEventListener('click', () => {
                     this.closePanel();
                 });
             }
             
-            // Fermeture via le clic sur l'overlay
             if (this.elements.overlay) {
                 this.elements.overlay.addEventListener('click', () => {
                     this.closePanel();
                 });
             }
             
-            // Fermeture avec la touche Échap
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && this.state.isOpen) {
                     this.closePanel();
                 }
             });
             
-            // Marquer toutes comme lues
             if (this.elements.markAllReadBtn) {
                 this.elements.markAllReadBtn.addEventListener('click', () => {
                     this.markAllAsRead();
                 });
             }
             
-            // Charger plus
             if (this.elements.loadMoreBtn) {
                 this.elements.loadMoreBtn.addEventListener('click', () => {
                     this.loadMoreNotifications();
                 });
             }
             
-            // Supprimer toutes
             if (this.elements.deleteAllBtn) {
                 this.elements.deleteAllBtn.addEventListener('click', () => {
                     this.deleteAllNotifications();
@@ -573,9 +532,6 @@
             }
         },
         
-        /**
-         * Ouvre ou ferme le panneau
-         */
         togglePanel() {
             if (this.state.isOpen) {
                 this.closePanel();
@@ -584,24 +540,17 @@
             }
         },
         
-        /**
-         * Ouvre le panneau
-         */
         openPanel() {
             this.state.isOpen = true;
             this.elements.panel.classList.add('active');
             this.elements.overlay.classList.add('active');
             document.body.style.overflow = 'hidden';
             
-            // Marquer les notifications comme lues lors de l'ouverture
             if (this.state.unreadCount > 0) {
                 this.markAllAsRead();
             }
         },
         
-        /**
-         * Ferme le panneau
-         */
         closePanel() {
             this.state.isOpen = false;
             this.elements.panel.classList.remove('active');
@@ -609,9 +558,6 @@
             document.body.style.overflow = '';
         },
         
-        /**
-         * Charge les notifications depuis l'API
-         */
         async loadNotifications(reset = true) {
             if (this.state.isLoading) return;
             
@@ -640,11 +586,9 @@
                     
                     this.renderNotifications();
                     this.updateBadge();
-                    
-                    // Mettre à jour le badge de la navbar
                     this.updateNavbarBadge();
                 } else {
-                    console.error('Erreur lors du chargement des notifications:', data.error);
+                    console.error('Erreur:', data.error);
                     this.showError('Impossible de charger les notifications');
                 }
             } catch (error) {
@@ -655,18 +599,12 @@
             }
         },
         
-        /**
-         * Charge plus de notifications (pagination)
-         */
         loadMoreNotifications() {
             if (this.state.hasMore && !this.state.isLoading) {
                 this.loadNotifications(false);
             }
         },
         
-        /**
-         * Récupère le nombre de notifications non lues
-         */
         async fetchUnreadCount() {
             try {
                 const response = await fetch(`${this.config.apiBase}/unread-count`);
@@ -678,13 +616,10 @@
                     this.updateNavbarBadge();
                 }
             } catch (error) {
-                console.error('Erreur lors de la récupération du compteur:', error);
+                console.error('Erreur:', error);
             }
         },
         
-        /**
-         * Marque une notification comme lue
-         */
         async markAsRead(notificationId) {
             try {
                 const response = await fetch(`${this.config.apiBase}/${notificationId}/read`, {
@@ -693,7 +628,6 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    // Mettre à jour l'état local
                     const notif = this.state.notifications.find(n => n.id === notificationId);
                     if (notif) {
                         notif.is_read = true;
@@ -705,13 +639,10 @@
                     this.updateNavbarBadge();
                 }
             } catch (error) {
-                console.error('Erreur lors du marquage de la notification:', error);
+                console.error('Erreur:', error);
             }
         },
         
-        /**
-         * Marque toutes les notifications comme lues
-         */
         async markAllAsRead() {
             try {
                 const response = await fetch(`${this.config.apiBase}/read-all`, {
@@ -720,22 +651,17 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    // Mettre à jour l'état local
                     this.state.notifications.forEach(n => n.is_read = true);
                     this.state.unreadCount = 0;
-                    
                     this.renderNotifications();
                     this.updateBadge();
                     this.updateNavbarBadge();
                 }
             } catch (error) {
-                console.error('Erreur lors du marquage de toutes les notifications:', error);
+                console.error('Erreur:', error);
             }
         },
         
-        /**
-         * Supprime une notification
-         */
         async deleteNotification(notificationId) {
             if (!confirm('Supprimer cette notification ?')) return;
             
@@ -746,22 +672,17 @@
                 const data = await response.json();
                 
                 if (data.success) {
-                    // Supprimer de l'état local
                     this.state.notifications = this.state.notifications.filter(n => n.id !== notificationId);
                     this.state.unreadCount = data.unread_count;
-                    
                     this.renderNotifications();
                     this.updateBadge();
                     this.updateNavbarBadge();
                 }
             } catch (error) {
-                console.error('Erreur lors de la suppression de la notification:', error);
+                console.error('Erreur:', error);
             }
         },
         
-        /**
-         * Supprime toutes les notifications
-         */
         async deleteAllNotifications() {
             if (!confirm('Supprimer toutes les notifications ? Cette action est irréversible.')) return;
             
@@ -774,19 +695,15 @@
                 if (data.success) {
                     this.state.notifications = [];
                     this.state.unreadCount = 0;
-                    
                     this.renderNotifications();
                     this.updateBadge();
                     this.updateNavbarBadge();
                 }
             } catch (error) {
-                console.error('Erreur lors de la suppression de toutes les notifications:', error);
+                console.error('Erreur:', error);
             }
         },
         
-        /**
-         * Affiche les notifications dans le panneau
-         */
         renderNotifications() {
             const list = this.elements.list;
             
@@ -831,7 +748,6 @@
                     `;
                 }).join('');
                 
-                // Afficher le bouton "Voir plus" si nécessaire
                 if (this.state.hasMore) {
                     this.elements.loadMoreBtn.classList.remove('hidden');
                 } else {
@@ -839,18 +755,13 @@
                 }
             }
             
-            // Mettre à jour le badge du header
             this.updateBadge();
             
-            // Réinitialiser les icônes Lucide
             setTimeout(() => {
                 if (window.lucide) lucide.createIcons();
             }, 50);
         },
         
-        /**
-         * Met à jour le badge de notifications
-         */
         updateBadge() {
             const count = this.state.unreadCount || this.state.notifications.filter(n => !n.is_read).length;
             const badge = this.elements.badge;
@@ -861,9 +772,6 @@
             }
         },
         
-        /**
-         * Met à jour le badge dans la navbar principale
-         */
         updateNavbarBadge() {
             const navbarBadge = document.querySelector('#notification-count');
             if (navbarBadge) {
@@ -873,9 +781,6 @@
             }
         },
         
-        /**
-         * Affiche l'état de chargement
-         */
         showLoading() {
             this.elements.list.innerHTML = `
                 <div class="notif-loading">
@@ -885,9 +790,6 @@
             `;
         },
         
-        /**
-         * Affiche un message d'erreur
-         */
         showError(message) {
             this.elements.list.innerHTML = `
                 <div class="notif-empty">
@@ -900,41 +802,26 @@
             }, 50);
         },
         
-        /**
-         * Démarre le polling pour les nouvelles notifications
-         */
         startPolling() {
-            // Vérifier les nouvelles notifications toutes les X secondes
             setInterval(() => {
                 this.fetchUnreadCount();
             }, this.config.pollingInterval);
         },
         
-        /**
-         * Gère le clic sur une notification
-         */
         onNotificationClick(notificationId) {
             const notif = this.state.notifications.find(n => n.id === notificationId);
             
             if (notif) {
-                // Marquer comme lue si ce n'est pas déjà fait
                 if (!notif.is_read) {
                     this.markAsRead(notificationId);
                 }
-                
-                // Fermer le panneau
                 this.closePanel();
-                
-                // Rediriger si un lien existe
                 if (notif.link) {
                     window.location.href = notif.link;
                 }
             }
         },
         
-        /**
-         * Retourne le type d'icône en fonction du type de notification
-         */
         getIconType(type) {
             const types = {
                 'forge_success': 'success',
@@ -946,9 +833,6 @@
             return types[type] || 'system';
         },
         
-        /**
-         * Retourne le nom de l'icône Lucide en fonction du type
-         */
         getIconName(type) {
             const icons = {
                 'forge_success': 'check-circle',
@@ -960,9 +844,6 @@
             return icons[type] || 'bell';
         },
         
-        /**
-         * Échappe les caractères HTML pour éviter les injections XSS
-         */
         escapeHtml(text) {
             if (!text) return '';
             const div = document.createElement('div');
@@ -971,18 +852,11 @@
         }
     };
     
-    // ============================================================
-    // INITIALISATION AUTOMATIQUE
-    // ============================================================
-    
-    // Initialiser le système quand le DOM est prêt
     document.addEventListener('DOMContentLoaded', () => {
-        // Attendre un peu que tous les éléments soient chargés
         setTimeout(() => {
             NotificationSystem.init();
         }, 100);
     });
     
-    // Exposer le système globalement pour l'utiliser depuis d'autres scripts
     window.NotificationSystem = NotificationSystem;
 </script>
