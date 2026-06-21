@@ -455,6 +455,10 @@ def init_routes(app):
     @app.route('/connect')
     def connect():
         return render_template('conect.html')
+
+    @app.route('/generation-levels')
+    def generation_levels():
+        return render_template('generation_levels.html')
     
     # ==================== ROUTE CONTACT ====================
     
