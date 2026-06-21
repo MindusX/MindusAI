@@ -116,6 +116,185 @@
         }
 
         /* ============================================================
+           LEVEL SELECTOR - STYLES CORRIGÉS POUR MOBILE
+           ============================================================ */
+        .level-trigger {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(0,0,0,0.08);
+            background: rgba(255,255,255,0.5);
+            backdrop-filter: blur(4px);
+            font-size: 13px;
+            font-weight: 500;
+            position: relative;
+            z-index: 20;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            user-select: none;
+        }
+        .level-trigger:active {
+            transform: scale(0.95);
+        }
+        .level-trigger:hover {
+            background: rgba(255,255,255,0.8);
+            border-color: rgba(0,0,0,0.15);
+        }
+        .level-trigger .level-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .level-dot-fast { background: #10b981; }
+        .level-dot-pro { background: #3b82f6; }
+        .level-dot-advanced { background: #8b5cf6; }
+
+        .level-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            width: 100%;
+            border: none;
+            background: transparent;
+            font-family: 'Inter', sans-serif;
+            text-align: left;
+            font-size: 13px;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .level-menu-item:active {
+            transform: scale(0.97);
+        }
+        .level-menu-item:hover {
+            background: #f1f5f9;
+        }
+        .level-menu-item.active {
+            background: #eef2ff;
+        }
+        .level-menu-item .level-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 10px;
+            border-radius: 20px;
+        }
+        .level-badge-free { background: #d1fae5; color: #065f46; }
+        .level-badge-pro { background: #dbeafe; color: #1e40af; }
+        .level-badge-advanced { background: #ede9fe; color: #5b21b6; }
+        .level-menu-item.locked {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .level-menu-item.locked:active {
+            transform: none;
+        }
+        .level-menu-item.locked:hover {
+            background: transparent;
+        }
+        .level-upgrade-banner {
+            background: #fef3c7;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin: 8px 12px 12px;
+            font-size: 12px;
+            color: #92400e;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .level-upgrade-banner a {
+            color: #d97706;
+            font-weight: 600;
+            text-decoration: underline;
+        }
+        .level-upgrade-banner a:hover {
+            color: #b45309;
+        }
+
+        /* LE MENU DÉROULANT - CORRECTION POUR MOBILE */
+        .level-card {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: 320px;
+            max-width: 92vw;
+            border-radius: 20px;
+            padding: 12px;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            background: white;
+            box-shadow: 0 25px 80px -15px rgba(0,0,0,0.3);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .level-card.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .level-card .divider {
+            height: 1px;
+            background: #e5e7eb;
+            margin: 4px 12px;
+        }
+
+        /* Overlay pour le menu niveau */
+        .level-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.25s ease;
+        }
+        .level-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Sur desktop, le menu reste en position relative */
+        @media (min-width: 768px) {
+            .level-card {
+                position: absolute;
+                top: calc(100% + 8px);
+                left: auto;
+                right: 0;
+                transform: translateY(-8px) scale(0.95);
+                width: 280px;
+                border-radius: 16px;
+                padding: 8px;
+                z-index: 100;
+                box-shadow: 0 20px 60px -15px rgba(0,0,0,0.2);
+                max-height: 80vh;
+                overflow-y: auto;
+            }
+            .level-card.open {
+                transform: translateY(0) scale(1);
+            }
+            .level-overlay {
+                display: none !important;
+            }
+        }
+
+        /* ============================================================
+           FIN STYLES LEVEL SELECTOR
+           ============================================================ */
+
+        /* ============================================================
            ANIMATION DE FOND PENDANT L'ANALYSE DE DÉPÔT
            ============================================================ */
         .analysis-background {
@@ -245,7 +424,7 @@
             50% { opacity: 0; }
         }
 
-        .model-card, .forge-card, .profile-card, .chat-management-menu, .repo-card, .level-card {
+        .model-card, .forge-card, .profile-card, .chat-management-menu, .repo-card {
             background: rgba(255, 255, 255, 0.98);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(0, 0, 0, 0.08);
@@ -668,128 +847,6 @@
             box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
         }
 
-        /* ============================================================
-           LEVEL SELECTOR - STYLES CORRIGÉS
-           ============================================================ */
-        .level-trigger {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 14px;
-            border-radius: 40px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            border: 1px solid rgba(0,0,0,0.08);
-            background: rgba(255,255,255,0.5);
-            backdrop-filter: blur(4px);
-            font-size: 13px;
-            font-weight: 500;
-            position: relative;
-            z-index: 20;
-        }
-        .level-trigger:hover {
-            background: rgba(255,255,255,0.8);
-            border-color: rgba(0,0,0,0.15);
-        }
-        .level-trigger .level-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-        .level-dot-fast { background: #10b981; }
-        .level-dot-pro { background: #3b82f6; }
-        .level-dot-advanced { background: #8b5cf6; }
-
-        .level-menu-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px 16px;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.15s ease;
-            width: 100%;
-            border: none;
-            background: transparent;
-            font-family: 'Inter', sans-serif;
-            text-align: left;
-            font-size: 13px;
-            color: #1e293b;
-        }
-        .level-menu-item:hover {
-            background: #f1f5f9;
-        }
-        .level-menu-item.active {
-            background: #eef2ff;
-        }
-        .level-menu-item .level-badge {
-            font-size: 10px;
-            font-weight: 600;
-            padding: 2px 10px;
-            border-radius: 20px;
-        }
-        .level-badge-free { background: #d1fae5; color: #065f46; }
-        .level-badge-pro { background: #dbeafe; color: #1e40af; }
-        .level-badge-advanced { background: #ede9fe; color: #5b21b6; }
-        .level-menu-item.locked {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-        .level-menu-item.locked:hover {
-            background: transparent;
-        }
-        .level-upgrade-banner {
-            background: #fef3c7;
-            border-radius: 12px;
-            padding: 12px 16px;
-            margin: 8px 12px 12px;
-            font-size: 12px;
-            color: #92400e;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .level-upgrade-banner a {
-            color: #d97706;
-            font-weight: 600;
-            text-decoration: underline;
-        }
-        .level-upgrade-banner a:hover {
-            color: #b45309;
-        }
-
-        /* LE MENU DÉROULANT - CORRECTION CRITIQUE */
-        .level-card {
-            position: absolute;
-            top: calc(100% + 8px);
-            right: 0;
-            width: 280px;
-            border-radius: 16px;
-            padding: 8px;
-            z-index: 100;
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(-8px) scale(0.95);
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            background: white;
-            box-shadow: 0 20px 60px -15px rgba(0,0,0,0.2);
-        }
-        .level-card.open {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0) scale(1);
-        }
-        .level-card .divider {
-            height: 1px;
-            background: #e5e7eb;
-            margin: 4px 12px;
-        }
-
-        /* ============================================================
-           FIN STYLES LEVEL SELECTOR
-           ============================================================ */
-
         .input-repo-badge {
             display: inline-flex;
             align-items: center;
@@ -834,9 +891,32 @@
             border-color: #fde68a;
             color: #92400e;
         }
+
+        @media (max-width: 640px) {
+            .level-card {
+                width: 92vw;
+                max-width: 360px;
+            }
+            .level-trigger {
+                font-size: 12px;
+                padding: 4px 10px;
+            }
+            .level-trigger span {
+                font-size: 12px;
+            }
+            .level-menu-item {
+                padding: 12px 14px;
+                font-size: 14px;
+            }
+        }
     </style>
 </head>
 <body class="h-dvh flex overflow-hidden" x-data="appData()" x-init="init()">
+
+    <!-- ============================================================
+    OVERLAY POUR LE MENU NIVEAU (MOBILE)
+    ============================================================ -->
+    <div class="level-overlay" :class="{'open': levelMenuOpen}" @click="levelMenuOpen = false"></div>
 
     <!-- ============================================================
     ANIMATION DE FOND PENDANT L'ANALYSE DE DÉPÔT
@@ -1015,12 +1095,15 @@
                 </div>
 
                 <!-- ============================================================
-                     LEVEL SELECTOR - AVEC Z-INDEX CORRIGÉ
+                     LEVEL SELECTOR - CORRIGÉ POUR MOBILE
                      ============================================================ -->
                 <div class="flex items-center gap-2 relative" style="z-index: 50;">
-                    <button @click="toggleLevelMenu()" class="level-trigger" :class="{'border-blue-400 bg-white/80': levelMenuOpen}">
+                    <button @click.prevent="toggleLevelMenu()" @touchstart.prevent="toggleLevelMenu()" 
+                            class="level-trigger" :class="{'border-blue-400 bg-white/80': levelMenuOpen}"
+                            type="button">
                         <span class="level-dot" :class="`level-dot-${generationLevel}`"></span>
-                        <span x-text="generationLevelDisplay"></span>
+                        <span x-text="generationLevelDisplay" class="hidden sm:inline"></span>
+                        <span x-text="generationLevelDisplay" class="sm:hidden"></span>
                         <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 transition-transform" :class="levelMenuOpen ? 'rotate-180' : ''"></i>
                     </button>
 
@@ -1644,7 +1727,7 @@
                 
                 userName: 'User', userEmail: '', userAvatar: null, userInitials: 'U',
                 
-                // Generation Level - CORRIGÉ AVEC toggleLevelMenu()
+                // Generation Level - CORRIGÉ POUR MOBILE
                 generationLevel: 'fast',
                 levelMenuOpen: false,
                 userPlan: 'free_tier',
@@ -1674,7 +1757,7 @@
                 },
 
                 // ============================================================
-                // TOGGLE LEVEL MENU - CORRECTION CRITIQUE
+                // TOGGLE LEVEL MENU - CORRECTION POUR MOBILE
                 // ============================================================
                 toggleLevelMenu() {
                     this.levelMenuOpen = !this.levelMenuOpen;
@@ -1682,7 +1765,9 @@
                     this.modelMenuOpen = false;
                     this.importMenuOpen = false;
                     this.profileMenuOpen = false;
-                    console.log('Level menu toggled:', this.levelMenuOpen);
+                    
+                    // Forcer le re-rendu des icônes
+                    setTimeout(() => initLucide(), 50);
                 },
 
                 selectLevel(level) {
