@@ -1,0 +1,828 @@
+<!-- ============================================================
+     PANEL DE CONFIGURATION DU NIVEAU - Mindus Forge
+     ============================================================ -->
+
+<!-- Structure HTML du Panneau de Niveau -->
+<div id="level-panel" class="level-panel hidden">
+    <div class="level-overlay" id="level-overlay"></div>
+    <div class="level-drawer">
+        <!-- En-tête -->
+        <div class="level-header">
+            <div class="level-title">
+                <i data-lucide="zap" class="w-5 h-5"></i>
+                <h3>Generation Level</h3>
+                <span id="level-badge-header" class="level-badge-indicator">Fast</span>
+            </div>
+            <div class="level-actions">
+                <button id="close-level-btn" class="level-close-btn">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Description -->
+        <div class="level-description">
+            <p class="level-desc-text">Choose the generation level that best suits your needs. Higher levels provide better quality but may cost more credits.</p>
+        </div>
+
+        <!-- Liste des niveaux -->
+        <div id="level-list" class="level-list">
+            <!-- Fast -->
+            <div class="level-option" data-level="fast" onclick="LevelPanel.selectLevel('fast')">
+                <div class="level-option-content">
+                    <div class="level-option-left">
+                        <div class="level-dot level-dot-fast"></div>
+                        <div class="level-option-info">
+                            <div class="level-option-title">Fast</div>
+                            <div class="level-option-desc">Basic code generation</div>
+                        </div>
+                    </div>
+                    <div class="level-option-right">
+                        <span class="level-badge level-badge-free">Free</span>
+                        <span class="level-checkmark hidden">✓</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pro -->
+            <div class="level-option" data-level="pro" onclick="LevelPanel.selectLevel('pro')">
+                <div class="level-option-content">
+                    <div class="level-option-left">
+                        <div class="level-dot level-dot-pro"></div>
+                        <div class="level-option-info">
+                            <div class="level-option-title">Pro</div>
+                            <div class="level-option-desc">Optimized with tests & docs</div>
+                        </div>
+                    </div>
+                    <div class="level-option-right">
+                        <span class="level-badge level-badge-pro">Pro</span>
+                        <span class="level-checkmark hidden">✓</span>
+                    </div>
+                </div>
+                <div class="level-option-lock" data-locked="true">
+                    <i data-lucide="lock" class="w-3 h-3"></i>
+                    <span>Requires Pro plan</span>
+                </div>
+            </div>
+
+            <!-- Advanced -->
+            <div class="level-option" data-level="advanced" onclick="LevelPanel.selectLevel('advanced')">
+                <div class="level-option-content">
+                    <div class="level-option-left">
+                        <div class="level-dot level-dot-advanced"></div>
+                        <div class="level-option-info">
+                            <div class="level-option-title">Advanced</div>
+                            <div class="level-option-desc">Production-grade with security</div>
+                        </div>
+                    </div>
+                    <div class="level-option-right">
+                        <span class="level-badge level-badge-advanced">Advanced</span>
+                        <span class="level-checkmark hidden">✓</span>
+                    </div>
+                </div>
+                <div class="level-option-lock" data-locked="true">
+                    <i data-lucide="lock" class="w-3 h-3"></i>
+                    <span>Requires Advanced plan</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Information sur le plan actuel -->
+        <div class="level-plan-info" id="level-plan-info">
+            <div class="level-plan-banner">
+                <i data-lucide="crown" class="w-4 h-4 text-amber-500"></i>
+                <span id="level-plan-text">You are on the <strong>Free Plan</strong></span>
+            </div>
+            <a href="/pricing" class="level-upgrade-link" target="_blank">
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                Upgrade to unlock more levels
+            </a>
+        </div>
+
+        <!-- Pied de page -->
+        <div class="level-footer">
+            <button id="save-level-btn" class="level-save-btn">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                Apply Level
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     STYLES CSS DU PANEL
+     ============================================================ -->
+<style>
+    /* Overlay */
+    .level-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 999;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+    }
+    
+    .level-overlay.active {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    /* Drawer */
+    .level-drawer {
+        position: fixed;
+        top: 0;
+        right: -420px;
+        width: 400px;
+        max-width: 92vw;
+        height: 100vh;
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-left: 1px solid rgba(0, 0, 0, 0.08);
+        box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
+        z-index: 1000;
+        transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        font-family: 'Inter', sans-serif;
+    }
+    
+    .level-panel.active .level-drawer {
+        right: 0;
+    }
+
+    /* En-tête */
+    .level-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        flex-shrink: 0;
+        background: white;
+    }
+    
+    .level-title {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .level-title h3 {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+    }
+    
+    .level-badge-indicator {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.2rem 0.75rem;
+        background: #eef2ff;
+        color: #3b82f6;
+        font-size: 0.7rem;
+        font-weight: 600;
+        border-radius: 9999px;
+        border: 1px solid #bfdbfe;
+        text-transform: capitalize;
+    }
+    
+    .level-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .level-close-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border: none;
+        background: transparent;
+        color: #64748b;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.2s;
+    }
+    
+    .level-close-btn:hover {
+        background: #f1f5f9;
+        color: #1e293b;
+    }
+
+    /* Description */
+    .level-description {
+        padding: 1rem 1.5rem;
+        background: #f8fafc;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+        flex-shrink: 0;
+    }
+    
+    .level-desc-text {
+        font-size: 0.8125rem;
+        color: #475569;
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    /* Liste des niveaux */
+    .level-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.75rem 1.25rem;
+    }
+    
+    .level-list::-webkit-scrollbar {
+        width: 4px;
+    }
+    
+    .level-list::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    
+    .level-list::-webkit-scrollbar-thumb {
+        background: #d1d5db;
+        border-radius: 10px;
+    }
+
+    .level-option {
+        background: white;
+        border: 2px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 0.875rem 1rem;
+        margin-bottom: 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+    }
+    
+    .level-option:hover {
+        border-color: #d1d5db;
+        transform: translateX(2px);
+    }
+    
+    .level-option.active {
+        border-color: #3b82f6;
+        background: #f0f9ff;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .level-option.active .level-checkmark {
+        display: inline-flex;
+    }
+    
+    .level-option.locked {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+    
+    .level-option.locked:hover {
+        transform: none;
+        border-color: #e5e7eb;
+    }
+    
+    .level-option.locked .level-option-content {
+        opacity: 0.6;
+    }
+    
+    .level-option-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .level-option-left {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .level-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    
+    .level-dot-fast { background: #10b981; }
+    .level-dot-pro { background: #3b82f6; }
+    .level-dot-advanced { background: #8b5cf6; }
+    
+    .level-option-info {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .level-option-title {
+        font-weight: 600;
+        color: #0f172a;
+        font-size: 0.875rem;
+    }
+    
+    .level-option-desc {
+        color: #64748b;
+        font-size: 0.75rem;
+        margin-top: 1px;
+    }
+    
+    .level-option-right {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-shrink: 0;
+    }
+    
+    .level-badge {
+        font-size: 0.65rem;
+        font-weight: 600;
+        padding: 0.15rem 0.6rem;
+        border-radius: 9999px;
+    }
+    
+    .level-badge-free { background: #d1fae5; color: #065f46; }
+    .level-badge-pro { background: #dbeafe; color: #1e40af; }
+    .level-badge-advanced { background: #ede9fe; color: #5b21b6; }
+    
+    .level-checkmark {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        background: #3b82f6;
+        color: white;
+        border-radius: 50%;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    
+    .level-option-lock {
+        display: none;
+        align-items: center;
+        gap: 0.4rem;
+        margin-top: 0.5rem;
+        padding: 0.4rem 0.6rem;
+        background: #fef3c7;
+        border-radius: 6px;
+        font-size: 0.7rem;
+        color: #92400e;
+    }
+    
+    .level-option.locked .level-option-lock {
+        display: flex;
+    }
+    
+    .level-option-lock i {
+        flex-shrink: 0;
+    }
+
+    /* Plan info */
+    .level-plan-info {
+        padding: 0.75rem 1.5rem 0.25rem;
+        border-top: 1px solid rgba(0, 0, 0, 0.04);
+        flex-shrink: 0;
+        background: white;
+    }
+    
+    .level-plan-banner {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        background: #f8fafc;
+        border-radius: 8px;
+        font-size: 0.8125rem;
+        color: #475569;
+    }
+    
+    .level-plan-banner strong {
+        color: #0f172a;
+    }
+    
+    .level-upgrade-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        margin-top: 0.4rem;
+        padding: 0.3rem 0.75rem;
+        color: #3b82f6;
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-decoration: none;
+        border-radius: 6px;
+        transition: all 0.2s;
+    }
+    
+    .level-upgrade-link:hover {
+        background: #eff6ff;
+        color: #2563eb;
+    }
+
+    /* Pied de page */
+    .level-footer {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        padding: 0.75rem 1.5rem;
+        border-top: 1px solid rgba(0, 0, 0, 0.06);
+        flex-shrink: 0;
+        background: white;
+        gap: 0.75rem;
+    }
+    
+    .level-save-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1.5rem;
+        border: none;
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        color: white;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 10px;
+        transition: all 0.2s;
+        font-family: 'Inter', sans-serif;
+        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+    }
+    
+    .level-save-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    }
+    
+    .level-save-btn:active {
+        transform: translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+        .level-drawer {
+            width: 100%;
+            max-width: 100%;
+            right: -100%;
+            border-left: none;
+            border-radius: 0;
+        }
+        
+        .level-panel.active .level-drawer {
+            right: 0;
+        }
+        
+        .level-header {
+            padding: 1rem 1rem;
+        }
+        
+        .level-option {
+            padding: 0.75rem 0.875rem;
+        }
+        
+        .level-option-desc {
+            font-size: 0.7rem;
+        }
+        
+        .level-description {
+            padding: 0.75rem 1rem;
+        }
+        
+        .level-plan-info {
+            padding: 0.75rem 1rem 0.25rem;
+        }
+        
+        .level-footer {
+            padding: 0.75rem 1rem;
+        }
+        
+        .level-list {
+            padding: 0.5rem 1rem;
+        }
+        
+        .level-title h3 {
+            font-size: 1rem;
+        }
+    }
+
+    @media (min-width: 641px) and (max-width: 1024px) {
+        .level-drawer {
+            width: 380px;
+        }
+    }
+</style>
+
+<!-- ============================================================
+     JAVASCRIPT - GESTION DU PANEL
+     ============================================================ -->
+<script>
+    const LevelPanel = {
+        config: {
+            apiBase: '/api/user',
+            defaultLevel: 'fast'
+        },
+        
+        state: {
+            currentLevel: 'fast',
+            userPlan: 'free_tier',
+            isPaidUser: false,
+            isOpen: false,
+            selectedLevel: 'fast'
+        },
+        
+        elements: {},
+        
+        init() {
+            this.elements = {
+                panel: document.getElementById('level-panel'),
+                overlay: document.getElementById('level-overlay'),
+                list: document.getElementById('level-list'),
+                closeBtn: document.getElementById('close-level-btn'),
+                saveBtn: document.getElementById('save-level-btn'),
+                badge: document.getElementById('level-badge-header'),
+                planText: document.getElementById('level-plan-text'),
+                planInfo: document.getElementById('level-plan-info')
+            };
+            
+            if (!this.elements.panel) {
+                console.warn('⚠️ Panneau de niveau non trouvé');
+                return;
+            }
+            
+            // Récupérer le niveau actuel depuis le store Alpine
+            this.syncWithAlpine();
+            
+            this.setupEventListeners();
+            this.renderLevels();
+            this.updatePlanInfo();
+            
+            console.log('⚙️ Panneau de niveau initialisé');
+        },
+        
+        syncWithAlpine() {
+            try {
+                // Récupérer le niveau depuis Alpine
+                if (window.Alpine && window.Alpine.store) {
+                    const appData = window.Alpine.store('appData');
+                    if (appData) {
+                        this.state.currentLevel = appData.generationLevel || 'fast';
+                        this.state.selectedLevel = this.state.currentLevel;
+                        this.state.userPlan = appData.userPlan || 'free_tier';
+                        this.state.isPaidUser = appData.isPaidUser || false;
+                    }
+                }
+            } catch (e) {
+                console.warn('Impossible de synchroniser avec Alpine:', e);
+            }
+        },
+        
+        setupEventListeners() {
+            if (this.elements.closeBtn) {
+                this.elements.closeBtn.addEventListener('click', () => {
+                    this.closePanel();
+                });
+            }
+            
+            if (this.elements.overlay) {
+                this.elements.overlay.addEventListener('click', () => {
+                    this.closePanel();
+                });
+            }
+            
+            if (this.elements.saveBtn) {
+                this.elements.saveBtn.addEventListener('click', () => {
+                    this.applyLevel();
+                });
+            }
+            
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && this.state.isOpen) {
+                    this.closePanel();
+                }
+            });
+        },
+        
+        openPanel() {
+            this.syncWithAlpine();
+            this.state.isOpen = true;
+            this.elements.panel.classList.add('active');
+            this.elements.overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            
+            this.renderLevels();
+            this.updatePlanInfo();
+            
+            setTimeout(() => {
+                if (window.lucide) lucide.createIcons();
+            }, 50);
+        },
+        
+        closePanel() {
+            this.state.isOpen = false;
+            this.elements.panel.classList.remove('active');
+            this.elements.overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        },
+        
+        togglePanel() {
+            if (this.state.isOpen) {
+                this.closePanel();
+            } else {
+                this.openPanel();
+            }
+        },
+        
+        selectLevel(level) {
+            const isLocked = this.isLevelLocked(level);
+            
+            if (isLocked) {
+                // Afficher un message pour l'upgrade
+                this.showUpgradeMessage(level);
+                return;
+            }
+            
+            this.state.selectedLevel = level;
+            
+            // Mettre à jour le badge
+            if (this.elements.badge) {
+                const levelNames = {
+                    'fast': 'Fast',
+                    'pro': 'Pro',
+                    'advanced': 'Advanced'
+                };
+                this.elements.badge.textContent = levelNames[level] || 'Fast';
+            }
+            
+            this.renderLevels();
+        },
+        
+        isLevelLocked(level) {
+            if (level === 'fast') return false;
+            return !this.state.isPaidUser;
+        },
+        
+        getLevelDisplay(level) {
+            const names = {
+                'fast': 'Fast',
+                'pro': 'Pro',
+                'advanced': 'Advanced'
+            };
+            return names[level] || level;
+        },
+        
+        renderLevels() {
+            const options = this.elements.list.querySelectorAll('.level-option');
+            
+            options.forEach(option => {
+                const level = option.dataset.level;
+                const isActive = level === this.state.selectedLevel;
+                const isLocked = this.isLevelLocked(level);
+                
+                option.classList.toggle('active', isActive);
+                option.classList.toggle('locked', isLocked);
+                
+                // Mettre à jour le checkmark
+                const checkmark = option.querySelector('.level-checkmark');
+                if (checkmark) {
+                    checkmark.style.display = isActive ? 'inline-flex' : 'none';
+                }
+            });
+        },
+        
+        updatePlanInfo() {
+            const planText = this.elements.planText;
+            if (!planText) return;
+            
+            const planNames = {
+                'free_tier': 'Free Plan',
+                'solo_web': 'Solo Plan',
+                'pro_web': 'Pro Plan',
+                'api_dev': 'Scale Plan',
+                'api_scale': 'Enterprise Plan'
+            };
+            
+            let planDisplay = planNames[this.state.userPlan] || 'Free Plan';
+            
+            if (this.state.userPlan.startsWith('vip_')) {
+                planDisplay = 'VIP ' + this.state.userPlan.replace('vip_', '').toUpperCase();
+            }
+            
+            if (this.state.isPaidUser) {
+                planText.innerHTML = `You are on the <strong>${planDisplay}</strong> — all levels are unlocked! ✨`;
+            } else {
+                planText.innerHTML = `You are on the <strong>${planDisplay}</strong> — upgrade to unlock more levels`;
+            }
+        },
+        
+        showUpgradeMessage(level) {
+            const levelName = this.getLevelDisplay(level);
+            // Utiliser le toast ou une notification
+            if (window.NotificationSystem) {
+                window.NotificationSystem.closePanel();
+            }
+            
+            // Afficher un message
+            const toast = document.createElement('div');
+            toast.className = 'success-toast';
+            toast.style.background = '#fef3c7';
+            toast.style.color = '#92400e';
+            toast.innerHTML = `
+                <i data-lucide="lock" class="w-4 h-4"></i>
+                <span>${levelName} level requires an upgrade. <a href="/pricing" target="_blank" style="color: #d97706; font-weight: 600; text-decoration: underline;">Upgrade now</a></span>
+            `;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+            
+            setTimeout(() => {
+                if (window.lucide) lucide.createIcons();
+            }, 100);
+        },
+        
+        applyLevel() {
+            const level = this.state.selectedLevel;
+            
+            if (this.isLevelLocked(level)) {
+                this.showUpgradeMessage(level);
+                return;
+            }
+            
+            // Mettre à jour le niveau dans Alpine
+            try {
+                if (window.Alpine && window.Alpine.store) {
+                    const appData = window.Alpine.store('appData');
+                    if (appData) {
+                        appData.generationLevel = level;
+                        appData.levelMenuOpen = false;
+                        
+                        // Mettre à jour le badge
+                        const levelNames = {
+                            'fast': 'Fast',
+                            'pro': 'Pro',
+                            'advanced': 'Advanced'
+                        };
+                        
+                        // Afficher un toast de succès
+                        const toast = document.createElement('div');
+                        toast.className = 'success-toast';
+                        toast.innerHTML = `
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            <span>✅ Generation level set to: <strong>${levelNames[level]}</strong></span>
+                        `;
+                        document.body.appendChild(toast);
+                        
+                        setTimeout(() => {
+                            toast.style.opacity = '0';
+                            toast.style.transform = 'translateY(20px)';
+                            setTimeout(() => toast.remove(), 300);
+                        }, 3000);
+                        
+                        setTimeout(() => {
+                            if (window.lucide) lucide.createIcons();
+                        }, 100);
+                    }
+                }
+            } catch (e) {
+                console.warn('Impossible de mettre à jour Alpine:', e);
+            }
+            
+            // Fermer le panel
+            this.closePanel();
+            
+            // Mettre à jour l'affichage
+            this.syncWithAlpine();
+            this.renderLevels();
+            this.updatePlanInfo();
+        },
+        
+        getLevelFromPlan(plan) {
+            if (plan === 'free_tier' || plan.startsWith('vip_')) return 'fast';
+            return 'pro'; // ou 'advanced' selon la logique
+        }
+    };
+    
+    // Initialisation au chargement
+    document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => {
+            LevelPanel.init();
+        }, 150);
+    });
+    
+    // Exposer globalement
+    window.LevelPanel = LevelPanel;
+</script>
