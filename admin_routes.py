@@ -1,16 +1,17 @@
 """
 Routes Admin - Interface d'administration Mindus Forge
 Sécurisée avec CODE D'ACCÈS ADMIN (variable d'environnement).
-Gestion des utilisateurs, codes VIP, statistiques et configuration.
-AVEC GESTION DES ADMINISTRATEURS (SUPER ADMIN)
-AVEC NOUVEAU BLUEPRINT POUR API PROVIDERS
+Gestion des utilisateurs, codes VIP, statistiques, configuration,
+ET GESTION COMPLÈTE DES MESSAGES UTILISATEURS (CONTACT MESSAGES)
 """
 
-from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for
+from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, Response
 from functools import wraps
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
+import csv
+from io import StringIO
 
 from handlers import (
     admin_required,
@@ -30,7 +31,7 @@ from handlers import (
     get_authorized_admins,
     remove_authorized_admin_by_email
 )
-from models import db, User, Subscription, VipCode, AuthorizedAdmin
+from models import db, User, Subscription, VipCode, AuthorizedAdmin, ContactMessage
 
 logger = logging.getLogger(__name__)
 
@@ -543,3 +544,337 @@ def api_settings():
         except Exception as e:
             logger.error(f"Erreur API update_settings: {e}")
             return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# NOUVELLES ROUTES: GESTION DES MESSAGES UTILISATEURS (CONTACT)
+# ============================================================
+
+@admin_bp.route('/api/messages/stats', methods=['GET'])
+@admin_required
+def api_messages_stats():
+    """
+    Récupère les statistiques des messages de contact.
+    Utilisé par le dashboard admin pour afficher les compteurs.
+    """
+    try:
+        rollback_db_session()
+        
+        now = datetime.utcnow()
+        seven_days_ago = now - timedelta(days=7)
+        
+        stats = {
+            'total': ContactMessage.query.count(),
+            'unread': ContactMessage.query.filter_by(status='unread').count(),
+            'read': ContactMessage.query.filter_by(status='read').count(),
+            'replied': ContactMessage.query.filter_by(status='replied').count(),
+            'archived': ContactMessage.query.filter_by(status='archived').count(),
+            'spam': ContactMessage.query.filter_by(status='spam').count(),
+            'recent_7days': ContactMessage.query.filter(
+                ContactMessage.created_at >= seven_days_ago
+            ).count()
+        }
+        
+        return jsonify({'success': True, 'stats': stats})
+        
+    except Exception as e:
+        logger.error(f"Erreur API messages_stats: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/messages', methods=['GET'])
+@admin_required
+def api_messages_list():
+    """
+    Récupère la liste paginée des messages de contact.
+    Supporte la recherche, le filtrage par statut et la pagination.
+    """
+    try:
+        rollback_db_session()
+        
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 20, type=int)
+        status = request.args.get('status', 'all')
+        search = request.args.get('search', '').strip()
+        
+        # Construction de la requête
+        query = ContactMessage.query
+        
+        # Filtre par statut
+        if status != 'all':
+            query = query.filter_by(status=status)
+        
+        # Recherche textuelle
+        if search:
+            search_term = f"%{search}%"
+            query = query.filter(
+                db.or_(
+                    ContactMessage.name.ilike(search_term),
+                    ContactMessage.email.ilike(search_term),
+                    ContactMessage.subject.ilike(search_term),
+                    ContactMessage.message.ilike(search_term)
+                )
+            )
+        
+        # Pagination
+        pagination = query.order_by(ContactMessage.created_at.desc()).paginate(
+            page=page, per_page=per_page, error_out=False
+        )
+        
+        # Formatage des résultats
+        messages = [msg.to_dict() for msg in pagination.items]
+        
+        return jsonify({
+            'success': True,
+            'messages': messages,
+            'pagination': {
+                'current_page': page,
+                'per_page': per_page,
+                'total': pagination.total,
+                'total_pages': pagination.pages,
+                'has_next': pagination.has_next,
+                'has_prev': pagination.has_prev
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"Erreur API messages_list: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/messages/<int:message_id>', methods=['GET'])
+@admin_required
+def api_message_detail(message_id):
+    """
+    Récupère les détails d'un message spécifique.
+    Si le message est 'unread', le marque automatiquement comme 'read'.
+    """
+    try:
+        rollback_db_session()
+        
+        message = ContactMessage.query.get(message_id)
+        
+        if not message:
+            return jsonify({'success': False, 'error': 'Message not found'}), 404
+        
+        # Marquer comme lu si c'était non lu
+        if message.status == 'unread':
+            message.mark_as_read()
+            db.session.commit()
+            logger.info(f"📖 Message {message_id} marqué comme lu automatiquement")
+        
+        return jsonify({
+            'success': True,
+            'message': message.to_dict()
+        })
+        
+    except Exception as e:
+        logger.error(f"Erreur API message_detail: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/messages/<int:message_id>/status', methods=['PUT'])
+@admin_required
+def api_message_update_status(message_id):
+    """
+    Met à jour le statut d'un message.
+    Body: { "status": "read" | "replied" | "archived" | "spam" | "unread" }
+    """
+    try:
+        rollback_db_session()
+        
+        data = request.get_json()
+        new_status = data.get('status')
+        
+        if not new_status:
+            return jsonify({'success': False, 'error': 'Status is required'}), 400
+        
+        valid_statuses = ['unread', 'read', 'replied', 'archived', 'spam']
+        if new_status not in valid_statuses:
+            return jsonify({'success': False, 'error': f'Invalid status. Must be one of: {", ".join(valid_statuses)}'}), 400
+        
+        message = ContactMessage.query.get(message_id)
+        
+        if not message:
+            return jsonify({'success': False, 'error': 'Message not found'}), 404
+        
+        # Mettre à jour le statut
+        old_status = message.status
+        message.status = new_status
+        
+        # Mettre à jour les timestamps appropriés
+        if new_status == 'read' and not message.read_at:
+            message.read_at = datetime.utcnow()
+        elif new_status == 'replied':
+            message.replied_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        logger.info(f"📝 Message {message_id} changé de statut: {old_status} -> {new_status}")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Status updated successfully',
+            'status': new_status
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur API message_update_status: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/messages/<int:message_id>', methods=['DELETE'])
+@admin_required
+def api_message_delete(message_id):
+    """
+    Supprime définitivement un message.
+    """
+    try:
+        rollback_db_session()
+        
+        message = ContactMessage.query.get(message_id)
+        
+        if not message:
+            return jsonify({'success': False, 'error': 'Message not found'}), 404
+        
+        db.session.delete(message)
+        db.session.commit()
+        
+        logger.info(f"🗑️ Message {message_id} supprimé définitivement")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Message deleted successfully'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur API message_delete: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/messages/bulk-delete', methods=['POST'])
+@admin_required
+def api_messages_bulk_delete():
+    """
+    Supprime plusieurs messages en une seule requête.
+    Body: { "message_ids": [1, 2, 3, ...] }
+    """
+    try:
+        rollback_db_session()
+        
+        data = request.get_json()
+        message_ids = data.get('message_ids', [])
+        
+        if not message_ids or not isinstance(message_ids, list):
+            return jsonify({'success': False, 'error': 'message_ids must be a non-empty list'}), 400
+        
+        # Supprimer tous les messages dont l'ID est dans la liste
+        deleted_count = ContactMessage.query.filter(
+            ContactMessage.id.in_(message_ids)
+        ).delete(synchronize_session=False)
+        
+        db.session.commit()
+        
+        logger.info(f"🗑️ {deleted_count} messages supprimés en masse")
+        
+        return jsonify({
+            'success': True,
+            'deleted_count': deleted_count,
+            'message': f'{deleted_count} message(s) deleted successfully'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur API messages_bulk_delete: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/messages/export', methods=['GET'])
+@admin_required
+def api_messages_export():
+    """
+    Exporte les messages en CSV.
+    Paramètres optionnels: ?status=read (ou unread, replied, archived, spam)
+    """
+    try:
+        rollback_db_session()
+        
+        status = request.args.get('status', 'all')
+        
+        # Construction de la requête
+        query = ContactMessage.query
+        
+        if status != 'all':
+            query = query.filter_by(status=status)
+        
+        messages = query.order_by(ContactMessage.created_at.desc()).all()
+        
+        if not messages:
+            return jsonify({'success': False, 'error': 'No messages to export'}), 404
+        
+        # Création du CSV en mémoire
+        output = StringIO()
+        writer = csv.writer(output)
+        
+        # En-têtes
+        writer.writerow(['ID', 'Name', 'Email', 'Subject', 'Status', 'Created At', 'Read At', 'Replied At', 'Message'])
+        
+        # Données
+        for msg in messages:
+            writer.writerow([
+                msg.id,
+                msg.name,
+                msg.email,
+                msg.subject,
+                msg.status,
+                msg.created_at.isoformat() if msg.created_at else '',
+                msg.read_at.isoformat() if msg.read_at else '',
+                msg.replied_at.isoformat() if msg.replied_at else '',
+                msg.message.replace('\n', ' ').replace(',', ';')  # Nettoyer pour CSV
+            ])
+        
+        output.seek(0)
+        
+        logger.info(f"📊 {len(messages)} messages exportés en CSV (status: {status})")
+        
+        return Response(
+            output.getvalue(),
+            mimetype='text/csv',
+            headers={
+                'Content-Disposition': f'attachment; filename=messages_export_{datetime.utcnow().strftime("%Y%m%d_%H%M%S")}.csv'
+            }
+        )
+        
+    except Exception as e:
+        logger.error(f"Erreur API messages_export: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
