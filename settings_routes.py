@@ -276,4 +276,4 @@ def init_settings_routes(app):
             return jsonify({'success': False, 'error': 'Confirmation invalide'}), 400
         
         # À implémenter: suppression des données dans Baserow
-        return jsonify({'success': True, 'redirect': '/auth/logout'})
+        return jsonify({'success': True, 'redirect
