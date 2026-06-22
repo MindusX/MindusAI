@@ -9,6 +9,7 @@ AVEC RESPECT STRICT DES NOMS DE FICHIERS DONNÉS PAR L'IA.
 AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 AVEC SYSTÈME DE NOTIFICATIONS POUR LES TÂCHES FORGE
 AVEC VÉRIFICATION DE SÉCURITÉ POUR LES NIVEAUX DE GÉNÉRATION
+VERSION CORRIGÉE : Ajout du contexte d'application pour les notifications.
 """
 
 import os
@@ -675,16 +676,21 @@ class ForgeEngine:
                                     success: bool, files_count: int = 0) -> None:
         """
         Crée une notification pour une tâche Forge.
+        VERSION CORRIGÉE : Ajout du contexte d'application.
         """
         try:
             from notification_handlers import create_forge_notification
-            create_forge_notification(
-                user_id=user_id,
-                task_id=task_id,
-                repository_name=repo_name,
-                success=success,
-                files_count=files_count
-            )
+            from flask import current_app
+            
+            # 🔥 AJOUTER LE CONTEXTE D'APPLICATION
+            with current_app.app_context():
+                create_forge_notification(
+                    user_id=user_id,
+                    task_id=task_id,
+                    repository_name=repo_name,
+                    success=success,
+                    files_count=files_count
+                )
         except Exception as e:
             logger.warning(f"⚠️ Erreur lors de la création de la notification Forge: {e}")
 
