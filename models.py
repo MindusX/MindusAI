@@ -7,6 +7,7 @@ CONFIGURATION DYNAMIQUE DES CLIÉS API (multi-providers),
 CONTACT MESSAGES pour la gestion des demandes utilisateurs,
 et SYSTÈME DE NOTIFICATIONS COMPLET.
 AVEC COLONNE PREFERRED_GENERATION_LEVEL POUR LA PERSISTANCE DU NIVEAU.
+VERSION CORRIGÉE : Champ extra_data au lieu de metadata pour les notifications.
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -399,12 +400,13 @@ class ApiUsageLog(db.Model):
         return f'<ApiUsageLog provider={self.provider_name} success={self.success}>'
 
 
-# ==================== NOUVEAU MODÈLE: NOTIFICATIONS ====================
+# ==================== MODÈLE: NOTIFICATIONS (CORRIGÉ) ====================
 
 class Notification(db.Model):
     """
     Table des notifications utilisateur.
     Gère toutes les notifications envoyées aux utilisateurs.
+    VERSION CORRIGÉE : Utilisation de 'extra_data' au lieu de 'metadata'.
     """
     __tablename__ = 'notifications'
     __table_args__ = {'extend_existing': True}
@@ -424,8 +426,7 @@ class Notification(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     read_at = db.Column(db.DateTime, nullable=True)
     
-    # ⚠️ CORRECTION: UNIQUEMENT cette relation, avec backref='user_notifications'
-    # pour éviter tout conflit avec d'autres relations
+    # Relation avec l'utilisateur
     user = db.relationship('User', backref=db.backref('user_notifications', lazy='dynamic', cascade='all, delete-orphan'))
     
     __table_args__ = (
@@ -1142,6 +1143,40 @@ def run_migrations():
             logger.info("✅ Table 'notifications' créée avec succès")
         else:
             logger.info("✅ Table 'notifications' déjà présente")
+        
+        # ============================================================
+        # CORRECTION: Migration pour corriger metadata en extra_data si besoin
+        # ============================================================
+        if 'notifications' in tables:
+            columns = inspector.get_columns('notifications')
+            column_names = [col['name'] for col in columns]
+            
+            # Vérifier si la colonne metadata existe encore
+            if 'metadata' in column_names and 'extra_data' in column_names:
+                logger.info("🔄 Migration: Les colonnes metadata et extra_data existent toutes les deux. Migration des données...")
+                db.session.execute(text("""
+                    UPDATE notifications 
+                    SET extra_data = metadata 
+                    WHERE extra_data IS NULL OR extra_data = '{}'
+                """))
+                db.session.commit()
+                logger.info("✅ Données migrées de metadata vers extra_data")
+                
+                # Supprimer la colonne metadata si elle existe toujours
+                try:
+                    logger.info("🔄 Migration: Suppression de la colonne metadata...")
+                    db.session.execute(text("ALTER TABLE notifications DROP COLUMN metadata;"))
+                    db.session.commit()
+                    logger.info("✅ Colonne metadata supprimée avec succès")
+                except Exception as drop_error:
+                    logger.info(f"ℹ️ Suppression de metadata non nécessaire: {drop_error}")
+            
+            # Si seule metadata existe, la renommer en extra_data
+            elif 'metadata' in column_names and 'extra_data' not in column_names:
+                logger.info("🔄 Migration: Renommage de metadata en extra_data...")
+                db.session.execute(text("ALTER TABLE notifications RENAME COLUMN metadata TO extra_data;"))
+                db.session.commit()
+                logger.info("✅ Colonne metadata renommée en extra_data")
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur lors des migrations: {e}")
