@@ -1,6 +1,7 @@
 """
 Routes API pour la gestion des clés API.
 Endpoints: GET, POST, DELETE.
+AVEC NOTIFICATIONS POUR LA CRÉATION DE CLÉS API.
 """
 
 from flask import request, jsonify, session
@@ -8,7 +9,8 @@ from handlers import login_required
 from api_keys_handlers import (
     generate_api_key, create_api_key_in_baserow,
     get_user_api_keys, delete_api_key_in_baserow,
-    get_api_keys_table_structure
+    get_api_keys_table_structure,
+    create_api_key_notification  # 🔥 NOUVEAU IMPORT
 )
 from datetime import datetime
 import logging
@@ -79,6 +81,10 @@ def init_api_keys_routes(app):
             
             if key_record:
                 logger.info(f"API key created successfully: ID={key_record.get('id')}")
+                
+                # 🔥 LA NOTIFICATION EST DÉJÀ CRÉÉE DANS create_api_key_in_baserow
+                # Mais on peut aussi la créer ici si on préfère
+                
                 return jsonify({
                     'success': True,
                     'api_key': {
@@ -153,6 +159,7 @@ def init_api_keys_routes(app):
         
         try:
             from api_keys_handlers import get_table_fields
+            import requests
             
             api_keys_table_id = app.config.get('BASEROW_API_KEYS_TABLE_ID')
             
