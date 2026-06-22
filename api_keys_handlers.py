@@ -2,6 +2,7 @@
 Handlers pour la gestion des clés API.
 Génération, hachage, validation, révocation.
 Version migrée vers PostgreSQL avec SQLAlchemy.
+AVEC NOTIFICATIONS POUR LA CRÉATION DE CLÉS API.
 """
 
 import secrets
@@ -51,10 +52,55 @@ def get_table_fields(app, table_id: int) -> Optional[List[Dict]]:
     return None
 
 
+# ============================================================
+# 🔥 NOUVELLE FONCTION : NOTIFICATION DE CRÉATION DE CLÉ API
+# ============================================================
+
+def create_api_key_notification(user_id: int, key_name: str, key_id: int) -> Optional[Dict]:
+    """
+    Crée une notification pour la création d'une clé API.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        key_name: Nom de la clé API créée
+        key_id: ID de la clé API
+    
+    Returns:
+        Dictionnaire de la notification créée ou None
+    """
+    try:
+        from notification_handlers import create_notification
+        
+        notification = create_notification(
+            user_id=user_id,
+            notification_type='api_key_created',
+            title='🔑 Nouvelle clé API créée',
+            message=f'Votre clé API "{key_name}" a été créée avec succès.',
+            link=f'/api-keys',
+            extra_data={
+                'key_id': key_id,
+                'key_name': key_name,
+                'created_at': datetime.utcnow().isoformat()
+            }
+        )
+        
+        logger.info(f"🔔 Notification de création de clé API créée pour user {user_id}: {key_name}")
+        return notification
+        
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur lors de la création de la notification de clé API: {e}")
+        return None
+
+
+# ============================================================
+# FONCTIONS EXISTANTES (MODIFIÉES POUR APPELER LA NOTIFICATION)
+# ============================================================
+
 def create_api_key_in_baserow(app, user_id: int, name: str, hashed_key: str, scopes: str = 'read') -> Optional[Dict]:
     """
     Enregistre une nouvelle clé API dans PostgreSQL.
     Retourne un dictionnaire simulant l'ancien format Baserow.
+    AVEC CRÉATION DE NOTIFICATION.
     """
     try:
         logger.info(f"Création clé API - User ID: {user_id}, Name: {name}")
@@ -80,6 +126,14 @@ def create_api_key_in_baserow(app, user_id: int, name: str, hashed_key: str, sco
         db.session.commit()
         
         logger.info(f"Clé API créée avec succès: ID={new_key.id}")
+        
+        # ============================================================
+        # 🔥 CRÉER UNE NOTIFICATION POUR LA CRÉATION DE LA CLÉ API
+        # ============================================================
+        try:
+            create_api_key_notification(user_id, name, new_key.id)
+        except Exception as notif_error:
+            logger.warning(f"⚠️ Erreur création notification clé API: {notif_error}")
         
         # Retourner un dictionnaire compatible avec l'ancien format Baserow
         return {
