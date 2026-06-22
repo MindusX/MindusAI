@@ -1,6 +1,7 @@
 """
 Handlers pour le système de notifications de Mindus Forge.
 Gère la création, la récupération et la gestion des notifications utilisateur.
+VERSION CORRIGÉE : Utilisation de 'extra_data' au lieu de 'metadata'.
 """
 
 import logging
@@ -19,7 +20,7 @@ def create_notification(
     title: str,
     message: str,
     link: Optional[str] = None,
-    metadata: Optional[Dict[str, Any]] = None
+    extra_data: Optional[Dict[str, Any]] = None
 ) -> Optional[Dict[str, Any]]:
     """
     Crée une nouvelle notification pour un utilisateur.
@@ -30,7 +31,7 @@ def create_notification(
         title: Titre de la notification
         message: Corps du message
         link: URL de redirection (optionnel)
-        metadata: Données supplémentaires (optionnel)
+        extra_data: Données supplémentaires (optionnel)
     
     Returns:
         Dictionnaire avec les données de la notification ou None en cas d'erreur
@@ -49,7 +50,7 @@ def create_notification(
             title=title,
             message=message,
             link=link,
-            metadata=metadata or {},
+            extra_data=extra_data or {},
             is_read=False,
             created_at=datetime.utcnow()
         )
@@ -289,7 +290,7 @@ def create_forge_notification(
         title = '✅ Génération réussie'
         message = f'Votre projet "{repository_name}" a été généré avec succès avec {files_count} fichier(s).'
         link = f'/forge/tasks/{task_id}'
-        metadata = {
+        extra_data = {
             'task_id': task_id,
             'repository_name': repository_name,
             'files_count': files_count,
@@ -300,7 +301,7 @@ def create_forge_notification(
         title = '❌ Échec de la génération'
         message = f'La génération du projet "{repository_name}" a échoué. Veuillez réessayer ou contacter le support.'
         link = f'/forge/tasks/{task_id}'
-        metadata = {
+        extra_data = {
             'task_id': task_id,
             'repository_name': repository_name,
             'success': False
@@ -312,7 +313,7 @@ def create_forge_notification(
         title=title,
         message=message,
         link=link,
-        metadata=metadata
+        extra_data=extra_data
     )
 
 
@@ -343,7 +344,7 @@ def create_contact_message_notification(
             title='📩 Nouveau message de contact',
             message=f'Message de {sender_name}: "{subject}"',
             link=f'/admin/messages/{message_id}',
-            metadata={
+            extra_data={
                 'message_id': message_id,
                 'sender_name': sender_name,
                 'subject': subject
@@ -382,7 +383,7 @@ def create_system_notification(
             title=title,
             message=message,
             link=link,
-            metadata={'system': True}
+            extra_data={'system': True}
         )
         if notification:
             notifications.append(notification)
