@@ -2,11 +2,12 @@
 Handlers pour la gestion dynamique des paramètres utilisateur.
 Récupération et mise à jour via PostgreSQL avec SQLAlchemy.
 Version nettoyée - Les fonctions PAT ont été déplacées vers handlers.py
+AVEC VÉRIFICATION DE PROFIL ET NOTIFICATIONS.
 """
 
 import logging
 from datetime import datetime
-from typing import Dict, Optional, Any
+from typing import Dict, Optional, Any, List
 
 from models import db, User
 
@@ -150,3 +151,158 @@ def get_default_settings() -> Dict:
         'Custom_Email': '',
         'Has_Custom_Email': False
     }
+
+
+# ============================================================
+# 🔥 NOUVELLES FONCTIONS : VÉRIFICATION DE PROFIL
+# ============================================================
+
+def check_user_profile_completeness(user_id: int) -> Dict[str, Any]:
+    """
+    Vérifie si le profil de l'utilisateur est complet.
+    Retourne un dictionnaire avec le statut et les champs manquants.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        Dictionnaire avec:
+            - is_complete: bool
+            - missing_fields: List[str]
+            - has_email: bool
+            - has_name: bool
+            - has_bio: bool
+            - has_username: bool
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return {
+                'is_complete': False,
+                'missing_fields': ['user_not_found'],
+                'has_email': False,
+                'has_name': False,
+                'has_bio': False,
+                'has_username': False
+            }
+        
+        missing_fields = []
+        
+        # Vérifier l'email (exclure les noreply GitHub)
+        email = user.custom_email or user.email
+        has_email = email and '@users.noreply.github.com' not in email and len(email.strip()) > 0
+        if not has_email:
+            missing_fields.append('email')
+        
+        # Vérifier le nom
+        has_name = user.name and len(user.name.strip()) > 0 and user.name != 'User'
+        if not has_name:
+            missing_fields.append('name')
+        
+        # Vérifier la bio
+        has_bio = user.bio and len(user.bio.strip()) > 0
+        if not has_bio:
+            missing_fields.append('bio')
+        
+        # Vérifier le username
+        has_username = user.username and len(user.username.strip()) > 0
+        if not has_username:
+            missing_fields.append('username')
+        
+        # Vérifier le téléphone (optionnel)
+        has_phone = user.phone and len(user.phone.strip()) > 0
+        # Ne pas ajouter phone comme obligatoire, seulement informatif
+        
+        is_complete = len(missing_fields) == 0
+        
+        return {
+            'is_complete': is_complete,
+            'missing_fields': missing_fields,
+            'has_email': has_email,
+            'has_name': has_name,
+            'has_bio': has_bio,
+            'has_username': has_username,
+            'has_phone': has_phone
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur check_user_profile_completeness: {e}")
+        return {
+            'is_complete': False,
+            'missing_fields': ['error'],
+            'has_email': False,
+            'has_name': False,
+            'has_bio': False,
+            'has_username': False,
+            'has_phone': False
+        }
+
+
+def create_profile_notification_if_needed(user_id: int) -> bool:
+    """
+    Vérifie le profil et crée une notification si des champs sont manquants.
+    Retourne True si une notification a été créée, False sinon.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        True si notification créée, False sinon
+    """
+    try:
+        from notification_handlers import create_profile_incomplete_notification
+        
+        # Vérifier le profil
+        profile_status = check_user_profile_completeness(user_id)
+        
+        if profile_status['is_complete']:
+            logger.info(f"✅ Profil complet pour user {user_id}")
+            return False
+        
+        # Créer la notification
+        notification = create_profile_incomplete_notification(
+            user_id=user_id,
+            missing_fields=profile_status['missing_fields']
+        )
+        
+        if notification:
+            logger.info(f"🔔 Notification de profil incomplet créée pour user {user_id}")
+            return True
+        else:
+            logger.warning(f"⚠️ Échec création notification profil pour user {user_id}")
+            return False
+            
+    except Exception as e:
+        logger.error(f"Erreur create_profile_notification_if_needed: {e}")
+        return False
+
+
+def clear_profile_notification(user_id: int) -> bool:
+    """
+    Supprime les notifications de profil incomplet pour un utilisateur.
+    À appeler après que l'utilisateur ait complété son profil.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        True si succès, False sinon
+    """
+    try:
+        from models import Notification
+        
+        deleted = Notification.query.filter_by(
+            user_id=user_id,
+            type='profile_incomplete'
+        ).delete()
+        
+        db.session.commit()
+        
+        if deleted > 0:
+            logger.info(f"🗑️ {deleted} notifications de profil supprimées pour user {user_id}")
+        return True
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur clear_profile_notification: {e}")
+        return False
