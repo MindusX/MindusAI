@@ -50,7 +50,7 @@ def init_stripe():
 # ============================================================
 
 PLAN_FORGE_CREDITS = {
-    'free_tier': 1,
+    'free_tier': 10,  # <-- MODIFIÉ DE 1 À 10
     'solo_web': 100,
     'pro_web': 500,
     'api_dev': 2000,
@@ -416,7 +416,7 @@ def cancel_subscription(user_id: int) -> bool:
         
         subscription.plan_type = 'free_tier'
         subscription.plan_status = 'canceled'
-        subscription.forge_credits = PLAN_FORGE_CREDITS.get('free_tier', 1)
+        subscription.forge_credits = PLAN_FORGE_CREDITS.get('free_tier', 10)  # <-- MODIFIÉ: utilise la nouvelle valeur
         subscription.api_calls_count = 0
         subscription.canceled_at = datetime.utcnow()
         subscription.stripe_subscription_id = None
@@ -471,7 +471,7 @@ def get_subscription_info(user_id: int) -> Optional[Dict[str, Any]]:
                 user_id=user_id,
                 plan_type='free_tier',
                 plan_status='active',
-                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 1)
+                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 10)  # <-- MODIFIÉ: utilise la nouvelle valeur
             )
             db.session.add(subscription)
             db.session.commit()
@@ -498,7 +498,7 @@ def get_user_credits(user_id: int) -> int:
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         if not subscription:
-            return 1
+            return 10  # <-- MODIFIÉ: retourne 10 au lieu de 1
         return subscription.forge_credits
     except Exception as e:
         logger.error(f"Erreur récupération crédits: {str(e)}")
@@ -519,7 +519,7 @@ def has_access_to_forge(user_id: int) -> bool:
                 user_id=user_id,
                 plan_type='free_tier',
                 plan_status='active',
-                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 1)
+                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 10)  # <-- MODIFIÉ: utilise la nouvelle valeur
             )
             db.session.add(subscription)
             db.session.commit()
