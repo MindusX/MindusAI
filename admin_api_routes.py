@@ -2,6 +2,7 @@
 Routes Admin pour la gestion des providers API et des clés.
 Accessible uniquement aux administrateurs authentifiés.
 AJOUT: Route /keys/direct pour ajout sans test.
+AJOUT: Route /keys/<int:key_id>/test pour tester une clé existante.
 """
 
 from flask import Blueprint, request, jsonify, session
@@ -26,6 +27,7 @@ from api_providers_handlers import (
     get_api_usage_stats,
     call_with_fallback
 )
+from models import ApiProviderKey, ApiProvider
 
 logger = logging.getLogger(__name__)
 
@@ -233,6 +235,57 @@ def api_test_key():
         
     except Exception as e:
         logger.error(f"Erreur api_test_key: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# NOUVELLE ROUTE: TESTER UNE CLÉ EXISTANTE
+# ============================================================
+
+@admin_api_bp.route('/keys/<int:key_id>/test', methods=['GET'])
+@admin_required
+def api_test_existing_key(key_id):
+    """
+    Teste une clé API existante en base de données.
+    Récupère la clé déchiffrée et la test.
+    """
+    try:
+        # Récupérer la clé
+        key = ApiProviderKey.query.get(key_id)
+        
+        if not key:
+            return jsonify({'success': False, 'error': 'Key not found'}), 404
+        
+        # Récupérer le provider associé
+        provider = ApiProvider.query.get(key.provider_id)
+        
+        if not provider:
+            return jsonify({'success': False, 'error': 'Provider not found'}), 404
+        
+        # Déchiffrer la clé
+        try:
+            from api_providers_handlers import decrypt_api_key
+            key_value = decrypt_api_key(key.key_encrypted, key.key_iv)
+        except Exception as e:
+            logger.error(f"Erreur déchiffrement clé {key_id}: {e}")
+            return jsonify({'success': False, 'error': f'Erreur déchiffrement: {str(e)}'}), 500
+        
+        # Tester la clé
+        result = test_api_key(provider.id, key_value)
+        
+        if result.get('success'):
+            # Mettre à jour last_used
+            key.last_used = datetime.utcnow()
+            key.usage_count = (key.usage_count or 0) + 1
+            db.session.commit()
+            logger.info(f"✅ Clé {key_id} testée avec succès")
+        else:
+            logger.warning(f"❌ Clé {key_id} invalide: {result.get('error')}")
+        
+        return jsonify(result), 200
+        
+    except Exception as e:
+        logger.error(f"Erreur api_test_existing_key: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
