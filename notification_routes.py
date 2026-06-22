@@ -1,6 +1,7 @@
 """
 Routes pour le système de notifications de Mindus Forge.
 Endpoints API pour la gestion des notifications utilisateur.
+VERSION CORRIGÉE : Utilisation de 'extra_data' au lieu de 'metadata'.
 """
 
 from flask import Blueprint, request, jsonify, session
@@ -226,7 +227,7 @@ def test_notification():
             title='🔔 Notification de test',
             message='Ceci est une notification de test pour valider le système.',
             link='/dashboard',
-            metadata={'test': True}
+            extra_data={'test': True}
         )
         
         if notification:
