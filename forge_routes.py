@@ -4,6 +4,7 @@ Blueprint Flask pour la génération de code multi-plateforme et le push direct.
 Version avec support du PAT personnel utilisateur (table user_personal_tokens)
 et déduction automatique des crédits à chaque push.
 AVEC VÉRIFICATION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION (FAST / PRO / ADVANCED)
+VERSION CORRIGÉE : Ajout du contexte d'application pour les notifications.
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -24,6 +25,7 @@ from handlers import (
     get_max_allowed_level
 )
 from forge_engine import ForgeEngine
+from notification_handlers import create_forge_notification
 
 logger = logging.getLogger(__name__)
 
