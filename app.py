@@ -47,8 +47,6 @@ else:
 # ============================================================
 # CONFIGURATION CHIFFREMENT API KEYS
 # ============================================================
-# Générer une clé de chiffrement pour les clés API des providers
-# Utiliser: openssl rand -base64 32
 API_KEY_ENCRYPTION_KEY = os.environ.get('API_KEY_ENCRYPTION_KEY')
 if not API_KEY_ENCRYPTION_KEY:
     logger.warning("⚠️ API_KEY_ENCRYPTION_KEY non configurée - Les clés API ne seront pas chiffrées")
@@ -196,7 +194,6 @@ with app.app_context():
         
         # ============================================================
         # MIGRATION: Ajouter les colonnes admin à la table users
-        # (Conservées pour compatibilité - non utilisées avec le code d'accès)
         # ============================================================
         try:
             inspector = inspect(db.engine)
@@ -213,13 +210,13 @@ with app.app_context():
                 logger.info("🔄 Migration: Ajout de la colonne 'admin_password_hash'...")
                 db.session.execute(text("ALTER TABLE users ADD COLUMN admin_password_hash VARCHAR(255);"))
                 db.session.commit()
-                logger.info("✅ Colonne 'admin_password_hash' ajoutée (conservée pour compatibilité)")
+                logger.info("✅ Colonne 'admin_password_hash' ajoutée")
             
             if 'admin_has_set_password' not in existing_columns:
                 logger.info("🔄 Migration: Ajout de la colonne 'admin_has_set_password'...")
                 db.session.execute(text("ALTER TABLE users ADD COLUMN admin_has_set_password BOOLEAN DEFAULT FALSE;"))
                 db.session.commit()
-                logger.info("✅ Colonne 'admin_has_set_password' ajoutée (conservée pour compatibilité)")
+                logger.info("✅ Colonne 'admin_has_set_password' ajoutée")
             
             if 'admin_session_created_at' not in existing_columns:
                 logger.info("🔄 Migration: Ajout de la colonne 'admin_session_created_at'...")
@@ -592,7 +589,7 @@ with app.app_context():
                         title VARCHAR(255) NOT NULL,
                         message TEXT NOT NULL,
                         link VARCHAR(500),
-                        metadata JSONB DEFAULT '{}',
+                        extra_data JSONB DEFAULT '{}',
                         is_read BOOLEAN DEFAULT FALSE,
                         created_at TIMESTAMP DEFAULT NOW(),
                         read_at TIMESTAMP
@@ -771,16 +768,18 @@ logger.info(f"🔔 Notifications: {'✅' if 'notifications' in db.metadata.table
 
 # ============================================================
 # CORRECTION: Vérification de la colonne preferred_generation_level
+# AVEC CONTEXTE D'APPLICATION
 # ============================================================
-try:
-    inspector = inspect(db.engine)
-    columns = inspector.get_columns('users')
-    column_names = [col['name'] for col in columns]
-    has_gen_level = 'preferred_generation_level' in column_names
-    logger.info(f"🎯 Generation Level: {'✅' if has_gen_level else '❌'}")
-except Exception as e:
-    logger.info(f"🎯 Generation Level: ❌ (non vérifié)")
-    logger.warning(f"⚠️ Erreur vérification colonne generation_level: {e}")
+with app.app_context():
+    try:
+        inspector = inspect(db.engine)
+        columns = inspector.get_columns('users')
+        column_names = [col['name'] for col in columns]
+        has_gen_level = 'preferred_generation_level' in column_names
+        logger.info(f"🎯 Generation Level: {'✅' if has_gen_level else '❌'}")
+    except Exception as e:
+        logger.info(f"🎯 Generation Level: ❌ (non vérifié)")
+        logger.warning(f"⚠️ Erreur vérification colonne generation_level: {e}")
 
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
