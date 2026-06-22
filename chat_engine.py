@@ -6,6 +6,7 @@ VERSION SIMPLIFIÉE - Utilise directement la variable d'environnement DEEPSEEK_A
 AVEC MÉTHODE D'EXTRACTION DE STRUCTURE DE FICHIERS POUR LE PUSH.
 AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 AVEC SYSTÈME DE NOTIFICATIONS POUR LES RÉPONSES DU CHAT
+VERSION CORRIGÉE : Ajout du contexte d'application et remplacement de metadata par extra_data.
 """
 
 import logging
@@ -384,9 +385,11 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
     def _create_chat_notification(self, user_id: int, conversation_id: str, message_preview: str) -> None:
         """
         Crée une notification pour une nouvelle réponse du chat.
+        VERSION CORRIGÉE : Ajout du contexte d'application et remplacement de metadata par extra_data.
         """
         try:
             from notification_handlers import create_notification
+            from flask import current_app
             
             # Ne pas créer de notification si le message est vide ou trop court
             if not message_preview or len(message_preview.strip()) < 10:
@@ -397,18 +400,20 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             if len(message_preview) > 50:
                 title += '...'
             
-            create_notification(
-                user_id=user_id,
-                notification_type='chat_message',
-                title='💬 Nouvelle réponse',
-                message=f'L\'assistant a répondu: {title}',
-                link=f'/mindus_forge/{conversation_id}',
-                metadata={
-                    'conversation_id': conversation_id,
-                    'message_preview': message_preview[:200]
-                }
-            )
-            logger.info(f"🔔 Notification de chat créée pour user {user_id}")
+            # 🔥 AJOUTER LE CONTEXTE D'APPLICATION
+            with current_app.app_context():
+                create_notification(
+                    user_id=user_id,
+                    notification_type='chat_message',
+                    title='💬 Nouvelle réponse',
+                    message=f'L\'assistant a répondu: {title}',
+                    link=f'/mindus_forge/{conversation_id}',
+                    extra_data={
+                        'conversation_id': conversation_id,
+                        'message_preview': message_preview[:200]
+                    }
+                )
+                logger.info(f"🔔 Notification de chat créée pour user {user_id}")
             
         except Exception as e:
             logger.warning(f"⚠️ Erreur lors de la création de la notification de chat: {e}")
