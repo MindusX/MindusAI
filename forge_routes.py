@@ -4,7 +4,7 @@ Blueprint Flask pour la génération de code multi-plateforme et le push direct.
 Version avec support du PAT personnel utilisateur (table user_personal_tokens)
 et déduction automatique des crédits à chaque push.
 AVEC VÉRIFICATION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION (FAST / PRO / ADVANCED)
-VERSION CORRIGÉE : Ajout du contexte d'application pour les notifications.
+VERSION CORRIGÉE : Ajout des notifications pour la route push_direct.
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -156,6 +156,7 @@ def push_direct():
     """
     Route synchrone pour le push direct de code vers Git avec support PAT et déduction des crédits.
     AVEC VÉRIFICATION DU NIVEAU DE GÉNÉRATION.
+    AVEC CRÉATION DE NOTIFICATIONS POUR LE PUSH.
     """
     try:
         data = request.get_json()
@@ -299,6 +300,21 @@ def push_direct():
             # Récupérer les crédits restants
             credits_remaining = get_user_credits(user_id)
             
+            # ============================================================
+            # 🔥 CRÉER UNE NOTIFICATION DE SUCCÈS POUR LE PUSH DIRECT
+            # ============================================================
+            try:
+                create_forge_notification(
+                    user_id=user_id,
+                    task_id=0,  # Pas de tâche associée pour push direct
+                    repository_name=repository_name,
+                    success=True,
+                    files_count=len(files)
+                )
+                logger.info(f"🔔 Notification de push créée pour user {user_id}")
+            except Exception as notif_error:
+                logger.warning(f"⚠️ Erreur création notification de succès: {notif_error}")
+            
             logger.info(f"✅ Push réussi pour user {user_id} vers {platform}/{repository_name}")
             logger.info(f"💰 Crédit déduit: {'oui' if credit_used else 'non'}, restant: {credits_remaining}")
             
@@ -333,6 +349,21 @@ def push_direct():
         else:
             error_msg = result.get('error', 'Unknown push error') if result else 'Internal error'
             logger.error(f"❌ Push direct échoué pour user {user_id}: {error_msg}")
+            
+            # ============================================================
+            # 🔥 CRÉER UNE NOTIFICATION D'ÉCHEC POUR LE PUSH DIRECT
+            # ============================================================
+            try:
+                create_forge_notification(
+                    user_id=user_id,
+                    task_id=0,
+                    repository_name=repository_name,
+                    success=False,
+                    files_count=0
+                )
+                logger.info(f"🔔 Notification d'échec créée pour user {user_id}")
+            except Exception as notif_error:
+                logger.warning(f"⚠️ Erreur création notification d'échec: {notif_error}")
             
             try:
                 failed_task = ForgeTask(
