@@ -1,488 +1,312 @@
 """
-Handlers pour le système de notifications de Mindus Forge.
-Gère la création, la récupération et la gestion des notifications utilisateur.
-VERSION CORRIGÉE : Utilisation de 'extra_data' au lieu de 'metadata'.
-AVEC NOTIFICATIONS POUR LES CLÉS API ET PROFIL INCOMPLET.
+Handlers pour la gestion dynamique des paramètres utilisateur.
+Récupération et mise à jour via PostgreSQL avec SQLAlchemy.
+Version nettoyée - Les fonctions PAT ont été déplacées vers handlers.py
+AVEC VÉRIFICATION DE PROFIL ET NOTIFICATIONS.
 """
 
 import logging
 from datetime import datetime
-from typing import Dict, List, Optional, Any
-from sqlalchemy import func, desc
+from typing import Dict, Optional, Any, List
 
-from models import db, Notification, User
+from models import db, User
 
 logger = logging.getLogger(__name__)
 
 
-def create_notification(
-    user_id: int,
-    notification_type: str,
-    title: str,
-    message: str,
-    link: Optional[str] = None,
-    extra_data: Optional[Dict[str, Any]] = None
-) -> Optional[Dict[str, Any]]:
+def get_baserow_headers(app):
+    """Retourne les en-têtes pour les requêtes (conservé pour compatibilité mais non utilisé)."""
+    return {
+        'Authorization': f"Token {app.config.get('BASEROW_TOKEN', '')}",
+        'Content-Type': 'application/json'
+    }
+
+
+# ============================================================
+# FONCTIONS PRINCIPALES POUR LES PARAMÈTRES UTILISATEUR
+# ============================================================
+
+def get_user_settings_from_baserow(app, user_id: int) -> Optional[Dict]:
     """
-    Crée une nouvelle notification pour un utilisateur.
-    
-    Args:
-        user_id: ID de l'utilisateur destinataire
-        notification_type: Type de notification (forge_success, forge_failed, etc.)
-        title: Titre de la notification
-        message: Corps du message
-        link: URL de redirection (optionnel)
-        extra_data: Données supplémentaires (optionnel)
-    
-    Returns:
-        Dictionnaire avec les données de la notification ou None en cas d'erreur
+    Récupère tous les paramètres d'un utilisateur depuis PostgreSQL.
+    Retourne un dictionnaire simulant l'ancien format Baserow.
     """
     try:
-        # Vérifier que l'utilisateur existe
         user = User.query.get(user_id)
+        
         if not user:
-            logger.error(f"Utilisateur {user_id} non trouvé pour la création de notification")
+            logger.error(f"Utilisateur {user_id} non trouvé")
             return None
         
+        logger.info(f"Paramètres récupérés pour user {user_id}")
+        
+        return {
+            'id': user.id,
+            'Email': user.email,
+            'Custom_Email': user.custom_email,
+            'Email_Configured': user.email_configured,
+            'Nom': user.name,
+            'Pseudo': user.username,
+            'Plateforme': user.platform,
+            'ID_Plateforme': user.platform_id,
+            'Avatar_URL': user.avatar_url,
+            'Profil_URL': user.profile_url,
+            'Bio': user.bio,
+            'Website': user.website,
+            'Company': user.company,
+            'Location': user.location,
+            'Phone': user.phone,
+            'Email_Notifications': user.email_notifications,
+            'Push_Notifications': user.push_notifications,
+            'Default_Model': user.default_model,
+            'Theme': user.theme,
+            'Language': user.language,
+            'Code_Editor_Theme': user.code_editor_theme,
+            'Auto_Save': user.auto_save,
+            'Max_Tokens': user.max_tokens,
+            'Temperature': user.temperature,
+            'Est_Actif': user.is_active,
+            'Date_Creation': user.created_at.isoformat() if user.created_at else None,
+            'Derniere_Connexion': user.last_login.isoformat() if user.last_login else None,
+            'Derniere_Modification_Profile': user.last_login.isoformat() if user.last_login else None,
+            'preferred_generation_level': user.preferred_generation_level
+        }
+            
+    except Exception as e:
+        logger.error(f"Exception récupération paramètres: {str(e)}")
+        return None
+
+
+def update_user_settings_in_baserow(app, user_id: int, settings: Dict) -> bool:
+    """
+    Met à jour les paramètres d'un utilisateur dans PostgreSQL.
+    """
+    try:
+        user = User.query.get(user_id)
+        
+        if not user:
+            logger.error(f"Utilisateur {user_id} non trouvé pour mise à jour")
+            return False
+        
+        # Mapping des champs entre l'ancien format Baserow et les attributs User
+        field_mapping = {
+            'Nom': 'name',
+            'Bio': 'bio',
+            'Website': 'website',
+            'Company': 'company',
+            'Location': 'location',
+            'Phone': 'phone',
+            'Email_Notifications': 'email_notifications',
+            'Push_Notifications': 'push_notifications',
+            'Default_Model': 'default_model',
+            'Theme': 'theme',
+            'Language': 'language',
+            'Code_Editor_Theme': 'code_editor_theme',
+            'Auto_Save': 'auto_save',
+            'Max_Tokens': 'max_tokens',
+            'Temperature': 'temperature',
+            'Email': 'email',
+            'Custom_Email': 'custom_email',
+            'Email_Configured': 'email_configured',
+            'Avatar_URL': 'avatar_url',
+            'Profil_URL': 'profile_url'
+        }
+        
+        updated_fields = []
+        for baserow_field, user_attr in field_mapping.items():
+            if baserow_field in settings:
+                setattr(user, user_attr, settings[baserow_field])
+                updated_fields.append(baserow_field)
+        
+        # Mettre à jour la date de dernière modification
+        user.last_login = datetime.utcnow()
+        
+        db.session.commit()
+        
+        logger.info(f"Paramètres mis à jour pour l'utilisateur {user_id}: {updated_fields}")
+        return True
+            
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Exception mise à jour paramètres: {str(e)}")
+        return False
+
+
+def get_default_settings() -> Dict:
+    """
+    Retourne les paramètres par défaut pour un nouvel utilisateur.
+    Format compatible avec l'ancien système Baserow.
+    """
+    return {
+        'Bio': '',
+        'Website': '',
+        'Company': '',
+        'Location': '',
+        'Phone': '',
+        'Email_Notifications': True,
+        'Push_Notifications': True,
+        'Default_Model': 'openrouter/free',
+        'Theme': 'light',
+        'Language': 'en',
+        'Code_Editor_Theme': 'vs-dark',
+        'Auto_Save': True,
+        'Max_Tokens': 4096,
+        'Temperature': 0.7,
+        'Email_Configured': False,
+        'Custom_Email': '',
+        'Has_Custom_Email': False
+    }
+
+
+# ============================================================
+# FONCTIONS POUR LA VÉRIFICATION DE PROFIL
+# ============================================================
+
+def check_user_profile_completeness(user_id: int) -> Dict[str, Any]:
+    """
+    Vérifie si le profil de l'utilisateur est complet.
+    Retourne un dictionnaire avec le statut et les champs manquants.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        Dictionnaire avec:
+            - is_complete: bool
+            - missing_fields: List[str]
+            - has_email: bool
+            - has_name: bool
+            - has_bio: bool
+            - has_username: bool
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return {
+                'is_complete': False,
+                'missing_fields': ['user_not_found'],
+                'has_email': False,
+                'has_name': False,
+                'has_bio': False,
+                'has_username': False
+            }
+        
+        missing_fields = []
+        
+        # Vérifier l'email (exclure les noreply GitHub)
+        email = user.custom_email or user.email
+        has_email = email and '@users.noreply.github.com' not in email and len(email.strip()) > 0
+        if not has_email:
+            missing_fields.append('email')
+        
+        # Vérifier le nom
+        has_name = user.name and len(user.name.strip()) > 0 and user.name != 'User'
+        if not has_name:
+            missing_fields.append('name')
+        
+        # Vérifier la bio
+        has_bio = user.bio and len(user.bio.strip()) > 0
+        if not has_bio:
+            missing_fields.append('bio')
+        
+        # Vérifier le username
+        has_username = user.username and len(user.username.strip()) > 0
+        if not has_username:
+            missing_fields.append('username')
+        
+        # Vérifier le téléphone (optionnel)
+        has_phone = user.phone and len(user.phone.strip()) > 0
+        
+        is_complete = len(missing_fields) == 0
+        
+        return {
+            'is_complete': is_complete,
+            'missing_fields': missing_fields,
+            'has_email': has_email,
+            'has_name': has_name,
+            'has_bio': has_bio,
+            'has_username': has_username,
+            'has_phone': has_phone
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur check_user_profile_completeness: {e}")
+        return {
+            'is_complete': False,
+            'missing_fields': ['error'],
+            'has_email': False,
+            'has_name': False,
+            'has_bio': False,
+            'has_username': False,
+            'has_phone': False
+        }
+
+
+def create_profile_notification_if_needed(user_id: int) -> bool:
+    """
+    Vérifie le profil et crée une notification si des champs sont manquants.
+    Retourne True si une notification a été créée, False sinon.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        True si notification créée, False sinon
+    """
+    try:
+        from notification_handlers import create_profile_incomplete_notification
+        
+        # Vérifier le profil
+        profile_status = check_user_profile_completeness(user_id)
+        
+        if profile_status['is_complete']:
+            logger.info(f"✅ Profil complet pour user {user_id}")
+            return False
+        
         # Créer la notification
-        notification = Notification(
+        notification = create_profile_incomplete_notification(
             user_id=user_id,
-            type=notification_type,
-            title=title,
-            message=message,
-            link=link,
-            extra_data=extra_data or {},
-            is_read=False,
-            created_at=datetime.utcnow()
+            missing_fields=profile_status['missing_fields']
         )
         
-        db.session.add(notification)
-        db.session.commit()
-        
-        logger.info(f"✅ Notification créée pour user {user_id}: {notification_type} - {title}")
-        
-        return notification.to_dict()
-        
+        if notification:
+            logger.info(f"🔔 Notification de profil incomplet créée pour user {user_id}")
+            return True
+        else:
+            logger.warning(f"⚠️ Échec création notification profil pour user {user_id}")
+            return False
+            
     except Exception as e:
-        db.session.rollback()
-        logger.error(f"❌ Erreur lors de la création de la notification: {str(e)}")
-        return None
+        logger.error(f"Erreur create_profile_notification_if_needed: {e}")
+        return False
 
 
-def get_user_notifications(
-    user_id: int,
-    limit: int = 20,
-    offset: int = 0,
-    only_unread: bool = False
-) -> Dict[str, Any]:
+def clear_profile_notification(user_id: int) -> bool:
     """
-    Récupère les notifications d'un utilisateur avec pagination.
+    Supprime les notifications de profil incomplet pour un utilisateur.
+    À appeler après que l'utilisateur ait complété son profil.
     
     Args:
         user_id: ID de l'utilisateur
-        limit: Nombre de notifications à récupérer
-        offset: Décalage pour la pagination
-        only_unread: Si True, ne récupère que les notifications non lues
-    
-    Returns:
-        Dictionnaire avec la liste des notifications et les métadonnées de pagination
-    """
-    try:
-        query = Notification.query.filter_by(user_id=user_id)
-        
-        if only_unread:
-            query = query.filter_by(is_read=False)
-        
-        total_count = query.count()
-        
-        notifications = query.order_by(
-            desc(Notification.created_at)
-        ).offset(offset).limit(limit).all()
-        
-        return {
-            'success': True,
-            'notifications': [n.to_dict() for n in notifications],
-            'pagination': {
-                'total': total_count,
-                'limit': limit,
-                'offset': offset,
-                'has_more': (offset + limit) < total_count
-            }
-        }
-        
-    except Exception as e:
-        logger.error(f"❌ Erreur lors de la récupération des notifications: {str(e)}")
-        return {
-            'success': False,
-            'error': str(e),
-            'notifications': [],
-            'pagination': {'total': 0, 'limit': limit, 'offset': offset, 'has_more': False}
-        }
-
-
-def get_unread_count(user_id: int) -> int:
-    """
-    Récupère le nombre de notifications non lues pour un utilisateur.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        Nombre de notifications non lues
-    """
-    try:
-        count = Notification.query.filter_by(
-            user_id=user_id,
-            is_read=False
-        ).count()
-        
-        return count
-        
-    except Exception as e:
-        logger.error(f"❌ Erreur lors du comptage des notifications non lues: {str(e)}")
-        return 0
-
-
-def mark_notification_as_read(notification_id: int, user_id: int) -> bool:
-    """
-    Marque une notification comme lue.
-    
-    Args:
-        notification_id: ID de la notification
-        user_id: ID de l'utilisateur (pour vérification de propriété)
     
     Returns:
         True si succès, False sinon
     """
     try:
-        notification = Notification.query.filter_by(
-            id=notification_id,
-            user_id=user_id
-        ).first()
+        from models import Notification
         
-        if not notification:
-            logger.warning(f"⚠️ Notification {notification_id} non trouvée pour user {user_id}")
-            return False
+        deleted = Notification.query.filter_by(
+            user_id=user_id,
+            type='profile_incomplete'
+        ).delete()
         
-        notification.is_read = True
-        notification.read_at = datetime.utcnow()
         db.session.commit()
         
-        logger.info(f"✅ Notification {notification_id} marquée comme lue")
+        if deleted > 0:
+            logger.info(f"🗑️ {deleted} notifications de profil supprimées pour user {user_id}")
         return True
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur lors du marquage de la notification: {str(e)}")
+        logger.error(f"Erreur clear_profile_notification: {e}")
         return False
-
-
-def mark_all_notifications_as_read(user_id: int) -> int:
-    """
-    Marque toutes les notifications d'un utilisateur comme lues.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        Nombre de notifications marquées comme lues
-    """
-    try:
-        now = datetime.utcnow()
-        
-        updated = Notification.query.filter_by(
-            user_id=user_id,
-            is_read=False
-        ).update({
-            'is_read': True,
-            'read_at': now
-        })
-        
-        db.session.commit()
-        
-        logger.info(f"✅ {updated} notifications marquées comme lues pour user {user_id}")
-        return updated
-        
-    except Exception as e:
-        db.session.rollback()
-        logger.error(f"❌ Erreur lors du marquage de toutes les notifications: {str(e)}")
-        return 0
-
-
-def delete_notification(notification_id: int, user_id: int) -> bool:
-    """
-    Supprime une notification.
-    
-    Args:
-        notification_id: ID de la notification
-        user_id: ID de l'utilisateur (pour vérification de propriété)
-    
-    Returns:
-        True si succès, False sinon
-    """
-    try:
-        notification = Notification.query.filter_by(
-            id=notification_id,
-            user_id=user_id
-        ).first()
-        
-        if not notification:
-            logger.warning(f"⚠️ Notification {notification_id} non trouvée pour user {user_id}")
-            return False
-        
-        db.session.delete(notification)
-        db.session.commit()
-        
-        logger.info(f"🗑️ Notification {notification_id} supprimée")
-        return True
-        
-    except Exception as e:
-        db.session.rollback()
-        logger.error(f"❌ Erreur lors de la suppression de la notification: {str(e)}")
-        return False
-
-
-def delete_all_notifications(user_id: int) -> int:
-    """
-    Supprime toutes les notifications d'un utilisateur.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        Nombre de notifications supprimées
-    """
-    try:
-        deleted = Notification.query.filter_by(user_id=user_id).delete()
-        db.session.commit()
-        
-        logger.info(f"🗑️ {deleted} notifications supprimées pour user {user_id}")
-        return deleted
-        
-    except Exception as e:
-        db.session.rollback()
-        logger.error(f"❌ Erreur lors de la suppression de toutes les notifications: {str(e)}")
-        return 0
-
-
-# ============================================================
-# FONCTIONS DE NOTIFICATION SPÉCIFIQUES
-# ============================================================
-
-def create_forge_notification(
-    user_id: int,
-    task_id: int,
-    repository_name: str,
-    success: bool,
-    files_count: int = 0
-) -> Optional[Dict[str, Any]]:
-    """
-    Crée une notification pour une tâche Forge.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        task_id: ID de la tâche Forge
-        repository_name: Nom du dépôt
-        success: Succès ou échec de la tâche
-        files_count: Nombre de fichiers générés
-    
-    Returns:
-        Dictionnaire de la notification créée ou None
-    """
-    if success:
-        notification_type = 'forge_success'
-        title = '✅ Génération réussie'
-        message = f'Votre projet "{repository_name}" a été généré avec succès avec {files_count} fichier(s).'
-        link = f'/forge/tasks/{task_id}'
-        extra_data = {
-            'task_id': task_id,
-            'repository_name': repository_name,
-            'files_count': files_count,
-            'success': True
-        }
-    else:
-        notification_type = 'forge_failed'
-        title = '❌ Échec de la génération'
-        message = f'La génération du projet "{repository_name}" a échoué. Veuillez réessayer ou contacter le support.'
-        link = f'/forge/tasks/{task_id}'
-        extra_data = {
-            'task_id': task_id,
-            'repository_name': repository_name,
-            'success': False
-        }
-    
-    return create_notification(
-        user_id=user_id,
-        notification_type=notification_type,
-        title=title,
-        message=message,
-        link=link,
-        extra_data=extra_data
-    )
-
-
-def create_api_key_notification(
-    user_id: int,
-    key_name: str,
-    key_id: int
-) -> Optional[Dict[str, Any]]:
-    """
-    Crée une notification pour la création d'une clé API.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        key_name: Nom de la clé API créée
-        key_id: ID de la clé API
-    
-    Returns:
-        Dictionnaire de la notification créée ou None
-    """
-    notification_type = 'api_key_created'
-    title = '🔑 Nouvelle clé API créée'
-    message = f'Votre clé API "{key_name}" a été créée avec succès.'
-    link = '/api-keys'
-    extra_data = {
-        'key_id': key_id,
-        'key_name': key_name,
-        'created_at': datetime.utcnow().isoformat()
-    }
-    
-    return create_notification(
-        user_id=user_id,
-        notification_type=notification_type,
-        title=title,
-        message=message,
-        link=link,
-        extra_data=extra_data
-    )
-
-
-# ============================================================
-# 🔥 NOUVELLE FONCTION : NOTIFICATION DE PROFIL INCOMPLET
-# ============================================================
-
-def create_profile_incomplete_notification(
-    user_id: int,
-    missing_fields: List[str]
-) -> Optional[Dict[str, Any]]:
-    """
-    Crée une notification pour demander à l'utilisateur de compléter son profil.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        missing_fields: Liste des champs manquants (ex: ['email', 'name', 'bio'])
-    
-    Returns:
-        Dictionnaire de la notification créée ou None
-    """
-    # Construire le message en fonction des champs manquants
-    field_names = {
-        'email': 'adresse email',
-        'name': 'nom',
-        'bio': 'biographie',
-        'username': 'nom d\'utilisateur',
-        'phone': 'numéro de téléphone',
-        'location': 'localisation'
-    }
-    
-    missing_labels = [field_names.get(field, field) for field in missing_fields if field in field_names]
-    
-    if not missing_labels:
-        return None
-    
-    if len(missing_labels) == 1:
-        message = f'Veuillez compléter votre {missing_labels[0]} dans les paramètres.'
-    else:
-        formatted_list = ', '.join(missing_labels[:-1]) + ' et ' + missing_labels[-1]
-        message = f'Veuillez compléter votre {formatted_list} dans les paramètres.'
-    
-    notification_type = 'profile_incomplete'
-    title = '👤 Profil incomplet'
-    link = '/parametre'
-    extra_data = {
-        'missing_fields': missing_fields,
-        'missing_labels': missing_labels
-    }
-    
-    return create_notification(
-        user_id=user_id,
-        notification_type=notification_type,
-        title=title,
-        message=message,
-        link=link,
-        extra_data=extra_data
-    )
-
-
-def create_contact_message_notification(
-    admin_user_ids: List[int],
-    message_id: int,
-    sender_name: str,
-    subject: str
-) -> List[Optional[Dict[str, Any]]]:
-    """
-    Crée des notifications pour les administrateurs lorsqu'un nouveau message de contact est reçu.
-    
-    Args:
-        admin_user_ids: Liste des IDs des administrateurs
-        message_id: ID du message de contact
-        sender_name: Nom de l'expéditeur
-        subject: Sujet du message
-    
-    Returns:
-        Liste des notifications créées
-    """
-    notifications = []
-    
-    for admin_id in admin_user_ids:
-        notification = create_notification(
-            user_id=admin_id,
-            notification_type='new_contact_message',
-            title='📩 Nouveau message de contact',
-            message=f'Message de {sender_name}: "{subject}"',
-            link=f'/admin/messages/{message_id}',
-            extra_data={
-                'message_id': message_id,
-                'sender_name': sender_name,
-                'subject': subject
-            }
-        )
-        if notification:
-            notifications.append(notification)
-    
-    return notifications
-
-
-def create_system_notification(
-    user_ids: List[int],
-    title: str,
-    message: str,
-    link: Optional[str] = None
-) -> List[Optional[Dict[str, Any]]]:
-    """
-    Crée une notification système pour une liste d'utilisateurs.
-    
-    Args:
-        user_ids: Liste des IDs des utilisateurs
-        title: Titre de la notification
-        message: Corps du message
-        link: URL de redirection (optionnel)
-    
-    Returns:
-        Liste des notifications créées
-    """
-    notifications = []
-    
-    for user_id in user_ids:
-        notification = create_notification(
-            user_id=user_id,
-            notification_type='system',
-            title=title,
-            message=message,
-            link=link,
-            extra_data={'system': True}
-        )
-        if notification:
-            notifications.append(notification)
-    
-    return notifications
