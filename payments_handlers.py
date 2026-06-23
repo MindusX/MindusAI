@@ -2,6 +2,7 @@
 Handlers pour la gestion des paiements Stripe.
 Version compatible avec stripe 5.5.0 - COMPLÈTE ET FONCTIONNELLE
 AVEC SUPPORT VIP CODES
+AVEC SUPPORT DE L'ASSIGNATION DES CODES VIP À UN EMAIL UTILISATEUR.
 """
 
 import os
@@ -50,7 +51,7 @@ def init_stripe():
 # ============================================================
 
 PLAN_FORGE_CREDITS = {
-    'free_tier': 10,  # <-- MODIFIÉ DE 1 À 10
+    'free_tier': 10,
     'solo_web': 100,
     'pro_web': 500,
     'api_dev': 2000,
@@ -416,7 +417,7 @@ def cancel_subscription(user_id: int) -> bool:
         
         subscription.plan_type = 'free_tier'
         subscription.plan_status = 'canceled'
-        subscription.forge_credits = PLAN_FORGE_CREDITS.get('free_tier', 10)  # <-- MODIFIÉ: utilise la nouvelle valeur
+        subscription.forge_credits = PLAN_FORGE_CREDITS.get('free_tier', 10)
         subscription.api_calls_count = 0
         subscription.canceled_at = datetime.utcnow()
         subscription.stripe_subscription_id = None
@@ -471,7 +472,7 @@ def get_subscription_info(user_id: int) -> Optional[Dict[str, Any]]:
                 user_id=user_id,
                 plan_type='free_tier',
                 plan_status='active',
-                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 10)  # <-- MODIFIÉ: utilise la nouvelle valeur
+                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 10)
             )
             db.session.add(subscription)
             db.session.commit()
@@ -498,7 +499,7 @@ def get_user_credits(user_id: int) -> int:
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         if not subscription:
-            return 10  # <-- MODIFIÉ: retourne 10 au lieu de 1
+            return 10
         return subscription.forge_credits
     except Exception as e:
         logger.error(f"Erreur récupération crédits: {str(e)}")
@@ -519,7 +520,7 @@ def has_access_to_forge(user_id: int) -> bool:
                 user_id=user_id,
                 plan_type='free_tier',
                 plan_status='active',
-                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 10)  # <-- MODIFIÉ: utilise la nouvelle valeur
+                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 10)
             )
             db.session.add(subscription)
             db.session.commit()
@@ -616,7 +617,7 @@ def increment_api_calls_count(user_id: int) -> bool:
 
 
 # ============================================================
-# GESTION DES CODES VIP
+# GESTION DES CODES VIP AVEC ASSIGNED_EMAIL
 # ============================================================
 
 def generate_vip_code(prefix: str = "VIP", length: int = 12) -> str:
@@ -628,35 +629,65 @@ def generate_vip_code(prefix: str = "VIP", length: int = 12) -> str:
     return f"{prefix}-{random_part[:4]}-{random_part[4:8]}-{random_part[8:12]}"
 
 
-def create_vip_code(plan_type: str, max_uses: int = 1, expires_days: int = 30) -> Optional[Dict]:
-    """Crée un nouveau code VIP (fonction admin)."""
+def create_vip_code(
+    plan_type: str, 
+    max_uses: int = 1, 
+    expires_days: int = 30,
+    assigned_email: str = None
+) -> Optional[Dict]:
+    """
+    Crée un nouveau code VIP (fonction admin).
+    
+    Args:
+        plan_type: Type de plan VIP ('vip_solo', 'vip_pro', 'vip_enterprise')
+        max_uses: Nombre maximum d'utilisations (défaut: 1)
+        expires_days: Nombre de jours avant expiration (défaut: 30)
+        assigned_email: Email de l'utilisateur assigné (optionnel)
+    
+    Returns:
+        Dictionnaire avec les informations du code ou None
+    """
     try:
         code = generate_vip_code()
-        expires_at = datetime.utcnow() + timedelta(days=expires_days)
+        expires_at = datetime.utcnow() + timedelta(days=expires_days) if expires_days else None
         
         vip_code = VipCode(
             code=code,
             plan_type=plan_type,
             max_uses=max_uses,
-            expires_at=expires_at
+            expires_at=expires_at,
+            assigned_email=assigned_email  # NOUVEAU: stockage de l'email assigné
         )
         db.session.add(vip_code)
         db.session.commit()
+        
+        logger.info(f"✅ Code VIP créé: {code} (plan: {plan_type}, assigné à: {assigned_email or 'aucun'})")
         
         return {
             'code': code,
             'plan_type': plan_type,
             'max_uses': max_uses,
-            'expires_at': expires_at.isoformat()
+            'expires_at': expires_at.isoformat() if expires_at else None,
+            'assigned_email': assigned_email  # NOUVEAU: retourné dans la réponse
         }
     except Exception as e:
         db.session.rollback()
-        logger.error(f"Erreur création code VIP: {e}")
+        logger.error(f"❌ Erreur création code VIP: {e}")
         return None
 
 
-def verify_vip_code(code: str) -> Tuple[bool, Optional[Dict], str]:
-    """Vérifie si un code VIP est valide."""
+def verify_vip_code(code: str, user_email: str = None) -> Tuple[bool, Optional[Dict], str]:
+    """
+    Vérifie si un code VIP est valide.
+    Vérifie également si le code est assigné à l'utilisateur.
+    
+    Args:
+        code: Le code VIP à vérifier
+        user_email: Email de l'utilisateur connecté (pour vérifier l'assignation)
+    
+    Returns:
+        Tuple (is_valid, info_dict, message)
+    """
     try:
         code_upper = code.strip().upper()
         vip_code = VipCode.query.filter_by(code=code_upper).first()
@@ -670,21 +701,50 @@ def verify_vip_code(code: str) -> Tuple[bool, Optional[Dict], str]:
         if vip_code.used_count >= vip_code.max_uses:
             return False, None, "VIP code has already been used"
         
+        # ============================================================
+        # VÉRIFIER L'ASSIGNATION À UN EMAIL SPÉCIFIQUE
+        # ============================================================
+        if vip_code.assigned_email:
+            if not user_email:
+                return False, None, "This code is assigned to a specific user. Please log in."
+            
+            if vip_code.assigned_email.lower() != user_email.lower():
+                return False, None, f"This code is assigned to {vip_code.assigned_email}"
+        
         return True, {
             'plan_type': vip_code.plan_type,
             'max_uses': vip_code.max_uses,
             'used_count': vip_code.used_count,
-            'expires_at': vip_code.expires_at.isoformat() if vip_code.expires_at else None
+            'expires_at': vip_code.expires_at.isoformat() if vip_code.expires_at else None,
+            'assigned_email': vip_code.assigned_email,
+            'is_restricted': vip_code.assigned_email is not None
         }, "Code verified"
         
     except Exception as e:
-        logger.error(f"Erreur vérification code VIP: {e}")
+        logger.error(f"❌ Erreur vérification code VIP: {e}")
         return False, None, str(e)
 
 
 def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool, str, Optional[Dict]]:
-    """Active un plan VIP pour un utilisateur."""
+    """
+    Active un plan VIP pour un utilisateur.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        code: Code VIP
+        selected_plan: Plan sélectionné
+    
+    Returns:
+        Tuple (success, message, info_dict)
+    """
     try:
+        # Récupérer l'utilisateur pour son email
+        user = User.query.get(user_id)
+        if not user:
+            return False, "User not found", None
+        
+        user_email = user.custom_email or user.email
+        
         code_upper = code.strip().upper()
         vip_code = VipCode.query.filter_by(code=code_upper).first()
         
@@ -696,6 +756,16 @@ def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool
         
         if vip_code.used_count >= vip_code.max_uses:
             return False, "VIP code has already been used", None
+        
+        # ============================================================
+        # VÉRIFIER L'ASSIGNATION À L'EMAIL DE L'UTILISATEUR
+        # ============================================================
+        if vip_code.assigned_email:
+            if not user_email:
+                return False, "This code is assigned to a specific user. Please set your email first.", None
+            
+            if vip_code.assigned_email.lower() != user_email.lower():
+                return False, f"This code is assigned to {vip_code.assigned_email}", None
         
         if vip_code.plan_type != selected_plan:
             return False, f"This code is for {vip_code.plan_type} plan, not {selected_plan}", None
@@ -713,7 +783,7 @@ def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool
             subscription.forge_credits = credits
             subscription.vip_activated_at = datetime.utcnow()
             subscription.updated_at = datetime.utcnow()
-            logger.info(f"VIP upgrade: user {user_id} from {old_plan} to {selected_plan}")
+            logger.info(f"✅ VIP upgrade: user {user_id} from {old_plan} to {selected_plan}")
         else:
             subscription = Subscription(
                 user_id=user_id,
@@ -725,7 +795,7 @@ def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool
                 updated_at=datetime.utcnow()
             )
             db.session.add(subscription)
-            logger.info(f"VIP subscription created for user {user_id}: {selected_plan}")
+            logger.info(f"✅ VIP subscription created for user {user_id}: {selected_plan}")
         
         # Incrémenter le compteur d'utilisation du code
         vip_code.used_count += 1
@@ -737,12 +807,13 @@ def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool
         return True, f"VIP {selected_plan} plan activated successfully!", {
             'plan_type': selected_plan,
             'credits': credits,
-            'vip_activated_at': subscription.vip_activated_at.isoformat()
+            'vip_activated_at': subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None,
+            'assigned_email': vip_code.assigned_email
         }
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"Erreur activation VIP: {e}")
+        logger.error(f"❌ Erreur activation VIP: {e}")
         return False, str(e), None
 
 
@@ -855,6 +926,21 @@ def get_all_vip_codes() -> list:
         return [c.to_dict() for c in codes]
     except Exception as e:
         logger.error(f"Erreur récupération codes VIP: {e}")
+        return []
+
+
+def get_vip_codes_by_email(email: str) -> list:
+    """
+    Récupère tous les codes VIP assignés à un email spécifique.
+    """
+    try:
+        email_lower = email.lower().strip()
+        codes = VipCode.query.filter(
+            db.func.lower(VipCode.assigned_email) == email_lower
+        ).order_by(VipCode.created_at.desc()).all()
+        return [c.to_dict() for c in codes]
+    except Exception as e:
+        logger.error(f"Erreur récupération codes VIP par email: {e}")
         return []
 
 
