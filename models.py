@@ -8,6 +8,7 @@ CONTACT MESSAGES pour la gestion des demandes utilisateurs,
 et SYSTÈME DE NOTIFICATIONS COMPLET.
 AVEC COLONNE PREFERRED_GENERATION_LEVEL POUR LA PERSISTANCE DU NIVEAU.
 VERSION CORRIGÉE : Champ extra_data au lieu de metadata pour les notifications.
+AVEC COLONNE ASSIGNED_EMAIL POUR LES CODES VIP (association à un utilisateur).
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -788,10 +789,22 @@ class UserPersonalToken(db.Model):
         return f'<UserPersonalToken user={self.user_id} platform={self.platform}>'
 
 
+# ============================================================
+# MODÈLE VIP CODE AVEC COLONNE ASSIGNED_EMAIL
+# ============================================================
+
 class VipCode(db.Model):
-    """Modèle pour les codes d'accès VIP"""
+    """
+    Modèle pour les codes d'accès VIP.
+    AVEC COLONNE assigned_email pour associer un code à un utilisateur spécifique.
+    """
     __tablename__ = 'vip_codes'
-    __table_args__ = {'extend_existing': True}
+    __table_args__ = (
+        db.Index('idx_vip_code', 'code'),
+        db.Index('idx_vip_plan_type', 'plan_type'),
+        db.Index('idx_vip_assigned_email', 'assigned_email'),  # NOUVEL INDEX
+        {'extend_existing': True}
+    )
     
     id = db.Column(db.Integer, primary_key=True)
     code = db.Column(db.String(50), unique=True, nullable=False)
@@ -803,11 +816,12 @@ class VipCode(db.Model):
     last_used_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
-    __table_args__ = (
-        db.Index('idx_vip_code', 'code'),
-        db.Index('idx_vip_plan_type', 'plan_type'),
-        {'extend_existing': True}
-    )
+    # ============================================================
+    # NOUVEAU: Email de l'utilisateur assigné
+    # Si NULL, le code peut être utilisé par n'importe quel utilisateur
+    # Si renseigné, seul l'utilisateur avec cet email peut l'utiliser
+    # ============================================================
+    assigned_email = db.Column(db.String(255), nullable=True)
     
     def is_expired(self) -> bool:
         if self.expires_at:
@@ -816,6 +830,18 @@ class VipCode(db.Model):
     
     def is_usable(self) -> bool:
         return not self.is_expired() and self.used_count < self.max_uses
+    
+    def is_assigned_to_user(self, user_email: str) -> bool:
+        """
+        Vérifie si le code est assigné à un utilisateur spécifique.
+        - Si assigned_email est None → accessible à tous
+        - Si assigned_email est renseigné → uniquement l'utilisateur correspondant
+        """
+        if not self.assigned_email:
+            return True  # Pas de restriction
+        if not user_email:
+            return False  # Pas d'email fourni
+        return self.assigned_email.lower() == user_email.lower()
     
     def to_dict(self):
         return {
@@ -828,12 +854,15 @@ class VipCode(db.Model):
             'last_used_at': self.last_used_at.isoformat() if self.last_used_at else None,
             'last_used_by': self.last_used_by,
             'created_at': self.created_at.isoformat() if self.created_at else None,
+            'assigned_email': self.assigned_email,  # NOUVEAU
             'is_expired': self.is_expired(),
-            'is_usable': self.is_usable()
+            'is_usable': self.is_usable(),
+            'is_restricted': self.assigned_email is not None  # NOUVEAU
         }
     
     def __repr__(self):
-        return f'<VipCode {self.code} plan={self.plan_type} uses={self.used_count}/{self.max_uses}>'
+        restriction = f" (assigned to {self.assigned_email})" if self.assigned_email else " (unrestricted)"
+        return f'<VipCode {self.code} plan={self.plan_type} uses={self.used_count}/{self.max_uses}{restriction}>'
 
 
 class AuthorizedAdmin(db.Model):
@@ -1177,6 +1206,26 @@ def run_migrations():
                 db.session.execute(text("ALTER TABLE notifications RENAME COLUMN metadata TO extra_data;"))
                 db.session.commit()
                 logger.info("✅ Colonne metadata renommée en extra_data")
+        
+        # ============================================================
+        # ⭐ NOUVELLE MIGRATION: Ajouter la colonne assigned_email à vip_codes
+        # ============================================================
+        if 'vip_codes' in tables:
+            columns = inspector.get_columns('vip_codes')
+            column_names = [col['name'] for col in columns]
+            
+            if 'assigned_email' not in column_names:
+                logger.info("🔄 Migration: Ajout de la colonne 'assigned_email' à la table vip_codes...")
+                db.session.execute(text("ALTER TABLE vip_codes ADD COLUMN assigned_email VARCHAR(255);"))
+                db.session.commit()
+                logger.info("✅ Colonne 'assigned_email' ajoutée avec succès")
+                
+                # Créer l'index pour assigned_email
+                db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_vip_assigned_email ON vip_codes(assigned_email);"))
+                db.session.commit()
+                logger.info("✅ Index 'idx_vip_assigned_email' créé")
+            else:
+                logger.info("✅ Colonne 'assigned_email' déjà présente dans vip_codes")
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur lors des migrations: {e}")
