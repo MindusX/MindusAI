@@ -3,6 +3,7 @@ Routes Admin - Interface d'administration Mindus Forge
 Sécurisée avec CODE D'ACCÈS ADMIN (variable d'environnement).
 Gestion des utilisateurs, codes VIP, statistiques, configuration,
 ET GESTION COMPLÈTE DES MESSAGES UTILISATEURS (CONTACT MESSAGES)
+AVEC SUPPORT DE L'ASSIGNATION DES CODES VIP À UN EMAIL UTILISATEUR.
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, Response
@@ -465,10 +466,23 @@ def api_get_vip_codes():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+# ============================================================
+# ROUTE: CRÉATION DE CODE VIP AVEC ASSIGNED_EMAIL
+# ============================================================
+
 @admin_bp.route('/api/vip-codes', methods=['POST'])
 @admin_required
 def api_create_vip_code():
-    """Crée un nouveau code VIP."""
+    """
+    Crée un nouveau code VIP.
+    Supporte l'assignation à un email utilisateur spécifique.
+    Body: {
+        plan_type: 'vip_solo' | 'vip_pro' | 'vip_enterprise',
+        max_uses: int (default: 1),
+        expires_days: int (optional),
+        assigned_email: str (optional) - Email de l'utilisateur cible
+    }
+    """
     try:
         rollback_db_session()
         
@@ -476,20 +490,90 @@ def api_create_vip_code():
         plan_type = data.get('plan_type', 'vip_solo')
         max_uses = data.get('max_uses', 1)
         expires_days = data.get('expires_days', None)
+        assigned_email = data.get('assigned_email', '').strip().lower()
         
-        if plan_type not in ['vip_solo', 'vip_pro', 'vip_enterprise']:
-            return jsonify({'success': False, 'error': 'Plan type invalide'}), 400
+        # Valider le plan_type
+        valid_plans = ['vip_solo', 'vip_pro', 'vip_enterprise']
+        if plan_type not in valid_plans:
+            return jsonify({
+                'success': False, 
+                'error': f'Plan type invalide. Choisissez parmi: {", ".join(valid_plans)}'
+            }), 400
         
-        from payments_handlers import create_vip_code
-        code = create_vip_code(plan_type, max_uses, expires_days)
-        
-        if code:
-            return jsonify({'success': True, 'code': code})
+        # ============================================================
+        # VALIDER QUE L'EMAIL EXISTE DANS LA BASE DE DONNÉES
+        # ============================================================
+        if assigned_email:
+            # Vérifier que l'email est valide (format)
+            if '@' not in assigned_email or '.' not in assigned_email:
+                return jsonify({
+                    'success': False,
+                    'error': f'Format d\'email invalide: "{assigned_email}"'
+                }), 400
+            
+            # Vérifier que l'utilisateur existe
+            user = User.query.filter(
+                db.or_(
+                    db.func.lower(User.email) == assigned_email,
+                    db.func.lower(User.custom_email) == assigned_email
+                )
+            ).first()
+            
+            if not user:
+                return jsonify({
+                    'success': False,
+                    'error': f'Utilisateur avec l\'email "{assigned_email}" non trouvé. Vérifiez l\'adresse email.'
+                }), 404
+            
+            logger.info(f"✅ Code VIP sera assigné à l'utilisateur {user.id} ({user.name or user.username}) - {assigned_email}")
         else:
-            return jsonify({'success': False, 'error': 'Erreur lors de la création'}), 500
+            logger.info(f"ℹ️ Code VIP sans restriction d'email (utilisable par tout le monde)")
+        
+        # Valider max_uses
+        try:
+            max_uses = int(max_uses)
+            if max_uses < 1:
+                max_uses = 1
+            if max_uses > 1000:
+                max_uses = 1000
+        except (ValueError, TypeError):
+            max_uses = 1
+        
+        # Valider expires_days
+        if expires_days:
+            try:
+                expires_days = int(expires_days)
+                if expires_days < 1:
+                    expires_days = None
+            except (ValueError, TypeError):
+                expires_days = None
+        
+        # ============================================================
+        # CRÉER LE CODE VIP AVEC ASSIGNED_EMAIL
+        # ============================================================
+        from payments_handlers import create_vip_code
+        result = create_vip_code(
+            plan_type=plan_type,
+            max_uses=max_uses,
+            expires_days=expires_days,
+            assigned_email=assigned_email if assigned_email else None
+        )
+        
+        if result:
+            logger.info(f"✅ Code VIP créé: {result.get('code')} (plan: {plan_type}, assigné à: {assigned_email or 'aucun'})")
+            return jsonify({
+                'success': True,
+                'code': result,
+                'message': f'Code VIP généré avec succès {"pour " + assigned_email if assigned_email else "(sans restriction)"}'
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': 'Erreur lors de la création du code VIP'
+            }), 500
         
     except Exception as e:
-        logger.error(f"Erreur API create_vip_code: {e}")
+        logger.error(f"❌ Erreur API create_vip_code: {e}")
         try:
             rollback_db_session()
         except:
@@ -515,6 +599,74 @@ def api_delete_vip_code(code_id):
             pass
         return jsonify({'success': False, 'error': str(e)}), 500
 
+
+# ============================================================
+# ROUTE: RÉCUPÉRER LES UTILISATEURS POUR L'AUTOCOMPLÉTION
+# ============================================================
+
+@admin_bp.route('/api/users/search', methods=['GET'])
+@admin_required
+def api_search_users():
+    """
+    Recherche des utilisateurs par email ou nom pour l'autocomplétion.
+    Utilisé dans le formulaire de création de code VIP.
+    Query params: q (search term), limit (default: 10)
+    """
+    try:
+        rollback_db_session()
+        
+        search_term = request.args.get('q', '').strip().lower()
+        limit = request.args.get('limit', 10, type=int)
+        limit = min(limit, 50)  # Limite de sécurité
+        
+        if not search_term or len(search_term) < 2:
+            return jsonify({'success': True, 'users': []})
+        
+        # Rechercher les utilisateurs par email ou nom
+        search_pattern = f"%{search_term}%"
+        users = User.query.filter(
+            db.or_(
+                db.func.lower(User.email).ilike(search_pattern),
+                db.func.lower(User.custom_email).ilike(search_pattern),
+                db.func.lower(User.name).ilike(search_pattern),
+                db.func.lower(User.username).ilike(search_pattern)
+            )
+        ).limit(limit).all()
+        
+        results = []
+        for user in users:
+            # Déterminer l'email principal
+            email = user.custom_email or user.email
+            if email and '@users.noreply.github.com' in email:
+                email = None
+            
+            results.append({
+                'id': user.id,
+                'email': email,
+                'name': user.name or user.username or 'Utilisateur sans nom',
+                'username': user.username,
+                'platform': user.platform,
+                'avatar_url': user.avatar_url
+            })
+        
+        return jsonify({
+            'success': True,
+            'users': results,
+            'count': len(results)
+        })
+        
+    except Exception as e:
+        logger.error(f"Erreur API search_users: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# ROUTES: CONFIGURATION GLOBALE
+# ============================================================
 
 @admin_bp.route('/api/settings', methods=['GET', 'PUT'])
 @admin_required
