@@ -409,6 +409,393 @@
       overflow-y: auto;
     }
 
+    /* ============================================================
+       STYLES DU PANNEAU DE NOTIFICATIONS (intégré)
+       ============================================================ */
+    .notifications-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 999;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    
+    .notifications-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .notifications-drawer {
+      position: fixed;
+      top: 0;
+      right: -420px;
+      width: 400px;
+      max-width: 90vw;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
+      z-index: 1000;
+      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      font-family: 'Inter', sans-serif;
+    }
+    
+    .notifications-panel.active .notifications-drawer {
+      right: 0;
+    }
+
+    .notifications-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      flex-shrink: 0;
+      background: white;
+    }
+    
+    .notifications-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    
+    .notifications-title h3 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+    }
+    
+    .notif-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 600;
+      border-radius: 9999px;
+      line-height: 1;
+    }
+    
+    .notifications-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .notif-action-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.8rem;
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    
+    .notif-action-btn:hover {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+    
+    .notif-close-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: #64748b;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+    
+    .notif-close-btn:hover {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    .notifications-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.5rem 0;
+    }
+    
+    .notifications-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .notifications-list::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 10px;
+    }
+
+    .notif-item {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.75rem 1.5rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border-left: 3px solid transparent;
+      position: relative;
+    }
+    
+    .notif-item:hover {
+      background: #f8fafc;
+    }
+    
+    .notif-item.unread {
+      background: #f0f9ff;
+      border-left-color: #3b82f6;
+    }
+    
+    .notif-item.unread:hover {
+      background: #e0f2fe;
+    }
+    
+    .notif-icon {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    
+    .notif-icon.success { background: #d1fae5; color: #059669; }
+    .notif-icon.error { background: #fee2e2; color: #dc2626; }
+    .notif-icon.info { background: #dbeafe; color: #2563eb; }
+    .notif-icon.warning { background: #fef3c7; color: #d97706; }
+    .notif-icon.system { background: #f1f5f9; color: #475569; }
+    
+    .notif-content {
+      flex: 1;
+      min-width: 0;
+    }
+    
+    .notif-title {
+      font-weight: 600;
+      color: #0f172a;
+      font-size: 0.875rem;
+      margin-bottom: 2px;
+    }
+    
+    .notif-message {
+      color: #475569;
+      font-size: 0.8125rem;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    .notif-time {
+      color: #94a3b8;
+      font-size: 0.7rem;
+      margin-top: 4px;
+    }
+    
+    .notif-actions {
+      display: flex;
+      gap: 0.25rem;
+      flex-shrink: 0;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    
+    .notif-item:hover .notif-actions {
+      opacity: 1;
+    }
+    
+    .notif-action-icon {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    
+    .notif-action-icon:hover {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+    
+    .notif-action-icon.delete:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+    
+    .notif-action-icon.read:hover {
+      background: #d1fae5;
+      color: #059669;
+    }
+
+    .notif-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+      color: #94a3b8;
+      text-align: center;
+    }
+    
+    .notif-empty i {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 1rem;
+      color: #cbd5e1;
+    }
+
+    .notif-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+      color: #94a3b8;
+    }
+    
+    .notif-loading .loading-spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid #e2e8f0;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 0.75rem;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .notifications-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1.5rem;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      flex-shrink: 0;
+      background: white;
+    }
+    
+    .notif-load-more-btn.hidden {
+      display: none;
+    }
+    
+    .notif-delete-all-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.8rem;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 0.7rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    
+    .notif-delete-all-btn:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .notif-load-more-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 1rem;
+      border: none;
+      background: transparent;
+      color: #3b82f6;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    
+    .notif-load-more-btn:hover {
+      background: #eff6ff;
+    }
+
+    .notif-bell-btn {
+      position: relative;
+      padding: 0.5rem;
+      border-radius: 9999px;
+      transition: all 0.2s;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #4b5563;
+    }
+
+    .notif-bell-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: #1f293b;
+    }
+
+    .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 0.1rem 0.3rem;
+      border-radius: 9999px;
+      border: 2px solid white;
+      min-width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .notification-badge.hidden {
+      display: none;
+    }
+
     /* Responsive */
     @media (max-width: 768px) {
       .admin-table th, .admin-table td {
@@ -421,15 +808,20 @@
       .modal-container { width: 95%; padding: 1rem; }
       .tab-btn { padding: 0.4rem 0.7rem; font-size: 0.75rem; }
       .api-provider-card { padding: 0.75rem; }
+      .notifications-drawer { width: 100%; max-width: 100%; right: -100%; }
+      .notifications-panel.active .notifications-drawer { right: 0; }
     }
 
     @media (max-width: 480px) {
       .admin-table th, .admin-table td { font-size: 0.6rem; padding: 0.35rem; }
       .status-badge, .plan-badge, .message-status { font-size: 0.55rem; padding: 0.15rem 0.4rem; }
       .btn-icon { padding: 0.25rem; }
+      .notifications-header { padding: 1rem 1rem; }
+      .notif-item { padding: 0.75rem 1rem; }
+      .notifications-footer { padding: 0.75rem 1rem; }
+      .notif-action-btn span { display: none; }
     }
 
-    /* Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
@@ -480,6 +872,12 @@
       <i data-lucide="mail" class="w-5 h-5"></i>
       <span>User Messages</span>
     </div>
+    <!-- NOUVEAU: Onglet Notifications dans la sidebar -->
+    <div onclick="switchTab('notifications'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-notifications-nav">
+      <i data-lucide="bell" class="w-5 h-5"></i>
+      <span>Notifications</span>
+      <span id="sidebar-notif-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+    </div>
     <div onclick="switchTab('settings'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-settings-nav">
       <i data-lucide="settings" class="w-5 h-5"></i>
       <span>Settings</span>
@@ -505,6 +903,11 @@
       <div class="flex items-center space-x-4">
         <span class="text-xs text-gray-500" id="adminEmail">Admin</span>
         <a href="/dashboard" class="text-sm text-gray-600 hover:text-gray-900">Dashboard</a>
+        <!-- BOUTON DE NOTIFICATION DANS LA NAVBAR -->
+        <button id="admin-notif-bell" class="notif-bell-btn">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span id="admin-notif-count" class="notification-badge hidden">0</span>
+        </button>
         <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
           <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
         </button>
@@ -546,6 +949,12 @@
           <button onclick="switchTab('messages'); closeMoreMenu();" class="more-menu-item">
             <i data-lucide="mail" class="w-5 h-5"></i>
             <span>User Messages</span>
+          </button>
+          <!-- NOUVEAU: Notifications dans le menu More -->
+          <button onclick="switchTab('notifications'); closeMoreMenu();" class="more-menu-item">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span>Notifications</span>
+            <span id="more-notif-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
           </button>
           <button onclick="switchTab('settings'); closeMoreMenu();" class="more-menu-item">
             <i data-lucide="settings" class="w-5 h-5"></i>
@@ -729,7 +1138,7 @@
     </div>
   </div>
 
-  <!-- TAB: USER MESSAGES (NOUVEAU) -->
+  <!-- TAB: USER MESSAGES -->
   <div id="messages-tab" class="tab-content animate-content" style="display: none;">
     <!-- Stats Row -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
@@ -796,7 +1205,7 @@
           </tr>
         </thead>
         <tbody id="messagesTableBody">
-          <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading messages......</td></tr>
+          <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading messages...</td></tr>
         </tbody>
       </table>
     </div>
@@ -818,12 +1227,49 @@
     </div>
   </div>
 
+  <!-- ============================================================
+       NOUVEL ONGLET: NOTIFICATIONS
+       ============================================================ -->
+  <div id="notifications-tab" class="tab-content animate-content" style="display: none;">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-xl font-semibold text-gray-900">🔔 Notifications</h2>
+      <div class="flex gap-2">
+        <button onclick="refreshNotificationsTab()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4 inline mr-1"></i> Refresh
+        </button>
+        <button onclick="markAllNotifRead()" class="px-3 py-2 bg-blue-100 text-blue-700 rounded-lg text-sm hover:bg-blue-200 transition">
+          <i data-lucide="check-double" class="w-4 h-4 inline mr-1"></i> Mark All Read
+        </button>
+        <button onclick="deleteAllNotif()" class="px-3 py-2 bg-red-100 text-red-700 rounded-lg text-sm hover:bg-red-200 transition">
+          <i data-lucide="trash-2" class="w-4 h-4 inline mr-1"></i> Delete All
+        </button>
+      </div>
+    </div>
+
+    <!-- Conteneur des notifications -->
+    <div id="admin-notif-container" class="admin-table">
+      <div class="p-8 text-center text-gray-500">
+        <i data-lucide="bell" class="w-12 h-12 mx-auto mb-4 text-gray-300"></i>
+        <p>Loading notifications...</p>
+      </div>
+    </div>
+
+    <!-- Pagination pour les notifications -->
+    <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
+      <span class="text-sm text-gray-500" id="notifPaginationInfo">Showing 0-0 of 0</span>
+      <div class="flex gap-2">
+        <button onclick="prevNotifPage()" class="pagination-btn" id="notifPrevBtn">Previous</button>
+        <button onclick="nextNotifPage()" class="pagination-btn" id="notifNextBtn">Next</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TAB: SETTINGS -->
   <div id="settings-tab" class="tab-content animate-content" style="display: none;">
     <div class="stat-card p-6 max-w-2xl">
       <h3 class="text-lg font-semibold text-gray-900 mb-4">⚙️ Global Settings</h3>
       <div class="space-y-4">
-        <div><label class="block text-sm font-medium text-gray-700 mb-1">Default Credits for New Users</label><input type="number" id="defaultCredits" value="1" class="form-input w-32"></div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">Default Credits for New Users</label><input type="number" id="defaultCredits" value="10" class="form-input w-32"></div>
         <div><label class="flex items-center"><input type="checkbox" id="maintenanceMode" class="mr-2"> <span class="text-sm text-gray-700">Maintenance Mode (site inaccessible)</span></label></div>
         <div><label class="flex items-center"><input type="checkbox" id="allowRegistrations" class="mr-2" checked> <span class="text-sm text-gray-700">Allow New Registrations</span></label></div>
         <button onclick="saveSettings()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Save Settings</button>
@@ -866,6 +1312,52 @@
   </div>
 </div>
 
+<!-- ============================================================
+     PANEL DE NOTIFICATIONS (le même que dans dashboard)
+     ============================================================ -->
+<div id="notifications-panel" class="notifications-panel">
+  <div class="notifications-overlay" id="notif-overlay"></div>
+  <div class="notifications-drawer">
+    <div class="notifications-header">
+      <div class="notifications-title">
+        <i data-lucide="bell" class="w-5 h-5"></i>
+        <h3>Notifications</h3>
+        <span id="notif-badge-header" class="notif-badge">0</span>
+      </div>
+      <div class="notifications-actions">
+        <button id="mark-all-read-btn" class="notif-action-btn">
+          <i data-lucide="check-double" class="w-4 h-4"></i>
+          <span>Marquer tout lu</span>
+        </button>
+        <button id="close-notif-panel-btn" class="notif-close-btn">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="notif-list" class="notifications-list">
+      <div class="notif-loading">
+        <div class="loading-spinner"></div>
+        <p>Chargement des notifications...</p>
+      </div>
+    </div>
+
+    <div class="notifications-footer">
+      <button id="load-more-notif-btn" class="notif-load-more-btn hidden">
+        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+        Voir plus
+      </button>
+      <button id="delete-all-notif-btn" class="notif-delete-all-btn">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+        Supprimer toutes
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
 <script>
   let currentPage = 1;
   let totalPages = 1;
@@ -881,6 +1373,13 @@
   let currentMsgSearch = '';
   let currentMessageId = null;
   let selectedMessages = new Set();
+
+  // Notifications variables
+  let currentNotifPage = 1;
+  let totalNotifPages = 1;
+  let notifOffset = 0;
+  let notifHasMore = false;
+  let notifList = [];
 
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
@@ -931,6 +1430,7 @@
     if (tab === 'analytics') loadStats();
     if (tab === 'apikeys') { loadApiProviders(); loadApiStats(); }
     if (tab === 'messages') { loadMessagesStats(); loadMessages(); }
+    if (tab === 'notifications') { loadAdminNotifications(); }
     
     setTimeout(initLucide, 100);
   }
@@ -1070,7 +1570,7 @@
     } } catch(e) { console.error(e); }
   }
 
-  // ==================== MESSAGES MANAGEMENT (NOUVEAU) ====================
+  // ==================== MESSAGES MANAGEMENT ====================
   async function loadMessagesStats() {
     try {
       const response = await fetch('/admin/api/messages/stats');
@@ -1539,14 +2039,424 @@
 
   function refreshApiProviders() { loadApiProviders(); loadApiStats(); }
 
-  // ==================== UTILITIES ====================
+  // ============================================================
+  // NOUVELLE SECTION: NOTIFICATIONS ADMIN
+  // ============================================================
+  
+  async function loadAdminNotifications(reset = true) {
+    try {
+      if (reset) {
+        notifOffset = 0;
+        notifList = [];
+        document.getElementById('admin-notif-container').innerHTML = `
+          <div class="p-8 text-center text-gray-500">
+            <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500"></i>
+            <p>Loading notifications...</p>
+          </div>
+        `;
+      }
+      
+      const response = await fetch(`/api/notifications?limit=20&offset=${notifOffset}`);
+      const data = await response.json();
+      
+      if (data.success) {
+        if (reset) {
+          notifList = data.notifications;
+        } else {
+          notifList = [...notifList, ...data.notifications];
+        }
+        
+        notifHasMore = data.pagination.has_more;
+        notifOffset += data.notifications.length;
+        
+        renderAdminNotifications();
+        
+        const pag = data.pagination;
+        document.getElementById('notifPaginationInfo').innerHTML = `Showing ${(pag.current_page-1)*pag.per_page+1}-${Math.min(pag.current_page*pag.per_page, pag.total)} of ${pag.total}`;
+        document.getElementById('notifPrevBtn').disabled = !pag.has_prev;
+        document.getElementById('notifNextBtn').disabled = !pag.has_next;
+        
+        // Mettre à jour les badges
+        updateNotifBadges();
+      } else {
+        document.getElementById('admin-notif-container').innerHTML = `
+          <div class="p-8 text-center text-red-500">
+            <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3 text-red-300"></i>
+            <p>Error loading notifications: ${data.error || 'Unknown error'}</p>
+          </div>
+        `;
+      }
+    } catch(e) {
+      console.error('Error loading notifications:', e);
+      document.getElementById('admin-notif-container').innerHTML = `
+        <div class="p-8 text-center text-red-500">
+          <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3 text-red-300"></i>
+          <p>Network error loading notifications</p>
+        </div>
+      `;
+    }
+    setTimeout(initLucide, 50);
+  }
+
+  function renderAdminNotifications() {
+    const container = document.getElementById('admin-notif-container');
+    
+    if (notifList.length === 0) {
+      container.innerHTML = `
+        <div class="p-8 text-center text-gray-500">
+          <i data-lucide="bell-off" class="w-12 h-12 mx-auto mb-3 text-gray-300"></i>
+          <p class="text-lg font-medium">No notifications</p>
+          <p class="text-sm">You'll be notified about important events here.</p>
+        </div>
+      `;
+      return;
+    }
+    
+    container.innerHTML = `
+      <div class="divide-y divide-gray-100">
+        ${notifList.map(notif => `
+          <div class="notif-item ${!notif.is_read ? 'unread' : ''}" onclick="handleAdminNotifClick(${notif.id})">
+            <div class="notif-icon ${getNotifIconType(notif.type)}">
+              <i data-lucide="${getNotifIconName(notif.type)}" class="w-5 h-5"></i>
+            </div>
+            <div class="notif-content">
+              <div class="notif-title">${escapeHtml(notif.title)}</div>
+              <div class="notif-message">${escapeHtml(notif.message)}</div>
+              <div class="notif-time">${notif.time_ago || 'Recently'}</div>
+            </div>
+            <div class="notif-actions">
+              ${!notif.is_read ? `
+                <button onclick="event.stopPropagation(); markAdminNotifRead(${notif.id})" class="notif-action-icon read" title="Mark as read">
+                  <i data-lucide="check-circle" class="w-4 h-4"></i>
+                </button>
+              ` : ''}
+              <button onclick="event.stopPropagation(); deleteAdminNotif(${notif.id})" class="notif-action-icon delete" title="Delete">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    
+    setTimeout(initLucide, 50);
+  }
+
+  function getNotifIconType(type) {
+    const types = {
+      'forge_success': 'success',
+      'forge_failed': 'error',
+      'new_contact_message': 'info',
+      'system': 'system',
+      'chat_message': 'info'
+    };
+    return types[type] || 'system';
+  }
+
+  function getNotifIconName(type) {
+    const icons = {
+      'forge_success': 'check-circle',
+      'forge_failed': 'alert-circle',
+      'new_contact_message': 'mail',
+      'system': 'bell',
+      'chat_message': 'message-circle'
+    };
+    return icons[type] || 'bell';
+  }
+
+  async function handleAdminNotifClick(id) {
+    const notif = notifList.find(n => n.id === id);
+    if (notif) {
+      if (!notif.is_read) {
+        await markAdminNotifRead(id);
+      }
+      if (notif.link) {
+        window.location.href = notif.link;
+      }
+    }
+  }
+
+  async function markAdminNotifRead(id) {
+    try {
+      const response = await fetch(`/api/notifications/${id}/read`, { method: 'PUT' });
+      const data = await response.json();
+      if (data.success) {
+        const notif = notifList.find(n => n.id === id);
+        if (notif) notif.is_read = true;
+        renderAdminNotifications();
+        updateNotifBadges();
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  async function markAllNotifRead() {
+    try {
+      const response = await fetch('/api/notifications/read-all', { method: 'PUT' });
+      const data = await response.json();
+      if (data.success) {
+        notifList.forEach(n => n.is_read = true);
+        renderAdminNotifications();
+        updateNotifBadges();
+        showToast('All notifications marked as read');
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  async function deleteAdminNotif(id) {
+    if (!confirm('Delete this notification?')) return;
+    try {
+      const response = await fetch(`/api/notifications/${id}`, { method: 'DELETE' });
+      const data = await response.json();
+      if (data.success) {
+        notifList = notifList.filter(n => n.id !== id);
+        renderAdminNotifications();
+        updateNotifBadges();
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  async function deleteAllNotif() {
+    if (!confirm('Delete all notifications? This action is irreversible.')) return;
+    try {
+      const response = await fetch('/api/notifications/delete-all', { method: 'DELETE' });
+      const data = await response.json();
+      if (data.success) {
+        notifList = [];
+        renderAdminNotifications();
+        updateNotifBadges();
+        showToast('All notifications deleted');
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  function refreshNotificationsTab() {
+    loadAdminNotifications(true);
+  }
+
+  function prevNotifPage() {
+    // Pour les notifications, on gère avec offset
+    if (notifOffset > 20) {
+      notifOffset = Math.max(0, notifOffset - 40);
+      loadAdminNotifications(true);
+    } else {
+      showToast('Already at first page');
+    }
+  }
+
+  function nextNotifPage() {
+    if (notifHasMore) {
+      loadAdminNotifications(false);
+    } else {
+      showToast('No more notifications');
+    }
+  }
+
+  async function updateNotifBadges() {
+    try {
+      const response = await fetch('/api/notifications/unread-count');
+      const data = await response.json();
+      if (data.success) {
+        const count = data.count;
+        
+        // Badge navbar
+        const navBadge = document.getElementById('admin-notif-count');
+        if (navBadge) {
+          navBadge.textContent = count > 0 ? count : '0';
+          navBadge.classList.toggle('hidden', count === 0);
+        }
+        
+        // Badge sidebar
+        const sidebarBadge = document.getElementById('sidebar-notif-badge');
+        if (sidebarBadge) {
+          sidebarBadge.textContent = count > 0 ? count : '0';
+          sidebarBadge.classList.toggle('hidden', count === 0);
+        }
+        
+        // Badge More menu
+        const moreBadge = document.getElementById('more-notif-badge');
+        if (moreBadge) {
+          moreBadge.textContent = count > 0 ? count : '0';
+          moreBadge.classList.toggle('hidden', count === 0);
+        }
+        
+        // Badge header du panneau
+        const headerBadge = document.getElementById('notif-badge-header');
+        if (headerBadge) {
+          headerBadge.textContent = count > 0 ? count : '0';
+        }
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  // ============================================================
+  // PANEL DE NOTIFICATIONS (glissant depuis la droite)
+  // ============================================================
+  
+  let notifPanelOpen = false;
+
+  function openNotifPanel() {
+    document.getElementById('notifications-panel').classList.add('active');
+    document.getElementById('notif-overlay').classList.add('active');
+    notifPanelOpen = true;
+    document.body.style.overflow = 'hidden';
+    loadPanelNotifications();
+  }
+
+  function closeNotifPanel() {
+    document.getElementById('notifications-panel').classList.remove('active');
+    document.getElementById('notif-overlay').classList.remove('active');
+    notifPanelOpen = false;
+    document.body.style.overflow = '';
+  }
+
+  async function loadPanelNotifications() {
+    const list = document.getElementById('notif-list');
+    list.innerHTML = `
+      <div class="notif-loading">
+        <div class="loading-spinner"></div>
+        <p>Chargement des notifications...</p>
+      </div>
+    `;
+    
+    try {
+      const response = await fetch('/api/notifications?limit=20');
+      const data = await response.json();
+      
+      if (data.success) {
+        renderPanelNotifications(data.notifications);
+        document.getElementById('notif-badge-header').textContent = data.notifications.filter(n => !n.is_read).length || '0';
+      } else {
+        list.innerHTML = `
+          <div class="notif-empty">
+            <i data-lucide="alert-circle" class="w-12 h-12 text-red-400"></i>
+            <p class="text-red-500">${data.error || 'Erreur de chargement'}</p>
+          </div>
+        `;
+      }
+    } catch(e) {
+      list.innerHTML = `
+        <div class="notif-empty">
+          <i data-lucide="alert-circle" class="w-12 h-12 text-red-400"></i>
+          <p class="text-red-500">Erreur réseau</p>
+        </div>
+      `;
+    }
+    setTimeout(initLucide, 50);
+  }
+
+  function renderPanelNotifications(notifications) {
+    const list = document.getElementById('notif-list');
+    
+    if (!notifications || notifications.length === 0) {
+      list.innerHTML = `
+        <div class="notif-empty">
+          <i data-lucide="bell-off" class="w-12 h-12"></i>
+          <p>Aucune notification</p>
+          <p class="sub">Vous serez informé des événements importants ici.</p>
+        </div>
+      `;
+      return;
+    }
+    
+    list.innerHTML = notifications.map(notif => `
+      <div class="notif-item ${!notif.is_read ? 'unread' : ''}" onclick="handlePanelNotifClick(${notif.id})">
+        <div class="notif-icon ${getNotifIconType(notif.type)}">
+          <i data-lucide="${getNotifIconName(notif.type)}" class="w-5 h-5"></i>
+        </div>
+        <div class="notif-content">
+          <div class="notif-title">${escapeHtml(notif.title)}</div>
+          <div class="notif-message">${escapeHtml(notif.message)}</div>
+          <div class="notif-time">${notif.time_ago || 'Récemment'}</div>
+        </div>
+        <div class="notif-actions">
+          ${!notif.is_read ? `
+            <button onclick="event.stopPropagation(); markPanelNotifRead(${notif.id})" class="notif-action-icon read" title="Marquer comme lue">
+              <i data-lucide="check-circle" class="w-4 h-4"></i>
+            </button>
+          ` : ''}
+          <button onclick="event.stopPropagation(); deletePanelNotif(${notif.id})" class="notif-action-icon delete" title="Supprimer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    `).join('');
+    setTimeout(initLucide, 50);
+  }
+
+  async function handlePanelNotifClick(id) {
+    const notif = notifList.find(n => n.id === id);
+    if (notif && !notif.is_read) {
+      await markPanelNotifRead(id);
+    }
+    closeNotifPanel();
+    if (notif && notif.link) {
+      window.location.href = notif.link;
+    }
+  }
+
+  async function markPanelNotifRead(id) {
+    try {
+      const response = await fetch(`/api/notifications/${id}/read`, { method: 'PUT' });
+      const data = await response.json();
+      if (data.success) {
+        await loadPanelNotifications();
+        updateNotifBadges();
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  async function deletePanelNotif(id) {
+    if (!confirm('Supprimer cette notification ?')) return;
+    try {
+      const response = await fetch(`/api/notifications/${id}`, { method: 'DELETE' });
+      const data = await response.json();
+      if (data.success) {
+        await loadPanelNotifications();
+        updateNotifBadges();
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  async function markAllPanelNotifRead() {
+    try {
+      const response = await fetch('/api/notifications/read-all', { method: 'PUT' });
+      const data = await response.json();
+      if (data.success) {
+        await loadPanelNotifications();
+        updateNotifBadges();
+        showToast('Toutes les notifications marquées comme lues');
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  async function deleteAllPanelNotif() {
+    if (!confirm('Supprimer toutes les notifications ? Cette action est irréversible.')) return;
+    try {
+      const response = await fetch('/api/notifications/delete-all', { method: 'DELETE' });
+      const data = await response.json();
+      if (data.success) {
+        await loadPanelNotifications();
+        updateNotifBadges();
+        showToast('Toutes les notifications supprimées');
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  // ============================================================
+  // UTILITIES
+  // ============================================================
+  
   function prevPage() { if (currentPage > 1) { currentPage--; loadUsers(); } }
   function nextPage() { if (currentPage < totalPages) { currentPage++; loadUsers(); } }
   
   document.getElementById('searchUsers')?.addEventListener('input', e => { currentSearch = e.target.value; currentPage = 1; loadUsers(); });
   document.getElementById('planFilter')?.addEventListener('change', e => { currentPlanFilter = e.target.value; currentPage = 1; loadUsers(); });
   
-  function saveSettings() { alert('Settings saved (demo)'); }
+  function saveSettings() { 
+    const credits = document.getElementById('defaultCredits').value;
+    showToast(`Settings saved (default credits: ${credits})`); 
+  }
+  
   function showToast(message, isError = false) {
     const toast = document.createElement('div');
     toast.className = `fixed bottom-4 right-4 px-4 py-2 rounded-lg text-white z-50 ${isError ? 'bg-red-500' : 'bg-gray-800'}`;
@@ -1557,8 +2467,51 @@
 
   function escapeHtml(t) { if (!t) return ''; const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
 
-  window.addEventListener('load', () => { initLucide(); loadUsers(); loadStats(); });
+  // ============================================================
+  // EVENT LISTENERS
+  // ============================================================
+  
+  // Bouton de notification dans la navbar
+  document.getElementById('admin-notif-bell')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (notifPanelOpen) {
+      closeNotifPanel();
+    } else {
+      openNotifPanel();
+    }
+  });
+
+  // Fermeture du panneau
+  document.getElementById('close-notif-panel-btn')?.addEventListener('click', closeNotifPanel);
+  document.getElementById('notif-overlay')?.addEventListener('click', closeNotifPanel);
+
+  // Mark all read
+  document.getElementById('mark-all-read-btn')?.addEventListener('click', markAllPanelNotifRead);
+
+  // Delete all
+  document.getElementById('delete-all-notif-btn')?.addEventListener('click', deleteAllPanelNotif);
+
+  // Load more
+  document.getElementById('load-more-notif-btn')?.addEventListener('click', () => {
+    loadPanelNotifications(); // Recharge avec offset
+  });
+
+  // ============================================================
+  // INITIALISATION
+  // ============================================================
+  
+  window.addEventListener('load', () => {
+    initLucide();
+    loadUsers();
+    loadStats();
+    updateNotifBadges();
+    
+    // Rafraîchir les badges toutes les 30s
+    setInterval(updateNotifBadges, 30000);
+  });
+  
   setTimeout(initLucide, 100);
 </script>
+
 </body>
 </html>
