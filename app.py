@@ -338,6 +338,33 @@ with app.app_context():
             logger.info(f"ℹ️ Création table vip_codes non nécessaire: {migrate_error}")
         
         # ============================================================
+        # ⭐ NOUVELLE MIGRATION: Ajouter la colonne assigned_email à vip_codes
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'vip_codes' in tables:
+                columns = inspector.get_columns('vip_codes')
+                column_names = [col['name'] for col in columns]
+                
+                if 'assigned_email' not in column_names:
+                    logger.info("🔄 Migration: Ajout de la colonne 'assigned_email' à la table vip_codes...")
+                    db.session.execute(text("ALTER TABLE vip_codes ADD COLUMN assigned_email VARCHAR(255);"))
+                    db.session.commit()
+                    logger.info("✅ Colonne 'assigned_email' ajoutée avec succès")
+                    
+                    # Créer l'index pour assigned_email
+                    db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_vip_assigned_email ON vip_codes(assigned_email);"))
+                    db.session.commit()
+                    logger.info("✅ Index 'idx_vip_assigned_email' créé")
+                else:
+                    logger.info("✅ Colonne 'assigned_email' déjà présente dans vip_codes")
+                    
+        except Exception as migrate_error:
+            logger.warning(f"⚠️ Migration assigned_email non nécessaire: {migrate_error}")
+        
+        # ============================================================
         # MIGRATION: Créer la table authorized_admins si elle n'existe pas
         # ============================================================
         try:
@@ -791,6 +818,7 @@ logger.info(f"🔐 Admin Access Code: {'✅ configuré' if app.config.get('ADMIN
 logger.info(f"🤖 API Providers: {'✅' if 'api_providers' in db.metadata.tables else '❌'}")
 logger.info(f"🔑 API Keys Management: {'✅' if 'api_provider_keys' in db.metadata.tables else '❌'}")
 logger.info(f"🔔 Notifications: {'✅' if 'notifications' in db.metadata.tables else '❌'}")
+logger.info(f"📧 Assigned Email VIP: {'✅' if 'assigned_email' in db.metadata.tables.get('vip_codes', {}).columns else '❌'}")
 
 # ============================================================
 # CORRECTION: Vérification de la colonne preferred_generation_level
@@ -807,11 +835,31 @@ with app.app_context():
         logger.info(f"🎯 Generation Level: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification colonne generation_level: {e}")
 
+# ============================================================
+# Vérification de la colonne assigned_email dans vip_codes
+# ============================================================
+with app.app_context():
+    try:
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
+        if 'vip_codes' in tables:
+            columns = inspector.get_columns('vip_codes')
+            column_names = [col['name'] for col in columns]
+            has_assigned_email = 'assigned_email' in column_names
+            logger.info(f"📧 Assigned Email VIP: {'✅' if has_assigned_email else '❌'}")
+        else:
+            logger.info("📧 Assigned Email VIP: ❌ (table vip_codes non trouvée)")
+    except Exception as e:
+        logger.info(f"📧 Assigned Email VIP: ❌ (non vérifié)")
+        logger.warning(f"⚠️ Erreur vérification colonne assigned_email: {e}")
+
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
 logger.info("   ou avec leur Personal Access Token (PAT) configuré dans Paramètres")
 logger.info("👑 Les codes VIP permettent d'accéder aux plans exclusifs")
+logger.info("   - Les codes générés dans l'admin peuvent être assignés à un email spécifique")
+logger.info("   - Si un code est assigné, seul l'utilisateur avec cet email peut l'utiliser")
 logger.info("🔐 Admin Dashboard accessible via /admin avec code d'accès")
 logger.info("🌍 Explore Hub: Chargement automatique des dépôts GitHub populaires au premier démarrage")
 logger.info("🤖 API Providers: Gestion dynamique des clés API via /admin/api")
