@@ -1004,7 +1004,9 @@
     </div>
   </div>
 
-  <!-- TAB: VIP CODES -->
+  <!-- ============================================================
+       TAB: VIP CODES AVEC SUPPORT ASSIGNED_EMAIL
+       ============================================================ -->
   <div id="vip-tab" class="tab-content animate-content" style="display: none;">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="stat-card p-6">
@@ -1026,12 +1028,34 @@
             <label class="block text-sm font-medium text-gray-700 mb-1">Expires (days, optional)</label>
             <input type="number" id="vipExpiresDays" placeholder="Leave empty for no expiration" class="form-input">
           </div>
+          
+          <!-- ============================================================
+               NOUVEAU CHAMP: ASSIGN TO USER (EMAIL)
+               ============================================================ -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Assign to User (Email)</label>
+            <div class="relative">
+              <input type="email" id="vipAssignedEmail" 
+                     placeholder="user@example.com" 
+                     class="form-input"
+                     autocomplete="off">
+              <!-- Suggestions d'utilisateurs (autocomplétion) -->
+              <div id="userSuggestions" class="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg hidden max-h-48 overflow-y-auto z-10"></div>
+            </div>
+            <p class="text-xs text-gray-400 mt-1">
+              <i data-lucide="info" class="w-3 h-3 inline mr-1"></i>
+              Leave empty for unrestricted use (any user)
+            </p>
+          </div>
+          
           <button onclick="generateVipCode()" class="w-full py-2 bg-amber-500 text-white rounded-lg font-medium hover:bg-amber-600 transition">
             <i data-lucide="crown" class="w-4 h-4 inline mr-2"></i> Generate Code
           </button>
+          
           <div id="generatedCode" class="hidden mt-3 p-3 bg-gray-100 rounded-lg text-center">
             <p class="text-sm text-gray-600">Generated Code:</p>
             <code class="text-sm font-mono bg-white px-2 py-1 rounded" id="generatedCodeValue"></code>
+            <div id="assignInfo" class="mt-1"></div>
             <button onclick="copyGeneratedCode()" class="mt-2 text-xs text-blue-600 hover:underline">Copy</button>
           </div>
         </div>
@@ -1041,9 +1065,18 @@
         <h3 class="text-lg font-semibold text-gray-900 mb-4">📋 Existing VIP Codes</h3>
         <div class="admin-table overflow-x-auto">
           <table class="w-full text-sm">
-            <thead><tr class="border-b"><th class="text-left py-2">Code</th><th class="text-left">Plan</th><th class="text-left">Uses</th><th class="text-left">Expires</th><th class="text-left">Action</th></tr></thead>
+            <thead>
+              <tr class="border-b">
+                <th class="text-left py-2">Code</th>
+                <th class="text-left">Plan</th>
+                <th class="text-left">Uses</th>
+                <th class="text-left">Expires</th>
+                <th class="text-left">Assigned To</th>
+                <th class="text-left">Action</th>
+              </tr>
+            </thead>
             <tbody id="vipCodesTableBody">
-              <tr><td colspan="5" class="text-center py-4 text-gray-500">Loading...</td></tr>
+              <tr><td colspan="6" class="text-center py-4 text-gray-500">Loading...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1381,6 +1414,9 @@
   let notifHasMore = false;
   let notifList = [];
 
+  // Autocomplétion variables
+  let userSuggestionsTimeout = null;
+
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
   function toggleSidebar() { 
@@ -1543,18 +1579,159 @@
 
   async function removeAdmin(adminId) { if (confirm('Remove this administrator?')) { await fetch(`/admin/api/admins/${adminId}`, { method: 'DELETE' }); showToast('Admin removed'); loadAdmins(); loadUsers(); } }
 
-  // ==================== VIP CODES ====================
+  // ============================================================
+  // VIP CODES AVEC SUPPORT ASSIGNED_EMAIL
+  // ============================================================
+  
   async function loadVipCodes() {
-    try { const r = await fetch('/admin/api/vip-codes'); const d = await r.json(); if (d.success) { document.getElementById('vipCodesTableBody').innerHTML = d.codes.map(c => `<tr class="border-b"><td class="py-2 font-mono text-xs">${c.code}</td><td class="py-2">${c.plan_type}</td><td class="py-2">${c.used_count}/${c.max_uses}</td><td class="py-2">${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'Never'}</td><td class="py-2"><button onclick="deleteVipCode(${c.id})" class="text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`).join(''); setTimeout(initLucide, 50); } } catch(e) { console.error(e); }
+    try {
+      const response = await fetch('/admin/api/vip-codes');
+      const data = await response.json();
+      if (data.success) {
+        document.getElementById('vipCodesTableBody').innerHTML = data.codes.map(c => {
+          const assigned = c.assigned_email ? `<span class="text-xs text-amber-600 font-mono">${escapeHtml(c.assigned_email)}</span>` : '<span class="text-xs text-gray-400">—</span>';
+          return `<tr class="border-b">
+            <td class="py-2 font-mono text-xs">${c.code}</td>
+            <td class="py-2">${c.plan_type}</td>
+            <td class="py-2">${c.used_count}/${c.max_uses}</td>
+            <td class="py-2">${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'Never'}</td>
+            <td class="py-2">${assigned}</td>
+            <td class="py-2"><button onclick="deleteVipCode(${c.id})" class="text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>
+          </tr>`;
+        }).join('');
+        setTimeout(initLucide, 50);
+      }
+    } catch(e) { console.error(e); }
   }
+  
+  // ============================================================
+  // GÉNÉRATION DE CODE VIP AVEC ASSIGNED_EMAIL
+  // ============================================================
   
   async function generateVipCode() {
-    const plan_type = document.getElementById('vipPlanType').value, max_uses = parseInt(document.getElementById('vipMaxUses').value), expires_days = document.getElementById('vipExpiresDays').value ? parseInt(document.getElementById('vipExpiresDays').value) : null;
-    try { const r = await fetch('/admin/api/vip-codes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan_type, max_uses, expires_days }) }); const d = await r.json(); if (d.success) { document.getElementById('generatedCodeValue').innerText = d.code; document.getElementById('generatedCode').classList.remove('hidden'); loadVipCodes(); } else alert('Error: ' + d.error); } catch(e) { alert('Error'); }
+    const plan_type = document.getElementById('vipPlanType').value;
+    const max_uses = parseInt(document.getElementById('vipMaxUses').value) || 1;
+    const expires_days = document.getElementById('vipExpiresDays').value ? parseInt(document.getElementById('vipExpiresDays').value) : null;
+    const assigned_email = document.getElementById('vipAssignedEmail').value.trim() || null;
+    
+    // Valider l'email si fourni (format basique)
+    if (assigned_email && (!assigned_email.includes('@') || !assigned_email.includes('.'))) {
+      showToast('Please enter a valid email address', true);
+      return;
+    }
+    
+    try {
+      const response = await fetch('/admin/api/vip-codes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan_type, max_uses, expires_days, assigned_email })
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        const codeData = data.code;
+        document.getElementById('generatedCodeValue').innerText = codeData.code;
+        document.getElementById('generatedCode').classList.remove('hidden');
+        
+        // Afficher les informations d'assignation
+        const assignInfo = document.getElementById('assignInfo');
+        if (codeData.assigned_email) {
+          assignInfo.innerHTML = `<span class="text-xs text-amber-600">
+            <i data-lucide="user" class="w-3 h-3 inline mr-1"></i>
+            Assigné à: ${escapeHtml(codeData.assigned_email)}
+          </span>`;
+        } else {
+          assignInfo.innerHTML = `<span class="text-xs text-gray-400">
+            <i data-lucide="globe" class="w-3 h-3 inline mr-1"></i>
+            Sans restriction d'email
+          </span>`;
+        }
+        setTimeout(initLucide, 50);
+        
+        loadVipCodes();
+        showToast(data.message || 'Code generated successfully!');
+        
+        // Réinitialiser le champ email après génération
+        document.getElementById('vipAssignedEmail').value = '';
+      } else {
+        showToast(data.error || 'Error generating code', true);
+      }
+    } catch(e) {
+      showToast('Error generating code', true);
+      console.error(e);
+    }
   }
   
-  function copyGeneratedCode() { navigator.clipboard.writeText(document.getElementById('generatedCodeValue').innerText); alert('Copied!'); }
-  async function deleteVipCode(id) { if (confirm('Delete this VIP code?')) { await fetch(`/admin/api/vip-codes/${id}`, { method: 'DELETE' }); loadVipCodes(); } }
+  function copyGeneratedCode() {
+    const code = document.getElementById('generatedCodeValue').innerText;
+    navigator.clipboard.writeText(code);
+    showToast('Copied!');
+  }
+  
+  async function deleteVipCode(id) {
+    if (confirm('Delete this VIP code?')) {
+      await fetch(`/admin/api/vip-codes/${id}`, { method: 'DELETE' });
+      loadVipCodes();
+      showToast('VIP code deleted');
+    }
+  }
+
+  // ============================================================
+  // AUTOCOMPLÉTION DES UTILISATEURS POUR LE CHAMP EMAIL
+  // ============================================================
+  
+  document.getElementById('vipAssignedEmail')?.addEventListener('input', function(e) {
+    const query = this.value.trim();
+    const suggestionsContainer = document.getElementById('userSuggestions');
+    
+    clearTimeout(userSuggestionsTimeout);
+    
+    if (query.length < 2) {
+      suggestionsContainer.classList.add('hidden');
+      return;
+    }
+    
+    userSuggestionsTimeout = setTimeout(async () => {
+      try {
+        const response = await fetch(`/admin/api/users/search?q=${encodeURIComponent(query)}&limit=5`);
+        const data = await response.json();
+        
+        if (data.success && data.users.length > 0) {
+          suggestionsContainer.innerHTML = data.users.map(user => `
+            <div class="px-3 py-2 hover:bg-gray-100 cursor-pointer flex items-center gap-2" 
+                 onclick="selectUserSuggestion('${escapeHtml(user.email || user.username)}')">
+              <div class="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-xs flex-shrink-0">
+                ${user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+              </div>
+              <div>
+                <div class="text-sm font-medium">${escapeHtml(user.name || user.username)}</div>
+                <div class="text-xs text-gray-500">${escapeHtml(user.email || user.username)}</div>
+              </div>
+            </div>
+          `).join('');
+          suggestionsContainer.classList.remove('hidden');
+        } else {
+          suggestionsContainer.classList.add('hidden');
+        }
+      } catch(e) {
+        console.error('Error fetching user suggestions:', e);
+        suggestionsContainer.classList.add('hidden');
+      }
+    }, 300);
+  });
+  
+  document.addEventListener('click', function(e) {
+    const container = document.getElementById('userSuggestions');
+    const input = document.getElementById('vipAssignedEmail');
+    if (container && !container.contains(e.target) && input && !input.contains(e.target)) {
+      container.classList.add('hidden');
+    }
+  });
+  
+  function selectUserSuggestion(email) {
+    document.getElementById('vipAssignedEmail').value = email;
+    document.getElementById('userSuggestions').classList.add('hidden');
+  }
 
   // ==================== STATISTICS ====================
   async function loadStats() {
