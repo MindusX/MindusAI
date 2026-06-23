@@ -5,6 +5,7 @@ Version complète avec support :
 - Table vip_codes (codes générés par l'admin)
 - Vérification en base de données en priorité
 - Vérification stricte de l'email assigné à un code
+- Messages d'erreur génériques (ne révèlent pas l'email)
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -77,7 +78,7 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
             return {
                 'valid': False,
                 'plan_type': None,
-                'message': 'Code not found in database',
+                'message': 'Invalid VIP code',
                 'vip_code_record': None
             }
         
@@ -90,7 +91,7 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
             return {
                 'valid': False,
                 'plan_type': None,
-                'message': 'Code has expired',
+                'message': 'VIP code has expired',
                 'vip_code_record': vip_code
             }
         
@@ -99,7 +100,7 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
             return {
                 'valid': False,
                 'plan_type': None,
-                'message': 'Code has been used too many times',
+                'message': 'VIP code has already been used',
                 'vip_code_record': vip_code
             }
         
@@ -114,7 +115,7 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                 return {
                     'valid': False,
                     'plan_type': None,
-                    'message': 'This code is assigned to a specific user. Please log in with the correct account.',
+                    'message': 'This code is assigned to another user account',
                     'vip_code_record': vip_code
                 }
             
@@ -123,7 +124,7 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                 return {
                     'valid': False,
                     'plan_type': None,
-                    'message': f'This code is assigned to {vip_code.assigned_email}',
+                    'message': 'This code is assigned to another user account',
                     'vip_code_record': vip_code
                 }
             
@@ -150,7 +151,7 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
         return {
             'valid': False,
             'plan_type': None,
-            'message': str(e),
+            'message': 'Error verifying code',
             'vip_code_record': None
         }
 
@@ -394,7 +395,7 @@ def activate_vip_plan():
             if db_result['plan_type'] != selected_plan:
                 return jsonify({
                     'success': False,
-                    'error': f'This code is for {db_result["plan_type"]} plan, not {selected_plan}'
+                    'error': 'This code is for a different plan'
                 }), 400
             
             # Marquer le code comme utilisé
