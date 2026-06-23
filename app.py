@@ -608,6 +608,32 @@ with app.app_context():
             logger.info(f"ℹ️ Migration notifications non nécessaire: {migrate_error}")
         
         # ============================================================
+        # ⭐ NOUVELLE MIGRATION: Mettre à jour les crédits des utilisateurs existants
+        # ============================================================
+        try:
+            # Vérifier si la table subscriptions existe
+            inspector = inspect(db.engine)
+            if 'subscriptions' in inspector.get_table_names():
+                # Mettre à jour tous les utilisateurs free_tier qui ont 1 crédit
+                result = db.session.execute(text("""
+                    UPDATE subscriptions 
+                    SET forge_credits = 10, updated_at = NOW() 
+                    WHERE plan_type = 'free_tier' AND forge_credits = 1
+                """))
+                db.session.commit()
+                
+                if result.rowcount > 0:
+                    logger.info(f"✅ {result.rowcount} utilisateurs existants mis à jour avec 10 crédits")
+                else:
+                    logger.info("ℹ️ Aucun utilisateur à mettre à jour (déjà à 10 crédits ou plus)")
+            else:
+                logger.info("ℹ️ Table subscriptions non trouvée - Migration crédits ignorée")
+                
+        except Exception as e:
+            logger.warning(f"⚠️ Erreur lors de la migration des crédits: {e}")
+            db.session.rollback()
+        
+        # ============================================================
         # CHARGEMENT AUTOMATIQUE DES DÉPÔTS OFFICIELS AU DÉMARRAGE
         # ============================================================
         try:
