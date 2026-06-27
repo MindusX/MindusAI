@@ -4,6 +4,7 @@ Sécurisée avec CODE D'ACCÈS ADMIN (variable d'environnement).
 Gestion des utilisateurs, codes VIP, statistiques, configuration,
 ET GESTION COMPLÈTE DES MESSAGES UTILISATEURS (CONTACT MESSAGES)
 AVEC SUPPORT DE L'ASSIGNATION DES CODES VIP À UN EMAIL UTILISATEUR.
+AVEC GESTION DES ALERTES DE SÉCURITÉ VIP.
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, Response
@@ -32,7 +33,7 @@ from handlers import (
     get_authorized_admins,
     remove_authorized_admin_by_email
 )
-from models import db, User, Subscription, VipCode, AuthorizedAdmin, ContactMessage
+from models import db, User, Subscription, VipCode, AuthorizedAdmin, ContactMessage, Notification
 
 logger = logging.getLogger(__name__)
 
@@ -657,6 +658,194 @@ def api_search_users():
         
     except Exception as e:
         logger.error(f"Erreur API search_users: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# NOUVELLES ROUTES: ALERTES DE SÉCURITÉ VIP
+# ============================================================
+
+@admin_bp.route('/api/security/alerts', methods=['GET'])
+@admin_required
+def api_security_alerts():
+    """
+    Récupère toutes les alertes de sécurité VIP pour l'admin dashboard.
+    Retourne toutes les notifications de type 'vip_security_alert' avec pagination.
+    """
+    try:
+        rollback_db_session()
+        
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 20, type=int)
+        per_page = min(per_page, 100)  # Limite de sécurité
+        
+        # Récupérer toutes les alertes de sécurité (tous les utilisateurs)
+        query = Notification.query.filter_by(type='vip_security_alert')
+        
+        total_count = query.count()
+        
+        # Pagination
+        pagination = query.order_by(Notification.created_at.desc()).paginate(
+            page=page, per_page=per_page, error_out=False
+        )
+        
+        # Enrichir les alertes avec les infos du propriétaire
+        alerts = []
+        for notif in pagination.items:
+            alert_dict = notif.to_dict()
+            
+            # Récupérer le propriétaire du code
+            owner = User.query.get(notif.user_id)
+            if owner:
+                alert_dict['owner_email'] = owner.custom_email or owner.email
+                alert_dict['owner_name'] = owner.name or owner.username
+                alert_dict['owner_id'] = owner.id
+            else:
+                alert_dict['owner_email'] = 'Unknown'
+                alert_dict['owner_name'] = 'Unknown User'
+                alert_dict['owner_id'] = None
+            
+            # Extraire les données de l'alerte
+            extra = notif.extra_data or {}
+            alert_dict['masked_code'] = extra.get('masked_code', extra.get('code', 'N/A')[-4:] if extra.get('code') else 'N/A')
+            alert_dict['attempted_email'] = extra.get('attempted_email', 'Unknown')
+            alert_dict['attempted_ip'] = extra.get('attempted_ip', 'N/A')
+            
+            alerts.append(alert_dict)
+        
+        total_pages = (total_count + per_page - 1) // per_page if total_count > 0 else 1
+        
+        return jsonify({
+            'success': True,
+            'alerts': alerts,
+            'pagination': {
+                'current_page': page,
+                'per_page': per_page,
+                'total': total_count,
+                'total_pages': total_pages,
+                'has_next': page < total_pages,
+                'has_prev': page > 1
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur API security_alerts: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/security/alerts/stats', methods=['GET'])
+@admin_required
+def api_security_alerts_stats():
+    """
+    Récupère les statistiques des alertes de sécurité VIP.
+    """
+    try:
+        rollback_db_session()
+        
+        total = Notification.query.filter_by(type='vip_security_alert').count()
+        unread = Notification.query.filter_by(type='vip_security_alert', is_read=False).count()
+        resolved = Notification.query.filter_by(type='vip_security_alert', is_read=True).count()
+        
+        # Compter les alertes critiques (non lues)
+        critical = unread
+        
+        return jsonify({
+            'success': True,
+            'stats': {
+                'total': total,
+                'unread': unread,
+                'resolved': resolved,
+                'critical': critical
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur API security_alerts_stats: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/security/alerts/<int:alert_id>/resolve', methods=['PUT'])
+@admin_required
+def api_security_alert_resolve(alert_id):
+    """
+    Marque une alerte de sécurité comme résolue (lue).
+    """
+    try:
+        rollback_db_session()
+        
+        notification = Notification.query.get(alert_id)
+        
+        if not notification:
+            return jsonify({'success': False, 'error': 'Alert not found'}), 404
+        
+        if notification.type != 'vip_security_alert':
+            return jsonify({'success': False, 'error': 'Not a security alert'}), 400
+        
+        notification.is_read = True
+        notification.read_at = datetime.utcnow()
+        db.session.commit()
+        
+        logger.info(f"✅ Security alert {alert_id} marked as resolved")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Alert marked as resolved'
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur API security_alert_resolve: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/security/alerts/resolve-all', methods=['PUT'])
+@admin_required
+def api_security_alerts_resolve_all():
+    """
+    Marque toutes les alertes de sécurité comme résolues (lues).
+    """
+    try:
+        rollback_db_session()
+        
+        now = datetime.utcnow()
+        
+        updated = Notification.query.filter_by(
+            type='vip_security_alert',
+            is_read=False
+        ).update({
+            'is_read': True,
+            'read_at': now
+        })
+        
+        db.session.commit()
+        
+        logger.info(f"✅ {updated} security alerts marked as resolved")
+        
+        return jsonify({
+            'success': True,
+            'message': f'{updated} alerts marked as resolved',
+            'updated_count': updated
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur API security_alerts_resolve_all: {e}")
         try:
             rollback_db_session()
         except:
