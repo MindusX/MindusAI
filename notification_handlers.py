@@ -120,6 +120,61 @@ def get_user_notifications(
         }
 
 
+def get_all_security_notifications(
+    limit: int = 50,
+    offset: int = 0
+) -> Dict[str, Any]:
+    """
+    Retrieves all VIP security alerts (admin only).
+    Returns all notifications of type 'vip_security_alert' regardless of user.
+    
+    Args:
+        limit: Number of notifications to retrieve
+        offset: Pagination offset
+    
+    Returns:
+        Dictionary with notifications list and pagination metadata
+    """
+    try:
+        query = Notification.query.filter_by(type='vip_security_alert')
+        
+        total_count = query.count()
+        
+        notifications = query.order_by(
+            desc(Notification.created_at)
+        ).offset(offset).limit(limit).all()
+        
+        # Enrich with owner details
+        enriched = []
+        for n in notifications:
+            notif_dict = n.to_dict()
+            owner = User.query.get(n.user_id)
+            if owner:
+                notif_dict['owner_email'] = owner.custom_email or owner.email
+                notif_dict['owner_name'] = owner.name or owner.username
+            enriched.append(notif_dict)
+        
+        return {
+            'success': True,
+            'notifications': enriched,
+            'pagination': {
+                'total': total_count,
+                'limit': limit,
+                'offset': offset,
+                'has_more': (offset + limit) < total_count
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Error retrieving security notifications: {str(e)}")
+        return {
+            'success': False,
+            'error': str(e),
+            'notifications': [],
+            'pagination': {'total': 0, 'limit': limit, 'offset': offset, 'has_more': False}
+        }
+
+
 def get_unread_count(user_id: int) -> int:
     """
     Gets the number of unread notifications for a user.
@@ -140,6 +195,26 @@ def get_unread_count(user_id: int) -> int:
         
     except Exception as e:
         logger.error(f"❌ Error counting unread notifications: {str(e)}")
+        return 0
+
+
+def get_unread_security_count() -> int:
+    """
+    Gets the number of unread VIP security alerts (for admin dashboard).
+    
+    Returns:
+        Number of unread security alerts
+    """
+    try:
+        count = Notification.query.filter_by(
+            type='vip_security_alert',
+            is_read=False
+        ).count()
+        
+        return count
+        
+    except Exception as e:
+        logger.error(f"❌ Error counting unread security alerts: {str(e)}")
         return 0
 
 
@@ -177,6 +252,36 @@ def mark_notification_as_read(notification_id: int, user_id: int) -> bool:
         return False
 
 
+def mark_security_notification_as_read(notification_id: int) -> bool:
+    """
+    Marks a security notification as read (admin only, no user check).
+    
+    Args:
+        notification_id: ID of the notification
+    
+    Returns:
+        True if successful, False otherwise
+    """
+    try:
+        notification = Notification.query.get(notification_id)
+        
+        if not notification:
+            logger.warning(f"⚠️ Security notification {notification_id} not found")
+            return False
+        
+        notification.is_read = True
+        notification.read_at = datetime.utcnow()
+        db.session.commit()
+        
+        logger.info(f"✅ Security notification {notification_id} marked as read")
+        return True
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Error marking security notification as read: {str(e)}")
+        return False
+
+
 def mark_all_notifications_as_read(user_id: int) -> int:
     """
     Marks all notifications for a user as read.
@@ -206,6 +311,35 @@ def mark_all_notifications_as_read(user_id: int) -> int:
     except Exception as e:
         db.session.rollback()
         logger.error(f"❌ Error marking all notifications as read: {str(e)}")
+        return 0
+
+
+def mark_all_security_alerts_as_read() -> int:
+    """
+    Marks all VIP security alerts as read (admin only).
+    
+    Returns:
+        Number of notifications marked as read
+    """
+    try:
+        now = datetime.utcnow()
+        
+        updated = Notification.query.filter_by(
+            type='vip_security_alert',
+            is_read=False
+        ).update({
+            'is_read': True,
+            'read_at': now
+        })
+        
+        db.session.commit()
+        
+        logger.info(f"✅ {updated} security alerts marked as read")
+        return updated
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Error marking all security alerts as read: {str(e)}")
         return 0
 
 
