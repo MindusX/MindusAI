@@ -135,7 +135,13 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                 logger.warning(f"   ❌ Aucun email fourni pour l'utilisateur")
                 
                 # Envoyer une notification au propriétaire légitime
-                owner_user = User.query.filter_by(email=vip_code.assigned_email).first()
+                owner_user = User.query.filter(
+                    db.or_(
+                        User.email == vip_code.assigned_email,
+                        User.custom_email == vip_code.assigned_email
+                    )
+                ).first()
+                
                 if owner_user:
                     create_vip_security_notification(
                         user_id=owner_user.id,
@@ -143,7 +149,9 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                         attempted_email='unknown (not logged in)',
                         attempted_ip=get_client_ip()
                     )
-                    logger.warning(f"🚨 Security notification sent to owner: {owner_user.id}")
+                    logger.warning(f"🚨 Security notification sent to owner: {owner_user.id} ({owner_user.email})")
+                else:
+                    logger.warning(f"⚠️ Owner user not found for email: {vip_code.assigned_email}")
                 
                 return {
                     'valid': False,
@@ -158,7 +166,13 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                 # ============================================================
                 # ENVOYER UNE NOTIFICATION DE SÉCURITÉ AU PROPRIÉTAIRE LÉGITIME
                 # ============================================================
-                owner_user = User.query.filter_by(email=vip_code.assigned_email).first()
+                owner_user = User.query.filter(
+                    db.or_(
+                        User.email == vip_code.assigned_email,
+                        User.custom_email == vip_code.assigned_email
+                    )
+                ).first()
+                
                 if owner_user:
                     create_vip_security_notification(
                         user_id=owner_user.id,
@@ -166,7 +180,7 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                         attempted_email=user_email,
                         attempted_ip=get_client_ip()
                     )
-                    logger.warning(f"🚨 Security notification sent to owner: {owner_user.id}")
+                    logger.warning(f"🚨 Security notification sent to owner: {owner_user.id} ({owner_user.email})")
                 else:
                     logger.warning(f"⚠️ Owner user not found for email: {vip_code.assigned_email}")
                 
