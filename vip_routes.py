@@ -6,6 +6,7 @@ Version complète avec support :
 - Vérification en base de données en priorité
 - Vérification stricte de l'email assigné à un code
 - Messages d'erreur génériques (ne révèlent pas l'email)
+- Notification de sécurité lors d'une tentative non autorisée
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -18,6 +19,7 @@ import string
 
 from models import db, Subscription, VipCode, User
 from handlers import login_required
+from notification_handlers import create_vip_security_notification
 
 logger = logging.getLogger(__name__)
 
@@ -53,10 +55,28 @@ VALID_PLANS = ['vip_solo', 'vip_pro', 'vip_enterprise']
 # FONCTIONS UTILITAIRES
 # ============================================================
 
+def get_client_ip() -> str:
+    """
+    Récupère l'adresse IP du client depuis la requête.
+    """
+    try:
+        # Vérifier les en-têtes proxy
+        if request.headers.get('X-Forwarded-For'):
+            ip = request.headers.get('X-Forwarded-For').split(',')[0].strip()
+        elif request.headers.get('X-Real-IP'):
+            ip = request.headers.get('X-Real-IP')
+        else:
+            ip = request.remote_addr
+        return ip
+    except Exception:
+        return 'unknown'
+
+
 def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
     """
     Vérifie si un code VIP existe dans la table vip_codes.
     Vérifie également l'assignation à un email spécifique.
+    Envoie une notification de sécurité si un utilisateur non autorisé tente d'utiliser le code.
     
     Args:
         code: Le code VIP à vérifier
@@ -106,12 +126,25 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
         
         # ============================================================
         # VÉRIFICATION STRICTE DE L'ASSIGNATION À UN EMAIL
+        # AVEC NOTIFICATION DE SÉCURITÉ
         # ============================================================
         if vip_code.assigned_email:
             logger.info(f"   🔒 Code assigné à: {vip_code.assigned_email}")
             
             if not user_email:
                 logger.warning(f"   ❌ Aucun email fourni pour l'utilisateur")
+                
+                # Envoyer une notification au propriétaire légitime
+                owner_user = User.query.filter_by(email=vip_code.assigned_email).first()
+                if owner_user:
+                    create_vip_security_notification(
+                        user_id=owner_user.id,
+                        code=code_upper,
+                        attempted_email='unknown (not logged in)',
+                        attempted_ip=get_client_ip()
+                    )
+                    logger.warning(f"🚨 Security notification sent to owner: {owner_user.id}")
+                
                 return {
                     'valid': False,
                     'plan_type': None,
@@ -121,6 +154,22 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
             
             if vip_code.assigned_email.lower() != user_email.lower():
                 logger.warning(f"   ❌ Email ne correspond pas: {user_email} != {vip_code.assigned_email}")
+                
+                # ============================================================
+                # ENVOYER UNE NOTIFICATION DE SÉCURITÉ AU PROPRIÉTAIRE LÉGITIME
+                # ============================================================
+                owner_user = User.query.filter_by(email=vip_code.assigned_email).first()
+                if owner_user:
+                    create_vip_security_notification(
+                        user_id=owner_user.id,
+                        code=code_upper,
+                        attempted_email=user_email,
+                        attempted_ip=get_client_ip()
+                    )
+                    logger.warning(f"🚨 Security notification sent to owner: {owner_user.id}")
+                else:
+                    logger.warning(f"⚠️ Owner user not found for email: {vip_code.assigned_email}")
+                
                 return {
                     'valid': False,
                     'plan_type': None,
@@ -281,6 +330,7 @@ def verify_vip_code():
     Vérifie si un code VIP est valide.
     Priorité: base de données (vip_codes) → variable d'environnement (fallback)
     AVEC VÉRIFICATION DE L'EMAIL ASSIGNÉ
+    AVEC NOTIFICATION DE SÉCURITÉ
     """
     try:
         data = request.get_json()
@@ -350,6 +400,7 @@ def activate_vip_plan():
     Active un plan VIP pour l'utilisateur après vérification du code.
     Priorité: base de données (vip_codes) → variable d'environnement (fallback)
     AVEC VÉRIFICATION STRICTE DE L'EMAIL ASSIGNÉ
+    AVEC NOTIFICATION DE SÉCURITÉ
     """
     try:
         data = request.get_json()
