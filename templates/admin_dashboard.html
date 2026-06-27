@@ -1554,7 +1554,6 @@
   let currentSecPage = 1;
   let totalSecPages = 1;
   let securityAlerts = [];
-  let secOffset = 0;
 
   // Autocomplétion variables
   let userSuggestionsTimeout = null;
@@ -2356,49 +2355,33 @@
   function refreshApiProviders() { loadApiProviders(); loadApiStats(); }
 
   // ============================================================
-  // SECURITY ALERTS
+  // SECURITY ALERTS - VERSION CORRIGÉE AVEC LES ROUTES ADMIN
   // ============================================================
   
-  async function loadSecurityAlerts(reset = true) {
+  async function loadSecurityAlerts() {
     try {
-      if (reset) {
-        secOffset = 0;
-        securityAlerts = [];
-        document.getElementById('securityAlertsTableBody').innerHTML = `
-          <tr><td colspan="7" class="text-center py-8 text-gray-500">
-            <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500"></i>
-            <p>Loading security alerts...</p>
-          </td></tr>
-        `;
-      }
+      document.getElementById('securityAlertsTableBody').innerHTML = `
+        <tr><td colspan="7" class="text-center py-8 text-gray-500">
+          <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500"></i>
+          <p>Loading security alerts...</p>
+        </td></tr>
+      `;
       
-      // Fetch VIP security alerts from notifications with type 'vip_security_alert'
-      const response = await fetch(`/api/notifications?limit=20&offset=${secOffset}&unread_only=false`);
+      // Utiliser la route admin dédiée
+      const response = await fetch(`/admin/api/security/alerts?page=${currentSecPage}&per_page=20`);
       const data = await response.json();
       
       if (data.success) {
-        // Filter only vip_security_alert notifications
-        const vipAlerts = data.notifications.filter(n => n.type === 'vip_security_alert');
-        
-        if (reset) {
-          securityAlerts = vipAlerts;
-        } else {
-          securityAlerts = [...securityAlerts, ...vipAlerts];
-        }
-        
+        securityAlerts = data.alerts || [];
         renderSecurityAlerts();
-        
-        // Update stats
         updateSecurityStats();
+        updateSecurityBadges();
         
-        // Update pagination
         const pag = data.pagination;
+        totalSecPages = pag.total_pages || 1;
         document.getElementById('secPaginationInfo').innerHTML = `Showing ${(pag.current_page-1)*pag.per_page+1}-${Math.min(pag.current_page*pag.per_page, pag.total)} of ${pag.total}`;
         document.getElementById('secPrevBtn').disabled = !pag.has_prev;
         document.getElementById('secNextBtn').disabled = !pag.has_next;
-        
-        // Update badges
-        updateSecurityBadges();
       } else {
         document.getElementById('securityAlertsTableBody').innerHTML = `
           <tr><td colspan="7" class="text-center py-8 text-red-500">
@@ -2434,22 +2417,23 @@
     }
     
     tbody.innerHTML = securityAlerts.map(alert => {
-      const extra = alert.extra_data || {};
-      const severity = getAlertSeverity(extra);
-      const status = alert.is_read ? 'resolved' : 'active';
+      const severity = alert.is_read ? 'resolved' : 'critical';
+      const status = alert.is_read ? 'Resolved' : 'Active';
       
       return `
         <tr class="border-b hover:bg-gray-50">
           <td><span class="status-badge alert-${severity}">${severity.toUpperCase()}</span></td>
-          <td class="font-mono text-xs">${escapeHtml(extra.masked_code || extra.code || 'N/A')}</td>
-          <td class="text-gray-600">${escapeHtml(extra.attempted_email || 'Unknown')}</td>
-          <td class="text-gray-500 text-xs font-mono">${escapeHtml(extra.attempted_ip || 'N/A')}</td>
+          <td class="font-mono text-xs">${escapeHtml(alert.masked_code || 'N/A')}</td>
+          <td class="text-gray-600">${escapeHtml(alert.attempted_email || 'Unknown')}</td>
+          <td class="text-gray-500 text-xs font-mono">${escapeHtml(alert.attempted_ip || 'N/A')}</td>
           <td class="text-gray-500 text-sm">${new Date(alert.created_at).toLocaleString()}</td>
-          <td><span class="status-badge ${status === 'resolved' ? 'alert-resolved' : 'alert-critical'}">${status === 'resolved' ? 'Resolved' : 'Active'}</span></td>
+          <td><span class="status-badge ${alert.is_read ? 'alert-resolved' : 'alert-critical'}">${status}</span></td>
           <td>
             <div class="flex gap-1">
               <button onclick="viewSecurityAlert(${alert.id})" class="btn-icon" title="View Details"><i data-lucide="eye" class="w-4 h-4 text-blue-600"></i></button>
-              <button onclick="resolveSecurityAlert(${alert.id})" class="btn-icon" title="Mark as Resolved"><i data-lucide="check" class="w-4 h-4 text-green-600"></i></button>
+              ${!alert.is_read ? `
+                <button onclick="resolveSecurityAlert(${alert.id})" class="btn-icon" title="Mark as Resolved"><i data-lucide="check" class="w-4 h-4 text-green-600"></i></button>
+              ` : ''}
             </div>
           </td>
         </tr>
@@ -2458,19 +2442,11 @@
     setTimeout(initLucide, 50);
   }
 
-  function getAlertSeverity(extra) {
-    // Determine severity based on attempt patterns
-    if (extra.attempted_email) {
-      return 'high';
-    }
-    return 'medium';
-  }
-
   function updateSecurityStats() {
     const total = securityAlerts.length;
     const unresolved = securityAlerts.filter(a => !a.is_read).length;
     const resolved = securityAlerts.filter(a => a.is_read).length;
-    const critical = securityAlerts.filter(a => !a.is_read && a.type === 'vip_security_alert').length;
+    const critical = securityAlerts.filter(a => !a.is_read).length;
     
     document.getElementById('secTotal').innerText = total;
     document.getElementById('secCritical').innerText = critical;
@@ -2480,10 +2456,11 @@
 
   async function updateSecurityBadges() {
     try {
-      const response = await fetch('/api/notifications/unread-count');
+      // Utiliser la route admin pour les statistiques
+      const response = await fetch('/admin/api/security/alerts/stats');
       const data = await response.json();
       if (data.success) {
-        const count = data.count;
+        const count = data.stats.unread || 0;
         
         // Badge sidebar security
         const sidebarBadge = document.getElementById('sidebar-security-badge');
@@ -2499,7 +2476,7 @@
           moreBadge.classList.toggle('hidden', count === 0);
         }
       }
-    } catch(e) { console.error(e); }
+    } catch(e) { console.error('Error updating security badges:', e); }
   }
 
   async function viewSecurityAlert(id) {
@@ -2510,13 +2487,13 @@
         const alert = data.notification || data;
         const extra = alert.extra_data || {};
         
-        document.getElementById('secDetailSeverity').innerHTML = `<span class="status-badge alert-high">HIGH</span>`;
+        document.getElementById('secDetailSeverity').innerHTML = `<span class="status-badge alert-critical">CRITICAL</span>`;
         document.getElementById('secDetailCode').innerHTML = escapeHtml(extra.code || 'N/A');
         document.getElementById('secDetailEmail').innerHTML = escapeHtml(extra.attempted_email || 'Unknown');
         document.getElementById('secDetailIp').innerHTML = escapeHtml(extra.attempted_ip || 'N/A');
         document.getElementById('secDetailDate').innerHTML = new Date(alert.created_at).toLocaleString();
         document.getElementById('secDetailStatus').innerHTML = alert.is_read ? '<span class="status-badge alert-resolved">Resolved</span>' : '<span class="status-badge alert-critical">Active</span>';
-        document.getElementById('secDetailOwner').innerHTML = `User ID: ${alert.user_id}`;
+        document.getElementById('secDetailOwner').innerHTML = escapeHtml(alert.owner_email || `User ID: ${alert.user_id}`);
         
         document.getElementById('securityDetailModal').classList.add('show');
       }
@@ -2532,11 +2509,11 @@
 
   async function resolveSecurityAlert(id) {
     try {
-      const response = await fetch(`/api/notifications/${id}/read`, { method: 'PUT' });
+      const response = await fetch(`/admin/api/security/alerts/${id}/resolve`, { method: 'PUT' });
       const data = await response.json();
       if (data.success) {
         showToast('Security alert marked as resolved');
-        loadSecurityAlerts(true);
+        loadSecurityAlerts();
         updateSecurityBadges();
       }
     } catch(e) {
@@ -2547,11 +2524,11 @@
   async function markAllSecurityResolved() {
     if (!confirm('Mark all security alerts as resolved?')) return;
     try {
-      const response = await fetch('/api/notifications/read-all', { method: 'PUT' });
+      const response = await fetch('/admin/api/security/alerts/resolve-all', { method: 'PUT' });
       const data = await response.json();
       if (data.success) {
-        showToast('All security alerts marked as resolved');
-        loadSecurityAlerts(true);
+        showToast(`All ${data.updated_count || 0} security alerts marked as resolved`);
+        loadSecurityAlerts();
         updateSecurityBadges();
       }
     } catch(e) {
@@ -2560,20 +2537,21 @@
   }
 
   function refreshSecurityAlerts() {
-    loadSecurityAlerts(true);
+    loadSecurityAlerts();
   }
 
   function prevSecPage() {
-    if (secOffset > 20) {
-      secOffset = Math.max(0, secOffset - 40);
-      loadSecurityAlerts(true);
-    } else {
-      showToast('Already at first page');
+    if (currentSecPage > 1) {
+      currentSecPage--;
+      loadSecurityAlerts();
     }
   }
 
   function nextSecPage() {
-    loadSecurityAlerts(false);
+    if (currentSecPage < totalSecPages) {
+      currentSecPage++;
+      loadSecurityAlerts();
+    }
   }
 
   // ============================================================
