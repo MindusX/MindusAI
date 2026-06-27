@@ -2,6 +2,7 @@
 Handlers pour le système de notifications de Mindus Forge.
 Gère la création, la récupération et la gestion des notifications utilisateur.
 VERSION CORRIGÉE : Utilisation de 'extra_data' au lieu de 'metadata'.
+TOUS LES MESSAGES EN ANGLAIS.
 """
 
 import logging
@@ -23,27 +24,27 @@ def create_notification(
     extra_data: Optional[Dict[str, Any]] = None
 ) -> Optional[Dict[str, Any]]:
     """
-    Crée une nouvelle notification pour un utilisateur.
+    Creates a new notification for a user.
     
     Args:
-        user_id: ID de l'utilisateur destinataire
-        notification_type: Type de notification (forge_success, forge_failed, etc.)
-        title: Titre de la notification
-        message: Corps du message
-        link: URL de redirection (optionnel)
-        extra_data: Données supplémentaires (optionnel)
+        user_id: ID of the recipient user
+        notification_type: Type of notification (forge_success, forge_failed, etc.)
+        title: Notification title
+        message: Notification message body
+        link: Redirect URL (optional)
+        extra_data: Additional data (optional)
     
     Returns:
-        Dictionnaire avec les données de la notification ou None en cas d'erreur
+        Dictionary with notification data or None on error
     """
     try:
-        # Vérifier que l'utilisateur existe
+        # Verify user exists
         user = User.query.get(user_id)
         if not user:
-            logger.error(f"Utilisateur {user_id} non trouvé pour la création de notification")
+            logger.error(f"User {user_id} not found for notification creation")
             return None
         
-        # Créer la notification
+        # Create notification
         notification = Notification(
             user_id=user_id,
             type=notification_type,
@@ -58,13 +59,13 @@ def create_notification(
         db.session.add(notification)
         db.session.commit()
         
-        logger.info(f"✅ Notification créée pour user {user_id}: {notification_type} - {title}")
+        logger.info(f"✅ Notification created for user {user_id}: {notification_type} - {title}")
         
         return notification.to_dict()
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur lors de la création de la notification: {str(e)}")
+        logger.error(f"❌ Error creating notification: {str(e)}")
         return None
 
 
@@ -75,16 +76,16 @@ def get_user_notifications(
     only_unread: bool = False
 ) -> Dict[str, Any]:
     """
-    Récupère les notifications d'un utilisateur avec pagination.
+    Retrieves a user's notifications with pagination.
     
     Args:
-        user_id: ID de l'utilisateur
-        limit: Nombre de notifications à récupérer
-        offset: Décalage pour la pagination
-        only_unread: Si True, ne récupère que les notifications non lues
+        user_id: ID of the user
+        limit: Number of notifications to retrieve
+        offset: Pagination offset
+        only_unread: If True, only returns unread notifications
     
     Returns:
-        Dictionnaire avec la liste des notifications et les métadonnées de pagination
+        Dictionary with notifications list and pagination metadata
     """
     try:
         query = Notification.query.filter_by(user_id=user_id)
@@ -110,7 +111,7 @@ def get_user_notifications(
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur lors de la récupération des notifications: {str(e)}")
+        logger.error(f"❌ Error retrieving notifications: {str(e)}")
         return {
             'success': False,
             'error': str(e),
@@ -121,13 +122,13 @@ def get_user_notifications(
 
 def get_unread_count(user_id: int) -> int:
     """
-    Récupère le nombre de notifications non lues pour un utilisateur.
+    Gets the number of unread notifications for a user.
     
     Args:
-        user_id: ID de l'utilisateur
+        user_id: ID of the user
     
     Returns:
-        Nombre de notifications non lues
+        Number of unread notifications
     """
     try:
         count = Notification.query.filter_by(
@@ -138,20 +139,20 @@ def get_unread_count(user_id: int) -> int:
         return count
         
     except Exception as e:
-        logger.error(f"❌ Erreur lors du comptage des notifications non lues: {str(e)}")
+        logger.error(f"❌ Error counting unread notifications: {str(e)}")
         return 0
 
 
 def mark_notification_as_read(notification_id: int, user_id: int) -> bool:
     """
-    Marque une notification comme lue.
+    Marks a notification as read.
     
     Args:
-        notification_id: ID de la notification
-        user_id: ID de l'utilisateur (pour vérification de propriété)
+        notification_id: ID of the notification
+        user_id: ID of the user (for ownership verification)
     
     Returns:
-        True si succès, False sinon
+        True if successful, False otherwise
     """
     try:
         notification = Notification.query.filter_by(
@@ -160,31 +161,31 @@ def mark_notification_as_read(notification_id: int, user_id: int) -> bool:
         ).first()
         
         if not notification:
-            logger.warning(f"⚠️ Notification {notification_id} non trouvée pour user {user_id}")
+            logger.warning(f"⚠️ Notification {notification_id} not found for user {user_id}")
             return False
         
         notification.is_read = True
         notification.read_at = datetime.utcnow()
         db.session.commit()
         
-        logger.info(f"✅ Notification {notification_id} marquée comme lue")
+        logger.info(f"✅ Notification {notification_id} marked as read")
         return True
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur lors du marquage de la notification: {str(e)}")
+        logger.error(f"❌ Error marking notification as read: {str(e)}")
         return False
 
 
 def mark_all_notifications_as_read(user_id: int) -> int:
     """
-    Marque toutes les notifications d'un utilisateur comme lues.
+    Marks all notifications for a user as read.
     
     Args:
-        user_id: ID de l'utilisateur
+        user_id: ID of the user
     
     Returns:
-        Nombre de notifications marquées comme lues
+        Number of notifications marked as read
     """
     try:
         now = datetime.utcnow()
@@ -199,25 +200,25 @@ def mark_all_notifications_as_read(user_id: int) -> int:
         
         db.session.commit()
         
-        logger.info(f"✅ {updated} notifications marquées comme lues pour user {user_id}")
+        logger.info(f"✅ {updated} notifications marked as read for user {user_id}")
         return updated
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur lors du marquage de toutes les notifications: {str(e)}")
+        logger.error(f"❌ Error marking all notifications as read: {str(e)}")
         return 0
 
 
 def delete_notification(notification_id: int, user_id: int) -> bool:
     """
-    Supprime une notification.
+    Deletes a notification.
     
     Args:
-        notification_id: ID de la notification
-        user_id: ID de l'utilisateur (pour vérification de propriété)
+        notification_id: ID of the notification
+        user_id: ID of the user (for ownership verification)
     
     Returns:
-        True si succès, False sinon
+        True if successful, False otherwise
     """
     try:
         notification = Notification.query.filter_by(
@@ -226,43 +227,47 @@ def delete_notification(notification_id: int, user_id: int) -> bool:
         ).first()
         
         if not notification:
-            logger.warning(f"⚠️ Notification {notification_id} non trouvée pour user {user_id}")
+            logger.warning(f"⚠️ Notification {notification_id} not found for user {user_id}")
             return False
         
         db.session.delete(notification)
         db.session.commit()
         
-        logger.info(f"🗑️ Notification {notification_id} supprimée")
+        logger.info(f"🗑️ Notification {notification_id} deleted")
         return True
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur lors de la suppression de la notification: {str(e)}")
+        logger.error(f"❌ Error deleting notification: {str(e)}")
         return False
 
 
 def delete_all_notifications(user_id: int) -> int:
     """
-    Supprime toutes les notifications d'un utilisateur.
+    Deletes all notifications for a user.
     
     Args:
-        user_id: ID de l'utilisateur
+        user_id: ID of the user
     
     Returns:
-        Nombre de notifications supprimées
+        Number of notifications deleted
     """
     try:
         deleted = Notification.query.filter_by(user_id=user_id).delete()
         db.session.commit()
         
-        logger.info(f"🗑️ {deleted} notifications supprimées pour user {user_id}")
+        logger.info(f"🗑️ {deleted} notifications deleted for user {user_id}")
         return deleted
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur lors de la suppression de toutes les notifications: {str(e)}")
+        logger.error(f"❌ Error deleting all notifications: {str(e)}")
         return 0
 
+
+# ============================================================
+# FORGE NOTIFICATIONS
+# ============================================================
 
 def create_forge_notification(
     user_id: int,
@@ -272,23 +277,22 @@ def create_forge_notification(
     files_count: int = 0
 ) -> Optional[Dict[str, Any]]:
     """
-    Crée une notification pour une tâche Forge.
-    Fonction utilitaire pour simplifier la création de notifications Forge.
+    Creates a notification for a Forge task.
     
     Args:
-        user_id: ID de l'utilisateur
-        task_id: ID de la tâche Forge
-        repository_name: Nom du dépôt
-        success: Succès ou échec de la tâche
-        files_count: Nombre de fichiers générés
+        user_id: ID of the user
+        task_id: ID of the Forge task
+        repository_name: Repository name
+        success: Success or failure of the task
+        files_count: Number of generated files
     
     Returns:
-        Dictionnaire de la notification créée ou None
+        Notification dictionary or None
     """
     if success:
         notification_type = 'forge_success'
-        title = '✅ Génération réussie'
-        message = f'Votre projet "{repository_name}" a été généré avec succès avec {files_count} fichier(s).'
+        title = '✅ Generation Successful'
+        message = f'Your project "{repository_name}" was generated successfully with {files_count} file(s).'
         link = f'/forge/tasks/{task_id}'
         extra_data = {
             'task_id': task_id,
@@ -298,8 +302,8 @@ def create_forge_notification(
         }
     else:
         notification_type = 'forge_failed'
-        title = '❌ Échec de la génération'
-        message = f'La génération du projet "{repository_name}" a échoué. Veuillez réessayer ou contacter le support.'
+        title = '❌ Generation Failed'
+        message = f'The generation of project "{repository_name}" failed. Please try again or contact support.'
         link = f'/forge/tasks/{task_id}'
         extra_data = {
             'task_id': task_id,
@@ -317,6 +321,10 @@ def create_forge_notification(
     )
 
 
+# ============================================================
+# CONTACT MESSAGE NOTIFICATIONS
+# ============================================================
+
 def create_contact_message_notification(
     admin_user_ids: List[int],
     message_id: int,
@@ -324,16 +332,16 @@ def create_contact_message_notification(
     subject: str
 ) -> List[Optional[Dict[str, Any]]]:
     """
-    Crée des notifications pour les administrateurs lorsqu'un nouveau message de contact est reçu.
+    Creates notifications for administrators when a new contact message is received.
     
     Args:
-        admin_user_ids: Liste des IDs des administrateurs
-        message_id: ID du message de contact
-        sender_name: Nom de l'expéditeur
-        subject: Sujet du message
+        admin_user_ids: List of administrator user IDs
+        message_id: ID of the contact message
+        sender_name: Name of the sender
+        subject: Message subject
     
     Returns:
-        Liste des notifications créées
+        List of created notifications
     """
     notifications = []
     
@@ -341,8 +349,8 @@ def create_contact_message_notification(
         notification = create_notification(
             user_id=admin_id,
             notification_type='new_contact_message',
-            title='📩 Nouveau message de contact',
-            message=f'Message de {sender_name}: "{subject}"',
+            title='📩 New Contact Message',
+            message=f'Message from {sender_name}: "{subject}"',
             link=f'/admin/messages/{message_id}',
             extra_data={
                 'message_id': message_id,
@@ -356,6 +364,62 @@ def create_contact_message_notification(
     return notifications
 
 
+# ============================================================
+# VIP SECURITY NOTIFICATIONS
+# ============================================================
+
+def create_vip_security_notification(
+    user_id: int,
+    code: str,
+    attempted_email: str,
+    attempted_ip: str = None
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a security notification when someone attempts to use a VIP code
+    that is assigned to another user.
+    
+    Args:
+        user_id: ID of the legitimate owner of the VIP code
+        code: The VIP code that was attempted
+        attempted_email: Email of the user who attempted to use the code
+        attempted_ip: IP address of the attempt (optional)
+    
+    Returns:
+        Notification dictionary or None
+    """
+    # Mask the code for security (only show last 4 characters)
+    masked_code = code[-4:] if len(code) > 4 else code
+    
+    notification_type = 'vip_security_alert'
+    title = '🔒 VIP Security Alert'
+    message = f'An unauthorized attempt to use your VIP code ending in {masked_code} has been detected.'
+    link = '/vip'
+    extra_data = {
+        'code': code,
+        'masked_code': masked_code,
+        'attempted_email': attempted_email,
+        'attempted_ip': attempted_ip,
+        'timestamp': datetime.utcnow().isoformat()
+    }
+    
+    logger.warning(f"🚨 VIP SECURITY ALERT: Code {masked_code} attempted by {attempted_email} (owner: user {user_id})")
+    if attempted_ip:
+        logger.warning(f"   IP: {attempted_ip}")
+    
+    return create_notification(
+        user_id=user_id,
+        notification_type=notification_type,
+        title=title,
+        message=message,
+        link=link,
+        extra_data=extra_data
+    )
+
+
+# ============================================================
+# SYSTEM NOTIFICATIONS
+# ============================================================
+
 def create_system_notification(
     user_ids: List[int],
     title: str,
@@ -363,16 +427,16 @@ def create_system_notification(
     link: Optional[str] = None
 ) -> List[Optional[Dict[str, Any]]]:
     """
-    Crée une notification système pour une liste d'utilisateurs.
+    Creates a system notification for a list of users.
     
     Args:
-        user_ids: Liste des IDs des utilisateurs
-        title: Titre de la notification
-        message: Corps du message
-        link: URL de redirection (optionnel)
+        user_ids: List of user IDs
+        title: Notification title
+        message: Notification message
+        link: Redirect URL (optional)
     
     Returns:
-        Liste des notifications créées
+        List of created notifications
     """
     notifications = []
     
@@ -389,3 +453,124 @@ def create_system_notification(
             notifications.append(notification)
     
     return notifications
+
+
+# ============================================================
+# PROFILE NOTIFICATIONS
+# ============================================================
+
+def create_profile_incomplete_notification(
+    user_id: int,
+    missing_fields: List[str]
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a notification when a user's profile is incomplete.
+    
+    Args:
+        user_id: ID of the user
+        missing_fields: List of missing field names
+    
+    Returns:
+        Notification dictionary or None
+    """
+    fields_str = ', '.join(missing_fields)
+    message = f'Your profile is incomplete. Please update the following fields: {fields_str}.'
+    
+    return create_notification(
+        user_id=user_id,
+        notification_type='profile_incomplete',
+        title='📝 Profile Incomplete',
+        message=message,
+        link='/parametre',
+        extra_data={
+            'missing_fields': missing_fields
+        }
+    )
+
+
+# ============================================================
+# API KEY NOTIFICATIONS
+# ============================================================
+
+def create_api_key_notification(
+    user_id: int,
+    key_name: str,
+    key_id: int
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a notification when a new API key is created.
+    
+    Args:
+        user_id: ID of the user
+        key_name: Name of the API key
+        key_id: ID of the API key
+    
+    Returns:
+        Notification dictionary or None
+    """
+    return create_notification(
+        user_id=user_id,
+        notification_type='api_key_created',
+        title='🔑 New API Key Created',
+        message=f'Your API key "{key_name}" has been created successfully.',
+        link='/api-keys',
+        extra_data={
+            'key_id': key_id,
+            'key_name': key_name,
+            'created_at': datetime.utcnow().isoformat()
+        }
+    )
+
+
+# ============================================================
+# SUBSCRIPTION NOTIFICATIONS
+# ============================================================
+
+def create_subscription_notification(
+    user_id: int,
+    plan_type: str,
+    action: str,  # 'activated', 'canceled', 'renewed', 'failed'
+    details: Optional[Dict] = None
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a notification for subscription events.
+    
+    Args:
+        user_id: ID of the user
+        plan_type: Type of plan
+        action: Action performed (activated, canceled, renewed, failed)
+        details: Additional details (optional)
+    
+    Returns:
+        Notification dictionary or None
+    """
+    plan_name = plan_type.replace('_', ' ').title()
+    
+    if action == 'activated':
+        title = '✅ Subscription Activated'
+        message = f'Your {plan_name} subscription has been activated successfully.'
+    elif action == 'canceled':
+        title = '❌ Subscription Canceled'
+        message = f'Your {plan_name} subscription has been canceled.'
+    elif action == 'renewed':
+        title = '🔄 Subscription Renewed'
+        message = f'Your {plan_name} subscription has been renewed successfully.'
+    elif action == 'failed':
+        title = '⚠️ Payment Failed'
+        message = f'Your {plan_name} subscription payment failed. Please update your payment method.'
+    else:
+        title = '📋 Subscription Update'
+        message = f'Your {plan_name} subscription has been updated.'
+    
+    return create_notification(
+        user_id=user_id,
+        notification_type='subscription_update',
+        title=title,
+        message=message,
+        link='/payments/credits',
+        extra_data={
+            'plan_type': plan_type,
+            'action': action,
+            'details': details or {}
+        }
+    )
