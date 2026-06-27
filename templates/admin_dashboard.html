@@ -13,6 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   
   <style>
+    /* ===== STYLES EXISTANTS (garder tous les styles actuels) ===== */
     * {
       margin: 0;
       padding: 0;
@@ -138,6 +139,13 @@
     .status-replied { background: #d1fae5; color: #059669; }
     .status-archived { background: #f1f5f9; color: #64748b; }
     .status-spam { background: #fef3c7; color: #d97706; }
+
+    /* Security Alert Status */
+    .alert-critical { background: #fee2e2; color: #dc2626; }
+    .alert-high { background: #fef3c7; color: #d97706; }
+    .alert-medium { background: #dbeafe; color: #2563eb; }
+    .alert-low { background: #f1f5f9; color: #475569; }
+    .alert-resolved { background: #d1fae5; color: #059669; }
 
     .plan-badge {
       display: inline-flex;
@@ -408,6 +416,39 @@
       max-height: 300px;
       overflow-y: auto;
     }
+
+    /* Security Alert Item */
+    .alert-item {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.75rem 1.5rem;
+      border-left: 4px solid transparent;
+      transition: all 0.15s ease;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    .alert-item:hover {
+      background: #f8fafc;
+    }
+    .alert-item.critical { border-left-color: #dc2626; }
+    .alert-item.high { border-left-color: #d97706; }
+    .alert-item.medium { border-left-color: #2563eb; }
+    .alert-item.low { border-left-color: #475569; }
+    .alert-item.resolved { border-left-color: #059669; }
+    .alert-item .alert-icon {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .alert-item .alert-icon.critical { background: #fee2e2; color: #dc2626; }
+    .alert-item .alert-icon.high { background: #fef3c7; color: #d97706; }
+    .alert-item .alert-icon.medium { background: #dbeafe; color: #2563eb; }
+    .alert-item .alert-icon.low { background: #f1f5f9; color: #475569; }
+    .alert-item .alert-icon.resolved { background: #d1fae5; color: #059669; }
 
     /* ============================================================
        STYLES DU PANNEAU DE NOTIFICATIONS (intégré)
@@ -872,7 +913,12 @@
       <i data-lucide="mail" class="w-5 h-5"></i>
       <span>User Messages</span>
     </div>
-    <!-- NOUVEAU: Onglet Notifications dans la sidebar -->
+    <!-- NOUVEAU: Onglet Security dans la sidebar -->
+    <div onclick="switchTab('security'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-security-nav">
+      <i data-lucide="shield-alert" class="w-5 h-5"></i>
+      <span>Security</span>
+      <span id="sidebar-security-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+    </div>
     <div onclick="switchTab('notifications'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-notifications-nav">
       <i data-lucide="bell" class="w-5 h-5"></i>
       <span>Notifications</span>
@@ -950,7 +996,12 @@
             <i data-lucide="mail" class="w-5 h-5"></i>
             <span>User Messages</span>
           </button>
-          <!-- NOUVEAU: Notifications dans le menu More -->
+          <!-- NOUVEAU: Security dans le menu More -->
+          <button onclick="switchTab('security'); closeMoreMenu();" class="more-menu-item">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+            <span>Security</span>
+            <span id="more-security-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+          </button>
           <button onclick="switchTab('notifications'); closeMoreMenu();" class="more-menu-item">
             <i data-lucide="bell" class="w-5 h-5"></i>
             <span>Notifications</span>
@@ -1029,9 +1080,7 @@
             <input type="number" id="vipExpiresDays" placeholder="Leave empty for no expiration" class="form-input">
           </div>
           
-          <!-- ============================================================
-               NOUVEAU CHAMP: ASSIGN TO USER (EMAIL)
-               ============================================================ -->
+          <!-- NOUVEAU CHAMP: ASSIGN TO USER (EMAIL) -->
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Assign to User (Email)</label>
             <div class="relative">
@@ -1261,7 +1310,73 @@
   </div>
 
   <!-- ============================================================
-       NOUVEL ONGLET: NOTIFICATIONS
+       NOUVEL ONGLET: SECURITY ALERTS
+       ============================================================ -->
+  <div id="security-tab" class="tab-content animate-content" style="display: none;">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-xl font-semibold text-gray-900">🛡️ Security Alerts</h2>
+      <div class="flex gap-2">
+        <button onclick="refreshSecurityAlerts()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4 inline mr-1"></i> Refresh
+        </button>
+        <button onclick="markAllSecurityResolved()" class="px-3 py-2 bg-green-100 text-green-700 rounded-lg text-sm hover:bg-green-200 transition">
+          <i data-lucide="check-check" class="w-4 h-4 inline mr-1"></i> Mark All Resolved
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Row for Security -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Total Alerts</p>
+        <p class="text-xl font-bold" id="secTotal">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Critical</p>
+        <p class="text-xl font-bold text-red-600" id="secCritical">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Unresolved</p>
+        <p class="text-xl font-bold text-amber-600" id="secUnresolved">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Resolved</p>
+        <p class="text-xl font-bold text-green-600" id="secResolved">0</p>
+      </div>
+    </div>
+
+    <!-- Security Alerts Table -->
+    <div class="admin-table">
+      <table class="w-full">
+        <thead>
+          <tr>
+            <th>Severity</th>
+            <th>Code</th>
+            <th>Attempted By</th>
+            <th>IP Address</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="securityAlertsTableBody">
+          <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading security alerts...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
+      <span class="text-sm text-gray-500" id="secPaginationInfo">Showing 0-0 of 0</span>
+      <div class="flex gap-2">
+        <button onclick="prevSecPage()" class="pagination-btn" id="secPrevBtn">Previous</button>
+        <button onclick="nextSecPage()" class="pagination-btn" id="secNextBtn">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ONGLET: NOTIFICATIONS
        ============================================================ -->
   <div id="notifications-tab" class="tab-content animate-content" style="display: none;">
     <div class="flex items-center justify-between mb-6">
@@ -1345,6 +1460,27 @@
   </div>
 </div>
 
+<!-- Security Alert Detail Modal -->
+<div id="securityDetailModal" class="modal-overlay">
+  <div class="modal-container">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-lg font-semibold text-gray-900">Security Alert Details</h3>
+      <button onclick="closeSecurityModal()" class="text-gray-400 hover:text-gray-600">✕</button>
+    </div>
+    <div id="securityDetailContent">
+      <div class="space-y-3">
+        <div><label class="font-semibold text-gray-700">Severity:</label> <span id="secDetailSeverity" class="text-gray-600"></span></div>
+        <div><label class="font-semibold text-gray-700">Code:</label> <span id="secDetailCode" class="text-gray-600 font-mono"></span></div>
+        <div><label class="font-semibold text-gray-700">Attempted By:</label> <span id="secDetailEmail" class="text-gray-600"></span></div>
+        <div><label class="font-semibold text-gray-700">IP Address:</label> <span id="secDetailIp" class="text-gray-600 font-mono"></span></div>
+        <div><label class="font-semibold text-gray-700">Date:</label> <span id="secDetailDate" class="text-gray-600"></span></div>
+        <div><label class="font-semibold text-gray-700">Status:</label> <span id="secDetailStatus" class="text-gray-600"></span></div>
+        <div><label class="font-semibold text-gray-700">Owner:</label> <span id="secDetailOwner" class="text-gray-600"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ============================================================
      PANEL DE NOTIFICATIONS (le même que dans dashboard)
      ============================================================ -->
@@ -1414,6 +1550,12 @@
   let notifHasMore = false;
   let notifList = [];
 
+  // Security Alerts variables
+  let currentSecPage = 1;
+  let totalSecPages = 1;
+  let securityAlerts = [];
+  let secOffset = 0;
+
   // Autocomplétion variables
   let userSuggestionsTimeout = null;
 
@@ -1466,6 +1608,7 @@
     if (tab === 'analytics') loadStats();
     if (tab === 'apikeys') { loadApiProviders(); loadApiStats(); }
     if (tab === 'messages') { loadMessagesStats(); loadMessages(); }
+    if (tab === 'security') { loadSecurityAlerts(); }
     if (tab === 'notifications') { loadAdminNotifications(); }
     
     setTimeout(initLucide, 100);
@@ -1614,7 +1757,6 @@
     const expires_days = document.getElementById('vipExpiresDays').value ? parseInt(document.getElementById('vipExpiresDays').value) : null;
     const assigned_email = document.getElementById('vipAssignedEmail').value.trim() || null;
     
-    // Valider l'email si fourni (format basique)
     if (assigned_email && (!assigned_email.includes('@') || !assigned_email.includes('.'))) {
       showToast('Please enter a valid email address', true);
       return;
@@ -1633,25 +1775,22 @@
         document.getElementById('generatedCodeValue').innerText = codeData.code;
         document.getElementById('generatedCode').classList.remove('hidden');
         
-        // Afficher les informations d'assignation
         const assignInfo = document.getElementById('assignInfo');
         if (codeData.assigned_email) {
           assignInfo.innerHTML = `<span class="text-xs text-amber-600">
             <i data-lucide="user" class="w-3 h-3 inline mr-1"></i>
-            Assigné à: ${escapeHtml(codeData.assigned_email)}
+            Assigned to: ${escapeHtml(codeData.assigned_email)}
           </span>`;
         } else {
           assignInfo.innerHTML = `<span class="text-xs text-gray-400">
             <i data-lucide="globe" class="w-3 h-3 inline mr-1"></i>
-            Sans restriction d'email
+            No email restriction
           </span>`;
         }
         setTimeout(initLucide, 50);
         
         loadVipCodes();
         showToast(data.message || 'Code generated successfully!');
-        
-        // Réinitialiser le champ email après génération
         document.getElementById('vipAssignedEmail').value = '';
       } else {
         showToast(data.error || 'Error generating code', true);
@@ -1677,7 +1816,7 @@
   }
 
   // ============================================================
-  // AUTOCOMPLÉTION DES UTILISATEURS POUR LE CHAMP EMAIL
+  // AUTOCOMPLÉTION DES UTILISATEURS
   // ============================================================
   
   document.getElementById('vipAssignedEmail')?.addEventListener('input', function(e) {
@@ -2217,7 +2356,228 @@
   function refreshApiProviders() { loadApiProviders(); loadApiStats(); }
 
   // ============================================================
-  // NOUVELLE SECTION: NOTIFICATIONS ADMIN
+  // SECURITY ALERTS
+  // ============================================================
+  
+  async function loadSecurityAlerts(reset = true) {
+    try {
+      if (reset) {
+        secOffset = 0;
+        securityAlerts = [];
+        document.getElementById('securityAlertsTableBody').innerHTML = `
+          <tr><td colspan="7" class="text-center py-8 text-gray-500">
+            <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500"></i>
+            <p>Loading security alerts...</p>
+          </td></tr>
+        `;
+      }
+      
+      // Fetch VIP security alerts from notifications with type 'vip_security_alert'
+      const response = await fetch(`/api/notifications?limit=20&offset=${secOffset}&unread_only=false`);
+      const data = await response.json();
+      
+      if (data.success) {
+        // Filter only vip_security_alert notifications
+        const vipAlerts = data.notifications.filter(n => n.type === 'vip_security_alert');
+        
+        if (reset) {
+          securityAlerts = vipAlerts;
+        } else {
+          securityAlerts = [...securityAlerts, ...vipAlerts];
+        }
+        
+        renderSecurityAlerts();
+        
+        // Update stats
+        updateSecurityStats();
+        
+        // Update pagination
+        const pag = data.pagination;
+        document.getElementById('secPaginationInfo').innerHTML = `Showing ${(pag.current_page-1)*pag.per_page+1}-${Math.min(pag.current_page*pag.per_page, pag.total)} of ${pag.total}`;
+        document.getElementById('secPrevBtn').disabled = !pag.has_prev;
+        document.getElementById('secNextBtn').disabled = !pag.has_next;
+        
+        // Update badges
+        updateSecurityBadges();
+      } else {
+        document.getElementById('securityAlertsTableBody').innerHTML = `
+          <tr><td colspan="7" class="text-center py-8 text-red-500">
+            <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3 text-red-300"></i>
+            <p>Error loading security alerts: ${data.error || 'Unknown error'}</p>
+          </td></tr>
+        `;
+      }
+    } catch(e) {
+      console.error('Error loading security alerts:', e);
+      document.getElementById('securityAlertsTableBody').innerHTML = `
+        <tr><td colspan="7" class="text-center py-8 text-red-500">
+          <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3 text-red-300"></i>
+          <p>Network error loading security alerts</p>
+        </td></tr>
+      `;
+    }
+    setTimeout(initLucide, 50);
+  }
+
+  function renderSecurityAlerts() {
+    const tbody = document.getElementById('securityAlertsTableBody');
+    
+    if (securityAlerts.length === 0) {
+      tbody.innerHTML = `
+        <tr><td colspan="7" class="text-center py-8 text-gray-500">
+          <i data-lucide="shield-check" class="w-12 h-12 mx-auto mb-3 text-green-300"></i>
+          <p class="text-lg font-medium">No security alerts</p>
+          <p class="text-sm">All VIP codes are secure.</p>
+        </td></tr>
+      `;
+      return;
+    }
+    
+    tbody.innerHTML = securityAlerts.map(alert => {
+      const extra = alert.extra_data || {};
+      const severity = getAlertSeverity(extra);
+      const status = alert.is_read ? 'resolved' : 'active';
+      
+      return `
+        <tr class="border-b hover:bg-gray-50">
+          <td><span class="status-badge alert-${severity}">${severity.toUpperCase()}</span></td>
+          <td class="font-mono text-xs">${escapeHtml(extra.masked_code || extra.code || 'N/A')}</td>
+          <td class="text-gray-600">${escapeHtml(extra.attempted_email || 'Unknown')}</td>
+          <td class="text-gray-500 text-xs font-mono">${escapeHtml(extra.attempted_ip || 'N/A')}</td>
+          <td class="text-gray-500 text-sm">${new Date(alert.created_at).toLocaleString()}</td>
+          <td><span class="status-badge ${status === 'resolved' ? 'alert-resolved' : 'alert-critical'}">${status === 'resolved' ? 'Resolved' : 'Active'}</span></td>
+          <td>
+            <div class="flex gap-1">
+              <button onclick="viewSecurityAlert(${alert.id})" class="btn-icon" title="View Details"><i data-lucide="eye" class="w-4 h-4 text-blue-600"></i></button>
+              <button onclick="resolveSecurityAlert(${alert.id})" class="btn-icon" title="Mark as Resolved"><i data-lucide="check" class="w-4 h-4 text-green-600"></i></button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    setTimeout(initLucide, 50);
+  }
+
+  function getAlertSeverity(extra) {
+    // Determine severity based on attempt patterns
+    if (extra.attempted_email) {
+      return 'high';
+    }
+    return 'medium';
+  }
+
+  function updateSecurityStats() {
+    const total = securityAlerts.length;
+    const unresolved = securityAlerts.filter(a => !a.is_read).length;
+    const resolved = securityAlerts.filter(a => a.is_read).length;
+    const critical = securityAlerts.filter(a => !a.is_read && a.type === 'vip_security_alert').length;
+    
+    document.getElementById('secTotal').innerText = total;
+    document.getElementById('secCritical').innerText = critical;
+    document.getElementById('secUnresolved').innerText = unresolved;
+    document.getElementById('secResolved').innerText = resolved;
+  }
+
+  async function updateSecurityBadges() {
+    try {
+      const response = await fetch('/api/notifications/unread-count');
+      const data = await response.json();
+      if (data.success) {
+        const count = data.count;
+        
+        // Badge sidebar security
+        const sidebarBadge = document.getElementById('sidebar-security-badge');
+        if (sidebarBadge) {
+          sidebarBadge.textContent = count > 0 ? count : '0';
+          sidebarBadge.classList.toggle('hidden', count === 0);
+        }
+        
+        // Badge More menu security
+        const moreBadge = document.getElementById('more-security-badge');
+        if (moreBadge) {
+          moreBadge.textContent = count > 0 ? count : '0';
+          moreBadge.classList.toggle('hidden', count === 0);
+        }
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  async function viewSecurityAlert(id) {
+    try {
+      const response = await fetch(`/api/notifications/${id}`);
+      const data = await response.json();
+      if (data.success) {
+        const alert = data.notification || data;
+        const extra = alert.extra_data || {};
+        
+        document.getElementById('secDetailSeverity').innerHTML = `<span class="status-badge alert-high">HIGH</span>`;
+        document.getElementById('secDetailCode').innerHTML = escapeHtml(extra.code || 'N/A');
+        document.getElementById('secDetailEmail').innerHTML = escapeHtml(extra.attempted_email || 'Unknown');
+        document.getElementById('secDetailIp').innerHTML = escapeHtml(extra.attempted_ip || 'N/A');
+        document.getElementById('secDetailDate').innerHTML = new Date(alert.created_at).toLocaleString();
+        document.getElementById('secDetailStatus').innerHTML = alert.is_read ? '<span class="status-badge alert-resolved">Resolved</span>' : '<span class="status-badge alert-critical">Active</span>';
+        document.getElementById('secDetailOwner').innerHTML = `User ID: ${alert.user_id}`;
+        
+        document.getElementById('securityDetailModal').classList.add('show');
+      }
+    } catch(e) {
+      console.error(e);
+      showToast('Error loading alert details', true);
+    }
+  }
+
+  function closeSecurityModal() {
+    document.getElementById('securityDetailModal').classList.remove('show');
+  }
+
+  async function resolveSecurityAlert(id) {
+    try {
+      const response = await fetch(`/api/notifications/${id}/read`, { method: 'PUT' });
+      const data = await response.json();
+      if (data.success) {
+        showToast('Security alert marked as resolved');
+        loadSecurityAlerts(true);
+        updateSecurityBadges();
+      }
+    } catch(e) {
+      showToast('Error resolving alert', true);
+    }
+  }
+
+  async function markAllSecurityResolved() {
+    if (!confirm('Mark all security alerts as resolved?')) return;
+    try {
+      const response = await fetch('/api/notifications/read-all', { method: 'PUT' });
+      const data = await response.json();
+      if (data.success) {
+        showToast('All security alerts marked as resolved');
+        loadSecurityAlerts(true);
+        updateSecurityBadges();
+      }
+    } catch(e) {
+      showToast('Error marking all as resolved', true);
+    }
+  }
+
+  function refreshSecurityAlerts() {
+    loadSecurityAlerts(true);
+  }
+
+  function prevSecPage() {
+    if (secOffset > 20) {
+      secOffset = Math.max(0, secOffset - 40);
+      loadSecurityAlerts(true);
+    } else {
+      showToast('Already at first page');
+    }
+  }
+
+  function nextSecPage() {
+    loadSecurityAlerts(false);
+  }
+
+  // ============================================================
+  // NOTIFICATIONS ADMIN
   // ============================================================
   
   async function loadAdminNotifications(reset = true) {
@@ -2253,7 +2613,6 @@
         document.getElementById('notifPrevBtn').disabled = !pag.has_prev;
         document.getElementById('notifNextBtn').disabled = !pag.has_next;
         
-        // Mettre à jour les badges
         updateNotifBadges();
       } else {
         document.getElementById('admin-notif-container').innerHTML = `
@@ -2325,7 +2684,8 @@
       'forge_failed': 'error',
       'new_contact_message': 'info',
       'system': 'system',
-      'chat_message': 'info'
+      'chat_message': 'info',
+      'vip_security_alert': 'warning'
     };
     return types[type] || 'system';
   }
@@ -2336,7 +2696,8 @@
       'forge_failed': 'alert-circle',
       'new_contact_message': 'mail',
       'system': 'bell',
-      'chat_message': 'message-circle'
+      'chat_message': 'message-circle',
+      'vip_security_alert': 'shield-alert'
     };
     return icons[type] || 'bell';
   }
@@ -2362,6 +2723,7 @@
         if (notif) notif.is_read = true;
         renderAdminNotifications();
         updateNotifBadges();
+        updateSecurityBadges();
       }
     } catch(e) { console.error(e); }
   }
@@ -2374,6 +2736,7 @@
         notifList.forEach(n => n.is_read = true);
         renderAdminNotifications();
         updateNotifBadges();
+        updateSecurityBadges();
         showToast('All notifications marked as read');
       }
     } catch(e) { console.error(e); }
@@ -2388,6 +2751,7 @@
         notifList = notifList.filter(n => n.id !== id);
         renderAdminNotifications();
         updateNotifBadges();
+        updateSecurityBadges();
       }
     } catch(e) { console.error(e); }
   }
@@ -2401,6 +2765,7 @@
         notifList = [];
         renderAdminNotifications();
         updateNotifBadges();
+        updateSecurityBadges();
         showToast('All notifications deleted');
       }
     } catch(e) { console.error(e); }
@@ -2411,7 +2776,6 @@
   }
 
   function prevNotifPage() {
-    // Pour les notifications, on gère avec offset
     if (notifOffset > 20) {
       notifOffset = Math.max(0, notifOffset - 40);
       loadAdminNotifications(true);
@@ -2435,28 +2799,24 @@
       if (data.success) {
         const count = data.count;
         
-        // Badge navbar
         const navBadge = document.getElementById('admin-notif-count');
         if (navBadge) {
           navBadge.textContent = count > 0 ? count : '0';
           navBadge.classList.toggle('hidden', count === 0);
         }
         
-        // Badge sidebar
         const sidebarBadge = document.getElementById('sidebar-notif-badge');
         if (sidebarBadge) {
           sidebarBadge.textContent = count > 0 ? count : '0';
           sidebarBadge.classList.toggle('hidden', count === 0);
         }
         
-        // Badge More menu
         const moreBadge = document.getElementById('more-notif-badge');
         if (moreBadge) {
           moreBadge.textContent = count > 0 ? count : '0';
           moreBadge.classList.toggle('hidden', count === 0);
         }
         
-        // Badge header du panneau
         const headerBadge = document.getElementById('notif-badge-header');
         if (headerBadge) {
           headerBadge.textContent = count > 0 ? count : '0';
@@ -2466,7 +2826,7 @@
   }
 
   // ============================================================
-  // PANEL DE NOTIFICATIONS (glissant depuis la droite)
+  // PANEL DE NOTIFICATIONS
   // ============================================================
   
   let notifPanelOpen = false;
@@ -2578,6 +2938,7 @@
       if (data.success) {
         await loadPanelNotifications();
         updateNotifBadges();
+        updateSecurityBadges();
       }
     } catch(e) { console.error(e); }
   }
@@ -2590,6 +2951,7 @@
       if (data.success) {
         await loadPanelNotifications();
         updateNotifBadges();
+        updateSecurityBadges();
       }
     } catch(e) { console.error(e); }
   }
@@ -2601,6 +2963,7 @@
       if (data.success) {
         await loadPanelNotifications();
         updateNotifBadges();
+        updateSecurityBadges();
         showToast('Toutes les notifications marquées comme lues');
       }
     } catch(e) { console.error(e); }
@@ -2614,6 +2977,7 @@
       if (data.success) {
         await loadPanelNotifications();
         updateNotifBadges();
+        updateSecurityBadges();
         showToast('Toutes les notifications supprimées');
       }
     } catch(e) { console.error(e); }
@@ -2648,7 +3012,6 @@
   // EVENT LISTENERS
   // ============================================================
   
-  // Bouton de notification dans la navbar
   document.getElementById('admin-notif-bell')?.addEventListener('click', (e) => {
     e.stopPropagation();
     if (notifPanelOpen) {
@@ -2658,19 +3021,12 @@
     }
   });
 
-  // Fermeture du panneau
   document.getElementById('close-notif-panel-btn')?.addEventListener('click', closeNotifPanel);
   document.getElementById('notif-overlay')?.addEventListener('click', closeNotifPanel);
-
-  // Mark all read
   document.getElementById('mark-all-read-btn')?.addEventListener('click', markAllPanelNotifRead);
-
-  // Delete all
   document.getElementById('delete-all-notif-btn')?.addEventListener('click', deleteAllPanelNotif);
-
-  // Load more
   document.getElementById('load-more-notif-btn')?.addEventListener('click', () => {
-    loadPanelNotifications(); // Recharge avec offset
+    loadPanelNotifications();
   });
 
   // ============================================================
@@ -2682,9 +3038,10 @@
     loadUsers();
     loadStats();
     updateNotifBadges();
+    updateSecurityBadges();
     
-    // Rafraîchir les badges toutes les 30s
     setInterval(updateNotifBadges, 30000);
+    setInterval(updateSecurityBadges, 30000);
   });
   
   setTimeout(initLucide, 100);
