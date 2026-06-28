@@ -1,0 +1,2180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>Messages · Mindus Forge</title>
+  <meta name="description" content="Direct messaging between Mindus Forge users">
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      height: 100%;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      min-height: 100vh;
+      height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .content-wrapper {
+      position: relative;
+      z-index: 1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ============================================================
+       SIDEBAR STYLES
+       ============================================================ */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: -400px;
+      width: 350px;
+      height: 100vh;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 50;
+      padding: 2rem 1.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar.open { right: 0; }
+    
+    .sidebar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 1rem;
+    }
+
+    .sidebar-footer {
+      flex-shrink: 0;
+      padding-top: 1rem;
+      border-top: 1px solid #e5e7eb;
+      margin-top: 0.5rem;
+    }
+
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.75rem;
+      transition: all 0.2s;
+      color: #374151;
+      text-decoration: none;
+    }
+    .sidebar-link:hover {
+      background: #f3f4f6;
+    }
+    .sidebar-link i {
+      flex-shrink: 0;
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+    .sidebar-link.active {
+      background: #f3f4f6;
+      color: #111827;
+    }
+
+    .admin-link {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 12px;
+    }
+    .admin-link:hover {
+      background: linear-gradient(135deg, #334155, #1e293b);
+      transform: translateX(4px);
+    }
+    .admin-link i {
+      color: #f59e0b;
+    }
+
+    .contact-link {
+      background: linear-gradient(135deg, #059669, #047857);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 12px;
+    }
+    .contact-link:hover {
+      background: linear-gradient(135deg, #10b981, #059669);
+      transform: translateX(4px);
+    }
+    .contact-link i {
+      color: #a7f3d0;
+    }
+
+    .sidebar-divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #e5e7eb, transparent);
+      margin: 0.75rem 0;
+    }
+
+    /* ============================================================
+       NAVBAR STYLES
+       ============================================================ */
+    nav.main-nav {
+      background: rgba(255, 255, 255, 0.7) !important;
+      backdrop-filter: blur(10px) !important;
+      -webkit-backdrop-filter: blur(10px) !important;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    #mobile-menu {
+      background: rgba(255, 255, 255, 0.95) !important;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+    }
+
+    /* ============================================================
+       NOTIFICATIONS BADGE
+       ============================================================ */
+    .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 0.1rem 0.3rem;
+      border-radius: 9999px;
+      border: 2px solid white;
+      min-width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .notification-badge.hidden { display: none; }
+
+    .notif-bell-btn {
+      position: relative;
+      padding: 0.5rem;
+      border-radius: 9999px;
+      transition: all 0.2s;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #4b5563;
+    }
+    .notif-bell-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: #1f2937;
+    }
+
+    /* ============================================================
+       CREDITS DISPLAY
+       ============================================================ */
+    .credits-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(0, 0, 0, 0.05);
+      padding: 0.5rem 1rem;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-right: 0.5rem;
+    }
+    .credits-nav-item:hover {
+      background: rgba(0, 0, 0, 0.1);
+      transform: translateY(-1px);
+    }
+    .credits-nav-amount {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #1e293b;
+    }
+    .credits-nav-label {
+      font-size: 0.7rem;
+      color: #64748b;
+    }
+    .vip-dot {
+      width: 8px;
+      height: 8px;
+      background: #f59e0b;
+      border-radius: 50%;
+      display: inline-block;
+      margin-left: 4px;
+    }
+
+    /* ============================================================
+       CREDIT POPUP
+       ============================================================ */
+    .credit-popup {
+      position: absolute;
+      top: 60px;
+      right: 80px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
+      width: 280px;
+      z-index: 200;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .credit-popup.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    .credit-popup-header {
+      padding: 1rem;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-radius: 20px 20px 0 0;
+      color: white;
+    }
+    .credit-amount-large { font-size: 2rem; font-weight: 800; }
+    .credit-plan-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      border-radius: 40px;
+      padding: 0.2rem 0.7rem;
+      font-size: 0.7rem;
+      margin-top: 0.5rem;
+    }
+    .upgrade-message {
+      background: #fef3c7;
+      padding: 0.75rem;
+      margin: 0.75rem;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      color: #92400e;
+    }
+    .popup-action-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: transparent;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+      color: #1e293b;
+      text-align: left;
+    }
+    .popup-action-btn:hover { background: #f1f5f9; }
+    .popup-divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 0.5rem 1rem;
+    }
+
+    /* ============================================================
+       MESSAGERIE STYLES
+       ============================================================ */
+    .messages-container {
+      display: flex;
+      height: calc(100vh - 64px);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      border-radius: 1rem;
+      overflow: hidden;
+      margin: 0.5rem 1rem 0.5rem 1rem;
+    }
+
+    @media (min-width: 768px) {
+      .messages-container {
+        margin: 1rem 2rem 1rem 2rem;
+        border-radius: 1.5rem;
+      }
+    }
+
+    /* Conversations Sidebar */
+    .conversations-sidebar {
+      width: 100%;
+      border-right: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    @media (min-width: 768px) {
+      .conversations-sidebar {
+        width: 340px;
+        flex-shrink: 0;
+      }
+    }
+
+    .conversations-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      flex-shrink: 0;
+    }
+
+    .conversations-header h2 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .conversations-search {
+      position: relative;
+      margin-top: 0.75rem;
+    }
+
+    .conversations-search i {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      width: 1rem;
+      height: 1rem;
+    }
+
+    .conversations-search input {
+      width: 100%;
+      padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      background: rgba(255, 255, 255, 0.8);
+      transition: all 0.2s;
+    }
+
+    .conversations-search input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .new-message-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 0.75rem;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .new-message-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .conversations-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.5rem 0;
+    }
+
+    .conversations-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .conversations-list::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 10px;
+    }
+
+    .conversation-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1.25rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border-left: 3px solid transparent;
+      position: relative;
+    }
+
+    .conversation-item:hover {
+      background: rgba(0, 0, 0, 0.03);
+    }
+
+    .conversation-item.active {
+      background: rgba(59, 130, 246, 0.08);
+      border-left-color: #3b82f6;
+    }
+
+    .conversation-item .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: white;
+    }
+
+    .conversation-item .avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .conversation-item .info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .conversation-item .info .name {
+      font-weight: 600;
+      color: #0f172a;
+      font-size: 0.875rem;
+    }
+
+    .conversation-item .info .preview {
+      color: #64748b;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .conversation-item .meta {
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .conversation-item .meta .time {
+      font-size: 0.65rem;
+      color: #94a3b8;
+    }
+
+    .conversation-item .meta .unread-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      background: #3b82f6;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      border-radius: 9999px;
+      margin-top: 4px;
+    }
+
+    .conversation-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 1.5rem;
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    .conversation-empty i {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 1rem;
+      color: #cbd5e1;
+    }
+
+    /* Chat Area */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.3);
+      min-width: 0;
+    }
+
+    .chat-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      color: #94a3b8;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    .chat-empty i {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 1rem;
+      color: #cbd5e1;
+    }
+
+    .chat-empty h3 {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 0.5rem;
+    }
+
+    .chat-header {
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .chat-header .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: white;
+    }
+
+    .chat-header .avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .chat-header .name {
+      font-weight: 600;
+      color: #0f172a;
+      font-size: 0.9375rem;
+    }
+
+    .chat-header .status {
+      font-size: 0.7rem;
+      color: #94a3b8;
+    }
+
+    .chat-header .actions {
+      margin-left: auto;
+      display: flex;
+      gap: 0.25rem;
+    }
+
+    .chat-header .actions button {
+      padding: 0.4rem;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      border-radius: 0.5rem;
+      transition: all 0.2s;
+    }
+
+    .chat-header .actions button:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: #1e293b;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .chat-messages::-webkit-scrollbar {
+      width: 4px;
+    }
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 10px;
+    }
+
+    .message-bubble {
+      max-width: 75%;
+      padding: 0.6rem 0.9rem;
+      border-radius: 1rem;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      word-wrap: break-word;
+      animation: fadeInMessage 0.2s ease-out;
+    }
+
+    @keyframes fadeInMessage {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message-bubble.sent {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 0.25rem;
+    }
+
+    .message-bubble.received {
+      background: rgba(255, 255, 255, 0.9);
+      color: #0f172a;
+      align-self: flex-start;
+      border-bottom-left-radius: 0.25rem;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .message-bubble .time {
+      font-size: 0.6rem;
+      opacity: 0.7;
+      margin-top: 0.25rem;
+      display: block;
+    }
+
+    .message-bubble.sent .time {
+      text-align: right;
+    }
+
+    .message-bubble.received .time {
+      text-align: left;
+    }
+
+    .chat-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: #94a3b8;
+      gap: 0.75rem;
+    }
+
+    .chat-loading .spinner {
+      width: 24px;
+      height: 24px;
+      border: 2px solid #e2e8f0;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .chat-input-area {
+      padding: 0.75rem 1.25rem;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      flex-shrink: 0;
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-end;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .chat-input-area textarea {
+      flex: 1;
+      padding: 0.6rem 0.9rem;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      resize: none;
+      font-family: 'Inter', sans-serif;
+      min-height: 40px;
+      max-height: 120px;
+      background: rgba(255, 255, 255, 0.8);
+      transition: all 0.2s;
+    }
+
+    .chat-input-area textarea:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .chat-input-area .send-btn {
+      padding: 0.6rem 1rem;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      border: none;
+      border-radius: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chat-input-area .send-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .chat-input-area .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ============================================================
+       MODAL NEW MESSAGE
+       ============================================================ */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 1rem;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal-container {
+      background: white;
+      border-radius: 1.5rem;
+      max-width: 500px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 1.5rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .modal-header h3 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 0.5rem;
+      transition: all 0.2s;
+    }
+
+    .modal-close:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: #1e293b;
+    }
+
+    .modal-search-input {
+      width: 100%;
+      padding: 0.6rem 1rem;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .modal-search-input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .modal-user-list {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .modal-user-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .modal-user-list::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 10px;
+    }
+
+    .modal-user-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .modal-user-item:hover {
+      background: rgba(0, 0, 0, 0.03);
+    }
+
+    .modal-user-item .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: white;
+    }
+
+    .modal-user-item .avatar img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .modal-user-item .info {
+      flex: 1;
+    }
+
+    .modal-user-item .info .name {
+      font-weight: 500;
+      color: #0f172a;
+      font-size: 0.875rem;
+    }
+
+    .modal-user-item .info .email {
+      color: #94a3b8;
+      font-size: 0.75rem;
+    }
+
+    .modal-user-item .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .modal-user-item .status-dot.online { background: #10b981; }
+    .modal-user-item .status-dot.offline { background: #94a3b8; }
+
+    .modal-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: #94a3b8;
+    }
+
+    .modal-loading .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid #e2e8f0;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 0.75rem;
+    }
+
+    /* ============================================================
+       TOAST
+       ============================================================ */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 2000;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: white;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+      animation: slideInToast 0.3s ease-out;
+    }
+
+    .toast.success { background: #10b981; }
+    .toast.error { background: #ef4444; }
+    .toast.info { background: #3b82f6; }
+
+    @keyframes slideInToast {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .toast.hide {
+      animation: slideOutToast 0.3s ease-in forwards;
+    }
+
+    @keyframes slideOutToast {
+      from { transform: translateX(0); opacity: 1; }
+      to { transform: translateX(100%); opacity: 0; }
+    }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 768px) {
+      .messages-container {
+        flex-direction: column;
+        margin: 0.5rem 0.5rem 0.5rem 0.5rem;
+        border-radius: 0.75rem;
+        height: calc(100vh - 60px);
+      }
+
+      .conversations-sidebar {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .conversations-sidebar.hidden-mobile {
+        display: none;
+      }
+
+      .chat-area {
+        height: 100%;
+      }
+
+      .chat-area.hidden-mobile {
+        display: none;
+      }
+
+      .sidebar {
+        width: 300px;
+        right: -340px;
+        padding: 1.5rem 1rem;
+      }
+
+      .credits-nav-item span:not(.credits-nav-amount) {
+        display: none;
+      }
+
+      .credit-popup {
+        right: 10px;
+        width: 260px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .sidebar {
+        width: 280px;
+        right: -300px;
+        padding: 1rem 0.75rem;
+      }
+
+      .message-bubble {
+        max-width: 90%;
+        font-size: 0.8125rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="content-wrapper">
+  
+  <!-- Sidebar Overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <div id="sidebar" class="sidebar">
+    <div class="flex justify-between items-center mb-6 flex-shrink-0">
+      <div class="flex items-center">
+        <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+          <span class="text-white font-bold text-sm">MF</span>
+        </div>
+        <span class="ml-3 font-semibold text-gray-900">Menu</span>
+      </div>
+      <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+        <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+      </button>
+    </div>
+
+    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
+      <div class="flex-shrink-0">
+        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold" id="sidebar-avatar">U</div>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
+        <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
+      </div>
+    </div>
+
+    <div class="sidebar-content">
+      <div class="space-y-1">
+        <a href="/dashboard" class="sidebar-link">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Dashboard</span>
+        </a>
+        <a href="/mindus_forge" class="sidebar-link">
+          <i data-lucide="hammer" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Mindus Forge</span>
+        </a>
+        <a href="/all_project" class="sidebar-link">
+          <i data-lucide="folder" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">My Projects</span>
+        </a>
+        <a href="/explore" class="sidebar-link">
+          <i data-lucide="compass" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Explore Hub</span>
+        </a>
+        <a href="/credits" class="sidebar-link">
+          <i data-lucide="coins" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Credits</span>
+        </a>
+        <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
+          <i data-lucide="crown" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">VIP Access</span>
+        </a>
+        
+        <div class="sidebar-divider"></div>
+
+        <a href="/messages" class="sidebar-link active">
+          <i data-lucide="message-circle" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Messages</span>
+          <span id="sidebar-unread-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+        </a>
+
+        <a href="/contact" class="contact-link sidebar-link">
+          <i data-lucide="mail" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Contact Support</span>
+          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
+        </a>
+        
+        <a href="/admin" class="admin-link sidebar-link">
+          <i data-lucide="shield" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Admin Panel</span>
+          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
+        </a>
+        
+        <div class="sidebar-divider"></div>
+
+        <a href="/parametre" class="sidebar-link">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Settings</span>
+        </a>
+        <a href="/api-keys" class="sidebar-link">
+          <i data-lucide="key" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">API Keys</span>
+        </a>
+        <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Token Guide</span>
+        </a>
+        <a href="/documentation" class="sidebar-link">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Documentation</span>
+        </a>
+        <a href="/about" class="sidebar-link">
+          <i data-lucide="info" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">About</span>
+        </a>
+        <a href="/pricing" class="sidebar-link">
+          <i data-lucide="credit-card" class="w-5 h-5"></i>
+          <span class="text-sm font-medium">Pricing</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+        <i data-lucide="log-out" class="w-5 h-5"></i>
+        <span class="text-sm font-medium">Logout</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ==================== NAVBAR ==================== -->
+  <nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
+    <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
+      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
+        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
+          Mindus Forge
+        </span>
+      </div>
+
+      <div class="hidden md:flex items-center space-x-10">
+        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
+        <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
+        <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
+        <a href="/explore" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Explore</a>
+        <a href="/credits" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Credits</a>
+        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
+        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
+      </div>
+
+      <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
+        <div class="credits-nav-item" id="credits-nav-trigger">
+          <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+          <div>
+            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
+            <span class="credits-nav-label"> credits</span>
+          </div>
+          <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
+        </div>
+
+        <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span id="notification-count" class="notification-badge hidden">0</span>
+        </button>
+
+        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="hidden md:hidden mt-2 mx-4 p-4 rounded-xl shadow-lg">
+      <div class="flex flex-col space-y-2">
+        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
+        <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
+        <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
+        <a href="/explore" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Explore</a>
+        <a href="/credits" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Credits</a>
+        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
+        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
+        <a href="/messages" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Messages</a>
+        <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
+        <a href="/contact" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-emerald-600 font-medium">Contact Support</a>
+        <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+          <span>Logout</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- CREDIT POPUP -->
+  <div id="credit-popup" class="credit-popup">
+    <div class="credit-popup-header">
+      <div class="flex justify-between items-center">
+        <span class="text-sm font-medium">Your Credits</span>
+        <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
+      <div>
+        <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+      </div>
+    </div>
+    <div class="p-3">
+      <div id="upgrade-message-container" class="upgrade-message" style="display: none;">
+        <div class="flex items-start gap-2">
+          <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
+          <div>
+            <strong>Upgrade for more features</strong><br>
+            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+          </div>
+        </div>
+      </div>
+      
+      <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
+        <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+        <span>Credits Management</span>
+      </button>
+      <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
+        <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+        <span>View Pricing Plans</span>
+      </button>
+      <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
+        <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+        <span>VIP Access</span>
+      </button>
+      <div class="popup-divider"></div>
+      <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
+        <i data-lucide="chevron-down" class="w-5 h-5"></i>
+        <span>Close</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PANEL DE NOTIFICATIONS
+       ============================================================ -->
+  <div id="notifications-container"></div>
+  {% include 'notifications_panel.html' %}
+
+  <!-- ============================================================
+       MODAL NOUVEAU MESSAGE
+       ============================================================ -->
+  <div id="newMessageModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3>New Message</h3>
+        <button class="modal-close" onclick="closeNewMessageModal()">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div>
+        <input type="text" id="searchUsersInput" class="modal-search-input" placeholder="Search by name or email..." autocomplete="off">
+        <div id="userSearchResults" class="modal-user-list">
+          <div class="modal-loading">
+            <div class="spinner"></div>
+            <p>Start typing to search for users...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       MAIN MESSAGES CONTAINER
+       ============================================================ -->
+  <main class="pt-20 pb-2 relative z-10 flex-1 overflow-hidden">
+    <div class="messages-container">
+      
+      <!-- Conversations Sidebar -->
+      <div id="conversationsSidebar" class="conversations-sidebar">
+        <div class="conversations-header">
+          <h2>Messages</h2>
+          <div class="conversations-search">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <input type="text" id="searchConversations" placeholder="Search conversations..." autocomplete="off">
+          </div>
+          <button class="new-message-btn" onclick="openNewMessageModal()">
+            <i data-lucide="pen" class="w-4 h-4"></i>
+            New message
+          </button>
+        </div>
+
+        <div id="conversationsList" class="conversations-list">
+          <div class="conversation-empty">
+            <i data-lucide="message-circle" class="w-12 h-12"></i>
+            <p>No conversations yet</p>
+            <p class="text-xs text-gray-400 mt-1">Start a new conversation</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Area -->
+      <div id="chatArea" class="chat-area">
+        <!-- Chat Empty State -->
+        <div id="chatEmptyState" class="chat-empty">
+          <i data-lucide="message-square" class="w-16 h-16"></i>
+          <h3>Your messages</h3>
+          <p class="text-sm max-w-sm">Select a conversation to start chatting, or send a new message to someone.</p>
+        </div>
+
+        <!-- Chat Active (hidden by default) -->
+        <div id="chatActive" style="display: none;" class="flex flex-col h-full">
+          <!-- Chat Header -->
+          <div id="chatHeader" class="chat-header">
+            <div class="avatar" id="chatAvatar" style="background: #3b82f6;">
+              <span>U</span>
+            </div>
+            <div>
+              <div class="name" id="chatUserName">User</div>
+              <div class="status" id="chatUserStatus">Online</div>
+            </div>
+            <div class="actions">
+              <button onclick="deleteCurrentConversation()" title="Delete conversation">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Messages -->
+          <div id="chatMessages" class="chat-messages">
+            <div class="chat-loading">
+              <div class="spinner"></div>
+              <span>Loading messages...</span>
+            </div>
+          </div>
+
+          <!-- Input -->
+          <div class="chat-input-area">
+            <textarea id="chatInput" rows="1" placeholder="Type a message..." maxlength="2000"></textarea>
+            <button class="send-btn" id="sendMessageBtn" disabled>
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer simple -->
+  <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 py-2 flex-shrink-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center">
+        <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+  // ============================================================
+  // ÉTATS GLOBAUX
+  // ============================================================
+  let currentUser = null;
+  let conversations = [];
+  let currentConversationUuid = null;
+  let currentOtherUser = null;
+  let messages = [];
+  let isLoadingMessages = false;
+  let hasMoreMessages = false;
+  let beforeMessageId = null;
+  let unreadCount = 0;
+  let pollingInterval = null;
+  let searchTimeout = null;
+  let currentPlanType = 'free_tier';
+  let isVip = false;
+
+  // ============================================================
+  // INITIALISATION
+  // ============================================================
+  async function init() {
+    try {
+      await loadUserInfo();
+      await loadCredits();
+      await loadConversations();
+      await updateUnreadCount();
+      startPolling();
+      
+      // Vérifier si une conversation est spécifiée dans l'URL
+      const pathSegments = window.location.pathname.split('/').filter(s => s.length > 0);
+      if (pathSegments.length > 0 && pathSegments[0] === 'messages' && pathSegments.length > 1) {
+        const uuid = pathSegments[1];
+        const conv = conversations.find(c => c.uuid === uuid);
+        if (conv) {
+          selectConversation(uuid);
+        } else {
+          // Attendre que les conversations soient chargées
+          const checkConv = setInterval(() => {
+            const found = conversations.find(c => c.uuid === uuid);
+            if (found) {
+              clearInterval(checkConv);
+              selectConversation(uuid);
+            }
+          }, 500);
+          setTimeout(() => clearInterval(checkConv), 5000);
+        }
+      }
+      
+      // Event listeners
+      setupEventListeners();
+      initLucide();
+      
+      console.log('💬 Messagerie initialisée');
+    } catch (error) {
+      console.error('❌ Erreur initialisation:', error);
+      showToast('Error loading messages', 'error');
+    }
+  }
+
+  // ============================================================
+  // AUTH & USER INFO
+  // ============================================================
+  async function loadUserInfo() {
+    try {
+      const response = await fetch('/api/session-status');
+      const data = await response.json();
+      if (data.logged_in && data.user) {
+        currentUser = data.user;
+        document.getElementById('sidebar-name').innerText = currentUser.name || 'User';
+        document.getElementById('sidebar-email').innerText = currentUser.email || 'Email not set';
+        document.getElementById('sidebar-avatar').innerHTML = (currentUser.name || 'U').charAt(0).toUpperCase();
+      } else {
+        window.location.href = '/connect';
+      }
+    } catch (error) {
+      console.error('Error loading user info:', error);
+      window.location.href = '/connect';
+    }
+  }
+
+  // ============================================================
+  // CREDITS
+  // ============================================================
+  async function loadCredits() {
+    try {
+      const response = await fetch('/payments/credits');
+      const data = await response.json();
+      if (data.success) {
+        document.getElementById('nav-credits-amount').textContent = data.forge_credits;
+        document.getElementById('popup-credits-amount').textContent = data.forge_credits;
+        const badge = document.getElementById('popup-plan-badge');
+        if (data.is_vip) {
+          badge.textContent = (data.plan_name || 'VIP').toUpperCase();
+          badge.style.background = 'rgba(245, 158, 11, 0.3)';
+          document.getElementById('nav-vip-indicator').style.display = 'inline-block';
+          isVip = true;
+        } else {
+          badge.textContent = (data.plan_name || 'Free').toUpperCase();
+          badge.style.background = 'rgba(255,255,255,0.2)';
+          document.getElementById('nav-vip-indicator').style.display = 'none';
+          isVip = false;
+        }
+        currentPlanType = data.plan_type || 'free_tier';
+        
+        const upgradeMsg = document.getElementById('upgrade-message-container');
+        if (upgradeMsg) {
+          upgradeMsg.style.display = (currentPlanType === 'free_tier' || (data.forge_credits <= 5 && !isVip)) ? 'block' : 'none';
+        }
+      }
+    } catch (error) {
+      console.error('Error loading credits:', error);
+    }
+  }
+
+  // ============================================================
+  // CONVERSATIONS
+  // ============================================================
+  async function loadConversations() {
+    try {
+      const response = await fetch('/api/messages/conversations');
+      const data = await response.json();
+      if (data.success) {
+        conversations = data.conversations || [];
+        renderConversations();
+      }
+    } catch (error) {
+      console.error('Error loading conversations:', error);
+      showToast('Error loading conversations', 'error');
+    }
+  }
+
+  function renderConversations() {
+    const container = document.getElementById('conversationsList');
+    const searchTerm = document.getElementById('searchConversations').value.toLowerCase();
+    
+    let filtered = conversations;
+    if (searchTerm) {
+      filtered = conversations.filter(c => 
+        (c.other_user?.name || '').toLowerCase().includes(searchTerm) ||
+        (c.last_message_preview || '').toLowerCase().includes(searchTerm)
+      );
+    }
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="conversation-empty">
+          <i data-lucide="message-circle" class="w-12 h-12"></i>
+          <p>${searchTerm ? 'No conversations found' : 'No conversations yet'}</p>
+          <p class="text-xs text-gray-400 mt-1">${searchTerm ? 'Try a different search' : 'Start a new conversation'}</p>
+        </div>
+      `;
+      setTimeout(initLucide, 50);
+      return;
+    }
+
+    container.innerHTML = filtered.map(conv => {
+      const isActive = conv.uuid === currentConversationUuid;
+      const other = conv.other_user || {};
+      const initial = (other.name || other.username || 'U').charAt(0).toUpperCase();
+      const avatarColor = getAvatarColor(other.id || 0);
+      const unread = conv.unread_count || 0;
+      
+      return `
+        <div class="conversation-item ${isActive ? 'active' : ''}" data-uuid="${conv.uuid}" onclick="selectConversation('${conv.uuid}')">
+          <div class="avatar" style="background: ${avatarColor};">
+            ${other.avatar_url ? `<img src="${other.avatar_url}" alt="${other.name}">` : `<span>${initial}</span>`}
+          </div>
+          <div class="info">
+            <div class="name">${escapeHtml(other.name || other.username || 'Unknown User')}</div>
+            <div class="preview">${escapeHtml(conv.last_message_preview || 'No messages yet')}</div>
+          </div>
+          <div class="meta">
+            <div class="time">${conv.last_message_at ? formatTimeAgo(conv.last_message_at) : ''}</div>
+            ${unread > 0 ? `<div class="unread-badge">${unread}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+    setTimeout(initLucide, 50);
+  }
+
+  // ============================================================
+  // SELECTION DE CONVERSATION
+  // ============================================================
+  async function selectConversation(uuid) {
+    if (uuid === currentConversationUuid) return;
+    
+    currentConversationUuid = uuid;
+    const conv = conversations.find(c => c.uuid === uuid);
+    if (!conv) {
+      showToast('Conversation not found', 'error');
+      return;
+    }
+    
+    currentOtherUser = conv.other_user || {};
+    
+    // Mettre à jour l'URL
+    const newPath = `/messages/${uuid}`;
+    if (window.location.pathname !== newPath) {
+      history.pushState(null, '', newPath);
+    }
+    
+    // Afficher le chat
+    document.getElementById('chatEmptyState').style.display = 'none';
+    document.getElementById('chatActive').style.display = 'flex';
+    
+    // Mettre à jour l'en-tête du chat
+    const avatar = document.getElementById('chatAvatar');
+    const initial = (currentOtherUser.name || currentOtherUser.username || 'U').charAt(0).toUpperCase();
+    const avatarColor = getAvatarColor(currentOtherUser.id || 0);
+    avatar.style.background = avatarColor;
+    if (currentOtherUser.avatar_url) {
+      avatar.innerHTML = `<img src="${currentOtherUser.avatar_url}" alt="${currentOtherUser.name}">`;
+    } else {
+      avatar.innerHTML = `<span>${initial}</span>`;
+    }
+    document.getElementById('chatUserName').textContent = currentOtherUser.name || currentOtherUser.username || 'Unknown User';
+    document.getElementById('chatUserStatus').textContent = 'Online';
+    
+    // Mettre à jour la sidebar
+    renderConversations();
+    
+    // Charger les messages
+    await loadMessages(uuid);
+    
+    // Marquer comme lu
+    await markConversationAsRead(uuid);
+  }
+
+  // ============================================================
+  // MESSAGES
+  // ============================================================
+  async function loadMessages(uuid, beforeId = null) {
+    if (isLoadingMessages) return;
+    isLoadingMessages = true;
+    
+    const container = document.getElementById('chatMessages');
+    if (!beforeId) {
+      container.innerHTML = `
+        <div class="chat-loading">
+          <div class="spinner"></div>
+          <span>Loading messages...</span>
+        </div>
+      `;
+    }
+    
+    try {
+      let url = `/api/messages/conversations/${uuid}/messages?limit=30`;
+      if (beforeId) url += `&before_id=${beforeId}`;
+      
+      const response = await fetch(url);
+      const data = await response.json();
+      
+      if (data.success) {
+        if (beforeId) {
+          // Chargement infini: ajouter les messages au début
+          const oldHeight = container.scrollHeight;
+          const oldScrollTop = container.scrollTop;
+          const newMessages = data.messages || [];
+          messages = [...newMessages, ...messages];
+          renderMessages();
+          // Restaurer la position de scroll
+          container.scrollTop = container.scrollHeight - oldHeight + oldScrollTop;
+        } else {
+          messages = data.messages || [];
+          renderMessages();
+          // Scroll en bas
+          setTimeout(() => {
+            container.scrollTop = container.scrollHeight;
+          }, 100);
+        }
+        
+        hasMoreMessages = data.pagination?.has_more || false;
+        beforeMessageId = data.pagination?.before_id || null;
+        
+        // Mettre à jour la conversation dans la liste
+        if (data.conversation) {
+          const idx = conversations.findIndex(c => c.uuid === uuid);
+          if (idx !== -1) {
+            conversations[idx] = data.conversation;
+          }
+          renderConversations();
+        }
+        
+        // Marquer les messages comme lus
+        await markConversationAsRead(uuid);
+      } else {
+        showToast('Error loading messages', 'error');
+      }
+    } catch (error) {
+      console.error('Error loading messages:', error);
+      showToast('Error loading messages', 'error');
+    } finally {
+      isLoadingMessages = false;
+    }
+  }
+
+  function renderMessages() {
+    const container = document.getElementById('chatMessages');
+    
+    if (messages.length === 0) {
+      container.innerHTML = `
+        <div class="flex flex-col items-center justify-center h-full text-center text-gray-400">
+          <i data-lucide="message-circle" class="w-12 h-12 mb-3 text-gray-300"></i>
+          <p>No messages yet</p>
+          <p class="text-xs mt-1">Send a message to start the conversation</p>
+        </div>
+      `;
+      setTimeout(initLucide, 50);
+      return;
+    }
+    
+    container.innerHTML = messages.map(msg => {
+      const isSent = msg.sender_id === currentUser?.id;
+      return `
+        <div class="message-bubble ${isSent ? 'sent' : 'received'}">
+          ${escapeHtml(msg.content)}
+          <span class="time">${formatTime(msg.created_at)}</span>
+        </div>
+      `;
+    }).join('');
+    setTimeout(initLucide, 50);
+  }
+
+  // ============================================================
+  // ENVOI DE MESSAGE
+  // ============================================================
+  async function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const content = input.value.trim();
+    if (!content || !currentConversationUuid) return;
+    
+    const btn = document.getElementById('sendMessageBtn');
+    btn.disabled = true;
+    
+    try {
+      const response = await fetch(`/api/messages/conversations/${currentConversationUuid}/messages/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      
+      const data = await response.json();
+      if (data.success) {
+        input.value = '';
+        input.style.height = 'auto';
+        
+        // Ajouter le message localement
+        messages.push(data.message);
+        renderMessages();
+        setTimeout(() => {
+          const container = document.getElementById('chatMessages');
+          container.scrollTop = container.scrollHeight;
+        }, 50);
+        
+        // Mettre à jour la dernière conversation
+        await loadConversations();
+        renderConversations();
+      } else {
+        showToast(data.error || 'Failed to send message', 'error');
+      }
+    } catch (error) {
+      console.error('Error sending message:', error);
+      showToast('Error sending message', 'error');
+    } finally {
+      btn.disabled = false;
+      input.focus();
+    }
+  }
+
+  // ============================================================
+  // MARQUER COMME LU
+  // ============================================================
+  async function markConversationAsRead(uuid) {
+    try {
+      await fetch(`/api/messages/conversations/${uuid}/read`, { method: 'POST' });
+      await updateUnreadCount();
+    } catch (error) {
+      console.error('Error marking as read:', error);
+    }
+  }
+
+  // ============================================================
+  // SUPPRIMER CONVERSATION
+  // ============================================================
+  async function deleteCurrentConversation() {
+    if (!currentConversationUuid) return;
+    if (!confirm('Delete this conversation?')) return;
+    
+    try {
+      const response = await fetch(`/api/messages/conversations/${currentConversationUuid}`, {
+        method: 'DELETE'
+      });
+      const data = await response.json();
+      if (data.success) {
+        showToast('Conversation deleted');
+        currentConversationUuid = null;
+        currentOtherUser = null;
+        messages = [];
+        document.getElementById('chatActive').style.display = 'none';
+        document.getElementById('chatEmptyState').style.display = 'flex';
+        history.pushState(null, '', '/messages');
+        await loadConversations();
+        await updateUnreadCount();
+      }
+    } catch (error) {
+      console.error('Error deleting conversation:', error);
+      showToast('Error deleting conversation', 'error');
+    }
+  }
+
+  // ============================================================
+  // NOUVEAU MESSAGE
+  // ============================================================
+  function openNewMessageModal() {
+    document.getElementById('newMessageModal').classList.add('show');
+    document.getElementById('searchUsersInput').value = '';
+    document.getElementById('userSearchResults').innerHTML = `
+      <div class="modal-loading">
+        <p>Start typing to search for users...</p>
+      </div>
+    `;
+    document.getElementById('searchUsersInput').focus();
+  }
+
+  function closeNewMessageModal() {
+    document.getElementById('newMessageModal').classList.remove('show');
+  }
+
+  async function searchUsers(query) {
+    const container = document.getElementById('userSearchResults');
+    if (!query || query.length < 2) {
+      container.innerHTML = `
+        <div class="modal-loading">
+          <p>Start typing to search for users...</p>
+        </div>
+      `;
+      return;
+    }
+    
+    container.innerHTML = `
+      <div class="modal-loading">
+        <div class="spinner"></div>
+        <p>Searching...</p>
+      </div>
+    `;
+    
+    try {
+      const response = await fetch(`/api/messages/users/search?q=${encodeURIComponent(query)}&limit=10`);
+      const data = await response.json();
+      if (data.success) {
+        const users = data.users || [];
+        if (users.length === 0) {
+          container.innerHTML = `
+            <div class="modal-loading">
+              <p>No users found</p>
+              <p class="text-xs text-gray-400 mt-1">Try a different search</p>
+            </div>
+          `;
+          return;
+        }
+        container.innerHTML = users.map(user => {
+          const initial = (user.name || user.username || 'U').charAt(0).toUpperCase();
+          const avatarColor = getAvatarColor(user.id);
+          return `
+            <div class="modal-user-item" onclick="startConversation(${user.id}, '${escapeHtml(user.name || user.username)}')">
+              <div class="avatar" style="background: ${avatarColor};">
+                ${user.avatar_url ? `<img src="${user.avatar_url}" alt="${user.name}">` : `<span>${initial}</span>`}
+              </div>
+              <div class="info">
+                <div class="name">${escapeHtml(user.name || user.username || 'User')}</div>
+                <div class="email">${escapeHtml(user.email || '')}</div>
+              </div>
+              <span class="status-dot offline"></span>
+            </div>
+          `;
+        }).join('');
+        setTimeout(initLucide, 50);
+      }
+    } catch (error) {
+      console.error('Error searching users:', error);
+      container.innerHTML = `
+        <div class="modal-loading">
+          <p class="text-red-500">Error searching users</p>
+        </div>
+      `;
+    }
+  }
+
+  async function startConversation(userId, userName) {
+    closeNewMessageModal();
+    
+    try {
+      const response = await fetch('/api/messages/conversations/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ receiver_id: userId })
+      });
+      
+      const data = await response.json();
+      if (data.success) {
+        showToast(`Conversation started with ${userName}`);
+        await loadConversations();
+        selectConversation(data.conversation.uuid);
+      } else {
+        showToast(data.error || 'Failed to start conversation', 'error');
+      }
+    } catch (error) {
+      console.error('Error starting conversation:', error);
+      showToast('Error starting conversation', 'error');
+    }
+  }
+
+  // ============================================================
+  // UNREAD COUNT
+  // ============================================================
+  async function updateUnreadCount() {
+    try {
+      const response = await fetch('/api/messages/unread-count');
+      const data = await response.json();
+      if (data.success) {
+        unreadCount = data.count;
+        const badge = document.getElementById('sidebar-unread-badge');
+        if (badge) {
+          badge.textContent = unreadCount > 0 ? unreadCount : '0';
+          badge.classList.toggle('hidden', unreadCount === 0);
+        }
+        const navBadge = document.getElementById('notification-count');
+        if (navBadge) {
+          navBadge.textContent = unreadCount > 0 ? unreadCount : '0';
+          navBadge.classList.toggle('hidden', unreadCount === 0);
+        }
+      }
+    } catch (error) {
+      console.error('Error updating unread count:', error);
+    }
+  }
+
+  // ============================================================
+  // POLLING
+  // ============================================================
+  function startPolling() {
+    if (pollingInterval) clearInterval(pollingInterval);
+    pollingInterval = setInterval(async () => {
+      await updateUnreadCount();
+      // Rafraîchir les conversations si nécessaire
+      const oldConversations = conversations.map(c => c.uuid);
+      await loadConversations();
+      // Si une conversation est active, vérifier les nouveaux messages
+      if (currentConversationUuid) {
+        const conv = conversations.find(c => c.uuid === currentConversationUuid);
+        if (conv) {
+          // Recharger les messages si le nombre de messages non lus a changé
+          const oldUnread = conv.unread_count || 0;
+          if (oldUnread > 0) {
+            await loadMessages(currentConversationUuid);
+            await markConversationAsRead(currentConversationUuid);
+          }
+        }
+      }
+    }, 15000); // Toutes les 15 secondes
+  }
+
+  // ============================================================
+  // NOTIFICATIONS (intégration avec le système existant)
+  // ============================================================
+  // Le système de notifications est déjà inclus via notifications_panel.html
+  // Cette section ajoute le support des notifications de messages directs
+  // dans le panneau de notifications existant
+
+  // ============================================================
+  // SIDEBAR FUNCTIONS
+  // ============================================================
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+  // ============================================================
+  // CREDIT POPUP
+  // ============================================================
+  function openCreditPopup() {
+    document.getElementById('credit-popup').classList.add('show');
+  }
+  function closeCreditPopup() {
+    document.getElementById('credit-popup').classList.remove('show');
+  }
+  document.addEventListener('click', function(event) {
+    const popup = document.getElementById('credit-popup');
+    const trigger = document.getElementById('credits-nav-trigger');
+    if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+      closeCreditPopup();
+    }
+  });
+
+  // ============================================================
+  // UTILITIES
+  // ============================================================
+  function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function formatTime(dateString) {
+    if (!dateString) return '';
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    } catch { return ''; }
+  }
+
+  function formatTimeAgo(dateString) {
+    if (!dateString) return '';
+    try {
+      const date = new Date(dateString);
+      const now = new Date();
+      const diff = Math.floor((now - date) / 1000);
+      if (diff < 60) return 'Just now';
+      if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+      if (diff < 2592000) return `${Math.floor(diff / 86400)}d`;
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    } catch { return ''; }
+  }
+
+  function getAvatarColor(id) {
+    const colors = [
+      '#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ef4444',
+      '#06b6d4', '#ec4899', '#f97316', '#14b8a6', '#6366f1'
+    ];
+    return colors[id % colors.length] || '#3b82f6';
+  }
+
+  function showToast(message, type = 'info') {
+    const existing = document.querySelector('.toast');
+    if (existing) existing.remove();
+    
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add('hide');
+      setTimeout(() => toast.remove(), 300);
+    }, 4000);
+  }
+
+  function initLucide() {
+    if (window.lucide) lucide.createIcons();
+  }
+
+  // ============================================================
+  // EVENT LISTENERS
+  // ============================================================
+  function setupEventListeners() {
+    // Credit popup trigger
+    document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openCreditPopup();
+    });
+
+    // Envoi de message avec Enter (Shift+Enter pour nouvelle ligne)
+    const input = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendMessageBtn');
+    
+    if (input) {
+      input.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        sendBtn.disabled = !this.value.trim() || !currentConversationUuid;
+      });
+      
+      input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+    }
+    
+    if (sendBtn) {
+      sendBtn.addEventListener('click', sendMessage);
+    }
+
+    // Recherche de conversations
+    const searchConv = document.getElementById('searchConversations');
+    if (searchConv) {
+      searchConv.addEventListener('input', renderConversations);
+    }
+
+    // Recherche d'utilisateurs dans le modal
+    const searchUsers = document.getElementById('searchUsersInput');
+    if (searchUsers) {
+      searchUsers.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        const query = this.value.trim();
+        searchTimeout = setTimeout(() => searchUsers(query), 300);
+      });
+      searchUsers.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const query = this.value.trim();
+          if (query.length >= 2) searchUsers(query);
+        }
+      });
+    }
+
+    // Fermeture du modal avec Escape
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeNewMessageModal();
+      }
+    });
+
+    // Gestion du bouton de notification (déjà géré par notifications_panel.html)
+    // Mais on ajoute un listener pour mettre à jour le badge
+    document.addEventListener('notificationsUpdated', updateUnreadCount);
+
+    // Observer pour le chargement infini des messages
+    const messagesContainer = document.getElementById('chatMessages');
+    if (messagesContainer) {
+      messagesContainer.addEventListener('scroll', function() {
+        if (this.scrollTop === 0 && hasMoreMessages && !isLoadingMessages && currentConversationUuid) {
+          loadMessages(currentConversationUuid, beforeMessageId);
+        }
+      });
+    }
+  }
+
+  // ============================================================
+  // REINIT LUCIDE
+  // ============================================================
+  function reinitLucide() {
+    setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
+  }
+
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      if (mutation.attributeName === 'class') {
+        const popup = document.getElementById('credit-popup');
+        if (popup && popup.classList.contains('show')) reinitLucide();
+        const modal = document.getElementById('newMessageModal');
+        if (modal && modal.classList.contains('show')) reinitLucide();
+      }
+    });
+  });
+  const popupElement = document.getElementById('credit-popup');
+  if (popupElement) observer.observe(popupElement, { attributes: true });
+  const modalElement = document.getElementById('newMessageModal');
+  if (modalElement) observer.observe(modalElement, { attributes: true });
+
+  // ============================================================
+  // DÉMARRAGE
+  // ============================================================
+  window.addEventListener('load', init);
+  setTimeout(initLucide, 100);
+  setTimeout(initLucide, 300);
+</script>
+
+</body>
+</html>
