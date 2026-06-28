@@ -18,6 +18,7 @@ AVEC VÉRIFICATION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION
 AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕 NOUVEAU: ROUTES POUR LA FONCTIONNALITÉ "CONTINUER" (GÉNÉRATION PAR CHUNKS)
 🆕 CHUNK SIZE PASSÉ À 1000 TOKENS
+🆕🆕 NOUVEAU: ROUTES POUR LA MESSAGERIE DIRECTE (PAGES HTML)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -3277,3 +3278,61 @@ def init_routes(app):
         except Exception as e:
             logger.error(f"Erreur dans set_user_generation_level_route: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
+
+    # ============================================================
+    # 🆕🆕 NOUVELLES ROUTES: PAGES HTML POUR LA MESSAGERIE DIRECTE
+    # ============================================================
+    
+    @app.route('/messages')
+    @login_required
+    def messages_page():
+        """
+        Page principale de messagerie directe.
+        Affiche la liste des conversations et la zone de chat.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('messages.html', user=user_info)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans messages_page: {str(e)}")
+            # Rediriger vers le dashboard en cas d'erreur
+            return redirect(url_for('dashboard'))
+    
+    @app.route('/messages/<conversation_uuid>')
+    @login_required
+    def messages_conversation_page(conversation_uuid):
+        """
+        Page de messagerie directe avec une conversation spécifique ouverte.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('messages.html', user=user_info, conversation_uuid=conversation_uuid)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans messages_conversation_page: {str(e)}")
+            return redirect(url_for('messages_page'))
