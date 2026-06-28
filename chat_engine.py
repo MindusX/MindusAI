@@ -8,6 +8,7 @@ AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 AVEC SYSTÈME DE NOTIFICATIONS POUR LES RÉPONSES DU CHAT
 VERSION CORRIGÉE : Ajout du contexte d'application et remplacement de metadata par extra_data.
 🆕 NOUVEAU: MÉTHODE generate_chunk POUR LA GÉNÉRATION PAR MORCEAUX (FONCTIONNALITÉ "CONTINUER")
+🆕 CHUNK SIZE PASSÉ À 1000 TOKENS
 """
 
 import logging
@@ -590,7 +591,7 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         self,
         prompt: str,
         conversation_history: Optional[List[Dict[str, str]]] = None,
-        chunk_size: int = 300,
+        chunk_size: int = 1000,  # 🆕 Augmenté de 300 à 1000 tokens
         generation_level: str = 'fast',
         temperature: float = 0.7,
         model: Optional[str] = None,
@@ -602,7 +603,7 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         Args:
             prompt: Le prompt de l'utilisateur ou le prompt de continuation
             conversation_history: Historique de la conversation
-            chunk_size: Taille du chunk en tokens (estimée)
+            chunk_size: Taille du chunk en tokens (estimée) - maintenant 1000
             generation_level: Niveau de génération ('fast', 'pro', 'advanced')
             temperature: Température pour la génération
             model: Modèle à utiliser (optionnel)
@@ -694,6 +695,7 @@ Génère environ {chunk_size} tokens supplémentaires.
                 # Estimation approximative: 1 token ~= 4 caractères
                 estimated_tokens = len(response_text) / 4
                 
+                # 🆕 Ajusté pour 1000 tokens : seuil à 50% du chunk_size (500 tokens)
                 if estimated_tokens < chunk_size * 0.5:
                     is_finished = True
                 
@@ -929,8 +931,7 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
             
             messages.append({"role": "user", "content": user_message})
             
-            # Ajuster la température selon le niveau
-            temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)
+            # Ajuster la température selon le niveau            temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)
             
             payload = {
                 "model": self.model_name,
