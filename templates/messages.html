@@ -7,19 +7,15 @@
   <title>Messages · Mindus Forge</title>
   <meta name="description" content="Direct messaging between Mindus Forge users">
   
-  <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <!-- Axios -->
   <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
   
   <style>
+    /* ============================================================
+       STYLES DE BASE (identiques au Dashboard)
+       ============================================================ */
     * {
       margin: 0;
       padding: 0;
@@ -80,7 +76,7 @@
     }
 
     /* ============================================================
-       SIDEBAR STYLES
+       SIDEBAR (identique au Dashboard)
        ============================================================ */
     .sidebar {
       position: fixed;
@@ -183,6 +179,35 @@
       color: #a7f3d0;
     }
 
+    .messages-link {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 12px;
+    }
+    .messages-link:hover {
+      background: linear-gradient(135deg, #4f8fff, #3b82f6);
+      transform: translateX(4px);
+    }
+    .messages-link i {
+      color: #a7f3d0;
+    }
+    .messages-link .msg-badge-small {
+      background: #ef4444;
+      color: white;
+      font-size: 0.55rem;
+      font-weight: 600;
+      padding: 0.1rem 0.4rem;
+      border-radius: 9999px;
+      margin-left: auto;
+      min-width: 18px;
+      text-align: center;
+    }
+    .messages-link .msg-badge-small.hidden {
+      display: none;
+    }
+
     .sidebar-divider {
       height: 1px;
       background: linear-gradient(to right, transparent, #e5e7eb, transparent);
@@ -190,7 +215,7 @@
     }
 
     /* ============================================================
-       NAVBAR STYLES
+       NAVBAR (identique au Dashboard)
        ============================================================ */
     nav.main-nav {
       background: rgba(255, 255, 255, 0.7) !important;
@@ -211,9 +236,6 @@
       display: block;
     }
 
-    /* ============================================================
-       NOTIFICATIONS BADGE
-       ============================================================ */
     .notification-badge {
       position: absolute;
       top: -5px;
@@ -249,9 +271,42 @@
       color: #1f2937;
     }
 
-    /* ============================================================
-       CREDITS DISPLAY
-       ============================================================ */
+    /* Messages button in navbar */
+    .messages-btn {
+      position: relative;
+      padding: 0.5rem;
+      border-radius: 9999px;
+      transition: all 0.2s;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #4b5563;
+    }
+    .messages-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: #1f2937;
+    }
+    .messages-btn .message-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 0.1rem 0.3rem;
+      border-radius: 9999px;
+      border: 2px solid white;
+      min-width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .messages-btn .message-badge.hidden { display: none; }
+
+    /* Credits display in navbar */
     .credits-nav-item {
       display: flex;
       align-items: center;
@@ -285,9 +340,7 @@
       margin-left: 4px;
     }
 
-    /* ============================================================
-       CREDIT POPUP
-       ============================================================ */
+    /* Credit popup card */
     .credit-popup {
       position: absolute;
       top: 60px;
@@ -353,6 +406,14 @@
     }
 
     /* ============================================================
+       PANEL DE NOTIFICATIONS
+       ============================================================ */
+    #notifications-container {
+      position: relative;
+      z-index: 60;
+    }
+
+    /* ============================================================
        MESSAGERIE STYLES
        ============================================================ */
     .messages-container {
@@ -364,6 +425,7 @@
       border-radius: 1rem;
       overflow: hidden;
       margin: 0.5rem 1rem 0.5rem 1rem;
+      position: relative;
     }
 
     @media (min-width: 768px) {
@@ -373,13 +435,14 @@
       }
     }
 
-    /* Conversations Sidebar */
+    /* ===== Conversations Sidebar ===== */
     .conversations-sidebar {
       width: 100%;
       border-right: 1px solid rgba(0, 0, 0, 0.06);
       display: flex;
       flex-direction: column;
       background: rgba(255, 255, 255, 0.5);
+      min-width: 280px;
     }
 
     @media (min-width: 768px) {
@@ -399,6 +462,9 @@
       font-size: 1.125rem;
       font-weight: 700;
       color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
 
     .conversations-search {
@@ -430,29 +496,6 @@
       outline: none;
       border-color: #3b82f6;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-
-    .new-message-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-      color: white;
-      font-size: 0.875rem;
-      font-weight: 600;
-      border: none;
-      border-radius: 0.75rem;
-      cursor: pointer;
-      transition: all 0.2s;
-      margin-top: 0.75rem;
-      width: 100%;
-      justify-content: center;
-    }
-
-    .new-message-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
     }
 
     .conversations-list {
@@ -499,6 +542,7 @@
       justify-content: center;
       font-weight: 600;
       color: white;
+      font-size: 1rem;
     }
 
     .conversation-item .avatar img {
@@ -569,7 +613,7 @@
       color: #cbd5e1;
     }
 
-    /* Chat Area */
+    /* ===== Chat Area ===== */
     .chat-area {
       flex: 1;
       display: flex;
@@ -603,6 +647,11 @@
       margin-bottom: 0.5rem;
     }
 
+    .chat-empty p {
+      font-size: 0.875rem;
+      max-width: 320px;
+    }
+
     .chat-header {
       padding: 0.75rem 1.25rem;
       border-bottom: 1px solid rgba(0, 0, 0, 0.06);
@@ -623,6 +672,7 @@
       justify-content: center;
       font-weight: 600;
       color: white;
+      font-size: 0.875rem;
     }
 
     .chat-header .avatar img {
@@ -670,7 +720,7 @@
       padding: 1rem 1.25rem;
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: 0.5rem;
     }
 
     .chat-messages::-webkit-scrollbar {
@@ -683,7 +733,7 @@
 
     .message-bubble {
       max-width: 75%;
-      padding: 0.6rem 0.9rem;
+      padding: 0.5rem 0.85rem;
       border-radius: 1rem;
       font-size: 0.875rem;
       line-height: 1.5;
@@ -712,9 +762,9 @@
     }
 
     .message-bubble .time {
-      font-size: 0.6rem;
+      font-size: 0.55rem;
       opacity: 0.7;
-      margin-top: 0.25rem;
+      margin-top: 0.15rem;
       display: block;
     }
 
@@ -726,50 +776,30 @@
       text-align: left;
     }
 
-    .chat-loading {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem;
-      color: #94a3b8;
-      gap: 0.75rem;
-    }
-
-    .chat-loading .spinner {
-      width: 24px;
-      height: 24px;
-      border: 2px solid #e2e8f0;
-      border-top-color: #3b82f6;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
+    /* ===== Chat Input (moins large verticalement) ===== */
     .chat-input-area {
-      padding: 0.75rem 1.25rem;
+      padding: 0.6rem 1.25rem;
       border-top: 1px solid rgba(0, 0, 0, 0.06);
       flex-shrink: 0;
       display: flex;
-      gap: 0.75rem;
-      align-items: flex-end;
+      gap: 0.6rem;
+      align-items: center;
       background: rgba(255, 255, 255, 0.5);
     }
 
     .chat-input-area textarea {
       flex: 1;
-      padding: 0.6rem 0.9rem;
+      padding: 0.4rem 0.75rem;
       border: 1px solid rgba(0, 0, 0, 0.08);
       border-radius: 0.75rem;
       font-size: 0.875rem;
       resize: none;
       font-family: 'Inter', sans-serif;
-      min-height: 40px;
-      max-height: 120px;
+      min-height: 36px;
+      max-height: 80px;
       background: rgba(255, 255, 255, 0.8);
       transition: all 0.2s;
+      line-height: 1.4;
     }
 
     .chat-input-area textarea:focus {
@@ -779,7 +809,7 @@
     }
 
     .chat-input-area .send-btn {
-      padding: 0.6rem 1rem;
+      padding: 0.4rem 0.9rem;
       background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       color: white;
       border: none;
@@ -787,7 +817,7 @@
       cursor: pointer;
       transition: all 0.2s;
       flex-shrink: 0;
-      height: 40px;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -804,8 +834,38 @@
     }
 
     /* ============================================================
-       MODAL NEW MESSAGE
+       MODAL NOUVEAU MESSAGE (FLOATING BUTTON)
        ============================================================ */
+    .new-message-fab {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: white;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+      transition: all 0.3s ease;
+      z-index: 10;
+    }
+
+    .new-message-fab:hover {
+      transform: scale(1.05) translateY(-2px);
+      box-shadow: 0 12px 32px rgba(59, 130, 246, 0.5);
+    }
+
+    .new-message-fab i {
+      width: 24px;
+      height: 24px;
+    }
+
+    /* Modal */
     .modal-overlay {
       position: fixed;
       top: 0;
@@ -828,9 +888,9 @@
     .modal-container {
       background: white;
       border-radius: 1.5rem;
-      max-width: 500px;
+      max-width: 480px;
       width: 100%;
-      max-height: 90vh;
+      max-height: 80vh;
       overflow-y: auto;
       padding: 1.5rem;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
@@ -886,7 +946,7 @@
     }
 
     .modal-user-list {
-      max-height: 300px;
+      max-height: 350px;
       overflow-y: auto;
     }
 
@@ -913,8 +973,8 @@
     }
 
     .modal-user-item .avatar {
-      width: 36px;
-      height: 36px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       flex-shrink: 0;
       display: flex;
@@ -922,6 +982,7 @@
       justify-content: center;
       font-weight: 600;
       color: white;
+      font-size: 0.875rem;
     }
 
     .modal-user-item .avatar img {
@@ -950,6 +1011,7 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
+      flex-shrink: 0;
     }
 
     .modal-user-item .status-dot.online { background: #10b981; }
@@ -972,6 +1034,10 @@
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
       margin-bottom: 0.75rem;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
 
     /* ============================================================
@@ -1053,6 +1119,23 @@
         right: 10px;
         width: 260px;
       }
+
+      .new-message-fab {
+        width: 48px;
+        height: 48px;
+        bottom: 16px;
+        right: 16px;
+      }
+      .new-message-fab i {
+        width: 20px;
+        height: 20px;
+      }
+
+      .modal-container {
+        max-width: 100%;
+        max-height: 90vh;
+        margin: 0 1rem;
+      }
     }
 
     @media (max-width: 480px) {
@@ -1066,6 +1149,16 @@
         max-width: 90%;
         font-size: 0.8125rem;
       }
+
+      .conversations-sidebar {
+        min-width: 0;
+      }
+    }
+
+    @media (min-width: 769px) {
+      .mobile-back-btn {
+        display: none !important;
+      }
     }
   </style>
 </head>
@@ -1076,7 +1169,7 @@
   <!-- Sidebar Overlay -->
   <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-  <!-- ==================== SIDEBAR ==================== -->
+  <!-- ==================== SIDEBAR (identique au Dashboard) ==================== -->
   <div id="sidebar" class="sidebar">
     <div class="flex justify-between items-center mb-6 flex-shrink-0">
       <div class="flex items-center">
@@ -1129,10 +1222,10 @@
         
         <div class="sidebar-divider"></div>
 
-        <a href="/messages" class="sidebar-link active">
+        <a href="/messages" class="messages-link sidebar-link active">
           <i data-lucide="message-circle" class="w-5 h-5"></i>
           <span class="text-sm font-medium">Messages</span>
-          <span id="sidebar-unread-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+          <span id="sidebar-msg-badge" class="msg-badge-small hidden">0</span>
         </a>
 
         <a href="/contact" class="contact-link sidebar-link">
@@ -1184,7 +1277,7 @@
     </div>
   </div>
 
-  <!-- ==================== NAVBAR ==================== -->
+  <!-- ==================== NAVBAR (identique au Dashboard) ==================== -->
   <nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
     <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
       <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
@@ -1214,6 +1307,18 @@
           <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
         </div>
 
+        <!-- Recherche -->
+        <button onclick="window.location.href='/explore'" class="p-2 hover:bg-gray-100 rounded-full transition-colors" title="Search">
+          <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
+        </button>
+
+        <!-- Messages -->
+        <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+          <i data-lucide="message-circle" class="w-5 h-5"></i>
+          <span id="nav-msg-badge" class="message-badge hidden">0</span>
+        </a>
+
+        <!-- Notifications -->
         <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
           <i data-lucide="bell" class="w-5 h-5"></i>
           <span id="notification-count" class="notification-badge hidden">0</span>
@@ -1328,15 +1433,14 @@
       <!-- Conversations Sidebar -->
       <div id="conversationsSidebar" class="conversations-sidebar">
         <div class="conversations-header">
-          <h2>Messages</h2>
+          <h2>
+            <i data-lucide="message-circle" class="w-5 h-5 text-blue-500"></i>
+            Messages
+          </h2>
           <div class="conversations-search">
             <i data-lucide="search" class="w-4 h-4"></i>
             <input type="text" id="searchConversations" placeholder="Search conversations..." autocomplete="off">
           </div>
-          <button class="new-message-btn" onclick="openNewMessageModal()">
-            <i data-lucide="pen" class="w-4 h-4"></i>
-            New message
-          </button>
         </div>
 
         <div id="conversationsList" class="conversations-list">
@@ -1383,7 +1487,7 @@
             </div>
           </div>
 
-          <!-- Input -->
+          <!-- Input (moins large verticalement) -->
           <div class="chat-input-area">
             <textarea id="chatInput" rows="1" placeholder="Type a message..." maxlength="2000"></textarea>
             <button class="send-btn" id="sendMessageBtn" disabled>
@@ -1392,6 +1496,11 @@
           </div>
         </div>
       </div>
+
+      <!-- Floating Action Button - Nouveau Message -->
+      <button class="new-message-fab" onclick="openNewMessageModal()" title="New message">
+        <i data-lucide="pen" class="w-6 h-6"></i>
+      </button>
 
     </div>
   </main>
@@ -1446,7 +1555,6 @@
         if (conv) {
           selectConversation(uuid);
         } else {
-          // Attendre que les conversations soient chargées
           const checkConv = setInterval(() => {
             const found = conversations.find(c => c.uuid === uuid);
             if (found) {
@@ -1665,18 +1773,15 @@
       
       if (data.success) {
         if (beforeId) {
-          // Chargement infini: ajouter les messages au début
           const oldHeight = container.scrollHeight;
           const oldScrollTop = container.scrollTop;
           const newMessages = data.messages || [];
           messages = [...newMessages, ...messages];
           renderMessages();
-          // Restaurer la position de scroll
           container.scrollTop = container.scrollHeight - oldHeight + oldScrollTop;
         } else {
           messages = data.messages || [];
           renderMessages();
-          // Scroll en bas
           setTimeout(() => {
             container.scrollTop = container.scrollHeight;
           }, 100);
@@ -1685,7 +1790,6 @@
         hasMoreMessages = data.pagination?.has_more || false;
         beforeMessageId = data.pagination?.before_id || null;
         
-        // Mettre à jour la conversation dans la liste
         if (data.conversation) {
           const idx = conversations.findIndex(c => c.uuid === uuid);
           if (idx !== -1) {
@@ -1694,7 +1798,6 @@
           renderConversations();
         }
         
-        // Marquer les messages comme lus
         await markConversationAsRead(uuid);
       } else {
         showToast('Error loading messages', 'error');
@@ -1757,7 +1860,6 @@
         input.value = '';
         input.style.height = 'auto';
         
-        // Ajouter le message localement
         messages.push(data.message);
         renderMessages();
         setTimeout(() => {
@@ -1765,7 +1867,6 @@
           container.scrollTop = container.scrollHeight;
         }, 50);
         
-        // Mettre à jour la dernière conversation
         await loadConversations();
         renderConversations();
       } else {
@@ -1822,7 +1923,7 @@
   }
 
   // ============================================================
-  // NOUVEAU MESSAGE
+  // NOUVEAU MESSAGE (MODAL AVEC RECHERCHE)
   // ============================================================
   function openNewMessageModal() {
     document.getElementById('newMessageModal').classList.add('show');
@@ -1932,15 +2033,26 @@
       const data = await response.json();
       if (data.success) {
         unreadCount = data.count;
-        const badge = document.getElementById('sidebar-unread-badge');
-        if (badge) {
-          badge.textContent = unreadCount > 0 ? unreadCount : '0';
-          badge.classList.toggle('hidden', unreadCount === 0);
+        
+        // Badge sidebar
+        const sidebarBadge = document.getElementById('sidebar-msg-badge');
+        if (sidebarBadge) {
+          sidebarBadge.textContent = unreadCount > 0 ? unreadCount : '0';
+          sidebarBadge.classList.toggle('hidden', unreadCount === 0);
         }
-        const navBadge = document.getElementById('notification-count');
+        
+        // Badge navbar
+        const navBadge = document.getElementById('nav-msg-badge');
         if (navBadge) {
           navBadge.textContent = unreadCount > 0 ? unreadCount : '0';
           navBadge.classList.toggle('hidden', unreadCount === 0);
+        }
+        
+        // Badge notification
+        const notifBadge = document.getElementById('notification-count');
+        if (notifBadge) {
+          notifBadge.textContent = unreadCount > 0 ? unreadCount : '0';
+          notifBadge.classList.toggle('hidden', unreadCount === 0);
         }
       }
     } catch (error) {
@@ -1955,14 +2067,11 @@
     if (pollingInterval) clearInterval(pollingInterval);
     pollingInterval = setInterval(async () => {
       await updateUnreadCount();
-      // Rafraîchir les conversations si nécessaire
       const oldConversations = conversations.map(c => c.uuid);
       await loadConversations();
-      // Si une conversation est active, vérifier les nouveaux messages
       if (currentConversationUuid) {
         const conv = conversations.find(c => c.uuid === currentConversationUuid);
         if (conv) {
-          // Recharger les messages si le nombre de messages non lus a changé
           const oldUnread = conv.unread_count || 0;
           if (oldUnread > 0) {
             await loadMessages(currentConversationUuid);
@@ -1970,15 +2079,8 @@
           }
         }
       }
-    }, 15000); // Toutes les 15 secondes
+    }, 15000);
   }
-
-  // ============================================================
-  // NOTIFICATIONS (intégration avec le système existant)
-  // ============================================================
-  // Le système de notifications est déjà inclus via notifications_panel.html
-  // Cette section ajoute le support des notifications de messages directs
-  // dans le panneau de notifications existant
 
   // ============================================================
   // SIDEBAR FUNCTIONS
@@ -2072,20 +2174,20 @@
   // EVENT LISTENERS
   // ============================================================
   function setupEventListeners() {
-    // Credit popup trigger
+    // Credits nav trigger
     document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
       e.stopPropagation();
       openCreditPopup();
     });
 
-    // Envoi de message avec Enter (Shift+Enter pour nouvelle ligne)
+    // Chat input
     const input = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendMessageBtn');
     
     if (input) {
       input.addEventListener('input', function() {
         this.style.height = 'auto';
-        this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        this.style.height = Math.min(this.scrollHeight, 80) + 'px';
         sendBtn.disabled = !this.value.trim() || !currentConversationUuid;
       });
       
@@ -2101,13 +2203,13 @@
       sendBtn.addEventListener('click', sendMessage);
     }
 
-    // Recherche de conversations
+    // Search conversations
     const searchConv = document.getElementById('searchConversations');
     if (searchConv) {
       searchConv.addEventListener('input', renderConversations);
     }
 
-    // Recherche d'utilisateurs dans le modal
+    // Search users in modal
     const searchUsers = document.getElementById('searchUsersInput');
     if (searchUsers) {
       searchUsers.addEventListener('input', function() {
@@ -2124,18 +2226,14 @@
       });
     }
 
-    // Fermeture du modal avec Escape
+    // Close modal with Escape
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') {
         closeNewMessageModal();
       }
     });
 
-    // Gestion du bouton de notification (déjà géré par notifications_panel.html)
-    // Mais on ajoute un listener pour mettre à jour le badge
-    document.addEventListener('notificationsUpdated', updateUnreadCount);
-
-    // Observer pour le chargement infini des messages
+    // Load more messages on scroll
     const messagesContainer = document.getElementById('chatMessages');
     if (messagesContainer) {
       messagesContainer.addEventListener('scroll', function() {
@@ -2144,6 +2242,22 @@
         }
       });
     }
+
+    // Handle browser back/forward
+    window.addEventListener('popstate', function() {
+      const path = window.location.pathname;
+      if (path === '/messages') {
+        currentConversationUuid = null;
+        currentOtherUser = null;
+        messages = [];
+        document.getElementById('chatActive').style.display = 'none';
+        document.getElementById('chatEmptyState').style.display = 'flex';
+        renderConversations();
+      } else if (path.startsWith('/messages/')) {
+        const uuid = path.split('/')[2];
+        if (uuid) selectConversation(uuid);
+      }
+    });
   }
 
   // ============================================================
