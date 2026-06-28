@@ -11,6 +11,7 @@ VERSION CORRIGÉE : Champ extra_data au lieu de metadata pour les notifications.
 AVEC COLONNE ASSIGNED_EMAIL POUR LES CODES VIP (association à un utilisateur).
 AVEC TABLE GENERATION_TASK POUR LA GESTION DES GÉNÉRATIONS CONTINUES.
 🆕 CHUNK SIZE PASSÉ À 1000 TOKENS
+🆕 NOUVELLES TABLES POUR LA MESSAGERIE DIRECTE (DirectConversation, DirectMessage)
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -77,6 +78,34 @@ class User(db.Model):
     personal_tokens = db.relationship('UserPersonalToken', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     contact_messages = db.relationship('ContactMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     generation_tasks = db.relationship('GenerationTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    
+    # ============================================================
+    # 🆕 NOUVELLES RELATIONS POUR LA MESSAGERIE DIRECTE
+    # ============================================================
+    # Conversations où l'utilisateur est le participant 1
+    direct_conversations_as_p1 = db.relationship(
+        'DirectConversation',
+        foreign_keys='DirectConversation.participant1_id',
+        backref='participant1',
+        lazy='dynamic',
+        cascade='all, delete-orphan'
+    )
+    # Conversations où l'utilisateur est le participant 2
+    direct_conversations_as_p2 = db.relationship(
+        'DirectConversation',
+        foreign_keys='DirectConversation.participant2_id',
+        backref='participant2',
+        lazy='dynamic',
+        cascade='all, delete-orphan'
+    )
+    # Messages envoyés par l'utilisateur
+    sent_direct_messages = db.relationship(
+        'DirectMessage',
+        foreign_keys='DirectMessage.sender_id',
+        backref='sender',
+        lazy='dynamic',
+        cascade='all, delete-orphan'
+    )
     
     def to_dict(self):
         return {
@@ -986,6 +1015,153 @@ class GenerationTask(db.Model):
         return f'<GenerationTask {self.id} (user={self.user_id}, status={self.status}, chunk={self.chunk_index})>'
 
 
+# ============================================================
+# 🆕🆕 NOUVELLES TABLES POUR LA MESSAGERIE DIRECTE (DM)
+# ============================================================
+
+class DirectConversation(db.Model):
+    """
+    Table représentant une conversation de messagerie directe entre deux utilisateurs.
+    """
+    __tablename__ = 'direct_conversations'
+    __table_args__ = (
+        db.Index('idx_dm_conversation_participants', 'participant1_id', 'participant2_id', unique=True),
+        db.Index('idx_dm_conversation_updated', 'updated_at'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    conversation_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+
+    # Participants
+    participant1_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    participant2_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    # Métadonnées de la conversation
+    last_message_preview = db.Column(db.String(255), nullable=True)
+    last_message_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Suivi des lectures et suppression (soft-delete)
+    participant1_last_read_at = db.Column(db.DateTime, nullable=True)
+    participant2_last_read_at = db.Column(db.DateTime, nullable=True)
+    participant1_deleted = db.Column(db.Boolean, default=False)
+    participant2_deleted = db.Column(db.Boolean, default=False)
+
+    # Relation vers les messages
+    messages = db.relationship(
+        'DirectMessage',
+        backref='conversation',
+        lazy='dynamic',
+        cascade='all, delete-orphan',
+        order_by='DirectMessage.created_at'
+    )
+
+    def get_other_participant(self, user_id: int) -> int:
+        """Retourne l'ID de l'autre participant."""
+        if self.participant1_id == user_id:
+            return self.participant2_id
+        return self.participant1_id
+
+    def is_participant(self, user_id: int) -> bool:
+        """Vérifie si un utilisateur est participant."""
+        return self.participant1_id == user_id or self.participant2_id == user_id
+
+    def get_participant_ids(self) -> list:
+        """Retourne la liste des IDs des participants."""
+        return [self.participant1_id, self.participant2_id]
+
+    def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
+        other_id = self.get_other_participant(current_user_id) if current_user_id else self.participant2_id
+        other_user = User.query.get(other_id)
+
+        # Déterminer les infos de lecture pour l'utilisateur courant
+        if current_user_id == self.participant1_id:
+            last_read_at = self.participant1_last_read_at
+            deleted = self.participant1_deleted
+        else:
+            last_read_at = self.participant2_last_read_at
+            deleted = self.participant2_deleted
+
+        return {
+            'id': self.id,
+            'uuid': self.conversation_uuid,
+            'other_user': {
+                'id': other_user.id if other_user else None,
+                'name': other_user.name if other_user else 'Unknown User',
+                'username': other_user.username if other_user else 'unknown',
+                'avatar_url': other_user.avatar_url if other_user else None
+            } if other_user else None,
+            'last_message_preview': self.last_message_preview,
+            'last_message_at': self.last_message_at.isoformat() if self.last_message_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'last_read_at': last_read_at.isoformat() if last_read_at else None,
+            'deleted': deleted,
+            'unread_count': self.get_unread_count(current_user_id) if current_user_id else 0
+        }
+
+    def get_unread_count(self, user_id: int) -> int:
+        """Retourne le nombre de messages non lus pour un utilisateur."""
+        if user_id == self.participant1_id:
+            last_read = self.participant1_last_read_at
+        else:
+            last_read = self.participant2_last_read_at
+
+        query = self.messages.filter(DirectMessage.sender_id != user_id)
+        if last_read:
+            query = query.filter(DirectMessage.created_at > last_read)
+        return query.count()
+
+    def mark_as_read(self, user_id: int):
+        """Marque tous les messages comme lus pour un utilisateur."""
+        now = datetime.utcnow()
+        if user_id == self.participant1_id:
+            self.participant1_last_read_at = now
+        else:
+            self.participant2_last_read_at = now
+        db.session.commit()
+
+    def __repr__(self):
+        return f'<DirectConversation {self.id}: {self.participant1_id} <-> {self.participant2_id}>'
+
+
+class DirectMessage(db.Model):
+    """
+    Table représentant un message individuel dans une conversation directe.
+    """
+    __tablename__ = 'direct_messages'
+    __table_args__ = (
+        db.Index('idx_dm_conversation', 'conversation_id'),
+        db.Index('idx_dm_sender', 'sender_id'),
+        db.Index('idx_dm_created', 'created_at'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    conversation_id = db.Column(db.Integer, db.ForeignKey('direct_conversations.id', ondelete='CASCADE'), nullable=False)
+    sender_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
+        return {
+            'id': self.id,
+            'sender_id': self.sender_id,
+            'conversation_id': self.conversation_id,
+            'content': self.content,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'is_self': self.sender_id == current_user_id if current_user_id else False
+        }
+
+    def __repr__(self):
+        return f'<DirectMessage {self.id}: {self.sender_id} -> conv {self.conversation_id}>'
+
+
 # ==================== MIGRATIONS AUTOMATIQUES ====================
 
 def run_migrations():
@@ -1343,6 +1519,49 @@ def run_migrations():
             logger.info("✅ Table 'generation_tasks' créée avec succès")
         else:
             logger.info("✅ Table 'generation_tasks' déjà présente")
+
+        # ============================================================
+        # 🆕🆕 NOUVELLES MIGRATIONS: Créer les tables de messagerie directe
+        # ============================================================
+        if 'direct_conversations' not in tables:
+            logger.info("🔄 Migration: Création de la table 'direct_conversations'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS direct_conversations (
+                    id SERIAL PRIMARY KEY,
+                    conversation_uuid VARCHAR(36) UNIQUE NOT NULL,
+                    participant1_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    participant2_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    last_message_preview VARCHAR(255),
+                    last_message_at TIMESTAMP,
+                    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                    participant1_last_read_at TIMESTAMP,
+                    participant2_last_read_at TIMESTAMP,
+                    participant1_deleted BOOLEAN DEFAULT FALSE,
+                    participant2_deleted BOOLEAN DEFAULT FALSE
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_dm_conversation_participants ON direct_conversations(participant1_id, participant2_id);
+                CREATE INDEX IF NOT EXISTS idx_dm_conversation_updated ON direct_conversations(updated_at);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'direct_conversations' créée avec succès")
+
+        if 'direct_messages' not in tables:
+            logger.info("🔄 Migration: Création de la table 'direct_messages'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS direct_messages (
+                    id SERIAL PRIMARY KEY,
+                    conversation_id INTEGER NOT NULL REFERENCES direct_conversations(id) ON DELETE CASCADE,
+                    sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    content TEXT NOT NULL,
+                    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_dm_conversation ON direct_messages(conversation_id);
+                CREATE INDEX IF NOT EXISTS idx_dm_sender ON direct_messages(sender_id);
+                CREATE INDEX IF NOT EXISTS idx_dm_created ON direct_messages(created_at);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'direct_messages' créée avec succès")
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur lors des migrations: {e}")
