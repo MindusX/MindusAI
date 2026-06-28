@@ -131,14 +131,20 @@
     </header>
 
     <div class="flex flex-1 overflow-hidden h-full">
-      <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all h-full" id="leftPanel">
+      <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all h-full relative" id="leftPanel">
         <div class="p-3 border-b border-gray-200/60 flex-shrink-0">
           <div class="relative">
             <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
             <input type="text" id="searchInput" placeholder="Search conversations..." class="w-full pl-9 pr-3 py-2 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
           </div>
         </div>
+        
         <div class="contact-scroll flex-1" id="contactList"></div>
+        
+        <button id="newChatFab" class="absolute bottom-6 right-6 bg-[#0a66c2] text-white rounded-full w-12 h-12 flex items-center justify-center shadow-xl hover:bg-[#004182] hover:scale-105 active:scale-95 transition-all z-20" title="New Chat">
+          <i class="fas fa-plus text-lg"></i>
+        </button>
+
         <div class="p-2 text-xs text-gray-400 border-t border-gray-200/60 flex-shrink-0 text-center hidden sm:block">
           <i class="fas fa-lock mr-1"></i> End-to-end encrypted
         </div>
@@ -181,11 +187,29 @@
     </div>
   </div>
 
+  <div id="newChatModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4 transition-opacity duration-200">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[80vh] transform scale-95 transition-transform duration-200" id="modalCard">
+      <div class="flex items-center justify-between p-4 border-b border-gray-200">
+        <h3 class="font-bold text-gray-900 text-lg">New Discussion</h3>
+        <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600 transition p-1 text-xl">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="p-3 border-b border-gray-100 bg-gray-50">
+        <div class="relative">
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input type="text" id="modalSearchInput" placeholder="Search by name or email..." class="w-full pl-9 pr-3 py-2 bg-white rounded-lg border border-gray-200 focus:outline-none focus:border-[#0a66c2] text-sm">
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto divide-y divide-gray-100" id="modalUserResults"></div>
+    </div>
+  </div>
+
   <script>
     (function() {
       'use strict';
 
-      // ---------- EXTENDED REALISTIC MOCK DATA ----------
+      // ---------- EXISTING CONVERSATION LIST ----------
       const contacts = [
         {
           id: 1,
@@ -249,12 +273,24 @@
         }
       ];
 
-      let currentContactId = 2; // Default to James Carter to match screenshot reference context
+      // ---------- GLOBAL USERS MOCK DIRECTORY (For New Chat Searches) ----------
+      const globalDirectory = [
+        { id: 101, name: 'Lucas Scott', email: 'lucas.s@mindus.forge', title: 'Cybersecurity Analyst', avatar: 'LS', status: 'online' },
+        { id: 102, name: 'Olivia Martinez', email: 'olivia.m@mindus.forge', title: 'QA Automation Engineer', avatar: 'OM', status: 'away' },
+        { id: 103, name: 'Nathan Vance', email: 'nathan.v@mindus.forge', title: 'Data Scientist', avatar: 'NV', status: 'offline' },
+        { id: 104, name: 'Chloe Dubois', email: 'chloe.d@mindus.forge', title: 'HR Manager', avatar: 'CD', status: 'online' },
+        // Mirrors of existing contacts to handle duplicate safeguards transparently
+        { id: 1, name: 'Emma Watson', email: 'emma.w@mindus.forge', title: 'Senior Product Designer', avatar: 'EW', status: 'online' },
+        { id: 2, name: 'James Carter', email: 'james.c@mindus.forge', title: 'Frontend Lead', avatar: 'JC', status: 'away' }
+      ];
+
+      let currentContactId = 2; 
       const messagesStore = {};
       contacts.forEach(c => {
         messagesStore[c.id] = c.messages.map(m => ({ ...m }));
       });
 
+      // DOM Core Elements
       const contactListEl = document.getElementById('contactList');
       const messageContainer = document.getElementById('messageContainer');
       const chatName = document.getElementById('chatName');
@@ -268,6 +304,13 @@
       const searchInput = document.getElementById('searchInput');
       const fileImport = document.getElementById('fileImport');
       const importBtn = document.getElementById('importBtn');
+
+      // Modal Elements
+      const newChatFab = document.getElementById('newChatFab');
+      const newChatModal = document.getElementById('newChatModal');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const modalSearchInput = document.getElementById('modalSearchInput');
+      const modalUserResults = document.getElementById('modalUserResults');
 
       function getCurrentTime() {
         const now = new Date();
@@ -289,14 +332,14 @@
           const isActive = (c.id === currentContactId);
           const lastMsg = messagesStore[c.id]?.length > 0 ? messagesStore[c.id][messagesStore[c.id].length-1] : null;
           const preview = lastMsg ? lastMsg.text : 'No messages yet';
-          
           const cleanPreview = preview.replace(/<[^>]*>/g, '📎 Shared a file');
-          
           const time = lastMsg ? lastMsg.time : '';
+          
           let statusClass = 'status-online';
           if (c.status === 'away') statusClass = 'status-away';
           if (c.status === 'offline') statusClass = 'status-offline';
           const initials = c.avatar || c.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+          
           html += `
             <div class="contact-item flex items-start gap-3 px-4 py-3 ${isActive ? 'active' : ''}" data-id="${c.id}">
               <div class="relative flex-shrink-0">
@@ -320,30 +363,36 @@
         contactListEl.innerHTML = html;
 
         contactListEl.querySelectorAll('.contact-item').forEach(el => {
-          el.addEventListener('click', function(e) {
+          el.addEventListener('click', function() {
             const id = parseInt(this.dataset.id, 10);
             if (id && id !== currentContactId) {
-              currentContactId = id;
-              renderContactList(searchInput.value);
-              renderChat(currentContactId);
-              if (window.innerWidth <= 768) {
-                leftPanel.classList.add('hide-mobile');
-                rightPanel.classList.add('active-mobile');
-              }
+              selectActiveContact(id);
             }
           });
         });
+      }
+
+      function selectActiveContact(id) {
+        currentContactId = id;
+        renderContactList(searchInput.value);
+        renderChat(currentContactId);
+        if (window.innerWidth <= 768) {
+          leftPanel.classList.add('hide-mobile');
+          rightPanel.classList.add('active-mobile');
+        }
       }
 
       function renderChat(contactId) {
         const contact = contacts.find(c => c.id === contactId);
         if (!contact) return;
         chatName.textContent = contact.name;
+        
         const statusMap = { online: 'Online', away: 'Away', offline: 'Offline' };
         const statusText = statusMap[contact.status] || 'Online';
         let statusClass = 'status-online';
         if (contact.status === 'away') statusClass = 'status-away';
         if (contact.status === 'offline') statusClass = 'status-offline';
+        
         chatStatus.innerHTML = `<span class="status-dot ${statusClass}"></span> ${statusText}`;
         const initials = contact.avatar || contact.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
         chatAvatar.textContent = initials;
@@ -369,7 +418,6 @@
         }
         messageContainer.innerHTML = msgHtml;
         
-        // Push scroll behavior gracefully to the exact bottom container coordinates
         setTimeout(() => {
           messageContainer.scrollTop = messageContainer.scrollHeight;
         }, 30);
@@ -387,19 +435,107 @@
         messageInput.value = '';
       }
 
-      importBtn.addEventListener('click', () => {
-        fileImport.click();
+      // ---------- MODAL OPERATIONS SEARCH LOGIC ----------
+      function renderModalUsers(filter = '') {
+        const query = filter.toLowerCase().trim();
+        let filtered = globalDirectory;
+        if (query) {
+          filtered = globalDirectory.filter(u => u.name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query));
+        }
+
+        let html = '';
+        filtered.forEach(u => {
+          const initials = u.avatar || u.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+          html += `
+            <div class="flex items-center justify-between p-3 hover:bg-gray-50 cursor-pointer transition modal-user-item" data-user='${JSON.stringify(u)}'>
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 font-semibold text-xs flex-shrink-0">${initials}</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-gray-900 truncate">${u.name}</div>
+                  <div class="text-xs text-gray-500 truncate">${u.email} · <span class="text-gray-400">${u.title}</span></div>
+                </div>
+              </div>
+              <i class="fas fa-chevron-right text-gray-300 text-xs pr-1"></i>
+            </div>
+          `;
+        });
+
+        if (filtered.length === 0) {
+          html = `<div class="p-6 text-center text-gray-400 text-sm">No matching users found</div>`;
+        }
+        modalUserResults.innerHTML = html;
+
+        // Bind Selection Action
+        modalUserResults.querySelectorAll('.modal-user-item').forEach(el => {
+          el.addEventListener('click', function() {
+            const userData = JSON.parse(this.dataset.user);
+            handleSelectUserFromModal(userData);
+          });
+        });
+      }
+
+      function handleSelectUserFromModal(user) {
+        // Check if discussion thread already exists in active contacts
+        let existing = contacts.find(c => c.id === user.id);
+        if (!existing) {
+          // Add global user structural metadata into active application memory list
+          const newContact = {
+            id: user.id,
+            name: user.name,
+            title: `${user.title} · Mindus Forge`,
+            avatar: user.avatar,
+            status: user.status,
+            messages: []
+          };
+          contacts.unshift(newContact); // Add to top of list
+          messagesStore[user.id] = [];
+          existing = newContact;
+        }
+        
+        // Hide modal gracefully
+        closeNewChatModal();
+        
+        // Target focus viewport directly to selected chat profile context
+        selectActiveContact(existing.id);
+        
+        // Focus client input field to optimize immediacy of typing context
+        setTimeout(() => {
+          messageInput.focus();
+        }, 350);
+      }
+
+      function openNewChatModal() {
+        newChatModal.classList.remove('hidden');
+        newChatModal.classList.add('flex');
+        modalSearchInput.value = '';
+        renderModalUsers();
+        setTimeout(() => {
+          modalSearchInput.focus();
+        }, 50);
+      }
+
+      function closeNewChatModal() {
+        newChatModal.classList.add('hidden');
+        newChatModal.classList.remove('flex');
+      }
+
+      // Event Listeners for FAB & Modal
+      newChatFab.addEventListener('click', openNewChatModal);
+      closeModalBtn.addEventListener('click', closeNewChatModal);
+      modalSearchInput.addEventListener('input', function(e) {
+        renderModalUsers(this.value);
+      });
+      newChatModal.addEventListener('click', function(e) {
+        if (e.target === newChatModal) closeNewChatModal();
       });
 
+      // File Import triggers
+      importBtn.addEventListener('click', () => { fileImport.click(); });
       fileImport.addEventListener('change', function() {
         if (this.files && this.files[0]) {
           const fileName = this.files[0].name;
-          const contact = contacts.find(c => c.id === currentContactId);
-          if (!contact) return;
-          
           const time = getCurrentTime();
           const fileMessage = `<div class="flex items-center gap-2 bg-black/10 p-2 rounded-lg text-sm border border-white/20"><i class="fas fa-file-alt text-lg"></i> <span class="font-medium">${fileName}</span></div>`;
-          
           messagesStore[currentContactId].push({ from: 'me', text: fileMessage, time: time });
           renderChat(currentContactId);
           renderContactList(searchInput.value);
@@ -436,7 +572,7 @@
         }
       });
 
-      // Mobile state alignment configuration check on immediate initialization
+      // Mobile check adjustment triggers on load
       if (window.innerWidth <= 768) {
         leftPanel.classList.add('hide-mobile');
         rightPanel.classList.add('active-mobile');
