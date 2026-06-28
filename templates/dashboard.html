@@ -174,7 +174,49 @@
     }
 
     /* ============================================================
-       FIN STYLES NOTIFICATIONS
+       STYLES POUR LE BOUTON MESSAGES
+       ============================================================ */
+    .messages-btn {
+      position: relative;
+      padding: 0.5rem;
+      border-radius: 9999px;
+      transition: all 0.2s;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #4b5563;
+    }
+
+    .messages-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: #1f2937;
+    }
+
+    .messages-btn .message-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      background: #ef4444;
+      color: white;
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 0.1rem 0.3rem;
+      border-radius: 9999px;
+      border: 2px solid white;
+      min-width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .messages-btn .message-badge.hidden {
+      display: none;
+    }
+
+    /* ============================================================
+       FIN STYLES MESSAGES
        ============================================================ */
 
     .project-card {
@@ -449,6 +491,36 @@
       color: #a7f3d0;
     }
 
+    /* Messages link style */
+    .messages-link {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white !important;
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 12px;
+    }
+    .messages-link:hover {
+      background: linear-gradient(135deg, #4f8fff, #3b82f6);
+      transform: translateX(4px);
+    }
+    .messages-link i {
+      color: #a7f3d0;
+    }
+    .messages-link .msg-badge-small {
+      background: #ef4444;
+      color: white;
+      font-size: 0.55rem;
+      font-weight: 600;
+      padding: 0.1rem 0.4rem;
+      border-radius: 9999px;
+      margin-left: auto;
+      min-width: 18px;
+      text-align: center;
+    }
+    .messages-link .msg-badge-small.hidden {
+      display: none;
+    }
+
     /* Sidebar links */
     .sidebar-link {
       display: flex;
@@ -573,6 +645,13 @@
       <!-- Divider -->
       <div class="sidebar-divider"></div>
 
+      <!-- 🆕 NOUVEAU: LIEN MESSAGES DANS LA SIDEBAR -->
+      <a href="/messages" class="messages-link sidebar-link" id="sidebar-messages-link">
+        <i data-lucide="message-circle" class="w-5 h-5"></i>
+        <span class="text-sm font-medium">Messages</span>
+        <span id="sidebar-msg-badge" class="msg-badge-small hidden">0</span>
+      </a>
+
       <!-- Contact Support -->
       <a href="/contact" class="contact-link sidebar-link">
         <i data-lucide="mail" class="w-5 h-5"></i>
@@ -631,11 +710,10 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex justify-between items-center h-14">
       <div class="flex items-center">
-        <div class="w-7 h-7 bg-black rounded-lg flex items-center justify-center">
-          <span class="text-white font-bold text-xs">MF</span>
-        </div>
-        <a href="/" class="ml-2 font-semibold text-gray-900 text-sm">Mindus Forge</a>
+        <!-- 🔥 CHANGEMENT: Logo uniquement, sans texte -->
+        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
       </div>
+      
       <div class="flex items-center space-x-3">
         <!-- CREDITS DISPLAY IN NAVBAR -->
         <div class="credits-nav-item" id="credits-nav-trigger">
@@ -648,7 +726,22 @@
         </div>
 
         <!-- ============================================================
-             BOUTON DE NOTIFICATIONS AVEC BADGE
+             🔍 NOUVEAU: ICÔNE RECHERCHE
+             ============================================================ -->
+        <button onclick="window.location.href='/explore'" class="p-2 hover:bg-gray-100 rounded-full transition-colors" title="Search projects">
+          <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
+        </button>
+
+        <!-- ============================================================
+             💬 NOUVEAU: ICÔNE MESSAGES AVEC BADGE
+             ============================================================ -->
+        <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+          <i data-lucide="message-circle" class="w-5 h-5"></i>
+          <span id="nav-msg-badge" class="message-badge hidden">0</span>
+        </a>
+
+        <!-- ============================================================
+             🔔 BOUTON DE NOTIFICATIONS AVEC BADGE
              ============================================================ -->
         <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
           <i data-lucide="bell" class="w-5 h-5"></i>
@@ -1181,6 +1274,33 @@
     div.textContent = text;
     return div.innerHTML;
   }
+
+  // ==================== MESSAGES BADGE UPDATE ====================
+  async function updateMessageBadge() {
+    try {
+      const response = await fetch('/api/messages/unread-count');
+      const data = await response.json();
+      if (data.success) {
+        const count = data.count;
+        
+        // Badge dans la navbar
+        const navBadge = document.getElementById('nav-msg-badge');
+        if (navBadge) {
+          navBadge.textContent = count > 0 ? count : '0';
+          navBadge.classList.toggle('hidden', count === 0);
+        }
+        
+        // Badge dans la sidebar
+        const sidebarBadge = document.getElementById('sidebar-msg-badge');
+        if (sidebarBadge) {
+          sidebarBadge.textContent = count > 0 ? count : '0';
+          sidebarBadge.classList.toggle('hidden', count === 0);
+        }
+      }
+    } catch (error) {
+      console.error('Error updating message badge:', error);
+    }
+  }
   
   // ========== NOTIFICATION SYSTEM INITIALIZATION ==========
   // Le système de notifications est initialisé automatiquement
@@ -1215,6 +1335,10 @@
     checkEmailStatus();
     loadCredits();
     startCreditsRefresh();
+    updateMessageBadge();
+    
+    // Mettre à jour le badge messages toutes les 30 secondes
+    setInterval(updateMessageBadge, 30000);
     
     // Le système de notifications est initialisé automatiquement
     // par le script dans notifications_panel.html
