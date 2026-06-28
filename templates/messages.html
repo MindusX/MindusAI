@@ -15,7 +15,6 @@
       height: 100dvh;
       overflow: hidden;
     }
-    /* Robust Flexbox scrolling instead of hardcoded calc heights */
     .contact-scroll {
       overflow-y: auto;
     }
@@ -170,13 +169,10 @@
 
         <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0 z-10 shadow-md">
           <input type="file" id="fileImport" class="hidden">
-          
           <button id="importBtn" class="text-gray-500 hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100" title="Attach a file">
             <i class="fas fa-paperclip text-lg"></i>
           </button>
-          
           <input type="text" id="messageInput" placeholder="Write a message..." class="flex-1 py-2 px-4 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
-          
           <button id="sendBtn" class="bg-[#0a66c2] text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-[#004182] transition shadow-sm flex-shrink-0" title="Send message">
             <i class="fas fa-paper-plane text-sm"></i>
           </button>
@@ -189,7 +185,7 @@
     (function() {
       'use strict';
 
-      // ---------- MOCK DATA ----------
+      // ---------- EXTENDED REALISTIC MOCK DATA ----------
       const contacts = [
         {
           id: 1,
@@ -198,9 +194,13 @@
           avatar: 'EW',
           status: 'online',
           messages: [
-            { from: 'them', text: 'Hey! Have you seen the new design system?', time: '9:41 AM' },
-            { from: 'me', text: 'Yes, it looks amazing! I love the new components.', time: '9:45 AM' },
-            { from: 'them', text: 'Glad you like it. We should sync about the dark mode variant.', time: '9:47 AM' },
+            { from: 'them', text: 'Hey! Have you seen the new design system specs I pushed?', time: '9:41 AM' },
+            { from: 'me', text: 'Yes, it looks amazing! I love the new layout components.', time: '9:45 AM' },
+            { from: 'them', text: 'Glad you like it. We should sync about the dark mode tokens variant.', time: '9:47 AM' },
+            { from: 'me', text: 'Definitely. Are we following strict WCAG AA contrast rules for them?', time: '9:50 AM' },
+            { from: 'them', text: 'Yes, absolutely. In fact, most elements are passing AAA benchmarks.', time: '9:52 AM' },
+            { from: 'me', text: 'Perfect. Drop the Figma link here whenever you update the grid views.', time: '9:55 AM' },
+            { from: 'them', text: 'Just updated the main file. Let me know what you think!', time: '10:02 AM' }
           ]
         },
         {
@@ -210,9 +210,13 @@
           avatar: 'JC',
           status: 'away',
           messages: [
-            { from: 'them', text: 'Can you review the PR for the messaging UI?', time: 'Yesterday' },
-            { from: 'me', text: 'On it, will give feedback in an hour.', time: 'Yesterday' },
-            { from: 'them', text: 'Great, thanks!', time: 'Yesterday' },
+            { from: 'them', text: 'Can you review the PR for the messaging UI real quick?', time: 'Yesterday' },
+            { from: 'me', text: 'On it, will give strict architectural feedback in an hour.', time: 'Yesterday' },
+            { from: 'them', text: 'Great, appreciate it. Let me know if the styling feels native.', time: 'Yesterday' },
+            { from: 'them', text: 'Also, noticed a small glitch on mobile Safari layout with the input bar.', time: '11:15 AM' },
+            { from: 'me', text: 'Ah, the classic 100vh browser toolbar bug? I just patched it using dvh units.', time: '11:20 AM' },
+            { from: 'them', text: 'Brilliant! Tested it on my device and it pins perfectly now.', time: '11:22 AM' },
+            { from: 'me', text: 'Awesome. Merging that responsive patch directly into main.', time: '11:25 AM' }
           ]
         },
         {
@@ -222,8 +226,11 @@
           avatar: 'SC',
           status: 'offline',
           messages: [
-            { from: 'them', text: 'The new deployment pipeline is ready for testing.', time: '2:12 PM' },
-            { from: 'me', text: 'Awesome, I\'ll test it right away.', time: '2:15 PM' },
+            { from: 'them', text: 'The new isolated deployment pipeline is ready for staging testing.', time: 'Wednesday' },
+            { from: 'me', text: 'Awesome, I\'ll trigger a test build right away.', time: 'Wednesday' },
+            { from: 'them', text: 'Make sure to check if the Redis cache hydration layer passes without timeouts.', time: 'Wednesday' },
+            { from: 'me', text: 'Looks rock solid so far. Staging environment build took under 3 minutes.', time: 'Wednesday' },
+            { from: 'them', text: 'Perfect. Production migration window is scheduled for tonight at midnight.', time: 'Thursday' }
           ]
         },
         {
@@ -233,20 +240,21 @@
           avatar: 'MT',
           status: 'online',
           messages: [
-            { from: 'them', text: 'Do we have an API endpoint for user preferences?', time: '11:20 AM' },
-            { from: 'me', text: 'Yes, it\'s under /api/v1/user/prefs', time: '11:22 AM' },
-            { from: 'them', text: 'Perfect, thanks!', time: '11:23 AM' },
+            { from: 'them', text: 'Do we have a reliable dynamic API endpoint for updating custom user preferences?', time: 'Yesterday' },
+            { from: 'me', text: 'Yes, it is under /api/v1/user/settings', time: 'Yesterday' },
+            { from: 'them', text: 'Perfect, thanks! Does it support handling VIP credit overrides directly?', time: '10:30 AM' },
+            { from: 'me', text: 'Not directly. You need custom admin middleware authorization flags for VIP validation.', time: '10:35 AM' },
+            { from: 'them', text: 'Understood, writing the secure bearer token authentication logic right now.', time: '10:42 AM' }
           ]
         }
       ];
 
-      let currentContactId = 2; // Default loaded selection matching your screenshot
+      let currentContactId = 2; // Default to James Carter to match screenshot reference context
       const messagesStore = {};
       contacts.forEach(c => {
         messagesStore[c.id] = c.messages.map(m => ({ ...m }));
       });
 
-      // DOM Elements refs
       const contactListEl = document.getElementById('contactList');
       const messageContainer = document.getElementById('messageContainer');
       const chatName = document.getElementById('chatName');
@@ -361,7 +369,7 @@
         }
         messageContainer.innerHTML = msgHtml;
         
-        // Ensure auto scroll reaches the strict bottom smoothly
+        // Push scroll behavior gracefully to the exact bottom container coordinates
         setTimeout(() => {
           messageContainer.scrollTop = messageContainer.scrollHeight;
         }, 30);
@@ -379,12 +387,10 @@
         messageInput.value = '';
       }
 
-      // File Import Trigger
       importBtn.addEventListener('click', () => {
         fileImport.click();
       });
 
-      // Handle Selected File Integration
       fileImport.addEventListener('change', function() {
         if (this.files && this.files[0]) {
           const fileName = this.files[0].name;
@@ -430,7 +436,7 @@
         }
       });
 
-      // Initial layout setup - forced to trigger mobile responsive states cleanly
+      // Mobile state alignment configuration check on immediate initialization
       if (window.innerWidth <= 768) {
         leftPanel.classList.add('hide-mobile');
         rightPanel.classList.add('active-mobile');
