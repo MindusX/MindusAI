@@ -103,113 +103,94 @@
     }
     @media (max-width: 768px) {
       .left-panel.hide-mobile {
-        display: none;
+        display: none !important;
       }
-    }
-    .logo-text {
-      font-weight: 600;
-      letter-spacing: -0.3px;
-      background: linear-gradient(145deg, #0a66c2, #004182);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
     }
   </style>
 </head>
 <body>
-  <div class="flex flex-col h-[100dvh] max-h-[100dvh] bg-[#f4f2ee] overflow-hidden">
-    <header class="flex items-center justify-between px-4 py-2 bg-white border-b border-gray-200/80 shadow-sm flex-shrink-0">
-      <div class="flex items-center gap-2">
-        <i class="fas fa-code text-2xl text-[#0a66c2]"></i>
-        <span class="text-xl font-bold logo-text">Mindus Forge</span>
-        <span class="text-sm text-gray-400 hidden sm:inline ml-1">· Messaging</span>
-      </div>
-      <div class="flex items-center gap-3 text-gray-600">
-        <i class="fas fa-search text-lg cursor-pointer hover:text-[#0a66c2] transition"></i>
-        <i class="fas fa-ellipsis-v text-lg cursor-pointer hover:text-[#0a66c2] transition"></i>
-      </div>
-    </header>
-
-    <div class="flex flex-1 overflow-hidden h-full">
-      <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all h-full relative" id="leftPanel">
-        <div class="p-3 border-b border-gray-200/60 flex-shrink-0">
-          <div class="relative">
-            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-            <input type="text" id="searchInput" placeholder="Search conversations..." class="w-full pl-9 pr-3 py-2 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
-          </div>
-        </div>
-        
-        <div class="contact-scroll flex-1" id="contactList"></div>
-        
-        <button id="newChatFab" class="absolute bottom-6 right-6 bg-[#0a66c2] text-white rounded-full w-12 h-12 flex items-center justify-center shadow-xl hover:bg-[#004182] hover:scale-105 active:scale-95 transition-all z-20" title="New Chat">
-          <i class="fas fa-plus text-lg"></i>
-        </button>
-
-        <div class="p-2 text-xs text-gray-400 border-t border-gray-200/60 flex-shrink-0 text-center hidden sm:block">
-          <i class="fas fa-lock mr-1"></i> End-to-end encrypted
+  <div class="flex h-[100dvh] max-h-[100dvh] bg-[#f4f2ee] overflow-hidden">
+    
+    <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all h-full relative" id="leftPanel">
+      <div class="p-3 border-b border-gray-200/60 flex-shrink-0 bg-white">
+        <div class="relative">
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input type="text" id="searchInput" placeholder="Search conversations..." class="w-full pl-9 pr-3 py-2 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
         </div>
       </div>
+      
+      <div class="contact-scroll flex-1" id="contactList"></div>
+      
+      <button id="newChatFab" class="absolute bottom-6 right-6 bg-[#0a66c2] text-white rounded-full w-12 h-12 flex items-center justify-center shadow-xl hover:bg-[#004182] hover:scale-105 active:scale-95 transition-all z-20" title="New Chat">
+        <i class="fas fa-plus text-lg"></i>
+      </button>
 
-      <div class="right-panel flex-1 bg-[#f4f2ee] flex flex-col min-w-0 h-full" id="rightPanel">
-        <div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200/80 flex-shrink-0 shadow-sm">
-          <div class="flex items-center gap-3">
-            <button id="backBtn" class="back-btn text-gray-600 hover:text-[#0a66c2] text-xl mr-1">
-              <i class="fas fa-arrow-left"></i>
-            </button>
-            <div class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white font-bold text-sm flex-shrink-0" id="chatAvatar">JD</div>
-            <div class="min-w-0">
-              <div class="font-semibold text-gray-900 truncate" id="chatName">John Doe</div>
-              <div class="text-xs text-gray-500 flex items-center gap-1.5" id="chatStatus">
-                <span class="status-dot status-online"></span> Online
-              </div>
+      <div class="p-2 text-xs text-gray-400 border-t border-gray-200/60 flex-shrink-0 text-center hidden sm:block">
+        <i class="fas fa-lock mr-1"></i> End-to-end encrypted
+      </div>
+    </div>
+
+    <div class="right-panel flex-1 bg-[#f4f2ee] flex flex-col min-w-0 h-full" id="rightPanel">
+      <div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200/80 flex-shrink-0 shadow-sm">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="backBtn" class="back-btn text-gray-600 hover:text-[#0a66c2] text-xl mr-1">
+            <i class="fas fa-arrow-left"></i>
+          </button>
+          <div class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white font-bold text-sm flex-shrink-0" id="chatAvatar">JD</div>
+          <div class="min-w-0">
+            <div class="font-semibold text-gray-900 truncate" id="chatName">John Doe</div>
+            <div class="text-xs text-gray-500 flex items-center gap-1.5" id="chatStatus">
+              <span class="status-dot status-online"></span> Online
             </div>
           </div>
-          <div class="flex items-center gap-4 text-gray-500">
-            <i class="fas fa-phone-alt cursor-pointer hover:text-[#0a66c2] transition"></i>
-            <i class="fas fa-video cursor-pointer hover:text-[#0a66c2] transition"></i>
-            <i class="fas fa-ellipsis-v cursor-pointer hover:text-[#0a66c2] transition"></i>
-          </div>
         </div>
-
-        <div class="msg-scroll flex-1 p-4 space-y-3 bg-[#f4f2ee]" id="messageContainer"></div>
-
-        <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0 z-10 shadow-md">
-          <input type="file" id="fileImport" class="hidden">
-          <button id="importBtn" class="text-gray-500 hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100" title="Attach a file">
-            <i class="fas fa-paperclip text-lg"></i>
-          </button>
-          <input type="text" id="messageInput" placeholder="Write a message..." class="flex-1 py-2 px-4 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
-          <button id="sendBtn" class="bg-[#0a66c2] text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-[#004182] transition shadow-sm flex-shrink-0" title="Send message">
-            <i class="fas fa-paper-plane text-sm"></i>
-          </button>
+        
+        <div class="flex items-center gap-4 text-gray-500 flex-shrink-0">
+          <i class="fas fa-phone-alt cursor-pointer hover:text-[#0a66c2] transition" title="Voice call"></i>
+          <i class="fas fa-video cursor-pointer hover:text-[#0a66c2] transition" title="Video call"></i>
+          
+          <a href="/profile" class="hover:text-[#0a66c2] transition flex items-center justify-center" title="View Profile">
+            <i class="fas fa-user-circle text-xl text-gray-600 hover:text-[#0a66c2]"></i>
+          </a>
+          
+          <i class="fas fa-ellipsis-v cursor-pointer hover:text-[#0a66c2] transition"></i>
         </div>
+      </div>
+
+      <div class="msg-scroll flex-1 p-4 space-y-3 bg-[#f4f2ee]" id="messageContainer"></div>
+
+      <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0 z-10 shadow-md">
+        <input type="file" id="fileImport" class="hidden">
+        <button id="importBtn" class="text-gray-500 hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100" title="Attach a file">
+          <i class="fas fa-paperclip text-lg"></i>
+        </button>
+        <input type="text" id="messageInput" placeholder="Write a message..." class="flex-1 py-2 px-4 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
+        <button id="sendBtn" class="bg-[#0a66c2] text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-[#004182] transition shadow-sm flex-shrink-0" title="Send message">
+          <i class="fas fa-paper-plane text-sm"></i>
+        </button>
       </div>
     </div>
   </div>
 
-  <div id="newChatModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4 transition-opacity duration-200">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[80vh] transform scale-95 transition-transform duration-200" id="modalCard">
-      <div class="flex items-center justify-between p-4 border-b border-gray-200">
-        <h3 class="font-bold text-gray-900 text-lg">New Discussion</h3>
-        <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600 transition p-1 text-xl">
-          <i class="fas fa-times"></i>
-        </button>
+  <div id="newChatModal" class="fixed inset-0 bg-white hidden flex-col z-50 transition-all duration-200 w-full h-full">
+    <div class="flex items-center gap-3 p-4 border-b border-gray-200 bg-white flex-shrink-0">
+      <button id="closeModalBtn" class="text-gray-600 hover:text-[#0a66c2] transition text-xl px-2">
+        <i class="fas fa-arrow-left"></i>
+      </button>
+      <div class="relative flex-1">
+        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+        <input type="text" id="modalSearchInput" placeholder="Search advanced profiles by name or email address..." class="w-full pl-9 pr-4 py-2.5 bg-[#f4f2ee] rounded-xl border border-gray-200 focus:outline-none focus:border-[#0a66c2] text-sm">
       </div>
-      <div class="p-3 border-b border-gray-100 bg-gray-50">
-        <div class="relative">
-          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-          <input type="text" id="modalSearchInput" placeholder="Search by name or email..." class="w-full pl-9 pr-3 py-2 bg-white rounded-lg border border-gray-200 focus:outline-none focus:border-[#0a66c2] text-sm">
-        </div>
-      </div>
-      <div class="flex-1 overflow-y-auto divide-y divide-gray-100" id="modalUserResults"></div>
     </div>
+    
+    <div class="flex-1 overflow-y-auto bg-white divide-y divide-gray-100" id="modalUserResults"></div>
   </div>
 
   <script>
     (function() {
       'use strict';
 
-      // ---------- EXISTING CONVERSATION LIST ----------
+      // ---------- INITIAL CONVERSATION CHANNELS DATASET ----------
       const contacts = [
         {
           id: 1,
@@ -273,13 +254,12 @@
         }
       ];
 
-      // ---------- GLOBAL USERS MOCK DIRECTORY (For New Chat Searches) ----------
+      // ---------- GLOBAL USERS MOCK DIRECTORY (For Advanced Search Lookup) ----------
       const globalDirectory = [
         { id: 101, name: 'Lucas Scott', email: 'lucas.s@mindus.forge', title: 'Cybersecurity Analyst', avatar: 'LS', status: 'online' },
         { id: 102, name: 'Olivia Martinez', email: 'olivia.m@mindus.forge', title: 'QA Automation Engineer', avatar: 'OM', status: 'away' },
         { id: 103, name: 'Nathan Vance', email: 'nathan.v@mindus.forge', title: 'Data Scientist', avatar: 'NV', status: 'offline' },
         { id: 104, name: 'Chloe Dubois', email: 'chloe.d@mindus.forge', title: 'HR Manager', avatar: 'CD', status: 'online' },
-        // Mirrors of existing contacts to handle duplicate safeguards transparently
         { id: 1, name: 'Emma Watson', email: 'emma.w@mindus.forge', title: 'Senior Product Designer', avatar: 'EW', status: 'online' },
         { id: 2, name: 'James Carter', email: 'james.c@mindus.forge', title: 'Frontend Lead', avatar: 'JC', status: 'away' }
       ];
@@ -290,7 +270,7 @@
         messagesStore[c.id] = c.messages.map(m => ({ ...m }));
       });
 
-      // DOM Core Elements
+      // DOM Node mappings
       const contactListEl = document.getElementById('contactList');
       const messageContainer = document.getElementById('messageContainer');
       const chatName = document.getElementById('chatName');
@@ -305,7 +285,7 @@
       const fileImport = document.getElementById('fileImport');
       const importBtn = document.getElementById('importBtn');
 
-      // Modal Elements
+      // Full-screen Modal targets
       const newChatFab = document.getElementById('newChatFab');
       const newChatModal = document.getElementById('newChatModal');
       const closeModalBtn = document.getElementById('closeModalBtn');
@@ -365,7 +345,7 @@
         contactListEl.querySelectorAll('.contact-item').forEach(el => {
           el.addEventListener('click', function() {
             const id = parseInt(this.dataset.id, 10);
-            if (id && id !== currentContactId) {
+            if (id) {
               selectActiveContact(id);
             }
           });
@@ -435,7 +415,7 @@
         messageInput.value = '';
       }
 
-      // ---------- MODAL OPERATIONS SEARCH LOGIC ----------
+      // ---------- COMPREHENSIVE ADVANCED FULLSCREEN DISCOVERY SEARCH ENGINE ----------
       function renderModalUsers(filter = '') {
         const query = filter.toLowerCase().trim();
         let filtered = globalDirectory;
@@ -447,25 +427,30 @@
         filtered.forEach(u => {
           const initials = u.avatar || u.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
           html += `
-            <div class="flex items-center justify-between p-3 hover:bg-gray-50 cursor-pointer transition modal-user-item" data-user='${JSON.stringify(u)}'>
+            <div class="flex items-center justify-between p-4 hover:bg-gray-50 cursor-pointer transition modal-user-item" data-user='${JSON.stringify(u)}'>
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 font-semibold text-xs flex-shrink-0">${initials}</div>
+                <div class="w-11 h-11 rounded-full bg-[#eef3f8] flex items-center justify-center text-[#0a66c2] font-semibold text-sm flex-shrink-0">${initials}</div>
                 <div class="min-w-0">
                   <div class="text-sm font-semibold text-gray-900 truncate">${u.name}</div>
-                  <div class="text-xs text-gray-500 truncate">${u.email} · <span class="text-gray-400">${u.title}</span></div>
+                  <div class="text-xs text-gray-500 truncate">${u.email} · <span class="text-[#0a66c2] font-medium">${u.title}</span></div>
                 </div>
               </div>
-              <i class="fas fa-chevron-right text-gray-300 text-xs pr-1"></i>
+              <button class="bg-[#eef3f8] text-[#0a66c2] hover:bg-[#0a66c2] hover:text-white px-3 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5">
+                <i class="fas fa-comment-alt"></i> Chat
+              </button>
             </div>
           `;
         });
 
         if (filtered.length === 0) {
-          html = `<div class="p-6 text-center text-gray-400 text-sm">No matching users found</div>`;
+          html = `
+            <div class="p-12 text-center text-gray-400 text-sm">
+              <i class="fas fa-user-slash text-3xl mb-2 text-gray-300 block"></i>
+              No matching users located in global directory directory setup
+            </div>`;
         }
         modalUserResults.innerHTML = html;
 
-        // Bind Selection Action
         modalUserResults.querySelectorAll('.modal-user-item').forEach(el => {
           el.addEventListener('click', function() {
             const userData = JSON.parse(this.dataset.user);
@@ -475,10 +460,8 @@
       }
 
       function handleSelectUserFromModal(user) {
-        // Check if discussion thread already exists in active contacts
         let existing = contacts.find(c => c.id === user.id);
         if (!existing) {
-          // Add global user structural metadata into active application memory list
           const newContact = {
             id: user.id,
             name: user.name,
@@ -487,21 +470,17 @@
             status: user.status,
             messages: []
           };
-          contacts.unshift(newContact); // Add to top of list
+          contacts.unshift(newContact);
           messagesStore[user.id] = [];
           existing = newContact;
         }
         
-        // Hide modal gracefully
         closeNewChatModal();
-        
-        // Target focus viewport directly to selected chat profile context
         selectActiveContact(existing.id);
         
-        // Focus client input field to optimize immediacy of typing context
         setTimeout(() => {
           messageInput.focus();
-        }, 350);
+        }, 300);
       }
 
       function openNewChatModal() {
@@ -511,7 +490,7 @@
         renderModalUsers();
         setTimeout(() => {
           modalSearchInput.focus();
-        }, 50);
+        }, 100);
       }
 
       function closeNewChatModal() {
@@ -519,17 +498,14 @@
         newChatModal.classList.remove('flex');
       }
 
-      // Event Listeners for FAB & Modal
+      // Modal Global Listeners
       newChatFab.addEventListener('click', openNewChatModal);
       closeModalBtn.addEventListener('click', closeNewChatModal);
       modalSearchInput.addEventListener('input', function(e) {
         renderModalUsers(this.value);
       });
-      newChatModal.addEventListener('click', function(e) {
-        if (e.target === newChatModal) closeNewChatModal();
-      });
 
-      // File Import triggers
+      // Attachment handling pipelines
       importBtn.addEventListener('click', () => { fileImport.click(); });
       fileImport.addEventListener('change', function() {
         if (this.files && this.files[0]) {
@@ -572,11 +548,7 @@
         }
       });
 
-      // Mobile check adjustment triggers on load
-      if (window.innerWidth <= 768) {
-        leftPanel.classList.add('hide-mobile');
-        rightPanel.classList.add('active-mobile');
-      }
+      // NO FORCED CHAT REDIRECTION ON LOAD: Conversation directory list stays visible cleanly
       renderContactList();
       renderChat(currentContactId);
 
