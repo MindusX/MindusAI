@@ -12,6 +12,7 @@ AVEC COLONNE ASSIGNED_EMAIL POUR LES CODES VIP (association à un utilisateur).
 AVEC TABLE GENERATION_TASK POUR LA GESTION DES GÉNÉRATIONS CONTINUES.
 🆕 CHUNK SIZE PASSÉ À 1000 TOKENS
 🆕 NOUVELLES TABLES POUR LA MESSAGERIE DIRECTE (DirectConversation, DirectMessage)
+🆕🆕 NOUVELLE TABLE POUR LES APPELS AUDIO/VIDÉO (CallSession)
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -103,6 +104,26 @@ class User(db.Model):
         'DirectMessage',
         foreign_keys='DirectMessage.sender_id',
         backref='sender',
+        lazy='dynamic',
+        cascade='all, delete-orphan'
+    )
+    
+    # ============================================================
+    # 🆕🆕 NOUVELLES RELATIONS POUR LES APPELS
+    # ============================================================
+    # Appels initiés par l'utilisateur
+    calls_as_caller = db.relationship(
+        'CallSession',
+        foreign_keys='CallSession.caller_id',
+        backref='caller',
+        lazy='dynamic',
+        cascade='all, delete-orphan'
+    )
+    # Appels reçus par l'utilisateur
+    calls_as_callee = db.relationship(
+        'CallSession',
+        foreign_keys='CallSession.callee_id',
+        backref='callee',
         lazy='dynamic',
         cascade='all, delete-orphan'
     )
@@ -1162,6 +1183,96 @@ class DirectMessage(db.Model):
         return f'<DirectMessage {self.id}: {self.sender_id} -> conv {self.conversation_id}>'
 
 
+# ============================================================
+# 🆕🆕🆕 NOUVELLE TABLE POUR LES APPELS AUDIO/VIDÉO
+# ============================================================
+
+class CallSession(db.Model):
+    """
+    Table représentant une session d'appel audio/vidéo entre deux utilisateurs.
+    """
+    __tablename__ = 'call_sessions'
+    __table_args__ = (
+        db.Index('idx_call_session_uuid', 'session_uuid'),
+        db.Index('idx_call_caller', 'caller_id'),
+        db.Index('idx_call_callee', 'callee_id'),
+        db.Index('idx_call_status', 'status'),
+        db.Index('idx_call_created', 'created_at'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    session_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+
+    # Participants
+    caller_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    callee_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    # Statut de l'appel: ringing, active, ended, rejected, missed
+    status = db.Column(db.String(20), default='ringing')
+
+    # Type d'appel: audio, video
+    call_type = db.Column(db.String(20), default='video')
+
+    # Nom du room WebRTC pour la signalisation
+    room_name = db.Column(db.String(255), nullable=True)
+
+    # Métadonnées de l'appel
+    started_at = db.Column(db.DateTime, nullable=True)
+    ended_at = db.Column(db.DateTime, nullable=True)
+    duration_seconds = db.Column(db.Integer, default=0)
+
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
+        # Déterminer l'autre participant
+        other_id = self.callee_id if current_user_id == self.caller_id else self.caller_id
+        other_user = User.query.get(other_id)
+
+        # Calculer la durée si l'appel est terminé
+        duration = self.duration_seconds
+        if self.status == 'active' and self.started_at:
+            duration = int((datetime.utcnow() - self.started_at).total_seconds())
+
+        return {
+            'id': self.id,
+            'uuid': self.session_uuid,
+            'caller_id': self.caller_id,
+            'callee_id': self.callee_id,
+            'status': self.status,
+            'call_type': self.call_type,
+            'room_name': self.room_name,
+            'started_at': self.started_at.isoformat() if self.started_at else None,
+            'ended_at': self.ended_at.isoformat() if self.ended_at else None,
+            'duration_seconds': duration,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'other_user': {
+                'id': other_user.id if other_user else None,
+                'name': other_user.name if other_user else 'Unknown User',
+                'username': other_user.username if other_user else 'unknown',
+                'avatar_url': other_user.avatar_url if other_user else None
+            } if other_user else None,
+            'is_caller': current_user_id == self.caller_id if current_user_id else False
+        }
+
+    def is_participant(self, user_id: int) -> bool:
+        """Vérifie si un utilisateur est participant à l'appel."""
+        return self.caller_id == user_id or self.callee_id == user_id
+
+    def get_other_participant(self, user_id: int) -> int:
+        """Retourne l'ID de l'autre participant."""
+        if self.caller_id == user_id:
+            return self.callee_id
+        return self.caller_id
+
+    def __repr__(self):
+        return f'<CallSession {self.id}: {self.caller_id} -> {self.callee_id} ({self.status})>'
+
+
 # ==================== MIGRATIONS AUTOMATIQUES ====================
 
 def run_migrations():
@@ -1498,7 +1609,7 @@ def run_migrations():
                     generated_text TEXT,
                     chunk_index INTEGER NOT NULL DEFAULT 0,
                     total_chunks INTEGER,
-                    chunk_size_tokens INTEGER NOT NULL DEFAULT 1000,  -- 🆕 Augmenté de 300 à 1000
+                    chunk_size_tokens INTEGER NOT NULL DEFAULT 1000,
                     model_used VARCHAR(100),
                     generation_level VARCHAR(20) DEFAULT 'fast',
                     temperature FLOAT DEFAULT 0.7,
@@ -1562,6 +1673,37 @@ def run_migrations():
             """))
             db.session.commit()
             logger.info("✅ Table 'direct_messages' créée avec succès")
+        
+        # ============================================================
+        # 🆕🆕🆕 NOUVELLE MIGRATION: Créer la table call_sessions
+        # ============================================================
+        if 'call_sessions' not in tables:
+            logger.info("🔄 Migration: Création de la table 'call_sessions'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS call_sessions (
+                    id SERIAL PRIMARY KEY,
+                    session_uuid VARCHAR(36) UNIQUE NOT NULL,
+                    caller_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    callee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    status VARCHAR(20) DEFAULT 'ringing',
+                    call_type VARCHAR(20) DEFAULT 'video',
+                    room_name VARCHAR(255),
+                    started_at TIMESTAMP,
+                    ended_at TIMESTAMP,
+                    duration_seconds INTEGER DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_call_session_uuid ON call_sessions(session_uuid);
+                CREATE INDEX IF NOT EXISTS idx_call_caller ON call_sessions(caller_id);
+                CREATE INDEX IF NOT EXISTS idx_call_callee ON call_sessions(callee_id);
+                CREATE INDEX IF NOT EXISTS idx_call_status ON call_sessions(status);
+                CREATE INDEX IF NOT EXISTS idx_call_created ON call_sessions(created_at);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'call_sessions' créée avec succès")
+        else:
+            logger.info("✅ Table 'call_sessions' déjà présente")
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur lors des migrations: {e}")
