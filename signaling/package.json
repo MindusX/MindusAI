@@ -1,0 +1,64 @@
+// Structure du fichier call.js
+
+class CallClient {
+    constructor(config) {
+        this.signalingUrl = config.signalingUrl;      // wss://mindushub.onrender.com/signaling
+        this.userId = config.userId;                  // ID de l'utilisateur connecté
+        this.userName = config.userName;              // Nom de l'utilisateur
+        this.ws = null;                               // Connexion WebSocket
+        this.peerConnection = null;                   // Connexion WebRTC
+        this.localStream = null;                      // Flux local (caméra + micro)
+        this.remoteStream = null;                     // Flux distant
+        this.roomName = null;                         // Room actuelle
+        this.callState = 'idle';                      // idle, ringing, active, ended
+        this.callbacks = {};                          // Callbacks pour l'UI
+    }
+
+    // 1. Connexion au serveur de signalisation
+    connect() { ... }
+
+    // 2. Création d'une offre d'appel
+    startCall(targetUserId, callType = 'video') { ... }
+
+    // 3. Acceptation d'un appel entrant
+    acceptCall(roomName) { ... }
+
+    // 4. Rejet d'un appel
+    rejectCall(roomName) { ... }
+
+    // 5. Fin d'appel
+    endCall() { ... }
+
+    // 6. Gestion des médias
+    toggleMute() { ... }
+    toggleVideo() { ... }
+    toggleSpeaker() { ... }
+
+    // 7. Gestion des messages WebSocket
+    handleMessage(data) { ... }
+
+    // 8. Gestion WebRTC
+    createPeerConnection() { ... }
+    handleOffer(offer) { ... }
+    handleAnswer(answer) { ... }
+    handleCandidate(candidate) { ... }
+
+    // 9. Nettoyage
+    cleanup() { ... }
+}
+
+// Exemple d'utilisation
+const callClient = new CallClient({
+    signalingUrl: 'wss://mindushub.onrender.com/signaling',
+    userId: 123,
+    userName: 'John Doe'
+});
+
+// Connexion au serveur
+callClient.connect();
+
+// Démarrer un appel vidéo
+callClient.startCall(456, 'video');
+
+// Accepter un appel
+callClient.acceptCall('room_abc123');
