@@ -1,8 +1,9 @@
-"""
+ """
 Handlers pour le système de notifications de Mindus Forge.
 Gère la création, la récupération et la gestion des notifications utilisateur.
 VERSION CORRIGÉE : Utilisation de 'extra_data' au lieu de 'metadata'.
 TOUS LES MESSAGES EN ANGLAIS.
+🆕🆕🆕 AJOUT DES NOTIFICATIONS POUR LES APPELS AUDIO/VIDÉO
 """
 
 import logging
@@ -706,5 +707,303 @@ def create_subscription_notification(
             'plan_type': plan_type,
             'action': action,
             'details': details or {}
+        }
+    )
+
+
+# ============================================================
+# 🆕🆕🆕 CALL NOTIFICATIONS (AUDIO/VIDÉO)
+# ============================================================
+
+def create_incoming_call_notification(
+    user_id: int,
+    call_uuid: str,
+    caller_id: int,
+    caller_name: str,
+    call_type: str = 'video'
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a notification for an incoming call.
+    
+    Args:
+        user_id: ID of the recipient user (callee)
+        call_uuid: UUID of the call session
+        caller_id: ID of the caller
+        caller_name: Name of the caller
+        call_type: 'audio' or 'video'
+    
+    Returns:
+        Notification dictionary or None
+    """
+    call_type_emoji = '📞' if call_type == 'audio' else '📹'
+    
+    return create_notification(
+        user_id=user_id,
+        notification_type='incoming_call',
+        title=f'{call_type_emoji} Incoming {call_type} call',
+        message=f'{caller_name} is calling you ({call_type})',
+        link=f'/calls/{call_uuid}',
+        extra_data={
+            'call_uuid': call_uuid,
+            'caller_id': caller_id,
+            'caller_name': caller_name,
+            'call_type': call_type,
+            'status': 'ringing'
+        }
+    )
+
+
+def create_call_accepted_notification(
+    user_id: int,
+    call_uuid: str,
+    callee_name: str
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a notification when a call is accepted.
+    
+    Args:
+        user_id: ID of the caller
+        call_uuid: UUID of the call session
+        callee_name: Name of the person who accepted the call
+    
+    Returns:
+        Notification dictionary or None
+    """
+    return create_notification(
+        user_id=user_id,
+        notification_type='call_accepted',
+        title='✅ Call accepted',
+        message=f'{callee_name} has accepted your call.',
+        link=f'/calls/{call_uuid}',
+        extra_data={
+            'call_uuid': call_uuid,
+            'callee_name': callee_name,
+            'status': 'active'
+        }
+    )
+
+
+def create_call_rejected_notification(
+    user_id: int,
+    call_uuid: str,
+    callee_name: str = None
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a notification when a call is rejected.
+    
+    Args:
+        user_id: ID of the caller
+        call_uuid: UUID of the call session
+        callee_name: Name of the person who rejected the call (optional)
+    
+    Returns:
+        Notification dictionary or None
+    """
+    message = 'The recipient has rejected your call.'
+    if callee_name:
+        message = f'{callee_name} has rejected your call.'
+    
+    return create_notification(
+        user_id=user_id,
+        notification_type='call_rejected',
+        title='❌ Call rejected',
+        message=message,
+        link='/calls',
+        extra_data={
+            'call_uuid': call_uuid,
+            'callee_name': callee_name,
+            'status': 'rejected'
+        }
+    )
+
+
+def create_call_missed_notification(
+    user_id: int,
+    call_uuid: str,
+    caller_name: str,
+    call_type: str = 'video'
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a notification for a missed call.
+    
+    Args:
+        user_id: ID of the callee
+        call_uuid: UUID of the call session
+        caller_name: Name of the caller
+        call_type: 'audio' or 'video'
+    
+    Returns:
+        Notification dictionary or None
+    """
+    call_type_emoji = '📞' if call_type == 'audio' else '📹'
+    
+    return create_notification(
+        user_id=user_id,
+        notification_type='call_missed',
+        title=f'{call_type_emoji} Missed {call_type} call',
+        message=f'Missed call from {caller_name}',
+        link=f'/calls/{call_uuid}',
+        extra_data={
+            'call_uuid': call_uuid,
+            'caller_name': caller_name,
+            'call_type': call_type,
+            'status': 'missed'
+        }
+    )
+
+
+def create_call_ended_notification(
+    user_id: int,
+    call_uuid: str,
+    duration: int,
+    ended_by_name: str = None
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a notification when a call ends.
+    
+    Args:
+        user_id: ID of the user to notify
+        call_uuid: UUID of the call session
+        duration: Duration of the call in seconds
+        ended_by_name: Name of the person who ended the call (optional)
+    
+    Returns:
+        Notification dictionary or None
+    """
+    duration_str = format_duration(duration)
+    message = f'Call ended. Duration: {duration_str}'
+    if ended_by_name:
+        message = f'Call ended by {ended_by_name}. Duration: {duration_str}'
+    
+    return create_notification(
+        user_id=user_id,
+        notification_type='call_ended',
+        title='📴 Call ended',
+        message=message,
+        link='/calls',
+        extra_data={
+            'call_uuid': call_uuid,
+            'duration': duration,
+            'duration_formatted': duration_str,
+            'ended_by_name': ended_by_name,
+            'status': 'ended'
+        }
+    )
+
+
+def format_duration(seconds: int) -> str:
+    """
+    Formats a duration in seconds to a human-readable string.
+    
+    Args:
+        seconds: Duration in seconds
+    
+    Returns:
+        Formatted duration string (e.g., "2m 34s" or "1h 15m 23s")
+    """
+    if seconds < 60:
+        return f"{seconds}s"
+    
+    minutes = seconds // 60
+    remaining_seconds = seconds % 60
+    
+    if minutes < 60:
+        if remaining_seconds == 0:
+            return f"{minutes}m"
+        return f"{minutes}m {remaining_seconds}s"
+    
+    hours = minutes // 60
+    remaining_minutes = minutes % 60
+    
+    if remaining_minutes == 0 and remaining_seconds == 0:
+        return f"{hours}h"
+    elif remaining_seconds == 0:
+        return f"{hours}h {remaining_minutes}m"
+    return f"{hours}h {remaining_minutes}m {remaining_seconds}s"
+
+
+# ============================================================
+# CHAT NOTIFICATIONS
+# ============================================================
+
+def create_chat_notification(
+    user_id: int,
+    conversation_id: str,
+    message_preview: str,
+    sender_name: str = None
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a notification for a new chat message.
+    
+    Args:
+        user_id: ID of the recipient user
+        conversation_id: ID of the conversation
+        message_preview: Preview of the message
+        sender_name: Name of the sender (optional)
+    
+    Returns:
+        Notification dictionary or None
+    """
+    preview = message_preview[:50] if len(message_preview) > 50 else message_preview
+    if len(message_preview) > 50:
+        preview += '...'
+    
+    title = '💬 New message'
+    if sender_name:
+        title = f'💬 New message from {sender_name}'
+    
+    return create_notification(
+        user_id=user_id,
+        notification_type='chat_message',
+        title=title,
+        message=preview,
+        link=f'/mindus_forge/{conversation_id}',
+        extra_data={
+            'conversation_id': conversation_id,
+            'message_preview': message_preview[:200]
+        }
+    )
+
+
+# ============================================================
+# DIRECT MESSAGE NOTIFICATIONS (GARDÉES POUR COMPATIBILITÉ)
+# ============================================================
+
+def create_direct_message_notification(
+    user_id: int,
+    conversation_uuid: str,
+    sender_id: int,
+    sender_name: str,
+    message_preview: str
+) -> Optional[Dict[str, Any]]:
+    """
+    Creates a notification for a new direct message.
+    This is a wrapper that uses the existing direct message notification logic.
+    
+    Args:
+        user_id: ID of the recipient user
+        conversation_uuid: UUID of the conversation
+        sender_id: ID of the sender
+        sender_name: Name of the sender
+        message_preview: Preview of the message
+    
+    Returns:
+        Notification dictionary or None
+    """
+    preview = message_preview[:50] if len(message_preview) > 50 else message_preview
+    if len(message_preview) > 50:
+        preview += '...'
+    
+    return create_notification(
+        user_id=user_id,
+        notification_type='new_direct_message',
+        title=f'💬 New message from {sender_name}',
+        message=preview,
+        link=f'/messages/{conversation_uuid}',
+        extra_data={
+            'sender_id': sender_id,
+            'sender_name': sender_name,
+            'conversation_uuid': conversation_uuid,
+            'message_preview': preview
         }
     )
