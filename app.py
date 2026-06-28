@@ -594,7 +594,8 @@ with app.app_context():
                            'vip_codes', 'authorized_admins', 'api_providers', 
                            'api_provider_keys', 'model_fallback_chain', 'api_usage_logs',
                            'generation_tasks',
-                           'direct_conversations', 'direct_messages']  # 🆕 Ajout des tables DM
+                           'direct_conversations', 'direct_messages',
+                           'call_sessions']  # 🆕🆕🆕 Ajout des tables d'appels
         
         for table in important_tables:
             if table in tables:
@@ -656,7 +657,7 @@ with app.app_context():
                         generated_text TEXT,
                         chunk_index INTEGER NOT NULL DEFAULT 0,
                         total_chunks INTEGER,
-                        chunk_size_tokens INTEGER NOT NULL DEFAULT 300,
+                        chunk_size_tokens INTEGER NOT NULL DEFAULT 1000,
                         model_used VARCHAR(100),
                         generation_level VARCHAR(20) DEFAULT 'fast',
                         temperature FLOAT DEFAULT 0.7,
@@ -741,6 +742,44 @@ with app.app_context():
                 
         except Exception as migrate_error:
             logger.warning(f"⚠️ Migration direct_messages non nécessaire: {migrate_error}")
+        
+        # ============================================================
+        # 🆕🆕🆕 NOUVELLE MIGRATION: Créer la table call_sessions
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'call_sessions' not in tables:
+                logger.info("🔄 Migration: Création de la table 'call_sessions'...")
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS call_sessions (
+                        id SERIAL PRIMARY KEY,
+                        session_uuid VARCHAR(36) UNIQUE NOT NULL,
+                        caller_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        callee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        status VARCHAR(20) DEFAULT 'ringing',
+                        call_type VARCHAR(20) DEFAULT 'video',
+                        room_name VARCHAR(255),
+                        started_at TIMESTAMP,
+                        ended_at TIMESTAMP,
+                        duration_seconds INTEGER DEFAULT 0,
+                        created_at TIMESTAMP DEFAULT NOW(),
+                        updated_at TIMESTAMP DEFAULT NOW()
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_call_session_uuid ON call_sessions(session_uuid);
+                    CREATE INDEX IF NOT EXISTS idx_call_caller ON call_sessions(caller_id);
+                    CREATE INDEX IF NOT EXISTS idx_call_callee ON call_sessions(callee_id);
+                    CREATE INDEX IF NOT EXISTS idx_call_status ON call_sessions(status);
+                    CREATE INDEX IF NOT EXISTS idx_call_created ON call_sessions(created_at);
+                """))
+                db.session.commit()
+                logger.info("✅ Table 'call_sessions' créée avec succès")
+            else:
+                logger.info("✅ Table 'call_sessions' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.warning(f"⚠️ Migration call_sessions non nécessaire: {migrate_error}")
         
         # ============================================================
         # ⭐ NOUVELLE MIGRATION: Mettre à jour les crédits des utilisateurs existants
@@ -838,6 +877,31 @@ with app.app_context():
     except Exception as e:
         logger.warning(f"⚠️ Attention création tables: {str(e)}")
 
+# ============================================================
+# THREAD DE NETTOYAGE DES APPELS EXPIRÉS
+# ============================================================
+def start_call_cleanup():
+    """Démarre un thread de nettoyage des appels expirés."""
+    import threading
+    import time
+    
+    def cleanup_worker():
+        while True:
+            try:
+                with app.app_context():
+                    from call_handlers import cleanup_stale_calls
+                    cleaned = cleanup_stale_calls(minutes=5)
+                    if cleaned > 0:
+                        logger.info(f"🧹 {cleaned} appels expirés nettoyés")
+            except Exception as e:
+                logger.error(f"❌ Erreur nettoyage appels: {e}")
+            time.sleep(60)  # Vérifier toutes les minutes
+    
+    thread = threading.Thread(target=cleanup_worker, daemon=True)
+    thread.start()
+    logger.info("🧹 Thread de nettoyage des appels démarré")
+
+
 # OPTIMISATION: Imports différés pour réduire le temps de démarrage
 def register_blueprints():
     """Enregistre les blueprints après initialisation"""
@@ -902,10 +966,23 @@ def register_blueprints():
         logger.info("💬 Blueprint Direct Messages enregistré (préfixe /api/messages)")
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Direct Messages: {e}")
+    
+    # ============================================================
+    # 🆕🆕🆕 NOUVEAU BLUEPRINT: APPELS AUDIO/VIDÉO
+    # ============================================================
+    try:
+        from call_routes import call_bp
+        app.register_blueprint(call_bp)
+        logger.info("📞 Blueprint Calls enregistré (préfixe /api/calls)")
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur blueprint Calls: {e}")
 
 # Initialiser les routes
 init_routes(app)
 register_blueprints()
+
+# Démarrer le nettoyage des appels expirés
+start_call_cleanup()
 
 # Système de nommage (optionnel)
 try:
@@ -937,10 +1014,9 @@ logger.info(f"🤖 API Providers: {'✅' if 'api_providers' in db.metadata.table
 logger.info(f"🔑 API Keys Management: {'✅' if 'api_provider_keys' in db.metadata.tables else '❌'}")
 logger.info(f"🔔 Notifications: {'✅' if 'notifications' in db.metadata.tables else '❌'}")
 logger.info(f"📧 Assigned Email VIP: {'✅' if 'assigned_email' in db.metadata.tables.get('vip_codes', {}).columns else '❌'}")
-# 🆕 Ajout de la vérification de la table generation_tasks
 logger.info(f"⏸️ Generation Tasks (Continue): {'✅' if 'generation_tasks' in db.metadata.tables else '❌'}")
-# 🆕🆕 Ajout de la vérification des tables de messagerie directe
 logger.info(f"💬 Direct Messages: {'✅' if 'direct_conversations' in db.metadata.tables else '❌'}")
+logger.info(f"📞 Call Sessions: {'✅' if 'call_sessions' in db.metadata.tables else '❌'}")
 
 # ============================================================
 # CORRECTION: Vérification de la colonne preferred_generation_level
@@ -985,7 +1061,6 @@ with app.app_context():
         has_generation_tasks = 'generation_tasks' in tables
         logger.info(f"⏸️ Generation Tasks Table: {'✅' if has_generation_tasks else '❌'}")
         if has_generation_tasks:
-            # Compter les tâches existantes
             count = db.session.execute(text("SELECT COUNT(*) FROM generation_tasks")).scalar()
             logger.info(f"   📊 {count} tâches de génération existantes")
     except Exception as e:
@@ -1013,6 +1088,22 @@ with app.app_context():
         logger.info(f"💬 Direct Messages: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification tables DM: {e}")
 
+# ============================================================
+# 🆕🆕🆕 Vérification des tables d'appels
+# ============================================================
+with app.app_context():
+    try:
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
+        has_call_sessions = 'call_sessions' in tables
+        logger.info(f"📞 Call Sessions: {'✅' if has_call_sessions else '❌'}")
+        if has_call_sessions:
+            count = db.session.execute(text("SELECT COUNT(*) FROM call_sessions")).scalar()
+            logger.info(f"   📊 {count} sessions d'appel existantes")
+    except Exception as e:
+        logger.info(f"📞 Call Sessions: ❌ (non vérifié)")
+        logger.warning(f"⚠️ Erreur vérification table call_sessions: {e}")
+
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
@@ -1025,18 +1116,23 @@ logger.info("🌍 Explore Hub: Chargement automatique des dépôts GitHub popula
 logger.info("🤖 API Providers: Gestion dynamique des clés API via /admin/api")
 logger.info("🔔 Notifications: Système de notifications complet avec polling toutes les 30s")
 logger.info("🎯 Generation Level: Les utilisateurs peuvent sauvegarder leur niveau préféré (Fast/Pro/Advanced)")
-# 🆕 Ajout du message pour la fonctionnalité Continue
 logger.info("⏸️ Continue Generation: Les utilisateurs peuvent générer des réponses par chunks avec pause/reprise")
 logger.info("   - Bouton 'Continue' pour reprendre la génération")
 logger.info("   - Mode Auto-Continue pour les utilisateurs payants")
 logger.info("   - Persistance des tâches en pause même après fermeture du navigateur")
-# 🆕🆕 Ajout du message pour la messagerie directe
 logger.info("💬 Direct Messages: Les utilisateurs peuvent discuter entre eux en temps réel")
 logger.info("   - Recherche d'utilisateurs par nom ou email")
 logger.info("   - Conversations privées 1-à-1")
 logger.info("   - Notifications de nouveaux messages")
 logger.info("   - Historique complet des conversations")
 logger.info("   - Interface de messagerie comme LinkedIn")
+logger.info("📞 Appels Audio/Vidéo: Les utilisateurs peuvent s'appeler directement")
+logger.info("   - Appels audio (voix uniquement)")
+logger.info("   - Appels vidéo (visio)")
+logger.info("   - Signalisation WebRTC peer-to-peer")
+logger.info("   - Notifications d'appels entrants")
+logger.info("   - Historique des appels")
+logger.info("   - Nettoyage automatique des appels expirés")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
