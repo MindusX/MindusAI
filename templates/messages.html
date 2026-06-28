@@ -1812,7 +1812,21 @@ class CallClient {
     console.log('[Messages] Initializing...');
     
     // STEP 1: Load conversations immediately (MOST IMPORTANT)
-    await loadConversations();
+    // This must succeed even if call client fails
+    try {
+      await loadConversations();
+      console.log('[Messages] Conversations loaded successfully');
+    } catch (error) {
+      console.error('[Messages] Failed to load conversations:', error);
+      // Show error but don't crash
+      contactListEl.innerHTML = `
+        <div class="p-6 text-center text-red-500 text-sm">
+          <i class="fas fa-exclamation-circle text-xl block mb-2"></i>
+          Failed to load conversations: ${error.message}
+          <button onclick="location.reload()" class="block mx-auto mt-3 text-[#0a66c2] hover:underline">Retry</button>
+        </div>
+      `;
+    }
     
     // STEP 2: Try to initialize call client (optional - won't block)
     const userId = document.querySelector('#callData')?.dataset?.userId || null;
@@ -1821,13 +1835,19 @@ class CallClient {
     if (userId && userName) {
       // Initialize call client in background - don't wait for it
       setTimeout(() => {
-        initCallClient(userId, userName);
-      }, 100);
+        try {
+          initCallClient(userId, userName);
+          console.log('[Messages] Call client initialized successfully');
+        } catch (error) {
+          console.warn('[Messages] Call client not available:', error);
+          // Call client is optional - conversations still work
+        }
+      }, 500);
     }
     
-    // STEP 3: Check if we have conversations
-    if (conversations.length === 0) {
-      // Show empty state - user must click a conversation
+    // STEP 3: Show appropriate UI state
+    if (!conversations || conversations.length === 0) {
+      // Show empty state
       messageContainer.innerHTML = `
         <div class="text-center text-gray-400 text-sm py-10">
           <i class="fas fa-inbox text-4xl block mb-3 text-gray-300"></i>
@@ -1842,7 +1862,7 @@ class CallClient {
       chatAvatar.textContent = '?';
       enableCallButtons(false);
     } else {
-      // DO NOT auto-select - user must click a conversation
+      // Show select message
       messageContainer.innerHTML = `
         <div class="text-center text-gray-400 text-sm py-10">
           <i class="fas fa-comment-dots text-3xl block mb-3 text-gray-300"></i>
@@ -1857,7 +1877,7 @@ class CallClient {
       enableCallButtons(false);
     }
     
-    console.log('[Messages] Initialization complete');
+    console.log('[Messages] Initialization complete, conversations:', conversations.length);
   }
 
   // Expose for debugging
