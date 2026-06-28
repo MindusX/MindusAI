@@ -2640,9 +2640,20 @@
                     }
                 },
                 
+                // ============================================================
+                // 🆕 CORRECTION: selectConversation avec réinitialisation
+                // ============================================================
                 async selectConversation(conversationId) {
                     if (this.isStreaming) this.stopStreaming();
                     if (this.currentConversationId === conversationId) return;
+                    
+                    // 🔥 RÉINITIALISER L'ÉTAT DE PAUSE QUAND ON CHANGE DE CONVERSATION
+                    this.hasPausedGeneration = false;
+                    this.pausedGenerationTaskId = null;
+                    if (this.autoContinueTimer) {
+                        clearTimeout(this.autoContinueTimer);
+                        this.autoContinueTimer = null;
+                    }
                     
                     this.isLoading = true;
                     this.currentConversationId = conversationId;
@@ -2661,7 +2672,6 @@
                                     isStreaming: false,
                                     timestamp: msg.timestamp,
                                     files: msg.files || [],
-                                    // 🆕 Ajouter les champs pour le continue
                                     status: 'completed',
                                     taskUuid: null,
                                     chunkIndex: 0,
@@ -2676,9 +2686,6 @@
                                             (firstUserMsg.content.length > 40 ? '...' : '');
                                     }
                                 }
-                                
-                                // 🆕 Vérifier si une génération est en pause pour cette conversation
-                                await this.checkPendingTasksForConversation(conversationId);
                                 
                                 history.pushState(null, '', `${this.FRONTEND_BASE_PATH}/${conversationId}`);
                                 this.$nextTick(() => setTimeout(() => initLucide(), 100));
@@ -3547,20 +3554,26 @@
                     this.newRepoName = '';
                 },
                 
+                // ============================================================
+                // 🆕 CORRECTION: startNewChat avec réinitialisation complète
+                // ============================================================
                 startNewChat() { 
                     if (this.isStreaming) this.stopStreaming();
-                    this.messages = []; 
-                    this.importedFiles = []; 
-                    this.newChatMode = true; 
-                    this.currentChatTitle = 'New chat'; 
-                    this.currentConversationId = this.generateUUID();
-                    this.clearActiveRepository();
+                    
+                    // 🔥 RÉINITIALISER COMPLÈTEMENT L'ÉTAT DE PAUSE
                     this.hasPausedGeneration = false;
                     this.pausedGenerationTaskId = null;
                     if (this.autoContinueTimer) {
                         clearTimeout(this.autoContinueTimer);
                         this.autoContinueTimer = null;
                     }
+                    
+                    this.messages = []; 
+                    this.importedFiles = []; 
+                    this.newChatMode = true; 
+                    this.currentChatTitle = 'New chat'; 
+                    this.currentConversationId = this.generateUUID();
+                    this.clearActiveRepository();
                     const input = document.getElementById('chatInput'); 
                     if (input) input.value = ''; 
                     this.adjustTextareaHeight(); 
