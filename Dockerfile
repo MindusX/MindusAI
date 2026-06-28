@@ -36,6 +36,7 @@ COPY models.py .
 COPY forge_engine.py .
 COPY forge_routes.py .
 COPY chat_engine.py .
+COPY generation_handlers.py .
 
 # ============================================================
 # SYSTÈME DE NOTIFICATIONS (NOUVEAU)
