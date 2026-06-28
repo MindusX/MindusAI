@@ -17,6 +17,7 @@ AVEC SYSTÈME DE NOTIFICATIONS COMPLET
 AVEC VÉRIFICATION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION
 AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕 NOUVEAU: ROUTES POUR LA FONCTIONNALITÉ "CONTINUER" (GÉNÉRATION PAR CHUNKS)
+🆕 CHUNK SIZE PASSÉ À 1000 TOKENS
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -2108,7 +2109,7 @@ def init_routes(app):
                 conversation_id=conversation_id,
                 prompt=prompt,
                 generation_level=effective_level,
-                chunk_size_tokens=300,  # Taille du chunk (~300 tokens)
+                chunk_size_tokens=1000,  # 🆕 Taille du chunk augmentée à 1000 tokens
                 temperature=0.7,
                 model_used='openrouter/free'
             )
