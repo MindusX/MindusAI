@@ -7,6 +7,7 @@ AVEC MÉTHODE D'EXTRACTION DE STRUCTURE DE FICHIERS POUR LE PUSH.
 AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 AVEC SYSTÈME DE NOTIFICATIONS POUR LES RÉPONSES DU CHAT
 VERSION CORRIGÉE : Ajout du contexte d'application et remplacement de metadata par extra_data.
+🆕 NOUVEAU: MÉTHODE generate_chunk POUR LA GÉNÉRATION PAR MORCEAUX (FONCTIONNALITÉ "CONTINUER")
 """
 
 import logging
@@ -580,6 +581,158 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
         except Exception as e:
             logger.error(f"Erreur stream_message_realtime: {e}")
             yield f"Erreur: {str(e)}"
+    
+    # ============================================================
+    # 🆕 NOUVELLE MÉTHODE: GÉNÉRATION PAR CHUNKS (POUR LA FONCTIONNALITÉ "CONTINUER")
+    # ============================================================
+    
+    def generate_chunk(
+        self,
+        prompt: str,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        chunk_size: int = 300,
+        generation_level: str = 'fast',
+        temperature: float = 0.7,
+        model: Optional[str] = None,
+        already_generated_text: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        Génère un seul chunk de texte pour la fonctionnalité "Continuer".
+        
+        Args:
+            prompt: Le prompt de l'utilisateur ou le prompt de continuation
+            conversation_history: Historique de la conversation
+            chunk_size: Taille du chunk en tokens (estimée)
+            generation_level: Niveau de génération ('fast', 'pro', 'advanced')
+            temperature: Température pour la génération
+            model: Modèle à utiliser (optionnel)
+            already_generated_text: Texte déjà généré (pour la continuation)
+        
+        Returns:
+            Dictionnaire avec:
+            - success: bool
+            - chunk: str (le texte généré pour ce chunk)
+            - is_finished: bool (True si la génération est terminée)
+            - error: str (message d'erreur si présent)
+        """
+        if not self.api_key:
+            return {
+                'success': False,
+                'error': 'Aucune clé API configurée',
+                'chunk': '',
+                'is_finished': False
+            }
+        
+        try:
+            # Construction des messages pour l'API
+            messages = []
+            
+            # Ajouter le système prompt
+            if self.system_prompt and len(self.system_prompt.strip()) > 10:
+                messages.append({"role": "system", "content": self.system_prompt})
+            
+            # Ajouter l'historique de la conversation
+            if conversation_history:
+                for msg in conversation_history:
+                    role = msg.get('role', 'user')
+                    content = msg.get('content', '')
+                    if content and len(content.strip()) > 0:
+                        messages.append({"role": role, "content": content})
+            
+            # Ajouter le prompt de niveau
+            level_prompt = self._get_level_prompt(generation_level)
+            
+            # Construire le message utilisateur
+            user_content = f"{level_prompt}\n\n{prompt}"
+            
+            # Si du texte a déjà été généré, indiquer de continuer
+            if already_generated_text and already_generated_text.strip():
+                user_content += f"""
+                
+IMPORTANT: Tu es en train de générer une réponse longue. Voici le texte que tu as déjà généré :
+
+{already_generated_text}
+
+Continue exactement là où tu t'es arrêté, sans répéter le texte déjà écrit. 
+Génère environ {chunk_size} tokens supplémentaires.
+"""
+            
+            messages.append({"role": "user", "content": user_content})
+            
+            logger.info(f"🔄 Génération de chunk (taille: {chunk_size}, niveau: {generation_level})")
+            
+            # Ajuster max_tokens pour le chunk
+            max_tokens_for_chunk = min(chunk_size * 2, 8192)  # Marge de sécurité
+            
+            # Appel API non-streaming pour le chunk
+            response_text = self._call_api(
+                messages=messages,
+                temperature=temperature,
+                max_tokens=max_tokens_for_chunk,
+                use_system_prompt=False  # Le prompt système est déjà dans les messages
+            )
+            
+            if response_text:
+                # Vérifier si la réponse semble terminée
+                # On considère que c'est fini si la réponse est courte ou si elle contient un marqueur de fin
+                is_finished = False
+                
+                # Indicateurs de fin de réponse
+                finish_indicators = [
+                    "C'est tout",
+                    "Voilà",
+                    "J'espère",
+                    "N'hésitez pas",
+                    "En résumé",
+                    "Pour conclure",
+                    "Je vous remercie",
+                    "fin de la réponse",
+                    "Fin de la réponse"
+                ]
+                
+                # Si la réponse est plus courte que le chunk_size, on considère que c'est fini
+                # Estimation approximative: 1 token ~= 4 caractères
+                estimated_tokens = len(response_text) / 4
+                
+                if estimated_tokens < chunk_size * 0.5:
+                    is_finished = True
+                
+                # Vérifier les indicateurs de fin
+                for indicator in finish_indicators:
+                    if indicator.lower() in response_text.lower():
+                        is_finished = True
+                        break
+                
+                # Si la réponse se termine par une ponctuation de fin
+                if response_text.strip().endswith(('.', '!', '?')) and len(response_text) > 200:
+                    is_finished = True
+                
+                logger.info(f"✅ Chunk généré: {len(response_text)} caractères, terminé: {is_finished}")
+                
+                return {
+                    'success': True,
+                    'chunk': response_text,
+                    'is_finished': is_finished,
+                    'estimated_tokens': int(estimated_tokens)
+                }
+            else:
+                return {
+                    'success': False,
+                    'error': 'Aucune réponse de l\'API',
+                    'chunk': '',
+                    'is_finished': True  # On considère que c'est fini si pas de réponse
+                }
+                
+        except Exception as e:
+            logger.error(f"❌ Erreur generate_chunk: {e}")
+            import traceback
+            traceback.print_exc()
+            return {
+                'success': False,
+                'error': str(e),
+                'chunk': '',
+                'is_finished': True
+            }
     
     # ==================== MÉTHODE POUR L'EXTRACTION DE STRUCTURE ====================
     
