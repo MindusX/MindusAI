@@ -592,7 +592,9 @@ with app.app_context():
         important_tables = ['subscriptions', 'shared_repositories', 'forge_tasks', 
                            'chat_sessions', 'chat_messages', 'user_personal_tokens', 
                            'vip_codes', 'authorized_admins', 'api_providers', 
-                           'api_provider_keys', 'model_fallback_chain', 'api_usage_logs']
+                           'api_provider_keys', 'model_fallback_chain', 'api_usage_logs',
+                           'generation_tasks']  # 🆕 Ajout de generation_tasks
+        
         for table in important_tables:
             if table in tables:
                 logger.info(f"✅ Table '{table}' créée")
@@ -633,6 +635,50 @@ with app.app_context():
                 
         except Exception as migrate_error:
             logger.info(f"ℹ️ Migration notifications non nécessaire: {migrate_error}")
+        
+        # ============================================================
+        # ⭐🆕 NOUVELLE MIGRATION: Créer la table generation_tasks
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'generation_tasks' not in tables:
+                logger.info("🔄 Migration: Création de la table 'generation_tasks'...")
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS generation_tasks (
+                        id SERIAL PRIMARY KEY,
+                        task_uuid VARCHAR(36) UNIQUE NOT NULL,
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        conversation_id VARCHAR(255) NOT NULL,
+                        prompt TEXT NOT NULL,
+                        generated_text TEXT,
+                        chunk_index INTEGER NOT NULL DEFAULT 0,
+                        total_chunks INTEGER,
+                        chunk_size_tokens INTEGER NOT NULL DEFAULT 300,
+                        model_used VARCHAR(100),
+                        generation_level VARCHAR(20) DEFAULT 'fast',
+                        temperature FLOAT DEFAULT 0.7,
+                        max_tokens_total INTEGER,
+                        status VARCHAR(50) NOT NULL DEFAULT 'pending',
+                        error_message TEXT,
+                        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                        updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                        started_at TIMESTAMP,
+                        paused_at TIMESTAMP,
+                        completed_at TIMESTAMP
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_generation_user ON generation_tasks(user_id);
+                    CREATE INDEX IF NOT EXISTS idx_generation_conversation ON generation_tasks(conversation_id);
+                    CREATE INDEX IF NOT EXISTS idx_generation_status ON generation_tasks(status);
+                """))
+                db.session.commit()
+                logger.info("✅ Table 'generation_tasks' créée avec succès")
+            else:
+                logger.info("✅ Table 'generation_tasks' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.warning(f"⚠️ Migration generation_tasks non nécessaire: {migrate_error}")
         
         # ============================================================
         # ⭐ NOUVELLE MIGRATION: Mettre à jour les crédits des utilisateurs existants
@@ -819,6 +865,8 @@ logger.info(f"🤖 API Providers: {'✅' if 'api_providers' in db.metadata.table
 logger.info(f"🔑 API Keys Management: {'✅' if 'api_provider_keys' in db.metadata.tables else '❌'}")
 logger.info(f"🔔 Notifications: {'✅' if 'notifications' in db.metadata.tables else '❌'}")
 logger.info(f"📧 Assigned Email VIP: {'✅' if 'assigned_email' in db.metadata.tables.get('vip_codes', {}).columns else '❌'}")
+# 🆕 Ajout de la vérification de la table generation_tasks
+logger.info(f"⏸️ Generation Tasks (Continue): {'✅' if 'generation_tasks' in db.metadata.tables else '❌'}")
 
 # ============================================================
 # CORRECTION: Vérification de la colonne preferred_generation_level
@@ -853,6 +901,23 @@ with app.app_context():
         logger.info(f"📧 Assigned Email VIP: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification colonne assigned_email: {e}")
 
+# ============================================================
+# 🆕 Vérification de la table generation_tasks
+# ============================================================
+with app.app_context():
+    try:
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
+        has_generation_tasks = 'generation_tasks' in tables
+        logger.info(f"⏸️ Generation Tasks Table: {'✅' if has_generation_tasks else '❌'}")
+        if has_generation_tasks:
+            # Compter les tâches existantes
+            count = db.session.execute(text("SELECT COUNT(*) FROM generation_tasks")).scalar()
+            logger.info(f"   📊 {count} tâches de génération existantes")
+    except Exception as e:
+        logger.info(f"⏸️ Generation Tasks Table: ❌ (non vérifié)")
+        logger.warning(f"⚠️ Erreur vérification table generation_tasks: {e}")
+
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
@@ -865,6 +930,11 @@ logger.info("🌍 Explore Hub: Chargement automatique des dépôts GitHub popula
 logger.info("🤖 API Providers: Gestion dynamique des clés API via /admin/api")
 logger.info("🔔 Notifications: Système de notifications complet avec polling toutes les 30s")
 logger.info("🎯 Generation Level: Les utilisateurs peuvent sauvegarder leur niveau préféré (Fast/Pro/Advanced)")
+# 🆕 Ajout du message pour la fonctionnalité Continue
+logger.info("⏸️ Continue Generation: Les utilisateurs peuvent générer des réponses par chunks avec pause/reprise")
+logger.info("   - Bouton 'Continue' pour reprendre la génération")
+logger.info("   - Mode Auto-Continue pour les utilisateurs payants")
+logger.info("   - Persistance des tâches en pause même après fermeture du navigateur")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
