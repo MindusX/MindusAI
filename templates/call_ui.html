@@ -443,174 +443,6 @@
         }
 
         /* ============================================================
-           INCOMING CALL OVERLAY
-           ============================================================ */
-        .incoming-call-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.75);
-            backdrop-filter: blur(12px);
-            z-index: 10001;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            animation: fadeIn 0.3s ease-out;
-        }
-
-        .incoming-call-overlay.visible {
-            display: flex;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        .incoming-call-card {
-            background: white;
-            border-radius: 28px;
-            padding: 40px 36px 36px;
-            max-width: 420px;
-            width: 92%;
-            text-align: center;
-            animation: scaleIn 0.35s ease-out;
-            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
-        }
-
-        @keyframes scaleIn {
-            from { opacity: 0; transform: scale(0.9) translateY(20px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
-        }
-
-        .incoming-call-avatar {
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #0a66c2, #004182);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 40px;
-            font-weight: 700;
-            margin: 0 auto 16px;
-            box-shadow: 0 8px 32px rgba(10, 102, 194, 0.3);
-        }
-
-        .incoming-call-name {
-            font-size: 24px;
-            font-weight: 700;
-            color: #1a1a2e;
-        }
-
-        .incoming-call-type {
-            font-size: 15px;
-            color: #6c757d;
-            margin-top: 4px;
-        }
-
-        .incoming-call-from {
-            font-size: 13px;
-            color: #adb5bd;
-            margin-top: 2px;
-        }
-
-        .incoming-call-from span {
-            color: #0a66c2;
-            font-weight: 500;
-        }
-
-        .incoming-call-actions {
-            display: flex;
-            justify-content: center;
-            gap: 24px;
-            margin-top: 28px;
-        }
-
-        .incoming-call-btn {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            border: none;
-            border-radius: 50%;
-            width: 72px;
-            height: 72px;
-            font-size: 16px;
-            cursor: pointer;
-            transition: all 0.25s ease;
-            color: white;
-            font-weight: 500;
-        }
-
-        .incoming-call-btn.accept {
-            background: #28a745;
-            box-shadow: 0 4px 16px rgba(40, 167, 69, 0.3);
-        }
-
-        .incoming-call-btn.accept:hover {
-            background: #218838;
-            transform: scale(1.06);
-            box-shadow: 0 6px 24px rgba(40, 167, 69, 0.4);
-        }
-
-        .incoming-call-btn.reject {
-            background: #dc3545;
-            box-shadow: 0 4px 16px rgba(220, 53, 69, 0.3);
-        }
-
-        .incoming-call-btn.reject:hover {
-            background: #b02a37;
-            transform: scale(1.06);
-            box-shadow: 0 6px 24px rgba(220, 53, 69, 0.4);
-        }
-
-        .incoming-call-btn:active {
-            transform: scale(0.95);
-        }
-
-        .incoming-call-btn i {
-            font-size: 24px;
-        }
-
-        .incoming-call-btn span {
-            font-size: 11px;
-            font-weight: 400;
-            opacity: 0.8;
-        }
-
-        /* Incoming call timer */
-        .incoming-call-timer {
-            margin-top: 20px;
-        }
-
-        .incoming-call-progress {
-            width: 100%;
-            height: 4px;
-            background: #e9ecef;
-            border-radius: 4px;
-            overflow: hidden;
-        }
-
-        .incoming-call-progress-bar {
-            height: 100%;
-            background: linear-gradient(90deg, #0a66c2, #28a745);
-            border-radius: 4px;
-            transition: width 0.5s linear;
-            width: 100%;
-        }
-
-        .incoming-call-timeout {
-            display: block;
-            font-size: 12px;
-            color: #6c757d;
-            margin-top: 8px;
-        }
-
-        /* ============================================================
            TOAST NOTIFICATIONS
            ============================================================ */
         .toast-container {
@@ -776,25 +608,6 @@
                 font-size: 14px;
             }
 
-            .incoming-call-card {
-                padding: 30px 20px 28px;
-            }
-
-            .incoming-call-avatar {
-                width: 80px;
-                height: 80px;
-                font-size: 32px;
-            }
-
-            .incoming-call-name {
-                font-size: 20px;
-            }
-
-            .incoming-call-btn {
-                width: 62px;
-                height: 62px;
-            }
-
             .toast-container {
                 bottom: 80px;
                 right: 16px;
@@ -840,25 +653,6 @@
 
             .call-info-name {
                 font-size: 14px;
-            }
-
-            .incoming-call-card {
-                padding: 24px 16px 24px;
-            }
-
-            .incoming-call-avatar {
-                width: 64px;
-                height: 64px;
-                font-size: 26px;
-            }
-
-            .incoming-call-btn {
-                width: 54px;
-                height: 54px;
-            }
-
-            .incoming-call-btn i {
-                font-size: 18px;
             }
         }
 
@@ -1002,45 +796,6 @@
 </div>
 
 <!-- ============================================================
-     INCOMING CALL OVERLAY
-     ============================================================ -->
-<div id="incomingCallOverlay" class="incoming-call-overlay">
-    <div class="incoming-call-card">
-        <!-- Avatar -->
-        <div class="incoming-call-avatar" id="incomingAvatar">
-            <span id="incomingInitials">JD</span>
-        </div>
-        
-        <!-- Info -->
-        <div class="incoming-call-info">
-            <div class="incoming-call-name" id="incomingCallerName">John Doe</div>
-            <div class="incoming-call-type" id="incomingCallType">Incoming video call</div>
-            <div class="incoming-call-from">from <span id="incomingCallerId">#123</span></div>
-        </div>
-        
-        <!-- Actions -->
-        <div class="incoming-call-actions">
-            <button id="incomingAccept" class="incoming-call-btn accept">
-                <i class="fas fa-phone"></i>
-                <span>Accept</span>
-            </button>
-            <button id="incomingReject" class="incoming-call-btn reject">
-                <i class="fas fa-times"></i>
-                <span>Decline</span>
-            </button>
-        </div>
-        
-        <!-- Timer -->
-        <div class="incoming-call-timer">
-            <div class="incoming-call-progress">
-                <div id="incomingProgress" class="incoming-call-progress-bar" style="width: 100%"></div>
-            </div>
-            <span class="incoming-call-timeout">Expires in 30s</span>
-        </div>
-    </div>
-</div>
-
-<!-- ============================================================
      TOAST CONTAINER
      ============================================================ -->
 <div id="toastContainer" class="toast-container"></div>
@@ -1050,7 +805,7 @@
      ============================================================ -->
 <script>
 // ============================================================
-// CALL CLIENT CLASS
+// CALL CLIENT CLASS (FULL FEATURED)
 // ============================================================
 class CallClient {
     constructor(config) {
@@ -1106,7 +861,6 @@ class CallClient {
             rtcpMuxPolicy: 'require'
         };
 
-        // Bind methods
         this.handleWebSocketMessage = this.handleWebSocketMessage.bind(this);
         this.handleWebSocketClose = this.handleWebSocketClose.bind(this);
         this.handleWebSocketError = this.handleWebSocketError.bind(this);
@@ -1117,6 +871,8 @@ class CallClient {
 
         console.log('[CallClient] Initialized with userId:', this.userId);
     }
+
+    // --- Public Methods ---
 
     connect() {
         if (this.wsConnected) return;
@@ -1131,7 +887,14 @@ class CallClient {
                 this.wsConnected = true;
                 this.reconnectAttempts = 0;
                 console.log('[CallClient] Connected to signaling server');
-                this.send({ type: 'user_info', payload: { userId: this.userId, userName: this.userName, userAvatar: this.userAvatar } });
+                this.send({ 
+                    type: 'user_info', 
+                    payload: { 
+                        userId: this.userId, 
+                        userName: this.userName, 
+                        userAvatar: this.userAvatar 
+                    } 
+                });
                 this.setState('idle');
             };
 
@@ -1147,14 +910,20 @@ class CallClient {
     }
 
     disconnect() {
-        if (this.ws) { this.ws.close(1000, 'Client disconnected'); this.ws = null; }
+        if (this.ws) { 
+            this.ws.close(1000, 'Client disconnected'); 
+            this.ws = null; 
+        }
         this.wsConnected = false;
         this.cleanup();
         console.log('[CallClient] Disconnected');
     }
 
     async startCall(targetUserId, callType = 'video', targetUserName = null) {
-        if (!this.wsConnected) { this.callbacks.onError(new Error('Not connected')); return; }
+        if (!this.wsConnected) { 
+            this.callbacks.onError(new Error('Not connected')); 
+            return; 
+        }
         if (this.callState === 'active' || this.callState === 'ringing') return;
 
         this.otherUserId = targetUserId;
@@ -1174,7 +943,12 @@ class CallClient {
 
             this.send({
                 type: 'start_call',
-                payload: { targetUserId, callType, userName: this.userName, userAvatar: this.userAvatar }
+                payload: { 
+                    targetUserId, 
+                    callType, 
+                    userName: this.userName, 
+                    userAvatar: this.userAvatar 
+                }
             });
 
             this.setState('ringing');
@@ -1188,7 +962,10 @@ class CallClient {
     }
 
     async acceptCall(roomName, callType = 'video', callerId = null, callerName = null) {
-        if (!this.wsConnected) { this.callbacks.onError(new Error('Not connected')); return; }
+        if (!this.wsConnected) { 
+            this.callbacks.onError(new Error('Not connected')); 
+            return; 
+        }
 
         this.roomName = roomName;
         this.otherUserId = callerId;
@@ -1202,7 +979,12 @@ class CallClient {
             this.send({
                 type: 'join',
                 roomName: roomName,
-                payload: { userId: this.userId, userName: this.userName, userAvatar: this.userAvatar, callType: callType }
+                payload: { 
+                    userId: this.userId, 
+                    userName: this.userName, 
+                    userAvatar: this.userAvatar, 
+                    callType: callType 
+                }
             });
 
             this.setState('ringing');
@@ -1217,7 +999,11 @@ class CallClient {
 
     rejectCall(roomName) {
         if (!this.wsConnected) return;
-        this.send({ type: 'reject', roomName: roomName, payload: { userId: this.userId, reason: 'rejected' } });
+        this.send({ 
+            type: 'reject', 
+            roomName: roomName, 
+            payload: { userId: this.userId, reason: 'rejected' } 
+        });
         this.cleanup();
         this.setState('idle');
     }
@@ -1229,13 +1015,21 @@ class CallClient {
         }
         this.cleanup();
         this.setState('ended');
-        this.callbacks.onCallEnded({ roomName: this.roomName, duration: this.currentDuration, otherUserId: this.otherUserId, otherUserName: this.otherUserName });
+        this.callbacks.onCallEnded({ 
+            roomName: this.roomName, 
+            duration: this.currentDuration, 
+            otherUserId: this.otherUserId, 
+            otherUserName: this.otherUserName 
+        });
         this.roomName = null;
         this.otherUserId = null;
         this.otherUserName = null;
         this.currentDuration = 0;
         this.callStartTime = null;
-        if (this.durationInterval) { clearInterval(this.durationInterval); this.durationInterval = null; }
+        if (this.durationInterval) { 
+            clearInterval(this.durationInterval); 
+            this.durationInterval = null; 
+        }
     }
 
     toggleMute() {
@@ -1279,8 +1073,16 @@ class CallClient {
         }
 
         const constraints = {
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-            video: includeVideo ? { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' } : false
+            audio: { 
+                echoCancellation: true, 
+                noiseSuppression: true, 
+                autoGainControl: true 
+            },
+            video: includeVideo ? { 
+                width: { ideal: 640 }, 
+                height: { ideal: 480 }, 
+                facingMode: 'user' 
+            } : false
         };
 
         try {
@@ -1289,7 +1091,10 @@ class CallClient {
         } catch (error) {
             if (includeVideo && error.name === 'NotFoundError') {
                 try {
-                    this.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                    this.localStream = await navigator.mediaDevices.getUserMedia({ 
+                        audio: true, 
+                        video: false 
+                    });
                     this.callType = 'audio';
                     this.callbacks.onLocalStream(this.localStream);
                     return;
@@ -1301,11 +1106,17 @@ class CallClient {
 
     releaseMedia() {
         if (this.localStream) {
-            this.localStream.getTracks().forEach(t => { t.stop(); t.enabled = false; });
+            this.localStream.getTracks().forEach(t => { 
+                t.stop(); 
+                t.enabled = false; 
+            });
             this.localStream = null;
         }
         if (this.remoteStream) {
-            this.remoteStream.getTracks().forEach(t => { t.stop(); t.enabled = false; });
+            this.remoteStream.getTracks().forEach(t => { 
+                t.stop(); 
+                t.enabled = false; 
+            });
             this.remoteStream = null;
         }
     }
@@ -1341,7 +1152,9 @@ class CallClient {
 
             if (this.pendingCandidates.length > 0) {
                 for (const candidate of this.pendingCandidates) {
-                    try { await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidate)); } catch (e) {}
+                    try { 
+                        await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidate)); 
+                    } catch (e) {}
                 }
                 this.pendingCandidates = [];
             }
@@ -1352,7 +1165,11 @@ class CallClient {
             });
             await this.peerConnection.setLocalDescription(answer);
 
-            this.send({ type: 'answer', roomName: this.roomName, payload: { sdp: answer, userId: this.userId } });
+            this.send({ 
+                type: 'answer', 
+                roomName: this.roomName, 
+                payload: { sdp: answer, userId: this.userId } 
+            });
 
         } catch (error) {
             console.error('[CallClient] Handle offer error:', error);
@@ -1367,14 +1184,20 @@ class CallClient {
 
             if (this.pendingCandidates.length > 0) {
                 for (const candidate of this.pendingCandidates) {
-                    try { await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidate)); } catch (e) {}
+                    try { 
+                        await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidate)); 
+                    } catch (e) {}
                 }
                 this.pendingCandidates = [];
             }
 
             this.callStartTime = Date.now();
             this.setState('active');
-            this.callbacks.onCallAccepted({ roomName: this.roomName, otherUserId: this.otherUserId, otherUserName: this.otherUserName });
+            this.callbacks.onCallAccepted({ 
+                roomName: this.roomName, 
+                otherUserId: this.otherUserId, 
+                otherUserName: this.otherUserName 
+            });
 
         } catch (error) {
             console.error('[CallClient] Handle answer error:', error);
@@ -1396,7 +1219,11 @@ class CallClient {
 
     send(message) {
         if (!this.wsConnected || !this.ws) return;
-        try { this.ws.send(JSON.stringify(message)); } catch (e) { console.error('[CallClient] Send error:', e); }
+        try { 
+            this.ws.send(JSON.stringify(message)); 
+        } catch (e) { 
+            console.error('[CallClient] Send error:', e); 
+        }
     }
 
     handleWebSocketMessage(event) {
@@ -1407,14 +1234,25 @@ class CallClient {
             switch (data.type) {
                 case 'room_created':
                     this.roomName = data.roomName;
-                    this.send({ type: 'join', roomName: this.roomName, payload: { userId: this.userId, userName: this.userName, userAvatar: this.userAvatar, callType: this.callType } });
+                    this.send({ 
+                        type: 'join', 
+                        roomName: this.roomName, 
+                        payload: { 
+                            userId: this.userId, 
+                            userName: this.userName, 
+                            userAvatar: this.userAvatar, 
+                            callType: this.callType 
+                        } 
+                    });
                     break;
+
                 case 'call_started':
                     this.roomName = data.roomName;
                     this.otherUserId = data.calleeId;
                     this.otherUserName = data.calleeName || 'User';
                     this.setState('ringing');
                     break;
+
                 case 'incoming_call':
                     this.roomName = data.roomName;
                     this.otherUserId = data.callerId;
@@ -1422,42 +1260,61 @@ class CallClient {
                     this.otherUserAvatar = data.callerAvatar || null;
                     this.callType = data.callType || 'video';
                     this.setState('ringing');
-                    this.callbacks.onIncomingCall({ roomName: this.roomName, callerId: this.otherUserId, callerName: this.otherUserName, callerAvatar: this.otherUserAvatar, callType: this.callType });
+                    this.callbacks.onIncomingCall({ 
+                        roomName: this.roomName, 
+                        callerId: this.otherUserId, 
+                        callerName: this.otherUserName, 
+                        callerAvatar: this.otherUserAvatar, 
+                        callType: this.callType 
+                    });
                     break;
+
                 case 'joined':
                     if (this.peerConnection && !this.peerConnection.localDescription) {
                         this.prepareAndSendOffer();
                     }
                     break;
+
                 case 'offer':
                     this.handleOffer(data.payload.sdp);
                     break;
+
                 case 'answer':
                     this.handleAnswer(data.payload.sdp);
                     break;
+
                 case 'candidate':
                     this.handleIceCandidate(data.payload.candidate);
                     break;
+
                 case 'user_left':
                 case 'user_disconnected':
                     this.endCall();
                     break;
+
                 case 'call_rejected':
                     this.cleanup();
                     this.setState('idle');
-                    this.callbacks.onCallRejected({ roomName: this.roomName, userId: data.payload?.userId });
+                    this.callbacks.onCallRejected({ 
+                        roomName: this.roomName, 
+                        userId: data.payload?.userId 
+                    });
                     break;
+
                 case 'call_ended':
                     this.endCall();
                     break;
+
                 case 'ready':
                     if (this.peerConnection && !this.peerConnection.localDescription) {
                         this.prepareAndSendOffer();
                     }
                     break;
+
                 case 'error':
                     this.callbacks.onError(new Error(data.message || 'Server error'));
                     break;
+
                 default:
                     console.log('[CallClient] Unhandled message:', data.type);
             }
@@ -1475,7 +1332,15 @@ class CallClient {
                 offerToReceiveVideo: this.callType === 'video'
             });
             await this.peerConnection.setLocalDescription(offer);
-            this.send({ type: 'offer', roomName: this.roomName, payload: { sdp: offer, userId: this.userId, callType: this.callType } });
+            this.send({ 
+                type: 'offer', 
+                roomName: this.roomName, 
+                payload: { 
+                    sdp: offer, 
+                    userId: this.userId, 
+                    callType: this.callType 
+                } 
+            });
         } catch (error) {
             console.error('[CallClient] Prepare offer error:', error);
             this.callbacks.onError(error);
@@ -1513,7 +1378,11 @@ class CallClient {
 
     handleIceCandidate(event) {
         if (event.candidate) {
-            this.send({ type: 'candidate', roomName: this.roomName, payload: { candidate: event.candidate, userId: this.userId } });
+            this.send({ 
+                type: 'candidate', 
+                roomName: this.roomName, 
+                payload: { candidate: event.candidate, userId: this.userId } 
+            });
         }
     }
 
@@ -1523,7 +1392,11 @@ class CallClient {
             if (this.callState !== 'active') {
                 this.callStartTime = Date.now();
                 this.setState('active');
-                this.callbacks.onCallAccepted({ roomName: this.roomName, otherUserId: this.otherUserId, otherUserName: this.otherUserName });
+                this.callbacks.onCallAccepted({ 
+                    roomName: this.roomName, 
+                    otherUserId: this.otherUserId, 
+                    otherUserName: this.otherUserName 
+                });
             }
         }
         if (state === 'failed' || state === 'disconnected') {
@@ -1541,7 +1414,10 @@ class CallClient {
     }
 
     cleanup() {
-        if (this.durationInterval) { clearInterval(this.durationInterval); this.durationInterval = null; }
+        if (this.durationInterval) { 
+            clearInterval(this.durationInterval); 
+            this.durationInterval = null; 
+        }
         this.closePeerConnection();
         this.releaseMedia();
         this.pendingCandidates = [];
@@ -1555,15 +1431,11 @@ class CallClient {
     }
 }
 
-
 // ============================================================
 // UI CONTROLLER
 // ============================================================
 const UI = {
-    // DOM Elements
     elements: {},
-
-    // State
     state: {
         isActive: false,
         isIncoming: false,
@@ -1579,12 +1451,9 @@ const UI = {
         incomingTimer: null,
         incomingTimeout: 30
     },
-
-    // Call Client
     client: null,
 
     init(userId, userName) {
-        // Cache DOM elements
         this.elements = {
             container: document.getElementById('callContainer'),
             loadingOverlay: document.getElementById('callLoadingOverlay'),
@@ -1609,19 +1478,9 @@ const UI = {
             errorMessage: document.getElementById('callErrorMessage'),
             errorText: document.getElementById('callErrorText'),
             errorClose: document.getElementById('callErrorClose'),
-            incomingOverlay: document.getElementById('incomingCallOverlay'),
-            incomingInitials: document.getElementById('incomingInitials'),
-            incomingCallerName: document.getElementById('incomingCallerName'),
-            incomingCallType: document.getElementById('incomingCallType'),
-            incomingCallerId: document.getElementById('incomingCallerId'),
-            incomingAccept: document.getElementById('incomingAccept'),
-            incomingReject: document.getElementById('incomingReject'),
-            incomingProgress: document.getElementById('incomingProgress'),
-            incomingCallTimeout: document.querySelector('.incoming-call-timeout'),
             toastContainer: document.getElementById('toastContainer')
         };
 
-        // Create client
         this.client = new CallClient({
             signalingUrl: 'wss://mindushub.onrender.com/signaling',
             userId: userId,
@@ -1637,10 +1496,7 @@ const UI = {
             onLocalStream: this.handleLocalStream.bind(this)
         });
 
-        // Connect
         this.client.connect();
-
-        // Setup UI events
         this.setupEvents();
 
         console.log('[UI] Call UI initialized');
@@ -1648,7 +1504,6 @@ const UI = {
     },
 
     setupEvents() {
-        // Microphone
         this.elements.btnMicro.addEventListener('click', () => {
             if (!this.client) return;
             this.state.isMuted = this.client.toggleMute();
@@ -1656,7 +1511,6 @@ const UI = {
             this.showToast(this.state.isMuted ? 'Microphone muted' : 'Microphone on', 'info');
         });
 
-        // Camera
         this.elements.btnVideo.addEventListener('click', () => {
             if (!this.client) return;
             this.state.isVideoOn = this.client.toggleVideo();
@@ -1664,7 +1518,6 @@ const UI = {
             this.showToast(this.state.isVideoOn ? 'Camera on' : 'Camera off', 'info');
         });
 
-        // Speaker
         this.elements.btnSpeaker.addEventListener('click', () => {
             if (!this.client) return;
             this.state.isSpeakerOn = this.client.toggleSpeaker();
@@ -1672,87 +1525,48 @@ const UI = {
             this.showToast(this.state.isSpeakerOn ? 'Sound on' : 'Sound off', 'info');
         });
 
-        // End Call
         this.elements.btnEndCall.addEventListener('click', () => {
             if (this.client) this.client.endCall();
             this.hideCallUI();
             this.showToast('Call ended', 'info');
         });
 
-        // Incoming - Accept
-        this.elements.incomingAccept.addEventListener('click', () => {
-            if (!this.client) return;
-            this.stopIncomingTimer();
-            this.client.acceptCall(
-                this.state.roomName,
-                this.state.callType,
-                this.state.otherUserId,
-                this.state.otherUserName
-            );
-            this.elements.incomingOverlay.classList.remove('visible');
-            this.state.isIncoming = false;
-        });
-
-        // Incoming - Reject
-        this.elements.incomingReject.addEventListener('click', () => {
-            if (!this.client) return;
-            this.stopIncomingTimer();
-            this.client.rejectCall(this.state.roomName);
-            this.elements.incomingOverlay.classList.remove('visible');
-            this.state.isIncoming = false;
-            this.showToast('Call declined', 'info');
-        });
-
-        // Error close
         this.elements.errorClose.addEventListener('click', () => {
             this.elements.errorMessage.classList.add('hidden');
         });
 
-        // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && this.state.isIncoming) {
-                this.elements.incomingReject.click();
-            }
             if (e.key === 'm' && e.ctrlKey && this.state.isActive) {
+                e.preventDefault();
                 this.elements.btnMicro.click();
             }
             if (e.key === 'v' && e.ctrlKey && this.state.isActive) {
+                e.preventDefault();
                 this.elements.btnVideo.click();
             }
             if (e.key === 's' && e.ctrlKey && this.state.isActive) {
+                e.preventDefault();
                 this.elements.btnSpeaker.click();
+            }
+            if (e.key === 'Escape' && this.state.isActive) {
+                this.elements.btnEndCall.click();
             }
         });
     },
 
-    // --- Handlers ---
-
     handleIncomingCall(data) {
-        this.state.isIncoming = true;
-        this.state.roomName = data.roomName;
-        this.state.otherUserId = data.callerId;
-        this.state.otherUserName = data.callerName;
-        this.state.callType = data.callType || 'video';
-
-        const initials = this.getInitials(data.callerName);
-        this.elements.incomingInitials.textContent = initials;
-        this.elements.incomingCallerName.textContent = data.callerName;
-        this.elements.incomingCallType.textContent = data.callType === 'video' ? 'Incoming video call' : 'Incoming audio call';
-        this.elements.incomingCallerId.textContent = `#${data.callerId}`;
-
-        this.elements.incomingOverlay.classList.add('visible');
-        this.startIncomingTimer();
+        // This is handled by messages.html
+        // But we keep it for compatibility
     },
 
     handleCallAccepted(data) {
-        this.elements.incomingOverlay.classList.remove('visible');
-        this.state.isIncoming = false;
+        this.state.isActive = true;
+        this.showCallUI();
         this.showToast('Call connected', 'success');
     },
 
     handleCallRejected(data) {
-        this.elements.incomingOverlay.classList.remove('visible');
-        this.state.isIncoming = false;
+        this.state.isActive = false;
         this.hideCallUI();
         this.showToast('Call declined', 'info');
     },
@@ -1765,8 +1579,8 @@ const UI = {
     },
 
     handleCallMissed(data) {
-        this.elements.incomingOverlay.classList.remove('visible');
-        this.state.isIncoming = false;
+        this.state.isActive = false;
+        this.hideCallUI();
         this.showToast(`Missed call from ${data.callerName}`, 'warning');
     },
 
@@ -1776,7 +1590,6 @@ const UI = {
     },
 
     handleStateChange(state) {
-        console.log('[UI] State:', state);
         switch (state) {
             case 'connecting':
                 this.showLoading('Connecting...');
@@ -1817,8 +1630,6 @@ const UI = {
         this.elements.localVideo.play().catch(() => {});
         this.elements.localVideoWrapper.classList.remove('hidden');
     },
-
-    // --- UI Actions ---
 
     showCallUI() {
         this.elements.container.classList.add('visible');
@@ -1915,8 +1726,6 @@ const UI = {
         }
     },
 
-    // --- Timers ---
-
     startDurationTimer() {
         if (this.state.durationInterval) clearInterval(this.state.durationInterval);
         this.state.duration = 0;
@@ -1935,42 +1744,15 @@ const UI = {
         this.elements.callDuration.textContent = '00:00';
     },
 
-    startIncomingTimer() {
-        if (this.state.incomingTimer) clearInterval(this.state.incomingTimer);
-        this.state.incomingTimeout = 30;
-        this.elements.incomingProgress.style.width = '100%';
-        this.elements.incomingCallTimeout.textContent = 'Expires in 30s';
-
-        this.state.incomingTimer = setInterval(() => {
-            this.state.incomingTimeout--;
-            const pct = (this.state.incomingTimeout / 30) * 100;
-            this.elements.incomingProgress.style.width = pct + '%';
-            this.elements.incomingCallTimeout.textContent = `Expires in ${this.state.incomingTimeout}s`;
-
-            if (this.state.incomingTimeout <= 0) {
-                clearInterval(this.state.incomingTimer);
-                this.state.incomingTimer = null;
-                if (this.client) this.client.rejectCall(this.state.roomName);
-                this.elements.incomingOverlay.classList.remove('visible');
-                this.state.isIncoming = false;
-                this.showToast('Missed call', 'warning');
-            }
-        }, 1000);
-    },
-
-    stopIncomingTimer() {
-        if (this.state.incomingTimer) {
-            clearInterval(this.state.incomingTimer);
-            this.state.incomingTimer = null;
-        }
-    },
-
-    // --- Toast ---
-
     showToast(message, type = 'info') {
         const toast = document.createElement('div');
         toast.className = `toast toast-${type}`;
-        const iconMap = { success: 'fa-check-circle', warning: 'fa-exclamation-triangle', error: 'fa-times-circle', info: 'fa-info-circle' };
+        const iconMap = { 
+            success: 'fa-check-circle', 
+            warning: 'fa-exclamation-triangle', 
+            error: 'fa-times-circle', 
+            info: 'fa-info-circle' 
+        };
         toast.innerHTML = `
             <div class="toast-icon"><i class="fas ${iconMap[type] || 'fa-info-circle'}"></i></div>
             <div class="toast-message">${message}</div>
@@ -1985,8 +1767,6 @@ const UI = {
 
         toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
     },
-
-    // --- Utilities ---
 
     getInitials(name) {
         if (!name) return '?';
@@ -2017,12 +1797,12 @@ window.startCall = function(targetUserId, targetUserName, callType = 'video') {
     UI.client.startCall(targetUserId, callType, targetUserName);
 };
 
-window.getCallStatus = function() {
-    return UI.client ? UI.client.getStatus() : null;
-};
-
 window.endCall = function() {
     if (UI.client) UI.client.endCall();
+};
+
+window.getCallStatus = function() {
+    return UI.client ? UI.client.getStatus() : null;
 };
 
 // ============================================================
@@ -2040,7 +1820,7 @@ window.endCall = function() {
     }
 })();
 
-console.log('[UI] Call UI loaded. Shortcuts: Ctrl+M (mute), Ctrl+V (video), Ctrl+S (sound)');
+console.log('[UI] Call UI loaded. Shortcuts: Ctrl+M (mute), Ctrl+V (video), Ctrl+S (sound), Esc (end)');
 </script>
 
 </body>
