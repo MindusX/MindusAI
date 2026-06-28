@@ -382,7 +382,49 @@
     }
 
     /* ============================================================
-       CALL UI (Full Call Interface)
+       FORCE LOAD BUTTON
+       ============================================================ */
+    #forceLoadBtn {
+      position: fixed;
+      bottom: 160px;
+      right: 24px;
+      z-index: 99999;
+      background: #0a66c2;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(10, 102, 194, 0.4);
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: pulse-btn 2s ease-in-out infinite;
+    }
+    #forceLoadBtn:hover {
+      transform: scale(1.05);
+      background: #004182;
+      box-shadow: 0 6px 24px rgba(10, 102, 194, 0.5);
+    }
+    #forceLoadBtn:active {
+      transform: scale(0.95);
+    }
+    #forceLoadBtn.hidden {
+      display: none !important;
+    }
+    #forceLoadBtn i {
+      font-size: 16px;
+    }
+    @keyframes pulse-btn {
+      0%, 100% { box-shadow: 0 4px 16px rgba(10, 102, 194, 0.4); }
+      50% { box-shadow: 0 4px 28px rgba(10, 102, 194, 0.6); }
+    }
+
+    /* ============================================================
+       CALL UI (Full Call Interface - Integrated)
        ============================================================ */
     .call-ui-container {
       display: none;
@@ -667,6 +709,7 @@
       .call-ui-info-right { gap: 12px; }
       .call-ui-info-duration { font-size: 14px; }
       .call-ui-shortcuts-hint { display: none; }
+      #forceLoadBtn { bottom: 140px; right: 16px; padding: 10px 16px; font-size: 13px; }
     }
     @media (max-width: 480px) {
       .call-ui-control-btn { width: 48px; height: 48px; }
@@ -678,6 +721,8 @@
       }
       .call-ui-avatar-initials { width: 100px; height: 100px; font-size: 48px; }
       .call-ui-info-name { font-size: 14px; }
+      #forceLoadBtn { bottom: 120px; right: 12px; padding: 8px 14px; font-size: 12px; }
+      #forceLoadBtn span { display: none; }
     }
     .hidden { display: none !important; }
   </style>
@@ -766,6 +811,14 @@
     </div>
   </div>
 </div>
+
+<!-- ============================================================
+     FORCE LOAD CONVERSATIONS BUTTON (visible jusqu'au clic)
+     ============================================================ -->
+<button id="forceLoadBtn">
+  <i class="fas fa-sync-alt"></i>
+  <span>Force Load Conversations</span>
+</button>
 
 <!-- ============================================================
      NEW CHAT MODAL
@@ -1401,6 +1454,7 @@ class CallClient {
   const modalSearchInput = document.getElementById('modalSearchInput');
   const modalUserResults = document.getElementById('modalUserResults');
   const loadingOverlay = document.getElementById('loadingOverlay');
+  const forceLoadBtn = document.getElementById('forceLoadBtn');
 
   // Call buttons
   const audioCallBtn = document.getElementById('audioCallBtn');
@@ -1465,6 +1519,7 @@ class CallClient {
   let isMicroMuted = false;
   let isVideoOff = false;
   let isSpeakerOn = false;
+  let isLoadingInProgress = false;
 
   // ============================================================
   // API HELPERS
@@ -1496,11 +1551,26 @@ class CallClient {
   // CONVERSATIONS
   // ============================================================
   async function loadConversations() {
+    if (isLoadingInProgress) return;
+    isLoadingInProgress = true;
+    
     try {
       console.log('[Messages] Loading conversations...');
+      contactListEl.innerHTML = `
+        <div class="flex items-center justify-center h-full text-gray-400 text-sm">
+          <i class="fas fa-spinner fa-spin mr-2"></i> Loading conversations...
+        </div>
+      `;
+      
       const data = await apiFetch(`${getApiBase()}/conversations`);
       conversations = data.conversations || [];
       console.log('[Messages] Conversations loaded:', conversations.length);
+      
+      // Hide force load button after successful load
+      if (forceLoadBtn) {
+        forceLoadBtn.classList.add('hidden');
+      }
+      
       renderConversationList();
       updateUnreadBadge();
       startPolling();
@@ -1515,6 +1585,8 @@ class CallClient {
         </div>
       `;
       return [];
+    } finally {
+      isLoadingInProgress = false;
     }
   }
 
@@ -1841,6 +1913,25 @@ class CallClient {
         }
       }
     }, 30000);
+  }
+
+  // ============================================================
+  // FORCE LOAD BUTTON
+  // ============================================================
+  if (forceLoadBtn) {
+    forceLoadBtn.addEventListener('click', function() {
+      console.log('[Debug] Force loading conversations...');
+      this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+      this.disabled = true;
+      loadConversations().then(() => {
+        this.classList.add('hidden');
+        showToast('Conversations loaded successfully!', 'success');
+      }).catch((err) => {
+        this.innerHTML = '<i class="fas fa-sync-alt"></i> Retry';
+        this.disabled = false;
+        showToast('Failed to load: ' + err.message, 'error');
+      });
+    });
   }
 
   // ============================================================
@@ -2313,27 +2404,32 @@ class CallClient {
   });
 
   // ============================================================
-  // INIT - LOAD CONVERSATIONS IMMEDIATELY
+  // INIT - LOAD CONVERSATIONS WITH FORCE BUTTON
   // ============================================================
   async function init() {
     console.log('[Messages] Initializing...');
     
-    // STEP 1: Load conversations immediately
+    // STEP 1: Try to load conversations automatically
     try {
       await loadConversations();
       console.log('[Messages] Conversations loaded successfully');
+      // Hide force button if successful
+      if (forceLoadBtn) {
+        forceLoadBtn.classList.add('hidden');
+      }
     } catch (error) {
-      console.error('[Messages] Failed to load conversations:', error);
+      console.warn('[Messages] Auto-load failed, showing force button');
+      // Force button is already visible
+      // Show error in contact list
       contactListEl.innerHTML = `
-        <div class="p-6 text-center text-red-500 text-sm">
-          <i class="fas fa-exclamation-circle text-xl block mb-2"></i>
-          Failed to load conversations: ${error.message}
-          <button onclick="location.reload()" class="block mx-auto mt-3 text-[#0a66c2] hover:underline">Retry</button>
+        <div class="p-6 text-center text-orange-500 text-sm">
+          <i class="fas fa-exclamation-triangle text-xl block mb-2"></i>
+          Auto-load failed. Click the "Force Load" button below.
         </div>
       `;
     }
     
-    // STEP 2: Try to initialize call client (optional - won't block)
+    // STEP 2: Try to initialize call client (optional)
     const userId = document.querySelector('#callData')?.dataset?.userId || null;
     const userName = document.querySelector('#callData')?.dataset?.userName || null;
     if (userId && userName) {
@@ -2351,17 +2447,18 @@ class CallClient {
       messageContainer.innerHTML = `
         <div class="text-center text-gray-400 text-sm py-10">
           <i class="fas fa-inbox text-4xl block mb-3 text-gray-300"></i>
-          <p class="font-medium text-gray-600">No conversations yet</p>
-          <p class="text-xs mt-1">Click the + button to start a new chat</p>
+          <p class="font-medium text-gray-600">No conversations loaded</p>
+          <p class="text-xs mt-1">Click the "Force Load Conversations" button</p>
         </div>
       `;
       messageInput.disabled = true;
       sendBtn.disabled = true;
-      chatName.textContent = 'No conversation selected';
+      chatName.textContent = 'No conversations';
       chatStatus.innerHTML = `<span class="status-dot status-offline"></span> Offline`;
       chatAvatar.textContent = '?';
       enableCallButtons(false);
     } else {
+      // Show select message
       messageContainer.innerHTML = `
         <div class="text-center text-gray-400 text-sm py-10">
           <i class="fas fa-comment-dots text-3xl block mb-3 text-gray-300"></i>
@@ -2383,7 +2480,8 @@ class CallClient {
   window.__dm = {
     conversations, messagesCache, loadConversations, selectConversation,
     loadMessages, sendMessage, searchUsers, currentConversationUuid,
-    callClient, startAudioCall, startVideoCall, callUIContainer
+    callClient, startAudioCall, startVideoCall, callUIContainer,
+    forceLoad: loadConversations
   };
 
   // Start immediately
