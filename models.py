@@ -9,6 +9,7 @@ et SYSTÈME DE NOTIFICATIONS COMPLET.
 AVEC COLONNE PREFERRED_GENERATION_LEVEL POUR LA PERSISTANCE DU NIVEAU.
 VERSION CORRIGÉE : Champ extra_data au lieu de metadata pour les notifications.
 AVEC COLONNE ASSIGNED_EMAIL POUR LES CODES VIP (association à un utilisateur).
+AVEC TABLE GENERATION_TASK POUR LA GESTION DES GÉNÉRATIONS CONTINUES.
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -74,9 +75,7 @@ class User(db.Model):
     shared_repositories = db.relationship('SharedRepository', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     personal_tokens = db.relationship('UserPersonalToken', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     contact_messages = db.relationship('ContactMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
-    
-    # ⚠️ CORRECTION: Suppression de la relation notifications ici
-    # La relation est définie uniquement dans Notification avec backref
+    generation_tasks = db.relationship('GenerationTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
         return {
@@ -906,6 +905,86 @@ class AuthorizedAdmin(db.Model):
         return f'<AuthorizedAdmin {self.email}>'
 
 
+# ============================================================
+# 🆕 NOUVEAU MODÈLE: GENERATION TASK POUR LA FONCTIONNALITÉ "CONTINUER"
+# ============================================================
+
+class GenerationTask(db.Model):
+    """
+    Table pour gérer les tâches de génération de texte par chunks.
+    Permet la pause et la reprise de la génération.
+    """
+    __tablename__ = 'generation_tasks'
+    __table_args__ = (
+        db.Index('idx_generation_user', 'user_id'),
+        db.Index('idx_generation_conversation', 'conversation_id'),
+        db.Index('idx_generation_status', 'status'),
+        {'extend_existing': True}
+    )
+    
+    id = db.Column(db.Integer, primary_key=True)
+    task_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+    
+    # Relations
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    conversation_id = db.Column(db.String(255), nullable=False)
+    
+    # Contenu de la génération
+    prompt = db.Column(db.Text, nullable=False)                     # Prompt original de l'utilisateur
+    generated_text = db.Column(db.Text, nullable=True, default='')   # Texte déjà généré
+    chunk_index = db.Column(db.Integer, nullable=False, default=0)  # Index du prochain chunk à générer
+    total_chunks = db.Column(db.Integer, nullable=True)             # Nombre total de chunks estimé (optionnel)
+    chunk_size_tokens = db.Column(db.Integer, nullable=False, default=300)  # Taille du chunk en tokens
+    
+    # Métadonnées de la génération
+    model_used = db.Column(db.String(100), nullable=True)
+    generation_level = db.Column(db.String(20), nullable=True, default='fast')
+    temperature = db.Column(db.Float, nullable=True, default=0.7)
+    max_tokens_total = db.Column(db.Integer, nullable=True)          # Token max total pour la génération
+    
+    # État de la tâche
+    status = db.Column(db.String(50), nullable=False, default='pending')  # pending, processing, paused, completed, failed, cancelled
+    
+    # Messages d'erreur (optionnel)
+    error_message = db.Column(db.Text, nullable=True)
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    started_at = db.Column(db.DateTime, nullable=True)
+    paused_at = db.Column(db.DateTime, nullable=True)
+    completed_at = db.Column(db.DateTime, nullable=True)
+    
+    def to_dict(self):
+        """Convertit l'objet en dictionnaire pour les réponses API."""
+        return {
+            'id': self.id,
+            'task_uuid': self.task_uuid,
+            'user_id': self.user_id,
+            'conversation_id': self.conversation_id,
+            'prompt': self.prompt,
+            'generated_text': self.generated_text,
+            'chunk_index': self.chunk_index,
+            'total_chunks': self.total_chunks,
+            'chunk_size_tokens': self.chunk_size_tokens,
+            'model_used': self.model_used,
+            'generation_level': self.generation_level,
+            'temperature': self.temperature,
+            'max_tokens_total': self.max_tokens_total,
+            'status': self.status,
+            'error_message': self.error_message,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'started_at': self.started_at.isoformat() if self.started_at else None,
+            'paused_at': self.paused_at.isoformat() if self.paused_at else None,
+            'completed_at': self.completed_at.isoformat() if self.completed_at else None,
+            'is_finished': self.status in ['completed', 'failed', 'cancelled']
+        }
+    
+    def __repr__(self):
+        return f'<GenerationTask {self.id} (user={self.user_id}, status={self.status}, chunk={self.chunk_index})>'
+
+
 # ==================== MIGRATIONS AUTOMATIQUES ====================
 
 def run_migrations():
@@ -1226,6 +1305,43 @@ def run_migrations():
                 logger.info("✅ Index 'idx_vip_assigned_email' créé")
             else:
                 logger.info("✅ Colonne 'assigned_email' déjà présente dans vip_codes")
+        
+        # ============================================================
+        # 🆕 NOUVELLE MIGRATION: Créer la table generation_tasks
+        # ============================================================
+        if 'generation_tasks' not in tables:
+            logger.info("🔄 Migration: Création de la table 'generation_tasks'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS generation_tasks (
+                    id SERIAL PRIMARY KEY,
+                    task_uuid VARCHAR(36) UNIQUE NOT NULL,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    conversation_id VARCHAR(255) NOT NULL,
+                    prompt TEXT NOT NULL,
+                    generated_text TEXT,
+                    chunk_index INTEGER NOT NULL DEFAULT 0,
+                    total_chunks INTEGER,
+                    chunk_size_tokens INTEGER NOT NULL DEFAULT 300,
+                    model_used VARCHAR(100),
+                    generation_level VARCHAR(20) DEFAULT 'fast',
+                    temperature FLOAT DEFAULT 0.7,
+                    max_tokens_total INTEGER,
+                    status VARCHAR(50) NOT NULL DEFAULT 'pending',
+                    error_message TEXT,
+                    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                    started_at TIMESTAMP,
+                    paused_at TIMESTAMP,
+                    completed_at TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS idx_generation_user ON generation_tasks(user_id);
+                CREATE INDEX IF NOT EXISTS idx_generation_conversation ON generation_tasks(conversation_id);
+                CREATE INDEX IF NOT EXISTS idx_generation_status ON generation_tasks(status);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'generation_tasks' créée avec succès")
+        else:
+            logger.info("✅ Table 'generation_tasks' déjà présente")
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur lors des migrations: {e}")
