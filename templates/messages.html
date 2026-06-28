@@ -12,11 +12,11 @@
       background-color: #f4f2ee;
       margin: 0;
       padding: 0;
-      height: 100vh;
+      height: 100dvh;
       overflow: hidden;
     }
+    /* Robust Flexbox scrolling instead of hardcoded calc heights */
     .contact-scroll {
-      max-height: calc(100vh - 140px);
       overflow-y: auto;
     }
     .contact-scroll::-webkit-scrollbar {
@@ -27,7 +27,6 @@
       border-radius: 20px;
     }
     .msg-scroll {
-      max-height: calc(100vh - 200px);
       overflow-y: auto;
       scroll-behavior: smooth;
     }
@@ -86,12 +85,14 @@
         width: 100% !important;
         max-width: 100% !important;
         flex: 0 0 100% !important;
+        height: 100%;
       }
       .right-panel {
         display: none;
         width: 100% !important;
         flex: 0 0 100% !important;
         max-width: 100% !important;
+        height: 100%;
       }
       .right-panel.active-mobile {
         display: flex !important;
@@ -99,12 +100,6 @@
       }
       .back-btn {
         display: inline-block;
-      }
-      .contact-scroll {
-        max-height: calc(100vh - 130px);
-      }
-      .msg-scroll {
-        max-height: calc(100vh - 190px);
       }
     }
     @media (max-width: 768px) {
@@ -123,7 +118,7 @@
   </style>
 </head>
 <body>
-  <div class="flex flex-col h-screen max-h-screen bg-[#f4f2ee]">
+  <div class="flex flex-col h-[100dvh] max-h-[100dvh] bg-[#f4f2ee] overflow-hidden">
     <header class="flex items-center justify-between px-4 py-2 bg-white border-b border-gray-200/80 shadow-sm flex-shrink-0">
       <div class="flex items-center gap-2">
         <i class="fas fa-code text-2xl text-[#0a66c2]"></i>
@@ -136,8 +131,8 @@
       </div>
     </header>
 
-    <div class="flex flex-1 overflow-hidden">
-      <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all" id="leftPanel">
+    <div class="flex flex-1 overflow-hidden h-full">
+      <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all h-full" id="leftPanel">
         <div class="p-3 border-b border-gray-200/60 flex-shrink-0">
           <div class="relative">
             <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
@@ -150,7 +145,7 @@
         </div>
       </div>
 
-      <div class="right-panel flex-1 bg-[#f4f2ee] flex flex-col min-w-0" id="rightPanel">
+      <div class="right-panel flex-1 bg-[#f4f2ee] flex flex-col min-w-0 h-full" id="rightPanel">
         <div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200/80 flex-shrink-0 shadow-sm">
           <div class="flex items-center gap-3">
             <button id="backBtn" class="back-btn text-gray-600 hover:text-[#0a66c2] text-xl mr-1">
@@ -171,9 +166,9 @@
           </div>
         </div>
 
-        <div class="msg-scroll flex-1 p-4 space-y-3" id="messageContainer"></div>
+        <div class="msg-scroll flex-1 p-4 space-y-3 bg-[#f4f2ee]" id="messageContainer"></div>
 
-        <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0">
+        <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0 z-10 shadow-md">
           <input type="file" id="fileImport" class="hidden">
           
           <button id="importBtn" class="text-gray-500 hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100" title="Attach a file">
@@ -245,7 +240,7 @@
         }
       ];
 
-      let currentContactId = 1;
+      let currentContactId = 2; // Default loaded selection matching your screenshot
       const messagesStore = {};
       contacts.forEach(c => {
         messagesStore[c.id] = c.messages.map(m => ({ ...m }));
@@ -287,7 +282,6 @@
           const lastMsg = messagesStore[c.id]?.length > 0 ? messagesStore[c.id][messagesStore[c.id].length-1] : null;
           const preview = lastMsg ? lastMsg.text : 'No messages yet';
           
-          // Clean HTML tags from snippet preview if it's an uploaded file card
           const cleanPreview = preview.replace(/<[^>]*>/g, '📎 Shared a file');
           
           const time = lastMsg ? lastMsg.time : '';
@@ -366,7 +360,11 @@
           msgHtml = `<div class="text-center text-gray-400 text-sm py-10">No messages yet. Start the conversation!</div>`;
         }
         messageContainer.innerHTML = msgHtml;
-        messageContainer.scrollTo({ top: messageContainer.scrollHeight, behavior: 'smooth' });
+        
+        // Ensure auto scroll reaches the strict bottom smoothly
+        setTimeout(() => {
+          messageContainer.scrollTop = messageContainer.scrollHeight;
+        }, 30);
       }
 
       function sendMessage() {
@@ -379,9 +377,6 @@
         renderChat(currentContactId);
         renderContactList(searchInput.value);
         messageInput.value = '';
-        setTimeout(() => {
-          messageContainer.scrollTo({ top: messageContainer.scrollHeight, behavior: 'smooth' });
-        }, 50);
       }
 
       // File Import Trigger
@@ -397,14 +392,11 @@
           if (!contact) return;
           
           const time = getCurrentTime();
-          // Render a clean file component bubble inside the chat
           const fileMessage = `<div class="flex items-center gap-2 bg-black/10 p-2 rounded-lg text-sm border border-white/20"><i class="fas fa-file-alt text-lg"></i> <span class="font-medium">${fileName}</span></div>`;
           
           messagesStore[currentContactId].push({ from: 'me', text: fileMessage, time: time });
           renderChat(currentContactId);
           renderContactList(searchInput.value);
-          
-          // Reset file input value to allow re-uploading if needed
           this.value = '';
         }
       });
@@ -423,7 +415,6 @@
       });
 
       backBtn.addEventListener('click', goBackToList);
-
       searchInput.addEventListener('input', function(e) {
         renderContactList(this.value);
       });
@@ -439,7 +430,11 @@
         }
       });
 
-      // Initial layout generation
+      // Initial layout setup - forced to trigger mobile responsive states cleanly
+      if (window.innerWidth <= 768) {
+        leftPanel.classList.add('hide-mobile');
+        rightPanel.classList.add('active-mobile');
+      }
       renderContactList();
       renderChat(currentContactId);
 
