@@ -16,6 +16,7 @@ AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 AVEC SYSTÈME DE NOTIFICATIONS COMPLET
 AVEC VÉRIFICATION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION
 AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
+🆕 NOUVEAU: ROUTES POUR LA FONCTIONNALITÉ "CONTINUER" (GÉNÉRATION PAR CHUNKS)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -69,7 +70,7 @@ from settings_handlers import (
 )
 
 # Importer les modèles PostgreSQL
-from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken, ContactMessage
+from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken, ContactMessage, GenerationTask
 
 # Importer les handlers de notifications
 from notification_handlers import (
@@ -82,6 +83,19 @@ from notification_handlers import (
     mark_all_notifications_as_read,
     delete_notification,
     delete_all_notifications
+)
+
+# ============================================================
+# 🆕 IMPORTER LES HANDLERS DE GÉNÉRATION PAR CHUNKS
+# ============================================================
+from generation_handlers import (
+    create_generation_task,
+    get_generation_task,
+    get_generation_task_by_id,
+    generate_next_chunk,
+    get_task_status,
+    cancel_generation_task,
+    delete_generation_task
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -2044,9 +2058,18 @@ def init_routes(app):
             logger.error(f"Error in chat_message: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
+    # ============================================================
+    # 🆕 NOUVELLE VERSION DE /api/gemini/chat/message/stream (GÉNÉRATION PAR CHUNKS)
+    # ============================================================
+    
     @app.route('/api/gemini/chat/message/stream', methods=['POST'])
     @login_required
     def chat_message_stream():
+        """
+        🆕 Version refactorisée pour la génération par chunks.
+        Crée une tâche de génération et retourne le premier chunk.
+        Le frontend utilise /continue pour les chunks suivants.
+        """
         chat_engine = get_chat_engine()
         if not chat_engine:
             return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
@@ -2063,7 +2086,9 @@ def init_routes(app):
             if not conversation_id:
                 conversation_id = str(uuid.uuid4())
             
-            user_id = str(session.get('user_id'))
+            user_id = session.get('user_id')
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
             # ============================================================
             # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION
@@ -2072,119 +2097,226 @@ def init_routes(app):
             if effective_level != requested_level:
                 logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, utilisation de {effective_level}")
             
-            save_chat_message(app, user_id, conversation_id, 'user', prompt, '')
-            ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
+            # Sauvegarder le message utilisateur
+            save_chat_message(app, str(user_id), conversation_id, 'user', prompt, '')
             
-            def generate():
-                full_response = ""
-                try:
-                    # Passer le niveau de génération effectif au moteur de chat
-                    for chunk in chat_engine.stream_message_realtime(prompt, ai_history, generation_level=effective_level):
-                        if chunk:
-                            full_response += chunk
-                            yield f"data: {json.dumps({'chunk': chunk, 'conversation_id': conversation_id})}\n\n"
-                    
-                    if full_response:
-                        save_chat_message(app, user_id, conversation_id, 'assistant', full_response, '')
-                    
-                    yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id, 'generation_level': effective_level})}\n\n"
-                    
-                except AttributeError:
-                    logger.warning("stream_message_realtime not available, using fallback")
-                    result = chat_engine.send_message(prompt, ai_history, generation_level=effective_level)
-                    if result.get('success'):
-                        full_response = result.get('response', '')
-                        save_chat_message(app, user_id, conversation_id, 'assistant', full_response, '')
-                        yield f"data: {json.dumps({'chunk': full_response, 'conversation_id': conversation_id})}\n\n"
-                        yield f"data: {json.dumps({'done': True, 'conversation_id': conversation_id, 'generation_level': effective_level})}\n\n"
-                except Exception as e:
-                    logger.error(f"Error in stream: {str(e)}")
-                    yield f"data: {json.dumps({'error': str(e)})}\n\n"
-            
-            return Response(
-                stream_with_context(generate()),
-                mimetype='text/event-stream',
-                headers={
-                    'Cache-Control': 'no-cache',
-                    'X-Accel-Buffering': 'no'
-                }
+            # ============================================================
+            # 🆕 CRÉER LA TÂCHE DE GÉNÉRATION EN BASE DE DONNÉES
+            # ============================================================
+            task = create_generation_task(
+                user_id=user_id,
+                conversation_id=conversation_id,
+                prompt=prompt,
+                generation_level=effective_level,
+                chunk_size_tokens=300,  # Taille du chunk (~300 tokens)
+                temperature=0.7,
+                model_used='openrouter/free'
             )
-                
+            
+            if not task:
+                return jsonify({'success': False, 'error': 'Failed to create generation task'}), 500
+            
+            # ============================================================
+            # 🆕 GÉNÉRER LE PREMIER CHUNK
+            # ============================================================
+            success, chunk_text = generate_next_chunk(task, chat_engine)
+            
+            if not success:
+                return jsonify({'success': False, 'error': 'Failed to generate first chunk'}), 500
+            
+            # Sauvegarder la réponse partielle (le premier chunk sera sauvegardé quand la génération sera terminée)
+            # Mais on doit commencer à construire le message assistant
+            # On ne sauvegarde pas encore le message assistant car il est incomplet
+            
+            # Retourner le premier chunk avec l'ID de la tâche
+            return jsonify({
+                'success': True,
+                'chunk': chunk_text,
+                'task_uuid': task.task_uuid,
+                'conversation_id': conversation_id,
+                'status': task.status,
+                'chunk_index': task.chunk_index,
+                'is_finished': task.status == 'completed'
+            })
+            
         except Exception as e:
             logger.error(f"Error in chat_message_stream: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    @app.route('/api/gemini/chat/message_with_files', methods=['POST'])
+    # ============================================================
+    # 🆕 NOUVELLE ROUTE: CONTINUER LA GÉNÉRATION
+    # ============================================================
+    
+    @app.route('/api/gemini/chat/continue', methods=['POST'])
     @login_required
-    def chat_message_with_files():
-        chat_engine = get_chat_engine()
-        if not chat_engine:
-            return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
-        
+    def continue_generation():
+        """
+        🆕 Nouvelle route pour continuer une génération interrompue.
+        Reçoit le task_uuid et génère le prochain chunk.
+        """
         try:
-            prompt = request.form.get('prompt', '')
-            conversation_id = request.form.get('conversation_id')
-            requested_level = request.form.get('generation_level', 'fast')
-            files = request.files.getlist('files')
+            data = request.get_json()
+            task_uuid = data.get('task_uuid')
             
-            if not prompt and not files:
-                return jsonify({'success': False, 'error': 'No message or files'}), 400
+            if not task_uuid:
+                return jsonify({'success': False, 'error': 'task_uuid is required'}), 400
             
-            if not conversation_id:
-                conversation_id = str(uuid.uuid4())
+            user_id = session.get('user_id')
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            user_id = str(session.get('user_id'))
+            chat_engine = get_chat_engine()
+            if not chat_engine:
+                return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
             
-            # ============================================================
-            # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION
-            # ============================================================
-            effective_level = get_effective_generation_level(user_id, requested_level)
-            if effective_level != requested_level:
-                logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, utilisation de {effective_level}")
+            # Récupérer la tâche
+            task = get_generation_task(task_uuid, user_id)
+            if not task:
+                return jsonify({'success': False, 'error': 'Task not found'}), 404
             
-            files_data = []
-            files_content = []
-            for file in files:
-                if file and file.filename:
-                    content = file.read().decode('utf-8', errors='ignore')
-                    files_data.append({
-                        'name': file.filename,
-                        'type': file.content_type,
-                        'size': len(content)
-                    })
-                    files_content.append({
-                        'name': file.filename,
-                        'content': content,
-                        'type': file.content_type
-                    })
-            
-            save_chat_message(app, user_id, conversation_id, 'user', prompt, json.dumps(files_data))
-            ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
-            
-            # Passer le niveau de génération effectif au moteur de chat
-            result = chat_engine.send_message(prompt, ai_history, files_content, generation_level=effective_level)
-            
-            if result.get('success'):
-                ai_response = result.get('response', '')
-                save_chat_message(app, user_id, conversation_id, 'assistant', ai_response, '')
-                
+            # Vérifier si la tâche est déjà terminée
+            if task.status in ['completed', 'failed', 'cancelled']:
                 return jsonify({
                     'success': True,
-                    'response': ai_response,
-                    'conversation_id': conversation_id,
-                    'provider': 'deepseek',
-                    'generation_level': effective_level,
-                    'requested_level': requested_level,
-                    'level_enforced': effective_level != requested_level
+                    'chunk': '',
+                    'status': task.status,
+                    'is_finished': True,
+                    'message': f'Generation already {task.status}'
                 })
+            
+            # Vérifier si la tâche est en pause
+            if task.status != 'paused':
+                return jsonify({
+                    'success': False,
+                    'error': f'Task is not paused (status: {task.status})'
+                }), 400
+            
+            # Générer le prochain chunk
+            success, chunk_text = generate_next_chunk(task, chat_engine)
+            
+            if not success:
+                return jsonify({'success': False, 'error': 'Failed to generate chunk'}), 500
+            
+            # Récupérer le message assistant existant pour ajouter le chunk
+            assistant_message = ChatMessage.query.filter_by(
+                user_id=user_id,
+                conversation_id=task.conversation_id,
+                role='assistant'
+            ).order_by(ChatMessage.timestamp.desc()).first()
+            
+            if assistant_message:
+                # Ajouter le nouveau chunk au message existant
+                assistant_message.content = (assistant_message.content or '') + chunk_text
+                db.session.commit()
+                logger.info(f"✅ Chunk ajouté au message assistant existant (id: {assistant_message.id})")
             else:
-                return jsonify({'success': False, 'error': result.get('error', 'AI Error')}), 500
-                
+                # Si pas de message assistant, en créer un nouveau (cas rare)
+                save_chat_message(app, str(user_id), task.conversation_id, 'assistant', chunk_text, '')
+                logger.info(f"✅ Nouveau message assistant créé avec le chunk")
+            
+            return jsonify({
+                'success': True,
+                'chunk': chunk_text,
+                'task_uuid': task.task_uuid,
+                'status': task.status,
+                'chunk_index': task.chunk_index,
+                'is_finished': task.status == 'completed',
+                'error': task.error_message
+            })
+            
         except Exception as e:
-            logger.error(f"Error in chat_message_with_files: {str(e)}")
+            logger.error(f"Error in continue_generation: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== ROUTE POUR RÉCUPÉRER L'HISTORIQUE D'UNE CONVERSATION ====================
+    # ============================================================
+    # 🆕 NOUVELLE ROUTE: RÉCUPÉRER L'ÉTAT D'UNE TÂCHE
+    # ============================================================
+    
+    @app.route('/api/gemini/chat/task/<task_uuid>', methods=['GET'])
+    @login_required
+    def get_generation_task_status(task_uuid):
+        """
+        🆕 Récupère l'état complet d'une tâche de génération.
+        Utilisé pour la reprise après fermeture du navigateur.
+        """
+        try:
+            user_id = session.get('user_id')
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            status = get_task_status(task_uuid, user_id)
+            
+            if status.get('error'):
+                return jsonify({'success': False, 'error': status['error']}), 404
+            
+            return jsonify({
+                'success': True,
+                'task': status
+            })
+            
+        except Exception as e:
+            logger.error(f"Error in get_generation_task_status: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ============================================================
+    # 🆕 NOUVELLE ROUTE: ANNULER UNE GÉNÉRATION
+    # ============================================================
+    
+    @app.route('/api/gemini/chat/task/<task_uuid>/cancel', methods=['POST'])
+    @login_required
+    def cancel_generation_task_route(task_uuid):
+        """
+        🆕 Annule une tâche de génération en cours.
+        """
+        try:
+            user_id = session.get('user_id')
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            success = cancel_generation_task(task_uuid, user_id)
+            
+            if success:
+                return jsonify({'success': True, 'message': 'Generation cancelled'})
+            else:
+                return jsonify({'success': False, 'error': 'Task not found'}), 404
+            
+        except Exception as e:
+            logger.error(f"Error in cancel_generation_task_route: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ============================================================
+    # 🆕 NOUVELLE ROUTE: SUPPRIMER UNE TÂCHE
+    # ============================================================
+    
+    @app.route('/api/gemini/chat/task/<task_uuid>', methods=['DELETE'])
+    @login_required
+    def delete_generation_task_route(task_uuid):
+        """
+        🆕 Supprime une tâche de génération terminée.
+        """
+        try:
+            user_id = session.get('user_id')
+            if not user_id:
+                return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            success = delete_generation_task(task_uuid, user_id)
+            
+            if success:
+                return jsonify({'success': True, 'message': 'Task deleted'})
+            else:
+                return jsonify({'success': False, 'error': 'Task not found'}), 404
+            
+        except Exception as e:
+            logger.error(f"Error in delete_generation_task_route: {str(e)}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    # ============================================================
+    # ROUTE POUR RÉCUPÉRER L'HISTORIQUE D'UNE CONVERSATION (inchangée)
+    # ============================================================
     
     @app.route('/api/gemini/chat/history/<conversation_id>', methods=['GET'])
     @login_required
