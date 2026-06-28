@@ -20,7 +20,10 @@ from direct_messages_handlers import (
     get_unread_direct_message_count,
     get_unread_conversations_count
 )
-from models import db, User
+# ============================================================
+# ✅ CORRECTION : Ajout des imports manquants
+# ============================================================
+from models import db, User, DirectConversation, DirectMessage
 
 logger = logging.getLogger(__name__)
 
@@ -276,7 +279,9 @@ def api_send_message(conversation_uuid):
         if not conversation:
             return jsonify({'success': False, 'error': 'Conversation not found'}), 404
         
-        # Récupérer l'ID du destinataire
+        # ============================================================
+        # ✅ CORRECTION : Maintenant DirectConversation est importé
+        # ============================================================
         conv_obj = DirectConversation.query.filter_by(
             conversation_uuid=conversation_uuid
         ).first()
