@@ -1098,14 +1098,16 @@ class CallClient {
   // ============================================================
   async function loadConversations() {
     try {
+      console.log('[Messages] Loading conversations...');
       const data = await apiFetch(`${getApiBase()}/conversations`);
       conversations = data.conversations || [];
+      console.log('[Messages] Conversations loaded:', conversations.length);
       renderConversationList();
       updateUnreadBadge();
       startPolling();
       return conversations;
     } catch (error) {
-      console.error('Error loading conversations:', error);
+      console.error('[Messages] Error loading conversations:', error);
       contactListEl.innerHTML = `
         <div class="p-6 text-center text-red-500 text-sm">
           <i class="fas fa-exclamation-circle text-xl block mb-2"></i>
@@ -1490,20 +1492,26 @@ class CallClient {
   // CALL FUNCTIONS
   // ============================================================
   function initCallClient(userId, userName) {
-    callClient = new CallClient({
-      signalingUrl: 'wss://mindushub.onrender.com/signaling',
-      userId: userId,
-      userName: userName,
-      onIncomingCall: handleIncomingCall,
-      onCallAccepted: handleCallAccepted,
-      onCallRejected: handleCallRejected,
-      onCallEnded: handleCallEnded,
-      onError: (error) => {
-        console.error('[Call] Error:', error);
-        showToast('Call error: ' + error.message, 'error');
-      }
-    });
-    callClient.connect();
+    try {
+      callClient = new CallClient({
+        signalingUrl: 'wss://mindushub.onrender.com/signaling',
+        userId: userId,
+        userName: userName,
+        onIncomingCall: handleIncomingCall,
+        onCallAccepted: handleCallAccepted,
+        onCallRejected: handleCallRejected,
+        onCallEnded: handleCallEnded,
+        onError: (error) => {
+          console.error('[Call] Error:', error);
+          showToast('Call error: ' + error.message, 'error');
+        }
+      });
+      callClient.connect();
+      console.log('[Messages] Call client initialized successfully');
+    } catch (error) {
+      console.warn('[Messages] Call client not available:', error);
+      // Call client is optional - conversations still work
+    }
   }
 
   function handleIncomingCall(data) {
@@ -1798,35 +1806,58 @@ class CallClient {
   });
 
   // ============================================================
-  // INIT - NO AUTO SELECTION
+  // INIT - LOAD CONVERSATIONS IMMEDIATELY
   // ============================================================
   async function init() {
-    // Get user data from session
+    console.log('[Messages] Initializing...');
+    
+    // STEP 1: Load conversations immediately (MOST IMPORTANT)
+    await loadConversations();
+    
+    // STEP 2: Try to initialize call client (optional - won't block)
     const userId = document.querySelector('#callData')?.dataset?.userId || null;
     const userName = document.querySelector('#callData')?.dataset?.userName || null;
     
     if (userId && userName) {
-      initCallClient(userId, userName);
+      // Initialize call client in background - don't wait for it
+      setTimeout(() => {
+        initCallClient(userId, userName);
+      }, 100);
     }
-
-    await loadConversations();
     
-    // DO NOT auto-select a conversation - user must click one
-    // Show empty state in message container
-    messageContainer.innerHTML = `
-      <div class="text-center text-gray-400 text-sm py-10">
-        <i class="fas fa-comment-dots text-3xl block mb-3 text-gray-300"></i>
-        Select a conversation from the list to start messaging
-      </div>
-    `;
-    messageInput.disabled = true;
-    sendBtn.disabled = true;
-    chatName.textContent = 'No conversation selected';
-    chatStatus.innerHTML = `<span class="status-dot status-offline"></span> Offline`;
-    chatAvatar.textContent = '?';
+    // STEP 3: Check if we have conversations
+    if (conversations.length === 0) {
+      // Show empty state - user must click a conversation
+      messageContainer.innerHTML = `
+        <div class="text-center text-gray-400 text-sm py-10">
+          <i class="fas fa-inbox text-4xl block mb-3 text-gray-300"></i>
+          <p class="font-medium text-gray-600">No conversations yet</p>
+          <p class="text-xs mt-1">Click the + button to start a new chat</p>
+        </div>
+      `;
+      messageInput.disabled = true;
+      sendBtn.disabled = true;
+      chatName.textContent = 'No conversation selected';
+      chatStatus.innerHTML = `<span class="status-dot status-offline"></span> Offline`;
+      chatAvatar.textContent = '?';
+      enableCallButtons(false);
+    } else {
+      // DO NOT auto-select - user must click a conversation
+      messageContainer.innerHTML = `
+        <div class="text-center text-gray-400 text-sm py-10">
+          <i class="fas fa-comment-dots text-3xl block mb-3 text-gray-300"></i>
+          Select a conversation from the list to start messaging
+        </div>
+      `;
+      messageInput.disabled = true;
+      sendBtn.disabled = true;
+      chatName.textContent = 'Select a conversation';
+      chatStatus.innerHTML = `<span class="status-dot status-offline"></span> Offline`;
+      chatAvatar.textContent = '?';
+      enableCallButtons(false);
+    }
     
-    // Disable call buttons initially
-    enableCallButtons(false);
+    console.log('[Messages] Initialization complete');
   }
 
   // Expose for debugging
@@ -1844,7 +1875,12 @@ class CallClient {
     startVideoCall
   };
 
-  init();
+  // Start immediately when DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
 </script>
 
