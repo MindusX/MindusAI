@@ -593,7 +593,8 @@ with app.app_context():
                            'chat_sessions', 'chat_messages', 'user_personal_tokens', 
                            'vip_codes', 'authorized_admins', 'api_providers', 
                            'api_provider_keys', 'model_fallback_chain', 'api_usage_logs',
-                           'generation_tasks']  # 🆕 Ajout de generation_tasks
+                           'generation_tasks',
+                           'direct_conversations', 'direct_messages']  # 🆕 Ajout des tables DM
         
         for table in important_tables:
             if table in tables:
@@ -679,6 +680,67 @@ with app.app_context():
                 
         except Exception as migrate_error:
             logger.warning(f"⚠️ Migration generation_tasks non nécessaire: {migrate_error}")
+        
+        # ============================================================
+        # ⭐🆕 NOUVELLE MIGRATION: Créer les tables de messagerie directe
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'direct_conversations' not in tables:
+                logger.info("🔄 Migration: Création de la table 'direct_conversations'...")
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS direct_conversations (
+                        id SERIAL PRIMARY KEY,
+                        conversation_uuid VARCHAR(36) UNIQUE NOT NULL,
+                        participant1_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        participant2_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        last_message_preview VARCHAR(255),
+                        last_message_at TIMESTAMP,
+                        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                        updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+                        participant1_last_read_at TIMESTAMP,
+                        participant2_last_read_at TIMESTAMP,
+                        participant1_deleted BOOLEAN DEFAULT FALSE,
+                        participant2_deleted BOOLEAN DEFAULT FALSE
+                    );
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_dm_conversation_participants ON direct_conversations(participant1_id, participant2_id);
+                    CREATE INDEX IF NOT EXISTS idx_dm_conversation_updated ON direct_conversations(updated_at);
+                """))
+                db.session.commit()
+                logger.info("✅ Table 'direct_conversations' créée avec succès")
+            else:
+                logger.info("✅ Table 'direct_conversations' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.warning(f"⚠️ Migration direct_conversations non nécessaire: {migrate_error}")
+        
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'direct_messages' not in tables:
+                logger.info("🔄 Migration: Création de la table 'direct_messages'...")
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS direct_messages (
+                        id SERIAL PRIMARY KEY,
+                        conversation_id INTEGER NOT NULL REFERENCES direct_conversations(id) ON DELETE CASCADE,
+                        sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        content TEXT NOT NULL,
+                        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_dm_conversation ON direct_messages(conversation_id);
+                    CREATE INDEX IF NOT EXISTS idx_dm_sender ON direct_messages(sender_id);
+                    CREATE INDEX IF NOT EXISTS idx_dm_created ON direct_messages(created_at);
+                """))
+                db.session.commit()
+                logger.info("✅ Table 'direct_messages' créée avec succès")
+            else:
+                logger.info("✅ Table 'direct_messages' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.warning(f"⚠️ Migration direct_messages non nécessaire: {migrate_error}")
         
         # ============================================================
         # ⭐ NOUVELLE MIGRATION: Mettre à jour les crédits des utilisateurs existants
@@ -830,6 +892,16 @@ def register_blueprints():
         logger.info("🔔 Blueprint Notifications enregistré (préfixe /api/notifications)")
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Notifications: {e}")
+    
+    # ============================================================
+    # 🆕🆕 NOUVEAU BLUEPRINT: MESSAGERIE DIRECTE
+    # ============================================================
+    try:
+        from direct_messages_routes import dm_bp
+        app.register_blueprint(dm_bp)
+        logger.info("💬 Blueprint Direct Messages enregistré (préfixe /api/messages)")
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur blueprint Direct Messages: {e}")
 
 # Initialiser les routes
 init_routes(app)
@@ -867,6 +939,8 @@ logger.info(f"🔔 Notifications: {'✅' if 'notifications' in db.metadata.table
 logger.info(f"📧 Assigned Email VIP: {'✅' if 'assigned_email' in db.metadata.tables.get('vip_codes', {}).columns else '❌'}")
 # 🆕 Ajout de la vérification de la table generation_tasks
 logger.info(f"⏸️ Generation Tasks (Continue): {'✅' if 'generation_tasks' in db.metadata.tables else '❌'}")
+# 🆕🆕 Ajout de la vérification des tables de messagerie directe
+logger.info(f"💬 Direct Messages: {'✅' if 'direct_conversations' in db.metadata.tables else '❌'}")
 
 # ============================================================
 # CORRECTION: Vérification de la colonne preferred_generation_level
@@ -918,6 +992,27 @@ with app.app_context():
         logger.info(f"⏸️ Generation Tasks Table: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification table generation_tasks: {e}")
 
+# ============================================================
+# 🆕🆕 Vérification des tables de messagerie directe
+# ============================================================
+with app.app_context():
+    try:
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
+        has_direct_conversations = 'direct_conversations' in tables
+        has_direct_messages = 'direct_messages' in tables
+        logger.info(f"💬 Direct Conversations: {'✅' if has_direct_conversations else '❌'}")
+        logger.info(f"💬 Direct Messages: {'✅' if has_direct_messages else '❌'}")
+        if has_direct_conversations:
+            count = db.session.execute(text("SELECT COUNT(*) FROM direct_conversations")).scalar()
+            logger.info(f"   📊 {count} conversations directes existantes")
+        if has_direct_messages:
+            count = db.session.execute(text("SELECT COUNT(*) FROM direct_messages")).scalar()
+            logger.info(f"   📊 {count} messages directs existants")
+    except Exception as e:
+        logger.info(f"💬 Direct Messages: ❌ (non vérifié)")
+        logger.warning(f"⚠️ Erreur vérification tables DM: {e}")
+
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
@@ -935,6 +1030,13 @@ logger.info("⏸️ Continue Generation: Les utilisateurs peuvent générer des 
 logger.info("   - Bouton 'Continue' pour reprendre la génération")
 logger.info("   - Mode Auto-Continue pour les utilisateurs payants")
 logger.info("   - Persistance des tâches en pause même après fermeture du navigateur")
+# 🆕🆕 Ajout du message pour la messagerie directe
+logger.info("💬 Direct Messages: Les utilisateurs peuvent discuter entre eux en temps réel")
+logger.info("   - Recherche d'utilisateurs par nom ou email")
+logger.info("   - Conversations privées 1-à-1")
+logger.info("   - Notifications de nouveaux messages")
+logger.info("   - Historique complet des conversations")
+logger.info("   - Interface de messagerie comme LinkedIn")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
