@@ -10,6 +10,7 @@ AVEC COLONNE PREFERRED_GENERATION_LEVEL POUR LA PERSISTANCE DU NIVEAU.
 VERSION CORRIGÉE : Champ extra_data au lieu de metadata pour les notifications.
 AVEC COLONNE ASSIGNED_EMAIL POUR LES CODES VIP (association à un utilisateur).
 AVEC TABLE GENERATION_TASK POUR LA GESTION DES GÉNÉRATIONS CONTINUES.
+🆕 CHUNK SIZE PASSÉ À 1000 TOKENS
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -934,7 +935,7 @@ class GenerationTask(db.Model):
     generated_text = db.Column(db.Text, nullable=True, default='')   # Texte déjà généré
     chunk_index = db.Column(db.Integer, nullable=False, default=0)  # Index du prochain chunk à générer
     total_chunks = db.Column(db.Integer, nullable=True)             # Nombre total de chunks estimé (optionnel)
-    chunk_size_tokens = db.Column(db.Integer, nullable=False, default=300)  # Taille du chunk en tokens
+    chunk_size_tokens = db.Column(db.Integer, nullable=False, default=1000)  # 🆕 Taille du chunk en tokens (1000)
     
     # Métadonnées de la génération
     model_used = db.Column(db.String(100), nullable=True)
@@ -1321,7 +1322,7 @@ def run_migrations():
                     generated_text TEXT,
                     chunk_index INTEGER NOT NULL DEFAULT 0,
                     total_chunks INTEGER,
-                    chunk_size_tokens INTEGER NOT NULL DEFAULT 300,
+                    chunk_size_tokens INTEGER NOT NULL DEFAULT 1000,  -- 🆕 Augmenté de 300 à 1000
                     model_used VARCHAR(100),
                     generation_level VARCHAR(20) DEFAULT 'fast',
                     temperature FLOAT DEFAULT 0.7,
