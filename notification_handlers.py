@@ -1,4 +1,4 @@
- """
+"""
 Handlers pour le système de notifications de Mindus Forge.
 Gère la création, la récupération et la gestion des notifications utilisateur.
 VERSION CORRIGÉE : Utilisation de 'extra_data' au lieu de 'metadata'.
