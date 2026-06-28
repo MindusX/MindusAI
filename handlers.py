@@ -1852,7 +1852,8 @@ def add_authorized_admin(user_id: int, email: str, added_by: int = None) -> bool
         # Mettre à jour le flag is_admin dans la table users
         user = User.query.get(user_id)
         if user:
-            user.is_admin = True            db.session.commit()
+            user.is_admin = True
+            db.session.commit()
         
         logger.info(f"✅ Nouvel admin autorisé ajouté: {email}")
         return True
@@ -2626,7 +2627,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
                 contents = [contents]
             
             for item in contents:
-                if len(all_files) >= max_files:
+                if len(all_files) >= max_files:  # ✅ CORRIGÉ - parenthèse supprimée
                     logger.warning(f"Limite de {max_files} fichiers atteinte")
                     break
                     
@@ -2667,7 +2668,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
             
             files = response.json()
             for file in files:
-                if len(all_files) >= max_files:
+                if len(all_files) >= max_files:  # ✅ CORRIGÉ - parenthèse supprimée
                     break
                     
                 if file['type'] == 'blob':
@@ -2703,7 +2704,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
                     
                     tree = tree_resp.json()
                     for item in tree.get('values', []):
-                        if len(all_files) >= max_files):
+                        if len(all_files) >= max_files:  # ✅ CORRIGÉ - parenthèse supprimée
                             return
                             
                         if item.get('type') == 'commit_file' and not item.get('is_submodule', False):
