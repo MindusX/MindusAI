@@ -124,12 +124,11 @@
 </head>
 <body>
   <div class="flex flex-col h-screen max-h-screen bg-[#f4f2ee]">
-    <!-- top nav bar -->
     <header class="flex items-center justify-between px-4 py-2 bg-white border-b border-gray-200/80 shadow-sm flex-shrink-0">
       <div class="flex items-center gap-2">
         <i class="fas fa-code text-2xl text-[#0a66c2]"></i>
         <span class="text-xl font-bold logo-text">Mindus Forge</span>
-        <span class="text-sm text-gray-400 hidden sm:inline ml-1">· Messages</span>
+        <span class="text-sm text-gray-400 hidden sm:inline ml-1">· Messaging</span>
       </div>
       <div class="flex items-center gap-3 text-gray-600">
         <i class="fas fa-search text-lg cursor-pointer hover:text-[#0a66c2] transition"></i>
@@ -138,7 +137,6 @@
     </header>
 
     <div class="flex flex-1 overflow-hidden">
-      <!-- LEFT PANEL -->
       <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all" id="leftPanel">
         <div class="p-3 border-b border-gray-200/60 flex-shrink-0">
           <div class="relative">
@@ -152,9 +150,7 @@
         </div>
       </div>
 
-      <!-- RIGHT PANEL -->
       <div class="right-panel flex-1 bg-[#f4f2ee] flex flex-col min-w-0" id="rightPanel">
-        <!-- chat header -->
         <div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200/80 flex-shrink-0 shadow-sm">
           <div class="flex items-center gap-3">
             <button id="backBtn" class="back-btn text-gray-600 hover:text-[#0a66c2] text-xl mr-1">
@@ -175,16 +171,18 @@
           </div>
         </div>
 
-        <!-- messages -->
         <div class="msg-scroll flex-1 p-4 space-y-3" id="messageContainer"></div>
 
-        <!-- fixed message input -->
         <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0">
-          <button class="text-gray-500 hover:text-[#0a66c2] transition">
+          <input type="file" id="fileImport" class="hidden">
+          
+          <button id="importBtn" class="text-gray-500 hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100" title="Attach a file">
             <i class="fas fa-paperclip text-lg"></i>
           </button>
+          
           <input type="text" id="messageInput" placeholder="Write a message..." class="flex-1 py-2 px-4 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
-          <button id="sendBtn" class="bg-[#0a66c2] text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-[#004182] transition shadow-sm">
+          
+          <button id="sendBtn" class="bg-[#0a66c2] text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-[#004182] transition shadow-sm flex-shrink-0" title="Send message">
             <i class="fas fa-paper-plane text-sm"></i>
           </button>
         </div>
@@ -205,7 +203,7 @@
           avatar: 'EW',
           status: 'online',
           messages: [
-            { from: 'them', text: 'Hey! have you seen the new design system?', time: '9:41 AM' },
+            { from: 'them', text: 'Hey! Have you seen the new design system?', time: '9:41 AM' },
             { from: 'me', text: 'Yes, it looks amazing! I love the new components.', time: '9:45 AM' },
             { from: 'them', text: 'Glad you like it. We should sync about the dark mode variant.', time: '9:47 AM' },
           ]
@@ -253,7 +251,7 @@
         messagesStore[c.id] = c.messages.map(m => ({ ...m }));
       });
 
-      // DOM refs
+      // DOM Elements refs
       const contactListEl = document.getElementById('contactList');
       const messageContainer = document.getElementById('messageContainer');
       const chatName = document.getElementById('chatName');
@@ -265,6 +263,8 @@
       const leftPanel = document.getElementById('leftPanel');
       const rightPanel = document.getElementById('rightPanel');
       const searchInput = document.getElementById('searchInput');
+      const fileImport = document.getElementById('fileImport');
+      const importBtn = document.getElementById('importBtn');
 
       function getCurrentTime() {
         const now = new Date();
@@ -286,6 +286,10 @@
           const isActive = (c.id === currentContactId);
           const lastMsg = messagesStore[c.id]?.length > 0 ? messagesStore[c.id][messagesStore[c.id].length-1] : null;
           const preview = lastMsg ? lastMsg.text : 'No messages yet';
+          
+          // Clean HTML tags from snippet preview if it's an uploaded file card
+          const cleanPreview = preview.replace(/<[^>]*>/g, '📎 Shared a file');
+          
           const time = lastMsg ? lastMsg.time : '';
           let statusClass = 'status-online';
           if (c.status === 'away') statusClass = 'status-away';
@@ -303,7 +307,7 @@
                   <span class="text-xs text-gray-400 flex-shrink-0 ml-2">${time}</span>
                 </div>
                 <div class="text-xs text-gray-500 truncate">${c.title}</div>
-                <div class="text-sm text-gray-500 truncate mt-0.5">${preview}</div>
+                <div class="text-sm text-gray-500 truncate mt-0.5">${cleanPreview}</div>
               </div>
             </div>
           `;
@@ -380,6 +384,31 @@
         }, 50);
       }
 
+      // File Import Trigger
+      importBtn.addEventListener('click', () => {
+        fileImport.click();
+      });
+
+      // Handle Selected File Integration
+      fileImport.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+          const fileName = this.files[0].name;
+          const contact = contacts.find(c => c.id === currentContactId);
+          if (!contact) return;
+          
+          const time = getCurrentTime();
+          // Render a clean file component bubble inside the chat
+          const fileMessage = `<div class="flex items-center gap-2 bg-black/10 p-2 rounded-lg text-sm border border-white/20"><i class="fas fa-file-alt text-lg"></i> <span class="font-medium">${fileName}</span></div>`;
+          
+          messagesStore[currentContactId].push({ from: 'me', text: fileMessage, time: time });
+          renderChat(currentContactId);
+          renderContactList(searchInput.value);
+          
+          // Reset file input value to allow re-uploading if needed
+          this.value = '';
+        }
+      });
+
       function goBackToList() {
         leftPanel.classList.remove('hide-mobile');
         rightPanel.classList.remove('active-mobile');
@@ -410,7 +439,7 @@
         }
       });
 
-      // initial render
+      // Initial layout generation
       renderContactList();
       renderChat(currentContactId);
 
