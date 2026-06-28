@@ -10,6 +10,7 @@ AVEC GESTION DES DÉPÔTS VIDES (ERREUR 409)
 AVEC SYSTÈME DE NOTIFICATIONS COMPLET
 AVEC GESTION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION (FAST / PRO / ADVANCED)
 AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
+🆕🆕🆕 AJOUT DES FONCTIONS DE PRÉSENCE UTILISATEUR POUR LES APPELS
 """
 
 import os
@@ -22,6 +23,7 @@ import json
 import uuid
 from functools import wraps
 from flask import session, redirect, url_for, request
+from typing import List, Dict, Optional, Any
 
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
@@ -1850,8 +1852,7 @@ def add_authorized_admin(user_id: int, email: str, added_by: int = None) -> bool
         # Mettre à jour le flag is_admin dans la table users
         user = User.query.get(user_id)
         if user:
-            user.is_admin = True
-            db.session.commit()
+            user.is_admin = True            db.session.commit()
         
         logger.info(f"✅ Nouvel admin autorisé ajouté: {email}")
         return True
@@ -2702,7 +2703,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
                     
                     tree = tree_resp.json()
                     for item in tree.get('values', []):
-                        if len(all_files) >= max_files:
+                        if len(all_files) >= max_files):
                             return
                             
                         if item.get('type') == 'commit_file' and not item.get('is_submodule', False):
@@ -2799,6 +2800,121 @@ Voici le contenu des fichiers principaux de ce dépôt. Analysez la structure, l
 Réponds de manière claire et structurée."""
     
     return analysis_prompt
+
+
+# ============================================================
+# 🆕🆕🆕 FONCTIONS DE PRÉSENCE UTILISATEUR POUR LES APPELS
+# ============================================================
+
+def get_user_presence_status(user_id: int) -> str:
+    """
+    Récupère le statut de présence d'un utilisateur.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        'online', 'away', ou 'offline'
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return 'offline'
+        
+        # Vérifier si l'utilisateur est actif
+        if not user.is_active:
+            return 'offline'
+        
+        # Vérifier la dernière activité (dernière connexion)
+        if user.last_login:
+            # Si l'utilisateur s'est connecté dans les dernières 5 minutes
+            time_diff = (datetime.utcnow() - user.last_login).total_seconds()
+            if time_diff < 300:  # 5 minutes
+                return 'online'
+            elif time_diff < 1800:  # 30 minutes
+                return 'away'
+        
+        return 'offline'
+        
+    except Exception as e:
+        logger.error(f"Erreur get_user_presence_status pour user {user_id}: {e}")
+        return 'offline'
+
+
+def is_user_online(user_id: int) -> bool:
+    """
+    Vérifie si un utilisateur est actuellement en ligne.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        True si en ligne, False sinon
+    """
+    return get_user_presence_status(user_id) == 'online'
+
+
+def update_user_last_activity(user_id: int) -> bool:
+    """
+    Met à jour la date de dernière activité d'un utilisateur.
+    À appeler sur chaque requête d'un utilisateur authentifié.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        True si succès, False sinon
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user:
+            return False
+        
+        user.last_login = datetime.utcnow()
+        db.session.commit()
+        return True
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Erreur update_user_last_activity pour user {user_id}: {e}")
+        return False
+
+
+def get_user_presence_batch(user_ids: List[int]) -> Dict[int, str]:
+    """
+    Récupère les statuts de présence pour plusieurs utilisateurs.
+    Utile pour afficher les statuts dans la liste des conversations.
+    
+    Args:
+        user_ids: Liste des IDs d'utilisateurs
+    
+    Returns:
+        Dictionnaire {user_id: status}
+    """
+    try:
+        users = User.query.filter(User.id.in_(user_ids)).all()
+        result = {}
+        now = datetime.utcnow()
+        
+        for user in users:
+            if not user.is_active:
+                result[user.id] = 'offline'
+            elif user.last_login:
+                time_diff = (now - user.last_login).total_seconds()
+                if time_diff < 300:
+                    result[user.id] = 'online'
+                elif time_diff < 1800:
+                    result[user.id] = 'away'
+                else:
+                    result[user.id] = 'offline'
+            else:
+                result[user.id] = 'offline'
+        
+        return result
+        
+    except Exception as e:
+        logger.error(f"Erreur get_user_presence_batch: {e}")
+        return {uid: 'offline' for uid in user_ids}
 
 
 # Test système de nommage
