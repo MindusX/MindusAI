@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mindus Forge · Call</title>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* ============================================================
+           RESET & BASE
+           ============================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #0d0d1a;
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* ============================================================
+           CALL CONTAINER
+           ============================================================ */
+        .call-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #1a1a2e;
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+        }
+
+        .call-container.visible {
+            display: flex;
+        }
+
+        /* ============================================================
+           LOADING OVERLAY
+           ============================================================ */
+        .call-loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            backdrop-filter: blur(4px);
+        }
+
+        .call-loading-overlay.hidden {
+            display: none;
+        }
+
+        .call-loading-spinner {
+            color: #0a66c2;
+            margin-bottom: 16px;
+        }
+
+        .call-loading-text {
+            font-size: 18px;
+            color: #a0aec0;
+            font-weight: 300;
+        }
+
+        /* ============================================================
+           VIDEO CONTAINER
+           ============================================================ */
+        .video-container {
+            flex: 1;
+            position: relative;
+            background: #0d0d1a;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .remote-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #0d0d1a;
+        }
+
+        /* ============================================================
+           LOCAL VIDEO (PIP)
+           ============================================================ */
+        .local-video-wrapper {
+            position: absolute;
+            bottom: 110px;
+            right: 20px;
+            width: 180px;
+            height: 120px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+            z-index: 10;
+            background: #1a1a2e;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .local-video-wrapper:hover {
+            transform: scale(1.05);
+            border-color: rgba(10, 102, 194, 0.6);
+        }
+
+        .local-video-wrapper.hidden {
+            display: none;
+        }
+
+        .local-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .local-video-label {
+            position: absolute;
+            bottom: 6px;
+            left: 10px;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.6);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 2px 8px;
+            border-radius: 4px;
+            pointer-events: none;
+        }
+
+        /* ============================================================
+           CALLER AVATAR (FALLBACK)
+           ============================================================ */
+        .caller-avatar {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .caller-avatar.hidden {
+            display: none;
+        }
+
+        .caller-avatar-initials {
+            font-size: 80px;
+            font-weight: 700;
+            background: rgba(10, 102, 194, 0.85);
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            border: 4px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .caller-avatar-name {
+            font-size: 28px;
+            font-weight: 600;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        .caller-avatar-status {
+            font-size: 16px;
+            color: #a0aec0;
+            margin-top: 8px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ============================================================
+           CALL STATE OVERLAY
+           ============================================================ */
+        .call-state-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 6;
+            backdrop-filter: blur(2px);
+        }
+
+        .call-state-overlay.hidden {
+            display: none;
+        }
+
+        .call-state-icon {
+            font-size: 48px;
+            color: #0a66c2;
+            margin-bottom: 16px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .call-state-text {
+            font-size: 24px;
+            font-weight: 500;
+        }
+
+        .call-state-subtext {
+            font-size: 14px;
+            color: #a0aec0;
+            margin-top: 8px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.95); }
+        }
+
+        /* ============================================================
+           CALL INFO BAR
+           ============================================================ */
+        .call-info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 24px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            flex-shrink: 0;
+            z-index: 5;
+        }
+
+        .call-info-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .call-info-name {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .call-info-status {
+            font-size: 13px;
+            color: #a0aec0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-dot.active {
+            background: #28a745;
+            animation: blink 1.2s ease-in-out infinite;
+        }
+
+        .status-dot.ringing {
+            background: #f5b342;
+            animation: blink 0.8s ease-in-out infinite;
+        }
+
+        .status-dot.offline {
+            background: #6c757d;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .call-info-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .call-info-duration {
+            font-size: 16px;
+            font-variant-numeric: tabular-nums;
+            color: #a0aec0;
+            font-weight: 300;
+        }
+
+        .call-info-quality {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: #28a745;
+        }
+
+        .call-info-quality i {
+            font-size: 14px;
+        }
+
+        /* ============================================================
+           CALL CONTROLS
+           ============================================================ */
+        .call-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 24px 24px;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            flex-shrink: 0;
+            z-index: 5;
+        }
+
+        .call-control-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            border-radius: 50%;
+            width: 64px;
+            height: 64px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+        }
+
+        .call-control-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+            transform: scale(1.05);
+        }
+
+        .call-control-btn:active {
+            transform: scale(0.95);
+        }
+
+        .call-control-btn.active {
+            background: rgba(10, 102, 194, 0.5);
+        }
+
+        .call-control-btn.active:hover {
+            background: rgba(10, 102, 194, 0.7);
+        }
+
+        .call-control-btn-danger {
+            background: #dc3545 !important;
+        }
+
+        .call-control-btn-danger:hover {
+            background: #b02a37 !important;
+        }
+
+        .call-control-btn-danger:active {
+            transform: scale(0.95);
+        }
+
+        .call-control-icon {
+            font-size: 22px;
+            line-height: 1;
+        }
+
+        .call-control-label {
+            font-size: 10px;
+            opacity: 0.7;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+        }
+
+        /* ============================================================
+           ERROR MESSAGE
+           ============================================================ */
+        .call-error-message {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(220, 53, 69, 0.95);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 30;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 24px rgba(220, 53, 69, 0.3);
+            max-width: 90%;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .call-error-message.hidden {
+            display: none;
+        }
+
+        .call-error-message i {
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .call-error-message span {
+            font-size: 14px;
+            flex: 1;
+        }
+
+        .call-error-close {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 4px;
+            transition: color 0.2s;
+        }
+
+        .call-error-close:hover {
+            color: white;
+        }
+
+        /* ============================================================
+           INCOMING CALL OVERLAY
+           ============================================================ */
+        .incoming-call-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(12px);
+            z-index: 10001;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .incoming-call-overlay.visible {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .incoming-call-card {
+            background: white;
+            border-radius: 28px;
+            padding: 40px 36px 36px;
+            max-width: 420px;
+            width: 92%;
+            text-align: center;
+            animation: scaleIn 0.35s ease-out;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.9) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .incoming-call-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0a66c2, #004182);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: 700;
+            margin: 0 auto 16px;
+            box-shadow: 0 8px 32px rgba(10, 102, 194, 0.3);
+        }
+
+        .incoming-call-name {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        .incoming-call-type {
+            font-size: 15px;
+            color: #6c757d;
+            margin-top: 4px;
+        }
+
+        .incoming-call-from {
+            font-size: 13px;
+            color: #adb5bd;
+            margin-top: 2px;
+        }
+
+        .incoming-call-from span {
+            color: #0a66c2;
+            font-weight: 500;
+        }
+
+        .incoming-call-actions {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 28px;
+        }
+
+        .incoming-call-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            border: none;
+            border-radius: 50%;
+            width: 72px;
+            height: 72px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            color: white;
+            font-weight: 500;
+        }
+
+        .incoming-call-btn.accept {
+            background: #28a745;
+            box-shadow: 0 4px 16px rgba(40, 167, 69, 0.3);
+        }
+
+        .incoming-call-btn.accept:hover {
+            background: #218838;
+            transform: scale(1.06);
+            box-shadow: 0 6px 24px rgba(40, 167, 69, 0.4);
+        }
+
+        .incoming-call-btn.reject {
+            background: #dc3545;
+            box-shadow: 0 4px 16px rgba(220, 53, 69, 0.3);
+        }
+
+        .incoming-call-btn.reject:hover {
+            background: #b02a37;
+            transform: scale(1.06);
+            box-shadow: 0 6px 24px rgba(220, 53, 69, 0.4);
+        }
+
+        .incoming-call-btn:active {
+            transform: scale(0.95);
+        }
+
+        .incoming-call-btn i {
+            font-size: 24px;
+        }
+
+        .incoming-call-btn span {
+            font-size: 11px;
+            font-weight: 400;
+            opacity: 0.8;
+        }
+
+        /* Incoming call timer */
+        .incoming-call-timer {
+            margin-top: 20px;
+        }
+
+        .incoming-call-progress {
+            width: 100%;
+            height: 4px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .incoming-call-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #0a66c2, #28a745);
+            border-radius: 4px;
+            transition: width 0.5s linear;
+            width: 100%;
+        }
+
+        .incoming-call-timeout {
+            display: block;
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 8px;
+        }
+
+        /* ============================================================
+           TOAST NOTIFICATIONS
+           ============================================================ */
+        .toast-container {
+            position: fixed;
+            bottom: 100px;
+            right: 24px;
+            z-index: 10002;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 360px;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: rgba(30, 30, 50, 0.92);
+            backdrop-filter: blur(12px);
+            color: white;
+            padding: 14px 18px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            animation: slideUp 0.3s ease-out;
+            pointer-events: auto;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        .toast.toast-hide {
+            opacity: 0;
+            transform: translateX(40px);
+        }
+
+        .toast-success {
+            border-left: 4px solid #28a745;
+        }
+
+        .toast-info {
+            border-left: 4px solid #0a66c2;
+        }
+
+        .toast-warning {
+            border-left: 4px solid #f5b342;
+        }
+
+        .toast-error {
+            border-left: 4px solid #dc3545;
+        }
+
+        .toast-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .toast-success .toast-icon { color: #28a745; }
+        .toast-info .toast-icon { color: #0a66c2; }
+        .toast-warning .toast-icon { color: #f5b342; }
+        .toast-error .toast-icon { color: #dc3545; }
+
+        .toast-message {
+            font-size: 14px;
+            flex: 1;
+            line-height: 1.4;
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.4);
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px;
+            transition: color 0.2s;
+            flex-shrink: 0;
+        }
+
+        .toast-close:hover {
+            color: white;
+        }
+
+        /* ============================================================
+           KEYBOARD SHORTCUTS HINT
+           ============================================================ */
+        .call-shortcuts-hint {
+            position: absolute;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.2);
+            text-align: center;
+            pointer-events: none;
+            z-index: 4;
+            letter-spacing: 0.5px;
+        }
+
+        .call-shortcuts-hint kbd {
+            background: rgba(255, 255, 255, 0.06);
+            padding: 1px 8px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            font-family: inherit;
+            font-size: 10px;
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 768px) {
+            .call-controls {
+                gap: 10px;
+                padding: 12px 16px 20px;
+            }
+
+            .call-control-btn {
+                width: 54px;
+                height: 54px;
+            }
+
+            .call-control-icon {
+                font-size: 18px;
+            }
+
+            .call-control-label {
+                font-size: 9px;
+            }
+
+            .local-video-wrapper {
+                width: 120px;
+                height: 80px;
+                bottom: 90px;
+                right: 12px;
+            }
+
+            .caller-avatar-initials {
+                width: 120px;
+                height: 120px;
+                font-size: 60px;
+            }
+
+            .caller-avatar-name {
+                font-size: 22px;
+            }
+
+            .call-info-bar {
+                padding: 10px 16px;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .call-info-name {
+                font-size: 16px;
+            }
+
+            .call-info-right {
+                gap: 12px;
+            }
+
+            .call-info-duration {
+                font-size: 14px;
+            }
+
+            .incoming-call-card {
+                padding: 30px 20px 28px;
+            }
+
+            .incoming-call-avatar {
+                width: 80px;
+                height: 80px;
+                font-size: 32px;
+            }
+
+            .incoming-call-name {
+                font-size: 20px;
+            }
+
+            .incoming-call-btn {
+                width: 62px;
+                height: 62px;
+            }
+
+            .toast-container {
+                bottom: 80px;
+                right: 16px;
+                max-width: 300px;
+            }
+
+            .toast {
+                padding: 12px 14px;
+                font-size: 13px;
+            }
+
+            .call-shortcuts-hint {
+                display: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .call-control-btn {
+                width: 48px;
+                height: 48px;
+            }
+
+            .call-control-icon {
+                font-size: 16px;
+            }
+
+            .call-control-label {
+                font-size: 8px;
+            }
+
+            .local-video-wrapper {
+                width: 90px;
+                height: 60px;
+                bottom: 80px;
+                right: 8px;
+            }
+
+            .caller-avatar-initials {
+                width: 100px;
+                height: 100px;
+                font-size: 48px;
+            }
+
+            .call-info-name {
+                font-size: 14px;
+            }
+
+            .incoming-call-card {
+                padding: 24px 16px 24px;
+            }
+
+            .incoming-call-avatar {
+                width: 64px;
+                height: 64px;
+                font-size: 26px;
+            }
+
+            .incoming-call-btn {
+                width: 54px;
+                height: 54px;
+            }
+
+            .incoming-call-btn i {
+                font-size: 18px;
+            }
+        }
+
+        /* ============================================================
+           UTILITY
+           ============================================================ */
+        .hidden {
+            display: none !important;
+        }
+
+        /* ============================================================
+           SCROLLBAR
+           ============================================================ */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ============================================================
+     HIDDEN DATA FOR INITIALIZATION
+     ============================================================ -->
+<div id="callData" data-user-id="" data-user-name="" style="display:none;"></div>
+
+<!-- ============================================================
+     CALL CONTAINER
+     ============================================================ -->
+<div id="callContainer" class="call-container">
+    
+    <!-- Loading Overlay -->
+    <div id="callLoadingOverlay" class="call-loading-overlay">
+        <div class="call-loading-spinner">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+        </div>
+        <div class="call-loading-text">Connecting...</div>
+    </div>
+
+    <!-- Video Container -->
+    <div id="videoContainer" class="video-container">
+        <!-- Remote Video -->
+        <video id="remoteVideo" class="remote-video" autoplay playsinline></video>
+        
+        <!-- Local Video (Picture-in-Picture) -->
+        <div id="localVideoWrapper" class="local-video-wrapper hidden">
+            <video id="localVideo" class="local-video" autoplay playsinline muted></video>
+            <span class="local-video-label">You</span>
+        </div>
+
+        <!-- Caller Avatar (fallback) -->
+        <div id="callerAvatar" class="caller-avatar hidden">
+            <div class="caller-avatar-initials">JD</div>
+            <div class="caller-avatar-name">John Doe</div>
+            <div class="caller-avatar-status">Connecting...</div>
+        </div>
+
+        <!-- Call State Overlay -->
+        <div id="callStateOverlay" class="call-state-overlay hidden">
+            <div class="call-state-icon">
+                <i class="fas fa-phone"></i>
+            </div>
+            <div class="call-state-text">Calling...</div>
+            <div class="call-state-subtext">Secure connection</div>
+        </div>
+
+        <!-- Shortcuts Hint -->
+        <div class="call-shortcuts-hint">
+            <kbd>Ctrl+M</kbd> Mute &nbsp;·&nbsp; <kbd>Ctrl+V</kbd> Video &nbsp;·&nbsp; <kbd>Ctrl+S</kbd> Sound
+        </div>
+    </div>
+
+    <!-- Call Info Bar -->
+    <div id="callInfoBar" class="call-info-bar">
+        <div class="call-info-left">
+            <div class="call-info-name" id="callerName">John Doe</div>
+            <div class="call-info-status" id="callStatus">
+                <span class="status-dot active"></span> In call
+            </div>
+        </div>
+        <div class="call-info-right">
+            <div class="call-info-duration" id="callDuration">00:00</div>
+            <div class="call-info-quality" id="callQuality">
+                <i class="fas fa-signal"></i>
+                <span>Excellent</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call Controls -->
+    <div id="callControls" class="call-controls">
+        <!-- Microphone -->
+        <button id="btnMicro" class="call-control-btn active" title="Microphone">
+            <div class="call-control-icon">
+                <i class="fas fa-microphone"></i>
+            </div>
+            <span class="call-control-label">Micro</span>
+        </button>
+
+        <!-- Camera -->
+        <button id="btnVideo" class="call-control-btn active" title="Camera">
+            <div class="call-control-icon">
+                <i class="fas fa-video"></i>
+            </div>
+            <span class="call-control-label">Camera</span>
+        </button>
+
+        <!-- Speaker -->
+        <button id="btnSpeaker" class="call-control-btn" title="Speaker">
+            <div class="call-control-icon">
+                <i class="fas fa-volume-up"></i>
+            </div>
+            <span class="call-control-label">Sound</span>
+        </button>
+
+        <!-- End Call -->
+        <button id="btnEndCall" class="call-control-btn call-control-btn-danger" title="End Call">
+            <div class="call-control-icon">
+                <i class="fas fa-phone-slash"></i>
+            </div>
+            <span class="call-control-label">End</span>
+        </button>
+    </div>
+
+    <!-- Error Message -->
+    <div id="callErrorMessage" class="call-error-message hidden">
+        <i class="fas fa-exclamation-circle"></i>
+        <span id="callErrorText">An error occurred</span>
+        <button id="callErrorClose" class="call-error-close">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+</div>
+
+<!-- ============================================================
+     INCOMING CALL OVERLAY
+     ============================================================ -->
+<div id="incomingCallOverlay" class="incoming-call-overlay">
+    <div class="incoming-call-card">
+        <!-- Avatar -->
+        <div class="incoming-call-avatar" id="incomingAvatar">
+            <span id="incomingInitials">JD</span>
+        </div>
+        
+        <!-- Info -->
+        <div class="incoming-call-info">
+            <div class="incoming-call-name" id="incomingCallerName">John Doe</div>
+            <div class="incoming-call-type" id="incomingCallType">Incoming video call</div>
+            <div class="incoming-call-from">from <span id="incomingCallerId">#123</span></div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="incoming-call-actions">
+            <button id="incomingAccept" class="incoming-call-btn accept">
+                <i class="fas fa-phone"></i>
+                <span>Accept</span>
+            </button>
+            <button id="incomingReject" class="incoming-call-btn reject">
+                <i class="fas fa-times"></i>
+                <span>Decline</span>
+            </button>
+        </div>
+        
+        <!-- Timer -->
+        <div class="incoming-call-timer">
+            <div class="incoming-call-progress">
+                <div id="incomingProgress" class="incoming-call-progress-bar" style="width: 100%"></div>
+            </div>
+            <span class="incoming-call-timeout">Expires in 30s</span>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     TOAST CONTAINER
+     ============================================================ -->
+<div id="toastContainer" class="toast-container"></div>
+
+<!-- ============================================================
+     JAVASCRIPT - Call Client & UI Logic
+     ============================================================ -->
+<script>
+// ============================================================
+// CALL CLIENT CLASS
+// ============================================================
+class CallClient {
+    constructor(config) {
+        this.signalingUrl = config.signalingUrl || 'wss://mindushub.onrender.com/signaling';
+        this.userId = config.userId;
+        this.userName = config.userName || 'User';
+        this.userAvatar = config.userAvatar || null;
+        this.callbacks = {
+            onIncomingCall: config.onIncomingCall || (() => {}),
+            onCallAccepted: config.onCallAccepted || (() => {}),
+            onCallRejected: config.onCallRejected || (() => {}),
+            onCallEnded: config.onCallEnded || (() => {}),
+            onCallMissed: config.onCallMissed || (() => {}),
+            onError: config.onError || (() => {}),
+            onStateChange: config.onStateChange || (() => {}),
+            onRemoteStream: config.onRemoteStream || (() => {}),
+            onLocalStream: config.onLocalStream || (() => {})
+        };
+
+        this.ws = null;
+        this.wsConnected = false;
+        this.peerConnection = null;
+        this.localStream = null;
+        this.remoteStream = null;
+        this.roomName = null;
+        this.callState = 'idle';
+        this.callType = 'video';
+        this.otherUserId = null;
+        this.otherUserName = null;
+        this.callStartTime = null;
+        this.durationInterval = null;
+        this.isMuted = false;
+        this.isVideoOn = true;
+        this.isSpeakerOn = false;
+        this.reconnectAttempts = 0;
+        this.maxReconnectAttempts = 5;
+        this.pendingCandidates = [];
+
+        this.iceServers = [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:stun3.l.google.com:19302' },
+            { urls: 'stun:stun4.l.google.com:19302' },
+            { urls: 'stun:stun.ekiga.net' },
+            { urls: 'stun:stun.voiparound.com' }
+        ];
+
+        this.rtcConfig = {
+            iceServers: this.iceServers,
+            iceCandidatePoolSize: 10,
+            bundlePolicy: 'max-bundle',
+            rtcpMuxPolicy: 'require'
+        };
+
+        // Bind methods
+        this.handleWebSocketMessage = this.handleWebSocketMessage.bind(this);
+        this.handleWebSocketClose = this.handleWebSocketClose.bind(this);
+        this.handleWebSocketError = this.handleWebSocketError.bind(this);
+        this.handleTrack = this.handleTrack.bind(this);
+        this.handleIceCandidate = this.handleIceCandidate.bind(this);
+        this.handleIceConnectionStateChange = this.handleIceConnectionStateChange.bind(this);
+        this.handleConnectionStateChange = this.handleConnectionStateChange.bind(this);
+
+        console.log('[CallClient] Initialized with userId:', this.userId);
+    }
+
+    connect() {
+        if (this.wsConnected) return;
+        this.setState('connecting');
+        console.log('[CallClient] Connecting to signaling server...');
+
+        try {
+            const wsUrl = `${this.signalingUrl}?userId=${encodeURIComponent(this.userId)}`;
+            this.ws = new WebSocket(wsUrl);
+
+            this.ws.onopen = () => {
+                this.wsConnected = true;
+                this.reconnectAttempts = 0;
+                console.log('[CallClient] Connected to signaling server');
+                this.send({ type: 'user_info', payload: { userId: this.userId, userName: this.userName, userAvatar: this.userAvatar } });
+                this.setState('idle');
+            };
+
+            this.ws.onmessage = this.handleWebSocketMessage;
+            this.ws.onclose = this.handleWebSocketClose;
+            this.ws.onerror = this.handleWebSocketError;
+
+        } catch (error) {
+            console.error('[CallClient] Connection error:', error);
+            this.callbacks.onError(error);
+            this.setState('error');
+        }
+    }
+
+    disconnect() {
+        if (this.ws) { this.ws.close(1000, 'Client disconnected'); this.ws = null; }
+        this.wsConnected = false;
+        this.cleanup();
+        console.log('[CallClient] Disconnected');
+    }
+
+    async startCall(targetUserId, callType = 'video', targetUserName = null) {
+        if (!this.wsConnected) { this.callbacks.onError(new Error('Not connected')); return; }
+        if (this.callState === 'active' || this.callState === 'ringing') return;
+
+        this.otherUserId = targetUserId;
+        this.otherUserName = targetUserName || 'User';
+        this.callType = callType;
+        this.roomName = null;
+
+        try {
+            await this.captureMedia(callType === 'video');
+            this.createPeerConnection();
+
+            const offer = await this.peerConnection.createOffer({
+                offerToReceiveAudio: true,
+                offerToReceiveVideo: callType === 'video'
+            });
+            await this.peerConnection.setLocalDescription(offer);
+
+            this.send({
+                type: 'start_call',
+                payload: { targetUserId, callType, userName: this.userName, userAvatar: this.userAvatar }
+            });
+
+            this.setState('ringing');
+
+        } catch (error) {
+            console.error('[CallClient] Start call error:', error);
+            this.cleanup();
+            this.callbacks.onError(error);
+            this.setState('error');
+        }
+    }
+
+    async acceptCall(roomName, callType = 'video', callerId = null, callerName = null) {
+        if (!this.wsConnected) { this.callbacks.onError(new Error('Not connected')); return; }
+
+        this.roomName = roomName;
+        this.otherUserId = callerId;
+        this.otherUserName = callerName || 'User';
+        this.callType = callType;
+
+        try {
+            await this.captureMedia(callType === 'video');
+            this.createPeerConnection();
+
+            this.send({
+                type: 'join',
+                roomName: roomName,
+                payload: { userId: this.userId, userName: this.userName, userAvatar: this.userAvatar, callType: callType }
+            });
+
+            this.setState('ringing');
+
+        } catch (error) {
+            console.error('[CallClient] Accept call error:', error);
+            this.cleanup();
+            this.callbacks.onError(error);
+            this.setState('error');
+        }
+    }
+
+    rejectCall(roomName) {
+        if (!this.wsConnected) return;
+        this.send({ type: 'reject', roomName: roomName, payload: { userId: this.userId, reason: 'rejected' } });
+        this.cleanup();
+        this.setState('idle');
+    }
+
+    endCall() {
+        if (this.callState === 'idle' || this.callState === 'ended') return;
+        if (this.wsConnected && this.roomName) {
+            this.send({ type: 'leave', roomName: this.roomName });
+        }
+        this.cleanup();
+        this.setState('ended');
+        this.callbacks.onCallEnded({ roomName: this.roomName, duration: this.currentDuration, otherUserId: this.otherUserId, otherUserName: this.otherUserName });
+        this.roomName = null;
+        this.otherUserId = null;
+        this.otherUserName = null;
+        this.currentDuration = 0;
+        this.callStartTime = null;
+        if (this.durationInterval) { clearInterval(this.durationInterval); this.durationInterval = null; }
+    }
+
+    toggleMute() {
+        if (!this.localStream) return false;
+        this.isMuted = !this.isMuted;
+        this.localStream.getAudioTracks().forEach(t => t.enabled = !this.isMuted);
+        return this.isMuted;
+    }
+
+    toggleVideo() {
+        if (!this.localStream) return false;
+        this.isVideoOn = !this.isVideoOn;
+        this.localStream.getVideoTracks().forEach(t => t.enabled = this.isVideoOn);
+        return this.isVideoOn;
+    }
+
+    toggleSpeaker() {
+        this.isSpeakerOn = !this.isSpeakerOn;
+        return this.isSpeakerOn;
+    }
+
+    getStatus() {
+        return {
+            state: this.callState,
+            roomName: this.roomName,
+            otherUserId: this.otherUserId,
+            otherUserName: this.otherUserName,
+            callType: this.callType,
+            isMuted: this.isMuted,
+            isVideoOn: this.isVideoOn,
+            isSpeakerOn: this.isSpeakerOn
+        };
+    }
+
+    // --- Private Methods ---
+
+    async captureMedia(includeVideo = true) {
+        if (this.localStream) {
+            this.localStream.getTracks().forEach(t => t.stop());
+            this.localStream = null;
+        }
+
+        const constraints = {
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: includeVideo ? { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' } : false
+        };
+
+        try {
+            this.localStream = await navigator.mediaDevices.getUserMedia(constraints);
+            this.callbacks.onLocalStream(this.localStream);
+        } catch (error) {
+            if (includeVideo && error.name === 'NotFoundError') {
+                try {
+                    this.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                    this.callType = 'audio';
+                    this.callbacks.onLocalStream(this.localStream);
+                    return;
+                } catch (e) { throw e; }
+            }
+            throw error;
+        }
+    }
+
+    releaseMedia() {
+        if (this.localStream) {
+            this.localStream.getTracks().forEach(t => { t.stop(); t.enabled = false; });
+            this.localStream = null;
+        }
+        if (this.remoteStream) {
+            this.remoteStream.getTracks().forEach(t => { t.stop(); t.enabled = false; });
+            this.remoteStream = null;
+        }
+    }
+
+    createPeerConnection() {
+        this.closePeerConnection();
+        this.peerConnection = new RTCPeerConnection(this.rtcConfig);
+        this.pendingCandidates = [];
+
+        if (this.localStream) {
+            this.localStream.getTracks().forEach(track => {
+                this.peerConnection.addTrack(track, this.localStream);
+            });
+        }
+
+        this.peerConnection.ontrack = this.handleTrack;
+        this.peerConnection.onicecandidate = this.handleIceCandidate;
+        this.peerConnection.oniceconnectionstatechange = this.handleIceConnectionStateChange;
+        this.peerConnection.onconnectionstatechange = this.handleConnectionStateChange;
+    }
+
+    closePeerConnection() {
+        if (this.peerConnection) {
+            this.peerConnection.close();
+            this.peerConnection = null;
+        }
+    }
+
+    async handleOffer(offer) {
+        try {
+            if (!this.peerConnection) this.createPeerConnection();
+            await this.peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+
+            if (this.pendingCandidates.length > 0) {
+                for (const candidate of this.pendingCandidates) {
+                    try { await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidate)); } catch (e) {}
+                }
+                this.pendingCandidates = [];
+            }
+
+            const answer = await this.peerConnection.createAnswer({
+                offerToReceiveAudio: true,
+                offerToReceiveVideo: this.callType === 'video'
+            });
+            await this.peerConnection.setLocalDescription(answer);
+
+            this.send({ type: 'answer', roomName: this.roomName, payload: { sdp: answer, userId: this.userId } });
+
+        } catch (error) {
+            console.error('[CallClient] Handle offer error:', error);
+            this.callbacks.onError(error);
+        }
+    }
+
+    async handleAnswer(answer) {
+        try {
+            if (!this.peerConnection) return;
+            await this.peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+
+            if (this.pendingCandidates.length > 0) {
+                for (const candidate of this.pendingCandidates) {
+                    try { await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidate)); } catch (e) {}
+                }
+                this.pendingCandidates = [];
+            }
+
+            this.callStartTime = Date.now();
+            this.setState('active');
+            this.callbacks.onCallAccepted({ roomName: this.roomName, otherUserId: this.otherUserId, otherUserName: this.otherUserName });
+
+        } catch (error) {
+            console.error('[CallClient] Handle answer error:', error);
+            this.callbacks.onError(error);
+        }
+    }
+
+    async handleIceCandidate(candidate) {
+        try {
+            if (!this.peerConnection || !this.peerConnection.remoteDescription) {
+                this.pendingCandidates.push(candidate);
+                return;
+            }
+            await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (error) {
+            console.warn('[CallClient] ICE candidate error:', error);
+        }
+    }
+
+    send(message) {
+        if (!this.wsConnected || !this.ws) return;
+        try { this.ws.send(JSON.stringify(message)); } catch (e) { console.error('[CallClient] Send error:', e); }
+    }
+
+    handleWebSocketMessage(event) {
+        try {
+            const data = JSON.parse(event.data);
+            console.log('[CallClient] Received:', data.type);
+
+            switch (data.type) {
+                case 'room_created':
+                    this.roomName = data.roomName;
+                    this.send({ type: 'join', roomName: this.roomName, payload: { userId: this.userId, userName: this.userName, userAvatar: this.userAvatar, callType: this.callType } });
+                    break;
+                case 'call_started':
+                    this.roomName = data.roomName;
+                    this.otherUserId = data.calleeId;
+                    this.otherUserName = data.calleeName || 'User';
+                    this.setState('ringing');
+                    break;
+                case 'incoming_call':
+                    this.roomName = data.roomName;
+                    this.otherUserId = data.callerId;
+                    this.otherUserName = data.callerName || 'User';
+                    this.otherUserAvatar = data.callerAvatar || null;
+                    this.callType = data.callType || 'video';
+                    this.setState('ringing');
+                    this.callbacks.onIncomingCall({ roomName: this.roomName, callerId: this.otherUserId, callerName: this.otherUserName, callerAvatar: this.otherUserAvatar, callType: this.callType });
+                    break;
+                case 'joined':
+                    if (this.peerConnection && !this.peerConnection.localDescription) {
+                        this.prepareAndSendOffer();
+                    }
+                    break;
+                case 'offer':
+                    this.handleOffer(data.payload.sdp);
+                    break;
+                case 'answer':
+                    this.handleAnswer(data.payload.sdp);
+                    break;
+                case 'candidate':
+                    this.handleIceCandidate(data.payload.candidate);
+                    break;
+                case 'user_left':
+                case 'user_disconnected':
+                    this.endCall();
+                    break;
+                case 'call_rejected':
+                    this.cleanup();
+                    this.setState('idle');
+                    this.callbacks.onCallRejected({ roomName: this.roomName, userId: data.payload?.userId });
+                    break;
+                case 'call_ended':
+                    this.endCall();
+                    break;
+                case 'ready':
+                    if (this.peerConnection && !this.peerConnection.localDescription) {
+                        this.prepareAndSendOffer();
+                    }
+                    break;
+                case 'error':
+                    this.callbacks.onError(new Error(data.message || 'Server error'));
+                    break;
+                default:
+                    console.log('[CallClient] Unhandled message:', data.type);
+            }
+
+        } catch (error) {
+            console.error('[CallClient] Parse error:', error);
+        }
+    }
+
+    async prepareAndSendOffer() {
+        try {
+            if (!this.peerConnection) this.createPeerConnection();
+            const offer = await this.peerConnection.createOffer({
+                offerToReceiveAudio: true,
+                offerToReceiveVideo: this.callType === 'video'
+            });
+            await this.peerConnection.setLocalDescription(offer);
+            this.send({ type: 'offer', roomName: this.roomName, payload: { sdp: offer, userId: this.userId, callType: this.callType } });
+        } catch (error) {
+            console.error('[CallClient] Prepare offer error:', error);
+            this.callbacks.onError(error);
+        }
+    }
+
+    handleWebSocketClose(event) {
+        this.wsConnected = false;
+        if (event.code !== 1000) {
+            this.reconnectAttempts++;
+            if (this.reconnectAttempts <= this.maxReconnectAttempts) {
+                const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts), 30000);
+                setTimeout(() => this.connect(), delay);
+            } else {
+                this.callbacks.onError(new Error('Connection lost'));
+            }
+        }
+        if (this.callState === 'active' || this.callState === 'ringing') {
+            this.cleanup();
+            this.setState('ended');
+        }
+    }
+
+    handleWebSocketError(error) {
+        console.error('[CallClient] WebSocket error:', error);
+        this.callbacks.onError(error);
+    }
+
+    handleTrack(event) {
+        if (event.streams && event.streams.length > 0) {
+            this.remoteStream = event.streams[0];
+            this.callbacks.onRemoteStream(this.remoteStream);
+        }
+    }
+
+    handleIceCandidate(event) {
+        if (event.candidate) {
+            this.send({ type: 'candidate', roomName: this.roomName, payload: { candidate: event.candidate, userId: this.userId } });
+        }
+    }
+
+    handleIceConnectionStateChange() {
+        const state = this.peerConnection?.iceConnectionState;
+        if (state === 'connected' || state === 'completed') {
+            if (this.callState !== 'active') {
+                this.callStartTime = Date.now();
+                this.setState('active');
+                this.callbacks.onCallAccepted({ roomName: this.roomName, otherUserId: this.otherUserId, otherUserName: this.otherUserName });
+            }
+        }
+        if (state === 'failed' || state === 'disconnected') {
+            this.callbacks.onError(new Error('Connection lost'));
+            this.endCall();
+        }
+    }
+
+    handleConnectionStateChange() {
+        const state = this.peerConnection?.connectionState;
+        if (state === 'failed' || state === 'disconnected') {
+            this.callbacks.onError(new Error('Connection lost'));
+            this.endCall();
+        }
+    }
+
+    cleanup() {
+        if (this.durationInterval) { clearInterval(this.durationInterval); this.durationInterval = null; }
+        this.closePeerConnection();
+        this.releaseMedia();
+        this.pendingCandidates = [];
+        this.callStartTime = null;
+        this.currentDuration = 0;
+    }
+
+    setState(state) {
+        this.callState = state;
+        this.callbacks.onStateChange(state);
+    }
+}
+
+
+// ============================================================
+// UI CONTROLLER
+// ============================================================
+const UI = {
+    // DOM Elements
+    elements: {},
+
+    // State
+    state: {
+        isActive: false,
+        isIncoming: false,
+        roomName: null,
+        otherUserId: null,
+        otherUserName: null,
+        callType: 'video',
+        isMuted: false,
+        isVideoOn: true,
+        isSpeakerOn: false,
+        duration: 0,
+        durationInterval: null,
+        incomingTimer: null,
+        incomingTimeout: 30
+    },
+
+    // Call Client
+    client: null,
+
+    init(userId, userName) {
+        // Cache DOM elements
+        this.elements = {
+            container: document.getElementById('callContainer'),
+            loadingOverlay: document.getElementById('callLoadingOverlay'),
+            remoteVideo: document.getElementById('remoteVideo'),
+            localVideo: document.getElementById('localVideo'),
+            localVideoWrapper: document.getElementById('localVideoWrapper'),
+            callerAvatar: document.getElementById('callerAvatar'),
+            callerAvatarInitials: document.querySelector('.caller-avatar-initials'),
+            callerAvatarName: document.querySelector('.caller-avatar-name'),
+            callerAvatarStatus: document.querySelector('.caller-avatar-status'),
+            callStateOverlay: document.getElementById('callStateOverlay'),
+            callStateText: document.querySelector('.call-state-text'),
+            callStateSubtext: document.querySelector('.call-state-subtext'),
+            callerName: document.getElementById('callerName'),
+            callStatus: document.getElementById('callStatus'),
+            callDuration: document.getElementById('callDuration'),
+            callQuality: document.getElementById('callQuality'),
+            btnMicro: document.getElementById('btnMicro'),
+            btnVideo: document.getElementById('btnVideo'),
+            btnSpeaker: document.getElementById('btnSpeaker'),
+            btnEndCall: document.getElementById('btnEndCall'),
+            errorMessage: document.getElementById('callErrorMessage'),
+            errorText: document.getElementById('callErrorText'),
+            errorClose: document.getElementById('callErrorClose'),
+            incomingOverlay: document.getElementById('incomingCallOverlay'),
+            incomingInitials: document.getElementById('incomingInitials'),
+            incomingCallerName: document.getElementById('incomingCallerName'),
+            incomingCallType: document.getElementById('incomingCallType'),
+            incomingCallerId: document.getElementById('incomingCallerId'),
+            incomingAccept: document.getElementById('incomingAccept'),
+            incomingReject: document.getElementById('incomingReject'),
+            incomingProgress: document.getElementById('incomingProgress'),
+            incomingCallTimeout: document.querySelector('.incoming-call-timeout'),
+            toastContainer: document.getElementById('toastContainer')
+        };
+
+        // Create client
+        this.client = new CallClient({
+            signalingUrl: 'wss://mindushub.onrender.com/signaling',
+            userId: userId,
+            userName: userName,
+            onIncomingCall: this.handleIncomingCall.bind(this),
+            onCallAccepted: this.handleCallAccepted.bind(this),
+            onCallRejected: this.handleCallRejected.bind(this),
+            onCallEnded: this.handleCallEnded.bind(this),
+            onCallMissed: this.handleCallMissed.bind(this),
+            onError: this.handleError.bind(this),
+            onStateChange: this.handleStateChange.bind(this),
+            onRemoteStream: this.handleRemoteStream.bind(this),
+            onLocalStream: this.handleLocalStream.bind(this)
+        });
+
+        // Connect
+        this.client.connect();
+
+        // Setup UI events
+        this.setupEvents();
+
+        console.log('[UI] Call UI initialized');
+        return this.client;
+    },
+
+    setupEvents() {
+        // Microphone
+        this.elements.btnMicro.addEventListener('click', () => {
+            if (!this.client) return;
+            this.state.isMuted = this.client.toggleMute();
+            this.updateMicroButton();
+            this.showToast(this.state.isMuted ? 'Microphone muted' : 'Microphone on', 'info');
+        });
+
+        // Camera
+        this.elements.btnVideo.addEventListener('click', () => {
+            if (!this.client) return;
+            this.state.isVideoOn = this.client.toggleVideo();
+            this.updateVideoButton();
+            this.showToast(this.state.isVideoOn ? 'Camera on' : 'Camera off', 'info');
+        });
+
+        // Speaker
+        this.elements.btnSpeaker.addEventListener('click', () => {
+            if (!this.client) return;
+            this.state.isSpeakerOn = this.client.toggleSpeaker();
+            this.updateSpeakerButton();
+            this.showToast(this.state.isSpeakerOn ? 'Sound on' : 'Sound off', 'info');
+        });
+
+        // End Call
+        this.elements.btnEndCall.addEventListener('click', () => {
+            if (this.client) this.client.endCall();
+            this.hideCallUI();
+            this.showToast('Call ended', 'info');
+        });
+
+        // Incoming - Accept
+        this.elements.incomingAccept.addEventListener('click', () => {
+            if (!this.client) return;
+            this.stopIncomingTimer();
+            this.client.acceptCall(
+                this.state.roomName,
+                this.state.callType,
+                this.state.otherUserId,
+                this.state.otherUserName
+            );
+            this.elements.incomingOverlay.classList.remove('visible');
+            this.state.isIncoming = false;
+        });
+
+        // Incoming - Reject
+        this.elements.incomingReject.addEventListener('click', () => {
+            if (!this.client) return;
+            this.stopIncomingTimer();
+            this.client.rejectCall(this.state.roomName);
+            this.elements.incomingOverlay.classList.remove('visible');
+            this.state.isIncoming = false;
+            this.showToast('Call declined', 'info');
+        });
+
+        // Error close
+        this.elements.errorClose.addEventListener('click', () => {
+            this.elements.errorMessage.classList.add('hidden');
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.state.isIncoming) {
+                this.elements.incomingReject.click();
+            }
+            if (e.key === 'm' && e.ctrlKey && this.state.isActive) {
+                this.elements.btnMicro.click();
+            }
+            if (e.key === 'v' && e.ctrlKey && this.state.isActive) {
+                this.elements.btnVideo.click();
+            }
+            if (e.key === 's' && e.ctrlKey && this.state.isActive) {
+                this.elements.btnSpeaker.click();
+            }
+        });
+    },
+
+    // --- Handlers ---
+
+    handleIncomingCall(data) {
+        this.state.isIncoming = true;
+        this.state.roomName = data.roomName;
+        this.state.otherUserId = data.callerId;
+        this.state.otherUserName = data.callerName;
+        this.state.callType = data.callType || 'video';
+
+        const initials = this.getInitials(data.callerName);
+        this.elements.incomingInitials.textContent = initials;
+        this.elements.incomingCallerName.textContent = data.callerName;
+        this.elements.incomingCallType.textContent = data.callType === 'video' ? 'Incoming video call' : 'Incoming audio call';
+        this.elements.incomingCallerId.textContent = `#${data.callerId}`;
+
+        this.elements.incomingOverlay.classList.add('visible');
+        this.startIncomingTimer();
+    },
+
+    handleCallAccepted(data) {
+        this.elements.incomingOverlay.classList.remove('visible');
+        this.state.isIncoming = false;
+        this.showToast('Call connected', 'success');
+    },
+
+    handleCallRejected(data) {
+        this.elements.incomingOverlay.classList.remove('visible');
+        this.state.isIncoming = false;
+        this.hideCallUI();
+        this.showToast('Call declined', 'info');
+    },
+
+    handleCallEnded(data) {
+        this.state.isActive = false;
+        this.hideCallUI();
+        const duration = this.formatDuration(data.duration || 0);
+        this.showToast(`Call ended (${duration})`, 'info');
+    },
+
+    handleCallMissed(data) {
+        this.elements.incomingOverlay.classList.remove('visible');
+        this.state.isIncoming = false;
+        this.showToast(`Missed call from ${data.callerName}`, 'warning');
+    },
+
+    handleError(error) {
+        console.error('[UI] Error:', error);
+        this.showError(error.message || 'An error occurred');
+    },
+
+    handleStateChange(state) {
+        console.log('[UI] State:', state);
+        switch (state) {
+            case 'connecting':
+                this.showLoading('Connecting...');
+                break;
+            case 'idle':
+                this.hideLoading();
+                break;
+            case 'ringing':
+                this.hideLoading();
+                this.updateCallStatus('Ringing...', 'ringing');
+                break;
+            case 'active':
+                this.hideLoading();
+                this.state.isActive = true;
+                this.updateCallStatus('In call', 'active');
+                this.showCallUI();
+                break;
+            case 'ended':
+                this.hideLoading();
+                this.state.isActive = false;
+                this.hideCallUI();
+                break;
+            case 'error':
+                this.hideLoading();
+                this.showError('Connection error');
+                break;
+        }
+    },
+
+    handleRemoteStream(stream) {
+        this.elements.remoteVideo.srcObject = stream;
+        this.elements.remoteVideo.play().catch(() => {});
+        this.elements.callerAvatar.classList.add('hidden');
+    },
+
+    handleLocalStream(stream) {
+        this.elements.localVideo.srcObject = stream;
+        this.elements.localVideo.play().catch(() => {});
+        this.elements.localVideoWrapper.classList.remove('hidden');
+    },
+
+    // --- UI Actions ---
+
+    showCallUI() {
+        this.elements.container.classList.add('visible');
+        this.elements.loadingOverlay.classList.add('hidden');
+        this.elements.callerAvatar.classList.remove('hidden');
+
+        if (this.state.otherUserName) {
+            this.elements.callerName.textContent = this.state.otherUserName;
+            const initials = this.getInitials(this.state.otherUserName);
+            this.elements.callerAvatarInitials.textContent = initials;
+            this.elements.callerAvatarName.textContent = this.state.otherUserName;
+        }
+
+        this.startDurationTimer();
+    },
+
+    hideCallUI() {
+        this.elements.container.classList.remove('visible');
+        this.elements.callerAvatar.classList.add('hidden');
+        this.elements.localVideoWrapper.classList.add('hidden');
+        this.elements.remoteVideo.srcObject = null;
+        this.elements.localVideo.srcObject = null;
+        this.stopDurationTimer();
+        this.state.isActive = false;
+        this.resetControls();
+    },
+
+    showLoading(text = 'Connecting...') {
+        this.elements.loadingOverlay.classList.remove('hidden');
+        document.querySelector('.call-loading-text').textContent = text;
+    },
+
+    hideLoading() {
+        this.elements.loadingOverlay.classList.add('hidden');
+    },
+
+    updateCallStatus(text, type = 'active') {
+        const statusEl = this.elements.callStatus;
+        statusEl.innerHTML = `<span class="status-dot ${type}"></span> ${text}`;
+    },
+
+    showError(message) {
+        this.elements.errorText.textContent = message;
+        this.elements.errorMessage.classList.remove('hidden');
+        setTimeout(() => this.elements.errorMessage.classList.add('hidden'), 5000);
+    },
+
+    resetControls() {
+        this.state.isMuted = false;
+        this.state.isVideoOn = true;
+        this.state.isSpeakerOn = false;
+        this.updateMicroButton();
+        this.updateVideoButton();
+        this.updateSpeakerButton();
+        this.elements.callDuration.textContent = '00:00';
+    },
+
+    updateMicroButton() {
+        const btn = this.elements.btnMicro;
+        if (this.state.isMuted) {
+            btn.classList.remove('active');
+            btn.querySelector('i').className = 'fas fa-microphone-slash';
+            btn.querySelector('.call-control-label').textContent = 'Muted';
+        } else {
+            btn.classList.add('active');
+            btn.querySelector('i').className = 'fas fa-microphone';
+            btn.querySelector('.call-control-label').textContent = 'Micro';
+        }
+    },
+
+    updateVideoButton() {
+        const btn = this.elements.btnVideo;
+        if (this.state.isVideoOn) {
+            btn.classList.add('active');
+            btn.querySelector('i').className = 'fas fa-video';
+            btn.querySelector('.call-control-label').textContent = 'Camera';
+        } else {
+            btn.classList.remove('active');
+            btn.querySelector('i').className = 'fas fa-video-slash';
+            btn.querySelector('.call-control-label').textContent = 'Off';
+        }
+    },
+
+    updateSpeakerButton() {
+        const btn = this.elements.btnSpeaker;
+        if (this.state.isSpeakerOn) {
+            btn.classList.add('active');
+            btn.querySelector('i').className = 'fas fa-volume-up';
+            btn.querySelector('.call-control-label').textContent = 'Sound';
+        } else {
+            btn.classList.remove('active');
+            btn.querySelector('i').className = 'fas fa-volume-mute';
+            btn.querySelector('.call-control-label').textContent = 'Mute';
+        }
+    },
+
+    // --- Timers ---
+
+    startDurationTimer() {
+        if (this.state.durationInterval) clearInterval(this.state.durationInterval);
+        this.state.duration = 0;
+        this.state.durationInterval = setInterval(() => {
+            this.state.duration++;
+            this.elements.callDuration.textContent = this.formatDuration(this.state.duration);
+        }, 1000);
+    },
+
+    stopDurationTimer() {
+        if (this.state.durationInterval) {
+            clearInterval(this.state.durationInterval);
+            this.state.durationInterval = null;
+        }
+        this.state.duration = 0;
+        this.elements.callDuration.textContent = '00:00';
+    },
+
+    startIncomingTimer() {
+        if (this.state.incomingTimer) clearInterval(this.state.incomingTimer);
+        this.state.incomingTimeout = 30;
+        this.elements.incomingProgress.style.width = '100%';
+        this.elements.incomingCallTimeout.textContent = 'Expires in 30s';
+
+        this.state.incomingTimer = setInterval(() => {
+            this.state.incomingTimeout--;
+            const pct = (this.state.incomingTimeout / 30) * 100;
+            this.elements.incomingProgress.style.width = pct + '%';
+            this.elements.incomingCallTimeout.textContent = `Expires in ${this.state.incomingTimeout}s`;
+
+            if (this.state.incomingTimeout <= 0) {
+                clearInterval(this.state.incomingTimer);
+                this.state.incomingTimer = null;
+                if (this.client) this.client.rejectCall(this.state.roomName);
+                this.elements.incomingOverlay.classList.remove('visible');
+                this.state.isIncoming = false;
+                this.showToast('Missed call', 'warning');
+            }
+        }, 1000);
+    },
+
+    stopIncomingTimer() {
+        if (this.state.incomingTimer) {
+            clearInterval(this.state.incomingTimer);
+            this.state.incomingTimer = null;
+        }
+    },
+
+    // --- Toast ---
+
+    showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        const iconMap = { success: 'fa-check-circle', warning: 'fa-exclamation-triangle', error: 'fa-times-circle', info: 'fa-info-circle' };
+        toast.innerHTML = `
+            <div class="toast-icon"><i class="fas ${iconMap[type] || 'fa-info-circle'}"></i></div>
+            <div class="toast-message">${message}</div>
+            <button class="toast-close"><i class="fas fa-times"></i></button>
+        `;
+        this.elements.toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+            toast.classList.add('toast-hide');
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+
+        toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
+    },
+
+    // --- Utilities ---
+
+    getInitials(name) {
+        if (!name) return '?';
+        const parts = name.trim().split(' ');
+        if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+        return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+    },
+
+    formatDuration(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+};
+
+// ============================================================
+// EXPOSE GLOBAL FUNCTIONS
+// ============================================================
+window.initCallUI = function(userId, userName) {
+    return UI.init(userId, userName);
+};
+
+window.startCall = function(targetUserId, targetUserName, callType = 'video') {
+    if (!UI.client) {
+        UI.showToast('Call client not initialized', 'error');
+        return;
+    }
+    UI.client.startCall(targetUserId, callType, targetUserName);
+};
+
+window.getCallStatus = function() {
+    return UI.client ? UI.client.getStatus() : null;
+};
+
+window.endCall = function() {
+    if (UI.client) UI.client.endCall();
+};
+
+// ============================================================
+// AUTO-INITIALIZATION
+// ============================================================
+(function autoInit() {
+    const dataEl = document.getElementById('callData');
+    if (dataEl) {
+        const userId = dataEl.dataset.userId || null;
+        const userName = dataEl.dataset.userName || null;
+        if (userId && userName) {
+            console.log('[UI] Auto-initializing with userId:', userId);
+            UI.init(userId, userName);
+        }
+    }
+})();
+
+console.log('[UI] Call UI loaded. Shortcuts: Ctrl+M (mute), Ctrl+V (video), Ctrl+S (sound)');
+</script>
+
+</body>
+</html>
