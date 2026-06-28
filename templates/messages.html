@@ -4,11 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
   <title>Mindus Forge · Messaging</title>
-  <!-- Tailwind + FontAwesome + Google Font (system fallback) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
   <style>
-    /* custom subtle overrides to match LinkedIn's clean, airy feel */
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background-color: #f4f2ee;
@@ -17,7 +15,6 @@
       height: 100vh;
       overflow: hidden;
     }
-    /* left panel scroll */
     .contact-scroll {
       max-height: calc(100vh - 140px);
       overflow-y: auto;
@@ -29,7 +26,6 @@
       background: #caccce;
       border-radius: 20px;
     }
-    /* right panel messages scroll */
     .msg-scroll {
       max-height: calc(100vh - 200px);
       overflow-y: auto;
@@ -42,7 +38,6 @@
       background: #caccce;
       border-radius: 20px;
     }
-    /* active conversation highlight */
     .contact-item.active {
       background: #eef3f8;
       border-left: 3px solid #0a66c2;
@@ -55,7 +50,6 @@
     .contact-item:hover {
       background: #f1f5f9;
     }
-    /* chat bubble */
     .bubble-sent {
       background: #0a66c2;
       color: white;
@@ -74,7 +68,6 @@
       word-wrap: break-word;
       box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
-    /* status dot */
     .status-dot {
       width: 10px;
       height: 10px;
@@ -85,11 +78,9 @@
     .status-online { background: #0a66c2; }
     .status-away { background: #f5b342; }
     .status-offline { background: #b1b5b9; }
-    /* mobile back button */
     .back-btn {
       display: none;
     }
-    /* responsive tweaks */
     @media (max-width: 768px) {
       .left-panel {
         width: 100% !important;
@@ -116,13 +107,11 @@
         max-height: calc(100vh - 190px);
       }
     }
-    /* hide left panel on mobile when chat is open */
     @media (max-width: 768px) {
       .left-panel.hide-mobile {
         display: none;
       }
     }
-    /* Mindus forge small logo in header */
     .logo-text {
       font-weight: 600;
       letter-spacing: -0.3px;
@@ -134,12 +123,10 @@
   </style>
 </head>
 <body>
-  <!-- main container: flex column full height -->
   <div class="flex flex-col h-screen max-h-screen bg-[#f4f2ee]">
-    <!-- top nav bar (Mindus Forge style) -->
+    <!-- top nav bar -->
     <header class="flex items-center justify-between px-4 py-2 bg-white border-b border-gray-200/80 shadow-sm flex-shrink-0">
       <div class="flex items-center gap-2">
-        <!-- custom logo placeholder (font-awesome) -->
         <i class="fas fa-code text-2xl text-[#0a66c2]"></i>
         <span class="text-xl font-bold logo-text">Mindus Forge</span>
         <span class="text-sm text-gray-400 hidden sm:inline ml-1">· Messages</span>
@@ -150,37 +137,29 @@
       </div>
     </header>
 
-    <!-- main split-pane (flex row) -->
     <div class="flex flex-1 overflow-hidden">
-      <!-- LEFT PANEL : conversations list (35% max) -->
+      <!-- LEFT PANEL -->
       <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all" id="leftPanel">
-        <!-- fixed search -->
         <div class="p-3 border-b border-gray-200/60 flex-shrink-0">
           <div class="relative">
             <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
             <input type="text" id="searchInput" placeholder="Search conversations..." class="w-full pl-9 pr-3 py-2 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
           </div>
         </div>
-        <!-- scrollable contact list -->
-        <div class="contact-scroll flex-1" id="contactList">
-          <!-- dynamically rendered from JS -->
-        </div>
-        <!-- small footer hint -->
+        <div class="contact-scroll flex-1" id="contactList"></div>
         <div class="p-2 text-xs text-gray-400 border-t border-gray-200/60 flex-shrink-0 text-center hidden sm:block">
           <i class="fas fa-lock mr-1"></i> End-to-end encrypted
         </div>
       </div>
 
-      <!-- RIGHT PANEL : active chat (65%) -->
+      <!-- RIGHT PANEL -->
       <div class="right-panel flex-1 bg-[#f4f2ee] flex flex-col min-w-0" id="rightPanel">
         <!-- chat header -->
         <div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200/80 flex-shrink-0 shadow-sm">
           <div class="flex items-center gap-3">
-            <!-- back button (mobile only) -->
             <button id="backBtn" class="back-btn text-gray-600 hover:text-[#0a66c2] text-xl mr-1">
               <i class="fas fa-arrow-left"></i>
             </button>
-            <!-- avatar + name + status -->
             <div class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white font-bold text-sm flex-shrink-0" id="chatAvatar">JD</div>
             <div class="min-w-0">
               <div class="font-semibold text-gray-900 truncate" id="chatName">John Doe</div>
@@ -196,10 +175,8 @@
           </div>
         </div>
 
-        <!-- messages scroll area -->
-        <div class="msg-scroll flex-1 p-4 space-y-3" id="messageContainer">
-          <!-- messages inserted by JS -->
-        </div>
+        <!-- messages -->
+        <div class="msg-scroll flex-1 p-4 space-y-3" id="messageContainer"></div>
 
         <!-- fixed message input -->
         <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0">
@@ -270,9 +247,7 @@
         }
       ];
 
-      // default first contact
       let currentContactId = 1;
-      // store messages for each contact (mutating)
       const messagesStore = {};
       contacts.forEach(c => {
         messagesStore[c.id] = c.messages.map(m => ({ ...m }));
@@ -291,7 +266,6 @@
       const rightPanel = document.getElementById('rightPanel');
       const searchInput = document.getElementById('searchInput');
 
-      // helper: format time
       function getCurrentTime() {
         const now = new Date();
         let h = now.getHours();
@@ -301,7 +275,6 @@
         return `${h}:${m} ${ampm}`;
       }
 
-      // render contact list (left panel)
       function renderContactList(filter = '') {
         const search = filter.toLowerCase().trim();
         let filtered = contacts;
@@ -314,7 +287,6 @@
           const lastMsg = messagesStore[c.id]?.length > 0 ? messagesStore[c.id][messagesStore[c.id].length-1] : null;
           const preview = lastMsg ? lastMsg.text : 'No messages yet';
           const time = lastMsg ? lastMsg.time : '';
-          // status dot class
           let statusClass = 'status-online';
           if (c.status === 'away') statusClass = 'status-away';
           if (c.status === 'offline') statusClass = 'status-offline';
@@ -341,16 +313,13 @@
         }
         contactListEl.innerHTML = html;
 
-        // attach click event to each contact
         contactListEl.querySelectorAll('.contact-item').forEach(el => {
           el.addEventListener('click', function(e) {
             const id = parseInt(this.dataset.id, 10);
             if (id && id !== currentContactId) {
               currentContactId = id;
-              // update UI
               renderContactList(searchInput.value);
               renderChat(currentContactId);
-              // mobile: hide left panel, show right
               if (window.innerWidth <= 768) {
                 leftPanel.classList.add('hide-mobile');
                 rightPanel.classList.add('active-mobile');
@@ -360,11 +329,9 @@
         });
       }
 
-      // render chat (right panel)
       function renderChat(contactId) {
         const contact = contacts.find(c => c.id === contactId);
         if (!contact) return;
-        // update header
         chatName.textContent = contact.name;
         const statusMap = { online: 'Online', away: 'Away', offline: 'Offline' };
         const statusText = statusMap[contact.status] || 'Online';
@@ -375,7 +342,6 @@
         const initials = contact.avatar || contact.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
         chatAvatar.textContent = initials;
 
-        // render messages
         const msgs = messagesStore[contactId] || [];
         let msgHtml = '';
         msgs.forEach(m => {
@@ -396,51 +362,29 @@
           msgHtml = `<div class="text-center text-gray-400 text-sm py-10">No messages yet. Start the conversation!</div>`;
         }
         messageContainer.innerHTML = msgHtml;
-        // auto scroll to bottom
         messageContainer.scrollTo({ top: messageContainer.scrollHeight, behavior: 'smooth' });
       }
 
-      // send a new message
       function sendMessage() {
         const text = messageInput.value.trim();
         if (!text) return;
         const contact = contacts.find(c => c.id === currentContactId);
         if (!contact) return;
         const time = getCurrentTime();
-        // add to store
         messagesStore[currentContactId].push({ from: 'me', text: text, time: time });
-        // re-render chat
         renderChat(currentContactId);
-        // update left panel preview (last message)
         renderContactList(searchInput.value);
-        // clear input
         messageInput.value = '';
-        // ensure scroll
         setTimeout(() => {
           messageContainer.scrollTo({ top: messageContainer.scrollHeight, behavior: 'smooth' });
         }, 50);
       }
 
-      // switch chat (also used on mobile back)
-      function switchToContact(id) {
-        if (id && id !== currentContactId) {
-          currentContactId = id;
-          renderContactList(searchInput.value);
-          renderChat(currentContactId);
-          if (window.innerWidth <= 768) {
-            leftPanel.classList.add('hide-mobile');
-            rightPanel.classList.add('active-mobile');
-          }
-        }
-      }
-
-      // handle back button (mobile)
       function goBackToList() {
         leftPanel.classList.remove('hide-mobile');
         rightPanel.classList.remove('active-mobile');
       }
 
-      // event listeners
       sendBtn.addEventListener('click', sendMessage);
       messageInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -451,30 +395,26 @@
 
       backBtn.addEventListener('click', goBackToList);
 
-      // search filter
       searchInput.addEventListener('input', function(e) {
         renderContactList(this.value);
       });
 
-      // window resize: if mobile and right panel is visible, ensure back button works
       window.addEventListener('resize', function() {
         if (window.innerWidth > 768) {
           leftPanel.classList.remove('hide-mobile');
           rightPanel.classList.remove('active-mobile');
         } else {
-          // if right panel is active, keep it; else default (left visible)
           if (!rightPanel.classList.contains('active-mobile')) {
             leftPanel.classList.remove('hide-mobile');
           }
         }
       });
 
-      // initial render: load contacts and first chat
+      // initial render
       renderContactList();
       renderChat(currentContactId);
 
-      // expose for debugging (optional)
-      window.__mindus = { contacts, messagesStore, currentContactId, renderChat, renderContactList, sendMessage, goBackToList, switchToContact };
+      window.__mindus = { contacts, messagesStore, currentContactId, renderChat, renderContactList, sendMessage, goBackToList };
     })();
   </script>
 </body>
