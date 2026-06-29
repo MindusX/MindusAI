@@ -129,7 +129,7 @@ class User(db.Model):
     # 🆕🆕🆕 NOUVELLES RELATIONS POUR LES PROFILS PUBLICS
     # ============================================================
     # Profil (extension)
-    profile = db.relationship('UserProfile', backref='user', uselist=False, cascade='all, delete-orphan')
+    profile = db.relationship('UserProfile', backref='user', uselist=False, cascade='all, delete-orphan', lazy='select')
     
     # Compétences
     skills = db.relationship('UserSkill', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -216,6 +216,10 @@ class User(db.Model):
     def __repr__(self):
         return f'<User {self.id}: {self.username or self.email}>'
 
+
+# ============================================================
+# ⚠️ IMPORTANT: Tous les modèles de profils doivent être définis AVANT les relations
+# ============================================================
 
 # ============================================================
 # 🆕🆕🆕 NOUVELLES TABLES POUR LES PROFILS PUBLICS
