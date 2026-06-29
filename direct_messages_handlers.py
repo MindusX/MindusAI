@@ -2,6 +2,9 @@
 Handlers pour la messagerie directe (Direct Messages) - Mindus Forge
 Gère la logique métier des conversations et messages entre utilisateurs.
 Fonctionnalités: Création de conversations, envoi de messages, lecture, suppression.
+🆕 AMÉLIORÉ: Recherche avancée avec filtres (skills, location, company, etc.)
+🆕 AMÉLIORÉ: Statistiques de présence des utilisateurs
+🆕 AMÉLIORÉ: Intégration avec les profils publics
 """
 
 import logging
@@ -11,45 +14,115 @@ from sqlalchemy import or_, and_, func, desc, asc, text
 from flask import current_app
 
 from models import db, User, DirectConversation, DirectMessage, Notification
+from models import UserProfile, UserSkill, UserExperience
 
 logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# FONCTIONS DE RECHERCHE D'UTILISATEURS
+# FONCTIONS DE RECHERCHE D'UTILISATEURS (AMÉLIORÉE)
 # ============================================================
 
-def search_users(query: str, current_user_id: int, limit: int = 20) -> List[Dict[str, Any]]:
+def search_users(
+    query: str,
+    current_user_id: int,
+    limit: int = 20,
+    filters: Optional[Dict[str, Any]] = None
+) -> List[Dict[str, Any]]:
     """
     Recherche des utilisateurs par nom, username ou email.
-    Exclut l'utilisateur actuel.
-    Utilisé pour la fonction "Nouveau message".
+    AMÉLIORÉ: Supporte des filtres supplémentaires pour la recherche avancée.
     
     Args:
         query: Terme de recherche (minimum 2 caractères)
         current_user_id: ID de l'utilisateur connecté
         limit: Nombre maximum de résultats
+        filters: Filtres supplémentaires (skills, location, company, etc.)
     
     Returns:
-        Liste des utilisateurs trouvés formatée
+        Liste des utilisateurs trouvés formatée avec informations enrichies
     """
     try:
         if not query or len(query.strip()) < 2:
             return []
         
+        filters = filters or {}
         search_term = f"%{query.strip().lower()}%"
         
-        users = User.query.filter(
+        # Construire la requête de base
+        users_query = User.query.filter(
             User.id != current_user_id,
-            User.is_active == True,
+            User.is_active == True
+        )
+        
+        # Recherche textuelle
+        users_query = users_query.filter(
             or_(
                 func.lower(User.name).like(search_term),
                 func.lower(User.username).like(search_term),
                 func.lower(User.email).like(search_term),
-                func.lower(User.custom_email).like(search_term)
+                func.lower(User.custom_email).like(search_term),
+                func.lower(User.bio).like(search_term),
+                func.lower(User.location).like(search_term),
+                func.lower(User.company).like(search_term)
             )
-        ).limit(limit).all()
+        )
         
+        # ============================================================
+        # FILTRES AVANCÉS
+        # ============================================================
+        
+        # Filtre par localisation
+        if filters.get('location'):
+            users_query = users_query.filter(
+                User.location.ilike(f"%{filters['location'].strip()}%")
+            )
+        
+        # Filtre par entreprise
+        if filters.get('company'):
+            users_query = users_query.filter(
+                User.company.ilike(f"%{filters['company'].strip()}%")
+            )
+        
+        # Filtre par compétences (jointure avec UserSkill)
+        if filters.get('skills'):
+            skills_list = [s.strip().title() for s in filters['skills'].split(',') if s.strip()]
+            if skills_list:
+                # Sous-requête pour les compétences
+                skill_subquery = db.session.query(
+                    UserSkill.user_id,
+                    func.count(UserSkill.id).label('skill_count')
+                ).filter(
+                    UserSkill.skill_name.in_(skills_list)
+                ).group_by(UserSkill.user_id).subquery()
+                
+                users_query = users_query.join(
+                    skill_subquery,
+                    User.id == skill_subquery.c.user_id,
+                    isouter=True
+                ).filter(skill_subquery.c.skill_count >= 1)
+        
+        # Filtre par plan VIP
+        if filters.get('vip_only'):
+            from models import Subscription
+            users_query = users_query.join(
+                Subscription,
+                User.id == Subscription.user_id,
+                isouter=True
+            ).filter(Subscription.plan_type.like('vip_%'))
+        
+        # Filtre par utilisateurs en ligne
+        if filters.get('online_only'):
+            users_query = users_query.filter(
+                User.last_login > datetime.utcnow() - timedelta(minutes=5)
+            )
+        
+        # Exécuter la requête
+        users = users_query.limit(limit).all()
+        
+        # ============================================================
+        # FORMATER LES RÉSULTATS AVEC INFOS ENRICHIES
+        # ============================================================
         results = []
         for user in users:
             # Déterminer l'email principal
@@ -57,25 +130,270 @@ def search_users(query: str, current_user_id: int, limit: int = 20) -> List[Dict
             if email and '@users.noreply.github.com' in email:
                 email = None
             
+            # Récupérer le profil public
+            profile = UserProfile.query.filter_by(user_id=user.id).first()
+            
+            # Récupérer les compétences
+            skills = UserSkill.query.filter_by(user_id=user.id).all()
+            
+            # Récupérer le statut de présence
+            from handlers import get_user_presence_status
+            presence_status = get_user_presence_status(user.id)
+            
+            # Vérifier si déjà en conversation
+            existing_conversation = DirectConversation.query.filter(
+                or_(
+                    and_(
+                        DirectConversation.participant1_id == current_user_id,
+                        DirectConversation.participant2_id == user.id
+                    ),
+                    and_(
+                        DirectConversation.participant1_id == user.id,
+                        DirectConversation.participant2_id == current_user_id
+                    )
+                ),
+                DirectConversation.participant1_deleted == False,
+                DirectConversation.participant2_deleted == False
+            ).first()
+            
             results.append({
                 'id': user.id,
                 'name': user.name or user.username or 'User',
                 'username': user.username,
                 'email': email,
                 'avatar_url': user.avatar_url,
-                'platform': user.platform
+                'platform': user.platform,
+                'bio': user.bio,
+                'location': user.location,
+                'company': user.company,
+                'headline': profile.headline if profile else None,
+                'connections_count': profile.connections_count if profile else 0,
+                'is_public': profile.is_public if profile else True,
+                'skills': [s.skill_name for s in skills],
+                'presence_status': presence_status,
+                'is_online': presence_status == 'online',
+                'has_conversation': existing_conversation is not None,
+                'conversation_uuid': existing_conversation.conversation_uuid if existing_conversation else None,
+                'last_active': user.last_login.isoformat() if user.last_login else None
             })
         
-        logger.info(f"🔍 Recherche utilisateurs: '{query}' -> {len(results)} résultats")
+        logger.info(f"🔍 Recherche utilisateurs: '{query}' -> {len(results)} résultats avec filtres")
         return results
         
     except Exception as e:
         logger.error(f"❌ Erreur search_users: {e}")
+        import traceback
+        traceback.print_exc()
         return []
 
 
 # ============================================================
-# FONCTIONS POUR LES CONVERSATIONS
+# FONCTIONS DE RECHERCHE AVANCÉE AVEC PAGINATION
+# ============================================================
+
+def search_users_advanced(
+    current_user_id: int,
+    query: Optional[str] = None,
+    location: Optional[str] = None,
+    company: Optional[str] = None,
+    skills: Optional[List[str]] = None,
+    min_connections: Optional[int] = None,
+    max_connections: Optional[int] = None,
+    plan_type: Optional[str] = None,
+    only_online: bool = False,
+    page: int = 1,
+    per_page: int = 20
+) -> Dict[str, Any]:
+    """
+    Recherche avancée d'utilisateurs avec pagination et multiples filtres.
+    Utilisé pour la page /search_profile.
+    
+    Args:
+        current_user_id: ID de l'utilisateur connecté
+        query: Terme de recherche textuelle
+        location: Filtre par localisation
+        company: Filtre par entreprise
+        skills: Liste de compétences
+        min_connections: Nombre minimum de connexions
+        max_connections: Nombre maximum de connexions
+        plan_type: Filtre par type de plan
+        only_online: Filtrer uniquement les utilisateurs en ligne
+        page: Numéro de page
+        per_page: Nombre de résultats par page
+    
+    Returns:
+        Dictionnaire avec les résultats et métadonnées de pagination
+    """
+    try:
+        # Construire la requête de base
+        users_query = User.query.filter(
+            User.id != current_user_id,
+            User.is_active == True
+        )
+        
+        # Joindre le profil public
+        users_query = users_query.join(
+            UserProfile,
+            User.id == UserProfile.user_id,
+            isouter=True
+        )
+        
+        # ============================================================
+        # FILTRES
+        # ============================================================
+        
+        # Recherche textuelle
+        if query:
+            search_term = f"%{query.strip().lower()}%"
+            users_query = users_query.filter(
+                or_(
+                    func.lower(User.name).like(search_term),
+                    func.lower(User.username).like(search_term),
+                    func.lower(User.bio).like(search_term),
+                    func.lower(User.location).like(search_term),
+                    func.lower(User.company).like(search_term),
+                    func.lower(UserProfile.headline).like(search_term)
+                )
+            )
+        
+        # Filtre par localisation
+        if location:
+            users_query = users_query.filter(
+                User.location.ilike(f"%{location.strip()}%")
+            )
+        
+        # Filtre par entreprise
+        if company:
+            users_query = users_query.filter(
+                User.company.ilike(f"%{company.strip()}%")
+            )
+        
+        # Filtre par compétences
+        if skills and len(skills) > 0:
+            skill_subquery = db.session.query(
+                UserSkill.user_id,
+                func.count(UserSkill.id).label('skill_count')
+            ).filter(
+                UserSkill.skill_name.in_([s.strip().title() for s in skills])
+            ).group_by(UserSkill.user_id).subquery()
+            
+            users_query = users_query.join(
+                skill_subquery,
+                User.id == skill_subquery.c.user_id,
+                isouter=True
+            ).filter(skill_subquery.c.skill_count >= 1)
+        
+        # Filtre par nombre de connexions
+        if min_connections is not None:
+            users_query = users_query.filter(UserProfile.connections_count >= min_connections)
+        if max_connections is not None:
+            users_query = users_query.filter(UserProfile.connections_count <= max_connections)
+        
+        # Filtre par type de plan
+        if plan_type:
+            from models import Subscription
+            users_query = users_query.join(
+                Subscription,
+                User.id == Subscription.user_id,
+                isouter=True
+            )
+            if plan_type == 'free':
+                users_query = users_query.filter(Subscription.id.is_(None))
+            elif plan_type == 'vip':
+                users_query = users_query.filter(Subscription.plan_type.like('vip_%'))
+            else:
+                users_query = users_query.filter(Subscription.plan_type == plan_type)
+        
+        # Filtre par utilisateurs en ligne
+        if only_online:
+            users_query = users_query.filter(
+                User.last_login > datetime.utcnow() - timedelta(minutes=5)
+            )
+        
+        # Filtre par profils publics uniquement
+        users_query = users_query.filter(UserProfile.is_public == True)
+        
+        # ============================================================
+        # PAGINATION
+        # ============================================================
+        total = users_query.count()
+        offset = (page - 1) * per_page
+        
+        users = users_query.order_by(
+            desc(UserProfile.connections_count),
+            desc(User.last_login)
+        ).offset(offset).limit(per_page).all()
+        
+        # ============================================================
+        # FORMATER LES RÉSULTATS
+        # ============================================================
+        results = []
+        from handlers import get_user_presence_status
+        
+        for user in users:
+            profile = UserProfile.query.filter_by(user_id=user.id).first()
+            skills_list = UserSkill.query.filter_by(user_id=user.id).all()
+            
+            # Vérifier le statut de connexion
+            connection = UserConnection.query.filter(
+                or_(
+                    and_(
+                        UserConnection.user_id == current_user_id,
+                        UserConnection.connected_user_id == user.id,
+                        UserConnection.status == 'accepted'
+                    ),
+                    and_(
+                        UserConnection.user_id == user.id,
+                        UserConnection.connected_user_id == current_user_id,
+                        UserConnection.status == 'accepted'
+                    )
+                )
+            ).first()
+            
+            presence = get_user_presence_status(user.id)
+            
+            results.append({
+                'id': user.id,
+                'name': user.name or user.username,
+                'username': user.username,
+                'avatar_url': user.avatar_url,
+                'bio': user.bio,
+                'location': user.location,
+                'company': user.company,
+                'headline': profile.headline if profile else None,
+                'connections_count': profile.connections_count if profile else 0,
+                'skills': [s.skill_name for s in skills_list],
+                'presence_status': presence,
+                'is_online': presence == 'online',
+                'is_connected': connection is not None,
+                'platform': user.platform,
+                'last_active': user.last_login.isoformat() if user.last_login else None
+            })
+        
+        total_pages = (total + per_page - 1) // per_page if total > 0 else 1
+        
+        return {
+            'success': True,
+            'results': results,
+            'pagination': {
+                'current_page': page,
+                'per_page': per_page,
+                'total': total,
+                'total_pages': total_pages,
+                'has_next': page < total_pages,
+                'has_prev': page > 1
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur search_users_advanced: {e}")
+        import traceback
+        traceback.print_exc()
+        return {'success': False, 'error': str(e), 'results': []}
+
+
+# ============================================================
+# FONCTIONS POUR LES CONVERSATIONS (CONSERVÉES)
 # ============================================================
 
 def get_or_create_direct_conversation(user1_id: int, user2_id: int) -> Optional[Dict[str, Any]]:
@@ -144,14 +462,17 @@ def get_user_direct_conversations(user_id: int) -> List[Dict[str, Any]]:
     """
     Récupère toutes les conversations d'un utilisateur, triées par le dernier message.
     N'inclut pas les conversations marquées comme supprimées pour cet utilisateur.
+    AMÉLIORÉ: Ajoute les statuts de présence des participants.
     
     Args:
         user_id: ID de l'utilisateur
     
     Returns:
-        Liste des conversations formatées
+        Liste des conversations formatées avec statuts de présence
     """
     try:
+        from handlers import get_user_presence_status
+        
         # Récupérer les conversations où l'utilisateur est participant
         conversations = DirectConversation.query.filter(
             or_(
@@ -181,7 +502,21 @@ def get_user_direct_conversations(user_id: int) -> List[Dict[str, Any]]:
                 db.session.commit()
                 continue
             
-            results.append(conv.to_dict(user_id))
+            # Ajouter le statut de présence
+            presence_status = get_user_presence_status(other_id)
+            
+            # Récupérer le profil de l'autre utilisateur
+            profile = UserProfile.query.filter_by(user_id=other_id).first()
+            
+            conv_dict = conv.to_dict(user_id)
+            conv_dict['other_user']['presence_status'] = presence_status
+            conv_dict['other_user']['is_online'] = presence_status == 'online'
+            conv_dict['other_user']['headline'] = profile.headline if profile else None
+            
+            # Ajouter le nombre de messages non lus
+            conv_dict['unread_count'] = conv.get_unread_count(user_id)
+            
+            results.append(conv_dict)
         
         logger.info(f"📋 {len(results)} conversations récupérées pour user {user_id}")
         return results
@@ -195,6 +530,7 @@ def get_direct_conversation_details(user_id: int, conversation_uuid: str) -> Opt
     """
     Récupère les détails d'une conversation spécifique.
     Vérifie que l'utilisateur est un participant.
+    AMÉLIORÉ: Ajoute les statuts de présence.
     
     Args:
         user_id: ID de l'utilisateur
@@ -204,6 +540,8 @@ def get_direct_conversation_details(user_id: int, conversation_uuid: str) -> Opt
         Dictionnaire de la conversation ou None
     """
     try:
+        from handlers import get_user_presence_status
+        
         conversation = DirectConversation.query.filter_by(
             conversation_uuid=conversation_uuid
         ).first()
@@ -222,7 +560,14 @@ def get_direct_conversation_details(user_id: int, conversation_uuid: str) -> Opt
             logger.info(f"ℹ️ Conversation {conversation_uuid} supprimée par user {user_id}")
             return None
         
-        return conversation.to_dict(user_id)
+        conv_dict = conversation.to_dict(user_id)
+        
+        # Ajouter les statuts de présence
+        other_id = conversation.get_other_participant(user_id)
+        conv_dict['other_user']['presence_status'] = get_user_presence_status(other_id)
+        conv_dict['other_user']['is_online'] = get_user_presence_status(other_id) == 'online'
+        
+        return conv_dict
         
     except Exception as e:
         logger.error(f"❌ Erreur get_direct_conversation_details: {e}")
@@ -271,7 +616,7 @@ def delete_direct_conversation_for_user(user_id: int, conversation_uuid: str) ->
 
 
 # ============================================================
-# FONCTIONS POUR LES MESSAGES
+# FONCTIONS POUR LES MESSAGES (CONSERVÉES AVEC AMÉLIORATIONS)
 # ============================================================
 
 def send_direct_message(
@@ -415,6 +760,7 @@ def get_conversation_messages(
     """
     Récupère les messages d'une conversation avec pagination.
     Marque les messages non lus comme lus pour l'utilisateur.
+    AMÉLIORÉ: Ajoute le statut de présence de l'autre participant.
     
     Args:
         conversation_uuid: UUID de la conversation
@@ -426,6 +772,8 @@ def get_conversation_messages(
         Dictionnaire avec les messages et métadonnées de pagination
     """
     try:
+        from handlers import get_user_presence_status
+        
         conversation = DirectConversation.query.filter_by(
             conversation_uuid=conversation_uuid
         ).first()
@@ -464,9 +812,6 @@ def get_conversation_messages(
         # ============================================================
         # MARQUER LES MESSAGES NON LUS COMME LUS
         # ============================================================
-        # Un message est non lu s'il n'est pas de l'utilisateur et qu'il est plus récent
-        # que son dernier_read_at
-        
         if user_id == conversation.participant1_id:
             last_read = conversation.participant1_last_read_at
         else:
@@ -500,6 +845,10 @@ def get_conversation_messages(
         other_id = conversation.get_other_participant(user_id)
         other_user = User.query.get(other_id)
         
+        # Ajouter le statut de présence
+        presence_status = get_user_presence_status(other_id) if other_user else 'offline'
+        is_online = presence_status == 'online'
+        
         return {
             'success': True,
             'messages': formatted_messages,
@@ -508,7 +857,9 @@ def get_conversation_messages(
                 'id': other_user.id if other_user else None,
                 'name': other_user.name if other_user else 'Unknown User',
                 'username': other_user.username if other_user else 'unknown',
-                'avatar_url': other_user.avatar_url if other_user else None
+                'avatar_url': other_user.avatar_url if other_user else None,
+                'presence_status': presence_status,
+                'is_online': is_online
             } if other_user else None,
             'pagination': {
                 'limit': limit,
@@ -655,3 +1006,134 @@ def get_unread_conversations_count(user_id: int) -> Dict[int, int]:
     except Exception as e:
         logger.error(f"❌ Erreur get_unread_conversations_count: {e}")
         return {}
+
+
+# ============================================================
+# FONCTIONS POUR LES STATISTIQUES DE CONVERSATION
+# ============================================================
+
+def get_conversation_stats(user_id: int) -> Dict[str, Any]:
+    """
+    Récupère les statistiques de messagerie d'un utilisateur.
+    
+    Args:
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        Dictionnaire avec les statistiques
+    """
+    try:
+        total_conversations = DirectConversation.query.filter(
+            or_(
+                and_(
+                    DirectConversation.participant1_id == user_id,
+                    DirectConversation.participant1_deleted == False
+                ),
+                and_(
+                    DirectConversation.participant2_id == user_id,
+                    DirectConversation.participant2_deleted == False
+                )
+            )
+        ).count()
+        
+        total_messages = DirectMessage.query.filter(
+            DirectMessage.sender_id == user_id
+        ).count()
+        
+        total_unread = get_unread_direct_message_count(user_id)
+        
+        # Messages reçus
+        received_messages = DirectMessage.query.filter(
+            DirectMessage.conversation_id.in_(
+                db.session.query(DirectConversation.id).filter(
+                    or_(
+                        DirectConversation.participant1_id == user_id,
+                        DirectConversation.participant2_id == user_id
+                    )
+                )
+            ),
+            DirectMessage.sender_id != user_id
+        ).count()
+        
+        return {
+            'success': True,
+            'stats': {
+                'total_conversations': total_conversations,
+                'total_messages_sent': total_messages,
+                'total_messages_received': received_messages,
+                'total_unread': total_unread,
+                'has_conversations': total_conversations > 0
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur get_conversation_stats: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+# ============================================================
+# FONCTIONS POUR LA RECHERCHE DE CONVERSATIONS
+# ============================================================
+
+def search_conversations(user_id: int, query: str, limit: int = 20) -> List[Dict[str, Any]]:
+    """
+    Recherche dans les conversations d'un utilisateur par contenu de message.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        query: Terme de recherche
+        limit: Nombre maximum de résultats
+    
+    Returns:
+        Liste des conversations correspondantes
+    """
+    try:
+        if not query or len(query.strip()) < 2:
+            return []
+        
+        search_term = f"%{query.strip().lower()}%"
+        
+        # Récupérer les conversations où l'utilisateur est participant
+        conversations = DirectConversation.query.filter(
+            or_(
+                and_(
+                    DirectConversation.participant1_id == user_id,
+                    DirectConversation.participant1_deleted == False
+                ),
+                and_(
+                    DirectConversation.participant2_id == user_id,
+                    DirectConversation.participant2_deleted == False
+                )
+            )
+        ).all()
+        
+        # Filtrer les conversations qui contiennent le terme de recherche dans les messages
+        results = []
+        for conv in conversations:
+            # Compter les messages correspondants
+            matching_messages = DirectMessage.query.filter(
+                DirectMessage.conversation_id == conv.id,
+                func.lower(DirectMessage.content).like(search_term)
+            ).count()
+            
+            if matching_messages > 0:
+                conv_dict = conv.to_dict(user_id)
+                conv_dict['matching_messages_count'] = matching_messages
+                results.append(conv_dict)
+        
+        # Trier par nombre de correspondances
+        results.sort(key=lambda x: x.get('matching_messages_count', 0), reverse=True)
+        
+        return results[:limit]
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur search_conversations: {e}")
+        return []
+
+
+# ============================================================
+# IMPORTS NÉCESSAIRES POUR LES MODÈLES DE PROFIL
+# ============================================================
+
+from models import UserProfile, UserSkill, UserExperience, UserConnection
+from datetime import timedelta
