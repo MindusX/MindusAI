@@ -18,7 +18,7 @@ import os
 import requests
 import secrets
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import json
 import uuid
@@ -28,12 +28,14 @@ from typing import List, Dict, Optional, Any
 
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
-from models import db, User, ChatMessage, ChatSession, UserPersonalToken, Subscription, VipCode, AuthorizedAdmin, Notification
 
 # ============================================================
-# 🆕 IMPORTS POUR LES PROFILS PUBLICS
+# ✅ CORRECTION: Import de db et des modèles UNIQUEMENT depuis models
 # ============================================================
 from models import (
+    db, User, ChatMessage, ChatSession, UserPersonalToken, 
+    Subscription, VipCode, AuthorizedAdmin, Notification,
+    # Modèles de profils publics
     UserProfile, UserSkill, UserExperience, 
     UserEducation, UserRecommendation, UserConnection
 )
@@ -375,9 +377,7 @@ def save_user_pat_token(user_id: int, platform: str, token: str, scopes: str = '
     Version avec validation des scopes pour GitHub.
     """
     try:
-        # Pour GitHub, vérifier les scopes si non fournis ou si 'repo' est manquant
         if platform == 'github' and token:
-            # Si les scopes ne sont pas fournis ou semblent vides, on les récupère
             if not scopes or scopes == '':
                 try:
                     verify_response = requests.get(
@@ -390,14 +390,11 @@ def save_user_pat_token(user_id: int, platform: str, token: str, scopes: str = '
                 except Exception as e:
                     logger.warning(f"Impossible de récupérer les scopes GitHub: {e}")
             
-            # Vérifier la présence du scope 'repo'
             scopes_list = [s.strip().lower() for s in scopes.split(',') if s.strip()]
             has_repo_scope = 'repo' in scopes_list
             
             if not has_repo_scope:
                 logger.warning(f"⚠️ Token GitHub sans scope 'repo' pour user {user_id}. Scopes: {scopes_list}")
-                # On sauvegarde quand même mais on logue l'avertissement
-                # Le frontend affichera un avertissement à l'utilisateur
         
         existing = UserPersonalToken.query.filter_by(
             user_id=user_id, platform=platform
@@ -419,7 +416,7 @@ def save_user_pat_token(user_id: int, platform: str, token: str, scopes: str = '
             db.session.add(new_token)
         
         db.session.commit()
-        logger.info(f"✅ PAT {platform} sauvegardé pour user {user_id} (scopes: {scopes[:100] if scopes else 'none'})")
+        logger.info(f"✅ PAT {platform} sauvegardé pour user {user_id}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -483,12 +480,8 @@ def get_user_pat_info(user_id: int, platform: str) -> dict:
 
 
 def verify_github_pat_token(token: str) -> tuple:
-    """
-    Vérifie la validité d'un token GitHub PAT.
-    Retourne (is_valid, scopes, username_or_error)
-    """
+    """Vérifie la validité d'un token GitHub PAT."""
     try:
-        # Premier appel pour obtenir l'utilisateur et les scopes
         response = requests.get(
             "https://api.github.com/user",
             headers={"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"},
@@ -501,20 +494,17 @@ def verify_github_pat_token(token: str) -> tuple:
         user_data = response.json()
         username = user_data.get('login')
         
-        # Récupérer les scopes depuis l'en-tête
         scopes_header = response.headers.get('X-OAuth-Scopes', '')
         scopes_list = [s.strip().lower() for s in scopes_header.split(',') if s.strip()]
         
         logger.info(f"Scopes GitHub détectés pour {username}: {scopes_list}")
         
-        # Vérification stricte du scope 'repo'
         has_repo_scope = 'repo' in scopes_list
         has_public_repo_scope = 'public_repo' in scopes_list
         
         if not has_repo_scope and not has_public_repo_scope:
             return False, scopes_header, f"Token invalide: scope 'repo' ou 'public_repo' requis. Scopes actuels: {scopes_header or 'aucun'}"
         
-        # Test supplémentaire: vérifier la création de dépôt (optionnel mais recommandé)
         try:
             test_response = requests.post(
                 "https://api.github.com/user/repos",
@@ -528,7 +518,6 @@ def verify_github_pat_token(token: str) -> tuple:
                 if 'Resource not accessible' in error_detail:
                     return False, scopes_header, f"Token sans permission de créer un dépôt. Vérifiez que le scope 'repo' est coché. Scopes actuels: {scopes_header}"
             
-            # Si le test échoue avec 422 (dépôt existe déjà), c'est bon signe
             if test_response.status_code == 422:
                 logger.info(f"Test création dépôt: le dépôt existe déjà (c'est bon)")
                 
@@ -606,45 +595,20 @@ def verify_bitbucket_pat_token(token: str) -> tuple:
 # ============================================================
 
 def is_paid_user(user_id: int) -> bool:
-    """
-    Vérifie si un utilisateur a un plan payant (inclut VIP).
-    Un plan est payant s'il n'est pas 'free_tier'.
-    Les plans VIP (vip_solo, vip_pro, vip_enterprise) sont inclus.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        True si l'utilisateur a un plan payant, False sinon
-    """
+    """Vérifie si un utilisateur a un plan payant (inclut VIP)."""
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         if not subscription:
-            logger.debug(f"ℹ️ Aucun abonnement trouvé pour user {user_id}")
             return False
         
-        is_paid = subscription.plan_type != 'free_tier'
-        if is_paid:
-            logger.info(f"💰 User {user_id} a un plan payant: {subscription.plan_type}")
-        else:
-            logger.debug(f"💰 User {user_id} est sur le plan gratuit")
-        
-        return is_paid
+        return subscription.plan_type != 'free_tier'
     except Exception as e:
         logger.error(f"Erreur is_paid_user pour user {user_id}: {e}")
         return False
 
 
 def get_user_plan_type(user_id: int) -> str:
-    """
-    Récupère le type de plan de l'utilisateur.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        Le type de plan ('free_tier', 'solo_web', 'pro_web', 'api_dev', 'api_scale', 'vip_*')
-    """
+    """Récupère le type de plan de l'utilisateur."""
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         if not subscription:
@@ -656,64 +620,29 @@ def get_user_plan_type(user_id: int) -> str:
 
 
 def can_use_generation_level(user_id: int, level: str) -> bool:
-    """
-    Vérifie si un utilisateur peut utiliser un niveau de génération donné.
-    
-    Niveaux disponibles:
-        - 'fast': Toujours autorisé (gratuit)
-        - 'pro': Nécessite un plan payant (Pro)
-        - 'advanced': Nécessite un plan payant (Advanced)
-    
-    Args:
-        user_id: ID de l'utilisateur
-        level: Niveau de génération ('fast', 'pro', 'advanced')
-    
-    Returns:
-        True si l'utilisateur peut utiliser ce niveau, False sinon
-    """
+    """Vérifie si un utilisateur peut utiliser un niveau de génération donné."""
     if level == 'fast':
         return True
     
-    # Pro et Advanced nécessitent un plan payant
     if level in ['pro', 'advanced']:
         return is_paid_user(user_id)
     
-    # Niveau inconnu -> refuser par sécurité
     logger.warning(f"⚠️ Niveau de génération inconnu: {level} pour user {user_id}")
     return False
 
 
 def get_max_allowed_level(user_id: int) -> str:
-    """
-    Retourne le niveau maximum autorisé pour un utilisateur.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        Le niveau maximum autorisé ('fast', 'pro', ou 'advanced')
-    """
+    """Retourne le niveau maximum autorisé pour un utilisateur."""
     if is_paid_user(user_id):
-        return 'advanced'  # Les utilisateurs payants ont accès à tout
-    return 'fast'  # Les utilisateurs gratuits ont uniquement Fast
+        return 'advanced'
+    return 'fast'
 
 
 def enforce_generation_level(user_id: int, requested_level: str) -> str:
-    """
-    Applique la politique de niveau de génération.
-    Si le niveau demandé n'est pas autorisé, retourne 'fast'.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        requested_level: Niveau demandé
-    
-    Returns:
-        Le niveau effectif à utiliser
-    """
+    """Applique la politique de niveau de génération."""
     if can_use_generation_level(user_id, requested_level):
         return requested_level
     
-    # Si le niveau demandé n'est pas autorisé, on rabaisse à 'fast'
     if requested_level != 'fast':
         logger.warning(f"⚠️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à 'fast'")
     
@@ -721,15 +650,7 @@ def enforce_generation_level(user_id: int, requested_level: str) -> str:
 
 
 def has_vip_plan(user_id: int) -> bool:
-    """
-    Vérifie si un utilisateur a un plan VIP.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        True si l'utilisateur a un plan VIP, False sinon
-    """
+    """Vérifie si un utilisateur a un plan VIP."""
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         if not subscription:
@@ -741,41 +662,24 @@ def has_vip_plan(user_id: int) -> bool:
 
 
 # ============================================================
-# NOUVELLES FONCTIONS POUR LA PERSISTANCE DU NIVEAU DE GÉNÉRATION
+# FONCTIONS POUR LA PERSISTANCE DU NIVEAU DE GÉNÉRATION
 # ============================================================
 
 def get_user_generation_level(user_id: int) -> str:
-    """
-    Récupère le niveau de génération préféré de l'utilisateur depuis la base de données.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        Le niveau de génération préféré ('fast', 'pro', ou 'advanced')
-    """
+    """Récupère le niveau de génération préféré de l'utilisateur."""
     try:
         user = User.query.get(user_id)
         if not user:
-            logger.warning(f"⚠️ Utilisateur {user_id} non trouvé pour récupérer le niveau de génération")
             return 'fast'
         
-        # Si l'utilisateur a un niveau préféré, vérifier qu'il est toujours autorisé
         if user.preferred_generation_level:
             level = user.preferred_generation_level
-            # Vérifier que le niveau est autorisé pour l'utilisateur
             if can_use_generation_level(user_id, level):
-                logger.info(f"📌 Niveau préféré chargé pour user {user_id}: {level}")
                 return level
             else:
-                # Si le niveau n'est plus autorisé, retourner 'fast'
-                logger.info(f"ℹ️ Niveau préféré {level} non autorisé pour user {user_id}, retour à 'fast'")
                 return 'fast'
         
-        # Si aucun niveau préféré, utiliser la logique par défaut
-        default_level = 'advanced' if is_paid_user(user_id) else 'fast'
-        logger.info(f"📌 Aucun niveau préféré pour user {user_id}, utilisation du niveau par défaut: {default_level}")
-        return default_level
+        return 'advanced' if is_paid_user(user_id) else 'fast'
         
     except Exception as e:
         logger.error(f"Erreur get_user_generation_level pour user {user_id}: {e}")
@@ -783,25 +687,14 @@ def get_user_generation_level(user_id: int) -> str:
 
 
 def set_user_generation_level(user_id: int, level: str) -> bool:
-    """
-    Sauvegarde le niveau de génération préféré de l'utilisateur en base de données.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        level: Niveau à sauvegarder ('fast', 'pro', 'advanced')
-    
-    Returns:
-        True si la sauvegarde a réussi, False sinon
-    """
+    """Sauvegarde le niveau de génération préféré de l'utilisateur."""
     try:
-        # Vérifier que l'utilisateur a le droit d'utiliser ce niveau
         if not can_use_generation_level(user_id, level):
             logger.warning(f"⚠️ User {user_id} n'a pas le droit d'utiliser le niveau {level}")
             return False
         
         user = User.query.get(user_id)
         if not user:
-            logger.error(f"❌ Utilisateur {user_id} non trouvé pour sauvegarder le niveau")
             return False
         
         user.preferred_generation_level = level
@@ -816,27 +709,14 @@ def set_user_generation_level(user_id: int, level: str) -> bool:
 
 
 def get_effective_generation_level(user_id: int, requested_level: str = None) -> str:
-    """
-    Retourne le niveau de génération effectif à utiliser.
-    Combine le niveau préféré de l'utilisateur et le niveau demandé.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        requested_level: Niveau demandé (optionnel)
-    
-    Returns:
-        Le niveau effectif à utiliser
-    """
-    # Si un niveau est demandé, l'utiliser s'il est autorisé
+    """Retourne le niveau de génération effectif à utiliser."""
     if requested_level and can_use_generation_level(user_id, requested_level):
         return requested_level
     
-    # Sinon, utiliser le niveau préféré
     preferred = get_user_generation_level(user_id)
     if can_use_generation_level(user_id, preferred):
         return preferred
     
-    # En dernier recours, utiliser 'fast'
     return 'fast'
 
 
@@ -1211,16 +1091,12 @@ def get_conversation_messages_for_ai(app, user_id: str, conversation_id: str, li
 
 
 def get_user_conversations(app, user_id: str, limit: int = 50):
-    """
-    Récupère la liste des conversations d'un utilisateur.
-    Version CORRIGÉE avec logs de debug améliorés.
-    """
+    """Récupère la liste des conversations d'un utilisateur."""
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
         logger.info(f"🔍 [DEBUG] get_user_conversations appelé pour user_id: {user_id_int}")
         
-        # Vérifier d'abord combien de messages existent pour cet utilisateur
         total_messages = ChatMessage.query.filter_by(user_id=user_id_int).count()
         logger.info(f"📊 [DEBUG] Total messages trouvés pour user {user_id_int}: {total_messages}")
         
@@ -1230,7 +1106,6 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
         
         from sqlalchemy import func, text
         
-        # Requête SQL directe pour récupérer les conversations uniques
         sql_query = text("""
             SELECT 
                 conversation_id,
@@ -1266,20 +1141,17 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
             
             logger.info(f"   [DEBUG] Conversation {conv_id}: {message_count} messages")
             
-            # Récupérer le premier message utilisateur pour le titre
             first_user_msg = ChatMessage.query.filter_by(
                 user_id=user_id_int,
                 conversation_id=conv_id,
                 role='user'
             ).order_by(ChatMessage.timestamp.asc()).first()
             
-            # Récupérer le dernier message pour l'aperçu
             last_msg = ChatMessage.query.filter_by(
                 user_id=user_id_int,
                 conversation_id=conv_id
             ).order_by(ChatMessage.timestamp.desc()).first()
             
-            # Générer le titre
             title = "Nouvelle conversation"
             if first_user_msg and first_user_msg.content:
                 content = first_user_msg.content
@@ -1287,14 +1159,12 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 if len(content) > 40:
                     title += '...'
             
-            # Vérifier/mettre à jour la session dans chat_sessions
             session_obj = ChatSession.query.filter_by(
                 user_id=user_id_int,
                 session_uuid=conv_id
             ).first()
             
             if not session_obj:
-                # Créer une session pour cette conversation
                 session_obj = ChatSession(
                     user_id=user_id_int,
                     session_uuid=conv_id,
@@ -1307,14 +1177,12 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 db.session.commit()
                 logger.info(f"✅ [DEBUG] Nouvelle session créée: {conv_id} - {title}")
             else:
-                # Mettre à jour le titre si nécessaire
                 if session_obj.title == 'Nouvelle discussion' and title != 'Nouvelle conversation':
                     session_obj.title = title
                     session_obj.updated_at = datetime.utcnow()
                     db.session.commit()
                     logger.info(f"🔄 [DEBUG] Titre mis à jour pour {conv_id}: {title}")
             
-            # Format du dernier message pour l'affichage
             last_message_preview = ""
             if last_msg and last_msg.content:
                 last_message_preview = last_msg.content[:50] if len(last_msg.content) > 50 else last_msg.content
@@ -1346,7 +1214,7 @@ def delete_conversation(app, user_id: str, conversation_id: str):
         deleted_messages = ChatMessage.query.filter_by(user_id=user_id_int, conversation_id=str(conversation_id)).delete()
         deleted_sessions = ChatSession.query.filter_by(user_id=user_id_int, session_uuid=str(conversation_id)).delete()
         db.session.commit()
-        logger.info(f"🗑️ Conversation {conversation_id} supprimée pour user {user_id_int} - {deleted_messages} messages supprimés")
+        logger.info(f"🗑️ Conversation {conversation_id} supprimée pour user {user_id_int}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -1360,7 +1228,7 @@ def delete_all_user_conversations(app, user_id: str):
         deleted_messages = ChatMessage.query.filter_by(user_id=user_id_int).delete()
         deleted_sessions = ChatSession.query.filter_by(user_id=user_id_int).delete()
         db.session.commit()
-        logger.info(f"🗑️ Toutes les conversations supprimées pour user {user_id_int} - {deleted_messages} messages, {deleted_sessions} sessions")
+        logger.info(f"🗑️ Toutes les conversations supprimées pour user {user_id_int}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -1389,7 +1257,6 @@ def sync_chat_sessions(app, user_id: int):
         from sqlalchemy import func, text
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        # Utiliser SQL direct pour plus de fiabilité
         sql_query = text("""
             SELECT 
                 conversation_id,
@@ -1414,7 +1281,6 @@ def sync_chat_sessions(app, user_id: int):
             ).first()
             
             if not existing:
-                # Récupérer le premier message pour le titre
                 first_msg = ChatMessage.query.filter_by(
                     user_id=user_id_int, conversation_id=conv_id, role='user'
                 ).order_by(ChatMessage.timestamp.asc()).first()
@@ -1458,19 +1324,15 @@ def test_file_naming_system():
         return False
 
 
-# ==================== FONCTIONS ADMIN - CODE D'ACCÈS (MISE À JOUR) ====================
+# ==================== FONCTIONS ADMIN - CODE D'ACCÈS ====================
 
 def get_admin_access_code() -> str:
-    """
-    Récupère le code d'accès admin depuis la variable d'environnement.
-    """
+    """Récupère le code d'accès admin depuis la variable d'environnement."""
     return os.environ.get('ADMIN_ACCESS_CODE', '')
 
 
 def verify_admin_access_code(code: str) -> bool:
-    """
-    Vérifie si le code d'accès saisi correspond à celui stocké en variable d'environnement.
-    """
+    """Vérifie si le code d'accès saisi correspond à celui stocké en variable d'environnement."""
     if not code or len(code.strip()) == 0:
         return False
     
@@ -1479,14 +1341,11 @@ def verify_admin_access_code(code: str) -> bool:
         logger.warning("⚠️ ADMIN_ACCESS_CODE non configuré dans les variables d'environnement")
         return False
     
-    # Comparaison sécurisée (évite les attaques par timing)
     return secrets.compare_digest(code.strip(), admin_code)
 
 
 def is_admin_user(user_id: int) -> bool:
-    """
-    Vérifie si un utilisateur a les droits admin.
-    """
+    """Vérifie si un utilisateur a les droits admin."""
     try:
         user = User.query.get(user_id)
         return user is not None and user.is_admin
@@ -1495,10 +1354,7 @@ def is_admin_user(user_id: int) -> bool:
 
 
 def is_super_admin(user_id: int) -> bool:
-    """
-    Vérifie si l'utilisateur est le SUPER ADMIN (propriétaire).
-    Le Super Admin est défini par la variable d'environnement ADMIN_EMAIL.
-    """
+    """Vérifie si l'utilisateur est le SUPER ADMIN (propriétaire)."""
     super_admin_email = os.environ.get('ADMIN_EMAIL', '').strip().lower()
     if not super_admin_email:
         return False
@@ -1515,12 +1371,8 @@ def is_super_admin(user_id: int) -> bool:
 
 
 def is_authorized_admin(user_id: int) -> bool:
-    """
-    Vérifie si l'utilisateur est dans la liste des administrateurs autorisés
-    OU si c'est le SUPER ADMIN.
-    """
+    """Vérifie si l'utilisateur est dans la liste des administrateurs autorisés."""
     try:
-        # Le Super Admin est toujours autorisé
         if is_super_admin(user_id):
             return True
         
@@ -1530,14 +1382,12 @@ def is_authorized_admin(user_id: int) -> bool:
         
         user_email = (user.custom_email or user.email or '').strip().lower()
         
-        # Vérifier dans la table authorized_admins
         admin_entry = AuthorizedAdmin.query.filter_by(email=user_email, is_active=True).first()
         
         if admin_entry:
             logger.info(f"✅ Utilisateur {user_id} ({user_email}) est admin autorisé")
             return True
         
-        # Vérifier aussi le flag is_admin (pour compatibilité)
         if user.is_admin:
             logger.info(f"✅ Utilisateur {user_id} ({user_email}) est admin via flag is_admin")
             return True
@@ -1549,10 +1399,7 @@ def is_authorized_admin(user_id: int) -> bool:
 
 
 def create_admin_session(user_id: int, timeout_minutes: int = 60) -> bool:
-    """
-    Crée une session admin (stockée en session Flask).
-    ✅ VERSION SIMPLIFIÉE - Plus besoin de mot de passe.
-    """
+    """Crée une session admin (stockée en session Flask)."""
     try:
         session['admin_authenticated'] = True
         session['admin_authenticated_at'] = datetime.utcnow().isoformat()
@@ -1565,9 +1412,7 @@ def create_admin_session(user_id: int, timeout_minutes: int = 60) -> bool:
 
 
 def is_admin_session_valid(user_id: int, timeout_minutes: int = 60) -> bool:
-    """
-    Vérifie si la session admin est valide (non expirée).
-    """
+    """Vérifie si la session admin est valide (non expirée)."""
     try:
         if not session.get('admin_authenticated'):
             return False
@@ -1580,23 +1425,17 @@ def is_admin_session_valid(user_id: int, timeout_minutes: int = 60) -> bool:
         elapsed = (datetime.utcnow() - auth_time).total_seconds() / 60
         
         if elapsed > timeout_minutes:
-            # Session expirée
             session.pop('admin_authenticated', None)
             session.pop('admin_authenticated_at', None)
             return False
         
-        # Vérifier que l'utilisateur est toujours admin
         return is_authorized_admin(user_id)
     except Exception:
         return False
 
 
 def admin_required(f):
-    """
-    Décorateur pour les routes admin.
-    Vérifie que l'utilisateur est connecté, est admin autorisé,
-    et a une session admin valide.
-    """
+    """Décorateur pour les routes admin."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         user_id = session.get('user_id')
@@ -1604,12 +1443,10 @@ def admin_required(f):
         if not user_id:
             return redirect(url_for('connect'))
         
-        # Vérifier que l'utilisateur est un admin autorisé
         if not is_authorized_admin(user_id):
             logger.warning(f"⛔ Accès refusé: user {user_id} n'est pas admin autorisé")
             return redirect(url_for('dashboard'))
         
-        # Vérifier la session admin
         if not is_admin_session_valid(user_id):
             return redirect(url_for('admin.admin_login_page'))
         
@@ -1618,13 +1455,10 @@ def admin_required(f):
 
 
 def get_admin_users(page: int = 1, per_page: int = 20, search: str = None, plan_filter: str = None) -> dict:
-    """
-    Récupère la liste des utilisateurs avec pagination et filtres.
-    """
+    """Récupère la liste des utilisateurs avec pagination et filtres."""
     try:
         query = User.query
         
-        # Filtre par recherche (email ou nom)
         if search:
             search_term = f"%{search}%"
             query = query.filter(
@@ -1635,7 +1469,6 @@ def get_admin_users(page: int = 1, per_page: int = 20, search: str = None, plan_
                 )
             )
         
-        # Filtre par plan (via subscription)
         if plan_filter and plan_filter != 'all':
             query = query.join(Subscription, db.outerjoin(Subscription, User.id == Subscription.user_id))
             if plan_filter == 'free':
@@ -1645,12 +1478,10 @@ def get_admin_users(page: int = 1, per_page: int = 20, search: str = None, plan_
             else:
                 query = query.filter(Subscription.plan_type == plan_filter)
         
-        # Pagination
         total = query.count()
         offset = (page - 1) * per_page
         users = query.order_by(User.created_at.desc()).offset(offset).limit(per_page).all()
         
-        # Formater les résultats
         results = []
         for user in users:
             subscription = Subscription.query.filter_by(user_id=user.id).first()
@@ -1693,16 +1524,12 @@ def get_admin_users(page: int = 1, per_page: int = 20, search: str = None, plan_
 
 
 def update_user_by_admin(user_id: int, data: dict) -> dict:
-    """
-    Met à jour un utilisateur par l'admin.
-    Peut modifier: name, email, is_active, is_restricted, plan_type, forge_credits, is_admin
-    """
+    """Met à jour un utilisateur par l'admin."""
     try:
         user = User.query.get(user_id)
         if not user:
             return {'success': False, 'error': 'User not found'}
         
-        # Champs de base
         if 'name' in data:
             user.name = data['name']
         if 'email' in data:
@@ -1710,34 +1537,27 @@ def update_user_by_admin(user_id: int, data: dict) -> dict:
             user.email = data['email']
             user.email_configured = True
         
-        # Statut actif
         if 'is_active' in data:
             user.is_active = data['is_active']
         
-        # Statut restreint
         if 'is_restricted' in data:
             user.is_restricted = data['is_restricted']
-            # Si restreint, désactiver aussi is_active
             if data['is_restricted']:
                 user.is_active = False
         
-        # Droits admin (seul le SUPER ADMIN peut modifier les droits admin)
         if 'is_admin' in data and data['is_admin'] != user.is_admin:
             current_user_id = session.get('user_id')
             if not is_super_admin(current_user_id):
-                logger.warning(f"❌ Tentative de modification des droits admin par un non-super-admin")
                 return {'success': False, 'error': 'Seul le Super Administrateur peut modifier les droits admin'}
             
             user.is_admin = data['is_admin']
             if not data['is_admin']:
-                # Si on retire les droits admin, on nettoie aussi dans authorized_admins
                 admin_entry = AuthorizedAdmin.query.filter_by(user_id=user_id).first()
                 if admin_entry:
                     admin_entry.is_active = False
         
         db.session.commit()
         
-        # Mise à jour de l'abonnement (plan_type et credits)
         if 'plan_type' in data or 'forge_credits' in data:
             subscription = Subscription.query.filter_by(user_id=user_id).first()
             if not subscription:
@@ -1762,10 +1582,7 @@ def update_user_by_admin(user_id: int, data: dict) -> dict:
 
 
 def delete_user_by_admin(user_id: int) -> dict:
-    """
-    Supprime un utilisateur (hard delete).
-    Seul le SUPER ADMIN peut supprimer des utilisateurs.
-    """
+    """Supprime un utilisateur (hard delete)."""
     try:
         current_user_id = session.get('user_id')
         if not is_super_admin(current_user_id):
@@ -1775,7 +1592,6 @@ def delete_user_by_admin(user_id: int) -> dict:
         if not user:
             return {'success': False, 'error': 'User not found'}
         
-        # Suppression hard
         db.session.delete(user)
         db.session.commit()
         
@@ -1789,15 +1605,13 @@ def delete_user_by_admin(user_id: int) -> dict:
 
 
 def suspend_user(user_id: int, suspend: bool) -> dict:
-    """
-    Suspend ou réactive un utilisateur.
-    """
+    """Suspend ou réactive un utilisateur."""
     try:
         user = User.query.get(user_id)
         if not user:
             return {'success': False, 'error': 'User not found'}
         
-        user.is_active = not suspend  # suspend=True => is_active=False
+        user.is_active = not suspend
         db.session.commit()
         
         status = "suspendu" if suspend else "réactivé"
@@ -1811,9 +1625,7 @@ def suspend_user(user_id: int, suspend: bool) -> dict:
 
 
 def restrict_user(user_id: int, restrict: bool) -> dict:
-    """
-    Restreint ou dérestreint un utilisateur (blocage complet).
-    """
+    """Restreint ou dérestreint un utilisateur."""
     try:
         user = User.query.get(user_id)
         if not user:
@@ -1821,7 +1633,7 @@ def restrict_user(user_id: int, restrict: bool) -> dict:
         
         user.is_restricted = restrict
         if restrict:
-            user.is_active = False  # Un compte restreint est aussi désactivé
+            user.is_active = False
         db.session.commit()
         
         status = "restreint" if restrict else "dérestreint"
@@ -1835,12 +1647,8 @@ def restrict_user(user_id: int, restrict: bool) -> dict:
 
 
 def add_authorized_admin(user_id: int, email: str, added_by: int = None) -> bool:
-    """
-    Ajoute un utilisateur à la liste des administrateurs autorisés.
-    Seul le SUPER ADMIN peut appeler cette fonction.
-    """
+    """Ajoute un utilisateur à la liste des administrateurs autorisés."""
     try:
-        # Vérifier si déjà présent
         existing = AuthorizedAdmin.query.filter_by(user_id=user_id).first()
         if existing:
             if not existing.is_active:
@@ -1858,7 +1666,6 @@ def add_authorized_admin(user_id: int, email: str, added_by: int = None) -> bool
         db.session.add(new_admin)
         db.session.commit()
         
-        # Mettre à jour le flag is_admin dans la table users
         user = User.query.get(user_id)
         if user:
             user.is_admin = True
@@ -1873,16 +1680,12 @@ def add_authorized_admin(user_id: int, email: str, added_by: int = None) -> bool
 
 
 def remove_authorized_admin(admin_id: int) -> bool:
-    """
-    Supprime un administrateur de la liste (soft delete).
-    Seul le SUPER ADMIN peut appeler cette fonction.
-    """
+    """Supprime un administrateur de la liste (soft delete)."""
     try:
         admin_entry = AuthorizedAdmin.query.get(admin_id)
         if not admin_entry:
             return False
         
-        # Empêcher la suppression du SUPER ADMIN
         if is_super_admin(admin_entry.user_id):
             logger.warning(f"❌ Tentative de suppression du SUPER ADMIN")
             return False
@@ -1890,7 +1693,6 @@ def remove_authorized_admin(admin_id: int) -> bool:
         admin_entry.is_active = False
         db.session.commit()
         
-        # Retirer le flag is_admin dans la table users
         user = User.query.get(admin_entry.user_id)
         if user:
             user.is_admin = False
@@ -1905,16 +1707,12 @@ def remove_authorized_admin(admin_id: int) -> bool:
 
 
 def remove_authorized_admin_by_email(email: str) -> bool:
-    """
-    Supprime un administrateur de la liste par son email.
-    Seul le SUPER ADMIN peut appeler cette fonction.
-    """
+    """Supprime un administrateur de la liste par son email."""
     try:
         admin_entry = AuthorizedAdmin.query.filter_by(email=email).first()
         if not admin_entry:
             return False
         
-        # Empêcher la suppression du SUPER ADMIN
         if is_super_admin(admin_entry.user_id):
             logger.warning(f"❌ Tentative de suppression du SUPER ADMIN par email")
             return False
@@ -1922,7 +1720,6 @@ def remove_authorized_admin_by_email(email: str) -> bool:
         admin_entry.is_active = False
         db.session.commit()
         
-        # Retirer le flag is_admin dans la table users
         user = User.query.get(admin_entry.user_id)
         if user:
             user.is_admin = False
@@ -1937,9 +1734,7 @@ def remove_authorized_admin_by_email(email: str) -> bool:
 
 
 def get_authorized_admins() -> list:
-    """
-    Récupère la liste des administrateurs autorisés.
-    """
+    """Récupère la liste des administrateurs autorisés."""
     try:
         admins = AuthorizedAdmin.query.filter_by(is_active=True).all()
         result = []
@@ -1961,48 +1756,38 @@ def get_authorized_admins() -> list:
 
 
 def get_admin_stats() -> dict:
-    """
-    Récupère les statistiques globales pour l'admin dashboard.
-    """
+    """Récupère les statistiques globales pour l'admin dashboard."""
     try:
-        # Utilisateurs
         total_users = User.query.count()
         active_users = User.query.filter_by(is_active=True).count()
         restricted_users = User.query.filter_by(is_restricted=True).count()
         admin_users = User.query.filter_by(is_admin=True).count()
         
-        # Utilisateurs par plateforme
         users_by_platform = {}
         platforms = ['github', 'gitlab', 'bitbucket']
         for platform in platforms:
             count = User.query.filter_by(platform=platform).count()
             users_by_platform[platform] = count
         
-        # Abonnements
         total_subscriptions = Subscription.query.count()
         vip_solo = Subscription.query.filter_by(plan_type='vip_solo').count()
         vip_pro = Subscription.query.filter_by(plan_type='vip_pro').count()
         vip_enterprise = Subscription.query.filter_by(plan_type='vip_enterprise').count()
         free_users = total_users - total_subscriptions
         
-        # Crédits totaux
         total_credits = db.session.query(db.func.sum(Subscription.forge_credits)).scalar() or 0
         
-        # Tâches Forge
         from models import ForgeTask
         total_forge_tasks = ForgeTask.query.count()
         completed_tasks = ForgeTask.query.filter_by(status='completed').count()
         pending_tasks = ForgeTask.query.filter_by(status='pending').count()
         failed_tasks = ForgeTask.query.filter_by(status='failed').count()
         
-        # Messages chat
         total_chat_messages = ChatMessage.query.count()
         
-        # Codes VIP
         total_vip_codes = VipCode.query.count()
         used_vip_codes = VipCode.query.filter(VipCode.used_count > 0).count()
         
-        # Admins autorisés
         authorized_admins_count = AuthorizedAdmin.query.filter_by(is_active=True).count()
         
         return {
@@ -2046,30 +1831,15 @@ def get_admin_stats() -> dict:
 
 
 # ==================== FONCTIONS POUR ANALYSE INTELLIGENTE DE DÉPÔTS GIT ====================
-# CES FONCTIONS PERMETTENT D'IMPORTER UN DÉPÔT SANS CHARGER TOUT LE CONTENU
-# LE CONTENU N'EST CHARGÉ QU'À LA DEMANDE (QUESTION SPÉCIFIQUE OU ÉDITION)
 
 def get_repository_structure(platform: str, access_token: str, repo_full_name: str, branch: str = 'main') -> dict:
-    """
-    Récupère UNIQUEMENT la structure du dépôt (arborescence, pas le contenu des fichiers).
-    Utilisé pour afficher l'explorateur de fichiers.
-    Gère les dépôts vides (erreur 409).
-    
-    Args:
-        platform: Plateforme ('github', 'gitlab', 'bitbucket')
-        access_token: Token d'accès OAuth ou PAT
-        repo_full_name: Nom complet du dépôt (ex: "owner/repo")
-        branch: Nom de la branche
-    
-    Returns:
-        Dictionnaire avec la structure du dépôt
-    """
+    """Récupère UNIQUEMENT la structure du dépôt (arborescence, pas le contenu des fichiers)."""
     structure = {
         'files': [],
         'directories': set(),
         'total_files': 0,
         'total_size': 0,
-        'is_empty': False  # Flag pour indiquer un dépôt vide
+        'is_empty': False
     }
     
     try:
@@ -2079,35 +1849,27 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
                 "Accept": "application/vnd.github.v3+json"
             }
             
-            # Récupérer les infos du dépôt d'abord pour connaître la branche par défaut
             repo_info_url = f"https://api.github.com/repos/{repo_full_name}"
             repo_info = requests.get(repo_info_url, headers=headers, timeout=10)
             
             if repo_info.status_code == 404:
-                logger.warning(f"❌ Dépôt non trouvé: {repo_full_name}")
                 return {'success': False, 'error': f"Repository '{repo_full_name}' not found"}
             
             default_branch = 'main'
             if repo_info.status_code == 200:
                 default_branch = repo_info.json().get('default_branch', 'main')
-                logger.info(f"📁 Branche par défaut du dépôt: {default_branch}")
             
-            # Si la branche spécifiée n'est pas la branche par défaut, essayer d'abord avec la branche par défaut
             branches_to_try = [branch, default_branch]
             if branch == default_branch:
                 branches_to_try = [branch]
             else:
                 branches_to_try = [branch, default_branch]
             
-            logger.info(f"🔍 Tentative avec les branches: {branches_to_try}")
-            
             for try_branch in branches_to_try:
                 url = f"https://api.github.com/repos/{repo_full_name}/git/trees/{try_branch}?recursive=1"
                 response = requests.get(url, headers=headers, timeout=30)
                 
-                # Erreur 409 = dépôt vide ou branche sans commit
                 if response.status_code == 409:
-                    logger.info(f"📦 Dépôt vide ou branche '{try_branch}' sans commit: {repo_full_name}")
                     structure['is_empty'] = True
                     branch = try_branch
                     return {
@@ -2118,16 +1880,10 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
                     }
                 
                 if response.status_code == 200:
-                    logger.info(f"✅ Structure récupérée avec la branche: {try_branch}")
                     branch = try_branch
                     break
-                else:
-                    logger.warning(f"⚠️ Erreur avec la branche {try_branch}: {response.status_code}")
-                    continue
             
-            # Si toutes les branches ont échoué
             if response.status_code != 200:
-                logger.error(f"❌ Erreur GitHub API: {response.status_code}")
                 return {'success': False, 'error': f"GitHub API error: {response.status_code}"}
             
             tree_data = response.json()
@@ -2142,7 +1898,6 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
                     })
                     structure['total_size'] += item.get('size', 0)
                     
-                    # Ajouter les dossiers parents
                     if '/' in file_path:
                         dir_path = '/'.join(file_path.split('/')[:-1])
                         structure['directories'].add(dir_path)
@@ -2150,14 +1905,12 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
                 structure['total_files'] += 1
             
             structure['directories'] = sorted(list(structure['directories']))
-            logger.info(f"✅ Structure récupérée pour {repo_full_name}: {structure['total_files']} fichiers (branche: {branch})")
             return {'success': True, 'structure': structure, 'branch': branch}
         
         elif platform == 'gitlab':
             headers = {"Authorization": f"Bearer {access_token}"}
             project_id = repo_full_name.replace('/', '%2F')
             
-            # Récupérer l'arborescence
             url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/tree"
             params = {'per_page': 100, 'recursive': True, 'ref': branch}
             
@@ -2244,20 +1997,7 @@ def get_repository_structure(platform: str, access_token: str, repo_full_name: s
 
 
 def get_single_file_content(platform: str, access_token: str, repo_full_name: str, file_path: str, branch: str = 'main') -> dict:
-    """
-    Récupère le contenu d'un fichier spécifique du dépôt.
-    Utilisé uniquement quand l'utilisateur demande un fichier particulier.
-    
-    Args:
-        platform: Plateforme ('github', 'gitlab', 'bitbucket')
-        access_token: Token d'accès OAuth ou PAT
-        repo_full_name: Nom complet du dépôt
-        file_path: Chemin du fichier dans le dépôt
-        branch: Nom de la branche
-    
-    Returns:
-        Dictionnaire avec le contenu du fichier
-    """
+    """Récupère le contenu d'un fichier spécifique du dépôt."""
     try:
         if platform == 'github':
             headers = {
@@ -2337,13 +2077,7 @@ def get_single_file_content(platform: str, access_token: str, repo_full_name: st
 
 
 def get_repository_summary(platform: str, access_token: str, repo_full_name: str, branch: str = 'main') -> dict:
-    """
-    Récupère un résumé du dépôt (statistiques, sans le contenu des fichiers).
-    Utilisé pour l'affichage initial après import.
-    
-    Returns:
-        Dictionnaire avec les statistiques du dépôt
-    """
+    """Récupère un résumé du dépôt (statistiques, sans le contenu des fichiers)."""
     try:
         if platform == 'github':
             headers = {
@@ -2351,7 +2085,6 @@ def get_repository_summary(platform: str, access_token: str, repo_full_name: str
                 "Accept": "application/vnd.github.v3+json"
             }
             
-            # Récupérer les infos du dépôt
             repo_url = f"https://api.github.com/repos/{repo_full_name}"
             repo_response = requests.get(repo_url, headers=headers, timeout=30)
             
@@ -2363,12 +2096,10 @@ def get_repository_summary(platform: str, access_token: str, repo_full_name: str
             
             repo_data = repo_response.json()
             
-            # Récupérer les langages utilisés
             langs_url = f"https://api.github.com/repos/{repo_full_name}/languages"
             langs_response = requests.get(langs_url, headers=headers, timeout=30)
             languages = langs_response.json() if langs_response.status_code == 200 else {}
             
-            # Récupérer les contributions
             contributors_url = f"https://api.github.com/repos/{repo_full_name}/contributors?per_page=10"
             contributors_response = requests.get(contributors_url, headers=headers, timeout=30)
             contributors = []
@@ -2476,11 +2207,7 @@ def get_repository_summary(platform: str, access_token: str, repo_full_name: str
 
 
 def get_user_all_repositories(platform: str, access_token: str, username: str = None) -> list:
-    """
-    Récupère TOUS les dépôts de l'utilisateur (publics ET privés).
-    Utilise le PAT personnel si disponible, sinon OAuth.
-    Retourne une liste formatée de dépôts.
-    """
+    """Récupère TOUS les dépôts de l'utilisateur (publics ET privés)."""
     repositories = []
     
     try:
@@ -2489,7 +2216,6 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
                 "Authorization": f"token {access_token}",
                 "Accept": "application/vnd.github.v3+json"
             }
-            # Récupérer tous les dépôts (affiliation=owner permet d'avoir les privés)
             url = "https://api.github.com/user/repos"
             params = {
                 'per_page': 100,
@@ -2501,7 +2227,6 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
             while url:
                 response = requests.get(url, headers=headers, params=params, timeout=30)
                 if response.status_code != 200:
-                    logger.error(f"Erreur GitHub API: {response.status_code}")
                     break
                 
                 repos = response.json()
@@ -2517,10 +2242,9 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
                         'clone_url': repo['clone_url'],
                         'language': repo.get('language', 'Unknown'),
                         'updated_at': repo.get('updated_at'),
-                        'empty': repo.get('size', 0) == 0  # Indique si le dépôt est vide
+                        'empty': repo.get('size', 0) == 0
                     })
                 
-                # Pagination
                 url = response.links.get('next', {}).get('url')
                 params = {}
                 
@@ -2538,7 +2262,6 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
             while url:
                 response = requests.get(url, headers=headers, params=params, timeout=30)
                 if response.status_code != 200:
-                    logger.error(f"Erreur GitLab API: {response.status_code}")
                     break
                 
                 projects = response.json()
@@ -2554,14 +2277,13 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
                         'clone_url': project['http_url_to_repo'],
                         'language': project.get('primary_language', 'Unknown'),
                         'updated_at': project.get('last_activity_at'),
-                        'empty': project.get('last_activity_at') is None  # Indique si le dépôt est vide
+                        'empty': project.get('last_activity_at') is None
                     })
                 
-                # Pagination (GitLab utilise en-tête Link)
-                next_url = None
                 if 'next' in response.links:
-                    next_url = response.links['next']['url']
-                url = next_url
+                    url = response.links['next']['url']
+                else:
+                    url = None
                 params = {}
                 
         elif platform == 'bitbucket':
@@ -2572,7 +2294,6 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
             while url:
                 response = requests.get(url, headers=headers, params=params, timeout=30)
                 if response.status_code != 200:
-                    logger.error(f"Erreur Bitbucket API: {response.status_code}")
                     break
                 
                 data = response.json()
@@ -2592,7 +2313,6 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
                         'empty': repo.get('size', 0) == 0
                     })
                 
-                # Pagination Bitbucket
                 url = data.get('next')
                 params = {}
         
@@ -2606,15 +2326,10 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
 
 def fetch_repository_contents(platform: str, access_token: str, repo_full_name: str, 
                                branch: str = 'main', path: str = '') -> list:
-    """
-    Récupère récursivement tous les fichiers d'un dépôt.
-    À UTILISER UNIQUEMENT POUR L'ANALYSE COMPLÈTE (quand l'utilisateur le demande explicitement)
-    Limite: 500 fichiers max pour éviter l'overload.
-    Retourne une liste de dictionnaires avec path, name, content.
-    """
+    """Récupère récursivement tous les fichiers d'un dépôt."""
     all_files = []
     max_files = 500
-    max_file_size = 500000  # 500KB par fichier
+    max_file_size = 500000
     
     try:
         if platform == 'github':
@@ -2628,7 +2343,6 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
             
             response = requests.get(url, headers=headers, timeout=30)
             if response.status_code != 200:
-                logger.error(f"Erreur GitHub contents: {response.status_code}")
                 return []
             
             contents = response.json()
@@ -2637,11 +2351,9 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
             
             for item in contents:
                 if len(all_files) >= max_files:
-                    logger.warning(f"Limite de {max_files} fichiers atteinte")
                     break
                     
                 if item['type'] == 'file':
-                    # Récupérer le contenu du fichier
                     content = ''
                     if item.get('download_url'):
                         try:
@@ -2649,7 +2361,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
                             if file_response.status_code == 200:
                                 content = file_response.text
                                 if len(content) > max_file_size:
-                                    content = f"[Fichier trop volumineux: {len(content)} caractères, seulement {max_file_size} caractères affichés]\n" + content[:max_file_size]
+                                    content = f"[Fichier trop volumineux: {len(content)} caractères]\n" + content[:max_file_size]
                         except Exception as e:
                             content = f"[Erreur de lecture: {str(e)}]"
                     
@@ -2672,7 +2384,6 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
             
             response = requests.get(url, headers=headers, params=params, timeout=30)
             if response.status_code != 200:
-                logger.error(f"Erreur GitLab tree: {response.status_code}")
                 return []
             
             files = response.json()
@@ -2681,7 +2392,6 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
                     break
                     
                 if file['type'] == 'blob':
-                    # Récupérer le contenu
                     file_url = f"https://gitlab.com/api/v4/projects/{project_id}/repository/files/{file['path'].replace('/', '%2F')}/raw"
                     content = ''
                     try:
@@ -2751,12 +2461,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
 
 
 def format_repository_for_analysis(repo_name: str, files: list, max_files: int = 50) -> str:
-    """
-    Formate le contenu du dépôt pour l'analyse IA.
-    Limite à 50 fichiers les plus pertinents.
-    Retourne un prompt structuré pour l'IA.
-    """
-    # Prioriser les fichiers importants
+    """Formate le contenu du dépôt pour l'analyse IA."""
     priority_patterns = [
         'README', 'package.json', 'requirements.txt', 'Dockerfile', 
         'docker-compose', 'Makefile', '.env.example', 'config', 
@@ -2774,14 +2479,11 @@ def format_repository_for_analysis(repo_name: str, files: list, max_files: int =
         else:
             other_files.append(f)
     
-    # Trier par importance (taille décroissante pour les fichiers prioritaires)
     priority_files.sort(key=lambda x: x.get('size', 0), reverse=True)
     other_files.sort(key=lambda x: x.get('size', 0), reverse=True)
     
-    # Sélectionner les fichiers
     selected_files = priority_files[:20] + other_files[:max_files - 20]
     
-    # Construire le prompt d'analyse
     analysis_prompt = f"""## Analyse du dépôt: {repo_name}
 
 Voici le contenu des fichiers principaux de ce dépôt. Analysez la structure, la stack technique, et expliquez ce que fait ce projet.
@@ -2790,7 +2492,6 @@ Voici le contenu des fichiers principaux de ce dépôt. Analysez la structure, l
 
 """
     for f in selected_files:
-        # Limiter le contenu affiché à 3000 caractères par fichier
         content_preview = f['content'][:3000] if f['content'] else '[Fichier vide]'
         if len(f['content']) > 3000:
             content_preview += "\n... (contenu tronqué)"
@@ -2817,31 +2518,20 @@ Réponds de manière claire et structurée."""
 # ============================================================
 
 def get_user_presence_status(user_id: int) -> str:
-    """
-    Récupère le statut de présence d'un utilisateur.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        'online', 'away', ou 'offline'
-    """
+    """Récupère le statut de présence d'un utilisateur."""
     try:
         user = User.query.get(user_id)
         if not user:
             return 'offline'
         
-        # Vérifier si l'utilisateur est actif
         if not user.is_active:
             return 'offline'
         
-        # Vérifier la dernière activité (dernière connexion)
         if user.last_login:
-            # Si l'utilisateur s'est connecté dans les dernières 5 minutes
             time_diff = (datetime.utcnow() - user.last_login).total_seconds()
-            if time_diff < 300:  # 5 minutes
+            if time_diff < 300:
                 return 'online'
-            elif time_diff < 1800:  # 30 minutes
+            elif time_diff < 1800:
                 return 'away'
         
         return 'offline'
@@ -2852,29 +2542,12 @@ def get_user_presence_status(user_id: int) -> str:
 
 
 def is_user_online(user_id: int) -> bool:
-    """
-    Vérifie si un utilisateur est actuellement en ligne.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        True si en ligne, False sinon
-    """
+    """Vérifie si un utilisateur est actuellement en ligne."""
     return get_user_presence_status(user_id) == 'online'
 
 
 def update_user_last_activity(user_id: int) -> bool:
-    """
-    Met à jour la date de dernière activité d'un utilisateur.
-    À appeler sur chaque requête d'un utilisateur authentifié.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        True si succès, False sinon
-    """
+    """Met à jour la date de dernière activité d'un utilisateur."""
     try:
         user = User.query.get(user_id)
         if not user:
@@ -2891,16 +2564,7 @@ def update_user_last_activity(user_id: int) -> bool:
 
 
 def get_user_presence_batch(user_ids: List[int]) -> Dict[int, str]:
-    """
-    Récupère les statuts de présence pour plusieurs utilisateurs.
-    Utile pour afficher les statuts dans la liste des conversations.
-    
-    Args:
-        user_ids: Liste des IDs d'utilisateurs
-    
-    Returns:
-        Dictionnaire {user_id: status}
-    """
+    """Récupère les statuts de présence pour plusieurs utilisateurs."""
     try:
         users = User.query.filter(User.id.in_(user_ids)).all()
         result = {}
