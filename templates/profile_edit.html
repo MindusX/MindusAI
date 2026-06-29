@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+    <title>Mindus Forge · Edit Profile</title>
+    <meta name="description" content="Edit your Mindus Forge profile">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        main, nav, footer {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ============================================================
+           STYLES DES CARTES
+           ============================================================ */
+        .edit-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .edit-card:hover {
+            background: rgba(255, 255, 255, 0.95);
+            border-color: rgba(0, 0, 0, 0.1);
+        }
+
+        /* ============================================================
+           SIDEBAR
+           ============================================================ */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 350px;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 50;
+            padding: 2rem 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.open { right: 0; }
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(4px);
+            z-index: 40;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            transition: all 0.2s;
+            color: #374151;
+            text-decoration: none;
+        }
+        .sidebar-link:hover {
+            background: #f3f4f6;
+        }
+        .sidebar-link i {
+            flex-shrink: 0;
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: linear-gradient(to right, transparent, #e5e7eb, transparent);
+            margin: 0.75rem 0;
+        }
+
+        .admin-link {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            color: white !important;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 12px;
+        }
+        .admin-link:hover {
+            background: linear-gradient(135deg, #334155, #1e293b);
+            transform: translateX(4px);
+        }
+        .admin-link i { color: #f59e0b; }
+
+        .contact-link {
+            background: linear-gradient(135deg, #059669, #047857);
+            color: white !important;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 12px;
+        }
+        .contact-link:hover {
+            background: linear-gradient(135deg, #10b981, #059669);
+            transform: translateX(4px);
+        }
+        .contact-link i { color: #a7f3d0; }
+
+        .messages-link {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white !important;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 12px;
+        }
+        .messages-link:hover {
+            background: linear-gradient(135deg, #4f8fff, #3b82f6);
+            transform: translateX(4px);
+        }
+        .messages-link i { color: #a7f3d0; }
+        .messages-link .msg-badge-small {
+            background: #ef4444;
+            color: white;
+            font-size: 0.55rem;
+            font-weight: 600;
+            padding: 0.1rem 0.4rem;
+            border-radius: 9999px;
+            margin-left: auto;
+            min-width: 18px;
+            text-align: center;
+        }
+        .messages-link .msg-badge-small.hidden { display: none; }
+
+        /* ============================================================
+           NOTIFICATIONS & MESSAGES BADGE
+           ============================================================ */
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.3rem;
+            border-radius: 9999px;
+            border: 2px solid white;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .notification-badge.hidden { display: none; }
+
+        .notif-bell-btn {
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+        }
+        .notif-bell-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1f2937;
+        }
+
+        .messages-btn {
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+        }
+        .messages-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1f2937;
+        }
+        .messages-btn .message-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.3rem;
+            border-radius: 9999px;
+            border: 2px solid white;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .messages-btn .message-badge.hidden { display: none; }
+
+        /* ============================================================
+           FORMULAIRES D'ÉDITION
+           ============================================================ */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: #1f2937;
+            margin-bottom: 0.375rem;
+        }
+        .form-group .form-hint {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+        .form-control {
+            width: 100%;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+            background: white;
+            color: #1f2937;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #0a66c2;
+            box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.1);
+        }
+        .form-control::placeholder {
+            color: #9ca3af;
+        }
+        textarea.form-control {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn-save {
+            background: #0a66c2;
+            border: none;
+            color: white;
+            padding: 10px 32px;
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-save:hover {
+            background: #004182;
+            transform: translateY(-1px);
+        }
+        .btn-save:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            border: 1px solid #d1d5db;
+            color: #374151;
+            padding: 10px 32px;
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-cancel:hover {
+            background: #f3f4f6;
+        }
+
+        .btn-remove {
+            background: #ef4444;
+            border: none;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-remove:hover {
+            background: #dc2626;
+        }
+
+        .btn-add {
+            background: transparent;
+            border: 1px dashed #0a66c2;
+            color: #0a66c2;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-add:hover {
+            background: #e8f0fe;
+        }
+
+        /* ============================================================
+           ITEMS MODIFIABLES (expériences, formations)
+           ============================================================ */
+        .editable-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+            gap: 12px;
+        }
+        .editable-item:last-child {
+            border-bottom: none;
+        }
+        .editable-item .item-content {
+            flex: 1;
+        }
+        .editable-item .item-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .editable-item .item-subtitle {
+            font-size: 13px;
+            color: #6b7280;
+        }
+        .editable-item .item-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        /* ============================================================
+           TOAST
+           ============================================================ */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            border-radius: 12px;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 999;
+            font-size: 14px;
+            max-width: 400px;
+            animation: slideIn 0.3s ease;
+        }
+        .toast-success { background: #22c55e; }
+        .toast-error { background: #ef4444; }
+        .toast-info { background: #3b82f6; }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 768px) {
+            .sidebar { width: 300px; right: -340px; padding: 1.5rem 1rem; }
+            .edit-container { padding: 0 12px; }
+        }
+
+        @media (max-width: 480px) {
+            .navbar {
+                padding: 0 12px;
+                flex-wrap: wrap;
+                height: auto;
+                gap: 8px;
+            }
+            .search-bar {
+                max-width: 100%;
+                order: 10;
+                flex-basis: 100%;
+            }
+            .nav-icons { gap: 12px; }
+            .sidebar { width: 280px; right: -300px; padding: 1rem 0.75rem; }
+            .editable-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .editable-item .item-actions {
+                align-self: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR OVERLAY
+     ============================================================ -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- ============================================================
+     SIDEBAR
+     ============================================================ -->
+<div id="sidebar" class="sidebar">
+    <div class="flex justify-between items-center mb-6 flex-shrink-0">
+        <div class="flex items-center">
+            <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+                <span class="text-white font-bold text-sm">MF</span>
+            </div>
+            <span class="ml-3 font-semibold text-gray-900">Menu</span>
+        </div>
+        <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+            <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+        </button>
+    </div>
+
+    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
+        <div class="flex-shrink-0">
+            <img id="sidebar-avatar" src="" alt="Avatar" class="w-10 h-10 rounded-full" style="display:none;">
+            <div id="sidebar-avatar-placeholder" class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold">U</div>
+        </div>
+        <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
+            <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
+        </div>
+    </div>
+
+    <div class="sidebar-content flex-1 overflow-y-auto pb-4">
+        <div class="space-y-1">
+            <a href="/dashboard" class="sidebar-link">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Dashboard</span>
+            </a>
+            <a href="/mindus_forge" class="sidebar-link">
+                <i data-lucide="hammer" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Mindus Forge</span>
+            </a>
+            <a href="/all_project" class="sidebar-link">
+                <i data-lucide="folder" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">My Projects</span>
+            </a>
+            <a href="/explore" class="sidebar-link">
+                <i data-lucide="compass" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Explore Hub</span>
+            </a>
+            <a href="/credits" class="sidebar-link">
+                <i data-lucide="coins" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Credits</span>
+            </a>
+            <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
+                <i data-lucide="crown" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">VIP Access</span>
+            </a>
+            
+            <div class="sidebar-divider"></div>
+
+            <a href="/profile" class="sidebar-link">
+                <i data-lucide="user" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">My Profile</span>
+            </a>
+            <a href="/profile/edit" class="sidebar-link bg-blue-50 text-blue-700 font-medium">
+                <i data-lucide="pencil" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Edit Profile</span>
+            </a>
+
+            <a href="/messages" class="messages-link sidebar-link" id="sidebar-messages-link">
+                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Messages</span>
+                <span id="sidebar-msg-badge" class="msg-badge-small hidden">0</span>
+            </a>
+
+            <a href="/contact" class="contact-link sidebar-link">
+                <i data-lucide="mail" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Contact Support</span>
+                <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
+            </a>
+            
+            <a href="/admin" class="admin-link sidebar-link">
+                <i data-lucide="shield" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Admin Panel</span>
+                <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
+            </a>
+            
+            <div class="sidebar-divider"></div>
+
+            <a href="/parametre" class="sidebar-link">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Settings</span>
+            </a>
+            <a href="/api-keys" class="sidebar-link">
+                <i data-lucide="key" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">API Keys</span>
+            </a>
+            <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Token Guide</span>
+            </a>
+            <a href="/documentation" class="sidebar-link">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Documentation</span>
+            </a>
+            <a href="/about" class="sidebar-link">
+                <i data-lucide="info" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">About</span>
+            </a>
+            <a href="/pricing" class="sidebar-link">
+                <i data-lucide="credit-card" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Pricing</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="sidebar-footer flex-shrink-0 pt-4 border-t border-gray-200 mt-2">
+        <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+            <span class="text-sm font-medium">Logout</span>
+        </a>
+    </div>
+</div>
+
+<!-- ============================================================
+     NAVBAR
+     ============================================================ -->
+<nav class="relative bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-14">
+            <div class="flex items-center space-x-4">
+                <a href="/dashboard">
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
+                </a>
+                
+                <div class="hidden md:flex items-center bg-gray-100 rounded-full px-4 py-1.5 w-64 transition-all focus-within:ring-2 focus-within:ring-blue-500 focus-within:bg-white">
+                    <i data-lucide="search" class="w-4 h-4 text-gray-400 mr-2"></i>
+                    <input type="text" id="searchInput" placeholder="Search profiles..." 
+                           class="bg-transparent border-none outline-none w-full text-sm text-gray-700 placeholder-gray-400"
+                           onkeydown="if(event.key === 'Enter') window.location.href='/search_profile?q='+encodeURIComponent(this.value)">
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-gray-100 rounded-full transition-colors md:hidden" title="Search">
+                    <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
+                </button>
+
+                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span id="nav-msg-badge" class="message-badge hidden">0</span>
+                </a>
+
+                <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span id="notification-count" class="notification-badge hidden">0</span>
+                </button>
+
+                <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                    <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- ============================================================
+     NOTIFICATIONS PANEL
+     ============================================================ -->
+<div id="notifications-container"></div>
+
+<!-- ============================================================
+     MAIN CONTENT - ÉDITION
+     ============================================================ -->
+<main class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    
+    <div class="flex items-center gap-3 mb-6">
+        <a href="/profile" class="text-gray-500 hover:text-gray-700 transition-colors">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </a>
+        <h1 class="text-2xl font-bold text-gray-900">Edit Profile</h1>
+    </div>
+
+    <!-- ============================================================
+         SECTION: INFORMATIONS DE BASE
+         ============================================================ -->
+    <div class="edit-card p-6 mb-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <i data-lucide="user" class="w-5 h-5"></i>
+            Basic Information
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="form-group">
+                <label for="edit-name">Full Name</label>
+                <input type="text" id="edit-name" class="form-control" placeholder="Your full name">
+            </div>
+            <div class="form-group">
+                <label for="edit-headline">Headline / Title</label>
+                <input type="text" id="edit-headline" class="form-control" placeholder="e.g. Lead Product Designer">
+                <div class="form-hint">Your professional title or tagline</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="form-group">
+                <label for="edit-location">Location</label>
+                <input type="text" id="edit-location" class="form-control" placeholder="City, Country">
+            </div>
+            <div class="form-group">
+                <label for="edit-company">Company</label>
+                <input type="text" id="edit-company" class="form-control" placeholder="Your current company">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="edit-bio">Bio</label>
+            <textarea id="edit-bio" class="form-control" rows="4" placeholder="Tell us about yourself..."></textarea>
+            <div class="form-hint">Describe your experience, skills, and what you're passionate about.</div>
+        </div>
+
+        <div class="form-group">
+            <label for="edit-website">Website</label>
+            <input type="url" id="edit-website" class="form-control" placeholder="https://yourwebsite.com">
+        </div>
+
+        <div class="form-group">
+            <label for="edit-phone">Phone (optional)</label>
+            <input type="tel" id="edit-phone" class="form-control" placeholder="+1 234 567 890">
+        </div>
+
+        <div class="form-group">
+            <label for="edit-cover">Cover Image URL</label>
+            <input type="url" id="edit-cover" class="form-control" placeholder="https://example.com/cover.jpg">
+            <div class="form-hint">Enter a URL for your cover image (recommended size: 1200x300)</div>
+        </div>
+
+        <div class="form-group">
+            <label for="edit-avatar">Avatar URL</label>
+            <input type="url" id="edit-avatar" class="form-control" placeholder="https://example.com/avatar.jpg">
+            <div class="form-hint">Enter a URL for your profile picture</div>
+        </div>
+
+        <div class="flex items-center gap-4 mt-4">
+            <button class="btn-save" onclick="saveBasicInfo()">
+                <i data-lucide="save" class="w-4 h-4"></i> Save Changes
+            </button>
+            <a href="/profile" class="btn-cancel">
+                <i data-lucide="x" class="w-4 h-4"></i> Cancel
+            </a>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         SECTION: COMPÉTENCES
+         ============================================================ -->
+    <div class="edit-card p-6 mb-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <i data-lucide="cpu" class="w-5 h-5"></i>
+                Skills
+            </h2>
+            <button class="btn-add" onclick="addSkill()">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Skill
+            </button>
+        </div>
+
+        <div id="skills-container" class="flex flex-wrap gap-2">
+            <!-- Les compétences seront chargées dynamiquement -->
+            <div class="text-gray-400 text-sm">Loading skills...</div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         SECTION: EXPÉRIENCES
+         ============================================================ -->
+    <div class="edit-card p-6 mb-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <i data-lucide="briefcase" class="w-5 h-5"></i>
+                Experience
+            </h2>
+            <button class="btn-add" onclick="showExperienceModal()">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Experience
+            </button>
+        </div>
+
+        <div id="experiences-container">
+            <!-- Les expériences seront chargées dynamiquement -->
+            <div class="text-gray-400 text-sm">Loading experiences...</div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         SECTION: FORMATIONS
+         ============================================================ -->
+    <div class="edit-card p-6 mb-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                Education
+            </h2>
+            <button class="btn-add" onclick="showEducationModal()">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Education
+            </button>
+        </div>
+
+        <div id="educations-container">
+            <!-- Les formations seront chargées dynamiquement -->
+            <div class="text-gray-400 text-sm">Loading education...</div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: AJOUT/MODIFICATION EXPÉRIENCE
+         ============================================================ -->
+    <div id="experienceModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" style="display: none;">
+        <div class="bg-white rounded-xl max-w-lg w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-semibold text-gray-900" id="exp-modal-title">Add Experience</h3>
+                <button onclick="closeModal('experienceModal')" class="text-gray-400 hover:text-gray-600">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="exp-edit-id">
+
+            <div class="form-group">
+                <label for="exp-company">Company *</label>
+                <input type="text" id="exp-company" class="form-control" placeholder="Company name">
+            </div>
+            <div class="form-group">
+                <label for="exp-title">Title *</label>
+                <input type="text" id="exp-title" class="form-control" placeholder="Your job title">
+            </div>
+            <div class="form-group">
+                <label for="exp-logo">Company Logo URL</label>
+                <input type="url" id="exp-logo" class="form-control" placeholder="https://example.com/logo.png">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="form-group">
+                    <label for="exp-start">Start Date *</label>
+                    <input type="date" id="exp-start" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="exp-end">End Date</label>
+                    <input type="date" id="exp-end" class="form-control">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="exp-current"> I currently work here
+                </label>
+            </div>
+            <div class="form-group">
+                <label for="exp-desc">Description</label>
+                <textarea id="exp-desc" class="form-control" rows="3" placeholder="Describe your role and achievements..."></textarea>
+            </div>
+
+            <div class="flex gap-3 mt-4">
+                <button class="btn-save" onclick="saveExperience()">
+                    <i data-lucide="save" class="w-4 h-4"></i> Save
+                </button>
+                <button class="btn-cancel" onclick="closeModal('experienceModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: AJOUT/MODIFICATION FORMATION
+         ============================================================ -->
+    <div id="educationModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" style="display: none;">
+        <div class="bg-white rounded-xl max-w-lg w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-semibold text-gray-900" id="edu-modal-title">Add Education</h3>
+                <button onclick="closeModal('educationModal')" class="text-gray-400 hover:text-gray-600">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <input type="hidden" id="edu-edit-id">
+
+            <div class="form-group">
+                <label for="edu-school">School *</label>
+                <input type="text" id="edu-school" class="form-control" placeholder="School name">
+            </div>
+            <div class="form-group">
+                <label for="edu-degree">Degree</label>
+                <input type="text" id="edu-degree" class="form-control" placeholder="e.g. Bachelor of Science">
+            </div>
+            <div class="form-group">
+                <label for="edu-field">Field of Study</label>
+                <input type="text" id="edu-field" class="form-control" placeholder="e.g. Computer Science">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="form-group">
+                    <label for="edu-start">Start Date *</label>
+                    <input type="date" id="edu-start" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label for="edu-end">End Date</label>
+                    <input type="date" id="edu-end" class="form-control">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="edu-current"> I currently study here
+                </label>
+            </div>
+            <div class="form-group">
+                <label for="edu-desc">Description</label>
+                <textarea id="edu-desc" class="form-control" rows="3" placeholder="Additional details..."></textarea>
+            </div>
+
+            <div class="flex gap-3 mt-4">
+                <button class="btn-save" onclick="saveEducation()">
+                    <i data-lucide="save" class="w-4 h-4"></i> Save
+                </button>
+                <button class="btn-cancel" onclick="closeModal('educationModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center">
+            <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
+        </div>
+    </div>
+</footer>
+
+<!-- ============================================================
+     INCLUSION DU PANEL DE NOTIFICATIONS
+     ============================================================ -->
+{% include 'notifications_panel.html' %}
+
+<!-- ============================================================
+     JAVASCRIPT - LOGIQUE COMPLÈTE
+     ============================================================ -->
+<script>
+    // ============================================================
+    // CONFIGURATION
+    // ============================================================
+    let currentProfile = null;
+    let skillsData = [];
+    let experiencesData = [];
+    let educationsData = [];
+
+    // ============================================================
+    // SIDEBAR FUNCTIONS
+    // ============================================================
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('sidebarOverlay').classList.toggle('open');
+        setTimeout(reinitLucide, 100);
+    }
+    function closeSidebar() {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebarOverlay').classList.remove('open');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+    // ============================================================
+    // LUCIDE INIT
+    // ============================================================
+    function reinitLucide() {
+        setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
+    }
+    function initLucide() {
+        if (window.lucide) lucide.createIcons();
+    }
+
+    // ============================================================
+    // MODAL FUNCTIONS
+    // ============================================================
+    function openModal(id) {
+        document.getElementById(id).style.display = 'flex';
+        setTimeout(initLucide, 50);
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    function showExperienceModal(data) {
+        if (data) {
+            document.getElementById('exp-modal-title').textContent = 'Edit Experience';
+            document.getElementById('exp-edit-id').value = data.id || '';
+            document.getElementById('exp-company').value = data.company || '';
+            document.getElementById('exp-title').value = data.title || '';
+            document.getElementById('exp-logo').value = data.company_logo_url || '';
+            document.getElementById('exp-start').value = data.start_date || '';
+            document.getElementById('exp-end').value = data.end_date || '';
+            document.getElementById('exp-current').checked = data.is_current || false;
+            document.getElementById('exp-desc').value = data.description || '';
+        } else {
+            document.getElementById('exp-modal-title').textContent = 'Add Experience';
+            document.getElementById('exp-edit-id').value = '';
+            document.getElementById('exp-company').value = '';
+            document.getElementById('exp-title').value = '';
+            document.getElementById('exp-logo').value = '';
+            document.getElementById('exp-start').value = '';
+            document.getElementById('exp-end').value = '';
+            document.getElementById('exp-current').checked = false;
+            document.getElementById('exp-desc').value = '';
+        }
+        openModal('experienceModal');
+    }
+
+    function showEducationModal(data) {
+        if (data) {
+            document.getElementById('edu-modal-title').textContent = 'Edit Education';
+            document.getElementById('edu-edit-id').value = data.id || '';
+            document.getElementById('edu-school').value = data.school || '';
+            document.getElementById('edu-degree').value = data.degree || '';
+            document.getElementById('edu-field').value = data.field_of_study || '';
+            document.getElementById('edu-start').value = data.start_date || '';
+            document.getElementById('edu-end').value = data.end_date || '';
+            document.getElementById('edu-current').checked = data.is_current || false;
+            document.getElementById('edu-desc').value = data.description || '';
+        } else {
+            document.getElementById('edu-modal-title').textContent = 'Add Education';
+            document.getElementById('edu-edit-id').value = '';
+            document.getElementById('edu-school').value = '';
+            document.getElementById('edu-degree').value = '';
+            document.getElementById('edu-field').value = '';
+            document.getElementById('edu-start').value = '';
+            document.getElementById('edu-end').value = '';
+            document.getElementById('edu-current').checked = false;
+            document.getElementById('edu-desc').value = '';
+        }
+        openModal('educationModal');
+    }
+
+    // ============================================================
+    // CHARGEMENT DU PROFIL
+    // ============================================================
+    async function loadProfile() {
+        try {
+            const response = await fetch('/api/profile/me');
+            const data = await response.json();
+            
+            if (data.success && data.profile) {
+                currentProfile = data.profile;
+                populateBasicInfo(currentProfile);
+                loadSkills(currentProfile.id);
+                loadExperiences(currentProfile.id);
+                loadEducations(currentProfile.id);
+                updateSidebarUserInfo(currentProfile);
+                return currentProfile;
+            } else {
+                showToast('Failed to load profile: ' + (data.error || 'Unknown error'), 'error');
+                return null;
+            }
+        } catch (error) {
+            console.error('Error loading profile:', error);
+            showToast('Network error loading profile.', 'error');
+            return null;
+        }
+    }
+
+    // ============================================================
+    // POPULATE BASIC INFO
+    // ============================================================
+    function populateBasicInfo(profile) {
+        document.getElementById('edit-name').value = profile.name || '';
+        document.getElementById('edit-headline').value = profile.headline || '';
+        document.getElementById('edit-location').value = profile.location || '';
+        document.getElementById('edit-company').value = profile.company || '';
+        document.getElementById('edit-bio').value = profile.bio || '';
+        document.getElementById('edit-website').value = profile.website || '';
+        document.getElementById('edit-phone').value = profile.phone || '';
+        document.getElementById('edit-cover').value = profile.cover_image_url || '';
+        document.getElementById('edit-avatar').value = profile.avatar_url || '';
+    }
+
+    // ============================================================
+    // SAVE BASIC INFO
+    // ============================================================
+    async function saveBasicInfo() {
+        const data = {
+            name: document.getElementById('edit-name').value.trim(),
+            headline: document.getElementById('edit-headline').value.trim(),
+            location: document.getElementById('edit-location').value.trim(),
+            company: document.getElementById('edit-company').value.trim(),
+            bio: document.getElementById('edit-bio').value.trim(),
+            website: document.getElementById('edit-website').value.trim(),
+            phone: document.getElementById('edit-phone').value.trim(),
+            cover_image_url: document.getElementById('edit-cover').value.trim(),
+            avatar_url: document.getElementById('edit-avatar').value.trim()
+        };
+
+        try {
+            const response = await fetch('/api/profile/me', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+
+            if (result.success) {
+                showToast('Profile updated successfully!', 'success');
+                setTimeout(() => window.location.href = '/profile', 1500);
+            } else {
+                showToast('Error: ' + (result.error || 'Could not update profile'), 'error');
+            }
+        } catch (error) {
+            console.error('Error saving profile:', error);
+            showToast('Network error saving profile.', 'error');
+        }
+    }
+
+    // ============================================================
+    // SKILLS
+    // ============================================================
+    async function loadSkills(userId) {
+        try {
+            const response = await fetch(`/api/profile/${userId}`);
+            const data = await response.json();
+            if (data.success && data.profile) {
+                skillsData = data.profile.skills || [];
+                renderSkills();
+            }
+        } catch (error) {
+            console.error('Error loading skills:', error);
+        }
+    }
+
+    function renderSkills() {
+        const container = document.getElementById('skills-container');
+        if (!skillsData || skillsData.length === 0) {
+            container.innerHTML = `<span class="text-gray-400 text-sm">No skills added yet. Click "Add Skill" to get started.</span>`;
+            return;
+        }
+
+        let html = '';
+        skillsData.forEach(skill => {
+            html += `
+                <span class="skill-tag" style="display:inline-flex; align-items:center; gap:6px; background:#eef3f8; padding:4px 14px; border-radius:20px; font-size:14px; color:#191919;">
+                    ${skill.skill_name}
+                    <span class="endorsement" style="font-size:12px; color:#6b7a8a;">· ${skill.endorsements_count || 0}</span>
+                    <button onclick="removeSkill(${skill.id})" class="text-red-500 hover:text-red-700 text-xs ml-1">✕</button>
+                </span>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    async function addSkill() {
+        const skillName = prompt('Enter skill name:');
+        if (!skillName || skillName.trim().length < 2) return;
+
+        try {
+            const response = await fetch('/api/profile/skills', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ skill_name: skillName.trim() })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                skillsData.push(data.skill);
+                renderSkills();
+                showToast('Skill added successfully!', 'success');
+            } else {
+                showToast('Error: ' + (data.error || 'Could not add skill'), 'error');
+            }
+        } catch (error) {
+            console.error('Error adding skill:', error);
+            showToast('Network error adding skill.', 'error');
+        }
+    }
+
+    async function removeSkill(skillId) {
+        if (!confirm('Remove this skill?')) return;
+
+        try {
+            const response = await fetch(`/api/profile/skills/${skillId}`, {
+                method: 'DELETE'
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                skillsData = skillsData.filter(s => s.id !== skillId);
+                renderSkills();
+                showToast('Skill removed.', 'info');
+            } else {
+                showToast('Error: ' + (data.error || 'Could not remove skill'), 'error');
+            }
+        } catch (error) {
+            console.error('Error removing skill:', error);
+            showToast('Network error removing skill.', 'error');
+        }
+    }
+
+    // ============================================================
+    // EXPERIENCES
+    // ============================================================
+    async function loadExperiences(userId) {
+        try {
+            const response = await fetch(`/api/profile/${userId}`);
+            const data = await response.json();
+            if (data.success && data.profile) {
+                experiencesData = data.profile.experiences || [];
+                renderExperiences();
+            }
+        } catch (error) {
+            console.error('Error loading experiences:', error);
+        }
+    }
+
+    function renderExperiences() {
+        const container = document.getElementById('experiences-container');
+        if (!experiencesData || experiencesData.length === 0) {
+            container.innerHTML = `<div class="text-gray-400 text-sm">No experiences added yet.</div>`;
+            return;
+        }
+
+        let html = '';
+        experiencesData.forEach(exp => {
+            const dateRange = formatDateRange(exp.start_date, exp.end_date, exp.is_current);
+            html += `
+                <div class="editable-item">
+                    <div class="item-content">
+                        <div class="item-title">${exp.title || 'Position'} at ${exp.company || 'Company'}</div>
+                        <div class="item-subtitle">${dateRange}</div>
+                        ${exp.description ? `<div class="text-sm text-gray-600 mt-1">${exp.description}</div>` : ''}
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn-remove" onclick="showExperienceModalForEdit(${exp.id})" style="background:#3b82f6; padding:4px 12px; border-radius:16px; font-size:12px; color:white; border:none; cursor:pointer;">Edit</button>
+                        <button class="btn-remove" onclick="deleteExperience(${exp.id})">✕</button>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    function showExperienceModalForEdit(expId) {
+        const exp = experiencesData.find(e => e.id === expId);
+        if (exp) showExperienceModal(exp);
+    }
+
+    async function saveExperience() {
+        const id = document.getElementById('exp-edit-id').value;
+        const data = {
+            company: document.getElementById('exp-company').value.trim(),
+            title: document.getElementById('exp-title').value.trim(),
+            company_logo_url: document.getElementById('exp-logo').value.trim(),
+            start_date: document.getElementById('exp-start').value,
+            end_date: document.getElementById('exp-current').checked ? null : document.getElementById('exp-end').value,
+            is_current: document.getElementById('exp-current').checked,
+            description: document.getElementById('exp-desc').value.trim()
+        };
+
+        if (!data.company || !data.title || !data.start_date) {
+            showToast('Please fill in required fields (Company, Title, Start Date).', 'error');
+            return;
+        }
+
+        try {
+            let response;
+            if (id) {
+                response = await fetch(`/api/profile/experiences/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            } else {
+                response = await fetch('/api/profile/experiences', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            }
+            const result = await response.json();
+
+            if (result.success) {
+                closeModal('experienceModal');
+                showToast('Experience saved!', 'success');
+                loadExperiences(currentProfile.id);
+            } else {
+                showToast('Error: ' + (result.error || 'Could not save experience'), 'error');
+            }
+        } catch (error) {
+            console.error('Error saving experience:', error);
+            showToast('Network error saving experience.', 'error');
+        }
+    }
+
+    async function deleteExperience(expId) {
+        if (!confirm('Delete this experience?')) return;
+
+        try {
+            const response = await fetch(`/api/profile/experiences/${expId}`, {
+                method: 'DELETE'
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                experiencesData = experiencesData.filter(e => e.id !== expId);
+                renderExperiences();
+                showToast('Experience deleted.', 'info');
+            } else {
+                showToast('Error: ' + (data.error || 'Could not delete experience'), 'error');
+            }
+        } catch (error) {
+            console.error('Error deleting experience:', error);
+            showToast('Network error deleting experience.', 'error');
+        }
+    }
+
+    // ============================================================
+    // EDUCATION
+    // ============================================================
+    async function loadEducations(userId) {
+        try {
+            const response = await fetch(`/api/profile/${userId}`);
+            const data = await response.json();
+            if (data.success && data.profile) {
+                educationsData = data.profile.educations || [];
+                renderEducations();
+            }
+        } catch (error) {
+            console.error('Error loading education:', error);
+        }
+    }
+
+    function renderEducations() {
+        const container = document.getElementById('educations-container');
+        if (!educationsData || educationsData.length === 0) {
+            container.innerHTML = `<div class="text-gray-400 text-sm">No education added yet.</div>`;
+            return;
+        }
+
+        let html = '';
+        educationsData.forEach(edu => {
+            const dateRange = formatDateRange(edu.start_date, edu.end_date, edu.is_current);
+            html += `
+                <div class="editable-item">
+                    <div class="item-content">
+                        <div class="item-title">${edu.degree || 'Degree'} at ${edu.school || 'School'}</div>
+                        <div class="item-subtitle">${dateRange} ${edu.field_of_study ? `· ${edu.field_of_study}` : ''}</div>
+                        ${edu.description ? `<div class="text-sm text-gray-600 mt-1">${edu.description}</div>` : ''}
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn-remove" onclick="showEducationModalForEdit(${edu.id})" style="background:#3b82f6; padding:4px 12px; border-radius:16px; font-size:12px; color:white; border:none; cursor:pointer;">Edit</button>
+                        <button class="btn-remove" onclick="deleteEducation(${edu.id})">✕</button>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    function showEducationModalForEdit(eduId) {
+        const edu = educationsData.find(e => e.id === eduId);
+        if (edu) showEducationModal(edu);
+    }
+
+    async function saveEducation() {
+        const id = document.getElementById('edu-edit-id').value;
+        const data = {
+            school: document.getElementById('edu-school').value.trim(),
+            degree: document.getElementById('edu-degree').value.trim(),
+            field_of_study: document.getElementById('edu-field').value.trim(),
+            start_date: document.getElementById('edu-start').value,
+            end_date: document.getElementById('edu-current').checked ? null : document.getElementById('edu-end').value,
+            is_current: document.getElementById('edu-current').checked,
+            description: document.getElementById('edu-desc').value.trim()
+        };
+
+        if (!data.school || !data.start_date) {
+            showToast('Please fill in required fields (School, Start Date).', 'error');
+            return;
+        }
+
+        try {
+            let response;
+            if (id) {
+                response = await fetch(`/api/profile/educations/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            } else {
+                response = await fetch('/api/profile/educations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            }
+            const result = await response.json();
+
+            if (result.success) {
+                closeModal('educationModal');
+                showToast('Education saved!', 'success');
+                loadEducations(currentProfile.id);
+            } else {
+                showToast('Error: ' + (result.error || 'Could not save education'), 'error');
+            }
+        } catch (error) {
+            console.error('Error saving education:', error);
+            showToast('Network error saving education.', 'error');
+        }
+    }
+
+    async function deleteEducation(eduId) {
+        if (!confirm('Delete this education entry?')) return;
+
+        try {
+            const response = await fetch(`/api/profile/educations/${eduId}`, {
+                method: 'DELETE'
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                educationsData = educationsData.filter(e => e.id !== eduId);
+                renderEducations();
+                showToast('Education deleted.', 'info');
+            } else {
+                showToast('Error: ' + (data.error || 'Could not delete education'), 'error');
+            }
+        } catch (error) {
+            console.error('Error deleting education:', error);
+            showToast('Network error deleting education.', 'error');
+        }
+    }
+
+    // ============================================================
+    // UTILITY FUNCTIONS
+    // ============================================================
+    function formatDateRange(startDate, endDate, isCurrent) {
+        if (!startDate) return '';
+        const start = new Date(startDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        const end = isCurrent ? 'Present' : (endDate ? new Date(endDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '');
+        return `${start} – ${end}`;
+    }
+
+    function updateSidebarUserInfo(profile) {
+        const avatarImg = document.getElementById('sidebar-avatar');
+        const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
+        
+        if (profile.avatar_url) {
+            avatarImg.src = profile.avatar_url;
+            avatarImg.style.display = 'block';
+            avatarPlaceholder.style.display = 'none';
+        } else {
+            avatarImg.style.display = 'none';
+            avatarPlaceholder.style.display = 'flex';
+            avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+        }
+
+        document.getElementById('sidebar-name').textContent = profile.name || 'User';
+        document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+    }
+
+    // ============================================================
+    // TOAST
+    // ============================================================
+    function showToast(message, type = 'info') {
+        const colors = { success: '#22c55e', error: '#ef4444', info: '#3b82f6' };
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.style.background = colors[type] || colors.info;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+
+    // ============================================================
+    // MESSAGES BADGE UPDATE
+    // ============================================================
+    async function updateMessageBadge() {
+        try {
+            const response = await fetch('/api/messages/unread-count');
+            const data = await response.json();
+            if (data.success) {
+                const count = data.count;
+                const navBadge = document.getElementById('nav-msg-badge');
+                const sidebarBadge = document.getElementById('sidebar-msg-badge');
+                
+                if (navBadge) {
+                    navBadge.textContent = count > 0 ? count : '0';
+                    navBadge.classList.toggle('hidden', count === 0);
+                }
+                if (sidebarBadge) {
+                    sidebarBadge.textContent = count > 0 ? count : '0';
+                    sidebarBadge.classList.toggle('hidden', count === 0);
+                }
+            }
+        } catch (error) {
+            console.error('Error updating message badge:', error);
+        }
+    }
+
+    // ============================================================
+    // INITIALISATION
+    // ============================================================
+    window.addEventListener('DOMContentLoaded', () => {
+        loadProfile();
+        updateMessageBadge();
+        setInterval(updateMessageBadge, 30000);
+        setTimeout(initLucide, 100);
+        setTimeout(initLucide, 300);
+    });
+
+    const observer = new MutationObserver(() => {
+        setTimeout(initLucide, 50);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // Réinitialiser Lucide après ouverture des modaux
+    document.querySelectorAll('.modal').forEach(modal => {
+        const observer = new MutationObserver(() => {
+            if (modal.style.display !== 'none') {
+                setTimeout(initLucide, 100);
+            }
+        });
+        observer.observe(modal, { attributes: true, attributeFilter: ['style'] });
+    });
+</script>
+
+</body>
+</html>
