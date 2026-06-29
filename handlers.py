@@ -11,6 +11,7 @@ AVEC SYSTÈME DE NOTIFICATIONS COMPLET
 AVEC GESTION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION (FAST / PRO / ADVANCED)
 AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕🆕🆕 AJOUT DES FONCTIONS DE PRÉSENCE UTILISATEUR POUR LES APPELS
+🆕🆕🆕 AJOUT DES FONCTIONS DE GESTION DES PROFILS PUBLICS
 """
 
 import os
@@ -28,6 +29,14 @@ from typing import List, Dict, Optional, Any
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
 from models import db, User, ChatMessage, ChatSession, UserPersonalToken, Subscription, VipCode, AuthorizedAdmin, Notification
+
+# ============================================================
+# 🆕 IMPORTS POUR LES PROFILS PUBLICS
+# ============================================================
+from models import (
+    UserProfile, UserSkill, UserExperience, 
+    UserEducation, UserRecommendation, UserConnection
+)
 
 # Configuration du logging
 logging.basicConfig(level=logging.INFO)
@@ -2627,7 +2636,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
                 contents = [contents]
             
             for item in contents:
-                if len(all_files) >= max_files:  # ✅ CORRIGÉ - parenthèse supprimée
+                if len(all_files) >= max_files:
                     logger.warning(f"Limite de {max_files} fichiers atteinte")
                     break
                     
@@ -2668,7 +2677,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
             
             files = response.json()
             for file in files:
-                if len(all_files) >= max_files:  # ✅ CORRIGÉ - parenthèse supprimée
+                if len(all_files) >= max_files:
                     break
                     
                 if file['type'] == 'blob':
@@ -2704,7 +2713,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
                     
                     tree = tree_resp.json()
                     for item in tree.get('values', []):
-                        if len(all_files) >= max_files:  # ✅ CORRIGÉ - parenthèse supprimée
+                        if len(all_files) >= max_files:
                             return
                             
                         if item.get('type') == 'commit_file' and not item.get('is_submodule', False):
