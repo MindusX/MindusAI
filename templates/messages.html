@@ -368,6 +368,80 @@
       color: white;
     }
 
+    /* ============================================================
+       STYLES HISTORIQUE DES APPELS
+       ============================================================ */
+    .call-history-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      transition: background 0.15s ease;
+      cursor: default;
+    }
+    .call-history-item:hover {
+      background: #f1f5f9;
+    }
+    .call-history-item .call-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .call-history-item .call-icon.incoming {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+    .call-history-item .call-icon.outgoing {
+      background: #e3f2fd;
+      color: #0a66c2;
+    }
+    .call-history-item .call-icon.missed {
+      background: #ffebee;
+      color: #c62828;
+    }
+    .call-history-item .call-icon.rejected {
+      background: #fff3e0;
+      color: #e65100;
+    }
+    .call-history-item .call-details {
+      flex: 1;
+      min-width: 0;
+    }
+    .call-history-item .call-details .name {
+      font-size: 14px;
+      font-weight: 500;
+      color: #1f2937;
+    }
+    .call-history-item .call-details .meta {
+      font-size: 12px;
+      color: #6b7280;
+    }
+    .call-history-item .call-details .meta i {
+      margin-right: 4px;
+    }
+    .call-history-item .call-time {
+      font-size: 11px;
+      color: #9ca3af;
+      flex-shrink: 0;
+    }
+    .call-history-empty {
+      text-align: center;
+      padding: 30px 20px;
+      color: #9ca3af;
+    }
+    .call-history-empty i {
+      font-size: 32px;
+      margin-bottom: 10px;
+      display: block;
+      color: #d1d5db;
+    }
+
     @media (max-width: 640px) {
       #localVideo {
         width: 100px;
@@ -454,7 +528,7 @@
       </div>
 
       <!-- ============================================================
-      HEADER RIGHT: ICÔNES D'APPEL + PROFIL
+      HEADER RIGHT: ICÔNES D'APPEL + PROFIL + HISTORIQUE
       ============================================================ -->
       <div class="flex items-center gap-1 text-gray-500 flex-shrink-0">
         <!-- Appel Audio -->
@@ -464,6 +538,10 @@
         <!-- Appel Vidéo -->
         <button id="callVideoBtn" class="hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed" title="Video call" disabled>
           <i class="fas fa-video text-lg"></i>
+        </button>
+        <!-- Historique des appels -->
+        <button id="callHistoryBtn" class="hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100" title="Call history">
+          <i class="fas fa-history text-lg"></i>
         </button>
         <!-- Profil -->
         <a href="/profile" class="hover:text-[#0a66c2] transition flex items-center justify-center p-2 rounded-full hover:bg-gray-100" title="View Profile">
@@ -544,6 +622,24 @@ INCOMING CALL OVERLAY – Appel entrant
 </div>
 
 <!-- ============================================================
+CALL HISTORY MODAL
+============================================================ -->
+<div id="callHistoryModal" class="fixed inset-0 bg-white hidden flex-col z-50 transition-all duration-200 w-full h-full">
+  <div class="flex items-center gap-3 p-4 border-b border-gray-200 bg-white flex-shrink-0">
+    <button id="closeHistoryBtn" class="text-gray-600 hover:text-[#0a66c2] transition text-xl px-2">
+      <i class="fas fa-arrow-left"></i>
+    </button>
+    <h2 class="text-lg font-semibold text-gray-800">Call History</h2>
+  </div>
+  <div class="flex-1 overflow-y-auto bg-gray-50 p-4" id="callHistoryList">
+    <div class="call-history-empty">
+      <i class="fas fa-phone-slash"></i>
+      <p>No call history yet</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
 TOAST NOTIFICATION
 ============================================================ -->
 <div id="toastNotification" class="toast-notification">
@@ -616,6 +712,10 @@ JAVASCRIPT – Messaging + Appels
   // Appels
   const callAudioBtn = document.getElementById('callAudioBtn');
   const callVideoBtn = document.getElementById('callVideoBtn');
+  const callHistoryBtn = document.getElementById('callHistoryBtn');
+  const callHistoryModal = document.getElementById('callHistoryModal');
+  const closeHistoryBtn = document.getElementById('closeHistoryBtn');
+  const callHistoryList = document.getElementById('callHistoryList');
   const callOverlay = document.getElementById('callOverlay');
   const callCloseBtn = document.getElementById('callCloseBtn');
   const callEndBtn = document.getElementById('callEndBtn');
@@ -790,10 +890,9 @@ JAVASCRIPT – Messaging + Appels
   }
 
   // ============================================================
-  // SELECT CONVERSATION (MANUELLE – UNIQUEMENT SUR CLIC)
+  // SELECT CONVERSATION
   // ============================================================
   async function selectConversation(uuid) {
-    // Ne rien faire si c'est déjà la conversation active
     if (uuid === currentConversationUuid) return;
 
     currentConversationUuid = uuid;
@@ -802,7 +901,6 @@ JAVASCRIPT – Messaging + Appels
       currentOtherUser = conv.other_user;
       updateChatHeader(conv);
 
-      // Activer les boutons d'appel
       callAudioBtn.disabled = false;
       callVideoBtn.disabled = false;
 
@@ -983,7 +1081,6 @@ JAVASCRIPT – Messaging + Appels
         await loadConversations();
         const conv = conversations.find(c => c.uuid === data.conversation.uuid);
         if (conv) {
-          // Sélectionner manuellement la nouvelle conversation
           await selectConversation(conv.uuid);
         }
         closeNewChatModal();
@@ -1082,6 +1179,95 @@ JAVASCRIPT – Messaging + Appels
   function closeNewChatModal() {
     newChatModal.classList.add('hidden');
     newChatModal.classList.remove('flex');
+  }
+
+  // ============================================================
+  // CALL HISTORY
+  // ============================================================
+  async function loadCallHistory() {
+    try {
+      const data = await apiFetch('/api/calls/history?limit=50');
+      if (data.success && data.history && data.history.length > 0) {
+        renderCallHistory(data.history);
+      } else {
+        callHistoryList.innerHTML = `
+          <div class="call-history-empty">
+            <i class="fas fa-phone-slash"></i>
+            <p>No call history yet</p>
+          </div>
+        `;
+      }
+    } catch (error) {
+      console.error('Error loading call history:', error);
+      callHistoryList.innerHTML = `
+        <div class="call-history-empty">
+          <i class="fas fa-exclamation-circle"></i>
+          <p>Failed to load call history</p>
+        </div>
+      `;
+    }
+  }
+
+  function renderCallHistory(history) {
+    let html = '';
+    history.forEach(call => {
+      const isCaller = call.is_caller || false;
+      const status = call.status || 'ended';
+      const otherUser = call.other_user || { name: 'Unknown', username: 'unknown' };
+      const duration = call.duration_seconds || 0;
+      const createdAt = call.created_at ? formatTime(call.created_at) : '';
+
+      let iconClass = 'outgoing';
+      let iconName = 'fa-phone';
+      let statusText = '';
+
+      if (status === 'missed') {
+        iconClass = 'missed';
+        iconName = 'fa-phone-slash';
+        statusText = 'Missed';
+      } else if (status === 'rejected') {
+        iconClass = 'rejected';
+        iconName = 'fa-phone';
+        statusText = 'Rejected';
+      } else if (status === 'ended') {
+        if (isCaller) {
+          iconClass = 'outgoing';
+          iconName = 'fa-phone';
+          statusText = duration > 0 ? `${formatDuration(duration)}` : 'Ended';
+        } else {
+          iconClass = 'incoming';
+          iconName = 'fa-phone';
+          statusText = duration > 0 ? `${formatDuration(duration)}` : 'Ended';
+        }
+      }
+
+      html += `
+        <div class="call-history-item">
+          <div class="call-icon ${iconClass}">
+            <i class="fas ${iconName}"></i>
+          </div>
+          <div class="call-details">
+            <div class="name">${escapeHtml(otherUser.name || otherUser.username || 'Unknown')}</div>
+            <div class="meta">
+              <i class="fas fa-${isCaller ? 'arrow-right' : 'arrow-left'}"></i>
+              ${isCaller ? 'Outgoing' : 'Incoming'} · ${statusText}
+            </div>
+          </div>
+          <div class="call-time">${createdAt}</div>
+        </div>
+      `;
+    });
+
+    callHistoryList.innerHTML = html;
+  }
+
+  function formatDuration(seconds) {
+    if (seconds < 60) {
+      return `${seconds}s`;
+    }
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}m ${secs}s`;
   }
 
   // ============================================================
@@ -1560,6 +1746,8 @@ JAVASCRIPT – Messaging + Appels
           closeCallOverlay();
           closeIncomingCallUI();
           showToast('Appel terminé', 'fa-phone-slash');
+          // Rafraîchir l'historique
+          loadCallHistory();
         },
         onRemoteStream: (stream) => {
           remoteVideo.srcObject = stream;
@@ -1678,6 +1866,23 @@ JAVASCRIPT – Messaging + Appels
     }
   }
 
+  // ---- Démarrer l'audio context au clic ----
+  function initAudioContext() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') {
+        ctx.resume();
+      }
+    } catch (e) {
+      console.warn('Audio context not available');
+    }
+  }
+
+  document.addEventListener('click', function initAudio() {
+    initAudioContext();
+    document.removeEventListener('click', initAudio);
+  }, { once: true });
+
   async function startCall(type) {
     if (!currentOtherUser) {
       showToast('Sélectionnez une conversation d\'abord', 'fa-exclamation-circle');
@@ -1729,6 +1934,26 @@ JAVASCRIPT – Messaging + Appels
 
   callAudioBtn.addEventListener('click', () => startCall('audio'));
   callVideoBtn.addEventListener('click', () => startCall('video'));
+
+  // Historique des appels
+  callHistoryBtn.addEventListener('click', async () => {
+    callHistoryModal.classList.remove('hidden');
+    callHistoryModal.classList.add('flex');
+    await loadCallHistory();
+  });
+
+  closeHistoryBtn.addEventListener('click', () => {
+    callHistoryModal.classList.add('hidden');
+    callHistoryModal.classList.remove('flex');
+  });
+
+  // Fermer l'historique avec Escape
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && !callHistoryModal.classList.contains('hidden')) {
+      callHistoryModal.classList.add('hidden');
+      callHistoryModal.classList.remove('flex');
+    }
+  });
 
   callEndBtn.addEventListener('click', () => {
     if (callClientInstance) {
@@ -1919,8 +2144,7 @@ JAVASCRIPT – Messaging + Appels
       }
     }
 
-    // ⚠️ NE PAS OUVRIR AUTOMATIQUEMENT UNE CONVERSATION
-    // On affiche simplement l'état vide
+    // État vide
     messageContainer.innerHTML = `
       <div class="text-center text-gray-400 text-sm py-10">
         <i class="fas fa-inbox text-4xl block mb-3 text-gray-300"></i>
@@ -1948,7 +2172,8 @@ JAVASCRIPT – Messaging + Appels
     searchUsers,
     currentConversationUuid,
     callClient: callClientInstance,
-    startCall
+    startCall,
+    loadCallHistory
   };
 
   init();
