@@ -5,6 +5,7 @@ Endpoints Flask pour la gestion des appels.
 
 from flask import Blueprint, request, jsonify, session
 import logging
+import os
 
 from handlers import login_required
 from call_handlers import (
@@ -248,7 +249,7 @@ def api_cleanup_calls():
 
 
 # ============================================================
-# ROUTE DE SIGNALISATION (WebSocket - à implémenter séparément)
+# ROUTE DE SIGNALISATION (WebSocket)
 # ============================================================
 
 @call_bp.route('/signaling/info', methods=['GET'])
@@ -256,12 +257,22 @@ def api_cleanup_calls():
 def api_get_signaling_info():
     """
     Retourne les informations de connexion au serveur de signalisation.
+    L'URL est configurable via la variable d'environnement SIGNALING_URL.
+    Par défaut: wss://mindus-signaling.onrender.com/signaling
     """
     try:
         user_id = session.get('user_id')
         
-        # URL du serveur de signalisation (à configurer)
-        signaling_url = 'wss://mindushub.onrender.com/signaling'
+        # ============================================================
+        # 🔥 CORRECTION : Utiliser le serveur de signalisation dédié
+        # ============================================================
+        # Lire l'URL depuis les variables d'environnement ou utiliser la valeur par défaut
+        signaling_url = os.environ.get(
+            'SIGNALING_URL', 
+            'wss://mindus-signaling.onrender.com/signaling'
+        )
+        
+        logger.info(f"🔗 Signaling URL: {signaling_url}")
         
         return jsonify({
             'success': True,
