@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mindus Forge · Search</title>
+    <!-- Font Awesome 6 (free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: #f3f2f0;
+            color: #191919;
+            line-height: 1.5;
+        }
+        /* ----- navbar (linkedin style) ----- */
+        .navbar {
+            background: white;
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e0e0e0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+        .logo-container {
+            display: flex;
+            align-items: center;
+        }
+        .logo-icon {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0a66c2;
+            background: white;
+            padding: 4px 8px;
+            border-radius: 8px;
+            letter-spacing: -0.5px;
+        }
+        .logo-icon i {
+            color: #0a66c2;
+            margin-right: 4px;
+        }
+        .logo-text {
+            font-weight: 600;
+            font-size: 18px;
+            color: #0a66c2;
+            letter-spacing: -0.3px;
+        }
+        .search-bar {
+            background: #eef3f8;
+            border-radius: 24px;
+            padding: 6px 16px;
+            display: flex;
+            align-items: center;
+            flex: 1;
+            max-width: 480px;
+            border: 1px solid transparent;
+            transition: 0.2s;
+        }
+        .search-bar i {
+            color: #6b7a8a;
+            font-size: 16px;
+            margin-right: 8px;
+        }
+        .search-bar input {
+            border: none;
+            background: transparent;
+            outline: none;
+            width: 100%;
+            font-size: 14px;
+            color: #191919;
+        }
+        .search-bar input::placeholder {
+            color: #6b7a8a;
+            font-weight: 400;
+        }
+        .nav-icons {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+        .nav-icons i {
+            font-size: 22px;
+            color: #5c6b7a;
+            cursor: default;
+        }
+        .nav-icons i:hover {
+            color: #0a66c2;
+        }
+        .nav-profile-pic {
+            width: 32px;
+            height: 32px;
+            background: #b0b9c4;
+            border-radius: 50%;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%235c6b7a"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/></svg>');
+            background-size: 70%;
+            background-position: center 60%;
+            background-repeat: no-repeat;
+            background-color: #d0d7de;
+            border: 1px solid #ccc;
+        }
+        /* ----- main layout (search results) ----- */
+        .search-container {
+            max-width: 1280px;
+            margin: 24px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 28px;
+        }
+        /* filter sidebar */
+        .filter-sidebar {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e6e9ec;
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 84px;
+        }
+        .filter-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            letter-spacing: -0.2px;
+        }
+        .filter-group {
+            margin-bottom: 20px;
+        }
+        .filter-group label {
+            font-weight: 600;
+            font-size: 14px;
+            color: #191919;
+            display: block;
+            margin-bottom: 6px;
+        }
+        .filter-group input, .filter-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d0d7de;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            color: #191919;
+        }
+        .filter-group input::placeholder {
+            color: #6b7a8a;
+        }
+        .filter-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 6px 0;
+            font-size: 14px;
+            color: #2c3e50;
+        }
+        .filter-check input {
+            width: auto;
+        }
+        .filter-divider {
+            border: none;
+            border-top: 1px solid #e6e9ec;
+            margin: 16px 0;
+        }
+        .filter-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .filter-actions span {
+            padding: 6px 16px;
+            border-radius: 24px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: default;
+            background: #eef3f8;
+            color: #191919;
+        }
+        .filter-actions .apply {
+            background: #0a66c2;
+            color: white;
+        }
+        /* results grid */
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .results-header h2 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+        .results-header span {
+            color: #6b7a8a;
+            font-size: 14px;
+        }
+        .results-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .result-card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e6e9ec;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: 0.1s;
+            flex-wrap: wrap;
+        }
+        .result-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #d0d7de;
+            flex-shrink: 0;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%235c6b7a"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/></svg>');
+            background-size: 60%;
+            background-position: center 55%;
+            background-repeat: no-repeat;
+            background-color: #e1e8ee;
+        }
+        .result-info {
+            flex: 1;
+            min-width: 160px;
+        }
+        .result-name {
+            font-weight: 600;
+            font-size: 18px;
+        }
+        .result-headline {
+            font-size: 14px;
+            color: #2c3e50;
+        }
+        .result-location {
+            font-size: 13px;
+            color: #6b7a8a;
+            margin-top: 2px;
+        }
+        .result-actions {
+            display: flex;
+            gap: 10px;
+            margin-left: auto;
+            flex-wrap: wrap;
+        }
+        .btn-connect {
+            background: #0a66c2;
+            border: none;
+            color: white;
+            padding: 6px 20px;
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: default;
+        }
+        .btn-message {
+            background: transparent;
+            border: 1px solid #0a66c2;
+            color: #0a66c2;
+            padding: 6px 20px;
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: default;
+        }
+        .btn-connect i, .btn-message i {
+            margin-right: 6px;
+        }
+        .badge-forge {
+            background: #f1f5f9;
+            border-radius: 40px;
+            padding: 2px 12px;
+            font-size: 11px;
+            color: #0a66c2;
+            border: 1px solid #d0d7de;
+            display: inline-block;
+            margin-left: 6px;
+        }
+        @media (max-width: 860px) {
+            .search-container {
+                grid-template-columns: 1fr;
+            }
+            .filter-sidebar {
+                position: relative;
+                top: 0;
+            }
+            .result-card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .result-actions {
+                margin-left: 0;
+                width: 100%;
+                justify-content: flex-start;
+            }
+            .search-bar {
+                max-width: 200px;
+            }
+        }
+        @media (max-width: 480px) {
+            .navbar {
+                padding: 0 12px;
+                flex-wrap: wrap;
+                height: auto;
+                gap: 8px;
+            }
+            .search-bar {
+                max-width: 100%;
+                order: 10;
+            }
+            .nav-icons {
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- navbar -->
+    <nav class="navbar">
+        <div class="nav-left">
+            <div class="logo-container">
+                <span class="logo-icon"><i class="fas fa-hammer"></i>M</span>
+                <span class="logo-text">indus</span>
+            </div>
+            <div class="search-bar">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Search Forge talent..." value="Product Designer">
+            </div>
+        </div>
+        <div class="nav-icons">
+            <i class="fas fa-home"></i>
+            <i class="fas fa-users"></i>
+            <i class="fas fa-briefcase"></i>
+            <i class="fas fa-comment-dots"></i>
+            <i class="fas fa-bell"></i>
+            <div class="nav-profile-pic"></div>
+        </div>
+    </nav>
+
+    <div class="search-container">
+        <!-- filters sidebar -->
+        <aside class="filter-sidebar">
+            <div class="filter-title"><i class="fas fa-sliders-h" style="margin-right: 8px;"></i>Filters</div>
+            
+            <div class="filter-group">
+                <label>Job Title</label>
+                <input type="text" placeholder="e.g. Designer" value="Product Designer">
+            </div>
+            <div class="filter-group">
+                <label>Location</label>
+                <input type="text" placeholder="City, region" value="San Francisco">
+            </div>
+            <div class="filter-group">
+                <label>Company</label>
+                <input type="text" placeholder="Company name">
+            </div>
+            <div class="filter-group">
+                <label>Skills</label>
+                <input type="text" placeholder="e.g. Figma, UX">
+            </div>
+            
+            <hr class="filter-divider">
+            
+            <div class="filter-group">
+                <label>Connections</label>
+                <div class="filter-check"><input type="checkbox"> 1st</div>
+                <div class="filter-check"><input type="checkbox" checked> 2nd</div>
+                <div class="filter-check"><input type="checkbox"> 3rd</div>
+            </div>
+            
+            <div class="filter-group">
+                <label>Availability</label>
+                <div class="filter-check"><input type="checkbox" checked> Open to work</div>
+                <div class="filter-check"><input type="checkbox"> Active now</div>
+            </div>
+            
+            <hr class="filter-divider">
+            
+            <div class="filter-actions">
+                <span class="apply">Apply</span>
+                <span>Clear</span>
+            </div>
+        </aside>
+
+        <!-- results -->
+        <section>
+            <div class="results-header">
+                <h2>9 results <span style="font-weight: 400; font-size: 16px; margin-left: 8px;">for "Product Designer"</span></h2>
+                <span><i class="fas fa-sort"></i> Relevance</span>
+            </div>
+
+            <div class="results-grid">
+                <!-- result card 1 -->
+                <div class="result-card">
+                    <div class="result-avatar"></div>
+                    <div class="result-info">
+                        <div class="result-name">Alexandra Forge <span class="badge-forge">Forge</span></div>
+                        <div class="result-headline">Lead Product Designer at Mindus Forge</div>
+                        <div class="result-location"><i class="fas fa-map-pin"></i> San Francisco, CA</div>
+                    </div>
+                    <div class="result-actions">
+                        <span class="btn-connect"><i class="fas fa-user-plus"></i> Connect</span>
+                        <span class="btn-message"><i class="fas fa-comment"></i> Message</span>
+                    </div>
+                </div>
+
+                <!-- result card 2 -->
+                <div class="result-card">
+                    <div class="result-avatar"></div>
+                    <div class="result-info">
+                        <div class="result-name">Marcus Velez</div>
+                        <div class="result-headline">Senior UX Designer · Forge Studio</div>
+                        <div class="result-location"><i class="fas fa-map-pin"></i> Austin, TX</div>
+                    </div>
+                    <div class="result-actions">
+                        <span class="btn-connect"><i class="fas fa-user-plus"></i> Connect</span>
+                        <span class="btn-message"><i class="fas fa-comment"></i> Message</span>
+                    </div>
+                </div>
+
+                <!-- result card 3 -->
+                <div class="result-card">
+                    <div class="result-avatar"></div>
+                    <div class="result-info">
+                        <div class="result-name">Sophia Chen <span class="badge-forge">Forge</span></div>
+                        <div class="result-headline">Product Ops · Mindus Forge</div>
+                        <div class="result-location"><i class="fas fa-map-pin"></i> New York, NY</div>
+                    </div>
+                    <div class="result-actions">
+                        <span class="btn-connect"><i class="fas fa-user-plus"></i> Connect</span>
+                        <span class="btn-message"><i class="fas fa-comment"></i> Message</span>
+                    </div>
+                </div>
+
+                <!-- result card 4 -->
+                <div class="result-card">
+                    <div class="result-avatar"></div>
+                    <div class="result-info">
+                        <div class="result-name">James K. Park</div>
+                        <div class="result-headline">Design Lead · Forge AI</div>
+                        <div class="result-location"><i class="fas fa-map-pin"></i> Seattle, WA</div>
+                    </div>
+                    <div class="result-actions">
+                        <span class="btn-connect"><i class="fas fa-user-plus"></i> Connect</span>
+                        <span class="btn-message"><i class="fas fa-comment"></i> Message</span>
+                    </div>
+                </div>
+
+                <!-- result card 5 -->
+                <div class="result-card">
+                    <div class="result-avatar"></div>
+                    <div class="result-info">
+                        <div class="result-name">Elena R. <span class="badge-forge">Forge</span></div>
+                        <div class="result-headline">Product Designer · Mindus Forge</div>
+                        <div class="result-location"><i class="fas fa-map-pin"></i> Los Angeles, CA</div>
+                    </div>
+                    <div class="result-actions">
+                        <span class="btn-connect"><i class="fas fa-user-plus"></i> Connect</span>
+                        <span class="btn-message"><i class="fas fa-comment"></i> Message</span>
+                    </div>
+                </div>
+
+                <!-- result card 6 -->
+                <div class="result-card">
+                    <div class="result-avatar"></div>
+                    <div class="result-info">
+                        <div class="result-name">David Okafor</div>
+                        <div class="result-headline">UX/UI Designer · Freelance</div>
+                        <div class="result-location"><i class="fas fa-map-pin"></i> Chicago, IL</div>
+                    </div>
+                    <div class="result-actions">
+                        <span class="btn-connect"><i class="fas fa-user-plus"></i> Connect</span>
+                        <span class="btn-message"><i class="fas fa-comment"></i> Message</span>
+                    </div>
+                </div>
+
+                <!-- result card 7 -->
+                <div class="result-card">
+                    <div class="result-avatar"></div>
+                    <div class="result-info">
+                        <div class="result-name">Maya Singh <span class="badge-forge">Forge</span></div>
+                        <div class="result-headline">Design Researcher · Mindus Forge</div>
+                        <div class="result-location"><i class="fas fa-map-pin"></i> Boston, MA</div>
+                    </div>
+                    <div class="result-actions">
+                        <span class="btn-connect"><i class="fas fa-user-plus"></i> Connect</span>
+                        <span class="btn-message"><i class="fas fa-comment"></i> Message</span>
+                    </div>
+                </div>
+
+                <!-- result card 8 -->
+                <div class="result-card">
+                    <div class="result-avatar"></div>
+                    <div class="result-info">
+                        <div class="result-name">Tomás G.</div>
+                        <div class="result-headline">Product Designer · Forge Studio</div>
+                        <div class="result-location"><i class="fas fa-map-pin"></i> Miami, FL</div>
+                    </div>
+                    <div class="result-actions">
+                        <span class="btn-connect"><i class="fas fa-user-plus"></i> Connect</span>
+                        <span class="btn-message"><i class="fas fa-comment"></i> Message</span>
+                    </div>
+                </div>
+
+                <!-- result card 9 -->
+                <div class="result-card">
+                    <div class="result-avatar"></div>
+                    <div class="result-info">
+                        <div class="result-name">Priya Mehta</div>
+                        <div class="result-headline">Senior Product Designer · Forge AI</div>
+                        <div class="result-location"><i class="fas fa-map-pin"></i> Denver, CO</div>
+                    </div>
+                    <div class="result-actions">
+                        <span class="btn-connect"><i class="fas fa-user-plus"></i> Connect</span>
+                        <span class="btn-message"><i class="fas fa-comment"></i> Message</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</body>
+</html>
