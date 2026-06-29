@@ -595,7 +595,9 @@ with app.app_context():
                            'api_provider_keys', 'model_fallback_chain', 'api_usage_logs',
                            'generation_tasks',
                            'direct_conversations', 'direct_messages',
-                           'call_sessions']  # 🆕🆕🆕 Ajout des tables d'appels
+                           'call_sessions',
+                           'user_profiles', 'user_skills', 'user_experiences',
+                           'user_educations', 'user_recommendations', 'user_connections']  # 🆕🆕🆕 Ajout des tables de profils
         
         for table in important_tables:
             if table in tables:
@@ -780,6 +782,137 @@ with app.app_context():
                 
         except Exception as migrate_error:
             logger.warning(f"⚠️ Migration call_sessions non nécessaire: {migrate_error}")
+        
+        # ============================================================
+        # 🆕🆕🆕 NOUVELLES MIGRATIONS: Tables de profils publics
+        # ============================================================
+        
+        # Table user_profiles
+        if 'user_profiles' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_profiles'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_profiles (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE UNIQUE,
+                    cover_image_url TEXT,
+                    headline VARCHAR(255),
+                    is_public BOOLEAN DEFAULT TRUE,
+                    connections_count INTEGER DEFAULT 0,
+                    last_active_at TIMESTAMP DEFAULT NOW(),
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_user_profiles_user ON user_profiles(user_id);
+                CREATE INDEX IF NOT EXISTS idx_user_profiles_public ON user_profiles(is_public);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_profiles' créée")
+        
+        # Table user_skills
+        if 'user_skills' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_skills'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_skills (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    skill_name VARCHAR(100) NOT NULL,
+                    endorsements_count INTEGER DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW(),
+                    UNIQUE(user_id, skill_name)
+                );
+                CREATE INDEX IF NOT EXISTS idx_user_skills_name ON user_skills(skill_name);
+                CREATE INDEX IF NOT EXISTS idx_user_skills_user ON user_skills(user_id);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_skills' créée")
+        
+        # Table user_experiences
+        if 'user_experiences' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_experiences'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_experiences (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    company VARCHAR(255) NOT NULL,
+                    title VARCHAR(255) NOT NULL,
+                    company_logo_url TEXT,
+                    start_date DATE NOT NULL,
+                    end_date DATE,
+                    description TEXT,
+                    is_current BOOLEAN DEFAULT FALSE,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_user_experiences_user ON user_experiences(user_id);
+                CREATE INDEX IF NOT EXISTS idx_user_experiences_company ON user_experiences(company);
+                CREATE INDEX IF NOT EXISTS idx_user_experiences_start_date ON user_experiences(start_date);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_experiences' créée")
+        
+        # Table user_educations
+        if 'user_educations' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_educations'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_educations (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    school VARCHAR(255) NOT NULL,
+                    degree VARCHAR(255),
+                    field_of_study VARCHAR(255),
+                    start_date DATE NOT NULL,
+                    end_date DATE,
+                    description TEXT,
+                    is_current BOOLEAN DEFAULT FALSE,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_user_educations_user ON user_educations(user_id);
+                CREATE INDEX IF NOT EXISTS idx_user_educations_school ON user_educations(school);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_educations' créée")
+        
+        # Table user_recommendations
+        if 'user_recommendations' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_recommendations'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_recommendations (
+                    id SERIAL PRIMARY KEY,
+                    from_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    to_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    content TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_user_recommendations_from ON user_recommendations(from_user_id);
+                CREATE INDEX IF NOT EXISTS idx_user_recommendations_to ON user_recommendations(to_user_id);
+                CREATE INDEX IF NOT EXISTS idx_user_recommendations_created ON user_recommendations(created_at);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_recommendations' créée")
+        
+        # Table user_connections
+        if 'user_connections' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_connections'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_connections (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    connected_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    status VARCHAR(50) DEFAULT 'pending',
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    accepted_at TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT NOW(),
+                    UNIQUE(user_id, connected_user_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_user_connections_user ON user_connections(user_id);
+                CREATE INDEX IF NOT EXISTS idx_user_connections_connected ON user_connections(connected_user_id);
+                CREATE INDEX IF NOT EXISTS idx_user_connections_status ON user_connections(status);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_connections' créée")
         
         # ============================================================
         # ⭐ NOUVELLE MIGRATION: Mettre à jour les crédits des utilisateurs existants
@@ -976,6 +1109,16 @@ def register_blueprints():
         logger.info("📞 Blueprint Calls enregistré (préfixe /api/calls)")
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Calls: {e}")
+    
+    # ============================================================
+    # 🆕🆕🆕 NOUVEAU BLUEPRINT: PROFILS PUBLICS
+    # ============================================================
+    try:
+        from profile_routes import profile_bp
+        app.register_blueprint(profile_bp)
+        logger.info("👤 Blueprint Profiles enregistré (préfixe /api/profile)")
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur blueprint Profiles: {e}")
 
 # Initialiser les routes
 init_routes(app)
@@ -1017,6 +1160,12 @@ logger.info(f"📧 Assigned Email VIP: {'✅' if 'assigned_email' in db.metadata
 logger.info(f"⏸️ Generation Tasks (Continue): {'✅' if 'generation_tasks' in db.metadata.tables else '❌'}")
 logger.info(f"💬 Direct Messages: {'✅' if 'direct_conversations' in db.metadata.tables else '❌'}")
 logger.info(f"📞 Call Sessions: {'✅' if 'call_sessions' in db.metadata.tables else '❌'}")
+logger.info(f"👤 User Profiles: {'✅' if 'user_profiles' in db.metadata.tables else '❌'}")
+logger.info(f"📋 User Skills: {'✅' if 'user_skills' in db.metadata.tables else '❌'}")
+logger.info(f"💼 User Experiences: {'✅' if 'user_experiences' in db.metadata.tables else '❌'}")
+logger.info(f"🎓 User Educations: {'✅' if 'user_educations' in db.metadata.tables else '❌'}")
+logger.info(f"⭐ User Recommendations: {'✅' if 'user_recommendations' in db.metadata.tables else '❌'}")
+logger.info(f"🔗 User Connections: {'✅' if 'user_connections' in db.metadata.tables else '❌'}")
 
 # ============================================================
 # CORRECTION: Vérification de la colonne preferred_generation_level
@@ -1104,6 +1253,26 @@ with app.app_context():
         logger.info(f"📞 Call Sessions: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification table call_sessions: {e}")
 
+# ============================================================
+# 🆕🆕🆕 Vérification des tables de profils publics
+# ============================================================
+with app.app_context():
+    try:
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
+        
+        profile_tables = ['user_profiles', 'user_skills', 'user_experiences', 'user_educations', 'user_recommendations', 'user_connections']
+        for table_name in profile_tables:
+            exists = table_name in tables
+            logger.info(f"👤 {table_name}: {'✅' if exists else '❌'}")
+            if exists:
+                count = db.session.execute(text(f"SELECT COUNT(*) FROM {table_name}")).scalar()
+                logger.info(f"   📊 {count} enregistrements dans {table_name}")
+                
+    except Exception as e:
+        logger.info(f"👤 Profile Tables: ❌ (non vérifié)")
+        logger.warning(f"⚠️ Erreur vérification tables de profils: {e}")
+
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
@@ -1133,6 +1302,14 @@ logger.info("   - Signalisation WebRTC peer-to-peer")
 logger.info("   - Notifications d'appels entrants")
 logger.info("   - Historique des appels")
 logger.info("   - Nettoyage automatique des appels expirés")
+logger.info("👤 Profils Publics: Les utilisateurs peuvent gérer leur profil public comme LinkedIn")
+logger.info("   - Photo de couverture et headline")
+logger.info("   - Compétences avec endorsements")
+logger.info("   - Expériences professionnelles")
+logger.info("   - Formations")
+logger.info("   - Recommandations")
+logger.info("   - Connexions (réseau)")
+logger.info("   - Recherche avancée de profils")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
