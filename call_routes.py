@@ -199,6 +199,7 @@ def api_get_incoming_calls():
 def api_get_call_history():
     """
     Récupère l'historique des appels de l'utilisateur.
+    Inclut les appels manqués (missed).
     
     Query params:
         limit: Nombre maximum d'appels (défaut: 50)
@@ -249,7 +250,7 @@ def api_cleanup_calls():
 
 
 # ============================================================
-# ROUTE DE SIGNALISATION (WebSocket)
+# ROUTE DE SIGNALISATION
 # ============================================================
 
 @call_bp.route('/signaling/info', methods=['GET'])
@@ -257,22 +258,15 @@ def api_cleanup_calls():
 def api_get_signaling_info():
     """
     Retourne les informations de connexion au serveur de signalisation.
-    L'URL est configurable via la variable d'environnement SIGNALING_URL.
-    Par défaut: wss://mindus-signaling.onrender.com/signaling
     """
     try:
         user_id = session.get('user_id')
         
-        # ============================================================
-        # 🔥 CORRECTION : Utiliser le serveur de signalisation dédié
-        # ============================================================
-        # Lire l'URL depuis les variables d'environnement ou utiliser la valeur par défaut
+        # URL du serveur de signalisation (configurable)
         signaling_url = os.environ.get(
-            'SIGNALING_URL', 
+            'SIGNALING_URL',
             'wss://mindus-signaling.onrender.com/signaling'
         )
-        
-        logger.info(f"🔗 Signaling URL: {signaling_url}")
         
         return jsonify({
             'success': True,
