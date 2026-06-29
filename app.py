@@ -6,6 +6,12 @@ from models import db
 import re
 from datetime import datetime
 
+# ============================================================
+# 🔥 FIX: Nettoyer les mappers SQLAlchemy avant l'initialisation
+# ============================================================
+import sqlalchemy as sa
+sa.orm.clear_mappers()
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -34,7 +40,7 @@ app.config['STRIPE_WEBHOOK_SECRET'] = os.environ.get('STRIPE_WEBHOOK_SECRET')
 app.config['VIP_ACCESS_CODE'] = os.environ.get('VIP_ACCESS_CODE', 'MINDUS-VIP-2026-SECRET')
 
 # ============================================================
-# CONFIGURATION ADMIN ACCESS CODE (NOUVEAU)
+# CONFIGURATION ADMIN ACCESS CODE
 # ============================================================
 app.config['ADMIN_ACCESS_CODE'] = os.environ.get('ADMIN_ACCESS_CODE')
 if app.config['ADMIN_ACCESS_CODE']:
@@ -597,7 +603,7 @@ with app.app_context():
                            'direct_conversations', 'direct_messages',
                            'call_sessions',
                            'user_profiles', 'user_skills', 'user_experiences',
-                           'user_educations', 'user_recommendations', 'user_connections']  # 🆕🆕🆕 Ajout des tables de profils
+                           'user_educations', 'user_recommendations', 'user_connections']
         
         for table in important_tables:
             if table in tables:
@@ -918,10 +924,8 @@ with app.app_context():
         # ⭐ NOUVELLE MIGRATION: Mettre à jour les crédits des utilisateurs existants
         # ============================================================
         try:
-            # Vérifier si la table subscriptions existe
             inspector = inspect(db.engine)
             if 'subscriptions' in inspector.get_table_names():
-                # Mettre à jour tous les utilisateurs free_tier qui ont 1 crédit
                 result = db.session.execute(text("""
                     UPDATE subscriptions 
                     SET forge_credits = 10, updated_at = NOW() 
@@ -1028,14 +1032,16 @@ def start_call_cleanup():
                         logger.info(f"🧹 {cleaned} appels expirés nettoyés")
             except Exception as e:
                 logger.error(f"❌ Erreur nettoyage appels: {e}")
-            time.sleep(60)  # Vérifier toutes les minutes
+            time.sleep(60)
     
     thread = threading.Thread(target=cleanup_worker, daemon=True)
     thread.start()
     logger.info("🧹 Thread de nettoyage des appels démarré")
 
 
-# OPTIMISATION: Imports différés pour réduire le temps de démarrage
+# ============================================================
+# ENREGISTREMENT DES BLUEPRINTS
+# ============================================================
 def register_blueprints():
     """Enregistre les blueprints après initialisation"""
     from forge_routes import forge_bp
@@ -1070,9 +1076,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Admin: {e}")
     
-    # ============================================================
-    # BLUEPRINT: ADMIN API POUR LA GESTION DES PROVIDERS
-    # ============================================================
     try:
         from admin_api_routes import admin_api_bp
         app.register_blueprint(admin_api_bp)
@@ -1080,9 +1083,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Admin API: {e}")
     
-    # ============================================================
-    # NOUVEAU BLUEPRINT: NOTIFICATIONS
-    # ============================================================
     try:
         from notification_routes import notification_bp
         app.register_blueprint(notification_bp)
@@ -1090,9 +1090,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Notifications: {e}")
     
-    # ============================================================
-    # 🆕🆕 NOUVEAU BLUEPRINT: MESSAGERIE DIRECTE
-    # ============================================================
     try:
         from direct_messages_routes import dm_bp
         app.register_blueprint(dm_bp)
@@ -1100,9 +1097,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Direct Messages: {e}")
     
-    # ============================================================
-    # 🆕🆕🆕 NOUVEAU BLUEPRINT: APPELS AUDIO/VIDÉO
-    # ============================================================
     try:
         from call_routes import call_bp
         app.register_blueprint(call_bp)
@@ -1111,7 +1105,7 @@ def register_blueprints():
         logger.warning(f"⚠️ Erreur blueprint Calls: {e}")
     
     # ============================================================
-    # 🆕🆕🆕 NOUVEAU BLUEPRINT: PROFILS PUBLICS
+    # 🆕🆕🆕 BLUEPRINT: PROFILS PUBLICS
     # ============================================================
     try:
         from profile_routes import profile_bp
@@ -1168,8 +1162,7 @@ logger.info(f"⭐ User Recommendations: {'✅' if 'user_recommendations' in db.m
 logger.info(f"🔗 User Connections: {'✅' if 'user_connections' in db.metadata.tables else '❌'}")
 
 # ============================================================
-# CORRECTION: Vérification de la colonne preferred_generation_level
-# AVEC CONTEXTE D'APPLICATION
+# VÉRIFICATIONS FINALES
 # ============================================================
 with app.app_context():
     try:
@@ -1182,9 +1175,6 @@ with app.app_context():
         logger.info(f"🎯 Generation Level: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification colonne generation_level: {e}")
 
-# ============================================================
-# Vérification de la colonne assigned_email dans vip_codes
-# ============================================================
 with app.app_context():
     try:
         inspector = inspect(db.engine)
@@ -1200,9 +1190,6 @@ with app.app_context():
         logger.info(f"📧 Assigned Email VIP: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification colonne assigned_email: {e}")
 
-# ============================================================
-# 🆕 Vérification de la table generation_tasks
-# ============================================================
 with app.app_context():
     try:
         inspector = inspect(db.engine)
@@ -1216,9 +1203,6 @@ with app.app_context():
         logger.info(f"⏸️ Generation Tasks Table: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification table generation_tasks: {e}")
 
-# ============================================================
-# 🆕🆕 Vérification des tables de messagerie directe
-# ============================================================
 with app.app_context():
     try:
         inspector = inspect(db.engine)
@@ -1237,9 +1221,6 @@ with app.app_context():
         logger.info(f"💬 Direct Messages: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification tables DM: {e}")
 
-# ============================================================
-# 🆕🆕🆕 Vérification des tables d'appels
-# ============================================================
 with app.app_context():
     try:
         inspector = inspect(db.engine)
@@ -1253,9 +1234,6 @@ with app.app_context():
         logger.info(f"📞 Call Sessions: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification table call_sessions: {e}")
 
-# ============================================================
-# 🆕🆕🆕 Vérification des tables de profils publics
-# ============================================================
 with app.app_context():
     try:
         inspector = inspect(db.engine)
