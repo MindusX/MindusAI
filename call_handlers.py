@@ -1,6 +1,7 @@
 """
 Handlers pour la gestion des appels (audio, vidéo) - Mindus Forge.
 Gère la logique métier des appels : création, acceptation, rejet, terminaison.
+AVEC NETTOYAGE AUTOMATIQUE DES APPELS STALE.
 """
 
 import logging
@@ -19,6 +20,43 @@ def generate_room_name() -> str:
     return f"call_{uuid.uuid4().hex[:12]}"
 
 
+def cleanup_stale_calls_before_start(caller_id: int, callee_id: int) -> int:
+    """
+    Nettoie les appels stale avant de démarrer un nouvel appel.
+    Marque comme 'missed' les appels en 'ringing' de plus de 30 secondes.
+    """
+    try:
+        cutoff = datetime.utcnow() - timedelta(seconds=30)
+        
+        # Récupérer tous les appels ringing ou actifs entre ces deux utilisateurs
+        stale_calls = CallSession.query.filter(
+            db.or_(
+                db.and_(CallSession.caller_id == caller_id, CallSession.callee_id == callee_id),
+                db.and_(CallSession.caller_id == callee_id, CallSession.callee_id == caller_id)
+            ),
+            CallSession.status.in_(['ringing', 'active']),
+            CallSession.created_at < cutoff
+        ).all()
+        
+        count = 0
+        for call in stale_calls:
+            call.status = 'missed'
+            call.ended_at = datetime.utcnow()
+            count += 1
+        
+        db.session.commit()
+        
+        if count > 0:
+            logger.info(f"🧹 {count} appels stale nettoyés entre {caller_id} et {callee_id}")
+        
+        return count
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur cleanup_stale_calls_before_start: {e}")
+        return 0
+
+
 def start_call(
     caller_id: int,
     callee_id: int,
@@ -26,14 +64,7 @@ def start_call(
 ) -> Optional[Dict[str, Any]]:
     """
     Initie un nouvel appel.
-    
-    Args:
-        caller_id: ID de l'appelant
-        callee_id: ID du destinataire
-        call_type: 'audio' ou 'video'
-    
-    Returns:
-        Dictionnaire avec les informations de la session d'appel
+    Nettoie d'abord les appels stale.
     """
     try:
         # Vérifier que les utilisateurs existent
@@ -49,7 +80,12 @@ def start_call(
             logger.warning(f"Tentative d'auto-appel par user {caller_id}")
             return None
         
-        # Vérifier si un appel est déjà en cours entre ces deux utilisateurs
+        # ============================================================
+        # 🔥 NETTOYER LES APPELS STALE AVANT DE CRÉER UN NOUVEL APPEL
+        # ============================================================
+        cleanup_stale_calls_before_start(caller_id, callee_id)
+        
+        # Vérifier si un appel est déjà en cours (après nettoyage)
         existing_call = CallSession.query.filter(
             db.or_(
                 db.and_(CallSession.caller_id == caller_id, CallSession.callee_id == callee_id),
@@ -114,13 +150,6 @@ def start_call(
 def accept_call(session_uuid: str, user_id: int) -> Optional[Dict[str, Any]]:
     """
     Accepte un appel entrant.
-    
-    Args:
-        session_uuid: UUID de la session d'appel
-        user_id: ID de l'utilisateur qui accepte (doit être le callee)
-    
-    Returns:
-        Dictionnaire avec les informations de la session d'appel
     """
     try:
         call_session = CallSession.query.filter_by(
@@ -174,13 +203,6 @@ def accept_call(session_uuid: str, user_id: int) -> Optional[Dict[str, Any]]:
 def reject_call(session_uuid: str, user_id: int) -> bool:
     """
     Rejette un appel entrant.
-    
-    Args:
-        session_uuid: UUID de la session d'appel
-        user_id: ID de l'utilisateur qui rejette
-    
-    Returns:
-        True si succès, False sinon
     """
     try:
         call_session = CallSession.query.filter_by(
@@ -227,13 +249,6 @@ def reject_call(session_uuid: str, user_id: int) -> bool:
 def end_call(session_uuid: str, user_id: int) -> bool:
     """
     Termine un appel actif.
-    
-    Args:
-        session_uuid: UUID de la session d'appel
-        user_id: ID de l'utilisateur qui termine l'appel
-    
-    Returns:
-        True si succès, False sinon
     """
     try:
         call_session = CallSession.query.filter_by(
@@ -291,13 +306,6 @@ def end_call(session_uuid: str, user_id: int) -> bool:
 def get_call_status(session_uuid: str, user_id: int) -> Optional[Dict[str, Any]]:
     """
     Récupère l'état d'un appel.
-    
-    Args:
-        session_uuid: UUID de la session d'appel
-        user_id: ID de l'utilisateur (doit être participant)
-    
-    Returns:
-        Dictionnaire avec l'état de l'appel
     """
     try:
         call_session = CallSession.query.filter_by(
@@ -321,12 +329,6 @@ def get_call_status(session_uuid: str, user_id: int) -> Optional[Dict[str, Any]]
 def get_incoming_calls(user_id: int) -> List[Dict[str, Any]]:
     """
     Récupère les appels entrants (ringing) pour un utilisateur.
-    
-    Args:
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        Liste des appels entrants
     """
     try:
         calls = CallSession.query.filter_by(
@@ -344,13 +346,7 @@ def get_incoming_calls(user_id: int) -> List[Dict[str, Any]]:
 def get_call_history(user_id: int, limit: int = 50) -> List[Dict[str, Any]]:
     """
     Récupère l'historique des appels d'un utilisateur.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        limit: Nombre maximum d'appels à récupérer
-    
-    Returns:
-        Liste des appels passés
+    Inclut les appels manqués (missed).
     """
     try:
         calls = CallSession.query.filter(
