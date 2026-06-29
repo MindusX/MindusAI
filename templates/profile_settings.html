@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+    <title>Mindus Forge · Profile Settings</title>
+    <meta name="description" content="Manage your Mindus Forge profile settings">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        main, nav, footer {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ============================================================
+           STYLES DES CARTES
+           ============================================================ */
+        .settings-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .settings-card:hover {
+            background: rgba(255, 255, 255, 0.95);
+            border-color: rgba(0, 0, 0, 0.1);
+        }
+
+        /* ============================================================
+           SIDEBAR
+           ============================================================ */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 350px;
+            height: 100vh;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 50;
+            padding: 2rem 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.open { right: 0; }
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(4px);
+            z-index: 40;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .sidebar-overlay.open { opacity: 1; visibility: visible; }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            transition: all 0.2s;
+            color: #374151;
+            text-decoration: none;
+        }
+        .sidebar-link:hover {
+            background: #f3f4f6;
+        }
+        .sidebar-link i {
+            flex-shrink: 0;
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: linear-gradient(to right, transparent, #e5e7eb, transparent);
+            margin: 0.75rem 0;
+        }
+
+        .admin-link {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            color: white !important;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 12px;
+        }
+        .admin-link:hover {
+            background: linear-gradient(135deg, #334155, #1e293b);
+            transform: translateX(4px);
+        }
+        .admin-link i { color: #f59e0b; }
+
+        .contact-link {
+            background: linear-gradient(135deg, #059669, #047857);
+            color: white !important;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 12px;
+        }
+        .contact-link:hover {
+            background: linear-gradient(135deg, #10b981, #059669);
+            transform: translateX(4px);
+        }
+        .contact-link i { color: #a7f3d0; }
+
+        .messages-link {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white !important;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 12px;
+        }
+        .messages-link:hover {
+            background: linear-gradient(135deg, #4f8fff, #3b82f6);
+            transform: translateX(4px);
+        }
+        .messages-link i { color: #a7f3d0; }
+        .messages-link .msg-badge-small {
+            background: #ef4444;
+            color: white;
+            font-size: 0.55rem;
+            font-weight: 600;
+            padding: 0.1rem 0.4rem;
+            border-radius: 9999px;
+            margin-left: auto;
+            min-width: 18px;
+            text-align: center;
+        }
+        .messages-link .msg-badge-small.hidden { display: none; }
+
+        /* ============================================================
+           NOTIFICATIONS & MESSAGES BADGE
+           ============================================================ */
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.3rem;
+            border-radius: 9999px;
+            border: 2px solid white;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .notification-badge.hidden { display: none; }
+
+        .notif-bell-btn {
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+        }
+        .notif-bell-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1f2937;
+        }
+
+        .messages-btn {
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+        }
+        .messages-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1f2937;
+        }
+        .messages-btn .message-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.3rem;
+            border-radius: 9999px;
+            border: 2px solid white;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .messages-btn .message-badge.hidden { display: none; }
+
+        /* ============================================================
+           SETTINGS STYLES
+           ============================================================ */
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid #f0f0f0;
+            gap: 16px;
+        }
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+        .setting-item .setting-info {
+            flex: 1;
+        }
+        .setting-item .setting-info h3 {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #1f2937;
+        }
+        .setting-item .setting-info p {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 48px;
+            height: 26px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #d1d5db;
+            border-radius: 26px;
+            transition: 0.3s;
+        }
+        .toggle-slider::before {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            left: 3px;
+            bottom: 3px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .toggle-switch input:checked + .toggle-slider {
+            background: #0a66c2;
+        }
+        .toggle-switch input:checked + .toggle-slider::before {
+            transform: translateX(22px);
+        }
+
+        .btn-save-settings {
+            background: #0a66c2;
+            border: none;
+            color: white;
+            padding: 10px 32px;
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-save-settings:hover {
+            background: #004182;
+            transform: translateY(-1px);
+        }
+        .btn-save-settings:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            border: none;
+            color: white;
+            padding: 10px 24px;
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+        }
+
+        /* ============================================================
+           TOAST
+           ============================================================ */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            border-radius: 12px;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 999;
+            font-size: 14px;
+            max-width: 400px;
+            animation: slideIn 0.3s ease;
+        }
+        .toast-success { background: #22c55e; }
+        .toast-error { background: #ef4444; }
+        .toast-info { background: #3b82f6; }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 768px) {
+            .sidebar { width: 300px; right: -340px; padding: 1.5rem 1rem; }
+            .settings-container { padding: 0 12px; }
+            .setting-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .navbar {
+                padding: 0 12px;
+                flex-wrap: wrap;
+                height: auto;
+                gap: 8px;
+            }
+            .search-bar {
+                max-width: 100%;
+                order: 10;
+                flex-basis: 100%;
+            }
+            .nav-icons { gap: 12px; }
+            .sidebar { width: 280px; right: -300px; padding: 1rem 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR OVERLAY
+     ============================================================ -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- ============================================================
+     SIDEBAR
+     ============================================================ -->
+<div id="sidebar" class="sidebar">
+    <div class="flex justify-between items-center mb-6 flex-shrink-0">
+        <div class="flex items-center">
+            <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+                <span class="text-white font-bold text-sm">MF</span>
+            </div>
+            <span class="ml-3 font-semibold text-gray-900">Menu</span>
+        </div>
+        <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+            <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+        </button>
+    </div>
+
+    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
+        <div class="flex-shrink-0">
+            <img id="sidebar-avatar" src="" alt="Avatar" class="w-10 h-10 rounded-full" style="display:none;">
+            <div id="sidebar-avatar-placeholder" class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold">U</div>
+        </div>
+        <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
+            <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
+        </div>
+    </div>
+
+    <div class="sidebar-content flex-1 overflow-y-auto pb-4">
+        <div class="space-y-1">
+            <a href="/dashboard" class="sidebar-link">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Dashboard</span>
+            </a>
+            <a href="/mindus_forge" class="sidebar-link">
+                <i data-lucide="hammer" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Mindus Forge</span>
+            </a>
+            <a href="/all_project" class="sidebar-link">
+                <i data-lucide="folder" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">My Projects</span>
+            </a>
+            <a href="/explore" class="sidebar-link">
+                <i data-lucide="compass" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Explore Hub</span>
+            </a>
+            <a href="/credits" class="sidebar-link">
+                <i data-lucide="coins" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Credits</span>
+            </a>
+            <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
+                <i data-lucide="crown" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">VIP Access</span>
+            </a>
+            
+            <div class="sidebar-divider"></div>
+
+            <a href="/profile" class="sidebar-link">
+                <i data-lucide="user" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">My Profile</span>
+            </a>
+            <a href="/profile/edit" class="sidebar-link">
+                <i data-lucide="pencil" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Edit Profile</span>
+            </a>
+            <a href="/profile/settings" class="sidebar-link bg-blue-50 text-blue-700 font-medium">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Settings</span>
+            </a>
+
+            <a href="/messages" class="messages-link sidebar-link" id="sidebar-messages-link">
+                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Messages</span>
+                <span id="sidebar-msg-badge" class="msg-badge-small hidden">0</span>
+            </a>
+
+            <a href="/contact" class="contact-link sidebar-link">
+                <i data-lucide="mail" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Contact Support</span>
+                <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
+            </a>
+            
+            <a href="/admin" class="admin-link sidebar-link">
+                <i data-lucide="shield" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Admin Panel</span>
+                <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
+            </a>
+            
+            <div class="sidebar-divider"></div>
+
+            <a href="/parametre" class="sidebar-link">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Settings</span>
+            </a>
+            <a href="/api-keys" class="sidebar-link">
+                <i data-lucide="key" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">API Keys</span>
+            </a>
+            <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Token Guide</span>
+            </a>
+            <a href="/documentation" class="sidebar-link">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Documentation</span>
+            </a>
+            <a href="/about" class="sidebar-link">
+                <i data-lucide="info" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">About</span>
+            </a>
+            <a href="/pricing" class="sidebar-link">
+                <i data-lucide="credit-card" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Pricing</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="sidebar-footer flex-shrink-0 pt-4 border-t border-gray-200 mt-2">
+        <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+            <span class="text-sm font-medium">Logout</span>
+        </a>
+    </div>
+</div>
+
+<!-- ============================================================
+     NAVBAR
+     ============================================================ -->
+<nav class="relative bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-14">
+            <div class="flex items-center space-x-4">
+                <a href="/dashboard">
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
+                </a>
+                
+                <div class="hidden md:flex items-center bg-gray-100 rounded-full px-4 py-1.5 w-64 transition-all focus-within:ring-2 focus-within:ring-blue-500 focus-within:bg-white">
+                    <i data-lucide="search" class="w-4 h-4 text-gray-400 mr-2"></i>
+                    <input type="text" id="searchInput" placeholder="Search profiles..." 
+                           class="bg-transparent border-none outline-none w-full text-sm text-gray-700 placeholder-gray-400"
+                           onkeydown="if(event.key === 'Enter') window.location.href='/search_profile?q='+encodeURIComponent(this.value)">
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-gray-100 rounded-full transition-colors md:hidden" title="Search">
+                    <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
+                </button>
+
+                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span id="nav-msg-badge" class="message-badge hidden">0</span>
+                </a>
+
+                <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span id="notification-count" class="notification-badge hidden">0</span>
+                </button>
+
+                <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                    <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- ============================================================
+     NOTIFICATIONS PANEL
+     ============================================================ -->
+<div id="notifications-container"></div>
+
+<!-- ============================================================
+     MAIN CONTENT - PARAMÈTRES
+     ============================================================ -->
+<main class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    
+    <div class="flex items-center gap-3 mb-6">
+        <a href="/profile" class="text-gray-500 hover:text-gray-700 transition-colors">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </a>
+        <h1 class="text-2xl font-bold text-gray-900">Profile Settings</h1>
+    </div>
+
+    <!-- ============================================================
+         SECTION: VISIBILITÉ
+         ============================================================ -->
+    <div class="settings-card p-6 mb-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <i data-lucide="eye" class="w-5 h-5"></i>
+            Visibility & Privacy
+        </h2>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Public Profile</h3>
+                <p>Allow other users to view your profile and see your information.</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="setting-public" checked>
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Show Email</h3>
+                <p>Display your email address on your public profile.</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="setting-email">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Show Phone</h3>
+                <p>Display your phone number on your public profile.</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="setting-phone">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Show Online Status</h3>
+                <p>Let others see when you're online or active.</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="setting-status" checked>
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <button class="btn-save-settings mt-4" onclick="saveVisibilitySettings()">
+            <i data-lucide="save" class="w-4 h-4"></i> Save Visibility Settings
+        </button>
+    </div>
+
+    <!-- ============================================================
+         SECTION: NOTIFICATIONS
+         ============================================================ -->
+    <div class="settings-card p-6 mb-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            Notifications
+        </h2>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Profile View Notifications</h3>
+                <p>Get notified when someone views your profile.</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="notif-profile-views">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Connection Requests</h3>
+                <p>Get notified when someone sends you a connection request.</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="notif-connections" checked>
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Messages</h3>
+                <p>Get notified when you receive a new message.</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="notif-messages" checked>
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Recommendation Requests</h3>
+                <p>Get notified when someone asks for a recommendation.</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="notif-recommendations">
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <button class="btn-save-settings mt-4" onclick="saveNotificationSettings()">
+            <i data-lucide="save" class="w-4 h-4"></i> Save Notification Settings
+        </button>
+    </div>
+
+    <!-- ============================================================
+         SECTION: CONNEXIONS
+         ============================================================ -->
+    <div class="settings-card p-6 mb-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <i data-lucide="users" class="w-5 h-5"></i>
+            Connections
+        </h2>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Who can send you connection requests?</h3>
+                <p>Control who can invite you to connect.</p>
+            </div>
+            <select id="connection-privacy" class="form-control" style="width: auto; min-width: 120px;">
+                <option value="everyone">Everyone</option>
+                <option value="network">People in your network</option>
+                <option value="mutual">Mutual connections only</option>
+                <option value="none">No one</option>
+            </select>
+        </div>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Suggested Connections</h3>
+                <p>Allow the system to suggest connections based on your profile.</p>
+            </div>
+            <label class="toggle-switch">
+                <input type="checkbox" id="setting-suggestions" checked>
+                <span class="toggle-slider"></span>
+            </label>
+        </div>
+
+        <button class="btn-save-settings mt-4" onclick="saveConnectionSettings()">
+            <i data-lucide="save" class="w-4 h-4"></i> Save Connection Settings
+        </button>
+    </div>
+
+    <!-- ============================================================
+         SECTION: DANGER ZONE
+         ============================================================ -->
+    <div class="settings-card p-6 border-2 border-red-200/50">
+        <h2 class="text-lg font-semibold text-red-600 mb-4 flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            Danger Zone
+        </h2>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Delete Profile</h3>
+                <p>Permanently delete your profile and all associated data. This action cannot be undone.</p>
+            </div>
+            <button class="btn-danger" onclick="confirmDeleteProfile()">
+                <i data-lucide="trash-2" class="w-4 h-4"></i> Delete Profile
+            </button>
+        </div>
+
+        <div class="setting-item">
+            <div class="setting-info">
+                <h3>Export Profile Data</h3>
+                <p>Download all your profile data in JSON format.</p>
+            </div>
+            <button class="btn-save-settings" onclick="exportProfileData()" style="background: #1e293b;">
+                <i data-lucide="download" class="w-4 h-4"></i> Export Data
+            </button>
+        </div>
+    </div>
+
+</main>
+
+<!-- ============================================================
+     CONFIRMATION MODAL
+     ============================================================ -->
+<div id="confirmModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" style="display: none;">
+    <div class="bg-white rounded-xl max-w-md w-full mx-4 p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-semibold text-gray-900">Confirm Action</h3>
+            <button onclick="closeModal('confirmModal')" class="text-gray-400 hover:text-gray-600">
+                <i data-lucide="x" class="w-6 h-6"></i>
+            </button>
+        </div>
+        <p id="confirm-message" class="text-gray-600 mb-6">Are you sure you want to proceed? This action cannot be undone.</p>
+        <div class="flex gap-3">
+            <button id="confirm-btn" class="btn-danger" onclick="executeConfirmedAction()">
+                <i data-lucide="check" class="w-4 h-4"></i> Confirm
+            </button>
+            <button class="btn-cancel" onclick="closeModal('confirmModal')">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center">
+            <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
+        </div>
+    </div>
+</footer>
+
+<!-- ============================================================
+     INCLUSION DU PANEL DE NOTIFICATIONS
+     ============================================================ -->
+{% include 'notifications_panel.html' %}
+
+<!-- ============================================================
+     JAVASCRIPT - LOGIQUE COMPLÈTE
+     ============================================================ -->
+<script>
+    // ============================================================
+    // CONFIGURATION
+    // ============================================================
+    let currentProfile = null;
+    let pendingAction = null;
+
+    // ============================================================
+    // SIDEBAR FUNCTIONS
+    // ============================================================
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('sidebarOverlay').classList.toggle('open');
+        setTimeout(reinitLucide, 100);
+    }
+    function closeSidebar() {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebarOverlay').classList.remove('open');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+    // ============================================================
+    // LUCIDE INIT
+    // ============================================================
+    function reinitLucide() {
+        setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
+    }
+    function initLucide() {
+        if (window.lucide) lucide.createIcons();
+    }
+
+    // ============================================================
+    // MODAL FUNCTIONS
+    // ============================================================
+    function openModal(id) {
+        document.getElementById(id).style.display = 'flex';
+        setTimeout(initLucide, 50);
+    }
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    // ============================================================
+    // CHARGEMENT DU PROFIL
+    // ============================================================
+    async function loadProfile() {
+        try {
+            const response = await fetch('/api/profile/me');
+            const data = await response.json();
+            
+            if (data.success && data.profile) {
+                currentProfile = data.profile;
+                populateSettings(currentProfile);
+                updateSidebarUserInfo(currentProfile);
+                return currentProfile;
+            } else {
+                showToast('Failed to load profile: ' + (data.error || 'Unknown error'), 'error');
+                return null;
+            }
+        } catch (error) {
+            console.error('Error loading profile:', error);
+            showToast('Network error loading profile.', 'error');
+            return null;
+        }
+    }
+
+    // ============================================================
+    // POPULATE SETTINGS
+    // ============================================================
+    function populateSettings(profile) {
+        // Visibilité
+        document.getElementById('setting-public').checked = profile.is_public !== false;
+        document.getElementById('setting-email').checked = profile.show_email || false;
+        document.getElementById('setting-phone').checked = profile.show_phone || false;
+        document.getElementById('setting-status').checked = profile.show_status !== false;
+
+        // Notifications
+        document.getElementById('notif-profile-views').checked = profile.notify_profile_views || false;
+        document.getElementById('notif-connections').checked = profile.notify_connections !== false;
+        document.getElementById('notif-messages').checked = profile.notify_messages !== false;
+        document.getElementById('notif-recommendations').checked = profile.notify_recommendations || false;
+
+        // Connexions
+        document.getElementById('connection-privacy').value = profile.connection_privacy || 'everyone';
+        document.getElementById('setting-suggestions').checked = profile.allow_suggestions !== false;
+    }
+
+    // ============================================================
+    // SAVE VISIBILITY SETTINGS
+    // ============================================================
+    async function saveVisibilitySettings() {
+        const data = {
+            is_public: document.getElementById('setting-public').checked,
+            show_email: document.getElementById('setting-email').checked,
+            show_phone: document.getElementById('setting-phone').checked,
+            show_status: document.getElementById('setting-status').checked
+        };
+
+        try {
+            const response = await fetch('/api/profile/me', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+
+            if (result.success) {
+                showToast('Visibility settings saved successfully!', 'success');
+            } else {
+                showToast('Error: ' + (result.error || 'Could not save settings'), 'error');
+            }
+        } catch (error) {
+            console.error('Error saving visibility settings:', error);
+            showToast('Network error saving settings.', 'error');
+        }
+    }
+
+    // ============================================================
+    // SAVE NOTIFICATION SETTINGS
+    // ============================================================
+    async function saveNotificationSettings() {
+        const data = {
+            notify_profile_views: document.getElementById('notif-profile-views').checked,
+            notify_connections: document.getElementById('notif-connections').checked,
+            notify_messages: document.getElementById('notif-messages').checked,
+            notify_recommendations: document.getElementById('notif-recommendations').checked
+        };
+
+        try {
+            const response = await fetch('/api/profile/me', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+
+            if (result.success) {
+                showToast('Notification settings saved successfully!', 'success');
+            } else {
+                showToast('Error: ' + (result.error || 'Could not save settings'), 'error');
+            }
+        } catch (error) {
+            console.error('Error saving notification settings:', error);
+            showToast('Network error saving settings.', 'error');
+        }
+    }
+
+    // ============================================================
+    // SAVE CONNECTION SETTINGS
+    // ============================================================
+    async function saveConnectionSettings() {
+        const data = {
+            connection_privacy: document.getElementById('connection-privacy').value,
+            allow_suggestions: document.getElementById('setting-suggestions').checked
+        };
+
+        try {
+            const response = await fetch('/api/profile/me', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+
+            if (result.success) {
+                showToast('Connection settings saved successfully!', 'success');
+            } else {
+                showToast('Error: ' + (result.error || 'Could not save settings'), 'error');
+            }
+        } catch (error) {
+            console.error('Error saving connection settings:', error);
+            showToast('Network error saving settings.', 'error');
+        }
+    }
+
+    // ============================================================
+    // DELETE PROFILE
+    // ============================================================
+    function confirmDeleteProfile() {
+        pendingAction = 'delete_profile';
+        document.getElementById('confirm-message').textContent = 
+            'Are you sure you want to permanently delete your profile? This will remove all your data including skills, experiences, education, and connections. This action cannot be undone.';
+        document.getElementById('confirm-btn').innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i> Permanently Delete';
+        document.getElementById('confirm-btn').className = 'btn-danger';
+        openModal('confirmModal');
+    }
+
+    async function executeConfirmedAction() {
+        if (pendingAction === 'delete_profile') {
+            try {
+                const response = await fetch('/api/profile/me', {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    closeModal('confirmModal');
+                    showToast('Profile deleted successfully.', 'success');
+                    setTimeout(() => window.location.href = '/dashboard', 1500);
+                } else {
+                    showToast('Error: ' + (data.error || 'Could not delete profile'), 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting profile:', error);
+                showToast('Network error deleting profile.', 'error');
+            }
+        }
+        pendingAction = null;
+    }
+
+    // ============================================================
+    // EXPORT PROFILE DATA
+    // ============================================================
+    async function exportProfileData() {
+        try {
+            const response = await fetch('/api/profile/me');
+            const data = await response.json();
+            
+            if (data.success && data.profile) {
+                const profile = data.profile;
+                
+                // Créer un objet complet avec toutes les données
+                const exportData = {
+                    user: {
+                        id: profile.id,
+                        name: profile.name,
+                        username: profile.username,
+                        email: profile.email,
+                        bio: profile.bio,
+                        location: profile.location,
+                        company: profile.company,
+                        website: profile.website,
+                        phone: profile.phone,
+                        headline: profile.headline,
+                        cover_image_url: profile.cover_image_url,
+                        avatar_url: profile.avatar_url,
+                        is_public: profile.is_public,
+                        connections_count: profile.connections_count,
+                        platform: profile.platform,
+                        created_at: profile.created_at,
+                        last_login: profile.last_login
+                    },
+                    skills: profile.skills || [],
+                    experiences: profile.experiences || [],
+                    educations: profile.educations || [],
+                    recommendations: profile.recommendations || [],
+                    export_date: new Date().toISOString()
+                };
+
+                // Créer un fichier JSON
+                const jsonStr = JSON.stringify(exportData, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `mindus_profile_${profile.username || profile.id}_${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showToast('Profile data exported successfully!', 'success');
+            } else {
+                showToast('Error: Could not fetch profile data.', 'error');
+            }
+        } catch (error) {
+            console.error('Error exporting profile data:', error);
+            showToast('Network error exporting data.', 'error');
+        }
+    }
+
+    // ============================================================
+    // SIDEBAR USER INFO
+    // ============================================================
+    function updateSidebarUserInfo(profile) {
+        const avatarImg = document.getElementById('sidebar-avatar');
+        const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
+        
+        if (profile.avatar_url) {
+            avatarImg.src = profile.avatar_url;
+            avatarImg.style.display = 'block';
+            avatarPlaceholder.style.display = 'none';
+        } else {
+            avatarImg.style.display = 'none';
+            avatarPlaceholder.style.display = 'flex';
+            avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+        }
+
+        document.getElementById('sidebar-name').textContent = profile.name || 'User';
+        document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+    }
+
+    // ============================================================
+    // TOAST
+    // ============================================================
+    function showToast(message, type = 'info') {
+        const colors = { success: '#22c55e', error: '#ef4444', info: '#3b82f6' };
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.style.background = colors[type] || colors.info;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+
+    // ============================================================
+    // MESSAGES BADGE UPDATE
+    // ============================================================
+    async function updateMessageBadge() {
+        try {
+            const response = await fetch('/api/messages/unread-count');
+            const data = await response.json();
+            if (data.success) {
+                const count = data.count;
+                const navBadge = document.getElementById('nav-msg-badge');
+                const sidebarBadge = document.getElementById('sidebar-msg-badge');
+                
+                if (navBadge) {
+                    navBadge.textContent = count > 0 ? count : '0';
+                    navBadge.classList.toggle('hidden', count === 0);
+                }
+                if (sidebarBadge) {
+                    sidebarBadge.textContent = count > 0 ? count : '0';
+                    sidebarBadge.classList.toggle('hidden', count === 0);
+                }
+            }
+        } catch (error) {
+            console.error('Error updating message badge:', error);
+        }
+    }
+
+    // ============================================================
+    // INITIALISATION
+    // ============================================================
+    window.addEventListener('DOMContentLoaded', () => {
+        loadProfile();
+        updateMessageBadge();
+        setInterval(updateMessageBadge, 30000);
+        setTimeout(initLucide, 100);
+        setTimeout(initLucide, 300);
+    });
+
+    const observer = new MutationObserver(() => {
+        setTimeout(initLucide, 50);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+</script>
+
+</body>
+</html>
