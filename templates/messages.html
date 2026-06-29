@@ -790,9 +790,10 @@ JAVASCRIPT – Messaging + Appels
   }
 
   // ============================================================
-  // SELECT CONVERSATION
+  // SELECT CONVERSATION (MANUELLE – UNIQUEMENT SUR CLIC)
   // ============================================================
   async function selectConversation(uuid) {
+    // Ne rien faire si c'est déjà la conversation active
     if (uuid === currentConversationUuid) return;
 
     currentConversationUuid = uuid;
@@ -982,7 +983,8 @@ JAVASCRIPT – Messaging + Appels
         await loadConversations();
         const conv = conversations.find(c => c.uuid === data.conversation.uuid);
         if (conv) {
-          selectConversation(conv.uuid);
+          // Sélectionner manuellement la nouvelle conversation
+          await selectConversation(conv.uuid);
         }
         closeNewChatModal();
         return data;
@@ -1150,7 +1152,7 @@ JAVASCRIPT – Messaging + Appels
       this.localStream = null;
       this.remoteStream = null;
       this.roomName = null;
-      this.callState = 'idle'; // idle | ringing | active | ended
+      this.callState = 'idle';
       this.callbacks = {};
       this.isMuted = false;
       this.isVideoOff = false;
@@ -1168,8 +1170,7 @@ JAVASCRIPT – Messaging + Appels
       this.ws = new WebSocket(url.toString());
 
       this.ws.onopen = () => {
-        console.log('🔌 WebSocket connecté');
-        // Envoyer l'identité
+        console.log(' WebSocket connecté');
         this.send({ type: 'user_info', payload: { userId: this.userId, userName: this.userName } });
         if (this.callbacks.onConnected) this.callbacks.onConnected();
       };
@@ -1184,15 +1185,14 @@ JAVASCRIPT – Messaging + Appels
       };
 
       this.ws.onclose = () => {
-        console.log('🔌 WebSocket déconnecté');
+        console.log(' WebSocket déconnecté');
         if (this.callState === 'active' || this.callState === 'ringing') {
           if (this.callbacks.onCallEnded) this.callbacks.onCallEnded();
         }
-        // Tentative de reconnexion après 3s
         clearTimeout(this._reconnectTimer);
         this._reconnectTimer = setTimeout(() => {
           if (this.callState !== 'ended') {
-            console.log('🔄 Reconnexion WebSocket...');
+            console.log(' Reconnexion WebSocket...');
             this.connect();
           }
         }, 3000);
@@ -1217,7 +1217,7 @@ JAVASCRIPT – Messaging + Appels
 
       switch (type) {
         case 'joined':
-          console.log(`✅ Rejoint la room ${roomName}`);
+          console.log(` Rejoint la room ${roomName}`);
           this.roomName = roomName;
           if (payload.isFirst) {
             this.callState = 'ringing';
@@ -1226,29 +1226,29 @@ JAVASCRIPT – Messaging + Appels
           break;
 
         case 'ready':
-          console.log('🎯 Room prête, les deux participants sont connectés');
+          console.log(' Room prête, les deux participants sont connectés');
           this.callState = 'active';
           if (this.callbacks.onCallConnected) this.callbacks.onCallConnected(roomName);
           break;
 
         case 'offer':
-          console.log('📤 Offre reçue de', userId);
+          console.log(' Offre reçue de', userId);
           this.handleOffer(payload.sdp);
           break;
 
         case 'answer':
-          console.log('📤 Réponse reçue de', userId);
+          console.log(' Réponse reçue de', userId);
           this.handleAnswer(payload.sdp);
           break;
 
         case 'candidate':
-          console.log('📤 Candidat ICE reçu');
+          console.log(' Candidat ICE reçu');
           this.handleCandidate(payload.candidate);
           break;
 
         case 'user_left':
         case 'user_disconnected':
-          console.log(`👋 ${type}:`, userId);
+          console.log(` ${type}:`, userId);
           if (this.callState === 'active' || this.callState === 'ringing') {
             if (this.callbacks.onCallEnded) this.callbacks.onCallEnded();
             this.cleanup();
@@ -1256,7 +1256,6 @@ JAVASCRIPT – Messaging + Appels
           break;
 
         case 'incoming_call':
-          // Notification d'appel entrant (via le serveur)
           this.callState = 'ringing';
           this.roomName = roomName;
           this.incomingCallerId = userId;
@@ -1266,17 +1265,16 @@ JAVASCRIPT – Messaging + Appels
           break;
 
         case 'room_expired':
-          console.log('⏰ Room expirée');
+          console.log(' Room expirée');
           if (this.callbacks.onCallEnded) this.callbacks.onCallEnded();
           this.cleanup();
           break;
 
         case 'pong':
-          // heartbeat
           break;
 
         default:
-          console.log('📨 Message non traité:', type);
+          console.log(' Message non traité:', type);
       }
     }
 
@@ -1291,14 +1289,12 @@ JAVASCRIPT – Messaging + Appels
       };
       this.peerConnection = new RTCPeerConnection(config);
 
-      // Ajouter le flux local
       if (this.localStream) {
         this.localStream.getTracks().forEach(track => {
           this.peerConnection.addTrack(track, this.localStream);
         });
       }
 
-      // Recevoir le flux distant
       this.peerConnection.ontrack = (event) => {
         this.remoteStream = event.streams[0];
         if (this.callbacks.onRemoteStream) {
@@ -1306,7 +1302,6 @@ JAVASCRIPT – Messaging + Appels
         }
       };
 
-      // Gestion des ICE candidates
       this.peerConnection.onicecandidate = (event) => {
         if (event.candidate) {
           this.send({
@@ -1319,7 +1314,7 @@ JAVASCRIPT – Messaging + Appels
 
       this.peerConnection.onconnectionstatechange = () => {
         const state = this.peerConnection.connectionState;
-        console.log('🔗 Connection state:', state);
+        console.log(' Connection state:', state);
         if (state === 'disconnected' || state === 'failed' || state === 'closed') {
           if (this.callState === 'active') {
             if (this.callbacks.onCallEnded) this.callbacks.onCallEnded();
@@ -1378,7 +1373,6 @@ JAVASCRIPT – Messaging + Appels
       this.callState = 'ringing';
       this.roomName = `call_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
 
-      // Demander les médias
       try {
         const constraints = {
           audio: true,
@@ -1395,7 +1389,6 @@ JAVASCRIPT – Messaging + Appels
         return;
       }
 
-      // Créer la peer connection et l'offre
       const pc = this.createPeerConnection();
       try {
         const offer = await pc.createOffer();
@@ -1408,13 +1401,12 @@ JAVASCRIPT – Messaging + Appels
             callType: callType
           }
         });
-        // Rejoindre la room
         this.send({
           type: 'join',
           roomName: this.roomName,
           payload: { userId: this.userId, userName: this.userName, callType: callType }
         });
-        console.log('📤 Offre envoyée pour la room', this.roomName);
+        console.log(' Offre envoyée pour la room', this.roomName);
       } catch (error) {
         console.error('Erreur création offre:', error);
         if (this.callbacks.onError) this.callbacks.onError(error);
@@ -1426,7 +1418,6 @@ JAVASCRIPT – Messaging + Appels
       this.roomName = roomName;
       this.callState = 'ringing';
 
-      // Demander les médias
       try {
         const constraints = {
           audio: true,
@@ -1443,14 +1434,11 @@ JAVASCRIPT – Messaging + Appels
         return;
       }
 
-      // Rejoindre la room
       this.send({
         type: 'join',
         roomName: this.roomName,
         payload: { userId: this.userId, userName: this.userName, callType: 'video' }
       });
-
-      // La réponse sera gérée via handleOffer
     }
 
     rejectCall(roomName) {
@@ -1500,7 +1488,6 @@ JAVASCRIPT – Messaging + Appels
 
     toggleSpeaker() {
       this.isSpeakerOn = !this.isSpeakerOn;
-      // Le speaker est géré côté navigateur, on change juste l'icône
       return this.isSpeakerOn;
     }
 
@@ -1539,11 +1526,10 @@ JAVASCRIPT – Messaging + Appels
       const data = await response.json();
 
       if (!data.success) {
-        console.warn('⚠️ Signaling info non disponible:', data.error);
+        console.warn(' Signaling info non disponible:', data.error);
         return;
       }
 
-      // Récupérer le userId depuis la session (via un endpoint ou le DOM)
       const userId = data.user_id || 0;
       const userName = document.querySelector('[data-user-name]')?.dataset?.userName || 'User';
 
@@ -1555,7 +1541,7 @@ JAVASCRIPT – Messaging + Appels
 
       callClientInstance.callbacks = {
         onConnected: () => {
-          console.log('✅ CallClient connecté');
+          console.log(' CallClient connecté');
         },
         onIncomingCall: (callerId, callerName, roomName, callType) => {
           pendingIncomingRoom = roomName;
@@ -1594,9 +1580,9 @@ JAVASCRIPT – Messaging + Appels
       };
 
       callClientInstance.connect();
-      console.log('✅ CallClient initialisé');
+      console.log(' CallClient initialisé');
     } catch (error) {
-      console.error('❌ Erreur init CallClient:', error);
+      console.error(' Erreur init CallClient:', error);
     }
   }
 
@@ -1605,7 +1591,6 @@ JAVASCRIPT – Messaging + Appels
   function openCallOverlay(roomName) {
     callOverlay.classList.add('active');
     document.body.style.overflow = 'hidden';
-    // Mettre à jour le nom
     if (currentOtherUser) {
       callerNameDisplay.textContent = `Appel avec ${currentOtherUser.name || 'Utilisateur'}`;
     }
@@ -1615,7 +1600,6 @@ JAVASCRIPT – Messaging + Appels
   function closeCallOverlay() {
     callOverlay.classList.remove('active');
     document.body.style.overflow = '';
-    // Nettoyer les vidéos
     if (localVideo.srcObject) {
       localVideo.srcObject.getTracks().forEach(t => t.stop());
       localVideo.srcObject = null;
@@ -1634,7 +1618,6 @@ JAVASCRIPT – Messaging + Appels
     incomingCallerName.textContent = callerName || 'Inconnu';
     incomingCallerDetail.textContent = `Appel ${callType} entrant...`;
     incomingOverlay.classList.add('active');
-    // Sonnerie (optionnelle)
     playRingtone();
   }
 
@@ -1662,7 +1645,6 @@ JAVASCRIPT – Messaging + Appels
     callDurationDisplay.textContent = '00:00';
   }
 
-  // ---- Sonnerie (simple) ----
   let ringtoneCtx = null;
   let ringtoneInterval = null;
 
@@ -1696,8 +1678,6 @@ JAVASCRIPT – Messaging + Appels
     }
   }
 
-  // ---- Lancer un appel ----
-
   async function startCall(type) {
     if (!currentOtherUser) {
       showToast('Sélectionnez une conversation d\'abord', 'fa-exclamation-circle');
@@ -1718,7 +1698,6 @@ JAVASCRIPT – Messaging + Appels
     const calleeName = currentOtherUser.name || 'Utilisateur';
 
     try {
-      // 1. Notifier le backend
       const response = await fetch('/api/calls/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1731,12 +1710,10 @@ JAVASCRIPT – Messaging + Appels
         return;
       }
 
-      // 2. Ouvrir l'UI
       callerNameDisplay.textContent = `Appel ${type} avec ${calleeName}`;
       callStatusDisplay.textContent = 'Sonnerie...';
       openCallOverlay(data.call.room_name);
 
-      // 3. Lancer l'appel via WebRTC
       await callClientInstance.startCall(calleeId, type);
 
     } catch (error) {
@@ -1750,11 +1727,9 @@ JAVASCRIPT – Messaging + Appels
   // EVENT LISTENERS – APPELS
   // ============================================================
 
-  // Boutons dans le header
   callAudioBtn.addEventListener('click', () => startCall('audio'));
   callVideoBtn.addEventListener('click', () => startCall('video'));
 
-  // Raccrocher
   callEndBtn.addEventListener('click', () => {
     if (callClientInstance) {
       callClientInstance.endCall();
@@ -1766,7 +1741,6 @@ JAVASCRIPT – Messaging + Appels
     showToast('Appel terminé', 'fa-phone-slash');
   });
 
-  // Fermer l'overlay (X)
   callCloseBtn.addEventListener('click', () => {
     if (isCallActive || (callClientInstance && callClientInstance.callState !== 'idle')) {
       if (confirm('Êtes-vous sûr de vouloir quitter l\'appel ?')) {
@@ -1782,7 +1756,6 @@ JAVASCRIPT – Messaging + Appels
     }
   });
 
-  // Micro
   callToggleMic.addEventListener('click', () => {
     if (!callClientInstance) return;
     const muted = callClientInstance.toggleMute();
@@ -1796,7 +1769,6 @@ JAVASCRIPT – Messaging + Appels
     }
   });
 
-  // Caméra
   callToggleVideo.addEventListener('click', () => {
     if (!callClientInstance) return;
     const off = callClientInstance.toggleVideo();
@@ -1810,7 +1782,6 @@ JAVASCRIPT – Messaging + Appels
     }
   });
 
-  // Haut-parleur
   callToggleSpeaker.addEventListener('click', () => {
     if (!callClientInstance) return;
     const on = callClientInstance.toggleSpeaker();
@@ -1822,7 +1793,6 @@ JAVASCRIPT – Messaging + Appels
     }
   });
 
-  // Appel entrant – Accepter
   incomingAnswerBtn.addEventListener('click', async () => {
     if (!callClientInstance || !pendingIncomingRoom) return;
     closeIncomingCallUI();
@@ -1835,7 +1805,6 @@ JAVASCRIPT – Messaging + Appels
     pendingIncomingCallerName = null;
   });
 
-  // Appel entrant – Rejeter
   incomingRejectBtn.addEventListener('click', () => {
     if (callClientInstance && pendingIncomingRoom) {
       callClientInstance.rejectCall(pendingIncomingRoom);
@@ -1950,24 +1919,22 @@ JAVASCRIPT – Messaging + Appels
       }
     }
 
-    if (conversations.length > 0) {
-      await selectConversation(conversations[0].uuid);
-    } else {
-      messageContainer.innerHTML = `
-        <div class="text-center text-gray-400 text-sm py-10">
-          <i class="fas fa-inbox text-4xl block mb-3 text-gray-300"></i>
-          <p class="font-medium text-gray-600">No conversations yet</p>
-          <p class="text-xs mt-1">Click the + button to start a new chat</p>
-        </div>
-      `;
-      messageInput.disabled = true;
-      sendBtn.disabled = true;
-      chatName.textContent = 'No conversation selected';
-      chatStatus.innerHTML = `<span class="status-dot status-offline"></span> Offline`;
-      chatAvatar.textContent = '?';
-      callAudioBtn.disabled = true;
-      callVideoBtn.disabled = true;
-    }
+    // ⚠️ NE PAS OUVRIR AUTOMATIQUEMENT UNE CONVERSATION
+    // On affiche simplement l'état vide
+    messageContainer.innerHTML = `
+      <div class="text-center text-gray-400 text-sm py-10">
+        <i class="fas fa-inbox text-4xl block mb-3 text-gray-300"></i>
+        <p class="font-medium text-gray-600">No conversation selected</p>
+        <p class="text-xs mt-1">Click a conversation to start messaging</p>
+      </div>
+    `;
+    messageInput.disabled = true;
+    sendBtn.disabled = true;
+    chatName.textContent = 'Select a conversation';
+    chatStatus.innerHTML = `<span class="status-dot status-offline"></span> Offline`;
+    chatAvatar.textContent = '?';
+    callAudioBtn.disabled = true;
+    callVideoBtn.disabled = true;
   }
 
   // Exposer pour debug
