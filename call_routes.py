@@ -1,6 +1,7 @@
 """
 Routes API pour les appels (audio, vidéo) - Mindus Forge.
 Endpoints Flask pour la gestion des appels.
+Version avec EasyCall Engine - Support du serveur de signalisation.
 """
 
 from flask import Blueprint, request, jsonify, session
@@ -250,7 +251,7 @@ def api_cleanup_calls():
 
 
 # ============================================================
-# ROUTE DE SIGNALISATION
+# ROUTE DE SIGNALISATION (WebSocket - EasyCall Engine)
 # ============================================================
 
 @call_bp.route('/signaling/info', methods=['GET'])
@@ -258,15 +259,32 @@ def api_cleanup_calls():
 def api_get_signaling_info():
     """
     Retourne les informations de connexion au serveur de signalisation.
+    Configuration via variables d'environnement.
+    
+    Variables d'environnement:
+        SIGNALING_URL: URL du serveur de signalisation (défaut: wss://easycall-signaling.onrender.com)
+        
+    Returns:
+        signaling_url: URL WebSocket pour la signalisation
+        user_id: ID de l'utilisateur connecté
     """
     try:
         user_id = session.get('user_id')
         
-        # URL du serveur de signalisation (configurable)
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        # ============================================================
+        # URL DU SERVEUR DE SIGNALISATION
+        # ============================================================
+        # Lecture depuis les variables d'environnement ou valeur par défaut
         signaling_url = os.environ.get(
             'SIGNALING_URL',
-            'wss://mindus-signaling.onrender.com/signaling'
+            'wss://easycall-signaling.onrender.com'
         )
+        
+        logger.info(f"🔗 Signaling URL: {signaling_url}")
+        logger.info(f"👤 User ID: {user_id}")
         
         return jsonify({
             'success': True,
