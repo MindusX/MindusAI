@@ -19,6 +19,7 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕 NOUVEAU: ROUTES POUR LA FONCTIONNALITÉ "CONTINUER" (GÉNÉRATION PAR CHUNKS)
 🆕 CHUNK SIZE PASSÉ À 1000 TOKENS
 🆕🆕 NOUVEAU: ROUTES POUR LA MESSAGERIE DIRECTE (PAGES HTML)
+🆕🆕🆕 NOUVEAU: ROUTES POUR LE SYSTÈME DE PROFIL (PAGES HTML)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -2675,8 +2676,7 @@ def init_routes(app):
                                     user_id=user_id,
                                     task_id=task_id,
                                     repository_name=repo_name,
-                                    success=False
-                                )
+                                    success=False                                )
                             
                 except Exception as e:
                     logger.error(f"Erreur dans forge_task_with_notification: {e}")
@@ -3336,3 +3336,138 @@ def init_routes(app):
         except Exception as e:
             logger.error(f"❌ Erreur dans messages_conversation_page: {str(e)}")
             return redirect(url_for('messages_page'))
+
+    # ============================================================
+    # 🆕🆕🆕 NOUVELLES ROUTES: PAGES HTML POUR LE SYSTÈME DE PROFIL
+    # ============================================================
+    
+    @app.route('/profile')
+    @login_required
+    def profile_page():
+        """
+        Page de profil de l'utilisateur connecté.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('profile.html', user=user_info)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans profile_page: {str(e)}")
+            return redirect(url_for('dashboard'))
+    
+    @app.route('/profile/edit')
+    @login_required
+    def profile_edit_page():
+        """
+        Page d'édition du profil.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('profile_edit.html', user=user_info)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans profile_edit_page: {str(e)}")
+            return redirect(url_for('dashboard'))
+    
+    @app.route('/profile/settings')
+    @login_required
+    def profile_settings_page():
+        """
+        Page des paramètres du profil.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('profile_settings.html', user=user_info)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans profile_settings_page: {str(e)}")
+            return redirect(url_for('dashboard'))
+    
+    @app.route('/search_profile')
+    @login_required
+    def search_profile_page():
+        """
+        Page de recherche de profils.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            query = request.args.get('q', '')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('search_profile.html', user=user_info, query=query)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans search_profile_page: {str(e)}")
+            return redirect(url_for('dashboard'))
+    
+    @app.route('/profile/<int:user_id>')
+    @login_required
+    def profile_view_page(user_id):
+        """
+        Page de visualisation d'un profil public.
+        """
+        try:
+            current_user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, current_user_id) if current_user_id else session.get('user_email')
+            
+            user_info = {
+                'id': current_user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(current_user_id) if current_user_id else False
+            }
+            
+            return render_template('profile_view.html', user=user_info, profile_user_id=user_id)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans profile_view_page: {str(e)}")
+            return redirect(url_for('search_profile_page'))
