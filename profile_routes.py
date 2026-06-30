@@ -29,7 +29,8 @@ from profile_handlers import (
     remove_connection,
     get_connections,
     search_profiles,
-    get_profile_stats
+    get_profile_stats,
+    get_suggested_profiles
 )
 from models import db, User, UserProfile, UserSkill, UserExperience, UserEducation, UserRecommendation, UserConnection
 
@@ -68,6 +69,10 @@ def api_get_public_profile(user_id):
         if not profile:
             return jsonify({'success': False, 'error': 'Profile not found or private'}), 404
         
+        # Ajouter les suggestions de profils
+        suggestions = get_suggested_profiles(current_user_id, limit=5)
+        profile['people_also_viewed'] = suggestions
+        
         return jsonify({
             'success': True,
             'profile': profile,
@@ -96,6 +101,10 @@ def api_get_own_profile():
         if not profile:
             return jsonify({'success': False, 'error': 'Profile not found'}), 404
         
+        # Ajouter les suggestions de profils
+        suggestions = get_suggested_profiles(user_id, limit=5)
+        profile['people_also_viewed'] = suggestions
+        
         return jsonify({
             'success': True,
             'profile': profile
@@ -122,6 +131,15 @@ def api_update_own_profile():
         cover_image_url: str (optionnel)
         headline: str (optionnel)
         is_public: bool (optionnel)
+        show_email: bool (optionnel)
+        show_phone: bool (optionnel)
+        show_status: bool (optionnel)
+        notify_profile_views: bool (optionnel)
+        notify_connections: bool (optionnel)
+        notify_messages: bool (optionnel)
+        notify_recommendations: bool (optionnel)
+        connection_privacy: str (optionnel)
+        allow_suggestions: bool (optionnel)
     """
     try:
         user_id = session.get('user_id')
@@ -622,6 +640,7 @@ def api_search_profiles():
         min_connections: int (nombre minimum de connexions)
         max_connections: int (nombre maximum de connexions)
         plan_type: str (free_tier, vip_solo, vip_pro, vip_enterprise)
+        online_only: bool (true/false)
         page: int (défaut: 1)
         per_page: int (défaut: 20)
     """
@@ -639,6 +658,7 @@ def api_search_profiles():
         min_connections = request.args.get('min_connections', type=int)
         max_connections = request.args.get('max_connections', type=int)
         plan_type = request.args.get('plan_type', '').strip()
+        online_only = request.args.get('online_only', 'false').lower() == 'true'
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 20, type=int)
         
@@ -654,6 +674,7 @@ def api_search_profiles():
             min_connections=min_connections,
             max_connections=max_connections,
             plan_type=plan_type if plan_type else None,
+            online_only=online_only,
             current_user_id=user_id,
             page=page,
             per_page=per_page
@@ -694,6 +715,40 @@ def api_get_profile_stats():
         
     except Exception as e:
         logger.error(f"❌ Erreur api_get_profile_stats: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# ROUTES DE SUGGESTIONS
+# ============================================================
+
+@profile_bp.route('/suggestions', methods=['GET'])
+@login_required
+def api_get_suggestions():
+    """
+    Récupère des suggestions de profils pour l'utilisateur.
+    
+    Query params:
+        limit: int (défaut: 5)
+    """
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+        
+        limit = request.args.get('limit', 5, type=int)
+        limit = min(limit, 20)
+        
+        suggestions = get_suggested_profiles(user_id, limit)
+        
+        return jsonify({
+            'success': True,
+            'suggestions': suggestions
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur api_get_suggestions: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
