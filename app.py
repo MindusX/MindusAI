@@ -159,6 +159,57 @@ else:
 # Initialisation de SQLAlchemy
 db.init_app(app)
 
+# ============================================================
+# FONCTION D'INITIALISATION DES PROFILS AUTO
+# ============================================================
+def auto_init_user_profiles():
+    """
+    Crée automatiquement des profils pour tous les utilisateurs existants
+    qui n'en ont pas encore. Cette fonction est appelée au démarrage.
+    """
+    try:
+        from models import User, UserProfile
+        
+        # Récupérer tous les utilisateurs actifs
+        users = User.query.filter_by(is_active=True).all()
+        created_count = 0
+        already_existing = 0
+        
+        for user in users:
+            # Vérifier si un profil existe déjà
+            profile = UserProfile.query.filter_by(user_id=user.id).first()
+            if not profile:
+                # Créer un nouveau profil avec des valeurs par défaut
+                new_profile = UserProfile(
+                    user_id=user.id,
+                    is_public=True,
+                    headline=user.bio[:100] if user.bio else f"{user.name or user.username}'s Profile",
+                    last_active_at=user.last_login or datetime.utcnow(),
+                    connections_count=0
+                )
+                db.session.add(new_profile)
+                created_count += 1
+            else:
+                # S'assurer que le profil est public
+                if not profile.is_public:
+                    profile.is_public = True
+                    db.session.add(profile)
+                    already_existing += 1
+        
+        db.session.commit()
+        
+        if created_count > 0 or already_existing > 0:
+            logger.info(f"👤 INIT PROFILS AUTO: {created_count} créés, {already_existing} rendus publics")
+        else:
+            logger.info("👤 INIT PROFILS AUTO: Aucun profil à créer (tous les utilisateurs ont déjà un profil public)")
+        
+        return created_count, already_existing
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur lors de l'initialisation auto des profils: {e}")
+        db.session.rollback()
+        return 0, 0
+
 # Création des tables au démarrage avec migration automatique
 with app.app_context():
     try:
@@ -597,7 +648,7 @@ with app.app_context():
                            'direct_conversations', 'direct_messages',
                            'call_sessions',
                            'user_profiles', 'user_skills', 'user_experiences',
-                           'user_educations', 'user_recommendations', 'user_connections']  # 🆕🆕🆕 Ajout des tables de profil
+                           'user_educations', 'user_recommendations', 'user_connections']
         
         for table in important_tables:
             if table in tables:
@@ -966,6 +1017,12 @@ with app.app_context():
         except Exception as e:
             logger.warning(f"⚠️ Erreur lors de la migration des crédits: {e}")
             db.session.rollback()
+        
+        # ============================================================
+        # ⭐🆕 INITIALISATION AUTOMATIQUE DES PROFILS AU DÉMARRAGE
+        # ============================================================
+        logger.info("👤 INIT PROFILS AUTO: Vérification des profils utilisateurs...")
+        created, updated = auto_init_user_profiles()
         
         # ============================================================
         # CHARGEMENT AUTOMATIQUE DES DÉPÔTS OFFICIELS AU DÉMARRAGE
@@ -1344,6 +1401,9 @@ logger.info("   - Formations")
 logger.info("   - Recommandations")
 logger.info("   - Connexions réseau (comme LinkedIn)")
 logger.info("   - Recherche avancée de profils avec filtres")
+logger.info("👤 INIT PROFILS AUTO: Les profils sont créés automatiquement au démarrage")
+logger.info("   - Tous les utilisateurs existants reçoivent un profil public")
+logger.info("   - Les nouveaux utilisateurs auront un profil automatiquement")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
