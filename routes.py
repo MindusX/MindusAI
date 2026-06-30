@@ -20,6 +20,7 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕 CHUNK SIZE PASSÉ À 1000 TOKENS
 🆕🆕 NOUVEAU: ROUTES POUR LA MESSAGERIE DIRECTE (PAGES HTML)
 🆕🆕🆕 NOUVEAU: ROUTES POUR LE SYSTÈME DE PROFIL (PAGES HTML)
+🆕🆕🆕🆕 NOUVEAU: ROUTE ADMIN POUR INITIALISER LES PROFILS DES UTILISATEURS EXISTANTS
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -73,7 +74,7 @@ from settings_handlers import (
 )
 
 # Importer les modèles PostgreSQL
-from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken, ContactMessage, GenerationTask
+from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken, ContactMessage, GenerationTask, UserProfile, UserSkill, UserExperience, UserEducation, UserRecommendation, UserConnection
 
 # Importer les handlers de notifications
 from notification_handlers import (
@@ -2676,7 +2677,8 @@ def init_routes(app):
                                     user_id=user_id,
                                     task_id=task_id,
                                     repository_name=repo_name,
-                                    success=False                                )
+                                    success=False
+                                )
                             
                 except Exception as e:
                     logger.error(f"Erreur dans forge_task_with_notification: {e}")
@@ -3471,3 +3473,76 @@ def init_routes(app):
         except Exception as e:
             logger.error(f"❌ Erreur dans profile_view_page: {str(e)}")
             return redirect(url_for('search_profile_page'))
+
+    # ============================================================
+    # 🆕🆕🆕🆕 NOUVELLE ROUTE: INITIALISER LES PROFILS DES UTILISATEURS EXISTANTS (ADMIN)
+    # ============================================================
+    
+    @app.route('/admin/init-profiles', methods=['POST'])
+    @login_required
+    def init_user_profiles():
+        """
+        Route admin pour créer des profils pour tous les utilisateurs existants.
+        Cela permet de résoudre le problème des utilisateurs qui n'apparaissent pas dans les recherches.
+        
+        Returns:
+            JSON avec le nombre de profils créés
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            # Vérifier les droits admin
+            if not is_authorized_admin(user_id):
+                return jsonify({'success': False, 'error': 'Unauthorized - Admin access required'}), 403
+            
+            logger.info(f"🔧 Initialisation des profils demandée par admin {user_id}")
+            
+            # Récupérer tous les utilisateurs actifs
+            users = User.query.filter_by(is_active=True).all()
+            created_count = 0
+            already_existing = 0
+            
+            for user in users:
+                # Vérifier si un profil existe déjà
+                profile = UserProfile.query.filter_by(user_id=user.id).first()
+                if not profile:
+                    # Créer un nouveau profil avec des valeurs par défaut
+                    new_profile = UserProfile(
+                        user_id=user.id,
+                        is_public=True,
+                        headline=user.bio[:100] if user.bio else f"{user.name or user.username}'s Profile",
+                        last_active_at=user.last_login or datetime.utcnow(),
+                        connections_count=0
+                    )
+                    db.session.add(new_profile)
+                    created_count += 1
+                else:
+                    # S'assurer que le profil est public
+                    if not profile.is_public:
+                        profile.is_public = True
+                        db.session.add(profile)
+                        already_existing += 1
+            
+            db.session.commit()
+            
+            logger.info(f"✅ Profils initialisés: {created_count} créés, {already_existing} déjà existants rendus publics")
+            
+            return jsonify({
+                'success': True,
+                'message': f'Profils initialisés avec succès',
+                'created': created_count,
+                'already_existing': already_existing,
+                'total_users': len(users),
+                'details': {
+                    'profiles_created': created_count,
+                    'profiles_updated_to_public': already_existing,
+                    'total_users_processed': len(users)
+                }
+            })
+            
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"❌ Erreur lors de l'initialisation des profils: {e}")
+            import traceback
+            traceback.print_exc()
+            return jsonify({'success': False, 'error': str(e)}), 500
