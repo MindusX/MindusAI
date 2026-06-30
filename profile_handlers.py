@@ -11,318 +11,47 @@ Fonctionnalités:
 - Gestion des recommandations
 - Gestion des connexions (réseau)
 - Recherche avancée de profils avec filtres
+- Statistiques de profil
+- Suggestions de profils
 """
 
 import logging
-from datetime import datetime
-from typing import List, Dict, Optional, Any, Tuple
-from sqlalchemy import or_, and_, func, desc, asc, text
+from datetime import datetime, timedelta
+from typing import List, Dict, Optional, Any
+from sqlalchemy import or_, and_, func, desc, asc
 
-from models import db, User, Subscription, ForgeTask, Notification
+from models import db, User, UserProfile, UserSkill, UserExperience, UserEducation, UserRecommendation, UserConnection, Subscription, ForgeTask
 
 logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# MODÈLES DE PROFIL (à ajouter dans models.py)
-# Ces classes sont définies ici pour référence mais doivent être
-# déplacées dans models.py pour fonctionner avec SQLAlchemy.
+# FONCTIONS DE PRÉSENCE (importées de handlers.py)
 # ============================================================
 
-class UserProfile(db.Model):
-    """Extension du profil utilisateur avec champs publics."""
-    __tablename__ = 'user_profiles'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True)
-    
-    # Photo de couverture
-    cover_image_url = db.Column(db.Text, nullable=True)
-    
-    # Titre professionnel (headline)
-    headline = db.Column(db.String(255), nullable=True)
-    
-    # Visibilité du profil
-    is_public = db.Column(db.Boolean, default=True)
-    
-    # Statistiques dénormalisées pour performance
-    connections_count = db.Column(db.Integer, default=0)
-    
-    # Dernière activité
-    last_active_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    # Relations
-    user = db.relationship('User', backref=db.backref('profile', uselist=False, cascade='all, delete-orphan'))
-    
-    def to_dict(self, current_user_id: int = None):
-        """Convertit le profil en dictionnaire pour l'API."""
-        return {
-            'id': self.id,
-            'user_id': self.user_id,
-            'cover_image_url': self.cover_image_url,
-            'headline': self.headline,
-            'is_public': self.is_public,
-            'connections_count': self.connections_count,
-            'last_active_at': self.last_active_at.isoformat() if self.last_active_at else None,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None
-        }
-    
-    def __repr__(self):
-        return f'<UserProfile user_id={self.user_id}>'
+def get_user_presence_status(user_id: int) -> str:
+    """
+    Récupère le statut de présence d'un utilisateur.
+    Cette fonction est également définie dans handlers.py.
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user or not user.is_active:
+            return 'offline'
+        if user.last_login:
+            diff = (datetime.utcnow() - user.last_login).total_seconds()
+            if diff < 300:
+                return 'online'
+            elif diff < 1800:
+                return 'away'
+        return 'offline'
+    except Exception:
+        return 'offline'
 
 
-class UserSkill(db.Model):
-    """Compétences d'un utilisateur."""
-    __tablename__ = 'user_skills'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    
-    skill_name = db.Column(db.String(100), nullable=False)
-    endorsements_count = db.Column(db.Integer, default=0)
-    
-    # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    # Relations
-    user = db.relationship('User', backref=db.backref('skills', lazy='dynamic', cascade='all, delete-orphan'))
-    
-    __table_args__ = (
-        db.UniqueConstraint('user_id', 'skill_name', name='unique_user_skill'),
-        db.Index('idx_skills_name', 'skill_name'),
-        db.Index('idx_skills_user', 'user_id'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'user_id': self.user_id,
-            'skill_name': self.skill_name,
-            'endorsements_count': self.endorsements_count,
-            'created_at': self.created_at.isoformat() if self.created_at else None
-        }
-    
-    def __repr__(self):
-        return f'<UserSkill {self.skill_name} (user {self.user_id})>'
-
-
-class UserExperience(db.Model):
-    """Expériences professionnelles d'un utilisateur."""
-    __tablename__ = 'user_experiences'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    
-    company = db.Column(db.String(255), nullable=False)
-    title = db.Column(db.String(255), nullable=False)
-    company_logo_url = db.Column(db.Text, nullable=True)
-    
-    start_date = db.Column(db.Date, nullable=False)
-    end_date = db.Column(db.Date, nullable=True)  # NULL = actuel
-    
-    description = db.Column(db.Text, nullable=True)
-    is_current = db.Column(db.Boolean, default=False)
-    
-    # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    # Relations
-    user = db.relationship('User', backref=db.backref('experiences', lazy='dynamic', cascade='all, delete-orphan'))
-    
-    __table_args__ = (
-        db.Index('idx_experiences_user', 'user_id'),
-        db.Index('idx_experiences_company', 'company'),
-        db.Index('idx_experiences_start_date', 'start_date'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'user_id': self.user_id,
-            'company': self.company,
-            'title': self.title,
-            'company_logo_url': self.company_logo_url,
-            'start_date': self.start_date.isoformat() if self.start_date else None,
-            'end_date': self.end_date.isoformat() if self.end_date else None,
-            'description': self.description,
-            'is_current': self.is_current,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None
-        }
-    
-    def __repr__(self):
-        return f'<UserExperience {self.title} at {self.company} (user {self.user_id})>'
-
-
-class UserEducation(db.Model):
-    """Formations d'un utilisateur."""
-    __tablename__ = 'user_educations'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    
-    school = db.Column(db.String(255), nullable=False)
-    degree = db.Column(db.String(255), nullable=True)
-    field_of_study = db.Column(db.String(255), nullable=True)
-    
-    start_date = db.Column(db.Date, nullable=False)
-    end_date = db.Column(db.Date, nullable=True)  # NULL = actuel
-    
-    description = db.Column(db.Text, nullable=True)
-    is_current = db.Column(db.Boolean, default=False)
-    
-    # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    # Relations
-    user = db.relationship('User', backref=db.backref('educations', lazy='dynamic', cascade='all, delete-orphan'))
-    
-    __table_args__ = (
-        db.Index('idx_educations_user', 'user_id'),
-        db.Index('idx_educations_school', 'school'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'user_id': self.user_id,
-            'school': self.school,
-            'degree': self.degree,
-            'field_of_study': self.field_of_study,
-            'start_date': self.start_date.isoformat() if self.start_date else None,
-            'end_date': self.end_date.isoformat() if self.end_date else None,
-            'description': self.description,
-            'is_current': self.is_current,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None
-        }
-    
-    def __repr__(self):
-        return f'<UserEducation {self.degree} at {self.school} (user {self.user_id})>'
-
-
-class UserRecommendation(db.Model):
-    """Recommandations entre utilisateurs."""
-    __tablename__ = 'user_recommendations'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    from_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    to_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    
-    content = db.Column(db.Text, nullable=False)
-    
-    # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    # Relations
-    from_user = db.relationship('User', foreign_keys=[from_user_id], backref='recommendations_given')
-    to_user = db.relationship('User', foreign_keys=[to_user_id], backref=db.backref('recommendations_received', lazy='dynamic', cascade='all, delete-orphan'))
-    
-    __table_args__ = (
-        db.Index('idx_recommendations_from_user', 'from_user_id'),
-        db.Index('idx_recommendations_to_user', 'to_user_id'),
-        db.Index('idx_recommendations_created', 'created_at'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self, current_user_id: int = None):
-        """Convertit en dictionnaire pour l'API."""
-        from_user = User.query.get(self.from_user_id)
-        to_user = User.query.get(self.to_user_id)
-        
-        return {
-            'id': self.id,
-            'from_user': {
-                'id': from_user.id if from_user else None,
-                'name': from_user.name if from_user else 'Unknown User',
-                'username': from_user.username if from_user else 'unknown',
-                'avatar_url': from_user.avatar_url if from_user else None
-            } if from_user else None,
-            'to_user': {
-                'id': to_user.id if to_user else None,
-                'name': to_user.name if to_user else 'Unknown User',
-                'username': to_user.username if to_user else 'unknown',
-                'avatar_url': to_user.avatar_url if to_user else None
-            } if to_user else None,
-            'content': self.content,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
-            'is_from_current_user': self.from_user_id == current_user_id if current_user_id else False
-        }
-    
-    def __repr__(self):
-        return f'<UserRecommendation {self.from_user_id} -> {self.to_user_id}>'
-
-
-class UserConnection(db.Model):
-    """Connexions (réseau) entre utilisateurs."""
-    __tablename__ = 'user_connections'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    connected_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    
-    # Statut: pending, accepted, blocked
-    status = db.Column(db.String(50), default='pending')
-    
-    # Timestamps
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    accepted_at = db.Column(db.DateTime, nullable=True)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    # Relations
-    user = db.relationship('User', foreign_keys=[user_id], backref='connections_sent')
-    connected_user = db.relationship('User', foreign_keys=[connected_user_id], backref='connections_received')
-    
-    __table_args__ = (
-        db.UniqueConstraint('user_id', 'connected_user_id', name='unique_connection'),
-        db.Index('idx_connections_user', 'user_id'),
-        db.Index('idx_connections_connected', 'connected_user_id'),
-        db.Index('idx_connections_status', 'status'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self, current_user_id: int = None):
-        """Convertit en dictionnaire pour l'API."""
-        other_user = User.query.get(self.connected_user_id) if current_user_id == self.user_id else User.query.get(self.user_id)
-        
-        return {
-            'id': self.id,
-            'user_id': self.user_id,
-            'connected_user_id': self.connected_user_id,
-            'status': self.status,
-            'other_user': {
-                'id': other_user.id if other_user else None,
-                'name': other_user.name if other_user else 'Unknown User',
-                'username': other_user.username if other_user else 'unknown',
-                'avatar_url': other_user.avatar_url if other_user else None
-            } if other_user else None,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'accepted_at': self.accepted_at.isoformat() if self.accepted_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
-            'is_connected_to_current': self.connected_user_id == current_user_id if current_user_id else False
-        }
-    
-    def __repr__(self):
-        return f'<UserConnection {self.user_id} <-> {self.connected_user_id} ({self.status})>'
+def is_user_online(user_id: int) -> bool:
+    """Vérifie si un utilisateur est en ligne."""
+    return get_user_presence_status(user_id) == 'online'
 
 
 # ============================================================
@@ -379,6 +108,15 @@ def get_public_profile(user_id: int, viewer_id: int = None) -> Optional[Dict[str
                 'is_public': profile.is_public,
                 'connections_count': profile.connections_count,
                 'last_active_at': profile.last_active_at.isoformat() if profile.last_active_at else None,
+                'show_email': profile.show_email,
+                'show_phone': profile.show_phone,
+                'show_status': profile.show_status,
+                'notify_profile_views': profile.notify_profile_views,
+                'notify_connections': profile.notify_connections,
+                'notify_messages': profile.notify_messages,
+                'notify_recommendations': profile.notify_recommendations,
+                'connection_privacy': profile.connection_privacy,
+                'allow_suggestions': profile.allow_suggestions,
             })
         else:
             result.update({
@@ -387,6 +125,15 @@ def get_public_profile(user_id: int, viewer_id: int = None) -> Optional[Dict[str
                 'is_public': True,
                 'connections_count': 0,
                 'last_active_at': user.last_login.isoformat() if user.last_login else None,
+                'show_email': False,
+                'show_phone': False,
+                'show_status': True,
+                'notify_profile_views': False,
+                'notify_connections': True,
+                'notify_messages': True,
+                'notify_recommendations': False,
+                'connection_privacy': 'everyone',
+                'allow_suggestions': True,
             })
         
         # Ajouter les compétences
@@ -433,6 +180,15 @@ def get_public_profile(user_id: int, viewer_id: int = None) -> Optional[Dict[str
         if subscription:
             result['plan_type'] = subscription.plan_type
             result['is_vip'] = subscription.plan_type.startswith('vip_')
+            result['forge_credits'] = subscription.forge_credits
+        else:
+            result['plan_type'] = 'free_tier'
+            result['is_vip'] = False
+            result['forge_credits'] = 0
+        
+        # Ajouter le statut de présence
+        result['presence_status'] = get_user_presence_status(user_id)
+        result['is_online'] = result['presence_status'] == 'online'
         
         # Ajouter les connexions (si l'utilisateur est connecté)
         if viewer_id:
@@ -456,6 +212,38 @@ def get_public_profile(user_id: int, viewer_id: int = None) -> Optional[Dict[str
             result['has_pending_connection'] = pending is not None
             if pending:
                 result['connection_request_sent'] = pending.user_id == viewer_id
+            
+            # Compter les connexions mutuelles
+            user_connections = UserConnection.query.filter(
+                or_(
+                    and_(UserConnection.user_id == user_id, UserConnection.status == 'accepted'),
+                    and_(UserConnection.connected_user_id == user_id, UserConnection.status == 'accepted')
+                )
+            ).all()
+            user_connected_ids = set()
+            for conn in user_connections:
+                if conn.user_id == user_id:
+                    user_connected_ids.add(conn.connected_user_id)
+                else:
+                    user_connected_ids.add(conn.user_id)
+            
+            viewer_connections = UserConnection.query.filter(
+                or_(
+                    and_(UserConnection.user_id == viewer_id, UserConnection.status == 'accepted'),
+                    and_(UserConnection.connected_user_id == viewer_id, UserConnection.status == 'accepted')
+                )
+            ).all()
+            viewer_connected_ids = set()
+            for conn in viewer_connections:
+                if conn.user_id == viewer_id:
+                    viewer_connected_ids.add(conn.connected_user_id)
+                else:
+                    viewer_connected_ids.add(conn.user_id)
+            
+            mutual = user_connected_ids.intersection(viewer_connected_ids)
+            result['mutual_connections_count'] = len(mutual)
+        else:
+            result['mutual_connections_count'] = 0
         
         logger.info(f"📋 Profil public récupéré pour user {user_id} (viewer: {viewer_id})")
         return result
@@ -495,7 +283,12 @@ def update_profile(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             profile = UserProfile(user_id=user_id)
             db.session.add(profile)
         
-        profile_fields = ['cover_image_url', 'headline', 'is_public']
+        profile_fields = [
+            'cover_image_url', 'headline', 'is_public',
+            'show_email', 'show_phone', 'show_status',
+            'notify_profile_views', 'notify_connections', 'notify_messages', 'notify_recommendations',
+            'connection_privacy', 'allow_suggestions'
+        ]
         for field in profile_fields:
             if field in data:
                 setattr(profile, field, data[field])
@@ -903,7 +696,6 @@ def send_connection_request(from_user_id: int, to_user_id: int) -> Dict[str, Any
         db.session.add(new_connection)
         db.session.commit()
         
-        # Incrémenter le compteur de connexions en attente (optionnel)
         logger.info(f"📨 Demande de connexion envoyée: {from_user_id} -> {to_user_id}")
         
         # Créer une notification pour le destinataire
@@ -1000,7 +792,7 @@ def reject_connection_request(user_id: int, connection_id: int) -> Dict[str, Any
         if connection.status != 'pending':
             return {'success': False, 'error': f'Request already {connection.status}'}
         
-        connection.status = 'blocked'
+        connection.status = 'rejected'
         db.session.commit()
         
         logger.info(f"❌ Demande de connexion rejetée: {connection.user_id} -> {connection.connected_user_id}")
@@ -1077,7 +869,8 @@ def get_connections(user_id: int, limit: int = 50, page: int = 1) -> Dict[str, A
                     'location': other_user.location,
                     'headline': other_user.bio[:100] if other_user.bio else None,
                     'connected_at': conn.accepted_at.isoformat() if conn.accepted_at else None,
-                    'platform': other_user.platform
+                    'platform': other_user.platform,
+                    'presence_status': get_user_presence_status(other_id)
                 })
         
         total_pages = (total + limit - 1) // limit if total > 0 else 1
@@ -1112,6 +905,7 @@ def search_profiles(
     min_connections: int = None,
     max_connections: int = None,
     plan_type: str = None,
+    online_only: bool = False,
     current_user_id: int = None,
     page: int = 1,
     per_page: int = 20
@@ -1127,6 +921,7 @@ def search_profiles(
         min_connections: Nombre minimum de connexions
         max_connections: Nombre maximum de connexions
         plan_type: Filtre par type de plan ('free_tier', 'vip_solo', 'vip_pro', etc.)
+        online_only: Filtrer uniquement les utilisateurs en ligne
         current_user_id: ID de l'utilisateur connecté (pour exclure)
         page: Numéro de page
         per_page: Nombre de résultats par page
@@ -1169,7 +964,6 @@ def search_profiles(
         
         # Filtre par compétences
         if skills and len(skills) > 0:
-            # Sous-requête pour compter les compétences correspondantes
             skill_subquery = db.session.query(
                 UserSkill.user_id,
                 func.count(UserSkill.id).label('skill_count')
@@ -1194,10 +988,16 @@ def search_profiles(
             query_obj = query_obj.join(Subscription, User.id == Subscription.user_id, isouter=True)
             if plan_type == 'free':
                 query_obj = query_obj.filter(Subscription.id.is_(None))
-            elif plan_type.startswith('vip_'):
-                query_obj = query_obj.filter(Subscription.plan_type == plan_type)
+            elif plan_type == 'vip':
+                query_obj = query_obj.filter(Subscription.plan_type.like('vip_%'))
             else:
                 query_obj = query_obj.filter(Subscription.plan_type == plan_type)
+        
+        # Filtre par utilisateurs en ligne
+        if online_only:
+            query_obj = query_obj.filter(
+                User.last_login > (datetime.utcnow() - timedelta(minutes=5))
+            )
         
         # Pagination
         total = query_obj.count()
@@ -1217,6 +1017,18 @@ def search_profiles(
             # Récupérer les compétences de l'utilisateur
             user_skills = UserSkill.query.filter_by(user_id=user.id).all()
             
+            # Vérifier si déjà connecté
+            is_connected = False
+            if current_user_id:
+                connection = UserConnection.query.filter(
+                    or_(
+                        and_(UserConnection.user_id == current_user_id, UserConnection.connected_user_id == user.id),
+                        and_(UserConnection.user_id == user.id, UserConnection.connected_user_id == current_user_id)
+                    ),
+                    UserConnection.status == 'accepted'
+                ).first()
+                is_connected = connection is not None
+            
             results.append({
                 'id': user.id,
                 'name': user.name or user.username,
@@ -1232,7 +1044,10 @@ def search_profiles(
                 'is_vip': subscription.plan_type.startswith('vip_') if subscription else False,
                 'skills': [s.skill_name for s in user_skills],
                 'last_active': user.last_login.isoformat() if user.last_login else None,
-                'platform': user.platform
+                'platform': user.platform,
+                'presence_status': get_user_presence_status(user.id),
+                'is_online': get_user_presence_status(user.id) == 'online',
+                'is_connected': is_connected
             })
         
         total_pages = (total + per_page - 1) // per_page if total > 0 else 1
@@ -1255,7 +1070,8 @@ def search_profiles(
                 'skills': skills,
                 'min_connections': min_connections,
                 'max_connections': max_connections,
-                'plan_type': plan_type
+                'plan_type': plan_type,
+                'online_only': online_only
             }
         }
         
@@ -1302,6 +1118,11 @@ def get_profile_stats(user_id: int) -> Dict[str, Any]:
             UserConnection.status == 'pending'
         ).count()
         
+        pending_sent = UserConnection.query.filter(
+            UserConnection.user_id == user_id,
+            UserConnection.status == 'pending'
+        ).count()
+        
         return {
             'success': True,
             'stats': {
@@ -1312,13 +1133,125 @@ def get_profile_stats(user_id: int) -> Dict[str, Any]:
                 'recommendations_given': recommendations_given,
                 'projects_count': projects_count,
                 'connections_count': connections_count,
-                'pending_requests': pending_received,
-                'profile_completed': profile is not None and profile.headline is not None,
-                'has_cover_image': profile and profile.cover_image_url is not None,
-                'is_public': profile.is_public if profile else True
+                'pending_requests_received': pending_received,
+                'pending_requests_sent': pending_sent,
+                'profile_completed': profile is not None and profile.headline is not None and len(profile.headline) > 0,
+                'has_cover_image': profile is not None and profile.cover_image_url is not None,
+                'is_public': profile.is_public if profile else True,
+                'has_bio': user.bio is not None and len(user.bio) > 0,
+                'has_location': user.location is not None and len(user.location) > 0,
+                'has_company': user.company is not None and len(user.company) > 0
             }
         }
         
     except Exception as e:
         logger.error(f"❌ Erreur get_profile_stats: {e}")
         return {'success': False, 'error': str(e)}
+
+
+# ============================================================
+# SUGGESTIONS DE PROFILS
+# ============================================================
+
+def get_suggested_profiles(user_id: int, limit: int = 5) -> List[Dict[str, Any]]:
+    """
+    Récupère des suggestions de profils pour un utilisateur.
+    Basé sur: compétences similaires, même localisation, même secteur.
+    """
+    try:
+        # Récupérer les compétences de l'utilisateur
+        user_skills = [s.skill_name for s in UserSkill.query.filter_by(user_id=user_id).all()]
+        
+        # Récupérer la localisation et l'entreprise de l'utilisateur
+        user = User.query.get(user_id)
+        user_location = user.location if user else None
+        user_company = user.company if user else None
+        
+        # Requête de base: utilisateurs actifs avec profil public
+        query_obj = User.query.filter(
+            User.is_active == True,
+            User.id != user_id
+        )
+        
+        query_obj = query_obj.join(UserProfile, User.id == UserProfile.user_id)
+        query_obj = query_obj.filter(UserProfile.is_public == True)
+        
+        # Exclure les utilisateurs déjà connectés
+        connected_ids = set()
+        connections = UserConnection.query.filter(
+            or_(
+                and_(UserConnection.user_id == user_id, UserConnection.status == 'accepted'),
+                and_(UserConnection.connected_user_id == user_id, UserConnection.status == 'accepted')
+            )
+        ).all()
+        for conn in connections:
+            if conn.user_id == user_id:
+                connected_ids.add(conn.connected_user_id)
+            else:
+                connected_ids.add(conn.user_id)
+        if connected_ids:
+            query_obj = query_obj.filter(~User.id.in_(connected_ids))
+        
+        # Exclure les demandes en attente
+        pending_ids = set()
+        pending = UserConnection.query.filter(
+            or_(
+                and_(UserConnection.user_id == user_id, UserConnection.status == 'pending'),
+                and_(UserConnection.connected_user_id == user_id, UserConnection.status == 'pending')
+            )
+        ).all()
+        for p in pending:
+            if p.user_id == user_id:
+                pending_ids.add(p.connected_user_id)
+            else:
+                pending_ids.add(p.user_id)
+        if pending_ids:
+            query_obj = query_obj.filter(~User.id.in_(pending_ids))
+        
+        # Trier par pertinence: compétences communes, localisation, etc.
+        if user_skills:
+            skill_subquery = db.session.query(
+                UserSkill.user_id,
+                func.count(UserSkill.id).label('skill_count')
+            ).filter(
+                UserSkill.skill_name.in_(user_skills)
+            ).group_by(UserSkill.user_id).subquery()
+            
+            query_obj = query_obj.join(
+                skill_subquery,
+                User.id == skill_subquery.c.user_id,
+                isouter=True
+            )
+            
+            # Ordonner par nombre de compétences communes
+            query_obj = query_obj.order_by(
+                desc(func.coalesce(skill_subquery.c.skill_count, 0)),
+                desc(UserProfile.connections_count)
+            )
+        else:
+            query_obj = query_obj.order_by(desc(UserProfile.connections_count))
+        
+        users = query_obj.limit(limit).all()
+        
+        results = []
+        for u in users:
+            profile = UserProfile.query.filter_by(user_id=u.id).first()
+            results.append({
+                'id': u.id,
+                'name': u.name or u.username,
+                'username': u.username,
+                'avatar_url': u.avatar_url,
+                'bio': u.bio,
+                'location': u.location,
+                'company': u.company,
+                'headline': profile.headline if profile else u.bio[:100] if u.bio else None,
+                'connections_count': profile.connections_count if profile else 0,
+                'platform': u.platform,
+                'presence_status': get_user_presence_status(u.id)
+            })
+        
+        return results
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur get_suggested_profiles: {e}")
+        return []
