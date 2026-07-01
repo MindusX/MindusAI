@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Mindus Forge · Messaging</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f4f2ee;
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .contact-scroll {
+      overflow-y: auto;
+    }
+    .contact-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .contact-scroll::-webkit-scrollbar-thumb {
+      background: #caccce;
+      border-radius: 20px;
+    }
+    .msg-scroll {
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+    .msg-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .msg-scroll::-webkit-scrollbar-thumb {
+      background: #caccce;
+      border-radius: 20px;
+    }
+    .contact-item.active {
+      background: #eef3f8;
+      border-left: 3px solid #0a66c2;
+    }
+    .contact-item {
+      cursor: pointer;
+      transition: background 0.15s ease;
+      border-left: 3px solid transparent;
+    }
+    .contact-item:hover {
+      background: #f1f5f9;
+    }
+    .bubble-sent {
+      background: #0a66c2;
+      color: white;
+      border-radius: 18px 18px 4px 18px;
+      padding: 10px 16px;
+      max-width: 80%;
+      word-wrap: break-word;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .bubble-received {
+      background: #ffffff;
+      border: 1px solid #e9ebed;
+      border-radius: 18px 18px 18px 4px;
+      padding: 10px 16px;
+      max-width: 80%;
+      word-wrap: break-word;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 2px solid white;
+    }
+    .status-online { background: #0a66c2; }
+    .status-away { background: #f5b342; }
+    .status-offline { background: #b1b5b9; }
+    .back-btn {
+      display: none;
+    }
+    @media (max-width: 768px) {
+      .left-panel {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 0 0 100% !important;
+        height: 100%;
+      }
+      .right-panel {
+        display: none;
+        width: 100% !important;
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        height: 100%;
+      }
+      .right-panel.active-mobile {
+        display: flex !important;
+        flex-direction: column;
+      }
+      .back-btn {
+        display: inline-block;
+      }
+    }
+    @media (max-width: 768px) {
+      .left-panel.hide-mobile {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="flex h-[100dvh] max-h-[100dvh] bg-[#f4f2ee] overflow-hidden">
+    
+    <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all h-full relative" id="leftPanel">
+      <div class="p-3 border-b border-gray-200/60 flex-shrink-0 bg-white">
+        <div class="relative">
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input type="text" id="searchInput" placeholder="Search conversations..." class="w-full pl-9 pr-3 py-2 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
+        </div>
+      </div>
+      
+      <div class="contact-scroll flex-1" id="contactList"></div>
+      
+      <button id="newChatFab" class="absolute bottom-6 right-6 bg-[#0a66c2] text-white rounded-full w-12 h-12 flex items-center justify-center shadow-xl hover:bg-[#004182] hover:scale-105 active:scale-95 transition-all z-20" title="New Chat">
+        <i class="fas fa-plus text-lg"></i>
+      </button>
+
+      <div class="p-2 text-xs text-gray-400 border-t border-gray-200/60 flex-shrink-0 text-center hidden sm:block">
+        <i class="fas fa-lock mr-1"></i> End-to-end encrypted
+      </div>
+    </div>
+
+    <div class="right-panel flex-1 bg-[#f4f2ee] flex flex-col min-w-0 h-full" id="rightPanel">
+      <div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200/80 flex-shrink-0 shadow-sm">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="backBtn" class="back-btn text-gray-600 hover:text-[#0a66c2] text-xl mr-1">
+            <i class="fas fa-arrow-left"></i>
+          </button>
+          <div class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white font-bold text-sm flex-shrink-0" id="chatAvatar">JD</div>
+          <div class="min-w-0">
+            <div class="font-semibold text-gray-900 truncate" id="chatName">John Doe</div>
+            <div class="text-xs text-gray-500 flex items-center gap-1.5" id="chatStatus">
+              <span class="status-dot status-online"></span> Online
+            </div>
+          </div>
+        </div>
+        
+        <div class="flex items-center gap-4 text-gray-500 flex-shrink-0">
+          <i class="fas fa-phone-alt cursor-pointer hover:text-[#0a66c2] transition" title="Voice call"></i>
+          <i class="fas fa-video cursor-pointer hover:text-[#0a66c2] transition" title="Video call"></i>
+          
+          <a href="/profile" class="hover:text-[#0a66c2] transition flex items-center justify-center" title="View Profile">
+            <i class="fas fa-user-circle text-xl text-gray-600 hover:text-[#0a66c2]"></i>
+          </a>
+          
+          <i class="fas fa-ellipsis-v cursor-pointer hover:text-[#0a66c2] transition"></i>
+        </div>
+      </div>
+
+      <div class="msg-scroll flex-1 p-4 space-y-3 bg-[#f4f2ee]" id="messageContainer"></div>
+
+      <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0 z-10 shadow-md">
+        <input type="file" id="fileImport" class="hidden">
+        <button id="importBtn" class="text-gray-500 hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100" title="Attach a file">
+          <i class="fas fa-paperclip text-lg"></i>
+        </button>
+        <input type="text" id="messageInput" placeholder="Write a message..." class="flex-1 py-2 px-4 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
+        <button id="sendBtn" class="bg-[#0a66c2] text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-[#004182] transition shadow-sm flex-shrink-0" title="Send message">
+          <i class="fas fa-paper-plane text-sm"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="newChatModal" class="fixed inset-0 bg-white hidden flex-col z-50 transition-all duration-200 w-full h-full">
+    <div class="flex items-center gap-3 p-4 border-b border-gray-200 bg-white flex-shrink-0">
+      <button id="closeModalBtn" class="text-gray-600 hover:text-[#0a66c2] transition text-xl px-2">
+        <i class="fas fa-arrow-left"></i>
+      </button>
+      <div class="relative flex-1">
+        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+        <input type="text" id="modalSearchInput" placeholder="Search advanced profiles by name or email address..." class="w-full pl-9 pr-4 py-2.5 bg-[#f4f2ee] rounded-xl border border-gray-200 focus:outline-none focus:border-[#0a66c2] text-sm">
+      </div>
+    </div>
+    
+    <div class="flex-1 overflow-y-auto bg-white divide-y divide-gray-100" id="modalUserResults"></div>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // ---------- INITIAL CONVERSATION CHANNELS DATASET ----------
+      const contacts = [
+        {
+          id: 1,
+          name: 'Emma Watson',
+          title: 'Senior Product Designer · Mindus Forge',
+          avatar: 'EW',
+          status: 'online',
+          messages: [
+            { from: 'them', text: 'Hey! Have you seen the new design system specs I pushed?', time: '9:41 AM' },
+            { from: 'me', text: 'Yes, it looks amazing! I love the new layout components.', time: '9:45 AM' },
+            { from: 'them', text: 'Glad you like it. We should sync about the dark mode tokens variant.', time: '9:47 AM' },
+            { from: 'me', text: 'Definitely. Are we following strict WCAG AA contrast rules for them?', time: '9:50 AM' },
+            { from: 'them', text: 'Yes, absolutely. In fact, most elements are passing AAA benchmarks.', time: '9:52 AM' },
+            { from: 'me', text: 'Perfect. Drop the Figma link here whenever you update the grid views.', time: '9:55 AM' },
+            { from: 'them', text: 'Just updated the main file. Let me know what you think!', time: '10:02 AM' }
+          ]
+        },
+        {
+          id: 2,
+          name: 'James Carter',
+          title: 'Frontend Lead · Mindus Forge',
+          avatar: 'JC',
+          status: 'away',
+          messages: [
+            { from: 'them', text: 'Can you review the PR for the messaging UI real quick?', time: 'Yesterday' },
+            { from: 'me', text: 'On it, will give strict architectural feedback in an hour.', time: 'Yesterday' },
+            { from: 'them', text: 'Great, appreciate it. Let me know if the styling feels native.', time: 'Yesterday' },
+            { from: 'them', text: 'Also, noticed a small glitch on mobile Safari layout with the input bar.', time: '11:15 AM' },
+            { from: 'me', text: 'Ah, the classic 100vh browser toolbar bug? I just patched it using dvh units.', time: '11:20 AM' },
+            { from: 'them', text: 'Brilliant! Tested it on my device and it pins perfectly now.', time: '11:22 AM' },
+            { from: 'me', text: 'Awesome. Merging that responsive patch directly into main.', time: '11:25 AM' }
+          ]
+        },
+        {
+          id: 3,
+          name: 'Sophia Chen',
+          title: 'DevOps Engineer · Mindus Forge',
+          avatar: 'SC',
+          status: 'offline',
+          messages: [
+            { from: 'them', text: 'The new isolated deployment pipeline is ready for staging testing.', time: 'Wednesday' },
+            { from: 'me', text: 'Awesome, I\'ll trigger a test build right away.', time: 'Wednesday' },
+            { from: 'them', text: 'Make sure to check if the Redis cache hydration layer passes without timeouts.', time: 'Wednesday' },
+            { from: 'me', text: 'Looks rock solid so far. Staging environment build took under 3 minutes.', time: 'Wednesday' },
+            { from: 'them', text: 'Perfect. Production migration window is scheduled for tonight at midnight.', time: 'Thursday' }
+          ]
+        },
+        {
+          id: 4,
+          name: 'Michael Torres',
+          title: 'Full Stack Developer · Mindus Forge',
+          avatar: 'MT',
+          status: 'online',
+          messages: [
+            { from: 'them', text: 'Do we have a reliable dynamic API endpoint for updating custom user preferences?', time: 'Yesterday' },
+            { from: 'me', text: 'Yes, it is under /api/v1/user/settings', time: 'Yesterday' },
+            { from: 'them', text: 'Perfect, thanks! Does it support handling VIP credit overrides directly?', time: '10:30 AM' },
+            { from: 'me', text: 'Not directly. You need custom admin middleware authorization flags for VIP validation.', time: '10:35 AM' },
+            { from: 'them', text: 'Understood, writing the secure bearer token authentication logic right now.', time: '10:42 AM' }
+          ]
+        }
+      ];
+
+      // ---------- GLOBAL USERS MOCK DIRECTORY (For Advanced Search Lookup) ----------
+      const globalDirectory = [
+        { id: 101, name: 'Lucas Scott', email: 'lucas.s@mindus.forge', title: 'Cybersecurity Analyst', avatar: 'LS', status: 'online' },
+        { id: 102, name: 'Olivia Martinez', email: 'olivia.m@mindus.forge', title: 'QA Automation Engineer', avatar: 'OM', status: 'away' },
+        { id: 103, name: 'Nathan Vance', email: 'nathan.v@mindus.forge', title: 'Data Scientist', avatar: 'NV', status: 'offline' },
+        { id: 104, name: 'Chloe Dubois', email: 'chloe.d@mindus.forge', title: 'HR Manager', avatar: 'CD', status: 'online' },
+        { id: 1, name: 'Emma Watson', email: 'emma.w@mindus.forge', title: 'Senior Product Designer', avatar: 'EW', status: 'online' },
+        { id: 2, name: 'James Carter', email: 'james.c@mindus.forge', title: 'Frontend Lead', avatar: 'JC', status: 'away' }
+      ];
+
+      let currentContactId = 2; 
+      const messagesStore = {};
+      contacts.forEach(c => {
+        messagesStore[c.id] = c.messages.map(m => ({ ...m }));
+      });
+
+      // DOM Node mappings
+      const contactListEl = document.getElementById('contactList');
+      const messageContainer = document.getElementById('messageContainer');
+      const chatName = document.getElementById('chatName');
+      const chatStatus = document.getElementById('chatStatus');
+      const chatAvatar = document.getElementById('chatAvatar');
+      const messageInput = document.getElementById('messageInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const backBtn = document.getElementById('backBtn');
+      const leftPanel = document.getElementById('leftPanel');
+      const rightPanel = document.getElementById('rightPanel');
+      const searchInput = document.getElementById('searchInput');
+      const fileImport = document.getElementById('fileImport');
+      const importBtn = document.getElementById('importBtn');
+
+      // Full-screen Modal targets
+      const newChatFab = document.getElementById('newChatFab');
+      const newChatModal = document.getElementById('newChatModal');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const modalSearchInput = document.getElementById('modalSearchInput');
+      const modalUserResults = document.getElementById('modalUserResults');
+
+      function getCurrentTime() {
+        const now = new Date();
+        let h = now.getHours();
+        const m = now.getMinutes().toString().padStart(2, '0');
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${m} ${ampm}`;
+      }
+
+      function renderContactList(filter = '') {
+        const search = filter.toLowerCase().trim();
+        let filtered = contacts;
+        if (search) {
+          filtered = contacts.filter(c => c.name.toLowerCase().includes(search) || c.title.toLowerCase().includes(search));
+        }
+        let html = '';
+        filtered.forEach(c => {
+          const isActive = (c.id === currentContactId);
+          const lastMsg = messagesStore[c.id]?.length > 0 ? messagesStore[c.id][messagesStore[c.id].length-1] : null;
+          const preview = lastMsg ? lastMsg.text : 'No messages yet';
+          const cleanPreview = preview.replace(/<[^>]*>/g, '📎 Shared a file');
+          const time = lastMsg ? lastMsg.time : '';
+          
+          let statusClass = 'status-online';
+          if (c.status === 'away') statusClass = 'status-away';
+          if (c.status === 'offline') statusClass = 'status-offline';
+          const initials = c.avatar || c.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+          
+          html += `
+            <div class="contact-item flex items-start gap-3 px-4 py-3 ${isActive ? 'active' : ''}" data-id="${c.id}">
+              <div class="relative flex-shrink-0">
+                <div class="w-12 h-12 rounded-full bg-gray-300 flex items-center justify-center text-white font-semibold text-sm">${initials}</div>
+                <span class="status-dot ${statusClass} absolute bottom-0 right-0 ring-2 ring-white"></span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-gray-900 text-sm truncate">${c.name}</span>
+                  <span class="text-xs text-gray-400 flex-shrink-0 ml-2">${time}</span>
+                </div>
+                <div class="text-xs text-gray-500 truncate">${c.title}</div>
+                <div class="text-sm text-gray-500 truncate mt-0.5">${cleanPreview}</div>
+              </div>
+            </div>
+          `;
+        });
+        if (filtered.length === 0) {
+          html = `<div class="p-6 text-center text-gray-400 text-sm">No conversations found</div>`;
+        }
+        contactListEl.innerHTML = html;
+
+        contactListEl.querySelectorAll('.contact-item').forEach(el => {
+          el.addEventListener('click', function() {
+            const id = parseInt(this.dataset.id, 10);
+            if (id) {
+              selectActiveContact(id);
+            }
+          });
+        });
+      }
+
+      function selectActiveContact(id) {
+        currentContactId = id;
+        renderContactList(searchInput.value);
+        renderChat(currentContactId);
+        if (window.innerWidth <= 768) {
+          leftPanel.classList.add('hide-mobile');
+          rightPanel.classList.add('active-mobile');
+        }
+      }
+
+      function renderChat(contactId) {
+        const contact = contacts.find(c => c.id === contactId);
+        if (!contact) return;
+        chatName.textContent = contact.name;
+        
+        const statusMap = { online: 'Online', away: 'Away', offline: 'Offline' };
+        const statusText = statusMap[contact.status] || 'Online';
+        let statusClass = 'status-online';
+        if (contact.status === 'away') statusClass = 'status-away';
+        if (contact.status === 'offline') statusClass = 'status-offline';
+        
+        chatStatus.innerHTML = `<span class="status-dot ${statusClass}"></span> ${statusText}`;
+        const initials = contact.avatar || contact.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+        chatAvatar.textContent = initials;
+
+        const msgs = messagesStore[contactId] || [];
+        let msgHtml = '';
+        msgs.forEach(m => {
+          const isMe = (m.from === 'me');
+          const bubbleClass = isMe ? 'bubble-sent' : 'bubble-received';
+          const alignClass = isMe ? 'justify-end' : 'justify-start';
+          const time = m.time || getCurrentTime();
+          msgHtml += `
+            <div class="flex ${alignClass}">
+              <div class="${bubbleClass} max-w-[80%]">
+                ${m.text}
+                <div class="text-[10px] ${isMe ? 'text-blue-100' : 'text-gray-400'} mt-1 text-right">${time}</div>
+              </div>
+            </div>
+          `;
+        });
+        if (msgs.length === 0) {
+          msgHtml = `<div class="text-center text-gray-400 text-sm py-10">No messages yet. Start the conversation!</div>`;
+        }
+        messageContainer.innerHTML = msgHtml;
+        
+        setTimeout(() => {
+          messageContainer.scrollTop = messageContainer.scrollHeight;
+        }, 30);
+      }
+
+      function sendMessage() {
+        const text = messageInput.value.trim();
+        if (!text) return;
+        const contact = contacts.find(c => c.id === currentContactId);
+        if (!contact) return;
+        const time = getCurrentTime();
+        messagesStore[currentContactId].push({ from: 'me', text: text, time: time });
+        renderChat(currentContactId);
+        renderContactList(searchInput.value);
+        messageInput.value = '';
+      }
+
+      // ---------- COMPREHENSIVE ADVANCED FULLSCREEN DISCOVERY SEARCH ENGINE ----------
+      function renderModalUsers(filter = '') {
+        const query = filter.toLowerCase().trim();
+        let filtered = globalDirectory;
+        if (query) {
+          filtered = globalDirectory.filter(u => u.name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query));
+        }
+
+        let html = '';
+        filtered.forEach(u => {
+          const initials = u.avatar || u.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+          html += `
+            <div class="flex items-center justify-between p-4 hover:bg-gray-50 cursor-pointer transition modal-user-item" data-user='${JSON.stringify(u)}'>
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-full bg-[#eef3f8] flex items-center justify-center text-[#0a66c2] font-semibold text-sm flex-shrink-0">${initials}</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-gray-900 truncate">${u.name}</div>
+                  <div class="text-xs text-gray-500 truncate">${u.email} · <span class="text-[#0a66c2] font-medium">${u.title}</span></div>
+                </div>
+              </div>
+              <button class="bg-[#eef3f8] text-[#0a66c2] hover:bg-[#0a66c2] hover:text-white px-3 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5">
+                <i class="fas fa-comment-alt"></i> Chat
+              </button>
+            </div>
+          `;
+        });
+
+        if (filtered.length === 0) {
+          html = `
+            <div class="p-12 text-center text-gray-400 text-sm">
+              <i class="fas fa-user-slash text-3xl mb-2 text-gray-300 block"></i>
+              No matching users located in global directory directory setup
+            </div>`;
+        }
+        modalUserResults.innerHTML = html;
+
+        modalUserResults.querySelectorAll('.modal-user-item').forEach(el => {
+          el.addEventListener('click', function() {
+            const userData = JSON.parse(this.dataset.user);
+            handleSelectUserFromModal(userData);
+          });
+        });
+      }
+
+      function handleSelectUserFromModal(user) {
+        let existing = contacts.find(c => c.id === user.id);
+        if (!existing) {
+          const newContact = {
+            id: user.id,
+            name: user.name,
+            title: `${user.title} · Mindus Forge`,
+            avatar: user.avatar,
+            status: user.status,
+            messages: []
+          };
+          contacts.unshift(newContact);
+          messagesStore[user.id] = [];
+          existing = newContact;
+        }
+        
+        closeNewChatModal();
+        selectActiveContact(existing.id);
+        
+        setTimeout(() => {
+          messageInput.focus();
+        }, 300);
+      }
+
+      function openNewChatModal() {
+        newChatModal.classList.remove('hidden');
+        newChatModal.classList.add('flex');
+        modalSearchInput.value = '';
+        renderModalUsers();
+        setTimeout(() => {
+          modalSearchInput.focus();
+        }, 100);
+      }
+
+      function closeNewChatModal() {
+        newChatModal.classList.add('hidden');
+        newChatModal.classList.remove('flex');
+      }
+
+      // Modal Global Listeners
+      newChatFab.addEventListener('click', openNewChatModal);
+      closeModalBtn.addEventListener('click', closeNewChatModal);
+      modalSearchInput.addEventListener('input', function(e) {
+        renderModalUsers(this.value);
+      });
+
+      // Attachment handling pipelines
+      importBtn.addEventListener('click', () => { fileImport.click(); });
+      fileImport.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+          const fileName = this.files[0].name;
+          const time = getCurrentTime();
+          const fileMessage = `<div class="flex items-center gap-2 bg-black/10 p-2 rounded-lg text-sm border border-white/20"><i class="fas fa-file-alt text-lg"></i> <span class="font-medium">${fileName}</span></div>`;
+          messagesStore[currentContactId].push({ from: 'me', text: fileMessage, time: time });
+          renderChat(currentContactId);
+          renderContactList(searchInput.value);
+          this.value = '';
+        }
+      });
+
+      function goBackToList() {
+        leftPanel.classList.remove('hide-mobile');
+        rightPanel.classList.remove('active-mobile');
+      }
+
+      sendBtn.addEventListener('click', sendMessage);
+      messageInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      backBtn.addEventListener('click', goBackToList);
+      searchInput.addEventListener('input', function(e) {
+        renderContactList(this.value);
+      });
+
+      window.addEventListener('resize', function() {
+        if (window.innerWidth > 768) {
+          leftPanel.classList.remove('hide-mobile');
+          rightPanel.classList.remove('active-mobile');
+        } else {
+          if (!rightPanel.classList.contains('active-mobile')) {
+            leftPanel.classList.remove('hide-mobile');
+          }
+        }
+      });
+
+      // NO FORCED CHAT REDIRECTION ON LOAD: Conversation directory list stays visible cleanly
+      renderContactList();
+      renderChat(currentContactId);
+
+      window.__mindus = { contacts, messagesStore, currentContactId, renderChat, renderContactList, sendMessage, goBackToList };
+    })();
+  </script>
+</body>
+</html>
