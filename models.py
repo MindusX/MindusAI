@@ -13,7 +13,7 @@ AVEC TABLE GENERATION_TASK POUR LA GESTION DES GÉNÉRATIONS CONTINUES.
 🆕 CHUNK SIZE PASSÉ À 1000 TOKENS
 🆕 NOUVELLES TABLES POUR LA MESSAGERIE DIRECTE (DirectConversation, DirectMessage)
 🆕🆕 NOUVELLE TABLE POUR LES APPELS AUDIO/VIDÉO (CallSession)
-🆕🆕🆕 NOUVELLES TABLES POUR LE SYSTÈME DE PROFIL (UserProfile, UserSkill, UserExperience, UserEducation, UserRecommendation, UserConnection)
+🆕🆕🆕 NOUVELLES COLONNES DANS USER_PROFILES (show_email, show_phone, etc.)
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -71,21 +71,7 @@ class User(db.Model):
     admin_has_set_password = db.Column(db.Boolean, default=False)
     admin_session_created_at = db.Column(db.DateTime, nullable=True)
     
-    # ============================================================
-    # RELATIONS PROFIL
-    # ============================================================
-    profile = db.relationship('UserProfile', backref='user', uselist=False, cascade='all, delete-orphan')
-    skills = db.relationship('UserSkill', backref='user', lazy='dynamic', cascade='all, delete-orphan')
-    experiences = db.relationship('UserExperience', backref='user', lazy='dynamic', cascade='all, delete-orphan')
-    educations = db.relationship('UserEducation', backref='user', lazy='dynamic', cascade='all, delete-orphan')
-    recommendations_received = db.relationship('UserRecommendation', foreign_keys='UserRecommendation.to_user_id', backref='recipient', lazy='dynamic', cascade='all, delete-orphan')
-    recommendations_given = db.relationship('UserRecommendation', foreign_keys='UserRecommendation.from_user_id', backref='author', lazy='dynamic', cascade='all, delete-orphan')
-    connections_sent = db.relationship('UserConnection', foreign_keys='UserConnection.user_id', backref='user', lazy='dynamic', cascade='all, delete-orphan')
-    connections_received = db.relationship('UserConnection', foreign_keys='UserConnection.connected_user_id', backref='connected_user', lazy='dynamic', cascade='all, delete-orphan')
-    
-    # ============================================================
-    # RELATIONS EXISTANTES
-    # ============================================================
+    # Relations
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     forge_tasks = db.relationship('ForgeTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -96,7 +82,7 @@ class User(db.Model):
     generation_tasks = db.relationship('GenerationTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     # ============================================================
-    # RELATIONS MESSAGERIE DIRECTE
+    # 🆕 NOUVELLES RELATIONS POUR LA MESSAGERIE DIRECTE
     # ============================================================
     direct_conversations_as_p1 = db.relationship(
         'DirectConversation',
@@ -121,7 +107,7 @@ class User(db.Model):
     )
     
     # ============================================================
-    # RELATIONS APPELS
+    # 🆕🆕 NOUVELLES RELATIONS POUR LES APPELS
     # ============================================================
     calls_as_caller = db.relationship(
         'CallSession',
@@ -179,8 +165,1112 @@ class User(db.Model):
         return f'<User {self.id}: {self.username or self.email}>'
 
 
+class ApiKey(db.Model):
+    """Modèle des clés API pour l'authentification externe (utilisateurs)"""
+    __tablename__ = 'api_keys'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    name = db.Column(db.String(255), nullable=False)
+    hashed_key = db.Column(db.String(255), nullable=False, unique=True)
+    scopes = db.Column(db.String(255), default='read')
+    status = db.Column(db.String(50), default='active')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    last_used = db.Column(db.DateTime, nullable=True)
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'Nom': self.name,
+            'Hashed_Key': self.hashed_key,
+            'Scopes': self.scopes,
+            'Statut': self.status,
+            'Date_Creation': self.created_at.isoformat() if self.created_at else None,
+            'Dernier_Acces': self.last_used.isoformat() if self.last_used else None
+        }
+    
+    def __repr__(self):
+        return f'<ApiKey {self.id}: {self.name} (user {self.user_id})>'
+
+
+# ==================== TABLE CONTACT MESSAGES ====================
+
+class ContactMessage(db.Model):
+    """
+    Table des messages de contact des utilisateurs.
+    Stocke toutes les demandes envoyées via le formulaire de contact.
+    """
+    __tablename__ = 'contact_messages'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(255), nullable=False)
+    subject = db.Column(db.String(255), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    
+    # Statut du message: unread, read, replied, archived, spam
+    status = db.Column(db.String(50), default='unread')
+    
+    # ID de l'utilisateur si connecté (sinon NULL)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    
+    # Informations techniques
+    ip_address = db.Column(db.String(45), nullable=True)  # IPv4 ou IPv6
+    user_agent = db.Column(db.Text, nullable=True)
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    read_at = db.Column(db.DateTime, nullable=True)
+    replied_at = db.Column(db.DateTime, nullable=True)
+    
+    # Notes admin (interne)
+    admin_notes = db.Column(db.Text, nullable=True)
+    
+    # Index pour optimiser les recherches
+    __table_args__ = (
+        db.Index('idx_contact_email', 'email'),
+        db.Index('idx_contact_status', 'status'),
+        db.Index('idx_contact_created', 'created_at'),
+        db.Index('idx_contact_user', 'user_id'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        """Convertit l'objet en dictionnaire pour les réponses API"""
+        return {
+            'id': self.id,
+            'name': self.name,
+            'email': self.email,
+            'subject': self.subject,
+            'message': self.message,
+            'status': self.status,
+            'user_id': self.user_id,
+            'ip_address': self.ip_address,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'read_at': self.read_at.isoformat() if self.read_at else None,
+            'replied_at': self.replied_at.isoformat() if self.replied_at else None,
+            'admin_notes': self.admin_notes,
+            'is_read': self.status != 'unread',
+            'is_replied': self.status == 'replied'
+        }
+    
+    def mark_as_read(self):
+        """Marque le message comme lu"""
+        if self.status == 'unread':
+            self.status = 'read'
+            self.read_at = datetime.utcnow()
+    
+    def mark_as_replied(self):
+        """Marque le message comme répondu"""
+        self.status = 'replied'
+        self.replied_at = datetime.utcnow()
+    
+    def archive(self):
+        """Archive le message"""
+        self.status = 'archived'
+    
+    def mark_as_spam(self):
+        """Marque le message comme spam"""
+        self.status = 'spam'
+    
+    def __repr__(self):
+        return f'<ContactMessage {self.id}: {self.name} - {self.subject[:30]}>'
+
+
+# ==================== TABLES POUR CONFIGURATION DYNAMIQUE DES API ====================
+
+class ApiProvider(db.Model):
+    """
+    Table des fournisseurs d'API (OpenRouter, OpenAI, Anthropic, etc.)
+    Permet à l'admin de configurer dynamiquement les providers LLM.
+    """
+    __tablename__ = 'api_providers'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), unique=True, nullable=False)  # 'openrouter', 'openai', 'anthropic'
+    display_name = db.Column(db.String(100), nullable=False)  # 'OpenRouter', 'OpenAI', 'Claude'
+    base_url = db.Column(db.String(255), nullable=False)  # URL de base de l'API
+    default_model = db.Column(db.String(100), nullable=False)  # Modèle par défaut
+    is_active = db.Column(db.Boolean, default=True)  # Si actif ou non
+    priority = db.Column(db.Integer, default=10)  # Ordre de fallback (1 = prioritaire)
+    description = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relations
+    api_keys = db.relationship('ApiProviderKey', backref='provider', lazy='dynamic', cascade='all, delete-orphan')
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'name': self.name,
+            'display_name': self.display_name,
+            'base_url': self.base_url,
+            'default_model': self.default_model,
+            'is_active': self.is_active,
+            'priority': self.priority,
+            'description': self.description,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'has_active_key': any(k.is_active for k in self.api_keys) if self.api_keys else False
+        }
+    
+    def __repr__(self):
+        return f'<ApiProvider {self.name}>'
+
+
+class ApiProviderKey(db.Model):
+    """
+    Table des clés API chiffrées pour les providers.
+    Stocke les clés de manière sécurisée (chiffrement AES-256).
+    """
+    __tablename__ = 'api_provider_keys'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='CASCADE'), nullable=False)
+    key_encrypted = db.Column(db.Text, nullable=False)  # Clé chiffrée (base64)
+    key_iv = db.Column(db.String(64), nullable=False)  # IV pour déchiffrement (base64)
+    is_active = db.Column(db.Boolean, default=True)
+    expires_at = db.Column(db.DateTime, nullable=True)  # Date d'expiration (optionnelle)
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)  # Admin qui a ajouté
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    last_used = db.Column(db.DateTime, nullable=True)
+    usage_count = db.Column(db.Integer, default=0)
+    
+    # Relations
+    creator = db.relationship('User', foreign_keys=[created_by])
+    
+    def to_dict(self, include_key=False):
+        result = {
+            'id': self.id,
+            'provider_id': self.provider_id,
+            'is_active': self.is_active,
+            'expires_at': self.expires_at.isoformat() if self.expires_at else None,
+            'created_by': self.created_by,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'last_used': self.last_used.isoformat() if self.last_used else None,
+            'usage_count': self.usage_count,
+            'is_expired': self.expires_at and datetime.utcnow() > self.expires_at
+        }
+        if include_key:
+            result['key_preview'] = '[ENCRYPTED]'
+        return result
+    
+    def __repr__(self):
+        return f'<ApiProviderKey provider_id={self.provider_id} active={self.is_active}>'
+
+
+class ModelFallbackChain(db.Model):
+    """
+    Table pour configurer la chaîne de fallback entre providers.
+    Permet de définir l'ordre dans lequel les providers sont essayés.
+    """
+    __tablename__ = 'model_fallback_chain'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='CASCADE'), nullable=False)
+    position = db.Column(db.Integer, nullable=False)  # 1 = premier, 2 = second, etc.
+    is_enabled = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relation
+    provider = db.relationship('ApiProvider')
+    
+    __table_args__ = (
+        db.UniqueConstraint('position', name='unique_fallback_position'),
+        db.Index('idx_fallback_position', 'position'),
+        db.Index('idx_fallback_provider', 'provider_id'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'provider_id': self.provider_id,
+            'provider_name': self.provider.name if self.provider else None,
+            'provider_display_name': self.provider.display_name if self.provider else None,
+            'position': self.position,
+            'is_enabled': self.is_enabled
+        }
+    
+    def __repr__(self):
+        return f'<ModelFallbackChain position={self.position} provider_id={self.provider_id}>'
+
+
+class ApiUsageLog(db.Model):
+    """
+    Table pour journaliser les appels API (statistiques, debugging).
+    """
+    __tablename__ = 'api_usage_logs'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='SET NULL'), nullable=True)
+    provider_name = db.Column(db.String(50), nullable=False)
+    model_used = db.Column(db.String(100), nullable=False)
+    success = db.Column(db.Boolean, default=True)
+    response_time_ms = db.Column(db.Integer, nullable=True)
+    error_message = db.Column(db.Text, nullable=True)
+    tokens_used = db.Column(db.Integer, nullable=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    feature = db.Column(db.String(50), nullable=True)  # 'chat', 'forge', 'analyze'
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    __table_args__ = (
+        db.Index('idx_api_logs_provider', 'provider_id'),
+        db.Index('idx_api_logs_created', 'created_at'),
+        db.Index('idx_api_logs_success', 'success'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'provider_name': self.provider_name,
+            'model_used': self.model_used,
+            'success': self.success,
+            'response_time_ms': self.response_time_ms,
+            'error_message': self.error_message,
+            'tokens_used': self.tokens_used,
+            'feature': self.feature,
+            'created_at': self.created_at.isoformat() if self.created_at else None
+        }
+    
+    def __repr__(self):
+        return f'<ApiUsageLog provider={self.provider_name} success={self.success}>'
+
+
+# ==================== MODÈLE: NOTIFICATIONS (CORRIGÉ) ====================
+
+class Notification(db.Model):
+    """
+    Table des notifications utilisateur.
+    Gère toutes les notifications envoyées aux utilisateurs.
+    VERSION CORRIGÉE : Utilisation de 'extra_data' au lieu de 'metadata'.
+    """
+    __tablename__ = 'notifications'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    
+    # Type de notification: forge_success, forge_failed, new_contact_message, system, chat_message
+    type = db.Column(db.String(50), nullable=False)
+    
+    title = db.Column(db.String(255), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    link = db.Column(db.String(500), nullable=True)
+    extra_data = db.Column(db.JSON, nullable=True, default={})
+    
+    is_read = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    read_at = db.Column(db.DateTime, nullable=True)
+    
+    # Relation avec l'utilisateur
+    user = db.relationship('User', backref=db.backref('user_notifications', lazy='dynamic', cascade='all, delete-orphan'))
+    
+    __table_args__ = (
+        db.Index('idx_notif_user', 'user_id'),
+        db.Index('idx_notif_user_read', 'user_id', 'is_read'),
+        db.Index('idx_notif_created', 'created_at'),
+        db.Index('idx_notif_type', 'type'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        """Convertit l'objet en dictionnaire pour les réponses API"""
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'type': self.type,
+            'title': self.title,
+            'message': self.message,
+            'link': self.link,
+            'extra_data': self.extra_data,
+            'is_read': self.is_read,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'read_at': self.read_at.isoformat() if self.read_at else None,
+            'time_ago': self._get_time_ago()
+        }
+    
+    def _get_time_ago(self):
+        """Retourne un texte du type 'il y a 5 minutes'."""
+        if not self.created_at:
+            return 'Récemment'
+        
+        now = datetime.utcnow()
+        diff = now - self.created_at
+        
+        if diff.days > 30:
+            months = diff.days // 30
+            return f'il y a {months} mois'
+        elif diff.days > 0:
+            days = diff.days
+            return f'il y a {days} jour{"s" if days > 1 else ""}'
+        elif diff.seconds > 3600:
+            hours = diff.seconds // 3600
+            return f'il y a {hours} heure{"s" if hours > 1 else ""}'
+        elif diff.seconds > 60:
+            minutes = diff.seconds // 60
+            return f'il y a {minutes} minute{"s" if minutes > 1 else ""}'
+        else:
+            return 'à l\'instant'
+    
+    def mark_as_read(self):
+        """Marque la notification comme lue"""
+        if not self.is_read:
+            self.is_read = True
+            self.read_at = datetime.utcnow()
+    
+    def __repr__(self):
+        return f'<Notification {self.id}: {self.type} - {self.title[:30]}>'
+
+
+# ==================== CLASSES EXISTANTES ====================
+
+class ChatSession(db.Model):
+    """Modèle des sessions de chat - Table pour grouper les conversations"""
+    __tablename__ = 'chat_sessions'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    session_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    title = db.Column(db.String(255), default='Nouvelle discussion')
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    __table_args__ = (
+        db.Index('idx_chat_session_user', 'user_id'),
+        db.Index('idx_chat_session_active', 'is_active'),
+        db.Index('idx_chat_session_updated', 'updated_at'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'session_uuid': self.session_uuid,
+            'user_id': self.user_id,
+            'title': self.title,
+            'is_active': self.is_active,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+    
+    def __repr__(self):
+        return f'<ChatSession {self.id}: {self.title} (user {self.user_id})>'
+
+
+class ChatMessage(db.Model):
+    """Modèle des messages de chat"""
+    __tablename__ = 'chat_messages'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    conversation_id = db.Column(db.String(255), nullable=False)
+    role = db.Column(db.String(50), nullable=False)
+    content = db.Column(db.Text, default='')
+    files_data = db.Column(db.Text, default='')
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    @property
+    def created_at(self):
+        return self.timestamp
+    
+    @created_at.setter
+    def created_at(self, value):
+        self.timestamp = value
+    
+    __table_args__ = (
+        db.Index('idx_chat_user_conv', 'user_id', 'conversation_id'),
+        db.Index('idx_chat_timestamp', 'timestamp'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'conversation_id': self.conversation_id,
+            'role': self.role,
+            'content': self.content,
+            'files_data': self.files_data,
+            'timestamp': self.timestamp.isoformat() if self.timestamp else None
+        }
+    
+    def __repr__(self):
+        return f'<ChatMessage {self.id}: {self.role} in {self.conversation_id}>'
+
+
+class ForgeTask(db.Model):
+    """Modèle pour le suivi des tâches de génération asynchrones"""
+    __tablename__ = 'forge_tasks'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    task_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    project_name = db.Column(db.String(255), nullable=True)
+    description = db.Column(db.Text, nullable=True)
+    platform = db.Column(db.String(50), nullable=False)
+    repository_name = db.Column(db.String(255), nullable=False)
+    repository_url = db.Column(db.Text, nullable=True)
+    status = db.Column(db.String(50), default='pending')
+    error_message = db.Column(db.Text, nullable=True)
+    files_count = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    completed_at = db.Column(db.DateTime, nullable=True)
+    
+    __table_args__ = (
+        db.Index('idx_forge_task_user', 'user_id'),
+        db.Index('idx_forge_task_status', 'status'),
+        db.Index('idx_forge_task_created', 'created_at'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'task_uuid': self.task_uuid,
+            'user_id': self.user_id,
+            'project_name': self.project_name,
+            'description': self.description,
+            'platform': self.platform,
+            'repository_name': self.repository_name,
+            'repository_url': self.repository_url,
+            'status': self.status,
+            'error_message': self.error_message,
+            'files_count': self.files_count,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'completed_at': self.completed_at.isoformat() if self.completed_at else None
+        }
+    
+    def __repr__(self):
+        return f'<ForgeTask {self.id}: {self.status} - {self.project_name or self.repository_name}>'
+
+
+class Subscription(db.Model):
+    """Modèle des abonnements Stripe"""
+    __tablename__ = 'subscriptions'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True)
+    
+    stripe_customer_id = db.Column(db.String(255), nullable=True)
+    stripe_subscription_id = db.Column(db.String(255), nullable=True)
+    
+    plan_type = db.Column(db.String(50), nullable=False, default='free_tier')
+    plan_status = db.Column(db.String(50), nullable=False, default='active')
+    
+    forge_credits = db.Column(db.Integer, nullable=False, default=1)
+    api_calls_count = db.Column(db.Integer, nullable=False, default=0)
+    
+    current_period_start = db.Column(db.DateTime, nullable=True)
+    current_period_end = db.Column(db.DateTime, nullable=True)
+    canceled_at = db.Column(db.DateTime, nullable=True)
+    
+    vip_activated_at = db.Column(db.DateTime, nullable=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    __table_args__ = (
+        db.Index('idx_subscription_user', 'user_id'),
+        db.Index('idx_subscription_stripe_customer', 'stripe_customer_id'),
+        db.Index('idx_subscription_stripe_subscription', 'stripe_subscription_id'),
+        db.Index('idx_subscription_plan_type', 'plan_type'),
+        db.Index('idx_subscription_plan_status', 'plan_status'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        result = {
+            'id': self.id,
+            'user_id': self.user_id,
+            'stripe_customer_id': self.stripe_customer_id,
+            'stripe_subscription_id': self.stripe_subscription_id,
+            'plan_type': self.plan_type,
+            'plan_status': self.plan_status,
+            'forge_credits': self.forge_credits,
+            'api_calls_count': self.api_calls_count,
+            'current_period_start': self.current_period_start.isoformat() if self.current_period_start else None,
+            'current_period_end': self.current_period_end.isoformat() if self.current_period_end else None,
+            'canceled_at': self.canceled_at.isoformat() if self.canceled_at else None,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'vip_activated_at': self.vip_activated_at.isoformat() if self.vip_activated_at else None,
+            'is_vip': self.plan_type.startswith('vip_') if self.plan_type else False
+        }
+        return result
+    
+    def is_active(self) -> bool:
+        return self.plan_status == 'active'
+    
+    def is_in_good_standing(self) -> bool:
+        return self.plan_status in ['active', 'trialing']
+    
+    def has_forge_credits(self) -> bool:
+        return self.forge_credits > 0 and self.is_in_good_standing()
+    
+    def use_forge_credit(self) -> bool:
+        if self.forge_credits > 0:
+            self.forge_credits -= 1
+            return True
+        return False
+    
+    def add_forge_credits(self, amount: int):
+        self.forge_credits += amount
+    
+    def __repr__(self):
+        return f'<Subscription user_id={self.user_id} plan={self.plan_type} status={self.plan_status} credits={self.forge_credits}>'
+
+
+class SharedRepository(db.Model):
+    """Modèle pour les dépôts publics partagés dans l'Explore Hub"""
+    __tablename__ = 'shared_repositories'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    is_official = db.Column(db.Boolean, default=False)
+    
+    repo_name = db.Column(db.String(255), nullable=False)
+    platform = db.Column(db.String(50), nullable=False)
+    html_url = db.Column(db.String(500), nullable=False)
+    clone_url = db.Column(db.String(500), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    tech_stack = db.Column(db.String(255), default='Unknown')
+    files_count = db.Column(db.Integer, default=0)
+    
+    is_indexed_for_ai = db.Column(db.Boolean, default=False)
+    indexed_at = db.Column(db.DateTime, nullable=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    __table_args__ = (
+        db.Index('idx_shared_repo_user', 'user_id'),
+        db.Index('idx_shared_repo_platform', 'platform'),
+        db.Index('idx_shared_repo_tech_stack', 'tech_stack'),
+        db.Index('idx_shared_repo_created', 'created_at'),
+        db.Index('idx_shared_repo_official', 'is_official'),
+        db.UniqueConstraint('repo_name', 'platform', name='unique_repo_platform'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        result = {
+            'id': self.id,
+            'user_id': self.user_id,
+            'is_official': self.is_official,
+            'repo_name': self.repo_name,
+            'platform': self.platform,
+            'html_url': self.html_url,
+            'clone_url': self.clone_url,
+            'description': self.description,
+            'tech_stack': self.tech_stack,
+            'files_count': self.files_count,
+            'is_indexed_for_ai': self.is_indexed_for_ai,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+        if self.user:
+            result['user_name'] = self.user.name or self.user.username
+            result['user_username'] = self.user.username
+            result['user_avatar'] = self.user.avatar_url
+        else:
+            result['user_name'] = 'Explore Hub'
+            result['user_username'] = 'system'
+            result['user_avatar'] = None
+        return result
+    
+    def __repr__(self):
+        return f'<SharedRepository {self.id}: {self.platform}/{self.repo_name} (official={self.is_official})>'
+
+
+class UserPersonalToken(db.Model):
+    """Modèle pour les tokens personnels (PAT) des utilisateurs"""
+    __tablename__ = 'user_personal_tokens'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    platform = db.Column(db.String(50), nullable=False)
+    token = db.Column(db.Text, default='')
+    scopes = db.Column(db.Text, default='')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    last_used = db.Column(db.DateTime, nullable=True)
+    
+    __table_args__ = (
+        db.Index('idx_pat_user_platform', 'user_id', 'platform'),
+        db.UniqueConstraint('user_id', 'platform', name='unique_user_platform_pat'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'platform': self.platform,
+            'scopes': self.scopes,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'last_used': self.last_used.isoformat() if self.last_used else None,
+            'has_token': bool(self.token)
+        }
+    
+    def __repr__(self):
+        return f'<UserPersonalToken user={self.user_id} platform={self.platform}>'
+
+
 # ============================================================
-# 🆕🆕🆕 NOUVELLES TABLES POUR LE SYSTÈME DE PROFIL
+# MODÈLE VIP CODE AVEC COLONNE ASSIGNED_EMAIL
+# ============================================================
+
+class VipCode(db.Model):
+    """
+    Modèle pour les codes d'accès VIP.
+    AVEC COLONNE assigned_email pour associer un code à un utilisateur spécifique.
+    """
+    __tablename__ = 'vip_codes'
+    __table_args__ = (
+        db.Index('idx_vip_code', 'code'),
+        db.Index('idx_vip_plan_type', 'plan_type'),
+        db.Index('idx_vip_assigned_email', 'assigned_email'),  # NOUVEL INDEX
+        {'extend_existing': True}
+    )
+    
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(50), unique=True, nullable=False)
+    plan_type = db.Column(db.String(50), nullable=False)
+    max_uses = db.Column(db.Integer, default=1)
+    used_count = db.Column(db.Integer, default=0)
+    expires_at = db.Column(db.DateTime, nullable=True)
+    last_used_at = db.Column(db.DateTime, nullable=True)
+    last_used_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # ============================================================
+    # NOUVEAU: Email de l'utilisateur assigné
+    # Si NULL, le code peut être utilisé par n'importe quel utilisateur
+    # Si renseigné, seul l'utilisateur avec cet email peut l'utiliser
+    # ============================================================
+    assigned_email = db.Column(db.String(255), nullable=True)
+    
+    def is_expired(self) -> bool:
+        if self.expires_at:
+            return datetime.utcnow() > self.expires_at
+        return False
+    
+    def is_usable(self) -> bool:
+        return not self.is_expired() and self.used_count < self.max_uses
+    
+    def is_assigned_to_user(self, user_email: str) -> bool:
+        """
+        Vérifie si le code est assigné à un utilisateur spécifique.
+        - Si assigned_email est None → accessible à tous
+        - Si assigned_email est renseigné → uniquement l'utilisateur correspondant
+        """
+        if not self.assigned_email:
+            return True  # Pas de restriction
+        if not user_email:
+            return False  # Pas d'email fourni
+        return self.assigned_email.lower() == user_email.lower()
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'code': self.code,
+            'plan_type': self.plan_type,
+            'max_uses': self.max_uses,
+            'used_count': self.used_count,
+            'expires_at': self.expires_at.isoformat() if self.expires_at else None,
+            'last_used_at': self.last_used_at.isoformat() if self.last_used_at else None,
+            'last_used_by': self.last_used_by,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'assigned_email': self.assigned_email,  # NOUVEAU
+            'is_expired': self.is_expired(),
+            'is_usable': self.is_usable(),
+            'is_restricted': self.assigned_email is not None  # NOUVEAU
+        }
+    
+    def __repr__(self):
+        restriction = f" (assigned to {self.assigned_email})" if self.assigned_email else " (unrestricted)"
+        return f'<VipCode {self.code} plan={self.plan_type} uses={self.used_count}/{self.max_uses}{restriction}>'
+
+
+class AuthorizedAdmin(db.Model):
+    """Table des administrateurs autorisés"""
+    __tablename__ = 'authorized_admins'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    email = db.Column(db.String(255), nullable=False)
+    added_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    added_at = db.Column(db.DateTime, default=datetime.utcnow)
+    is_active = db.Column(db.Boolean, default=True)
+    
+    __table_args__ = (
+        db.Index('idx_auth_admin_email', 'email'),
+        db.Index('idx_auth_admin_user', 'user_id'),
+        db.Index('idx_auth_admin_active', 'is_active'),
+        db.UniqueConstraint('user_id', name='unique_auth_admin_user'),
+        {'extend_existing': True}
+    )
+    
+    def to_dict(self):
+        user = None
+        if self.user_id:
+            user = User.query.get(self.user_id)
+        
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'email': self.email,
+            'name': user.name if user else 'Unknown',
+            'avatar_url': user.avatar_url if user else None,
+            'added_by': self.added_by,
+            'added_at': self.added_at.isoformat() if self.added_at else None,
+            'is_active': self.is_active,
+            'is_super_admin': self.email == os.environ.get('ADMIN_EMAIL', '') if hasattr(self, 'email') else False
+        }
+    
+    def __repr__(self):
+        return f'<AuthorizedAdmin {self.email}>'
+
+
+# ============================================================
+# 🆕 NOUVEAU MODÈLE: GENERATION TASK POUR LA FONCTIONNALITÉ "CONTINUER"
+# ============================================================
+
+class GenerationTask(db.Model):
+    """
+    Table pour gérer les tâches de génération de texte par chunks.
+    Permet la pause et la reprise de la génération.
+    """
+    __tablename__ = 'generation_tasks'
+    __table_args__ = (
+        db.Index('idx_generation_user', 'user_id'),
+        db.Index('idx_generation_conversation', 'conversation_id'),
+        db.Index('idx_generation_status', 'status'),
+        {'extend_existing': True}
+    )
+    
+    id = db.Column(db.Integer, primary_key=True)
+    task_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+    
+    # Relations
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    conversation_id = db.Column(db.String(255), nullable=False)
+    
+    # Contenu de la génération
+    prompt = db.Column(db.Text, nullable=False)                     # Prompt original de l'utilisateur
+    generated_text = db.Column(db.Text, nullable=True, default='')   # Texte déjà généré
+    chunk_index = db.Column(db.Integer, nullable=False, default=0)  # Index du prochain chunk à générer
+    total_chunks = db.Column(db.Integer, nullable=True)             # Nombre total de chunks estimé (optionnel)
+    chunk_size_tokens = db.Column(db.Integer, nullable=False, default=1000)  # 🆕 Taille du chunk en tokens (1000)
+    
+    # Métadonnées de la génération
+    model_used = db.Column(db.String(100), nullable=True)
+    generation_level = db.Column(db.String(20), nullable=True, default='fast')
+    temperature = db.Column(db.Float, nullable=True, default=0.7)
+    max_tokens_total = db.Column(db.Integer, nullable=True)          # Token max total pour la génération
+    
+    # État de la tâche
+    status = db.Column(db.String(50), nullable=False, default='pending')  # pending, processing, paused, completed, failed, cancelled
+    
+    # Messages d'erreur (optionnel)
+    error_message = db.Column(db.Text, nullable=True)
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    started_at = db.Column(db.DateTime, nullable=True)
+    paused_at = db.Column(db.DateTime, nullable=True)
+    completed_at = db.Column(db.DateTime, nullable=True)
+    
+    def to_dict(self):
+        """Convertit l'objet en dictionnaire pour les réponses API."""
+        return {
+            'id': self.id,
+            'task_uuid': self.task_uuid,
+            'user_id': self.user_id,
+            'conversation_id': self.conversation_id,
+            'prompt': self.prompt,
+            'generated_text': self.generated_text,
+            'chunk_index': self.chunk_index,
+            'total_chunks': self.total_chunks,
+            'chunk_size_tokens': self.chunk_size_tokens,
+            'model_used': self.model_used,
+            'generation_level': self.generation_level,
+            'temperature': self.temperature,
+            'max_tokens_total': self.max_tokens_total,
+            'status': self.status,
+            'error_message': self.error_message,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'started_at': self.started_at.isoformat() if self.started_at else None,
+            'paused_at': self.paused_at.isoformat() if self.paused_at else None,
+            'completed_at': self.completed_at.isoformat() if self.completed_at else None,
+            'is_finished': self.status in ['completed', 'failed', 'cancelled']
+        }
+    
+    def __repr__(self):
+        return f'<GenerationTask {self.id} (user={self.user_id}, status={self.status}, chunk={self.chunk_index})>'
+
+
+# ============================================================
+# 🆕🆕 NOUVELLES TABLES POUR LA MESSAGERIE DIRECTE (DM)
+# ============================================================
+
+class DirectConversation(db.Model):
+    """
+    Table représentant une conversation de messagerie directe entre deux utilisateurs.
+    """
+    __tablename__ = 'direct_conversations'
+    __table_args__ = (
+        db.Index('idx_dm_conversation_participants', 'participant1_id', 'participant2_id', unique=True),
+        db.Index('idx_dm_conversation_updated', 'updated_at'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    conversation_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+
+    # Participants
+    participant1_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    participant2_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    # Métadonnées de la conversation
+    last_message_preview = db.Column(db.String(255), nullable=True)
+    last_message_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Suivi des lectures et suppression (soft-delete)
+    participant1_last_read_at = db.Column(db.DateTime, nullable=True)
+    participant2_last_read_at = db.Column(db.DateTime, nullable=True)
+    participant1_deleted = db.Column(db.Boolean, default=False)
+    participant2_deleted = db.Column(db.Boolean, default=False)
+
+    # Relation vers les messages
+    messages = db.relationship(
+        'DirectMessage',
+        backref='conversation',
+        lazy='dynamic',
+        cascade='all, delete-orphan',
+        order_by='DirectMessage.created_at'
+    )
+
+    def get_other_participant(self, user_id: int) -> int:
+        """Retourne l'ID de l'autre participant."""
+        if self.participant1_id == user_id:
+            return self.participant2_id
+        return self.participant1_id
+
+    def is_participant(self, user_id: int) -> bool:
+        """Vérifie si un utilisateur est participant."""
+        return self.participant1_id == user_id or self.participant2_id == user_id
+
+    def get_participant_ids(self) -> list:
+        """Retourne la liste des IDs des participants."""
+        return [self.participant1_id, self.participant2_id]
+
+    def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
+        other_id = self.get_other_participant(current_user_id) if current_user_id else self.participant2_id
+        other_user = User.query.get(other_id)
+
+        # Déterminer les infos de lecture pour l'utilisateur courant
+        if current_user_id == self.participant1_id:
+            last_read_at = self.participant1_last_read_at
+            deleted = self.participant1_deleted
+        else:
+            last_read_at = self.participant2_last_read_at
+            deleted = self.participant2_deleted
+
+        return {
+            'id': self.id,
+            'uuid': self.conversation_uuid,
+            'other_user': {
+                'id': other_user.id if other_user else None,
+                'name': other_user.name if other_user else 'Unknown User',
+                'username': other_user.username if other_user else 'unknown',
+                'avatar_url': other_user.avatar_url if other_user else None
+            } if other_user else None,
+            'last_message_preview': self.last_message_preview,
+            'last_message_at': self.last_message_at.isoformat() if self.last_message_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'last_read_at': last_read_at.isoformat() if last_read_at else None,
+            'deleted': deleted,
+            'unread_count': self.get_unread_count(current_user_id) if current_user_id else 0
+        }
+
+    def get_unread_count(self, user_id: int) -> int:
+        """Retourne le nombre de messages non lus pour un utilisateur."""
+        if user_id == self.participant1_id:
+            last_read = self.participant1_last_read_at
+        else:
+            last_read = self.participant2_last_read_at
+
+        query = self.messages.filter(DirectMessage.sender_id != user_id)
+        if last_read:
+            query = query.filter(DirectMessage.created_at > last_read)
+        return query.count()
+
+    def mark_as_read(self, user_id: int):
+        """Marque tous les messages comme lus pour un utilisateur."""
+        now = datetime.utcnow()
+        if user_id == self.participant1_id:
+            self.participant1_last_read_at = now
+        else:
+            self.participant2_last_read_at = now
+        db.session.commit()
+
+    def __repr__(self):
+        return f'<DirectConversation {self.id}: {self.participant1_id} <-> {self.participant2_id}>'
+
+
+class DirectMessage(db.Model):
+    """
+    Table représentant un message individuel dans une conversation directe.
+    """
+    __tablename__ = 'direct_messages'
+    __table_args__ = (
+        db.Index('idx_dm_conversation', 'conversation_id'),
+        db.Index('idx_dm_sender', 'sender_id'),
+        db.Index('idx_dm_created', 'created_at'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    conversation_id = db.Column(db.Integer, db.ForeignKey('direct_conversations.id', ondelete='CASCADE'), nullable=False)
+    sender_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
+        return {
+            'id': self.id,
+            'sender_id': self.sender_id,
+            'conversation_id': self.conversation_id,
+            'content': self.content,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'is_self': self.sender_id == current_user_id if current_user_id else False
+        }
+
+    def __repr__(self):
+        return f'<DirectMessage {self.id}: {self.sender_id} -> conv {self.conversation_id}>'
+
+
+# ============================================================
+# 🆕🆕🆕 NOUVELLE TABLE POUR LES APPELS AUDIO/VIDÉO
+# ============================================================
+
+class CallSession(db.Model):
+    """
+    Table représentant une session d'appel audio/vidéo entre deux utilisateurs.
+    """
+    __tablename__ = 'call_sessions'
+    __table_args__ = (
+        db.Index('idx_call_session_uuid', 'session_uuid'),
+        db.Index('idx_call_caller', 'caller_id'),
+        db.Index('idx_call_callee', 'callee_id'),
+        db.Index('idx_call_status', 'status'),
+        db.Index('idx_call_created', 'created_at'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    session_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+
+    # Participants
+    caller_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    callee_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    # Statut de l'appel: ringing, active, ended, rejected, missed
+    status = db.Column(db.String(20), default='ringing')
+
+    # Type d'appel: audio, video
+    call_type = db.Column(db.String(20), default='video')
+
+    # Nom du room WebRTC pour la signalisation
+    room_name = db.Column(db.String(255), nullable=True)
+
+    # Métadonnées de l'appel
+    started_at = db.Column(db.DateTime, nullable=True)
+    ended_at = db.Column(db.DateTime, nullable=True)
+    duration_seconds = db.Column(db.Integer, default=0)
+
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
+        # Déterminer l'autre participant
+        other_id = self.callee_id if current_user_id == self.caller_id else self.caller_id
+        other_user = User.query.get(other_id)
+
+        # Calculer la durée si l'appel est terminé
+        duration = self.duration_seconds
+        if self.status == 'active' and self.started_at:
+            duration = int((datetime.utcnow() - self.started_at).total_seconds())
+
+        return {
+            'id': self.id,
+            'uuid': self.session_uuid,
+            'caller_id': self.caller_id,
+            'callee_id': self.callee_id,
+            'status': self.status,
+            'call_type': self.call_type,
+            'room_name': self.room_name,
+            'started_at': self.started_at.isoformat() if self.started_at else None,
+            'ended_at': self.ended_at.isoformat() if self.ended_at else None,
+            'duration_seconds': duration,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'other_user': {
+                'id': other_user.id if other_user else None,
+                'name': other_user.name if other_user else 'Unknown User',
+                'username': other_user.username if other_user else 'unknown',
+                'avatar_url': other_user.avatar_url if other_user else None
+            } if other_user else None,
+            'is_caller': current_user_id == self.caller_id if current_user_id else False
+        }
+
+    def is_participant(self, user_id: int) -> bool:
+        """Vérifie si un utilisateur est participant à l'appel."""
+        return self.caller_id == user_id or self.callee_id == user_id
+
+    def get_other_participant(self, user_id: int) -> int:
+        """Retourne l'ID de l'autre participant."""
+        if self.caller_id == user_id:
+            return self.callee_id
+        return self.caller_id
+
+    def __repr__(self):
+        return f'<CallSession {self.id}: {self.caller_id} -> {self.callee_id} ({self.status})>'
+
+
+# ============================================================
+# 🆕🆕🆕🆕 TABLE USER_PROFILES AVEC TOUTES LES COLONNES
 # ============================================================
 
 class UserProfile(db.Model):
@@ -200,18 +1290,24 @@ class UserProfile(db.Model):
     # Visibilité du profil
     is_public = db.Column(db.Boolean, default=True)
     
-    # Paramètres de confidentialité
+    # ============================================================
+    # NOUVELLES COLONNES POUR LA CONFIDENTIALITÉ
+    # ============================================================
     show_email = db.Column(db.Boolean, default=False)
     show_phone = db.Column(db.Boolean, default=False)
     show_status = db.Column(db.Boolean, default=True)
     
-    # Paramètres de notifications
+    # ============================================================
+    # NOUVELLES COLONNES POUR LES NOTIFICATIONS
+    # ============================================================
     notify_profile_views = db.Column(db.Boolean, default=False)
     notify_connections = db.Column(db.Boolean, default=True)
     notify_messages = db.Column(db.Boolean, default=True)
     notify_recommendations = db.Column(db.Boolean, default=False)
     
-    # Paramètres de connexion
+    # ============================================================
+    # NOUVELLES COLONNES POUR LES CONNEXIONS
+    # ============================================================
     connection_privacy = db.Column(db.String(50), default='everyone')
     allow_suggestions = db.Column(db.Boolean, default=True)
     
@@ -224,6 +1320,9 @@ class UserProfile(db.Model):
     # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relations
+    user = db.relationship('User', backref=db.backref('profile', uselist=False, cascade='all, delete-orphan'))
     
     def to_dict(self):
         """Convertit le profil en dictionnaire pour l'API."""
@@ -440,7 +1539,7 @@ class UserConnection(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     connected_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     
-    # Statut: pending, accepted, blocked, rejected
+    # Statut: pending, accepted, blocked
     status = db.Column(db.String(50), default='pending')
     
     # Timestamps
@@ -465,964 +1564,12 @@ class UserConnection(db.Model):
             } if other_user else None,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'accepted_at': self.accepted_at.isoformat() if self.accepted_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'is_connected_to_current': self.connected_user_id == current_user_id if current_user_id else False
         }
     
     def __repr__(self):
         return f'<UserConnection {self.user_id} <-> {self.connected_user_id} ({self.status})>'
-
-
-# ============================================================
-# CLASSES EXISTANTES (ApiKey, ContactMessage, etc.)
-# ============================================================
-
-class ApiKey(db.Model):
-    """Modèle des clés API pour l'authentification externe (utilisateurs)"""
-    __tablename__ = 'api_keys'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    name = db.Column(db.String(255), nullable=False)
-    hashed_key = db.Column(db.String(255), nullable=False, unique=True)
-    scopes = db.Column(db.String(255), default='read')
-    status = db.Column(db.String(50), default='active')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    last_used = db.Column(db.DateTime, nullable=True)
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'user_id': self.user_id,
-            'Nom': self.name,
-            'Hashed_Key': self.hashed_key,
-            'Scopes': self.scopes,
-            'Statut': self.status,
-            'Date_Creation': self.created_at.isoformat() if self.created_at else None,
-            'Dernier_Acces': self.last_used.isoformat() if self.last_used else None
-        }
-    
-    def __repr__(self):
-        return f'<ApiKey {self.id}: {self.name} (user {self.user_id})>'
-
-
-class ContactMessage(db.Model):
-    """Table des messages de contact des utilisateurs."""
-    __tablename__ = 'contact_messages'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(255), nullable=False)
-    email = db.Column(db.String(255), nullable=False)
-    subject = db.Column(db.String(255), nullable=False)
-    message = db.Column(db.Text, nullable=False)
-    status = db.Column(db.String(50), default='unread')
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
-    ip_address = db.Column(db.String(45), nullable=True)
-    user_agent = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    read_at = db.Column(db.DateTime, nullable=True)
-    replied_at = db.Column(db.DateTime, nullable=True)
-    admin_notes = db.Column(db.Text, nullable=True)
-    
-    __table_args__ = (
-        db.Index('idx_contact_email', 'email'),
-        db.Index('idx_contact_status', 'status'),
-        db.Index('idx_contact_created', 'created_at'),
-        db.Index('idx_contact_user', 'user_id'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'name': self.name,
-            'email': self.email,
-            'subject': self.subject,
-            'message': self.message,
-            'status': self.status,
-            'user_id': self.user_id,
-            'ip_address': self.ip_address,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'read_at': self.read_at.isoformat() if self.read_at else None,
-            'replied_at': self.replied_at.isoformat() if self.replied_at else None,
-            'admin_notes': self.admin_notes,
-            'is_read': self.status != 'unread',
-            'is_replied': self.status == 'replied'
-        }
-    
-    def mark_as_read(self):
-        if self.status == 'unread':
-            self.status = 'read'
-            self.read_at = datetime.utcnow()
-    
-    def mark_as_replied(self):
-        self.status = 'replied'
-        self.replied_at = datetime.utcnow()
-    
-    def archive(self):
-        self.status = 'archived'
-    
-    def mark_as_spam(self):
-        self.status = 'spam'
-    
-    def __repr__(self):
-        return f'<ContactMessage {self.id}: {self.name} - {self.subject[:30]}>'
-
-
-class ApiProvider(db.Model):
-    """Table des fournisseurs d'API (OpenRouter, OpenAI, Anthropic, etc.)"""
-    __tablename__ = 'api_providers'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(50), unique=True, nullable=False)
-    display_name = db.Column(db.String(100), nullable=False)
-    base_url = db.Column(db.String(255), nullable=False)
-    default_model = db.Column(db.String(100), nullable=False)
-    is_active = db.Column(db.Boolean, default=True)
-    priority = db.Column(db.Integer, default=10)
-    description = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    api_keys = db.relationship('ApiProviderKey', backref='provider', lazy='dynamic', cascade='all, delete-orphan')
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'name': self.name,
-            'display_name': self.display_name,
-            'base_url': self.base_url,
-            'default_model': self.default_model,
-            'is_active': self.is_active,
-            'priority': self.priority,
-            'description': self.description,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
-            'has_active_key': any(k.is_active for k in self.api_keys) if self.api_keys else False
-        }
-    
-    def __repr__(self):
-        return f'<ApiProvider {self.name}>'
-
-
-class ApiProviderKey(db.Model):
-    """Table des clés API chiffrées pour les providers."""
-    __tablename__ = 'api_provider_keys'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='CASCADE'), nullable=False)
-    key_encrypted = db.Column(db.Text, nullable=False)
-    key_iv = db.Column(db.String(64), nullable=False)
-    is_active = db.Column(db.Boolean, default=True)
-    expires_at = db.Column(db.DateTime, nullable=True)
-    created_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    last_used = db.Column(db.DateTime, nullable=True)
-    usage_count = db.Column(db.Integer, default=0)
-    
-    creator = db.relationship('User', foreign_keys=[created_by])
-    
-    def to_dict(self, include_key=False):
-        result = {
-            'id': self.id,
-            'provider_id': self.provider_id,
-            'is_active': self.is_active,
-            'expires_at': self.expires_at.isoformat() if self.expires_at else None,
-            'created_by': self.created_by,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'last_used': self.last_used.isoformat() if self.last_used else None,
-            'usage_count': self.usage_count,
-            'is_expired': self.expires_at and datetime.utcnow() > self.expires_at
-        }
-        if include_key:
-            result['key_preview'] = '[ENCRYPTED]'
-        return result
-    
-    def __repr__(self):
-        return f'<ApiProviderKey provider_id={self.provider_id} active={self.is_active}>'
-
-
-class ModelFallbackChain(db.Model):
-    """Table pour configurer la chaîne de fallback entre providers."""
-    __tablename__ = 'model_fallback_chain'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='CASCADE'), nullable=False)
-    position = db.Column(db.Integer, nullable=False)
-    is_enabled = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    provider = db.relationship('ApiProvider')
-    
-    __table_args__ = (
-        db.UniqueConstraint('position', name='unique_fallback_position'),
-        db.Index('idx_fallback_position', 'position'),
-        db.Index('idx_fallback_provider', 'provider_id'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'provider_id': self.provider_id,
-            'provider_name': self.provider.name if self.provider else None,
-            'provider_display_name': self.provider.display_name if self.provider else None,
-            'position': self.position,
-            'is_enabled': self.is_enabled
-        }
-    
-    def __repr__(self):
-        return f'<ModelFallbackChain position={self.position} provider_id={self.provider_id}>'
-
-
-class ApiUsageLog(db.Model):
-    """Table pour journaliser les appels API."""
-    __tablename__ = 'api_usage_logs'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='SET NULL'), nullable=True)
-    provider_name = db.Column(db.String(50), nullable=False)
-    model_used = db.Column(db.String(100), nullable=False)
-    success = db.Column(db.Boolean, default=True)
-    response_time_ms = db.Column(db.Integer, nullable=True)
-    error_message = db.Column(db.Text, nullable=True)
-    tokens_used = db.Column(db.Integer, nullable=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
-    feature = db.Column(db.String(50), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    __table_args__ = (
-        db.Index('idx_api_logs_provider', 'provider_id'),
-        db.Index('idx_api_logs_created', 'created_at'),
-        db.Index('idx_api_logs_success', 'success'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'provider_name': self.provider_name,
-            'model_used': self.model_used,
-            'success': self.success,
-            'response_time_ms': self.response_time_ms,
-            'error_message': self.error_message,
-            'tokens_used': self.tokens_used,
-            'feature': self.feature,
-            'created_at': self.created_at.isoformat() if self.created_at else None
-        }
-    
-    def __repr__(self):
-        return f'<ApiUsageLog provider={self.provider_name} success={self.success}>'
-
-
-class Notification(db.Model):
-    """Table des notifications utilisateur."""
-    __tablename__ = 'notifications'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    type = db.Column(db.String(50), nullable=False)
-    title = db.Column(db.String(255), nullable=False)
-    message = db.Column(db.Text, nullable=False)
-    link = db.Column(db.String(500), nullable=True)
-    extra_data = db.Column(db.JSON, nullable=True, default={})
-    is_read = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    read_at = db.Column(db.DateTime, nullable=True)
-    
-    user = db.relationship('User', backref=db.backref('user_notifications', lazy='dynamic', cascade='all, delete-orphan'))
-    
-    __table_args__ = (
-        db.Index('idx_notif_user', 'user_id'),
-        db.Index('idx_notif_user_read', 'user_id', 'is_read'),
-        db.Index('idx_notif_created', 'created_at'),
-        db.Index('idx_notif_type', 'type'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'user_id': self.user_id,
-            'type': self.type,
-            'title': self.title,
-            'message': self.message,
-            'link': self.link,
-            'extra_data': self.extra_data,
-            'is_read': self.is_read,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'read_at': self.read_at.isoformat() if self.read_at else None,
-            'time_ago': self._get_time_ago()
-        }
-    
-    def _get_time_ago(self):
-        if not self.created_at:
-            return 'Récemment'
-        now = datetime.utcnow()
-        diff = now - self.created_at
-        if diff.days > 30:
-            months = diff.days // 30
-            return f'il y a {months} mois'
-        elif diff.days > 0:
-            days = diff.days
-            return f'il y a {days} jour{"s" if days > 1 else ""}'
-        elif diff.seconds > 3600:
-            hours = diff.seconds // 3600
-            return f'il y a {hours} heure{"s" if hours > 1 else ""}'
-        elif diff.seconds > 60:
-            minutes = diff.seconds // 60
-            return f'il y a {minutes} minute{"s" if minutes > 1 else ""}'
-        else:
-            return 'à l\'instant'
-    
-    def mark_as_read(self):
-        if not self.is_read:
-            self.is_read = True
-            self.read_at = datetime.utcnow()
-    
-    def __repr__(self):
-        return f'<Notification {self.id}: {self.type} - {self.title[:30]}>'
-
-
-class ChatSession(db.Model):
-    """Modèle des sessions de chat - Table pour grouper les conversations"""
-    __tablename__ = 'chat_sessions'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    session_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    title = db.Column(db.String(255), default='Nouvelle discussion')
-    is_active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    __table_args__ = (
-        db.Index('idx_chat_session_user', 'user_id'),
-        db.Index('idx_chat_session_active', 'is_active'),
-        db.Index('idx_chat_session_updated', 'updated_at'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'session_uuid': self.session_uuid,
-            'user_id': self.user_id,
-            'title': self.title,
-            'is_active': self.is_active,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None
-        }
-    
-    def __repr__(self):
-        return f'<ChatSession {self.id}: {self.title} (user {self.user_id})>'
-
-
-class ChatMessage(db.Model):
-    """Modèle des messages de chat"""
-    __tablename__ = 'chat_messages'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    conversation_id = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(50), nullable=False)
-    content = db.Column(db.Text, default='')
-    files_data = db.Column(db.Text, default='')
-    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
-    
-    @property
-    def created_at(self):
-        return self.timestamp
-    
-    @created_at.setter
-    def created_at(self, value):
-        self.timestamp = value
-    
-    __table_args__ = (
-        db.Index('idx_chat_user_conv', 'user_id', 'conversation_id'),
-        db.Index('idx_chat_timestamp', 'timestamp'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'user_id': self.user_id,
-            'conversation_id': self.conversation_id,
-            'role': self.role,
-            'content': self.content,
-            'files_data': self.files_data,
-            'timestamp': self.timestamp.isoformat() if self.timestamp else None
-        }
-    
-    def __repr__(self):
-        return f'<ChatMessage {self.id}: {self.role} in {self.conversation_id}>'
-
-
-class ForgeTask(db.Model):
-    """Modèle pour le suivi des tâches de génération asynchrones"""
-    __tablename__ = 'forge_tasks'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    task_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    project_name = db.Column(db.String(255), nullable=True)
-    description = db.Column(db.Text, nullable=True)
-    platform = db.Column(db.String(50), nullable=False)
-    repository_name = db.Column(db.String(255), nullable=False)
-    repository_url = db.Column(db.Text, nullable=True)
-    status = db.Column(db.String(50), default='pending')
-    error_message = db.Column(db.Text, nullable=True)
-    files_count = db.Column(db.Integer, default=0)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    completed_at = db.Column(db.DateTime, nullable=True)
-    
-    __table_args__ = (
-        db.Index('idx_forge_task_user', 'user_id'),
-        db.Index('idx_forge_task_status', 'status'),
-        db.Index('idx_forge_task_created', 'created_at'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'task_uuid': self.task_uuid,
-            'user_id': self.user_id,
-            'project_name': self.project_name,
-            'description': self.description,
-            'platform': self.platform,
-            'repository_name': self.repository_name,
-            'repository_url': self.repository_url,
-            'status': self.status,
-            'error_message': self.error_message,
-            'files_count': self.files_count,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
-            'completed_at': self.completed_at.isoformat() if self.completed_at else None
-        }
-    
-    def __repr__(self):
-        return f'<ForgeTask {self.id}: {self.status} - {self.project_name or self.repository_name}>'
-
-
-class Subscription(db.Model):
-    """Modèle des abonnements Stripe"""
-    __tablename__ = 'subscriptions'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True)
-    stripe_customer_id = db.Column(db.String(255), nullable=True)
-    stripe_subscription_id = db.Column(db.String(255), nullable=True)
-    plan_type = db.Column(db.String(50), nullable=False, default='free_tier')
-    plan_status = db.Column(db.String(50), nullable=False, default='active')
-    forge_credits = db.Column(db.Integer, nullable=False, default=1)
-    api_calls_count = db.Column(db.Integer, nullable=False, default=0)
-    current_period_start = db.Column(db.DateTime, nullable=True)
-    current_period_end = db.Column(db.DateTime, nullable=True)
-    canceled_at = db.Column(db.DateTime, nullable=True)
-    vip_activated_at = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    __table_args__ = (
-        db.Index('idx_subscription_user', 'user_id'),
-        db.Index('idx_subscription_stripe_customer', 'stripe_customer_id'),
-        db.Index('idx_subscription_stripe_subscription', 'stripe_subscription_id'),
-        db.Index('idx_subscription_plan_type', 'plan_type'),
-        db.Index('idx_subscription_plan_status', 'plan_status'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        result = {
-            'id': self.id,
-            'user_id': self.user_id,
-            'stripe_customer_id': self.stripe_customer_id,
-            'stripe_subscription_id': self.stripe_subscription_id,
-            'plan_type': self.plan_type,
-            'plan_status': self.plan_status,
-            'forge_credits': self.forge_credits,
-            'api_calls_count': self.api_calls_count,
-            'current_period_start': self.current_period_start.isoformat() if self.current_period_start else None,
-            'current_period_end': self.current_period_end.isoformat() if self.current_period_end else None,
-            'canceled_at': self.canceled_at.isoformat() if self.canceled_at else None,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
-            'vip_activated_at': self.vip_activated_at.isoformat() if self.vip_activated_at else None,
-            'is_vip': self.plan_type.startswith('vip_') if self.plan_type else False
-        }
-        return result
-    
-    def is_active(self) -> bool:
-        return self.plan_status == 'active'
-    
-    def is_in_good_standing(self) -> bool:
-        return self.plan_status in ['active', 'trialing']
-    
-    def has_forge_credits(self) -> bool:
-        return self.forge_credits > 0 and self.is_in_good_standing()
-    
-    def use_forge_credit(self) -> bool:
-        if self.forge_credits > 0:
-            self.forge_credits -= 1
-            return True
-        return False
-    
-    def add_forge_credits(self, amount: int):
-        self.forge_credits += amount
-    
-    def __repr__(self):
-        return f'<Subscription user_id={self.user_id} plan={self.plan_type} status={self.plan_status} credits={self.forge_credits}>'
-
-
-class SharedRepository(db.Model):
-    """Modèle pour les dépôts publics partagés dans l'Explore Hub"""
-    __tablename__ = 'shared_repositories'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
-    is_official = db.Column(db.Boolean, default=False)
-    repo_name = db.Column(db.String(255), nullable=False)
-    platform = db.Column(db.String(50), nullable=False)
-    html_url = db.Column(db.String(500), nullable=False)
-    clone_url = db.Column(db.String(500), nullable=False)
-    description = db.Column(db.Text, nullable=True)
-    tech_stack = db.Column(db.String(255), default='Unknown')
-    files_count = db.Column(db.Integer, default=0)
-    is_indexed_for_ai = db.Column(db.Boolean, default=False)
-    indexed_at = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    __table_args__ = (
-        db.Index('idx_shared_repo_user', 'user_id'),
-        db.Index('idx_shared_repo_platform', 'platform'),
-        db.Index('idx_shared_repo_tech_stack', 'tech_stack'),
-        db.Index('idx_shared_repo_created', 'created_at'),
-        db.Index('idx_shared_repo_official', 'is_official'),
-        db.UniqueConstraint('repo_name', 'platform', name='unique_repo_platform'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        result = {
-            'id': self.id,
-            'user_id': self.user_id,
-            'is_official': self.is_official,
-            'repo_name': self.repo_name,
-            'platform': self.platform,
-            'html_url': self.html_url,
-            'clone_url': self.clone_url,
-            'description': self.description,
-            'tech_stack': self.tech_stack,
-            'files_count': self.files_count,
-            'is_indexed_for_ai': self.is_indexed_for_ai,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None
-        }
-        if self.user:
-            result['user_name'] = self.user.name or self.user.username
-            result['user_username'] = self.user.username
-            result['user_avatar'] = self.user.avatar_url
-        else:
-            result['user_name'] = 'Explore Hub'
-            result['user_username'] = 'system'
-            result['user_avatar'] = None
-        return result
-    
-    def __repr__(self):
-        return f'<SharedRepository {self.id}: {self.platform}/{self.repo_name} (official={self.is_official})>'
-
-
-class UserPersonalToken(db.Model):
-    """Modèle pour les tokens personnels (PAT) des utilisateurs"""
-    __tablename__ = 'user_personal_tokens'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    platform = db.Column(db.String(50), nullable=False)
-    token = db.Column(db.Text, default='')
-    scopes = db.Column(db.Text, default='')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    last_used = db.Column(db.DateTime, nullable=True)
-    
-    __table_args__ = (
-        db.Index('idx_pat_user_platform', 'user_id', 'platform'),
-        db.UniqueConstraint('user_id', 'platform', name='unique_user_platform_pat'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'user_id': self.user_id,
-            'platform': self.platform,
-            'scopes': self.scopes,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'last_used': self.last_used.isoformat() if self.last_used else None,
-            'has_token': bool(self.token)
-        }
-    
-    def __repr__(self):
-        return f'<UserPersonalToken user={self.user_id} platform={self.platform}>'
-
-
-class VipCode(db.Model):
-    """Modèle pour les codes d'accès VIP."""
-    __tablename__ = 'vip_codes'
-    __table_args__ = (
-        db.Index('idx_vip_code', 'code'),
-        db.Index('idx_vip_plan_type', 'plan_type'),
-        db.Index('idx_vip_assigned_email', 'assigned_email'),
-        {'extend_existing': True}
-    )
-    
-    id = db.Column(db.Integer, primary_key=True)
-    code = db.Column(db.String(50), unique=True, nullable=False)
-    plan_type = db.Column(db.String(50), nullable=False)
-    max_uses = db.Column(db.Integer, default=1)
-    used_count = db.Column(db.Integer, default=0)
-    expires_at = db.Column(db.DateTime, nullable=True)
-    last_used_at = db.Column(db.DateTime, nullable=True)
-    last_used_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    assigned_email = db.Column(db.String(255), nullable=True)
-    
-    def is_expired(self) -> bool:
-        if self.expires_at:
-            return datetime.utcnow() > self.expires_at
-        return False
-    
-    def is_usable(self) -> bool:
-        return not self.is_expired() and self.used_count < self.max_uses
-    
-    def is_assigned_to_user(self, user_email: str) -> bool:
-        if not self.assigned_email:
-            return True
-        if not user_email:
-            return False
-        return self.assigned_email.lower() == user_email.lower()
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'code': self.code,
-            'plan_type': self.plan_type,
-            'max_uses': self.max_uses,
-            'used_count': self.used_count,
-            'expires_at': self.expires_at.isoformat() if self.expires_at else None,
-            'last_used_at': self.last_used_at.isoformat() if self.last_used_at else None,
-            'last_used_by': self.last_used_by,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'assigned_email': self.assigned_email,
-            'is_expired': self.is_expired(),
-            'is_usable': self.is_usable(),
-            'is_restricted': self.assigned_email is not None
-        }
-    
-    def __repr__(self):
-        restriction = f" (assigned to {self.assigned_email})" if self.assigned_email else " (unrestricted)"
-        return f'<VipCode {self.code} plan={self.plan_type} uses={self.used_count}/{self.max_uses}{restriction}>'
-
-
-class AuthorizedAdmin(db.Model):
-    """Table des administrateurs autorisés"""
-    __tablename__ = 'authorized_admins'
-    __table_args__ = {'extend_existing': True}
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    email = db.Column(db.String(255), nullable=False)
-    added_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
-    added_at = db.Column(db.DateTime, default=datetime.utcnow)
-    is_active = db.Column(db.Boolean, default=True)
-    
-    __table_args__ = (
-        db.Index('idx_auth_admin_email', 'email'),
-        db.Index('idx_auth_admin_user', 'user_id'),
-        db.Index('idx_auth_admin_active', 'is_active'),
-        db.UniqueConstraint('user_id', name='unique_auth_admin_user'),
-        {'extend_existing': True}
-    )
-    
-    def to_dict(self):
-        user = None
-        if self.user_id:
-            user = User.query.get(self.user_id)
-        return {
-            'id': self.id,
-            'user_id': self.user_id,
-            'email': self.email,
-            'name': user.name if user else 'Unknown',
-            'avatar_url': user.avatar_url if user else None,
-            'added_by': self.added_by,
-            'added_at': self.added_at.isoformat() if self.added_at else None,
-            'is_active': self.is_active,
-            'is_super_admin': self.email == os.environ.get('ADMIN_EMAIL', '') if hasattr(self, 'email') else False
-        }
-    
-    def __repr__(self):
-        return f'<AuthorizedAdmin {self.email}>'
-
-
-class GenerationTask(db.Model):
-    """Table pour gérer les tâches de génération de texte par chunks."""
-    __tablename__ = 'generation_tasks'
-    __table_args__ = (
-        db.Index('idx_generation_user', 'user_id'),
-        db.Index('idx_generation_conversation', 'conversation_id'),
-        db.Index('idx_generation_status', 'status'),
-        {'extend_existing': True}
-    )
-    
-    id = db.Column(db.Integer, primary_key=True)
-    task_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    conversation_id = db.Column(db.String(255), nullable=False)
-    prompt = db.Column(db.Text, nullable=False)
-    generated_text = db.Column(db.Text, nullable=True, default='')
-    chunk_index = db.Column(db.Integer, nullable=False, default=0)
-    total_chunks = db.Column(db.Integer, nullable=True)
-    chunk_size_tokens = db.Column(db.Integer, nullable=False, default=1000)
-    model_used = db.Column(db.String(100), nullable=True)
-    generation_level = db.Column(db.String(20), nullable=True, default='fast')
-    temperature = db.Column(db.Float, nullable=True, default=0.7)
-    max_tokens_total = db.Column(db.Integer, nullable=True)
-    status = db.Column(db.String(50), nullable=False, default='pending')
-    error_message = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
-    started_at = db.Column(db.DateTime, nullable=True)
-    paused_at = db.Column(db.DateTime, nullable=True)
-    completed_at = db.Column(db.DateTime, nullable=True)
-    
-    def to_dict(self):
-        return {
-            'id': self.id,
-            'task_uuid': self.task_uuid,
-            'user_id': self.user_id,
-            'conversation_id': self.conversation_id,
-            'prompt': self.prompt,
-            'generated_text': self.generated_text,
-            'chunk_index': self.chunk_index,
-            'total_chunks': self.total_chunks,
-            'chunk_size_tokens': self.chunk_size_tokens,
-            'model_used': self.model_used,
-            'generation_level': self.generation_level,
-            'temperature': self.temperature,
-            'max_tokens_total': self.max_tokens_total,
-            'status': self.status,
-            'error_message': self.error_message,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
-            'started_at': self.started_at.isoformat() if self.started_at else None,
-            'paused_at': self.paused_at.isoformat() if self.paused_at else None,
-            'completed_at': self.completed_at.isoformat() if self.completed_at else None,
-            'is_finished': self.status in ['completed', 'failed', 'cancelled']
-        }
-    
-    def __repr__(self):
-        return f'<GenerationTask {self.id} (user={self.user_id}, status={self.status}, chunk={self.chunk_index})>'
-
-
-class DirectConversation(db.Model):
-    """Table représentant une conversation de messagerie directe entre deux utilisateurs."""
-    __tablename__ = 'direct_conversations'
-    __table_args__ = (
-        db.Index('idx_dm_conversation_participants', 'participant1_id', 'participant2_id', unique=True),
-        db.Index('idx_dm_conversation_updated', 'updated_at'),
-        {'extend_existing': True}
-    )
-
-    id = db.Column(db.Integer, primary_key=True)
-    conversation_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
-    participant1_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    participant2_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    last_message_preview = db.Column(db.String(255), nullable=True)
-    last_message_at = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
-    participant1_last_read_at = db.Column(db.DateTime, nullable=True)
-    participant2_last_read_at = db.Column(db.DateTime, nullable=True)
-    participant1_deleted = db.Column(db.Boolean, default=False)
-    participant2_deleted = db.Column(db.Boolean, default=False)
-
-    messages = db.relationship(
-        'DirectMessage',
-        backref='conversation',
-        lazy='dynamic',
-        cascade='all, delete-orphan',
-        order_by='DirectMessage.created_at'
-    )
-
-    def get_other_participant(self, user_id: int) -> int:
-        if self.participant1_id == user_id:
-            return self.participant2_id
-        return self.participant1_id
-
-    def is_participant(self, user_id: int) -> bool:
-        return self.participant1_id == user_id or self.participant2_id == user_id
-
-    def get_participant_ids(self) -> list:
-        return [self.participant1_id, self.participant2_id]
-
-    def to_dict(self, current_user_id: int = None):
-        other_id = self.get_other_participant(current_user_id) if current_user_id else self.participant2_id
-        other_user = User.query.get(other_id)
-        if current_user_id == self.participant1_id:
-            last_read_at = self.participant1_last_read_at
-            deleted = self.participant1_deleted
-        else:
-            last_read_at = self.participant2_last_read_at
-            deleted = self.participant2_deleted
-        return {
-            'id': self.id,
-            'uuid': self.conversation_uuid,
-            'other_user': {
-                'id': other_user.id if other_user else None,
-                'name': other_user.name if other_user else 'Unknown User',
-                'username': other_user.username if other_user else 'unknown',
-                'avatar_url': other_user.avatar_url if other_user else None
-            } if other_user else None,
-            'last_message_preview': self.last_message_preview,
-            'last_message_at': self.last_message_at.isoformat() if self.last_message_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'last_read_at': last_read_at.isoformat() if last_read_at else None,
-            'deleted': deleted,
-            'unread_count': self.get_unread_count(current_user_id) if current_user_id else 0
-        }
-
-    def get_unread_count(self, user_id: int) -> int:
-        if user_id == self.participant1_id:
-            last_read = self.participant1_last_read_at
-        else:
-            last_read = self.participant2_last_read_at
-        query = self.messages.filter(DirectMessage.sender_id != user_id)
-        if last_read:
-            query = query.filter(DirectMessage.created_at > last_read)
-        return query.count()
-
-    def mark_as_read(self, user_id: int):
-        now = datetime.utcnow()
-        if user_id == self.participant1_id:
-            self.participant1_last_read_at = now
-        else:
-            self.participant2_last_read_at = now
-        db.session.commit()
-
-    def __repr__(self):
-        return f'<DirectConversation {self.id}: {self.participant1_id} <-> {self.participant2_id}>'
-
-
-class DirectMessage(db.Model):
-    """Table représentant un message individuel dans une conversation directe."""
-    __tablename__ = 'direct_messages'
-    __table_args__ = (
-        db.Index('idx_dm_conversation', 'conversation_id'),
-        db.Index('idx_dm_sender', 'sender_id'),
-        db.Index('idx_dm_created', 'created_at'),
-        {'extend_existing': True}
-    )
-
-    id = db.Column(db.Integer, primary_key=True)
-    conversation_id = db.Column(db.Integer, db.ForeignKey('direct_conversations.id', ondelete='CASCADE'), nullable=False)
-    sender_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    content = db.Column(db.Text, nullable=False)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-
-    def to_dict(self, current_user_id: int = None):
-        return {
-            'id': self.id,
-            'sender_id': self.sender_id,
-            'conversation_id': self.conversation_id,
-            'content': self.content,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'is_self': self.sender_id == current_user_id if current_user_id else False
-        }
-
-    def __repr__(self):
-        return f'<DirectMessage {self.id}: {self.sender_id} -> conv {self.conversation_id}>'
-
-
-class CallSession(db.Model):
-    """Table représentant une session d'appel audio/vidéo entre deux utilisateurs."""
-    __tablename__ = 'call_sessions'
-    __table_args__ = (
-        db.Index('idx_call_session_uuid', 'session_uuid'),
-        db.Index('idx_call_caller', 'caller_id'),
-        db.Index('idx_call_callee', 'callee_id'),
-        db.Index('idx_call_status', 'status'),
-        db.Index('idx_call_created', 'created_at'),
-        {'extend_existing': True}
-    )
-
-    id = db.Column(db.Integer, primary_key=True)
-    session_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
-    caller_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    callee_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    status = db.Column(db.String(20), default='ringing')
-    call_type = db.Column(db.String(20), default='video')
-    room_name = db.Column(db.String(255), nullable=True)
-    started_at = db.Column(db.DateTime, nullable=True)
-    ended_at = db.Column(db.DateTime, nullable=True)
-    duration_seconds = db.Column(db.Integer, default=0)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-    def to_dict(self, current_user_id: int = None):
-        other_id = self.callee_id if current_user_id == self.caller_id else self.caller_id
-        other_user = User.query.get(other_id)
-        duration = self.duration_seconds
-        if self.status == 'active' and self.started_at:
-            duration = int((datetime.utcnow() - self.started_at).total_seconds())
-        return {
-            'id': self.id,
-            'uuid': self.session_uuid,
-            'caller_id': self.caller_id,
-            'callee_id': self.callee_id,
-            'status': self.status,
-            'call_type': self.call_type,
-            'room_name': self.room_name,
-            'started_at': self.started_at.isoformat() if self.started_at else None,
-            'ended_at': self.ended_at.isoformat() if self.ended_at else None,
-            'duration_seconds': duration,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
-            'other_user': {
-                'id': other_user.id if other_user else None,
-                'name': other_user.name if other_user else 'Unknown User',
-                'username': other_user.username if other_user else 'unknown',
-                'avatar_url': other_user.avatar_url if other_user else None
-            } if other_user else None,
-            'is_caller': current_user_id == self.caller_id if current_user_id else False
-        }
-
-    def is_participant(self, user_id: int) -> bool:
-        return self.caller_id == user_id or self.callee_id == user_id
-
-    def get_other_participant(self, user_id: int) -> int:
-        if self.caller_id == user_id:
-            return self.callee_id
-        return self.caller_id
-
-    def __repr__(self):
-        return f'<CallSession {self.id}: {self.caller_id} -> {self.callee_id} ({self.status})>'
 
 
 # ==================== MIGRATIONS AUTOMATIQUES ====================
@@ -1442,6 +1589,7 @@ def run_migrations():
         if 'users' in tables:
             columns = inspector.get_columns('users')
             column_names = [col['name'] for col in columns]
+            
             if 'is_restricted' not in column_names:
                 logger.info("🔄 Migration: Ajout de la colonne 'is_restricted' à la table users...")
                 db.session.execute(text("ALTER TABLE users ADD COLUMN is_restricted BOOLEAN DEFAULT FALSE;"))
@@ -1454,6 +1602,7 @@ def run_migrations():
         if 'users' in tables:
             columns = inspector.get_columns('users')
             column_names = [col['name'] for col in columns]
+            
             if 'preferred_generation_level' not in column_names:
                 logger.info("🔄 Migration: Ajout de la colonne 'preferred_generation_level' à la table users...")
                 db.session.execute(text("ALTER TABLE users ADD COLUMN preferred_generation_level VARCHAR(20) DEFAULT 'fast';"))
@@ -1468,165 +1617,19 @@ def run_migrations():
         if 'shared_repositories' in tables:
             columns = inspector.get_columns('shared_repositories')
             column_names = [col['name'] for col in columns]
+            
             if 'is_official' not in column_names:
                 logger.info("🔄 Migration: Ajout de la colonne 'is_official' à shared_repositories...")
                 db.session.execute(text("ALTER TABLE shared_repositories ADD COLUMN is_official BOOLEAN DEFAULT FALSE;"))
                 db.session.commit()
                 logger.info("✅ Colonne 'is_official' ajoutée")
+            
             for col in columns:
                 if col['name'] == 'user_id' and col.get('nullable') == False:
                     logger.info("🔄 Migration: Modification de user_id pour accepter NULL...")
                     db.session.execute(text("ALTER TABLE shared_repositories ALTER COLUMN user_id DROP NOT NULL;"))
                     db.session.commit()
                     logger.info("✅ user_id modifié pour accepter NULL")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_profiles
-        # ============================================================
-        if 'user_profiles' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_profiles'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_profiles (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-                    cover_image_url TEXT,
-                    headline VARCHAR(255),
-                    is_public BOOLEAN DEFAULT TRUE,
-                    show_email BOOLEAN DEFAULT FALSE,
-                    show_phone BOOLEAN DEFAULT FALSE,
-                    show_status BOOLEAN DEFAULT TRUE,
-                    notify_profile_views BOOLEAN DEFAULT FALSE,
-                    notify_connections BOOLEAN DEFAULT TRUE,
-                    notify_messages BOOLEAN DEFAULT TRUE,
-                    notify_recommendations BOOLEAN DEFAULT FALSE,
-                    connection_privacy VARCHAR(50) DEFAULT 'everyone',
-                    allow_suggestions BOOLEAN DEFAULT TRUE,
-                    connections_count INTEGER DEFAULT 0,
-                    last_active_at TIMESTAMP DEFAULT NOW(),
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_profile_user ON user_profiles(user_id);
-                CREATE INDEX IF NOT EXISTS idx_profile_is_public ON user_profiles(is_public);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_profiles' créée")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_skills
-        # ============================================================
-        if 'user_skills' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_skills'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_skills (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    skill_name VARCHAR(100) NOT NULL,
-                    endorsements_count INTEGER DEFAULT 0,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW(),
-                    UNIQUE(user_id, skill_name)
-                );
-                CREATE INDEX IF NOT EXISTS idx_skills_name ON user_skills(skill_name);
-                CREATE INDEX IF NOT EXISTS idx_skills_user ON user_skills(user_id);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_skills' créée")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_experiences
-        # ============================================================
-        if 'user_experiences' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_experiences'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_experiences (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    company VARCHAR(255) NOT NULL,
-                    title VARCHAR(255) NOT NULL,
-                    company_logo_url TEXT,
-                    start_date DATE NOT NULL,
-                    end_date DATE,
-                    description TEXT,
-                    is_current BOOLEAN DEFAULT FALSE,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_experiences_user ON user_experiences(user_id);
-                CREATE INDEX IF NOT EXISTS idx_experiences_company ON user_experiences(company);
-                CREATE INDEX IF NOT EXISTS idx_experiences_start_date ON user_experiences(start_date);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_experiences' créée")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_educations
-        # ============================================================
-        if 'user_educations' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_educations'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_educations (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    school VARCHAR(255) NOT NULL,
-                    degree VARCHAR(255),
-                    field_of_study VARCHAR(255),
-                    start_date DATE NOT NULL,
-                    end_date DATE,
-                    description TEXT,
-                    is_current BOOLEAN DEFAULT FALSE,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_educations_user ON user_educations(user_id);
-                CREATE INDEX IF NOT EXISTS idx_educations_school ON user_educations(school);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_educations' créée")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_recommendations
-        # ============================================================
-        if 'user_recommendations' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_recommendations'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_recommendations (
-                    id SERIAL PRIMARY KEY,
-                    from_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    to_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    content TEXT NOT NULL,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_recommendations_from_user ON user_recommendations(from_user_id);
-                CREATE INDEX IF NOT EXISTS idx_recommendations_to_user ON user_recommendations(to_user_id);
-                CREATE INDEX IF NOT EXISTS idx_recommendations_created ON user_recommendations(created_at);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_recommendations' créée")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_connections
-        # ============================================================
-        if 'user_connections' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_connections'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_connections (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    connected_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    status VARCHAR(50) DEFAULT 'pending',
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    accepted_at TIMESTAMP,
-                    updated_at TIMESTAMP DEFAULT NOW(),
-                    UNIQUE(user_id, connected_user_id)
-                );
-                CREATE INDEX IF NOT EXISTS idx_connections_user ON user_connections(user_id);
-                CREATE INDEX IF NOT EXISTS idx_connections_connected ON user_connections(connected_user_id);
-                CREATE INDEX IF NOT EXISTS idx_connections_status ON user_connections(status);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_connections' créée")
         
         # ============================================================
         # MIGRATION: Créer la table contact_messages
@@ -1648,14 +1651,17 @@ def run_migrations():
                     read_at TIMESTAMP,
                     replied_at TIMESTAMP,
                     admin_notes TEXT
-                );
-                CREATE INDEX IF NOT EXISTS idx_contact_email ON contact_messages(email);
-                CREATE INDEX IF NOT EXISTS idx_contact_status ON contact_messages(status);
-                CREATE INDEX IF NOT EXISTS idx_contact_created ON contact_messages(created_at);
-                CREATE INDEX IF NOT EXISTS idx_contact_user ON contact_messages(user_id);
+                )
             """))
             db.session.commit()
             logger.info("✅ Table 'contact_messages' créée")
+            
+            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_email ON contact_messages(email);"))
+            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_status ON contact_messages(status);"))
+            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_created ON contact_messages(created_at);"))
+            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_user ON contact_messages(user_id);"))
+            db.session.commit()
+            logger.info("✅ Index de la table contact_messages créés")
         
         # ============================================================
         # MIGRATIONS POUR LES TABLES API PROVIDERS
@@ -1988,6 +1994,151 @@ def run_migrations():
             logger.info("✅ Table 'call_sessions' créée avec succès")
         else:
             logger.info("✅ Table 'call_sessions' déjà présente")
+        
+        # ============================================================
+        # 🆕🆕🆕 MIGRATION: Ajouter les colonnes manquantes à user_profiles
+        # ============================================================
+        if 'user_profiles' in tables:
+            columns = inspector.get_columns('user_profiles')
+            column_names = [col['name'] for col in columns]
+            
+            # Liste des colonnes à ajouter
+            new_columns = {
+                'show_email': 'BOOLEAN DEFAULT FALSE',
+                'show_phone': 'BOOLEAN DEFAULT FALSE',
+                'show_status': 'BOOLEAN DEFAULT TRUE',
+                'notify_profile_views': 'BOOLEAN DEFAULT FALSE',
+                'notify_connections': 'BOOLEAN DEFAULT TRUE',
+                'notify_messages': 'BOOLEAN DEFAULT TRUE',
+                'notify_recommendations': 'BOOLEAN DEFAULT FALSE',
+                'connection_privacy': "VARCHAR(50) DEFAULT 'everyone'",
+                'allow_suggestions': 'BOOLEAN DEFAULT TRUE'
+            }
+            
+            for col_name, col_type in new_columns.items():
+                if col_name not in column_names:
+                    logger.info(f"🔄 Migration: Ajout de la colonne '{col_name}' à user_profiles...")
+                    db.session.execute(text(f"ALTER TABLE user_profiles ADD COLUMN {col_name} {col_type};"))
+                    db.session.commit()
+                    logger.info(f"✅ Colonne '{col_name}' ajoutée avec succès")
+                else:
+                    logger.info(f"✅ Colonne '{col_name}' déjà présente")
+        
+        # ============================================================
+        # MIGRATION: Créer la table user_skills
+        # ============================================================
+        if 'user_skills' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_skills'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_skills (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    skill_name VARCHAR(100) NOT NULL,
+                    endorsements_count INTEGER DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW(),
+                    UNIQUE(user_id, skill_name)
+                );
+                CREATE INDEX IF NOT EXISTS idx_skills_name ON user_skills(skill_name);
+                CREATE INDEX IF NOT EXISTS idx_skills_user ON user_skills(user_id);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_skills' créée")
+        
+        # ============================================================
+        # MIGRATION: Créer la table user_experiences
+        # ============================================================
+        if 'user_experiences' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_experiences'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_experiences (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    company VARCHAR(255) NOT NULL,
+                    title VARCHAR(255) NOT NULL,
+                    company_logo_url TEXT,
+                    start_date DATE NOT NULL,
+                    end_date DATE,
+                    description TEXT,
+                    is_current BOOLEAN DEFAULT FALSE,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_experiences_user ON user_experiences(user_id);
+                CREATE INDEX IF NOT EXISTS idx_experiences_company ON user_experiences(company);
+                CREATE INDEX IF NOT EXISTS idx_experiences_start_date ON user_experiences(start_date);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_experiences' créée")
+        
+        # ============================================================
+        # MIGRATION: Créer la table user_educations
+        # ============================================================
+        if 'user_educations' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_educations'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_educations (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    school VARCHAR(255) NOT NULL,
+                    degree VARCHAR(255),
+                    field_of_study VARCHAR(255),
+                    start_date DATE NOT NULL,
+                    end_date DATE,
+                    description TEXT,
+                    is_current BOOLEAN DEFAULT FALSE,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_educations_user ON user_educations(user_id);
+                CREATE INDEX IF NOT EXISTS idx_educations_school ON user_educations(school);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_educations' créée")
+        
+        # ============================================================
+        # MIGRATION: Créer la table user_recommendations
+        # ============================================================
+        if 'user_recommendations' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_recommendations'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_recommendations (
+                    id SERIAL PRIMARY KEY,
+                    from_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    to_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    content TEXT NOT NULL,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_recommendations_from_user ON user_recommendations(from_user_id);
+                CREATE INDEX IF NOT EXISTS idx_recommendations_to_user ON user_recommendations(to_user_id);
+                CREATE INDEX IF NOT EXISTS idx_recommendations_created ON user_recommendations(created_at);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_recommendations' créée")
+        
+        # ============================================================
+        # MIGRATION: Créer la table user_connections
+        # ============================================================
+        if 'user_connections' not in tables:
+            logger.info("🔄 Migration: Création de la table 'user_connections'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_connections (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    connected_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    status VARCHAR(50) DEFAULT 'pending',
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    accepted_at TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT NOW(),
+                    UNIQUE(user_id, connected_user_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_connections_user ON user_connections(user_id);
+                CREATE INDEX IF NOT EXISTS idx_connections_connected ON user_connections(connected_user_id);
+                CREATE INDEX IF NOT EXISTS idx_connections_status ON user_connections(status);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'user_connections' créée")
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur lors des migrations: {e}")
