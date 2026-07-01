@@ -5,6 +5,7 @@ Gestion des utilisateurs, codes VIP, statistiques, configuration,
 ET GESTION COMPLÈTE DES MESSAGES UTILISATEURS (CONTACT MESSAGES)
 AVEC SUPPORT DE L'ASSIGNATION DES CODES VIP À UN EMAIL UTILISATEUR.
 AVEC GESTION DES ALERTES DE SÉCURITÉ VIP.
+🆕🆕🆕 NOUVEAU: GESTION DES PROFILS UTILISATEURS (INITIALISATION AUTO)
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, Response
@@ -33,7 +34,7 @@ from handlers import (
     get_authorized_admins,
     remove_authorized_admin_by_email
 )
-from models import db, User, Subscription, VipCode, AuthorizedAdmin, ContactMessage, Notification
+from models import db, User, Subscription, VipCode, AuthorizedAdmin, ContactMessage, Notification, UserProfile
 
 logger = logging.getLogger(__name__)
 
@@ -467,10 +468,6 @@ def api_get_vip_codes():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-# ============================================================
-# ROUTE: CRÉATION DE CODE VIP AVEC ASSIGNED_EMAIL
-# ============================================================
-
 @admin_bp.route('/api/vip-codes', methods=['POST'])
 @admin_required
 def api_create_vip_code():
@@ -505,14 +502,12 @@ def api_create_vip_code():
         # VALIDER QUE L'EMAIL EXISTE DANS LA BASE DE DONNÉES
         # ============================================================
         if assigned_email:
-            # Vérifier que l'email est valide (format)
             if '@' not in assigned_email or '.' not in assigned_email:
                 return jsonify({
                     'success': False,
                     'error': f'Format d\'email invalide: "{assigned_email}"'
                 }), 400
             
-            # Vérifier que l'utilisateur existe
             user = User.query.filter(
                 db.or_(
                     db.func.lower(User.email) == assigned_email,
@@ -549,9 +544,6 @@ def api_create_vip_code():
             except (ValueError, TypeError):
                 expires_days = None
         
-        # ============================================================
-        # CRÉER LE CODE VIP AVEC ASSIGNED_EMAIL
-        # ============================================================
         from payments_handlers import create_vip_code
         result = create_vip_code(
             plan_type=plan_type,
@@ -601,10 +593,6 @@ def api_delete_vip_code(code_id):
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-# ============================================================
-# ROUTE: RÉCUPÉRER LES UTILISATEURS POUR L'AUTOCOMPLÉTION
-# ============================================================
-
 @admin_bp.route('/api/users/search', methods=['GET'])
 @admin_required
 def api_search_users():
@@ -618,12 +606,11 @@ def api_search_users():
         
         search_term = request.args.get('q', '').strip().lower()
         limit = request.args.get('limit', 10, type=int)
-        limit = min(limit, 50)  # Limite de sécurité
+        limit = min(limit, 50)
         
         if not search_term or len(search_term) < 2:
             return jsonify({'success': True, 'users': []})
         
-        # Rechercher les utilisateurs par email ou nom
         search_pattern = f"%{search_term}%"
         users = User.query.filter(
             db.or_(
@@ -636,7 +623,6 @@ def api_search_users():
         
         results = []
         for user in users:
-            # Déterminer l'email principal
             email = user.custom_email or user.email
             if email and '@users.noreply.github.com' in email:
                 email = None
@@ -666,7 +652,7 @@ def api_search_users():
 
 
 # ============================================================
-# NOUVELLES ROUTES: ALERTES DE SÉCURITÉ VIP
+# ROUTES: ALERTES DE SÉCURITÉ VIP
 # ============================================================
 
 @admin_bp.route('/api/security/alerts', methods=['GET'])
@@ -681,24 +667,19 @@ def api_security_alerts():
         
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 20, type=int)
-        per_page = min(per_page, 100)  # Limite de sécurité
+        per_page = min(per_page, 100)
         
-        # Récupérer toutes les alertes de sécurité (tous les utilisateurs)
         query = Notification.query.filter_by(type='vip_security_alert')
-        
         total_count = query.count()
         
-        # Pagination
         pagination = query.order_by(Notification.created_at.desc()).paginate(
             page=page, per_page=per_page, error_out=False
         )
         
-        # Enrichir les alertes avec les infos du propriétaire
         alerts = []
         for notif in pagination.items:
             alert_dict = notif.to_dict()
             
-            # Récupérer le propriétaire du code
             owner = User.query.get(notif.user_id)
             if owner:
                 alert_dict['owner_email'] = owner.custom_email or owner.email
@@ -709,7 +690,6 @@ def api_security_alerts():
                 alert_dict['owner_name'] = 'Unknown User'
                 alert_dict['owner_id'] = None
             
-            # Extraire les données de l'alerte
             extra = notif.extra_data or {}
             alert_dict['masked_code'] = extra.get('masked_code', extra.get('code', 'N/A')[-4:] if extra.get('code') else 'N/A')
             alert_dict['attempted_email'] = extra.get('attempted_email', 'Unknown')
@@ -753,8 +733,6 @@ def api_security_alerts_stats():
         total = Notification.query.filter_by(type='vip_security_alert').count()
         unread = Notification.query.filter_by(type='vip_security_alert', is_read=False).count()
         resolved = Notification.query.filter_by(type='vip_security_alert', is_read=True).count()
-        
-        # Compter les alertes critiques (non lues)
         critical = unread
         
         return jsonify({
@@ -888,7 +866,7 @@ def api_settings():
 
 
 # ============================================================
-# NOUVELLES ROUTES: GESTION DES MESSAGES UTILISATEURS (CONTACT)
+# ROUTES: GESTION DES MESSAGES UTILISATEURS (CONTACT)
 # ============================================================
 
 @admin_bp.route('/api/messages/stats', methods=['GET'])
@@ -942,14 +920,11 @@ def api_messages_list():
         status = request.args.get('status', 'all')
         search = request.args.get('search', '').strip()
         
-        # Construction de la requête
         query = ContactMessage.query
         
-        # Filtre par statut
         if status != 'all':
             query = query.filter_by(status=status)
         
-        # Recherche textuelle
         if search:
             search_term = f"%{search}%"
             query = query.filter(
@@ -961,12 +936,10 @@ def api_messages_list():
                 )
             )
         
-        # Pagination
         pagination = query.order_by(ContactMessage.created_at.desc()).paginate(
             page=page, per_page=per_page, error_out=False
         )
         
-        # Formatage des résultats
         messages = [msg.to_dict() for msg in pagination.items]
         
         return jsonify({
@@ -1006,7 +979,6 @@ def api_message_detail(message_id):
         if not message:
             return jsonify({'success': False, 'error': 'Message not found'}), 404
         
-        # Marquer comme lu si c'était non lu
         if message.status == 'unread':
             message.mark_as_read()
             db.session.commit()
@@ -1051,11 +1023,9 @@ def api_message_update_status(message_id):
         if not message:
             return jsonify({'success': False, 'error': 'Message not found'}), 404
         
-        # Mettre à jour le statut
         old_status = message.status
         message.status = new_status
         
-        # Mettre à jour les timestamps appropriés
         if new_status == 'read' and not message.read_at:
             message.read_at = datetime.utcnow()
         elif new_status == 'replied':
@@ -1131,7 +1101,6 @@ def api_messages_bulk_delete():
         if not message_ids or not isinstance(message_ids, list):
             return jsonify({'success': False, 'error': 'message_ids must be a non-empty list'}), 400
         
-        # Supprimer tous les messages dont l'ID est dans la liste
         deleted_count = ContactMessage.query.filter(
             ContactMessage.id.in_(message_ids)
         ).delete(synchronize_session=False)
@@ -1168,9 +1137,7 @@ def api_messages_export():
         
         status = request.args.get('status', 'all')
         
-        # Construction de la requête
         query = ContactMessage.query
-        
         if status != 'all':
             query = query.filter_by(status=status)
         
@@ -1179,14 +1146,11 @@ def api_messages_export():
         if not messages:
             return jsonify({'success': False, 'error': 'No messages to export'}), 404
         
-        # Création du CSV en mémoire
         output = StringIO()
         writer = csv.writer(output)
         
-        # En-têtes
         writer.writerow(['ID', 'Name', 'Email', 'Subject', 'Status', 'Created At', 'Read At', 'Replied At', 'Message'])
         
-        # Données
         for msg in messages:
             writer.writerow([
                 msg.id,
@@ -1197,7 +1161,7 @@ def api_messages_export():
                 msg.created_at.isoformat() if msg.created_at else '',
                 msg.read_at.isoformat() if msg.read_at else '',
                 msg.replied_at.isoformat() if msg.replied_at else '',
-                msg.message.replace('\n', ' ').replace(',', ';')  # Nettoyer pour CSV
+                msg.message.replace('\n', ' ').replace(',', ';')
             ])
         
         output.seek(0)
@@ -1214,6 +1178,119 @@ def api_messages_export():
         
     except Exception as e:
         logger.error(f"Erreur API messages_export: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🆕🆕🆕 NOUVELLE ROUTE: INITIALISATION DES PROFILS UTILISATEURS
+# ============================================================
+
+@admin_bp.route('/api/init-profiles', methods=['POST'])
+@admin_required
+def admin_init_profiles():
+    """
+    Route admin pour créer des profils pour tous les utilisateurs existants.
+    Accessible depuis le dashboard admin via un bouton.
+    
+    Returns:
+        JSON avec le nombre de profils créés et rendus publics
+    """
+    try:
+        rollback_db_session()
+        
+        user_id = session.get('user_id')
+        
+        # Vérifier les droits admin
+        if not is_authorized_admin(user_id):
+            logger.warning(f"⛔ Tentative d'accès à init-profiles par user {user_id} non autorisé")
+            return jsonify({'success': False, 'error': 'Unauthorized - Admin access required'}), 403
+        
+        logger.info(f"🔧 Initialisation des profils demandée par admin {user_id}")
+        
+        # Récupérer tous les utilisateurs actifs
+        users = User.query.filter_by(is_active=True).all()
+        created_count = 0
+        already_existing = 0
+        
+        for user in users:
+            # Vérifier si un profil existe déjà
+            profile = UserProfile.query.filter_by(user_id=user.id).first()
+            if not profile:
+                # Créer un nouveau profil avec des valeurs par défaut
+                new_profile = UserProfile(
+                    user_id=user.id,
+                    is_public=True,
+                    headline=user.bio[:100] if user.bio else f"{user.name or user.username}'s Profile",
+                    last_active_at=user.last_login or datetime.utcnow(),
+                    connections_count=0
+                )
+                db.session.add(new_profile)
+                created_count += 1
+            else:
+                # S'assurer que le profil est public
+                if not profile.is_public:
+                    profile.is_public = True
+                    db.session.add(profile)
+                    already_existing += 1
+        
+        db.session.commit()
+        
+        logger.info(f"✅ Profils initialisés: {created_count} créés, {already_existing} déjà existants rendus publics")
+        
+        return jsonify({
+            'success': True,
+            'message': f'Profils initialisés avec succès',
+            'created': created_count,
+            'already_existing': already_existing,
+            'total_users': len(users),
+            'details': {
+                'profiles_created': created_count,
+                'profiles_updated_to_public': already_existing,
+                'total_users_processed': len(users)
+            }
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur lors de l'initialisation des profils: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🆕🆕🆕 NOUVELLE ROUTE: STATISTIQUES DES PROFILS
+# ============================================================
+
+@admin_bp.route('/api/profiles/stats', methods=['GET'])
+@admin_required
+def admin_profiles_stats():
+    """
+    Récupère les statistiques des profils utilisateurs.
+    Utilisé pour afficher le nombre d'utilisateurs avec/sans profil.
+    """
+    try:
+        rollback_db_session()
+        
+        total_users = User.query.filter_by(is_active=True).count()
+        users_with_profile = UserProfile.query.count()
+        users_without_profile = total_users - users_with_profile
+        
+        return jsonify({
+            'success': True,
+            'stats': {
+                'total_users': total_users,
+                'users_with_profile': users_with_profile,
+                'users_without_profile': users_without_profile
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur API profiles_stats: {e}")
         try:
             rollback_db_session()
         except:
