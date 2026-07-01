@@ -136,6 +136,57 @@
             margin: 0.75rem 0;
         }
 
+        .admin-link {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            color: white !important;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 12px;
+        }
+        .admin-link:hover {
+            background: linear-gradient(135deg, #334155, #1e293b);
+            transform: translateX(4px);
+        }
+        .admin-link i { color: #f59e0b; }
+
+        .contact-link {
+            background: linear-gradient(135deg, #059669, #047857);
+            color: white !important;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 12px;
+        }
+        .contact-link:hover {
+            background: linear-gradient(135deg, #10b981, #059669);
+            transform: translateX(4px);
+        }
+        .contact-link i { color: #a7f3d0; }
+
+        .messages-link {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white !important;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 12px;
+        }
+        .messages-link:hover {
+            background: linear-gradient(135deg, #4f8fff, #3b82f6);
+            transform: translateX(4px);
+        }
+        .messages-link i { color: #a7f3d0; }
+        .messages-link .msg-badge-small {
+            background: #ef4444;
+            color: white;
+            font-size: 0.55rem;
+            font-weight: 600;
+            padding: 0.1rem 0.4rem;
+            border-radius: 9999px;
+            margin-left: auto;
+            min-width: 18px;
+            text-align: center;
+        }
+        .messages-link .msg-badge-small.hidden { display: none; }
+
         /* ============================================================
            STYLES POUR LE HEADER DE PROFIL
            ============================================================ */
@@ -369,6 +420,84 @@
             background: #d0dff0;
         }
 
+        .btn-search-profiles {
+            background: transparent;
+            border: 1px solid #0a66c2;
+            color: #0a66c2;
+            padding: 8px 22px;
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-search-profiles:hover {
+            background: #e8f0fe;
+            transform: translateY(-1px);
+        }
+
+        .btn-settings {
+            background: transparent;
+            border: none;
+            color: #374151;
+            padding: 8px 16px;
+            border-radius: 24px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-settings:hover {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        /* ============================================================
+           ICÔNES CRAYON POUR L'ÉDITION
+           ============================================================ */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+        .section-header .section-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            font-size: 1.125rem;
+            color: #1f2937;
+        }
+        .section-header .edit-icon {
+            color: #9ca3af;
+            cursor: pointer;
+            transition: all 0.2s;
+            padding: 4px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s, background 0.2s, color 0.2s;
+        }
+        .section-header .edit-icon.visible {
+            opacity: 1;
+        }
+        .section-header .edit-icon:hover {
+            background: #e5e7eb;
+            color: #0a66c2;
+        }
+
+        .profile-card:hover .section-header .edit-icon.visible {
+            opacity: 1;
+        }
+
         /* ============================================================
            BADGE VIP
            ============================================================ */
@@ -506,13 +635,15 @@
             .profile-container { padding: 0 12px; }
             .cover-image-placeholder { height: 100px; }
             .profile-avatar, .profile-avatar-placeholder { width: 72px; height: 72px; }
+            .section-header .edit-icon { opacity: 1 !important; }
         }
 
         @media (max-width: 480px) {
             .sidebar { width: 280px; right: -300px; padding: 1rem 0.75rem; }
             .profile-name { font-size: 20px; }
             .profile-actions { flex-direction: column; }
-            .profile-actions .btn-primary, .profile-actions .btn-outline {
+            .profile-actions .btn-primary, .profile-actions .btn-outline, 
+            .profile-actions .btn-search-profiles, .profile-actions .btn-settings {
                 width: 100%;
                 justify-content: center;
             }
@@ -571,6 +702,42 @@
             text-align: center;
         }
         .messages-link .msg-badge-small.hidden { display: none; }
+
+        /* ============================================================
+           NAVBAR - SEARCH PROFILES BUTTON
+           ============================================================ */
+        .search-profiles-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            background: #0a66c2;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .search-profiles-btn:hover {
+            background: #004182;
+            transform: translateY(-1px);
+        }
+        .search-profiles-btn i {
+            width: 1rem;
+            height: 1rem;
+        }
+
+        @media (max-width: 640px) {
+            .search-profiles-btn span {
+                display: none;
+            }
+            .search-profiles-btn {
+                padding: 0.4rem 0.7rem;
+            }
+        }
     </style>
 </head>
 <body>
@@ -728,6 +895,12 @@
                     <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
                 </button>
 
+                <!-- 🆕 BOUTON RECHERCHE DE PROFILS -->
+                <a href="/search_profile" class="search-profiles-btn" title="Search profiles">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Find People</span>
+                </a>
+
                 <!-- 💬 Messages -->
                 <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
                     <i data-lucide="message-circle" class="w-5 h-5"></i>
@@ -823,19 +996,29 @@
             
             <!-- ========== ABOUT ========== -->
             <div id="about-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="user" class="w-5 h-5"></i>
-                    About
-                </h2>
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <i data-lucide="user" class="w-5 h-5"></i>
+                        About
+                    </h2>
+                    <span class="edit-icon" id="edit-about-icon" onclick="editAbout()">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </span>
+                </div>
                 <p id="profile-bio" class="text-gray-700 text-sm leading-relaxed">Loading...</p>
             </div>
 
             <!-- ========== EXPERIENCE ========== -->
             <div id="experience-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="briefcase" class="w-5 h-5"></i>
-                    Experience
-                </h2>
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <i data-lucide="briefcase" class="w-5 h-5"></i>
+                        Experience
+                    </h2>
+                    <span class="edit-icon" id="edit-experience-icon" onclick="editExperience()">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </span>
+                </div>
                 <div id="experience-list">
                     <div class="loading-placeholder">Loading experiences...</div>
                 </div>
@@ -843,10 +1026,15 @@
 
             <!-- ========== EDUCATION ========== -->
             <div id="education-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
-                    Education
-                </h2>
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                        Education
+                    </h2>
+                    <span class="edit-icon" id="edit-education-icon" onclick="editEducation()">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </span>
+                </div>
                 <div id="education-list">
                     <div class="loading-placeholder">Loading education...</div>
                 </div>
@@ -854,10 +1042,15 @@
 
             <!-- ========== PROJECTS ========== -->
             <div id="projects-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="hammer" class="w-5 h-5"></i>
-                    Generated Projects
-                </h2>
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <i data-lucide="hammer" class="w-5 h-5"></i>
+                        Generated Projects
+                    </h2>
+                    <span class="edit-icon" id="edit-projects-icon" onclick="editProjects()">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </span>
+                </div>
                 <div id="projects-list">
                     <div class="loading-placeholder">Loading projects...</div>
                 </div>
@@ -865,10 +1058,15 @@
 
             <!-- ========== RECOMMENDATIONS ========== -->
             <div id="recommendations-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="star" class="w-5 h-5"></i>
-                    Recommendations
-                </h2>
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <i data-lucide="star" class="w-5 h-5"></i>
+                        Recommendations
+                    </h2>
+                    <span class="edit-icon" id="edit-recommendations-icon" onclick="editRecommendations()">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </span>
+                </div>
                 <div id="recommendations-list">
                     <div class="loading-placeholder">Loading recommendations...</div>
                 </div>
@@ -880,10 +1078,15 @@
             
             <!-- ========== SKILLS ========== -->
             <div id="skills-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="cpu" class="w-5 h-5"></i>
-                    Skills
-                </h2>
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <i data-lucide="cpu" class="w-5 h-5"></i>
+                        Skills
+                    </h2>
+                    <span class="edit-icon" id="edit-skills-icon" onclick="editSkills()">
+                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </span>
+                </div>
                 <div id="skills-list">
                     <div class="loading-placeholder">Loading skills...</div>
                 </div>
@@ -891,10 +1094,12 @@
 
             <!-- ========== PEOPLE ALSO VIEWED ========== -->
             <div id="people-also-viewed" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="users" class="w-5 h-5"></i>
-                    People also viewed
-                </h2>
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                        People also viewed
+                    </h2>
+                </div>
                 <div id="people-list">
                     <div class="loading-placeholder">Loading suggestions...</div>
                 </div>
@@ -902,10 +1107,12 @@
 
             <!-- ========== NETWORK INFO ========== -->
             <div id="network-info" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="network" class="w-5 h-5"></i>
-                    Network
-                </h2>
+                <div class="section-header">
+                    <h2 class="section-title">
+                        <i data-lucide="network" class="w-5 h-5"></i>
+                        Network
+                    </h2>
+                </div>
                 <div id="network-content">
                     <div class="loading-placeholder">Loading network info...</div>
                 </div>
@@ -1010,6 +1217,7 @@
                 
                 renderProfile(data.profile);
                 updateSidebarUserInfo(data.profile);
+                updateEditIconsVisibility();
                 return data.profile;
             } else {
                 console.error('Error loading profile:', data.error);
@@ -1116,8 +1324,47 @@
         // Mettre à jour la sidebar
         updateSidebarUserInfo(profile);
 
+        // Mettre à jour la visibilité des icônes d'édition
+        updateEditIconsVisibility();
+
         // Reinitialiser les icônes
         setTimeout(initLucide, 100);
+    }
+
+    // ============================================================
+    // VISIBILITÉ DES ICÔNES D'ÉDITION
+    // ============================================================
+    function updateEditIconsVisibility() {
+        const editIcons = document.querySelectorAll('.edit-icon');
+        editIcons.forEach(icon => {
+            if (isOwnProfile) {
+                icon.classList.add('visible');
+            } else {
+                icon.classList.remove('visible');
+            }
+        });
+    }
+
+    // ============================================================
+    // FONCTIONS D'ÉDITION (redirige vers la page d'édition)
+    // ============================================================
+    function editAbout() {
+        if (isOwnProfile) window.location.href = '/profile/edit';
+    }
+    function editExperience() {
+        if (isOwnProfile) window.location.href = '/profile/edit';
+    }
+    function editEducation() {
+        if (isOwnProfile) window.location.href = '/profile/edit';
+    }
+    function editProjects() {
+        if (isOwnProfile) window.location.href = '/profile/edit';
+    }
+    function editRecommendations() {
+        if (isOwnProfile) window.location.href = '/profile/edit';
+    }
+    function editSkills() {
+        if (isOwnProfile) window.location.href = '/profile/edit';
     }
 
     // ============================================================
@@ -1135,12 +1382,19 @@
             editBtn.onclick = () => window.location.href = '/profile/edit';
             actionsContainer.appendChild(editBtn);
 
-            // Bouton Paramètres de profil
+            // 🆕 Bouton Paramètres de profil
             const settingsBtn = document.createElement('button');
-            settingsBtn.className = 'btn-outline';
+            settingsBtn.className = 'btn-settings';
             settingsBtn.innerHTML = '<i data-lucide="settings" class="w-4 h-4"></i> Settings';
             settingsBtn.onclick = () => window.location.href = '/profile/settings';
             actionsContainer.appendChild(settingsBtn);
+
+            // 🆕 Bouton Rechercher des profils
+            const searchBtn = document.createElement('button');
+            searchBtn.className = 'btn-search-profiles';
+            searchBtn.innerHTML = '<i data-lucide="users" class="w-4 h-4"></i> Find People';
+            searchBtn.onclick = () => window.location.href = '/search_profile';
+            actionsContainer.appendChild(searchBtn);
 
         } else {
             // Bouton Message
@@ -1181,6 +1435,13 @@
                 callBtn.onclick = () => alert('Call functionality coming soon');
                 actionsContainer.appendChild(callBtn);
             }
+
+            // 🆕 Bouton Rechercher des profils
+            const searchBtn = document.createElement('button');
+            searchBtn.className = 'btn-search-profiles';
+            searchBtn.innerHTML = '<i data-lucide="users" class="w-4 h-4"></i> Find People';
+            searchBtn.onclick = () => window.location.href = '/search_profile';
+            actionsContainer.appendChild(searchBtn);
         }
 
         setTimeout(initLucide, 50);
@@ -1469,7 +1730,6 @@
     // AFFICHAGE D'ERREUR
     // ============================================================
     function showError(message) {
-        // Créer un toast simple
         const toast = document.createElement('div');
         toast.style.cssText = `
             position: fixed; bottom: 20px; right: 20px; 
