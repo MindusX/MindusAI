@@ -198,6 +198,19 @@
             margin:0.75rem 0;
         }
 
+        .settings-link {
+            background:linear-gradient(135deg, #f59e0b, #d97706);
+            color:white !important;
+            margin-top:0.5rem;
+            margin-bottom:0.5rem;
+            border-radius:12px;
+        }
+        .settings-link:hover {
+            background:linear-gradient(135deg, #fbbf24, #f59e0b);
+            transform:translateX(4px);
+        }
+        .settings-link i { color:white; }
+
         .admin-link {
             background:linear-gradient(135deg, #1e293b, #0f172a);
             color:white !important;
@@ -400,6 +413,13 @@
                 <a href="/profile" class="sidebar-link bg-blue-50 text-blue-700 font-medium">
                     <i data-lucide="user" class="w-5 h-5"></i>
                     <span class="text-sm font-medium">My Profile</span>
+                </a>
+
+                <!-- Profile Settings Button -->
+                <a href="/profile/settings" class="settings-link sidebar-link">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Profile Settings</span>
+                    <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">⚙️</span>
                 </a>
 
                 <a href="/messages" class="messages-link sidebar-link" id="sidebar-messages-link">
