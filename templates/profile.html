@@ -229,7 +229,7 @@
             flex-shrink: 0;
         }
 
-        /* Upload Avatar Button */
+        /* Upload Avatar Button - sur l'avatar */
         .avatar-upload-btn {
             position: absolute;
             bottom: 4px;
@@ -255,7 +255,7 @@
             display: none;
         }
 
-        /* Cover Upload Button */
+        /* Upload Cover Button - sur la couverture */
         .cover-upload-btn {
             position: absolute;
             bottom: 12px;
@@ -767,6 +767,32 @@
         }
 
         /* ============================================================
+           TOAST NOTIFICATION
+           ============================================================ */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 12px 24px;
+            border-radius: 12px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            z-index: 999;
+            animation: slideUp 0.3s ease;
+            max-width: 400px;
+        }
+        .toast-success { background: #22c55e; }
+        .toast-error { background: #ef4444; }
+        .toast-info { background: #3b82f6; }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* ============================================================
            RESPONSIVE
            ============================================================ */
         @media (max-width: 768px) {
@@ -879,32 +905,6 @@
                 padding: 0.4rem 0.7rem;
             }
         }
-
-        /* ============================================================
-           TOAST NOTIFICATION
-           ============================================================ */
-        .toast {
-            position: fixed;
-            bottom: 24px;
-            right: 24px;
-            padding: 12px 24px;
-            border-radius: 12px;
-            color: white;
-            font-size: 14px;
-            font-weight: 500;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-            z-index: 999;
-            animation: slideUp 0.3s ease;
-            max-width: 400px;
-        }
-        .toast-success { background: #22c55e; }
-        .toast-error { background: #ef4444; }
-        .toast-info { background: #3b82f6; }
-
-        @keyframes slideUp {
-            from { transform: translateY(20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
     </style>
 </head>
 <body>
@@ -918,7 +918,6 @@
      SIDEBAR
      ============================================================ -->
 <div id="sidebar" class="sidebar">
-    <!-- Header -->
     <div class="flex justify-between items-center mb-6 flex-shrink-0">
         <div class="flex items-center">
             <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
@@ -931,7 +930,6 @@
         </button>
     </div>
 
-    <!-- User Info -->
     <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
         <div class="flex-shrink-0">
             <img id="sidebar-avatar" src="" alt="Avatar" class="w-10 h-10 rounded-full" style="display:none;">
@@ -943,7 +941,6 @@
         </div>
     </div>
 
-    <!-- ==================== SIDEBAR CONTENT ==================== -->
     <div class="sidebar-content flex-1 overflow-y-auto pb-4">
         <div class="space-y-1">
             <a href="/dashboard" class="sidebar-link">
@@ -1025,7 +1022,6 @@
         </div>
     </div>
 
-    <!-- ==================== SIDEBAR FOOTER ==================== -->
     <div class="sidebar-footer flex-shrink-0 pt-4 border-t border-gray-200 mt-2">
         <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
             <i data-lucide="log-out" class="w-5 h-5"></i>
@@ -1087,15 +1083,15 @@
 <div id="notifications-container"></div>
 
 <!-- ============================================================
-     MAIN CONTENT - PROFIL
+     MAIN CONTENT - PROFIL AVEC ÉDITION INLINE
      ============================================================ -->
 <main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
     
     <!-- ============================================================
-         EN-TÊTE DU PROFIL
+         EN-TÊTE DU PROFIL AVEC UPLOAD DIRECT
          ============================================================ -->
     <div id="profile-header" class="profile-card overflow-hidden mb-6">
-        <!-- Photo de couverture -->
+        <!-- Photo de couverture avec bouton upload -->
         <div id="cover-container" class="relative">
             <div id="cover-image" class="cover-image-placeholder" style="background-image: linear-gradient(145deg, #b0c7db, #7f96b0);">
             </div>
@@ -1117,7 +1113,7 @@
         <!-- Info utilisateur -->
         <div class="px-6 pb-6 relative">
             <div class="flex items-end gap-4 -mt-12">
-                <!-- Avatar avec upload -->
+                <!-- Avatar avec bouton upload -->
                 <div id="avatar-container" class="relative">
                     <img id="profile-avatar-img" src="" alt="Avatar" class="profile-avatar" style="display:none;">
                     <div id="profile-avatar-placeholder" class="profile-avatar-placeholder">U</div>
@@ -1173,13 +1169,13 @@
     </div>
 
     <!-- ============================================================
-         GRILLE DE CONTENU
+         GRILLE DE CONTENU AVEC ÉDITION INLINE
          ============================================================ -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Colonne principale (2/3) -->
         <div class="lg:col-span-2 space-y-6">
             
-            <!-- ========== ABOUT ========== -->
+            <!-- ========== ABOUT AVEC ÉDITION INLINE ========== -->
             <div id="about-section" class="profile-card p-6">
                 <div class="section-header">
                     <h2 class="section-title">
@@ -1201,35 +1197,70 @@
                 </div>
             </div>
 
-            <!-- ========== EXPERIENCE ========== -->
+            <!-- ========== EXPERIENCE AVEC ÉDITION ========== -->
             <div id="experience-section" class="profile-card p-6">
                 <div class="section-header">
                     <h2 class="section-title">
                         <i data-lucide="briefcase" class="w-5 h-5"></i>
                         Experience
                     </h2>
-                    <span class="edit-icon" id="edit-experience-icon" onclick="window.location.href='/profile/edit'">
+                    <span class="edit-icon" id="edit-experience-icon" onclick="toggleInlineEdit('experience')">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
                     </span>
                 </div>
                 <div id="experience-list">
                     <div class="loading-placeholder">Loading experiences...</div>
                 </div>
+                <!-- Inline Edit Experience -->
+                <div id="inline-edit-experience" class="inline-edit">
+                    <div class="space-y-3">
+                        <input type="text" id="edit-exp-company" placeholder="Company name" class="form-input">
+                        <input type="text" id="edit-exp-title" placeholder="Job title" class="form-input">
+                        <input type="date" id="edit-exp-start" class="form-input">
+                        <input type="date" id="edit-exp-end" class="form-input">
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="checkbox" id="edit-exp-current"> I currently work here
+                        </label>
+                        <textarea id="edit-exp-desc" rows="3" placeholder="Description..." class="form-input"></textarea>
+                    </div>
+                    <div class="edit-actions">
+                        <button class="save-btn" onclick="saveInlineEdit('experience')">Save</button>
+                        <button class="cancel-btn" onclick="cancelInlineEdit('experience')">Cancel</button>
+                    </div>
+                </div>
             </div>
 
-            <!-- ========== EDUCATION ========== -->
+            <!-- ========== EDUCATION AVEC ÉDITION ========== -->
             <div id="education-section" class="profile-card p-6">
                 <div class="section-header">
                     <h2 class="section-title">
                         <i data-lucide="graduation-cap" class="w-5 h-5"></i>
                         Education
                     </h2>
-                    <span class="edit-icon" id="edit-education-icon" onclick="window.location.href='/profile/edit'">
+                    <span class="edit-icon" id="edit-education-icon" onclick="toggleInlineEdit('education')">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
                     </span>
                 </div>
                 <div id="education-list">
                     <div class="loading-placeholder">Loading education...</div>
+                </div>
+                <!-- Inline Edit Education -->
+                <div id="inline-edit-education" class="inline-edit">
+                    <div class="space-y-3">
+                        <input type="text" id="edit-edu-school" placeholder="School name" class="form-input">
+                        <input type="text" id="edit-edu-degree" placeholder="Degree (e.g. Bachelor of Science)" class="form-input">
+                        <input type="text" id="edit-edu-field" placeholder="Field of study" class="form-input">
+                        <input type="date" id="edit-edu-start" class="form-input">
+                        <input type="date" id="edit-edu-end" class="form-input">
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="checkbox" id="edit-edu-current"> I currently study here
+                        </label>
+                        <textarea id="edit-edu-desc" rows="3" placeholder="Description..." class="form-input"></textarea>
+                    </div>
+                    <div class="edit-actions">
+                        <button class="save-btn" onclick="saveInlineEdit('education')">Save</button>
+                        <button class="cancel-btn" onclick="cancelInlineEdit('education')">Cancel</button>
+                    </div>
                 </div>
             </div>
 
@@ -1240,9 +1271,6 @@
                         <i data-lucide="hammer" class="w-5 h-5"></i>
                         Generated Projects
                     </h2>
-                    <span class="edit-icon" id="edit-projects-icon" onclick="window.location.href='/profile/edit'">
-                        <i data-lucide="pencil" class="w-4 h-4"></i>
-                    </span>
                 </div>
                 <div id="projects-list">
                     <div class="loading-placeholder">Loading projects...</div>
@@ -1256,12 +1284,22 @@
                         <i data-lucide="star" class="w-5 h-5"></i>
                         Recommendations
                     </h2>
-                    <span class="edit-icon" id="edit-recommendations-icon" onclick="window.location.href='/profile/edit'">
+                    <span class="edit-icon" id="edit-recommendations-icon" onclick="toggleInlineEdit('recommendations')">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
                     </span>
                 </div>
                 <div id="recommendations-list">
                     <div class="loading-placeholder">Loading recommendations...</div>
+                </div>
+                <!-- Inline Edit Recommendations -->
+                <div id="inline-edit-recommendations" class="inline-edit">
+                    <div class="space-y-3">
+                        <textarea id="edit-rec-content" rows="3" placeholder="Write a recommendation..." class="form-input"></textarea>
+                    </div>
+                    <div class="edit-actions">
+                        <button class="save-btn" onclick="saveInlineEdit('recommendations')">Save</button>
+                        <button class="cancel-btn" onclick="cancelInlineEdit('recommendations')">Cancel</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1269,19 +1307,29 @@
         <!-- Colonne latérale (1/3) -->
         <div class="space-y-6">
             
-            <!-- ========== SKILLS ========== -->
+            <!-- ========== SKILLS AVEC ÉDITION ========== -->
             <div id="skills-section" class="profile-card p-6">
                 <div class="section-header">
                     <h2 class="section-title">
                         <i data-lucide="cpu" class="w-5 h-5"></i>
                         Skills
                     </h2>
-                    <span class="edit-icon" id="edit-skills-icon" onclick="window.location.href='/profile/edit'">
+                    <span class="edit-icon" id="edit-skills-icon" onclick="toggleInlineEdit('skills')">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
                     </span>
                 </div>
                 <div id="skills-list">
                     <div class="loading-placeholder">Loading skills...</div>
+                </div>
+                <!-- Inline Edit Skills -->
+                <div id="inline-edit-skills" class="inline-edit">
+                    <div class="space-y-3">
+                        <input type="text" id="edit-skill-name" placeholder="Skill name (e.g. Python)" class="form-input">
+                    </div>
+                    <div class="edit-actions">
+                        <button class="save-btn" onclick="saveInlineEdit('skills')">Add Skill</button>
+                        <button class="cancel-btn" onclick="cancelInlineEdit('skills')">Cancel</button>
+                    </div>
                 </div>
             </div>
 
@@ -1331,7 +1379,7 @@
 {% include 'notifications_panel.html' %}
 
 <!-- ============================================================
-     JAVASCRIPT - LOGIQUE COMPLÈTE AVEC ÉDITION INLINE ET UPLOAD
+     JAVASCRIPT - ÉDITION INLINE + UPLOAD
      ============================================================ -->
 <script>
     // ============================================================
@@ -1448,7 +1496,6 @@
     // AFFICHAGE DU PROFIL
     // ============================================================
     function renderProfile(profile) {
-        // ========== EN-TÊTE ==========
         // Couverture
         const coverEl = document.getElementById('cover-image');
         if (profile.cover_image_url) {
@@ -1507,43 +1554,42 @@
         presenceDot.className = `presence-dot ${status}`;
         presenceText.textContent = status.charAt(0).toUpperCase() + status.slice(1);
 
-        // ========== ACTIONS ==========
+        // Actions
         renderActions(profile);
 
-        // ========== ABOUT ==========
+        // ABOUT
         const bio = profile.bio || 'No bio provided yet.';
         document.getElementById('profile-bio').textContent = bio;
         document.getElementById('edit-bio-input').value = bio;
 
-        // ========== EXPERIENCE ==========
+        // Experience
         renderExperiences(profile.experiences || []);
 
-        // ========== EDUCATION ==========
+        // Education
         renderEducations(profile.educations || []);
 
-        // ========== PROJECTS ==========
+        // Projects
         renderProjects(profile.projects || []);
 
-        // ========== RECOMMENDATIONS ==========
+        // Recommendations
         renderRecommendations(profile.recommendations || []);
 
-        // ========== SKILLS ==========
+        // Skills
         renderSkills(profile.skills || []);
 
-        // ========== PEOPLE ALSO VIEWED ==========
+        // People also viewed
         renderPeopleAlsoViewed(profile.people_also_viewed || []);
 
-        // ========== NETWORK INFO ==========
+        // Network info
         renderNetworkInfo(profile);
 
         // Mettre à jour la sidebar
         updateSidebarUserInfo(profile);
 
-        // Mettre à jour la visibilité des icônes d'édition
+        // Visibilité des éléments d'édition
         updateEditIconsVisibility();
         updateUploadButtonsVisibility();
 
-        // Reinitialiser les icônes
         setTimeout(initLucide, 100);
     }
 
@@ -1575,64 +1621,101 @@
     }
 
     // ============================================================
-    // ÉDITION INLINE - ABOUT
+    // ÉDITION INLINE - TOGGLE
     // ============================================================
     function toggleInlineEdit(section) {
         if (!isOwnProfile) return;
         
         const editDiv = document.getElementById(`inline-edit-${section}`);
         if (activeInlineEdit === section) {
-            // Fermer
             editDiv.classList.remove('active');
             activeInlineEdit = null;
         } else {
-            // Fermer l'ancien
             if (activeInlineEdit) {
                 document.getElementById(`inline-edit-${activeInlineEdit}`).classList.remove('active');
             }
-            // Ouvrir le nouveau
             editDiv.classList.add('active');
             activeInlineEdit = section;
-            // Focus sur le textarea
-            const textarea = editDiv.querySelector('textarea');
-            if (textarea) setTimeout(() => textarea.focus(), 100);
-        }
-    }
-
-    async function saveInlineEdit(section) {
-        if (section === 'about') {
-            const bio = document.getElementById('edit-bio-input').value.trim();
-            
-            try {
-                const response = await fetch('/api/profile/me', {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ bio: bio })
-                });
-                const data = await response.json();
-                
-                if (data.success) {
-                    document.getElementById('profile-bio').textContent = bio || 'No bio provided yet.';
-                    document.getElementById(`inline-edit-${section}`).classList.remove('active');
-                    activeInlineEdit = null;
-                    showToast('Bio updated successfully!', 'success');
-                    // Recharger le profil pour mettre à jour
-                    loadProfile(profileUserId);
-                } else {
-                    showToast('Error: ' + (data.error || 'Could not update bio'), 'error');
-                }
-            } catch (error) {
-                showToast('Network error updating bio.', 'error');
-            }
+            const input = editDiv.querySelector('input, textarea');
+            if (input) setTimeout(() => input.focus(), 100);
         }
     }
 
     function cancelInlineEdit(section) {
         document.getElementById(`inline-edit-${section}`).classList.remove('active');
         activeInlineEdit = null;
-        // Restaurer la valeur originale
+        // Restaurer les valeurs originales
         if (section === 'about') {
             document.getElementById('edit-bio-input').value = currentProfileData?.bio || '';
+        }
+    }
+
+    // ============================================================
+    // SAUVEGARDE INLINE
+    // ============================================================
+    async function saveInlineEdit(section) {
+        let data = {};
+        
+        if (section === 'about') {
+            data = { bio: document.getElementById('edit-bio-input').value.trim() };
+        } else if (section === 'experience') {
+            data = {
+                company: document.getElementById('edit-exp-company').value.trim(),
+                title: document.getElementById('edit-exp-title').value.trim(),
+                start_date: document.getElementById('edit-exp-start').value,
+                end_date: document.getElementById('edit-exp-end').value || null,
+                is_current: document.getElementById('edit-exp-current').checked,
+                description: document.getElementById('edit-exp-desc').value.trim()
+            };
+        } else if (section === 'education') {
+            data = {
+                school: document.getElementById('edit-edu-school').value.trim(),
+                degree: document.getElementById('edit-edu-degree').value.trim(),
+                field_of_study: document.getElementById('edit-edu-field').value.trim(),
+                start_date: document.getElementById('edit-edu-start').value,
+                end_date: document.getElementById('edit-edu-end').value || null,
+                is_current: document.getElementById('edit-edu-current').checked,
+                description: document.getElementById('edit-edu-desc').value.trim()
+            };
+        } else if (section === 'skills') {
+            const skillName = document.getElementById('edit-skill-name').value.trim();
+            if (!skillName) { showToast('Please enter a skill name.', 'error'); return; }
+            data = { skill_name: skillName };
+        } else if (section === 'recommendations') {
+            data = { content: document.getElementById('edit-rec-content').value.trim() };
+        }
+        
+        // Valider les données
+        if (section === 'about' && !data.bio) {
+            showToast('Bio cannot be empty.', 'error');
+            return;
+        }
+        
+        try {
+            const method = section === 'about' ? 'PUT' : 'POST';
+            const url = section === 'about' ? '/api/profile/me' : 
+                        section === 'skills' ? '/api/profile/skills' :
+                        section === 'recommendations' ? '/api/profile/recommendations' :
+                        section === 'experience' ? '/api/profile/experiences' :
+                        '/api/profile/educations';
+            
+            const response = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            
+            if (result.success) {
+                document.getElementById(`inline-edit-${section}`).classList.remove('active');
+                activeInlineEdit = null;
+                showToast('Updated successfully!', 'success');
+                loadProfile(profileUserId);
+            } else {
+                showToast('Error: ' + (result.error || 'Could not update'), 'error');
+            }
+        } catch (error) {
+            showToast('Network error updating.', 'error');
         }
     }
 
@@ -1643,14 +1726,11 @@
         const file = this.files[0];
         if (!file) return;
         
-        // Vérifier le type
         if (!file.type.startsWith('image/')) {
             showToast('Please select an image file.', 'error');
             this.value = '';
             return;
         }
-        
-        // Vérifier la taille (max 5MB)
         if (file.size > 5 * 1024 * 1024) {
             showToast('Image too large. Max 5MB.', 'error');
             this.value = '';
@@ -1659,7 +1739,6 @@
         
         const progressDiv = document.getElementById('avatar-upload-progress');
         const progressFill = document.getElementById('avatar-progress-fill');
-        
         progressDiv.classList.add('active');
         progressFill.style.width = '0%';
         
@@ -1667,20 +1746,13 @@
         formData.append('file', file);
         
         try {
-            // Simuler la progression
             let progress = 0;
             const interval = setInterval(() => {
                 progress += 10;
-                if (progress <= 90) {
-                    progressFill.style.width = progress + '%';
-                }
+                if (progress <= 90) progressFill.style.width = progress + '%';
             }, 200);
             
-            const response = await fetch('/api/profile/upload-avatar', {
-                method: 'POST',
-                body: formData
-            });
-            
+            const response = await fetch('/api/profile/upload-avatar', { method: 'POST', body: formData });
             clearInterval(interval);
             const data = await response.json();
             
@@ -1714,7 +1786,6 @@
             this.value = '';
             return;
         }
-        
         if (file.size > 10 * 1024 * 1024) {
             showToast('Image too large. Max 10MB.', 'error');
             this.value = '';
@@ -1723,7 +1794,6 @@
         
         const progressDiv = document.getElementById('cover-upload-progress');
         const progressFill = document.getElementById('cover-progress-fill');
-        
         progressDiv.classList.add('active');
         progressFill.style.width = '0%';
         
@@ -1734,16 +1804,10 @@
             let progress = 0;
             const interval = setInterval(() => {
                 progress += 10;
-                if (progress <= 90) {
-                    progressFill.style.width = progress + '%';
-                }
+                if (progress <= 90) progressFill.style.width = progress + '%';
             }, 200);
             
-            const response = await fetch('/api/profile/upload-cover', {
-                method: 'POST',
-                body: formData
-            });
-            
+            const response = await fetch('/api/profile/upload-cover', { method: 'POST', body: formData });
             clearInterval(interval);
             const data = await response.json();
             
@@ -1751,7 +1815,7 @@
                 progressFill.style.width = '100%';
                 setTimeout(() => {
                     progressDiv.classList.remove('active');
-                    showToast('Cover image updated successfully!', 'success');
+                    showToast('Cover updated successfully!', 'success');
                     loadProfile(profileUserId);
                 }, 500);
             } else {
@@ -1773,12 +1837,6 @@
         actionsContainer.innerHTML = '';
 
         if (isOwnProfile) {
-            const editBtn = document.createElement('button');
-            editBtn.className = 'btn-edit';
-            editBtn.innerHTML = '<i data-lucide="pencil" class="w-4 h-4"></i> Edit Profile';
-            editBtn.onclick = () => window.location.href = '/profile/edit';
-            actionsContainer.appendChild(editBtn);
-
             const settingsBtn = document.createElement('button');
             settingsBtn.className = 'btn-settings';
             settingsBtn.innerHTML = '<i data-lucide="settings" class="w-4 h-4"></i> Settings';
@@ -1796,11 +1854,8 @@
             msgBtn.className = 'btn-primary';
             msgBtn.innerHTML = '<i data-lucide="message-circle" class="w-4 h-4"></i> Message';
             msgBtn.onclick = () => {
-                if (profile.id) {
-                    window.location.href = `/messages?user=${profile.id}`;
-                } else {
-                    showToast('User ID not available', 'error');
-                }
+                if (profile.id) window.location.href = `/messages?user=${profile.id}`;
+                else showToast('User ID not available', 'error');
             };
             actionsContainer.appendChild(msgBtn);
 
@@ -1820,14 +1875,6 @@
             }
             actionsContainer.appendChild(connectBtn);
 
-            if (profile.phone) {
-                const callBtn = document.createElement('button');
-                callBtn.className = 'btn-outline';
-                callBtn.innerHTML = '<i data-lucide="phone" class="w-4 h-4"></i> Call';
-                callBtn.onclick = () => showToast('Call functionality coming soon', 'info');
-                actionsContainer.appendChild(callBtn);
-            }
-
             const searchBtn = document.createElement('button');
             searchBtn.className = 'btn-search-profiles';
             searchBtn.innerHTML = '<i data-lucide="users" class="w-4 h-4"></i> Find People';
@@ -1839,22 +1886,18 @@
     }
 
     // ============================================================
-    // RENDU DES EXPÉRIENCES
+    // RENDU DES LISTES (Experiences, Educations, Skills, etc.)
     // ============================================================
     function renderExperiences(experiences) {
         const container = document.getElementById('experience-list');
         if (!experiences || experiences.length === 0) {
-            container.innerHTML = `<div class="empty-state">No experiences added yet.</div>`;
+            container.innerHTML = `<div class="empty-state">No experiences added yet. Click the pencil to add one.</div>`;
             return;
         }
-
         let html = '';
         experiences.forEach(exp => {
             const dateRange = formatDateRange(exp.start_date, exp.end_date, exp.is_current);
-            const logoContent = exp.company_logo_url 
-                ? `<img src="${exp.company_logo_url}" alt="${exp.company}">` 
-                : `<i data-lucide="building" class="w-5 h-5"></i>`;
-            
+            const logoContent = exp.company_logo_url ? `<img src="${exp.company_logo_url}" alt="${exp.company}">` : `<i data-lucide="building" class="w-5 h-5"></i>`;
             html += `
                 <div class="exp-item">
                     <div class="exp-logo">${logoContent}</div>
@@ -1867,21 +1910,16 @@
                 </div>
             `;
         });
-
         container.innerHTML = html;
         setTimeout(initLucide, 50);
     }
 
-    // ============================================================
-    // RENDU DES FORMATIONS
-    // ============================================================
     function renderEducations(educations) {
         const container = document.getElementById('education-list');
         if (!educations || educations.length === 0) {
-            container.innerHTML = `<div class="empty-state">No education added yet.</div>`;
+            container.innerHTML = `<div class="empty-state">No education added yet. Click the pencil to add one.</div>`;
             return;
         }
-
         let html = '';
         educations.forEach(edu => {
             const dateRange = formatDateRange(edu.start_date, edu.end_date, edu.is_current);
@@ -1897,28 +1935,20 @@
                 </div>
             `;
         });
-
         container.innerHTML = html;
         setTimeout(initLucide, 50);
     }
 
-    // ============================================================
-    // RENDU DES PROJETS
-    // ============================================================
     function renderProjects(projects) {
         const container = document.getElementById('projects-list');
         if (!projects || projects.length === 0) {
             container.innerHTML = `<div class="empty-state">No generated projects yet.</div>`;
             return;
         }
-
         let html = '';
         projects.forEach(proj => {
-            const statusClass = proj.status === 'completed' ? 'success' : 
-                               (proj.status === 'failed' ? 'failed' : 'pending');
-            const statusIcon = proj.status === 'completed' ? 'check-circle' : 
-                              (proj.status === 'failed' ? 'x-circle' : 'clock');
-            
+            const statusClass = proj.status === 'completed' ? 'success' : (proj.status === 'failed' ? 'failed' : 'pending');
+            const statusIcon = proj.status === 'completed' ? 'check-circle' : (proj.status === 'failed' ? 'x-circle' : 'clock');
             html += `
                 <div class="project-item">
                     <span class="project-name">${proj.project_name || proj.repository_name || 'Project'}</span>
@@ -1929,21 +1959,16 @@
                 </div>
             `;
         });
-
         container.innerHTML = html;
         setTimeout(initLucide, 50);
     }
 
-    // ============================================================
-    // RENDU DES RECOMMANDATIONS
-    // ============================================================
     function renderRecommendations(recommendations) {
         const container = document.getElementById('recommendations-list');
         if (!recommendations || recommendations.length === 0) {
             container.innerHTML = `<div class="empty-state">No recommendations yet.</div>`;
             return;
         }
-
         let html = '';
         recommendations.forEach(rec => {
             const author = rec.from_user?.name || 'Unknown';
@@ -1954,20 +1979,15 @@
                 </div>
             `;
         });
-
         container.innerHTML = html;
     }
 
-    // ============================================================
-    // RENDU DES COMPÉTENCES
-    // ============================================================
     function renderSkills(skills) {
         const container = document.getElementById('skills-list');
         if (!skills || skills.length === 0) {
-            container.innerHTML = `<div class="empty-state">No skills added yet.</div>`;
+            container.innerHTML = `<div class="empty-state">No skills added yet. Click the pencil to add one.</div>`;
             return;
         }
-
         let html = '';
         skills.forEach(skill => {
             html += `
@@ -1977,29 +1997,20 @@
                 </span>
             `;
         });
-
         container.innerHTML = html;
     }
 
-    // ============================================================
-    // RENDU DE "PEOPLE ALSO VIEWED"
-    // ============================================================
     function renderPeopleAlsoViewed(people) {
         const container = document.getElementById('people-list');
         if (!people || people.length === 0) {
             container.innerHTML = `<div class="empty-state">No suggestions available.</div>`;
             return;
         }
-
         let html = '';
         people.forEach(person => {
-            const avatarContent = person.avatar_url 
-                ? `<img src="${person.avatar_url}" alt="${person.name}" class="w-10 h-10 rounded-full">`
-                : `<div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 font-bold text-sm">${(person.name || 'U')[0]}</div>`;
-            
+            const avatarContent = person.avatar_url ? `<img src="${person.avatar_url}" alt="${person.name}" class="w-10 h-10 rounded-full">` : `<div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 font-bold text-sm">${(person.name || 'U')[0]}</div>`;
             html += `
-                <div class="flex items-center gap-3 mb-3 cursor-pointer hover:bg-gray-50 p-2 rounded-lg transition-colors"
-                     onclick="window.location.href='/profile/${person.id}'">
+                <div class="flex items-center gap-3 mb-3 cursor-pointer hover:bg-gray-50 p-2 rounded-lg transition-colors" onclick="window.location.href='/profile/${person.id}'">
                     ${avatarContent}
                     <div>
                         <div class="font-medium text-sm text-gray-900">${person.name || 'User'}</div>
@@ -2008,39 +2019,21 @@
                 </div>
             `;
         });
-
         container.innerHTML = html;
     }
 
-    // ============================================================
-    // RENDU DES INFOS RÉSEAU
-    // ============================================================
     function renderNetworkInfo(profile) {
         const container = document.getElementById('network-content');
         const mutualConnections = profile.mutual_connections_count || 0;
         const sharedGroups = profile.shared_groups_count || 0;
-
         let html = '';
         if (mutualConnections > 0) {
-            html += `
-                <div class="flex items-center gap-2 text-sm text-gray-600 mb-2">
-                    <i data-lucide="users" class="w-4 h-4 text-blue-600"></i>
-                    <span>${mutualConnections} mutual connection${mutualConnections > 1 ? 's' : ''}</span>
-                </div>
-            `;
+            html += `<div class="flex items-center gap-2 text-sm text-gray-600 mb-2"><i data-lucide="users" class="w-4 h-4 text-blue-600"></i><span>${mutualConnections} mutual connection${mutualConnections > 1 ? 's' : ''}</span></div>`;
         }
         if (sharedGroups > 0) {
-            html += `
-                <div class="flex items-center gap-2 text-sm text-gray-600">
-                    <i data-lucide="layers" class="w-4 h-4 text-blue-600"></i>
-                    <span>${sharedGroups} shared group${sharedGroups > 1 ? 's' : ''}</span>
-                </div>
-            `;
+            html += `<div class="flex items-center gap-2 text-sm text-gray-600"><i data-lucide="layers" class="w-4 h-4 text-blue-600"></i><span>${sharedGroups} shared group${sharedGroups > 1 ? 's' : ''}</span></div>`;
         }
-        if (!html) {
-            html = `<div class="text-sm text-gray-500">No shared connections or groups.</div>`;
-        }
-
+        if (!html) html = `<div class="text-sm text-gray-500">No shared connections or groups.</div>`;
         container.innerHTML = html;
         setTimeout(initLucide, 50);
     }
@@ -2051,7 +2044,6 @@
     function updateSidebarUserInfo(profile) {
         const avatarImg = document.getElementById('sidebar-avatar');
         const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
-        
         if (profile.avatar_url) {
             avatarImg.src = profile.avatar_url;
             avatarImg.style.display = 'block';
@@ -2061,7 +2053,6 @@
             avatarPlaceholder.style.display = 'flex';
             avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
         }
-
         document.getElementById('sidebar-name').textContent = profile.name || 'User';
         document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
     }
@@ -2077,7 +2068,6 @@
                 body: JSON.stringify({ to_user_id: userId })
             });
             const data = await response.json();
-            
             if (data.success) {
                 showToast('Connection request sent successfully!', 'success');
                 loadProfile(profileUserId);
@@ -2100,7 +2090,6 @@
                 const count = data.count;
                 const navBadge = document.getElementById('nav-msg-badge');
                 const sidebarBadge = document.getElementById('sidebar-msg-badge');
-                
                 if (navBadge) {
                     navBadge.textContent = count > 0 ? count : '0';
                     navBadge.classList.toggle('hidden', count === 0);
@@ -2121,12 +2110,10 @@
     window.addEventListener('DOMContentLoaded', () => {
         const pathParts = window.location.pathname.split('/');
         let userId = null;
-        
         if (pathParts.length === 3 && pathParts[1] === 'profile' && pathParts[2] !== 'edit' && pathParts[2] !== 'settings') {
             userId = parseInt(pathParts[2]);
             if (isNaN(userId)) userId = null;
         }
-        
         loadProfile(userId).then(() => {
             initLucide();
             setInterval(updateMessageBadge, 30000);
