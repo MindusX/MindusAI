@@ -1,228 +1,972 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mindus Forge - Profile View</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" />
+    <title>Mindus Forge · Profile</title>
+    <meta name="description" content="Your Mindus Forge public profile" />
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
     <style>
-        /* Utility class to hide scrollbars on the horizontal suggestions carousel */
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* ===== base ===== */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f4f6;
+            min-height:100vh;
+            overflow-x:hidden;
+            padding-bottom:76px; /* bottom nav */
+        }
+        /* ===== scrollable cards ===== */
+        .scrollbar-hide::-webkit-scrollbar { display:none; }
+        .scrollbar-hide { -ms-overflow-style:none; scrollbar-width:none; }
+
+        /* ===== bottom nav ===== */
+        .bottom-nav {
+            position:fixed;
+            bottom:0;
+            left:0;
+            right:0;
+            background:rgba(255,255,255,0.92);
+            backdrop-filter:blur(10px);
+            border-top:1px solid rgba(0,0,0,0.06);
+            display:flex;
+            justify-content:space-around;
+            padding:6px 0 env(safe-area-inset-bottom,8px) 0;
+            z-index:40;
+        }
+        .bottom-nav a {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:2px;
+            font-size:10px;
+            font-weight:500;
+            color:#6b7280;
+            text-decoration:none;
+            padding:4px 8px;
+            border-radius:8px;
+            transition:0.2s;
+            position:relative;
+        }
+        .bottom-nav a.active { color:#0a66c2; }
+        .bottom-nav a i { width:22px; height:22px; }
+        .bottom-nav .nav-badge {
+            position:absolute;
+            top:0;
+            right:-2px;
+            background:#ef4444;
+            color:white;
+            font-size:9px;
+            font-weight:600;
+            min-width:16px;
+            height:16px;
+            border-radius:999px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:0 4px;
+            border:2px solid white;
+        }
+        .bottom-nav .nav-badge.hidden { display:none; }
+
+        /* ===== toast ===== */
+        .toast {
+            position:fixed;
+            bottom:90px;
+            left:50%;
+            transform:translateX(-50%);
+            padding:10px 24px;
+            border-radius:40px;
+            color:white;
+            font-weight:500;
+            font-size:14px;
+            box-shadow:0 8px 24px rgba(0,0,0,0.15);
+            z-index:999;
+            max-width:90%;
+            animation:slideUp 0.25s ease;
+        }
+        .toast-success { background:#22c55e; }
+        .toast-error   { background:#ef4444; }
+        .toast-info    { background:#3b82f6; }
+        @keyframes slideUp { from{opacity:0;transform:translateX(-50%) translateY(12px);} to{opacity:1;transform:translateX(-50%) translateY(0);} }
+
+        /* ===== misc ===== */
+        .avatar-ring { border:3px solid white; }
+        .skill-tag {
+            display:inline-block;
+            background:#eef3f8;
+            padding:4px 14px;
+            border-radius:20px;
+            font-size:13px;
+            color:#191919;
+            margin:0 6px 8px 0;
+        }
+        .skill-tag .endorsement { font-size:11px; color:#6b7a8a; margin-left:4px; }
+        .exp-item {
+            display:flex;
+            gap:14px;
+            margin-bottom:20px;
+        }
+        .exp-item:last-child { margin-bottom:0; }
+        .exp-logo {
+            width:44px; height:44px;
+            background:#eef3f8;
+            border-radius:8px;
+            flex-shrink:0;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:18px;
+            color:#0a66c2;
+            overflow:hidden;
+        }
+        .exp-logo img { width:100%; height:100%; object-fit:cover; }
+        .exp-title { font-weight:600; font-size:15px; }
+        .exp-company { color:#2c3e50; font-weight:500; font-size:13px; }
+        .exp-date { color:#6b7a8a; font-size:12px; }
+        .exp-desc { margin-top:2px; font-size:13px; color:#2c3e50; }
+
+        .profile-card {
+            background:white;
+            border-radius:16px;
+            box-shadow:0 1px 3px rgba(0,0,0,0.04);
+            border:1px solid rgba(0,0,0,0.04);
+            transition:0.15s;
+        }
+        .profile-card:hover { border-color:rgba(0,0,0,0.08); }
+
+        /* edit icons */
+        .section-header {
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            margin-bottom:0.5rem;
+        }
+        .section-header .section-title {
+            display:flex;
+            align-items:center;
+            gap:0.5rem;
+            font-weight:600;
+            font-size:1rem;
+            color:#1f2937;
+        }
+        .section-header .edit-icon {
+            color:#9ca3af;
+            cursor:pointer;
+            padding:4px;
+            border-radius:50%;
+            opacity:0;
+            transition:0.2s;
+        }
+        .section-header .edit-icon.visible { opacity:1; }
+        .section-header .edit-icon:hover { background:#e5e7eb; color:#0a66c2; }
+        .profile-card:hover .section-header .edit-icon.visible { opacity:1; }
+
+        .inline-edit {
+            display:none;
+            margin-top:12px;
+            padding:12px;
+            background:#f8fafc;
+            border-radius:8px;
+            border:1px solid #e2e8f0;
+        }
+        .inline-edit.active { display:block; }
+        .inline-edit input, .inline-edit textarea {
+            width:100%;
+            padding:8px 12px;
+            border:1px solid #d1d5db;
+            border-radius:8px;
+            font-size:14px;
+            font-family:inherit;
+            background:white;
+            margin-bottom:8px;
+        }
+        .inline-edit input:focus, .inline-edit textarea:focus {
+            outline:none;
+            border-color:#0a66c2;
+            box-shadow:0 0 0 3px rgba(10,102,194,0.1);
+        }
+        .inline-edit .edit-actions {
+            display:flex;
+            gap:8px;
+            margin-top:4px;
+        }
+        .inline-edit .edit-actions button {
+            padding:6px 16px;
+            border-radius:20px;
+            font-size:13px;
+            font-weight:500;
+            cursor:pointer;
+            border:none;
+            transition:0.2s;
+        }
+        .inline-edit .edit-actions .save-btn { background:#0a66c2; color:white; }
+        .inline-edit .edit-actions .save-btn:hover { background:#004182; }
+        .inline-edit .edit-actions .cancel-btn { background:#e5e7eb; color:#374151; }
+        .inline-edit .edit-actions .cancel-btn:hover { background:#d1d5db; }
+
+        /* carousel */
+        .carousel-track { display:flex; gap:12px; overflow-x:auto; padding:4px 0 12px; scroll-snap-type:x mandatory; }
+        .carousel-track > * { flex:0 0 160px; scroll-snap-align:start; }
+
+        /* responsive */
+        @media (max-width:480px) {
+            .bottom-nav a { font-size:9px; }
+            .bottom-nav a i { width:20px; height:20px; }
+        }
     </style>
 </head>
-<body class="bg-gray-100 text-gray-900 font-sans antialiased min-h-screen pb-20">
+<body>
 
-    <header class="sticky top-0 bg-white border-b border-gray-200 z-50 px-4 py-2.5 flex items-center justify-between gap-3 max-w-md mx-auto w-full">
-        <button class="text-gray-600 text-xl hover:text-gray-900 focus:outline-none">
-            <i class="fa-solid fa-arrow-left"></i>
+    <!-- ============================================================
+    TOP NAVBAR (sticky)
+    ============================================================ -->
+    <nav class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-black/5 px-4 h-14 flex items-center justify-between">
+        <button onclick="history.back()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Back">
+            <i data-lucide="arrow-left" class="w-5 h-5 text-gray-700"></i>
         </button>
-        <div class="flex-1 relative">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-400 text-sm"></i>
-            <input type="text" placeholder="Search" class="w-full bg-gray-100 pl-9 pr-4 py-1.5 rounded-md text-sm border-none focus:outline-none focus:ring-2 focus:ring-blue-600">
-        </div>
-        <button class="text-gray-600 text-xl hover:text-gray-900 focus:outline-none">
-            <i class="fa-solid fa-gear"></i>
-        </button>
-    </header>
 
-    <main class="max-w-md mx-auto bg-white min-h-screen shadow-sm border-x border-gray-200">
-
-        <div class="relative">
-            <div class="w-full h-36 bg-cover bg-center relative bg-gray-200" 
-                 style="background-image: url('{{ user.banner_url or 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=600&q=80' }}');">
-                <button class="absolute top-3 right-3 bg-white text-gray-700 p-2 rounded-full shadow-md hover:bg-gray-50 focus:outline-none transition-transform active:scale-95">
-                    <i class="fa-solid fa-pencil text-xs"></i>
-                </button>
-            </div>
-            
-            <div class="absolute -bottom-12 left-4">
-                <div class="relative inline-block">
-                    <img src="{{ user.profile_pic_url or 'https://via.placeholder.com/150' }}" 
-                         alt="Profile Avatar" 
-                         class="w-24 h-24 rounded-full border-4 border-white object-cover shadow-sm bg-white">
-                    <button class="absolute bottom-0 right-0 bg-white text-gray-700 p-1.5 rounded-full shadow-sm border border-gray-200 hover:bg-gray-50 focus:outline-none transition-transform active:scale-95">
-                        <i class="fa-solid fa-camera text-xs"></i>
-                    </button>
-                </div>
-            </div>
+        <div class="flex-1 max-w-xs mx-3 relative">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+            <input type="text" id="searchInput" placeholder="Search profiles..."
+                   class="w-full bg-gray-100 rounded-full py-1.5 pl-9 pr-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition"
+                   onkeydown="if(event.key==='Enter') performSearch()" />
         </div>
 
-        <div class="pt-14 px-4 pb-4 border-b border-gray-200">
-            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">
-                {{ user.last_name or 'Parisien' }} ({{ user.company or 'Mindus' }}) {{ user.first_name or 'Ernest' }}
-            </h1>
-            <p class="text-sm text-gray-700 mt-0.5 font-normal leading-snug">
-                {{ user.headline or 'Senior Software Engineer at Independent' }}
-            </p>
-            <p class="text-xs text-gray-500 mt-1.5">
-                <span class="font-medium">{{ user.location or 'Distrito Nacional, Dominican Republic' }}</span>
-            </p>
-            <a href="#" class="text-xs font-semibold text-blue-600 hover:underline inline-block mt-2">
-                {{ user.connections_count or '87' }} connections
-            </a>
+        <a href="/profile/settings" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Settings">
+            <i data-lucide="settings" class="w-5 h-5 text-gray-700"></i>
+        </a>
+    </nav>
 
-            <div class="flex items-center gap-2 mt-4">
-                <button class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm py-2 px-4 rounded-full transition-colors focus:outline-none">
-                    My Objectives
-                </button>
-                <button class="flex-1 border border-blue-600 text-blue-600 hover:bg-blue-50 font-semibold text-sm py-2 px-4 rounded-full transition-colors focus:outline-none">
-                    Add section
-                </button>
-                <button class="border border-gray-400 text-gray-600 hover:bg-gray-50 p-2 rounded-full w-9 h-9 flex items-center justify-center transition-colors focus:outline-none">
-                    <i class="fa-solid fa-ellipsis text-sm"></i>
-                </button>
-            </div>
+    <!-- ============================================================
+    MAIN CONTAINER (mobile-first max-w-md)
+    ============================================================ -->
+    <main class="max-w-md mx-auto px-4 py-4 space-y-5">
 
-            <button class="w-full mt-3 border border-blue-600 text-blue-600 hover:bg-blue-50 font-semibold text-sm py-2 rounded-full text-center transition-colors focus:outline-none">
-                Improve Profile
-            </button>
-        </div>
-
-        <div class="p-4 border-b border-gray-200">
-            <div class="bg-blue-50/60 p-4 rounded-xl relative border border-blue-100/50">
-                <button class="absolute top-3.5 right-3.5 text-gray-400 hover:text-gray-700">
-                    <i class="fa-solid fa-pencil text-xs"></i>
-                </button>
-                <h3 class="text-sm font-bold text-gray-900">Open to work</h3>
-                <p class="text-xs text-gray-600 mt-0.5 leading-relaxed">
-                    Senior Full-Stack Engineer and Cybersecurity Expert roles
-                </p>
-                <a href="#" class="text-xs font-bold text-blue-600 hover:underline inline-block mt-2">
-                    Show details
-                </a>
-            </div>
-        </div>
-
-        <div class="px-4 pb-5 border-b border-gray-200">
-            <div class="flex items-center justify-between mb-3">
-                <h3 class="text-sm font-bold text-gray-900">Personalized suggestions</h3>
-                <span class="text-[11px] font-medium text-gray-500 flex items-center gap-1 bg-gray-100 px-2 py-0.5 rounded">
-                    <i class="fa-solid fa-eye text-[10px]"></i> Private
-                </span>
-            </div>
-            
-            <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1 snap-x">
-                <div class="min-w-[260px] max-w-[260px] bg-white border border-gray-200 rounded-xl p-3.5 relative snap-start shadow-xs">
-                    <button class="absolute top-3 right-3 text-gray-400 hover:text-gray-600">
-                        <i class="fa-solid fa-xmark text-xs"></i>
-                    </button>
-                    <h4 class="text-xs font-bold text-gray-900 pr-4 leading-snug">Which headline would you like to display next to your name?</h4>
-                    <p class="text-[11px] text-gray-500 mt-1 leading-normal">This is the core sentence people read first in listings.</p>
-                    <button class="mt-3.5 border border-gray-500 text-gray-700 hover:bg-gray-50 font-bold text-xs px-3 py-1.5 rounded-full transition-colors">
-                        Update headline
-                    </button>
+        <!-- ==========================================================
+        HERO LAYER (cover + avatar)
+        ========================================================== -->
+        <div class="relative profile-card overflow-hidden">
+            <!-- cover -->
+            <div id="cover-container" class="relative w-full aspect-[4/1] bg-gradient-to-r from-slate-300 to-slate-400">
+                <div id="cover-image" class="w-full h-full bg-cover bg-center" style="background-image:linear-gradient(145deg,#b0c7db,#7f96b0);"></div>
+                <!-- cover edit (own profile only) -->
+                <div id="cover-upload-container" class="absolute bottom-2 right-2 bg-black/60 backdrop-blur text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1 cursor-pointer hover:bg-black/80 transition" style="display:none;">
+                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                    <span>Change</span>
+                    <input type="file" id="cover-upload-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" />
                 </div>
-                
-                <div class="min-w-[260px] max-w-[260px] bg-white border border-gray-200 rounded-xl p-3.5 relative snap-start shadow-xs">
-                    <button class="absolute top-3 right-3 text-gray-400 hover:text-gray-600">
-                        <i class="fa-solid fa-xmark text-xs"></i>
-                    </button>
-                    <h4 class="text-xs font-bold text-gray-900 pr-4 leading-snug">Showcase your high-performance software projects</h4>
-                    <p class="text-[11px] text-gray-500 mt-1 leading-normal">Link Mindus Forge platforms and secure stacks directly.</p>
-                    <button class="mt-3.5 border border-gray-500 text-gray-700 hover:bg-gray-50 font-bold text-xs px-3 py-1.5 rounded-full transition-colors">
-                        Add projects
-                    </button>
+                <div id="cover-upload-progress" class="absolute bottom-10 right-2 bg-black/70 px-3 py-1 rounded-md text-white text-xs hidden">
+                    <div class="flex items-center gap-2"><span id="cover-progress-fill" class="block w-16 h-1 bg-white/20 rounded-full overflow-hidden"><span class="block h-full bg-blue-400 w-0 transition-all"></span></span><span>Uploading</span></div>
                 </div>
             </div>
-        </div>
 
-        <div class="p-4 border-b border-gray-200">
-            <h2 class="text-base font-bold text-gray-900">Analytics</h2>
-            <p class="text-[11px] text-gray-500 flex items-center gap-1 mb-3">
-                <i class="fa-solid fa-eye text-[10px]"></i> Private to you
-            </p>
-            <div class="grid grid-cols-3 gap-2.5 text-center">
-                <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <span class="block text-base font-extrabold text-gray-900">{{ analytics.profile_views or '142' }}</span>
-                    <span class="text-[10px] text-gray-500 font-medium">profile views</span>
-                </div>
-                <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <span class="block text-base font-extrabold text-gray-900">{{ analytics.post_impressions or '1,240' }}</span>
-                    <span class="text-[10px] text-gray-500 font-medium">impressions</span>
-                </div>
-                <div class="bg-gray-50 p-3 rounded-xl border border-gray-100">
-                    <span class="block text-base font-extrabold text-gray-900">{{ analytics.search_appearances or '35' }}</span>
-                    <span class="text-[10px] text-gray-500 font-medium">search matches</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="p-4 border-b border-gray-200 relative">
-            <button class="absolute top-4 right-4 text-gray-400 hover:text-gray-700">
-                <i class="fa-solid fa-pencil text-xs"></i>
-            </button>
-            <h2 class="text-base font-bold text-gray-900 mb-2">About</h2>
-            <p class="text-xs text-gray-700 leading-relaxed whitespace-pre-line">
-                {{ user.about_summary or 'Senior Full-Stack Engineer and Cybersecurity Expert with comprehensive proficiency in solo product development, high-throughput software architecture, and cloud infrastructure security hardening. Dedicated to rapid, resilient deployment paradigms.' }}
-            </p>
-        </div>
-
-        <div class="p-4 border-b border-gray-200">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-base font-bold text-gray-900">Experience</h2>
-                <div class="flex items-center gap-3.5 text-gray-400">
-                    <button class="hover:text-gray-700"><i class="fa-solid fa-plus text-sm"></i></button>
-                    <button class="hover:text-gray-700"><i class="fa-solid fa-pencil text-sm"></i></button>
-                </div>
-            </div>
-            
-            <div class="space-y-4">
-                <div class="flex gap-3 items-start">
-                    <div class="w-11 h-11 bg-gray-50 border border-gray-200 rounded flex items-center justify-center text-gray-400 flex-shrink-0">
-                        <i class="fa-solid fa-briefcase text-lg"></i>
+            <!-- avatar (overlapping bottom-left) -->
+            <div class="relative px-4 -mt-12 flex items-end gap-4 pb-3">
+                <div id="avatar-container" class="relative">
+                    <img id="profile-avatar-img" src="" alt="Avatar" class="w-20 h-20 rounded-full avatar-ring object-cover bg-gray-200" style="display:none;" />
+                    <div id="profile-avatar-placeholder" class="w-20 h-20 rounded-full avatar-ring bg-gray-300 flex items-center justify-center text-3xl font-bold text-gray-600">U</div>
+                    <!-- avatar edit (own) -->
+                    <div id="avatar-upload-container" class="absolute -bottom-1 -right-1 bg-blue-600 text-white rounded-full p-1 border-2 border-white cursor-pointer hover:bg-blue-700 transition" style="display:none;">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        <input type="file" id="avatar-upload-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" />
                     </div>
-                    <div class="flex-1">
-                        <h3 class="text-sm font-bold text-gray-900">Senior Full-Stack Architect & Founder</h3>
-                        <p class="text-xs text-gray-800">Mindus Forge · Full-time</p>
-                        <p class="text-[11px] text-gray-500 mt-0.5">May 2026 - Present · Dominican Republic</p>
-                        <p class="text-xs text-gray-600 mt-2 leading-relaxed">
-                            Engineered and successfully deployed an enterprise generative AI platform running on FastAPI, React.js, Tailwind CSS, and Redis. Restructured cloud data distribution targets to Neon PostgreSQL via secure Flask-SQLAlchemy object layers for multi-tenant scalability.
-                        </p>
+                    <div id="avatar-upload-progress" class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-black/70 px-3 py-0.5 rounded text-white text-[10px] hidden whitespace-nowrap">
+                        <span id="avatar-progress-fill" class="inline-block w-12 h-1 bg-white/20 rounded-full overflow-hidden align-middle"><span class="block h-full bg-blue-400 w-0 transition-all"></span></span>
+                        <span class="ml-1">Uploading</span>
+                    </div>
+                </div>
+
+                <!-- name + headline -->
+                <div class="flex-1 pt-6 pb-1">
+                    <div class="flex items-center flex-wrap gap-2">
+                        <h1 id="profile-name" class="text-xl font-bold text-gray-900">Loading...</h1>
+                        <span id="vip-badge-container" class="hidden"><span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">VIP</span></span>
+                        <span id="platform-badge" class="bg-gray-800 text-white text-[10px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1"><i data-lucide="git-branch" class="w-3 h-3"></i><span id="platform-name">GitHub</span></span>
+                    </div>
+                    <p id="profile-headline" class="text-gray-600 text-sm mt-0.5">Loading...</p>
+                    <div class="flex items-center gap-3 mt-0.5 flex-wrap text-sm">
+                        <span id="profile-location" class="text-gray-500 flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>Loading...</span></span>
+                        <span id="profile-connections" class="text-blue-600 font-medium flex items-center gap-1 cursor-pointer hover:underline"><i data-lucide="users" class="w-3.5 h-3.5"></i><span id="connections-count">0</span> connections</span>
+                        <span id="presence-status" class="text-gray-500 flex items-center gap-1"><span id="presence-dot" class="w-2 h-2 rounded-full inline-block bg-gray-300"></span><span id="presence-text">Offline</span></span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="p-4 pb-6">
-            <div class="flex justify-between items-center mb-3">
-                <h2 class="text-base font-bold text-gray-900">Skills</h2>
-                <div class="flex items-center gap-3.5 text-gray-400">
-                    <button class="hover:text-gray-700"><i class="fa-solid fa-plus text-sm"></i></button>
-                    <button class="hover:text-gray-700"><i class="fa-solid fa-pencil text-sm"></i></button>
-                </div>
+        <!-- ==========================================================
+        ACTION BUTTONS + IMPROVE BANNER
+        ========================================================== -->
+        <div class="space-y-3">
+            <div class="flex items-center gap-2 flex-wrap">
+                <button class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-5 py-2 rounded-full transition">My Objectives</button>
+                <button class="border border-blue-600 text-blue-600 hover:bg-blue-50 font-semibold text-sm px-5 py-2 rounded-full transition">Add section</button>
+                <button class="border border-gray-300 text-gray-600 hover:bg-gray-50 p-2 rounded-full transition"><i data-lucide="more-horizontal" class="w-4 h-4"></i></button>
             </div>
-            <div class="flex flex-wrap gap-2">
-                <span class="bg-gray-50 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200">Full-Stack Development Architecture</span>
-                <span class="bg-gray-50 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200">Offensive Cybersecurity (OWASP 10)</span>
-                <span class="bg-gray-50 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200">FastAPI & Flask APIs</span>
-                <span class="bg-gray-50 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200">Tailwind CSS Engineering</span>
-                <span class="bg-gray-50 text-gray-800 text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200">High-Availability Cloud Design</span>
+            <div class="bg-blue-50/70 rounded-xl px-4 py-2.5 flex items-center justify-between border border-blue-100/50">
+                <span class="text-sm font-medium text-gray-700">✨ Improve your profile</span>
+                <span class="text-xs text-blue-600 font-medium">Get started →</span>
             </div>
+        </div>
+
+        <!-- ==========================================================
+        OPEN TO WORK (status)
+        ========================================================== -->
+        <div class="bg-emerald-50/60 rounded-xl px-4 py-3 border border-emerald-100/60 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">Open to work</span>
+                <span class="text-sm text-gray-600">Frontend · React</span>
+            </div>
+            <i data-lucide="pencil" class="w-4 h-4 text-gray-400 hover:text-gray-600 cursor-pointer"></i>
+        </div>
+
+        <!-- ==========================================================
+        SUGGESTIONS CAROUSEL
+        ========================================================== -->
+        <div class="profile-card p-4">
+            <div class="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
+                <i data-lucide="eye-off" class="w-4 h-4 text-gray-400"></i>
+                <span>Private suggestions</span>
+            </div>
+            <div class="carousel-track scrollbar-hide" id="people-list">
+                <!-- dynamically populated -->
+                <div class="flex-1 min-w-[140px] bg-gray-50 rounded-xl p-3 text-center text-sm text-gray-500">Loading suggestions...</div>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+        ANALYTICS DASHBOARD
+        ========================================================== -->
+        <div class="profile-card p-4">
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div><div class="text-lg font-bold text-gray-800" id="stat-views">0</div><div class="text-[11px] text-gray-500">Profile views</div></div>
+                <div><div class="text-lg font-bold text-gray-800" id="stat-impressions">0</div><div class="text-[11px] text-gray-500">Post impressions</div></div>
+                <div><div class="text-lg font-bold text-gray-800" id="stat-search">0</div><div class="text-[11px] text-gray-500">Search appearances</div></div>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+        ABOUT
+        ========================================================== -->
+        <div id="about-section" class="profile-card p-4">
+            <div class="section-header"><h2 class="section-title"><i data-lucide="user" class="w-4 h-4"></i>About</h2><span class="edit-icon" id="edit-about-icon" onclick="toggleInlineEdit('about')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span></div>
+            <p id="profile-bio" class="text-gray-700 text-sm leading-relaxed">Loading...</p>
+            <div id="inline-edit-about" class="inline-edit">
+                <textarea id="edit-bio-input" rows="4" placeholder="Tell us about yourself..."></textarea>
+                <div class="edit-actions"><button class="save-btn" onclick="saveInlineEdit('about')">Save</button><button class="cancel-btn" onclick="cancelInlineEdit('about')">Cancel</button></div>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+        EXPERIENCE
+        ========================================================== -->
+        <div id="experience-section" class="profile-card p-4">
+            <div class="section-header"><h2 class="section-title"><i data-lucide="briefcase" class="w-4 h-4"></i>Experience</h2><span class="edit-icon" id="edit-experience-icon" onclick="toggleInlineEdit('experience')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span></div>
+            <div id="experience-list"><div class="text-sm text-gray-400">Loading experiences...</div></div>
+            <div id="inline-edit-experience" class="inline-edit">
+                <input type="text" id="edit-exp-company" placeholder="Company" />
+                <input type="text" id="edit-exp-title" placeholder="Job title" />
+                <input type="date" id="edit-exp-start" />
+                <input type="date" id="edit-exp-end" />
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="edit-exp-current" /> I currently work here</label>
+                <textarea id="edit-exp-desc" rows="3" placeholder="Description..."></textarea>
+                <div class="edit-actions"><button class="save-btn" onclick="saveInlineEdit('experience')">Save</button><button class="cancel-btn" onclick="cancelInlineEdit('experience')">Cancel</button></div>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+        EDUCATION
+        ========================================================== -->
+        <div id="education-section" class="profile-card p-4">
+            <div class="section-header"><h2 class="section-title"><i data-lucide="graduation-cap" class="w-4 h-4"></i>Education</h2><span class="edit-icon" id="edit-education-icon" onclick="toggleInlineEdit('education')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span></div>
+            <div id="education-list"><div class="text-sm text-gray-400">Loading education...</div></div>
+            <div id="inline-edit-education" class="inline-edit">
+                <input type="text" id="edit-edu-school" placeholder="School" />
+                <input type="text" id="edit-edu-degree" placeholder="Degree" />
+                <input type="text" id="edit-edu-field" placeholder="Field of study" />
+                <input type="date" id="edit-edu-start" />
+                <input type="date" id="edit-edu-end" />
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="edit-edu-current" /> I currently study here</label>
+                <textarea id="edit-edu-desc" rows="3" placeholder="Description..."></textarea>
+                <div class="edit-actions"><button class="save-btn" onclick="saveInlineEdit('education')">Save</button><button class="cancel-btn" onclick="cancelInlineEdit('education')">Cancel</button></div>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+        SKILLS
+        ========================================================== -->
+        <div id="skills-section" class="profile-card p-4">
+            <div class="section-header"><h2 class="section-title"><i data-lucide="cpu" class="w-4 h-4"></i>Skills</h2><span class="edit-icon" id="edit-skills-icon" onclick="toggleInlineEdit('skills')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span></div>
+            <div id="skills-list"><div class="text-sm text-gray-400">Loading skills...</div></div>
+            <div id="inline-edit-skills" class="inline-edit">
+                <input type="text" id="edit-skill-name" placeholder="Skill name (e.g. Python)" />
+                <div class="edit-actions"><button class="save-btn" onclick="saveInlineEdit('skills')">Add Skill</button><button class="cancel-btn" onclick="cancelInlineEdit('skills')">Cancel</button></div>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+        RECOMMENDATIONS
+        ========================================================== -->
+        <div id="recommendations-section" class="profile-card p-4">
+            <div class="section-header"><h2 class="section-title"><i data-lucide="star" class="w-4 h-4"></i>Recommendations</h2><span class="edit-icon" id="edit-recommendations-icon" onclick="toggleInlineEdit('recommendations')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span></div>
+            <div id="recommendations-list"><div class="text-sm text-gray-400">Loading recommendations...</div></div>
+            <div id="inline-edit-recommendations" class="inline-edit">
+                <textarea id="edit-rec-content" rows="3" placeholder="Write a recommendation..."></textarea>
+                <div class="edit-actions"><button class="save-btn" onclick="saveInlineEdit('recommendations')">Save</button><button class="cancel-btn" onclick="cancelInlineEdit('recommendations')">Cancel</button></div>
+            </div>
+        </div>
+
+        <!-- ==========================================================
+        NETWORK INFO (mutual / shared)
+        ========================================================== -->
+        <div id="network-info" class="profile-card p-4">
+            <div class="section-header"><h2 class="section-title"><i data-lucide="network" class="w-4 h-4"></i>Network</h2></div>
+            <div id="network-content"><div class="text-sm text-gray-400">Loading network info...</div></div>
         </div>
 
     </main>
 
-    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-200 flex items-center justify-around py-2.5 z-50 shadow-md">
-        <a href="#" class="flex flex-col items-center text-gray-900 hover:text-blue-600 transition-colors">
-            <i class="fa-solid fa-house text-lg"></i>
-            <span class="text-[10px] font-bold mt-0.5 tracking-tight">Home</span>
-        </a>
-        <a href="#" class="flex flex-col items-center text-gray-400 hover:text-blue-600 transition-colors relative">
-            <i class="fa-solid fa-user-group text-lg"></i>
-            <span class="text-[10px] font-medium mt-0.5 tracking-tight">Network</span>
-            <span class="absolute -top-1 right-2 bg-red-600 text-white text-[9px] font-extrabold px-1 rounded-full min-w-[14px] h-[14px] flex items-center justify-center">1</span>
-        </a>
-        <a href="#" class="flex flex-col items-center text-gray-400 hover:text-blue-600 transition-colors">
-            <i class="fa-solid fa-briefcase text-lg"></i>
-            <span class="text-[10px] font-medium mt-0.5 tracking-tight">Jobs</span>
-        </a>
-        <a href="#" class="flex flex-col items-center text-gray-400 hover:text-blue-600 transition-colors">
-            <i class="fa-solid fa-bars text-lg"></i>
-            <span class="text-[10px] font-medium mt-0.5 tracking-tight">Plus</span>
-        </a>
+    <!-- ============================================================
+    BOTTOM NAVIGATION
+    ============================================================ -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="/dashboard" class="active"><i data-lucide="home"></i><span>Home</span></a>
+        <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="nav-msg-badge" class="nav-badge hidden">0</span></a>
+        <a href="/explore"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+        <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
     </nav>
+
+    <!-- ============================================================
+    TOAST CONTAINER
+    ============================================================ -->
+    <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+    <!-- ============================================================
+    JAVASCRIPT — ORIGINAL LOGIC PRESERVED & ADAPTED
+    ============================================================ -->
+    <script>
+        // ============================================================
+        // CONFIGURATION
+        // ============================================================
+        let currentUserId = null;
+        let profileUserId = null;
+        let isOwnProfile = false;
+        let currentProfileData = null;
+        let activeInlineEdit = null;
+
+        // ============================================================
+        // SIDEBAR / NAV FUNCTIONS (no sidebar in this layout, but keep for compatibility)
+        // ============================================================
+        function toggleSidebar() { /* kept for legacy calls */ }
+        function closeSidebar() { /* kept for legacy calls */ }
+
+        // ============================================================
+        // LUCIDE INIT
+        // ============================================================
+        function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
+        function initLucide() { if (window.lucide) lucide.createIcons(); }
+
+        // ============================================================
+        // SEARCH
+        // ============================================================
+        function performSearch() {
+            const query = document.getElementById('searchInput')?.value?.trim();
+            if (query && query.length >= 2) {
+                window.location.href = '/search_profile?q=' + encodeURIComponent(query);
+            } else if (query) {
+                showToast('Please enter at least 2 characters to search.', 'error');
+            }
+        }
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ============================================================
+        // DATE HELPERS
+        // ============================================================
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        }
+        function formatDateRange(startDate, endDate, isCurrent) {
+            const start = formatDate(startDate);
+            const end = isCurrent ? 'Present' : formatDate(endDate);
+            return `${start} – ${end}`;
+        }
+
+        // ============================================================
+        // LOAD PROFILE (MAIN)
+        // ============================================================
+        async function loadProfile(userId) {
+            try {
+                const url = userId ? `/api/profile/${userId}` : '/api/profile/me';
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.success && data.profile) {
+                    currentProfileData = data.profile;
+                    profileUserId = data.profile.id;
+                    isOwnProfile = data.is_own_profile || false;
+                    currentUserId = data.profile.id;
+
+                    renderProfile(data.profile);
+                    updateUploadButtonsVisibility();
+                    return data.profile;
+                } else {
+                    console.error('Error loading profile:', data.error);
+                    showToast('Failed to load profile. Please try again.', 'error');
+                    return null;
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+                showToast('Network error loading profile.', 'error');
+                return null;
+            }
+        }
+
+        // ============================================================
+        // RENDER PROFILE (maps all DOM elements)
+        // ============================================================
+        function renderProfile(profile) {
+            // --- COVER ---
+            const coverEl = document.getElementById('cover-image');
+            if (profile.cover_image_url) {
+                coverEl.style.backgroundImage = `url('${profile.cover_image_url}')`;
+            } else {
+                coverEl.style.backgroundImage = 'linear-gradient(145deg, #b0c7db, #7f96b0)';
+            }
+
+            // --- AVATAR ---
+            const avatarImg = document.getElementById('profile-avatar-img');
+            const avatarPlaceholder = document.getElementById('profile-avatar-placeholder');
+            if (profile.avatar_url) {
+                avatarImg.src = profile.avatar_url;
+                avatarImg.style.display = 'block';
+                avatarPlaceholder.style.display = 'none';
+            } else {
+                avatarImg.style.display = 'none';
+                avatarPlaceholder.style.display = 'flex';
+                avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+            }
+
+            // --- NAME ---
+            document.getElementById('profile-name').textContent = profile.name || 'User';
+
+            // --- VIP ---
+            const vipBadge = document.getElementById('vip-badge-container');
+            vipBadge.style.display = profile.is_vip ? 'inline' : 'none';
+
+            // --- PLATFORM ---
+            const platformName = document.getElementById('platform-name');
+            const platformBadge = document.getElementById('platform-badge');
+            if (profile.platform) {
+                platformName.textContent = profile.platform.charAt(0).toUpperCase() + profile.platform.slice(1);
+                platformBadge.className = `bg-gray-800 text-white text-[10px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1`;
+            }
+
+            // --- HEADLINE ---
+            document.getElementById('profile-headline').textContent = profile.headline || profile.bio || 'No headline set';
+
+            // --- LOCATION ---
+            document.getElementById('profile-location').querySelector('span').textContent = profile.location || 'Location not set';
+
+            // --- CONNECTIONS ---
+            document.getElementById('connections-count').textContent = profile.connections_count || 0;
+
+            // --- PRESENCE ---
+            const presenceDot = document.getElementById('presence-dot');
+            const presenceText = document.getElementById('presence-text');
+            const status = profile.presence_status || 'offline';
+            presenceDot.className = `w-2 h-2 rounded-full inline-block ${status === 'online' ? 'bg-green-500' : status === 'away' ? 'bg-amber-400' : 'bg-gray-300'}`;
+            presenceText.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+
+            // --- ABOUT ---
+            const bio = profile.bio || 'No bio provided yet.';
+            document.getElementById('profile-bio').textContent = bio;
+            document.getElementById('edit-bio-input').value = bio;
+
+            // --- EXPERIENCES ---
+            renderExperiences(profile.experiences || []);
+
+            // --- EDUCATION ---
+            renderEducations(profile.educations || []);
+
+            // --- SKILLS ---
+            renderSkills(profile.skills || []);
+
+            // --- RECOMMENDATIONS ---
+            renderRecommendations(profile.recommendations || []);
+
+            // --- PEOPLE (carousel) ---
+            renderPeopleAlsoViewed(profile.people_also_viewed || []);
+
+            // --- NETWORK INFO ---
+            renderNetworkInfo(profile);
+
+            // --- STATS (analytics) ---
+            document.getElementById('stat-views').textContent = profile.profile_views || 0;
+            document.getElementById('stat-impressions').textContent = profile.post_impressions || 0;
+            document.getElementById('stat-search').textContent = profile.search_appearances || 0;
+
+            // --- EDIT ICONS VISIBILITY ---
+            const editIcons = document.querySelectorAll('.edit-icon');
+            editIcons.forEach(icon => {
+                if (isOwnProfile) icon.classList.add('visible');
+                else icon.classList.remove('visible');
+            });
+
+            // --- UPLOAD BUTTONS ---
+            updateUploadButtonsVisibility();
+
+            setTimeout(initLucide, 100);
+        }
+
+        // ============================================================
+        // RENDER HELPERS
+        // ============================================================
+        function renderExperiences(experiences) {
+            const container = document.getElementById('experience-list');
+            if (!experiences || experiences.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-400">No experiences added yet. Click the pencil to add one.</div>`;
+                return;
+            }
+            let html = '';
+            experiences.forEach(exp => {
+                const dateRange = formatDateRange(exp.start_date, exp.end_date, exp.is_current);
+                const logoContent = exp.company_logo_url ? `<img src="${exp.company_logo_url}" alt="${exp.company}">` : `<i data-lucide="building" class="w-4 h-4"></i>`;
+                html += `
+                    <div class="exp-item">
+                        <div class="exp-logo">${logoContent}</div>
+                        <div class="flex-1">
+                            <div class="exp-title">${exp.title || 'Position'}</div>
+                            <div class="exp-company">${exp.company || 'Company'} ${exp.is_current ? '· <span class="text-green-600 font-medium">Current</span>' : ''}</div>
+                            <div class="exp-date">${dateRange}</div>
+                            <div class="exp-desc">${exp.description || ''}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            setTimeout(initLucide, 50);
+        }
+
+        function renderEducations(educations) {
+            const container = document.getElementById('education-list');
+            if (!educations || educations.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-400">No education added yet. Click the pencil to add one.</div>`;
+                return;
+            }
+            let html = '';
+            educations.forEach(edu => {
+                const dateRange = formatDateRange(edu.start_date, edu.end_date, edu.is_current);
+                html += `
+                    <div class="exp-item">
+                        <div class="exp-logo"><i data-lucide="graduation-cap" class="w-4 h-4"></i></div>
+                        <div class="flex-1">
+                            <div class="exp-title">${edu.degree || 'Degree'} ${edu.field_of_study ? `· ${edu.field_of_study}` : ''}</div>
+                            <div class="exp-company">${edu.school || 'School'} ${edu.is_current ? '· <span class="text-green-600 font-medium">Current</span>' : ''}</div>
+                            <div class="exp-date">${dateRange}</div>
+                            <div class="exp-desc">${edu.description || ''}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            setTimeout(initLucide, 50);
+        }
+
+        function renderSkills(skills) {
+            const container = document.getElementById('skills-list');
+            if (!skills || skills.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-400">No skills added yet. Click the pencil to add one.</div>`;
+                return;
+            }
+            let html = '';
+            skills.forEach(skill => {
+                html += `<span class="skill-tag">${skill.skill_name}<span class="endorsement">· ${skill.endorsements_count || 0} endorsements</span></span>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderRecommendations(recommendations) {
+            const container = document.getElementById('recommendations-list');
+            if (!recommendations || recommendations.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-400">No recommendations yet.</div>`;
+                return;
+            }
+            let html = '';
+            recommendations.forEach(rec => {
+                const author = rec.from_user?.name || 'Unknown';
+                html += `<div class="py-1.5 border-b border-gray-100 last:border-0 text-sm"><span class="font-medium">${author}</span> <span class="text-gray-600">— “${rec.content}”</span></div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderPeopleAlsoViewed(people) {
+            const container = document.getElementById('people-list');
+            if (!people || people.length === 0) {
+                container.innerHTML = `<div class="flex-1 min-w-[140px] bg-gray-50 rounded-xl p-3 text-center text-sm text-gray-400">No suggestions</div>`;
+                return;
+            }
+            let html = '';
+            people.forEach(person => {
+                const avatar = person.avatar_url ? `<img src="${person.avatar_url}" class="w-10 h-10 rounded-full mx-auto object-cover">` : `<div class="w-10 h-10 rounded-full mx-auto bg-gray-200 flex items-center justify-center text-gray-500 font-bold text-sm">${(person.name||'U')[0]}</div>`;
+                html += `
+                    <div class="flex-1 min-w-[140px] bg-gray-50 rounded-xl p-3 text-center cursor-pointer hover:bg-gray-100 transition" onclick="window.location.href='/profile/${person.id}'">
+                        ${avatar}
+                        <div class="font-medium text-sm mt-1.5">${person.name || 'User'}</div>
+                        <div class="text-xs text-gray-500 truncate">${person.headline || person.bio || ''}</div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderNetworkInfo(profile) {
+            const container = document.getElementById('network-content');
+            const mutual = profile.mutual_connections_count || 0;
+            const shared = profile.shared_groups_count || 0;
+            let html = '';
+            if (mutual > 0) html += `<div class="flex items-center gap-2 text-sm text-gray-600"><i data-lucide="users" class="w-4 h-4 text-blue-600"></i><span>${mutual} mutual connection${mutual > 1 ? 's' : ''}</span></div>`;
+            if (shared > 0) html += `<div class="flex items-center gap-2 text-sm text-gray-600 mt-1"><i data-lucide="layers" class="w-4 h-4 text-blue-600"></i><span>${shared} shared group${shared > 1 ? 's' : ''}</span></div>`;
+            container.innerHTML = html || `<div class="text-sm text-gray-400">No shared connections or groups.</div>`;
+            setTimeout(initLucide, 50);
+        }
+
+        // ============================================================
+        // UPLOAD BUTTONS VISIBILITY
+        // ============================================================
+        function updateUploadButtonsVisibility() {
+            const avatarUpload = document.getElementById('avatar-upload-container');
+            const coverUpload = document.getElementById('cover-upload-container');
+            if (isOwnProfile) {
+                avatarUpload.style.display = 'flex';
+                coverUpload.style.display = 'flex';
+            } else {
+                avatarUpload.style.display = 'none';
+                coverUpload.style.display = 'none';
+            }
+        }
+
+        // ============================================================
+        // INLINE EDIT
+        // ============================================================
+        function toggleInlineEdit(section) {
+            if (!isOwnProfile) return;
+            const editDiv = document.getElementById(`inline-edit-${section}`);
+            if (activeInlineEdit === section) {
+                editDiv.classList.remove('active');
+                activeInlineEdit = null;
+            } else {
+                if (activeInlineEdit) document.getElementById(`inline-edit-${activeInlineEdit}`).classList.remove('active');
+                editDiv.classList.add('active');
+                activeInlineEdit = section;
+                const input = editDiv.querySelector('input, textarea');
+                if (input) setTimeout(() => input.focus(), 100);
+            }
+        }
+
+        function cancelInlineEdit(section) {
+            document.getElementById(`inline-edit-${section}`).classList.remove('active');
+            activeInlineEdit = null;
+            if (section === 'about') document.getElementById('edit-bio-input').value = currentProfileData?.bio || '';
+        }
+
+        async function saveInlineEdit(section) {
+            let data = {};
+            if (section === 'about') {
+                data = { bio: document.getElementById('edit-bio-input').value.trim() };
+            } else if (section === 'experience') {
+                data = {
+                    company: document.getElementById('edit-exp-company').value.trim(),
+                    title: document.getElementById('edit-exp-title').value.trim(),
+                    start_date: document.getElementById('edit-exp-start').value,
+                    end_date: document.getElementById('edit-exp-end').value || null,
+                    is_current: document.getElementById('edit-exp-current').checked,
+                    description: document.getElementById('edit-exp-desc').value.trim()
+                };
+            } else if (section === 'education') {
+                data = {
+                    school: document.getElementById('edit-edu-school').value.trim(),
+                    degree: document.getElementById('edit-edu-degree').value.trim(),
+                    field_of_study: document.getElementById('edit-edu-field').value.trim(),
+                    start_date: document.getElementById('edit-edu-start').value,
+                    end_date: document.getElementById('edit-edu-end').value || null,
+                    is_current: document.getElementById('edit-edu-current').checked,
+                    description: document.getElementById('edit-edu-desc').value.trim()
+                };
+            } else if (section === 'skills') {
+                const name = document.getElementById('edit-skill-name').value.trim();
+                if (!name) { showToast('Please enter a skill name.', 'error'); return; }
+                data = { skill_name: name };
+            } else if (section === 'recommendations') {
+                data = { content: document.getElementById('edit-rec-content').value.trim() };
+            }
+
+            if (section === 'about' && !data.bio) { showToast('Bio cannot be empty.', 'error'); return; }
+
+            try {
+                const method = section === 'about' ? 'PUT' : 'POST';
+                const url = section === 'about' ? '/api/profile/me' :
+                            section === 'skills' ? '/api/profile/skills' :
+                            section === 'recommendations' ? '/api/profile/recommendations' :
+                            section === 'experience' ? '/api/profile/experiences' :
+                            '/api/profile/educations';
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    document.getElementById(`inline-edit-${section}`).classList.remove('active');
+                    activeInlineEdit = null;
+                    showToast('Updated successfully!', 'success');
+                    loadProfile(profileUserId);
+                } else {
+                    showToast('Error: ' + (result.error || 'Could not update'), 'error');
+                }
+            } catch (error) {
+                showToast('Network error updating.', 'error');
+            }
+        }
+
+        // ============================================================
+        // AVATAR UPLOAD
+        // ============================================================
+        document.getElementById('avatar-upload-input')?.addEventListener('change', async function(e) {
+            const file = this.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) { showToast('Please select an image file.', 'error'); this.value = ''; return; }
+            if (file.size > 5 * 1024 * 1024) { showToast('Image too large. Max 5MB.', 'error'); this.value = ''; return; }
+
+            const progressDiv = document.getElementById('avatar-upload-progress');
+            const progressFill = document.getElementById('avatar-progress-fill');
+            progressDiv.classList.remove('hidden');
+            progressFill.style.width = '0%';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                let progress = 0;
+                const interval = setInterval(() => { progress += 10; if (progress <= 90) progressFill.style.width = progress + '%'; }, 200);
+                const response = await fetch('/api/profile/upload-avatar', { method: 'POST', body: formData });
+                clearInterval(interval);
+                const data = await response.json();
+                if (data.success) {
+                    progressFill.style.width = '100%';
+                    setTimeout(() => { progressDiv.classList.add('hidden'); showToast('Avatar updated!', 'success'); loadProfile(profileUserId); }, 500);
+                } else {
+                    showToast('Error: ' + (data.error || 'Upload failed'), 'error');
+                    progressDiv.classList.add('hidden');
+                }
+            } catch (error) {
+                showToast('Network error uploading avatar.', 'error');
+                progressDiv.classList.add('hidden');
+            }
+            this.value = '';
+        });
+
+        // ============================================================
+        // COVER UPLOAD
+        // ============================================================
+        document.getElementById('cover-upload-input')?.addEventListener('change', async function(e) {
+            const file = this.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) { showToast('Please select an image file.', 'error'); this.value = ''; return; }
+            if (file.size > 10 * 1024 * 1024) { showToast('Image too large. Max 10MB.', 'error'); this.value = ''; return; }
+
+            const progressDiv = document.getElementById('cover-upload-progress');
+            const progressFill = document.getElementById('cover-progress-fill');
+            progressDiv.classList.remove('hidden');
+            progressFill.style.width = '0%';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                let progress = 0;
+                const interval = setInterval(() => { progress += 10; if (progress <= 90) progressFill.style.width = progress + '%'; }, 200);
+                const response = await fetch('/api/profile/upload-cover', { method: 'POST', body: formData });
+                clearInterval(interval);
+                const data = await response.json();
+                if (data.success) {
+                    progressFill.style.width = '100%';
+                    setTimeout(() => { progressDiv.classList.add('hidden'); showToast('Cover updated!', 'success'); loadProfile(profileUserId); }, 500);
+                } else {
+                    showToast('Error: ' + (data.error || 'Upload failed'), 'error');
+                    progressDiv.classList.add('hidden');
+                }
+            } catch (error) {
+                showToast('Network error uploading cover.', 'error');
+                progressDiv.classList.add('hidden');
+            }
+            this.value = '';
+        });
+
+        // ============================================================
+        // MESSAGE BADGE
+        // ============================================================
+        async function updateMessageBadge() {
+            try {
+                const response = await fetch('/api/messages/unread-count');
+                const data = await response.json();
+                if (data.success) {
+                    const count = data.count;
+                    const badge = document.getElementById('nav-msg-badge');
+                    if (badge) {
+                        badge.textContent = count > 0 ? count : '0';
+                        badge.classList.toggle('hidden', count === 0);
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating message badge:', error);
+            }
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            const pathParts = window.location.pathname.split('/');
+            let userId = null;
+            if (pathParts.length === 3 && pathParts[1] === 'profile' && pathParts[2] !== 'edit' && pathParts[2] !== 'settings') {
+                userId = parseInt(pathParts[2]);
+                if (isNaN(userId)) userId = null;
+            }
+            loadProfile(userId).then(() => {
+                initLucide();
+                setInterval(updateMessageBadge, 30000);
+                updateMessageBadge();
+            });
+        });
+
+        const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
+        observer.observe(document.body, { childList: true, subtree: true });
+
+        setTimeout(initLucide, 100);
+        setTimeout(initLucide, 300);
+    </script>
 
 </body>
 </html>
