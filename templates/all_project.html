@@ -1,1107 +1,1134 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
-  <title>Mindus Forge · My Projects</title>
-  <meta name="description" content="All your GitHub, GitLab and Bitbucket repositories">
-  
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  
-  <!-- Tailwind via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+    <title>Mindus Forge · My Projects</title>
+    <meta name="description" content="All your GitHub, GitLab and Bitbucket repositories">
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
 
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.35;
-      pointer-events: none;
-      z-index: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    }
+    <style>
+        /* ===== base ===== */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+            min-height:100vh;
+            overflow-x:hidden;
+            padding-bottom:76px; /* bottom nav */
+        }
 
-    body::after {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-      background-image: 
-        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-    }
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
 
-    main, nav, footer {
-      position: relative;
-      z-index: 1;
-    }
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
 
-    /* ============================================================
-       STYLES POUR LE SYSTÈME DE NOTIFICATIONS
-       ============================================================ */
-    .notification-badge {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      background: #ef4444;
-      color: white;
-      font-size: 0.6rem;
-      font-weight: 600;
-      padding: 0.1rem 0.3rem;
-      border-radius: 9999px;
-      border: 2px solid white;
-      min-width: 18px;
-      height: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-    }
+        main, nav, footer { position: relative; z-index: 1; }
 
-    .notification-badge.hidden {
-      display: none;
-    }
+        /* ===== bottom nav ===== */
+        .bottom-nav {
+            position:fixed;
+            bottom:0;
+            left:0;
+            right:0;
+            background:rgba(255,255,255,0.92);
+            backdrop-filter:blur(10px);
+            border-top:1px solid rgba(0,0,0,0.06);
+            display:flex;
+            justify-content:space-around;
+            padding:6px 0 env(safe-area-inset-bottom,8px) 0;
+            z-index:40;
+        }
+        .bottom-nav a {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:2px;
+            font-size:10px;
+            font-weight:500;
+            color:#6b7280;
+            text-decoration:none;
+            padding:4px 8px;
+            border-radius:8px;
+            transition:0.2s;
+            position:relative;
+        }
+        .bottom-nav a.active { color:#0a66c2; }
+        .bottom-nav a i { width:22px; height:22px; }
+        .bottom-nav .nav-badge {
+            position:absolute;
+            top:0;
+            right:-2px;
+            background:#ef4444;
+            color:white;
+            font-size:9px;
+            font-weight:600;
+            min-width:16px;
+            height:16px;
+            border-radius:999px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:0 4px;
+            border:2px solid white;
+        }
+        .bottom-nav .nav-badge.hidden { display:none; }
 
-    .notif-bell-btn {
-      position: relative;
-      padding: 0.5rem;
-      border-radius: 9999px;
-      transition: all 0.2s;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      color: #4b5563;
-    }
+        /* ===== Sidebar - Uniform style ===== */
+        .sidebar {
+            position:fixed;
+            top:0;
+            right:-400px;
+            width:350px;
+            height:100vh;
+            background:rgba(255,255,255,0.98);
+            backdrop-filter:blur(20px);
+            border-left:1px solid rgba(0,0,0,0.05);
+            box-shadow:-10px 0 30px rgba(0,0,0,0.1);
+            transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index:50;
+            padding:2rem 1.5rem;
+            overflow-y:auto;
+            display:flex;
+            flex-direction:column;
+        }
+        .sidebar.open { right:0; }
+        .sidebar-overlay {
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.3);
+            backdrop-filter:blur(4px);
+            z-index:40;
+            opacity:0;
+            visibility:hidden;
+            transition:all 0.3s ease;
+        }
+        .sidebar-overlay.open { opacity:1; visibility:visible; }
 
-    .notif-bell-btn:hover {
-      background: rgba(0, 0, 0, 0.05);
-      color: #1f2937;
-    }
+        .sidebar-link {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.75rem 1rem;
+            border-radius:0.75rem;
+            transition:all 0.2s;
+            color:#374151;
+            text-decoration:none;
+            font-weight:500;
+            font-size:0.875rem;
+        }
+        .sidebar-link:hover {
+            background:#f3f4f6;
+        }
+        .sidebar-link i {
+            flex-shrink:0;
+            width:1.25rem;
+            height:1.25rem;
+        }
+        .sidebar-link.active-link {
+            background:#f3f4f6;
+            color:#0a66c2;
+            font-weight:600;
+        }
 
-    .sidebar {
-      position: fixed;
-      top: 0;
-      right: -400px;
-      width: 350px;
-      height: 100vh;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(20px);
-      border-left: 1px solid rgba(0, 0, 0, 0.05);
-      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
-      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 50;
-      padding: 2rem 1.5rem;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-    }
+        .sidebar-divider {
+            height:1px;
+            background:linear-gradient(to right, transparent, #e5e7eb, transparent);
+            margin:0.75rem 0;
+        }
 
-    .sidebar.open { right: 0; }
-    
-    .sidebar-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.3);
-      backdrop-filter: blur(4px);
-      z-index: 40;
-      opacity: 0;
-      visibility: hidden;
-      transition: all 0.3s ease;
-    }
-    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+        .sidebar-footer {
+            border-top:1px solid #e5e7eb;
+            padding-top:0.75rem;
+            margin-top:0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            color:#dc2626;
+        }
+        .sidebar-footer .sidebar-link:hover {
+            background:#fef2f2;
+            color:#b91c1c;
+        }
 
-    /* Sidebar scrollable content */
-    .sidebar-content {
-      flex: 1;
-      overflow-y: auto;
-      padding-bottom: 1rem;
-    }
+        /* ===== Stats cards ===== */
+        .stats-card {
+            background:rgba(255,255,255,0.85);
+            backdrop-filter:blur(12px);
+            border:1px solid rgba(0,0,0,0.06);
+            border-radius:1rem;
+            padding:1.5rem;
+            transition:all 0.2s ease;
+        }
+        .stats-card:hover {
+            background:rgba(255,255,255,0.95);
+            border-color:rgba(0,0,0,0.1);
+            transform:translateY(-2px);
+        }
 
-    /* Sidebar footer for logout */
-    .sidebar-footer {
-      flex-shrink: 0;
-      padding-top: 1rem;
-      border-top: 1px solid #e5e7eb;
-      margin-top: 0.5rem;
-    }
+        .repo-card {
+            background:rgba(255,255,255,0.85);
+            backdrop-filter:blur(12px);
+            border:1px solid rgba(0,0,0,0.06);
+            border-radius:1rem;
+            transition:all 0.2s ease;
+        }
+        .repo-card:hover {
+            background:rgba(255,255,255,0.95);
+            border-color:rgba(0,0,0,0.1);
+            transform:translateY(-2px);
+        }
 
-    /* Sidebar links */
-    .sidebar-link {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.75rem 1rem;
-      border-radius: 0.75rem;
-      transition: all 0.2s;
-      color: #374151;
-      text-decoration: none;
-    }
-    .sidebar-link:hover {
-      background: #f3f4f6;
-    }
-    .sidebar-link i {
-      flex-shrink: 0;
-      width: 1.25rem;
-      height: 1.25rem;
-    }
-    .sidebar-link.active {
-      background: #f3f4f6;
-      color: #111827;
-    }
+        .platform-badge {
+            display:inline-flex;
+            align-items:center;
+            padding:0.25rem 0.75rem;
+            border-radius:9999px;
+            font-size:0.7rem;
+            font-weight:500;
+        }
+        .platform-github { background:#24292e; color:white; }
+        .platform-gitlab { background:#fc6d26; color:white; }
+        .platform-bitbucket { background:#0052cc; color:white; }
 
-    /* Admin link style */
-    .admin-link {
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      color: white !important;
-      margin-top: 0.5rem;
-      margin-bottom: 0.5rem;
-      border-radius: 12px;
-    }
-    .admin-link:hover {
-      background: linear-gradient(135deg, #334155, #1e293b);
-      transform: translateX(4px);
-    }
-    .admin-link i {
-      color: #f59e0b;
-    }
+        .language-dot {
+            width:8px;
+            height:8px;
+            border-radius:50%;
+            display:inline-block;
+            margin-right:4px;
+        }
 
-    /* Contact link style */
-    .contact-link {
-      background: linear-gradient(135deg, #059669, #047857);
-      color: white !important;
-      margin-top: 0.5rem;
-      margin-bottom: 0.5rem;
-      border-radius: 12px;
-    }
-    .contact-link:hover {
-      background: linear-gradient(135deg, #10b981, #059669);
-      transform: translateX(4px);
-    }
-    .contact-link i {
-      color: #a7f3d0;
-    }
+        /* ===== Credits display in navbar ===== */
+        .credits-nav-item {
+            display:flex;
+            align-items:center;
+            gap:0.5rem;
+            background:rgba(0,0,0,0.05);
+            padding:0.5rem 1rem;
+            border-radius:40px;
+            cursor:pointer;
+            transition:all 0.2s;
+            margin-right:0.5rem;
+        }
+        .credits-nav-item:hover {
+            background:rgba(0,0,0,0.1);
+            transform:translateY(-1px);
+        }
+        .credits-nav-amount { font-weight:700; font-size:0.9rem; color:#1e293b; }
+        .credits-nav-label { font-size:0.7rem; color:#64748b; }
+        .vip-dot {
+            width:8px;
+            height:8px;
+            background:#f59e0b;
+            border-radius:50%;
+            display:inline-block;
+            margin-left:4px;
+        }
 
-    .sidebar-divider {
-      height: 1px;
-      background: linear-gradient(to right, transparent, #e5e7eb, transparent);
-      margin: 0.75rem 0;
-    }
+        /* ===== Credit popup ===== */
+        .credit-popup {
+            position:absolute;
+            top:60px;
+            right:80px;
+            background:white;
+            border-radius:20px;
+            box-shadow:0 20px 35px -10px rgba(0,0,0,0.2);
+            width:280px;
+            z-index:200;
+            opacity:0;
+            visibility:hidden;
+            transition:opacity 0.2s ease, visibility 0.2s ease;
+            border:1px solid rgba(0,0,0,0.08);
+        }
+        .credit-popup.show {
+            opacity:1;
+            visibility:visible;
+        }
+        .credit-popup-header {
+            padding:1rem;
+            background:linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius:20px 20px 0 0;
+            color:white;
+        }
+        .credit-amount-large { font-size:2rem; font-weight:800; }
+        .credit-plan-badge {
+            display:inline-block;
+            background:rgba(255,255,255,0.2);
+            border-radius:40px;
+            padding:0.2rem 0.7rem;
+            font-size:0.7rem;
+            margin-top:0.5rem;
+        }
+        .upgrade-message {
+            background:#fef3c7;
+            padding:0.75rem;
+            margin:0.75rem;
+            border-radius:12px;
+            font-size:0.75rem;
+            color:#92400e;
+        }
+        .popup-action-btn {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            width:100%;
+            padding:0.75rem 1rem;
+            background:transparent;
+            border:none;
+            border-radius:12px;
+            font-size:0.875rem;
+            font-weight:500;
+            cursor:pointer;
+            transition:background 0.2s;
+            color:#1e293b;
+            text-align:left;
+        }
+        .popup-action-btn:hover { background:#f1f5f9; }
+        .popup-divider {
+            height:1px;
+            background:#e2e8f0;
+            margin:0.5rem 1rem;
+        }
 
-    .stats-card {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 0, 0, 0.06);
-      border-radius: 1rem;
-      padding: 1.5rem;
-      transition: all 0.2s ease;
-    }
-    .stats-card:hover {
-      background: rgba(255, 255, 255, 0.95);
-      border-color: rgba(0, 0, 0, 0.1);
-      transform: translateY(-2px);
-    }
+        /* ===== Notification & Messages badges ===== */
+        .notification-badge {
+            position:absolute;
+            top:-5px;
+            right:-5px;
+            background:#ef4444;
+            color:white;
+            font-size:0.6rem;
+            font-weight:600;
+            padding:0.1rem 0.3rem;
+            border-radius:9999px;
+            border:2px solid white;
+            min-width:18px;
+            height:18px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            line-height:1;
+        }
+        .notification-badge.hidden { display:none; }
 
-    .repo-card {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 0, 0, 0.06);
-      border-radius: 1rem;
-      transition: all 0.2s ease;
-    }
+        .notif-bell-btn {
+            position:relative;
+            padding:0.5rem;
+            border-radius:9999px;
+            transition:all 0.2s;
+            background:transparent;
+            border:none;
+            cursor:pointer;
+            color:#4b5563;
+        }
+        .notif-bell-btn:hover {
+            background:rgba(0,0,0,0.05);
+            color:#1f2937;
+        }
 
-    .repo-card:hover {
-      background: rgba(255, 255, 255, 0.95);
-      border-color: rgba(0, 0, 0, 0.1);
-      transform: translateY(-2px);
-    }
+        .messages-btn {
+            position:relative;
+            padding:0.5rem;
+            border-radius:9999px;
+            transition:all 0.2s;
+            background:transparent;
+            border:none;
+            cursor:pointer;
+            color:#4b5563;
+        }
+        .messages-btn:hover {
+            background:rgba(0,0,0,0.05);
+            color:#1f2937;
+        }
+        .messages-btn .message-badge {
+            position:absolute;
+            top:-5px;
+            right:-5px;
+            background:#ef4444;
+            color:white;
+            font-size:0.6rem;
+            font-weight:600;
+            padding:0.1rem 0.3rem;
+            border-radius:9999px;
+            border:2px solid white;
+            min-width:18px;
+            height:18px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            line-height:1;
+        }
+        .messages-btn .message-badge.hidden { display:none; }
 
-    .platform-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 0.25rem 0.75rem;
-      border-radius: 9999px;
-      font-size: 0.7rem;
-      font-weight: 500;
-    }
+        /* ===== Modal ===== */
+        .modal-overlay {
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.5);
+            display:none;
+            align-items:center;
+            justify-content:center;
+            z-index:100;
+        }
+        .modal-overlay.show { display:flex; }
+        .modal-container {
+            background:white;
+            border-radius:16px;
+            max-width:500px;
+            width:90%;
+            padding:1.5rem;
+            box-shadow:0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+        .modal-header {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:1rem;
+        }
+        .modal-header h3 { font-size:1.25rem; font-weight:600; color:#111827; }
+        .modal-close {
+            background:none;
+            border:none;
+            cursor:pointer;
+            color:#9ca3af;
+        }
+        .modal-close:hover { color:#374151; }
 
-    .platform-github { background: #24292e; color: white; }
-    .platform-gitlab { background: #fc6d26; color: white; }
-    .platform-bitbucket { background: #0052cc; color: white; }
-
-    .language-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-      margin-right: 4px;
-    }
-
-    /* Credits display in navbar */
-    .credits-nav-item {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      background: rgba(0, 0, 0, 0.05);
-      padding: 0.5rem 1rem;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: all 0.2s;
-      margin-right: 0.5rem;
-    }
-    .credits-nav-item:hover {
-      background: rgba(0, 0, 0, 0.1);
-      transform: translateY(-1px);
-    }
-    .credits-nav-amount {
-      font-weight: 700;
-      font-size: 0.9rem;
-      color: #1e293b;
-    }
-    .credits-nav-label {
-      font-size: 0.7rem;
-      color: #64748b;
-    }
-    .vip-dot {
-      width: 8px;
-      height: 8px;
-      background: #f59e0b;
-      border-radius: 50%;
-      display: inline-block;
-      margin-left: 4px;
-    }
-
-    /* Credit popup card */
-    .credit-popup {
-      position: absolute;
-      top: 60px;
-      right: 80px;
-      background: white;
-      border-radius: 20px;
-      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
-      width: 280px;
-      z-index: 200;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-    }
-    .credit-popup.show {
-      opacity: 1;
-      visibility: visible;
-    }
-    .credit-popup-header {
-      padding: 1rem;
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      border-radius: 20px 20px 0 0;
-      color: white;
-    }
-    .credit-amount-large {
-      font-size: 2rem;
-      font-weight: 800;
-    }
-    .credit-plan-badge {
-      display: inline-block;
-      background: rgba(255,255,255,0.2);
-      border-radius: 40px;
-      padding: 0.2rem 0.7rem;
-      font-size: 0.7rem;
-      margin-top: 0.5rem;
-    }
-    .upgrade-message {
-      background: #fef3c7;
-      padding: 0.75rem;
-      margin: 0.75rem;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      color: #92400e;
-    }
-    .popup-action-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      width: 100%;
-      padding: 0.75rem 1rem;
-      background: transparent;
-      border: none;
-      border-radius: 12px;
-      font-size: 0.875rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.2s;
-      color: #1e293b;
-      text-align: left;
-    }
-    .popup-action-btn:hover {
-      background: #f1f5f9;
-    }
-    .popup-divider {
-      height: 1px;
-      background: #e2e8f0;
-      margin: 0.5rem 1rem;
-    }
-
-    .modal-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.5);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-    }
-    .modal-overlay.show {
-      display: flex;
-    }
-    .modal-container {
-      background: white;
-      border-radius: 16px;
-      max-width: 500px;
-      width: 90%;
-      padding: 1.5rem;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1rem;
-    }
-    .modal-header h3 {
-      font-size: 1.25rem;
-      font-weight: 600;
-      color: #111827;
-    }
-    .modal-close {
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: #9ca3af;
-    }
-    .modal-close:hover {
-      color: #374151;
-    }
-
-    /* Footer styles - identique à dashboard.html */
-    .footer-link {
-      color: #64748b;
-      transition: color 0.2s ease;
-      font-size: 0.875rem;
-    }
-    .footer-link:hover { color: #2563eb; }
-
-    @media (max-width: 640px) {
-      .sidebar {
-        width: 300px;
-        right: -340px;
-        padding: 1.5rem 1rem;
-      }
-      .credits-nav-item span:not(.credits-nav-amount) {
-        display: none;
-      }
-      .credit-popup {
-        right: 10px;
-        width: 260px;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .sidebar {
-        width: 280px;
-        right: -300px;
-        padding: 1rem 0.75rem;
-      }
-    }
-  </style>
+        /* ===== Responsive ===== */
+        @media (max-width:640px) {
+            .sidebar { width:300px; right:-340px; padding:1.5rem 1rem; }
+            .credits-nav-item span:not(.credits-nav-amount) { display:none; }
+            .credit-popup { right:10px; width:260px; }
+            .bottom-nav a { font-size:9px; }
+            .bottom-nav a i { width:20px; height:20px; }
+        }
+        @media (max-width:480px) {
+            .sidebar { width:280px; right:-300px; padding:1rem 0.75rem; }
+        }
+    </style>
 </head>
 <body>
 
-<!-- Sidebar Overlay -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <!-- ============================================================
+    SIDEBAR OVERLAY
+    ============================================================ -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-<!-- ==================== SIDEBAR ==================== -->
-<div id="sidebar" class="sidebar">
-  <!-- Header -->
-  <div class="flex justify-between items-center mb-6 flex-shrink-0">
-    <div class="flex items-center">
-      <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-        <span class="text-white font-bold text-sm">MF</span>
-      </div>
-      <span class="ml-3 font-semibold text-gray-900">Menu</span>
-    </div>
-    <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-      <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
-    </button>
-  </div>
-
-  <!-- User Info -->
-  <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
-    <div class="flex-shrink-0">
-      {% if user and user.avatar %}
-        <img src="{{ user.avatar }}" alt="Avatar" class="w-10 h-10 rounded-full">
-      {% else %}
-        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold">
-          {{ user.name[0] if user and user.name else 'U' }}
-        </div>
-      {% endif %}
-    </div>
-    <div class="flex-1 min-w-0">
-      <p class="text-sm font-medium text-gray-900 truncate">{{ user.name if user and user.name else 'User' }}</p>
-      <p class="text-xs text-gray-500 truncate" id="sidebar-email">
-        {% if user and user.email and user.email != '' and user.email != 'None' %}
-          {{ user.email }}
-        {% else %}
-          <span class="text-amber-600">Email required</span>
-        {% endif %}
-      </p>
-    </div>
-  </div>
-
-  <!-- ==================== SIDEBAR CONTENT (SCROLLABLE) ==================== -->
-  <div class="sidebar-content">
-    <div class="space-y-1">
-      <a href="/dashboard" class="sidebar-link">
-        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Dashboard</span>
-      </a>
-      <a href="/mindus_forge" class="sidebar-link">
-        <i data-lucide="hammer" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Mindus Forge</span>
-      </a>
-      <a href="/all_project" class="sidebar-link active">
-        <i data-lucide="folder" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">My Projects</span>
-      </a>
-      <a href="/explore" class="sidebar-link">
-        <i data-lucide="compass" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Explore Hub</span>
-      </a>
-      <a href="/credits" class="sidebar-link">
-        <i data-lucide="coins" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Credits</span>
-      </a>
-      <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
-        <i data-lucide="crown" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">VIP Access</span>
-      </a>
-      
-      <!-- Divider -->
-      <div class="sidebar-divider"></div>
-
-      <!-- Contact Support -->
-      <a href="/contact" class="contact-link sidebar-link">
-        <i data-lucide="mail" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Contact Support</span>
-        <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
-      </a>
-      
-      <!-- Admin Panel -->
-      <a href="/admin" class="admin-link sidebar-link">
-        <i data-lucide="shield" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Admin Panel</span>
-        <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
-      </a>
-      
-      <!-- Divider -->
-      <div class="sidebar-divider"></div>
-
-      <a href="/parametre" class="sidebar-link">
-        <i data-lucide="settings" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Settings</span>
-      </a>
-      <a href="/api-keys" class="sidebar-link">
-        <i data-lucide="key" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">API Keys</span>
-      </a>
-      <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
-        <i data-lucide="book-open" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Token Guide</span>
-      </a>
-      <a href="/documentation" class="sidebar-link">
-        <i data-lucide="book-open" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Documentation</span>
-      </a>
-      <a href="/about" class="sidebar-link">
-        <i data-lucide="info" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">About</span>
-      </a>
-      <a href="/pricing" class="sidebar-link">
-        <i data-lucide="credit-card" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Pricing</span>
-      </a>
-    </div>
-  </div>
-
-  <!-- ==================== SIDEBAR FOOTER (LOGOUT) ==================== -->
-  <div class="sidebar-footer">
-    <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
-      <i data-lucide="log-out" class="w-5 h-5"></i>
-      <span class="text-sm font-medium">Logout</span>
-    </a>
-  </div>
-</div>
-
-<!-- ==================== NAVBAR ==================== -->
-<nav class="relative bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex justify-between items-center h-14">
-      <div class="flex items-center">
-        <div class="w-7 h-7 bg-black rounded-lg flex items-center justify-center">
-          <span class="text-white font-bold text-xs">MF</span>
-        </div>
-        <a href="/" class="ml-2 font-semibold text-gray-900 text-sm">Mindus Forge</a>
-      </div>
-      <div class="flex items-center space-x-3">
-        <!-- CREDITS DISPLAY IN NAVBAR -->
-        <div class="credits-nav-item" id="credits-nav-trigger">
-          <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
-          <div>
-            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-            <span class="credits-nav-label"> credits</span>
-          </div>
-          <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
-        </div>
-
-        <!-- ============================================================
-             BOUTON DE NOTIFICATIONS AVEC BADGE
-             ============================================================ -->
-        <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
-          <i data-lucide="bell" class="w-5 h-5"></i>
-          <span id="notification-count" class="notification-badge hidden">0</span>
-        </button>
-
-        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
-          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
-        </button>
-      </div>
-    </div>
-  </div>
-</nav>
-
-<!-- CREDIT POPUP CARD -->
-<div id="credit-popup" class="credit-popup">
-  <div class="credit-popup-header">
-    <div class="flex justify-between items-center">
-      <span class="text-sm font-medium">Your Credits</span>
-      <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
-        <i data-lucide="x" class="w-4 h-4"></i>
-      </button>
-    </div>
-    <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
-    <div>
-      <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
-    </div>
-  </div>
-  <div class="p-3">
-    <div id="upgrade-message-container" class="upgrade-message" style="display: none;">
-      <div class="flex items-start gap-2">
-        <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
-        <div>
-          <strong>Upgrade for more features</strong><br>
-          <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
-        </div>
-      </div>
-    </div>
-    
-    <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
-      <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
-      <span>Credits Management</span>
-    </button>
-    <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
-      <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
-      <span>View Pricing Plans</span>
-    </button>
-    <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
-      <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
-      <span>VIP Access</span>
-    </button>
-    <div class="popup-divider"></div>
-    <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
-      <i data-lucide="chevron-down" class="w-5 h-5"></i>
-      <span>Close</span>
-    </button>
-  </div>
-</div>
-
-<!-- ============================================================
-     PANEL DE NOTIFICATIONS
-     ============================================================ -->
-<div id="notifications-container"></div>
-
-<!-- ============================================================
-     INCLUSION DU FICHIER DU PANEL DE NOTIFICATIONS
-     ============================================================ -->
-{% include 'notifications_panel.html' %}
-
-<!-- ==================== MAIN CONTENT ==================== -->
-<main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-  
-  <!-- Header -->
-  <div class="mb-8">
-    <h1 class="text-2xl font-bold text-gray-900 flex items-center">
-      <i data-lucide="folder-git-2" class="w-6 h-6 mr-2 text-black"></i>
-      My Repositories
-    </h1>
-    <p class="text-gray-600 text-sm mt-1">
-      All your repositories synchronized from {{ user.platform|capitalize if user and user.platform else 'your account' }}
-    </p>
-  </div>
-
-  <!-- Statistics Cards -->
-  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-    <div class="stats-card">
-      <div class="flex items-center justify-between">
-        <span class="text-gray-600 text-xs">Total</span>
-        <i data-lucide="archive" class="w-4 h-4 text-gray-400"></i>
-      </div>
-      <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.total }}</p>
-    </div>
-    
-    <div class="stats-card">
-      <div class="flex items-center justify-between">
-        <span class="text-gray-600 text-xs">Public</span>
-        <i data-lucide="globe" class="w-4 h-4 text-green-500"></i>
-      </div>
-      <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.public }}</p>
-    </div>
-    
-    <div class="stats-card">
-      <div class="flex items-center justify-between">
-        <span class="text-gray-600 text-xs">Private</span>
-        <i data-lucide="lock" class="w-4 h-4 text-amber-500"></i>
-      </div>
-      <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.private }}</p>
-    </div>
-    
-    <div class="stats-card">
-      <div class="flex items-center justify-between">
-        <span class="text-gray-600 text-xs">Languages</span>
-        <i data-lucide="code-2" class="w-4 h-4 text-purple-500"></i>
-      </div>
-      <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.languages|length }}</p>
-    </div>
-  </div>
-
-  <!-- Filters and Search -->
-  <div class="mb-6 flex flex-wrap gap-3 items-center justify-between">
-    <div class="flex gap-2">
-      <button class="px-3 py-1.5 text-xs bg-black text-white rounded-full font-medium">All</button>
-      <button class="px-3 py-1.5 text-xs bg-gray-100 text-gray-600 rounded-full font-medium hover:bg-gray-200">Public</button>
-      <button class="px-3 py-1.5 text-xs bg-gray-100 text-gray-600 rounded-full font-medium hover:bg-gray-200">Private</button>
-    </div>
-    
-    <div class="relative">
-      <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
-      <input type="text" id="search-input" placeholder="Search repositories..." 
-             class="pl-9 pr-4 py-1.5 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-black w-64">
-    </div>
-  </div>
-
-  <!-- Repository List -->
-  <div id="repos-container">
-    {% if repositories %}
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {% for repo in repositories %}
-        <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer" class="repo-card p-5 block no-underline">
-          <div class="flex items-start justify-between mb-3">
-            <div class="flex items-center space-x-2 min-w-0">
-              <i data-lucide="folder" class="w-4 h-4 text-gray-400 flex-shrink-0"></i>
-              <h3 class="font-semibold text-gray-900 text-sm truncate">{{ repo.name }}</h3>
+    <!-- ============================================================
+    SIDEBAR - STYLE UNIFORMISÉ
+    ============================================================ -->
+    <div id="sidebar" class="sidebar">
+        <div class="flex justify-between items-center mb-6 flex-shrink-0">
+            <div class="flex items-center">
+                <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+                    <span class="text-white font-bold text-sm">MF</span>
+                </div>
+                <span class="ml-3 font-semibold text-gray-900">Menu</span>
             </div>
-            <span class="platform-badge platform-{{ repo.platform }} text-2xs ml-2 flex-shrink-0">
-              {{ repo.platform }}
-            </span>
-          </div>
-          
-          {% if repo.description %}
-          <p class="text-xs text-gray-600 mb-3 line-clamp-2">{{ repo.description }}</p>
-          {% else %}
-          <p class="text-xs text-gray-400 mb-3 italic">No description</p>
-          {% endif %}
-          
-          <div class="flex items-center gap-3 text-2xs text-gray-500 mb-3">
-            {% if repo.language and repo.language != 'N/A' %}
-            <span class="flex items-center">
-              <span class="language-dot" style="background-color: {% if repo.language == 'Python' %}#3572A5{% elif repo.language == 'JavaScript' %}#F7DF1E{% elif repo.language == 'TypeScript' %}#3178C6{% elif repo.language == 'HTML' %}#E34F26{% elif repo.language == 'CSS' %}#563D7C{% elif repo.language == 'Java' %}#B07219{% elif repo.language == 'PHP' %}#4F5D95{% else %}#6B7280{% endif %};"></span>
-              {{ repo.language }}
-            </span>
-            {% endif %}
-            
-            {% if repo.stars > 0 %}
-            <span class="flex items-center">
-              <i data-lucide="star" class="w-3 h-3 mr-1 text-amber-400"></i>
-              {{ repo.stars }}
-            </span>
-            {% endif %}
-            
-            {% if repo.forks > 0 %}
-            <span class="flex items-center">
-              <i data-lucide="git-branch" class="w-3 h-3 mr-1"></i>
-              {{ repo.forks }}
-            </span>
-            {% endif %}
-            
-            {% if repo.private %}
-            <span class="flex items-center text-amber-600">
-              <i data-lucide="lock" class="w-3 h-3 mr-1"></i>
-              Private
-            </span>
-            {% else %}
-            <span class="flex items-center text-green-600">
-              <i data-lucide="globe" class="w-3 h-3 mr-1"></i>
-              Public
-            </span>
-            {% endif %}
-          </div>
-          
-          <div class="flex items-center justify-between pt-2 border-t border-gray-100">
-            <span class="text-2xs text-gray-400">
-              <i data-lucide="clock" class="w-3 h-3 inline mr-1"></i>
-              {{ repo.updated_at[:10] if repo.updated_at else 'N/A' }}
-            </span>
-            <span class="text-black text-2xs font-medium inline-flex items-center">
-              View
-              <i data-lucide="external-link" class="w-3 h-3 ml-1"></i>
-            </span>
-          </div>
-        </a>
-        {% endfor %}
-      </div>
-    {% else %}
-      <div class="text-center py-16 bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200">
-        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <i data-lucide="git-branch" class="w-8 h-8 text-gray-400"></i>
+            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+            </button>
         </div>
-        <h3 class="text-lg font-medium text-gray-900 mb-2">No repositories found</h3>
-        <p class="text-gray-600 text-sm mb-6 max-w-md mx-auto">
-          We couldn't retrieve your repositories. Make sure your account is connected and you have repositories on {{ user.platform|capitalize if user and user.platform else 'your platform' }}.
-        </p>
-        <a href="/dashboard" class="inline-flex items-center px-4 py-2 bg-black text-white text-sm rounded-lg hover:bg-gray-800 transition-colors">
-          Back to Dashboard
-        </a>
-      </div>
-    {% endif %}
-  </div>
-  
-  {% if repositories|length > 30 %}
-  <div class="mt-8 flex justify-center">
-    <nav class="flex items-center space-x-2">
-      <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">←</button>
-      <button class="px-3 py-1 bg-black text-white rounded-lg text-sm">1</button>
-      <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">2</button>
-      <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">3</button>
-      <span class="text-gray-400">...</span>
-      <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">→</button>
+
+        <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
+            <div class="flex-shrink-0">
+                {% if user and user.avatar %}
+                    <img src="{{ user.avatar }}" alt="Avatar" class="w-10 h-10 rounded-full">
+                {% else %}
+                    <div class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 font-bold text-sm">
+                        {{ user.name[0] if user and user.name else 'U' }}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-900 truncate">{{ user.name if user and user.name else 'User' }}</p>
+                <p class="text-xs text-gray-500 truncate" id="sidebar-email">
+                    {% if user and user.email and user.email != '' and user.email != 'None' %}
+                        {{ user.email }}
+                    {% else %}
+                        <span class="text-amber-600">Email required</span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <div class="sidebar-content flex-1 overflow-y-auto pb-4">
+            <div class="space-y-1">
+                <a href="/dashboard" class="sidebar-link">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/mindus_forge" class="sidebar-link">
+                    <i data-lucide="hammer" class="w-5 h-5"></i>
+                    <span>Mindus Forge</span>
+                </a>
+                <a href="/all_project" class="sidebar-link active-link">
+                    <i data-lucide="folder" class="w-5 h-5"></i>
+                    <span>My Projects</span>
+                </a>
+                <a href="/explore" class="sidebar-link">
+                    <i data-lucide="compass" class="w-5 h-5"></i>
+                    <span>Explore Hub</span>
+                </a>
+                <a href="/credits" class="sidebar-link">
+                    <i data-lucide="coins" class="w-5 h-5"></i>
+                    <span>Credits</span>
+                </a>
+                <a href="/vip" class="sidebar-link">
+                    <i data-lucide="crown" class="w-5 h-5"></i>
+                    <span>VIP Access</span>
+                </a>
+
+                <div class="sidebar-divider"></div>
+
+                <a href="/profile" class="sidebar-link">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span>My Profile</span>
+                </a>
+
+                <a href="/profile/settings" class="sidebar-link">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span>Profile Settings</span>
+                </a>
+
+                <a href="/messages" class="sidebar-link" id="sidebar-messages-link">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span>Messages</span>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
+                </a>
+
+                <a href="/contact" class="sidebar-link">
+                    <i data-lucide="mail" class="w-5 h-5"></i>
+                    <span>Contact Support</span>
+                </a>
+
+                <a href="/admin" class="sidebar-link">
+                    <i data-lucide="shield" class="w-5 h-5"></i>
+                    <span>Admin Panel</span>
+                </a>
+
+                <div class="sidebar-divider"></div>
+
+                <a href="/parametre" class="sidebar-link">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span>Settings</span>
+                </a>
+                <a href="/api-keys" class="sidebar-link">
+                    <i data-lucide="key" class="w-5 h-5"></i>
+                    <span>API Keys</span>
+                </a>
+                <a href="/token-documentation" class="sidebar-link">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span>Token Guide</span>
+                </a>
+                <a href="/documentation" class="sidebar-link">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span>Documentation</span>
+                </a>
+                <a href="/about" class="sidebar-link">
+                    <i data-lucide="info" class="w-5 h-5"></i>
+                    <span>About</span>
+                </a>
+                <a href="/pricing" class="sidebar-link">
+                    <i data-lucide="credit-card" class="w-5 h-5"></i>
+                    <span>Pricing</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    TOP NAVBAR
+    ============================================================ -->
+    <nav class="relative bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-14">
+                <div class="flex items-center">
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <!-- CREDITS DISPLAY -->
+                    <div class="credits-nav-item" id="credits-nav-trigger">
+                        <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+                        <div>
+                            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
+                            <span class="credits-nav-label"> credits</span>
+                        </div>
+                        <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
+                    </div>
+
+                    <!-- Search -->
+                    <button onclick="window.location.href='/explore'" class="p-2 hover:bg-gray-100 rounded-full transition-colors" title="Search projects">
+                        <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
+                    </button>
+
+                    <!-- Messages -->
+                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                        <span id="nav-msg-badge" class="message-badge hidden">0</span>
+                    </a>
+
+                    <!-- Notifications -->
+                    <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span id="notification-count" class="notification-badge hidden">0</span>
+                    </button>
+
+                    <!-- Menu -->
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                        <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
     </nav>
-  </div>
-  {% endif %}
-</main>
 
-<!-- ==================== FOOTER ==================== -->
-<footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
-      <a href="/all_project" class="footer-link">All Projects</a>
-      <span class="text-gray-300">•</span>
-      <a href="/explore" class="footer-link">Explore Hub</a>
-      <span class="text-gray-300">•</span>
-      <a href="/parametre" class="footer-link">Settings</a>
-      <span class="text-gray-300">•</span>
-      <a href="/credits" class="footer-link">Credits</a>
-      <span class="text-gray-300">•</span>
-      <a href="/api-keys" class="footer-link">API Keys</a>
-      <span class="text-gray-300">•</span>
-      <a href="/documentation" class="footer-link">Documentation</a>
-      <span class="text-gray-300">•</span>
-      <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
-      <span class="text-gray-300">•</span>
-      <a href="/about" class="footer-link">About</a>
-      <span class="text-gray-300">•</span>
-      <a href="/pricing" class="footer-link">Pricing</a>
-      <span class="text-gray-300">•</span>
-      <a href="/contact" class="footer-link text-emerald-600 hover:text-emerald-700">Contact</a>
-      <span class="text-gray-300">•</span>
-      <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
-    </div>
-    <div class="text-center mt-3">
-      <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
-    </div>
-  </div>
-</footer>
+    <!-- CREDIT POPUP -->
+    <div id="credit-popup" class="credit-popup">
+        <div class="credit-popup-header">
+            <div class="flex justify-between items-center">
+                <span class="text-sm font-medium">Your Credits</span>
+                <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
+            <div>
+                <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+            </div>
+        </div>
+        <div class="p-3">
+            <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
+                <div class="flex items-start gap-2">
+                    <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
+                    <div>
+                        <strong>Upgrade for more features</strong><br>
+                        <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                    </div>
+                </div>
+            </div>
 
-<!-- Email Modal -->
-<div id="emailModal" class="modal-overlay">
-  <div class="modal-container">
-    <div class="modal-header">
-      <h3>Add your email address</h3>
-      <button onclick="closeEmailModal()" class="modal-close">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
+            <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
+                <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+                <span>Credits Management</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
+                <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+                <span>View Pricing Plans</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
+                <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+                <span>VIP Access</span>
+            </button>
+            <div class="popup-divider"></div>
+            <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
+                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                <span>Close</span>
+            </button>
+        </div>
     </div>
-    <p class="text-sm text-gray-600 mb-4">Your email will be used for account notifications and recovery.</p>
-    <input type="email" id="modalEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-4 focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="your@email.com">
-    <div class="flex justify-end gap-3">
-      <button onclick="closeEmailModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
-      <button onclick="saveEmailFromModal()" class="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">Save</button>
+
+    <!-- ============================================================
+    NOTIFICATIONS PANEL
+    ============================================================ -->
+    <div id="notifications-container"></div>
+    {% include 'notifications_panel.html' %}
+
+    <!-- ============================================================
+    MAIN CONTENT
+    ============================================================ -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-2xl font-bold text-gray-900 flex items-center">
+                <i data-lucide="folder-git-2" class="w-6 h-6 mr-2 text-black"></i>
+                My Repositories
+            </h1>
+            <p class="text-gray-600 text-sm mt-1">
+                All your repositories synchronized from {{ user.platform|capitalize if user and user.platform else 'your account' }}
+            </p>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="stats-card">
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-600 text-xs">Total</span>
+                    <i data-lucide="archive" class="w-4 h-4 text-gray-400"></i>
+                </div>
+                <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.total }}</p>
+            </div>
+
+            <div class="stats-card">
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-600 text-xs">Public</span>
+                    <i data-lucide="globe" class="w-4 h-4 text-green-500"></i>
+                </div>
+                <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.public }}</p>
+            </div>
+
+            <div class="stats-card">
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-600 text-xs">Private</span>
+                    <i data-lucide="lock" class="w-4 h-4 text-amber-500"></i>
+                </div>
+                <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.private }}</p>
+            </div>
+
+            <div class="stats-card">
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-600 text-xs">Languages</span>
+                    <i data-lucide="code-2" class="w-4 h-4 text-purple-500"></i>
+                </div>
+                <p class="text-2xl font-bold text-gray-900 mt-2">{{ stats.languages|length }}</p>
+            </div>
+        </div>
+
+        <!-- Filters and Search -->
+        <div class="mb-6 flex flex-wrap gap-3 items-center justify-between">
+            <div class="flex gap-2">
+                <button class="px-3 py-1.5 text-xs bg-black text-white rounded-full font-medium">All</button>
+                <button class="px-3 py-1.5 text-xs bg-gray-100 text-gray-600 rounded-full font-medium hover:bg-gray-200">Public</button>
+                <button class="px-3 py-1.5 text-xs bg-gray-100 text-gray-600 rounded-full font-medium hover:bg-gray-200">Private</button>
+            </div>
+
+            <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                <input type="text" id="search-input" placeholder="Search repositories..."
+                       class="pl-9 pr-4 py-1.5 text-sm border border-gray-200 rounded-full focus:outline-none focus:border-black w-64">
+            </div>
+        </div>
+
+        <!-- Repository List -->
+        <div id="repos-container">
+            {% if repositories %}
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {% for repo in repositories %}
+                    <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer" class="repo-card p-5 block no-underline">
+                        <div class="flex items-start justify-between mb-3">
+                            <div class="flex items-center space-x-2 min-w-0">
+                                <i data-lucide="folder" class="w-4 h-4 text-gray-400 flex-shrink-0"></i>
+                                <h3 class="font-semibold text-gray-900 text-sm truncate">{{ repo.name }}</h3>
+                            </div>
+                            <span class="platform-badge platform-{{ repo.platform }} text-2xs ml-2 flex-shrink-0">
+                                {{ repo.platform }}
+                            </span>
+                        </div>
+
+                        {% if repo.description %}
+                        <p class="text-xs text-gray-600 mb-3 line-clamp-2">{{ repo.description }}</p>
+                        {% else %}
+                        <p class="text-xs text-gray-400 mb-3 italic">No description</p>
+                        {% endif %}
+
+                        <div class="flex items-center gap-3 text-2xs text-gray-500 mb-3">
+                            {% if repo.language and repo.language != 'N/A' %}
+                            <span class="flex items-center">
+                                <span class="language-dot" style="background-color: {% if repo.language == 'Python' %}#3572A5{% elif repo.language == 'JavaScript' %}#F7DF1E{% elif repo.language == 'TypeScript' %}#3178C6{% elif repo.language == 'HTML' %}#E34F26{% elif repo.language == 'CSS' %}#563D7C{% elif repo.language == 'Java' %}#B07219{% elif repo.language == 'PHP' %}#4F5D95{% else %}#6B7280{% endif %};"></span>
+                                {{ repo.language }}
+                            </span>
+                            {% endif %}
+
+                            {% if repo.stars > 0 %}
+                            <span class="flex items-center">
+                                <i data-lucide="star" class="w-3 h-3 mr-1 text-amber-400"></i>
+                                {{ repo.stars }}
+                            </span>
+                            {% endif %}
+
+                            {% if repo.forks > 0 %}
+                            <span class="flex items-center">
+                                <i data-lucide="git-branch" class="w-3 h-3 mr-1"></i>
+                                {{ repo.forks }}
+                            </span>
+                            {% endif %}
+
+                            {% if repo.private %}
+                            <span class="flex items-center text-amber-600">
+                                <i data-lucide="lock" class="w-3 h-3 mr-1"></i>
+                                Private
+                            </span>
+                            {% else %}
+                            <span class="flex items-center text-green-600">
+                                <i data-lucide="globe" class="w-3 h-3 mr-1"></i>
+                                Public
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+                            <span class="text-2xs text-gray-400">
+                                <i data-lucide="clock" class="w-3 h-3 inline mr-1"></i>
+                                {{ repo.updated_at[:10] if repo.updated_at else 'N/A' }}
+                            </span>
+                            <span class="text-black text-2xs font-medium inline-flex items-center">
+                                View
+                                <i data-lucide="external-link" class="w-3 h-3 ml-1"></i>
+                            </span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-16 bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200">
+                    <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="git-branch" class="w-8 h-8 text-gray-400"></i>
+                    </div>
+                    <h3 class="text-lg font-medium text-gray-900 mb-2">No repositories found</h3>
+                    <p class="text-gray-600 text-sm mb-6 max-w-md mx-auto">
+                        We couldn't retrieve your repositories. Make sure your account is connected and you have repositories on {{ user.platform|capitalize if user and user.platform else 'your platform' }}.
+                    </p>
+                    <a href="/dashboard" class="inline-flex items-center px-4 py-2 bg-black text-white text-sm rounded-lg hover:bg-gray-800 transition-colors">
+                        Back to Dashboard
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if repositories|length > 30 %}
+        <div class="mt-8 flex justify-center">
+            <nav class="flex items-center space-x-2">
+                <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">←</button>
+                <button class="px-3 py-1 bg-black text-white rounded-lg text-sm">1</button>
+                <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">2</button>
+                <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">3</button>
+                <span class="text-gray-400">...</span>
+                <button class="px-3 py-1 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">→</button>
+            </nav>
+        </div>
+        {% endif %}
+    </main>
+
+    <!-- ============================================================
+    BOTTOM NAVIGATION
+    ============================================================ -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
+        <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+        <a href="/explore"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+        <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+    </nav>
+
+    <!-- ============================================================
+    FOOTER - UNIQUEMENT © 2026 Mindus Forge. All rights reserved.
+    ============================================================ -->
+    <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Email Modal -->
+    <div id="emailModal" class="modal-overlay">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3>Add your email address</h3>
+                <button onclick="closeEmailModal()" class="modal-close">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-sm text-gray-600 mb-4">Your email will be used for account notifications and recovery.</p>
+            <input type="email" id="modalEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg mb-4 focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="your@email.com">
+            <div class="flex justify-end gap-3">
+                <button onclick="closeEmailModal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">Cancel</button>
+                <button onclick="saveEmailFromModal()" class="px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors">Save</button>
+            </div>
+        </div>
     </div>
-  </div>
-</div>
 
-<script>
-  let currentPlanType = 'free_tier';
-  let isVip = false;
+    <!-- ============================================================
+    JAVASCRIPT
+    ============================================================ -->
+    <script>
+        let currentPlanType = 'free_tier';
+        let isVip = false;
 
-  function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('open');
-    document.getElementById('sidebarOverlay').classList.toggle('open');
-  }
-  function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('open');
-    document.getElementById('sidebarOverlay').classList.remove('open');
-  }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
-  
-  function initLucide() { 
-    if (window.lucide) lucide.createIcons(); 
-  }
-  
-  // Credit popup functions
-  function openCreditPopup() {
-    document.getElementById('credit-popup').classList.add('show');
-  }
-  function closeCreditPopup() {
-    document.getElementById('credit-popup').classList.remove('show');
-  }
-  
-  // Close popup when clicking outside
-  document.addEventListener('click', function(event) {
-    const popup = document.getElementById('credit-popup');
-    const trigger = document.getElementById('credits-nav-trigger');
-    if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
-      closeCreditPopup();
-    }
-  });
-  
-  // ==================== CREDITS FUNCTIONS ====================
-  async function loadCredits() {
-    try {
-      const response = await fetch('/payments/credits');
-      const data = await response.json();
-      
-      if (data.success) {
-        // Update navbar credits
-        const navCreditsAmount = document.getElementById('nav-credits-amount');
-        const navVipIndicator = document.getElementById('nav-vip-indicator');
-        
-        if (navCreditsAmount) {
-          navCreditsAmount.textContent = data.forge_credits;
+        // ========== SIDEBAR FUNCTIONS ==========
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+            setTimeout(reinitLucide, 100);
         }
-        
-        // Update popup credits
-        const popupCreditsAmount = document.getElementById('popup-credits-amount');
-        if (popupCreditsAmount) {
-          popupCreditsAmount.textContent = data.forge_credits;
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('open');
         }
-        
-        // Update plan badge in popup
-        const popupPlanBadge = document.getElementById('popup-plan-badge');
-        if (popupPlanBadge) {
-          if (data.is_vip) {
-            popupPlanBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
-            popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
-            navVipIndicator.style.display = 'inline-block';
-            isVip = true;
-          } else {
-            popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
-            popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
-            navVipIndicator.style.display = 'none';
-            isVip = false;
-          }
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+        function initLucide() {
+            if (window.lucide) lucide.createIcons();
         }
-        
-        currentPlanType = data.plan_type || 'free_tier';
-        
-        // Show upgrade message only for free tier users
-        const upgradeMessageContainer = document.getElementById('upgrade-message-container');
-        if (upgradeMessageContainer) {
-          if (currentPlanType === 'free_tier' || (data.forge_credits <= 5 && !isVip)) {
-            upgradeMessageContainer.style.display = 'block';
-          } else {
-            upgradeMessageContainer.style.display = 'none';
-          }
+
+        function reinitLucide() {
+            setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
         }
-      }
-    } catch (error) {
-      console.error('Error loading credits:', error);
-    }
-  }
-  
-  // Refresh credits periodically (every 30 seconds)
-  let creditsInterval = null;
-  function startCreditsRefresh() {
-    if (creditsInterval) clearInterval(creditsInterval);
-    creditsInterval = setInterval(() => {
-      loadCredits();
-    }, 30000);
-  }
-  
-  // ==================== EMAIL FUNCTIONS ====================
-  function openEmailModal() {
-    document.getElementById('emailModal').classList.add('show');
-  }
-  
-  function closeEmailModal() {
-    document.getElementById('emailModal').classList.remove('show');
-    document.getElementById('modalEmail').value = '';
-  }
-  
-  async function saveEmailFromModal() {
-    const email = document.getElementById('modalEmail').value.trim();
-    if (!email || !email.includes('@')) {
-      alert('Please enter a valid email address');
-      return;
-    }
-    
-    try {
-      const response = await fetch('/api/user/email', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email })
-      });
-      const data = await response.json();
-      
-      if (data.success) {
-        alert('Email saved successfully!');
-        closeEmailModal();
-        location.reload();
-      } else {
-        alert('Error: ' + (data.error || 'Could not save email'));
-      }
-    } catch (error) {
-      alert('Error saving email');
-    }
-  }
-  
-  async function checkEmailStatus() {
-    try {
-      const response = await fetch('/api/user/email');
-      const data = await response.json();
-      
-      const sidebarEmail = document.getElementById('sidebar-email');
-      
-      if (data.email && data.email !== '' && !data.needs_update) {
-        if (sidebarEmail) {
-          sidebarEmail.innerHTML = escapeHtml(data.email);
+
+        // ========== CREDIT POPUP ==========
+        function openCreditPopup() {
+            document.getElementById('credit-popup').classList.add('show');
+            setTimeout(reinitLucide, 50);
         }
-      } else {
-        if (sidebarEmail) {
-          sidebarEmail.innerHTML = '<span class="text-amber-600">Email required</span>';
+
+        function closeCreditPopup() {
+            document.getElementById('credit-popup').classList.remove('show');
         }
-      }
-      
-      if (window.lucide) lucide.createIcons();
-    } catch (error) {
-      console.error('Error checking email status:', error);
-    }
-  }
-  
-  function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-  
-  // Search filter functionality
-  const searchInput = document.getElementById('search-input');
-  if (searchInput) {
-    searchInput.addEventListener('input', function() {
-      const searchTerm = this.value.toLowerCase();
-      const repoCards = document.querySelectorAll('.repo-card');
-      
-      repoCards.forEach(card => {
-        const repoName = card.querySelector('h3')?.innerText.toLowerCase() || '';
-        const repoDesc = card.querySelector('.text-gray-600')?.innerText.toLowerCase() || '';
-        
-        if (repoName.includes(searchTerm) || repoDesc.includes(searchTerm)) {
-          card.style.display = 'block';
-        } else {
-          card.style.display = 'none';
+
+        document.addEventListener('click', function(event) {
+            const popup = document.getElementById('credit-popup');
+            const trigger = document.getElementById('credits-nav-trigger');
+            if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+                closeCreditPopup();
+            }
+        });
+
+        // ========== CREDITS ==========
+        async function loadCredits() {
+            try {
+                const response = await fetch('/payments/credits');
+                const data = await response.json();
+
+                if (data.success) {
+                    const navCreditsAmount = document.getElementById('nav-credits-amount');
+                    const navVipIndicator = document.getElementById('nav-vip-indicator');
+
+                    if (navCreditsAmount) navCreditsAmount.textContent = data.forge_credits;
+
+                    const popupCreditsAmount = document.getElementById('popup-credits-amount');
+                    if (popupCreditsAmount) popupCreditsAmount.textContent = data.forge_credits;
+
+                    const popupPlanBadge = document.getElementById('popup-plan-badge');
+                    if (popupPlanBadge) {
+                        if (data.is_vip) {
+                            popupPlanBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
+                            popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
+                            navVipIndicator.style.display = 'inline-block';
+                            isVip = true;
+                        } else {
+                            popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
+                            popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
+                            navVipIndicator.style.display = 'none';
+                            isVip = false;
+                        }
+                    }
+
+                    currentPlanType = data.plan_type || 'free_tier';
+
+                    const upgradeMessageContainer = document.getElementById('upgrade-message-container');
+                    if (upgradeMessageContainer) {
+                        if (currentPlanType === 'free_tier' || (data.forge_credits <= 5 && !isVip)) {
+                            upgradeMessageContainer.style.display = 'block';
+                        } else {
+                            upgradeMessageContainer.style.display = 'none';
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading credits:', error);
+            }
         }
-      });
-    });
-  }
-  
-  // Event listener for credits nav trigger
-  document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openCreditPopup();
-  });
-  
-  // Re-init Lucide after popup opens
-  function reinitLucide() {
-    setTimeout(() => {
-      if (window.lucide) lucide.createIcons();
-    }, 50);
-  }
-  
-  // Observer to reinit Lucide when popup opens
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      if (mutation.attributeName === 'class') {
-        const popup = document.getElementById('credit-popup');
-        if (popup && popup.classList.contains('show')) {
-          reinitLucide();
+
+        let creditsInterval = null;
+
+        function startCreditsRefresh() {
+            if (creditsInterval) clearInterval(creditsInterval);
+            creditsInterval = setInterval(() => { loadCredits(); }, 30000);
         }
-      }
-    });
-  });
-  const popupElement = document.getElementById('credit-popup');
-  if (popupElement) {
-    observer.observe(popupElement, { attributes: true });
-  }
-  
-  window.addEventListener('load', () => {
-    initLucide();
-    checkEmailStatus();
-    loadCredits();
-    startCreditsRefresh();
-  });
-  setTimeout(initLucide, 100);
-  setTimeout(initLucide, 300);
-</script>
+
+        // ========== EMAIL FUNCTIONS ==========
+        function openEmailModal() {
+            document.getElementById('emailModal').classList.add('show');
+        }
+
+        function closeEmailModal() {
+            document.getElementById('emailModal').classList.remove('show');
+            document.getElementById('modalEmail').value = '';
+        }
+
+        async function saveEmailFromModal() {
+            const email = document.getElementById('modalEmail').value.trim();
+            if (!email || !email.includes('@')) {
+                alert('Please enter a valid email address');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/user/email', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('Email saved successfully!');
+                    closeEmailModal();
+                    location.reload();
+                } else {
+                    alert('Error: ' + (data.error || 'Could not save email'));
+                }
+            } catch (error) {
+                alert('Error saving email');
+            }
+        }
+
+        async function checkEmailStatus() {
+            try {
+                const response = await fetch('/api/user/email');
+                const data = await response.json();
+
+                const sidebarEmail = document.getElementById('sidebar-email');
+
+                if (data.email && data.email !== '' && !data.needs_update) {
+                    if (sidebarEmail) {
+                        sidebarEmail.innerHTML = escapeHtml(data.email);
+                    }
+                } else {
+                    if (sidebarEmail) {
+                        sidebarEmail.innerHTML = '<span class="text-amber-600">Email required</span>';
+                    }
+                }
+
+                if (window.lucide) lucide.createIcons();
+            } catch (error) {
+                console.error('Error checking email status:', error);
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ========== SEARCH FILTER ==========
+        const searchInput = document.getElementById('search-input');
+        if (searchInput) {
+            searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase();
+                const repoCards = document.querySelectorAll('.repo-card');
+
+                repoCards.forEach(card => {
+                    const repoName = card.querySelector('h3')?.innerText.toLowerCase() || '';
+                    const repoDesc = card.querySelector('.text-gray-600')?.innerText.toLowerCase() || '';
+
+                    if (repoName.includes(searchTerm) || repoDesc.includes(searchTerm)) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        }
+
+        // ========== MESSAGES BADGE UPDATE ==========
+        async function updateMessageBadge() {
+            try {
+                const response = await fetch('/api/messages/unread-count');
+                const data = await response.json();
+                if (data.success) {
+                    const count = data.count;
+
+                    const navBadge = document.getElementById('nav-msg-badge');
+                    if (navBadge) {
+                        navBadge.textContent = count > 0 ? count : '0';
+                        navBadge.classList.toggle('hidden', count === 0);
+                    }
+
+                    const sidebarBadge = document.getElementById('sidebar-msg-badge');
+                    if (sidebarBadge) {
+                        sidebarBadge.textContent = count > 0 ? count : '0';
+                        sidebarBadge.classList.toggle('hidden', count === 0);
+                    }
+
+                    const bottomBadge = document.getElementById('bottom-msg-badge');
+                    if (bottomBadge) {
+                        bottomBadge.textContent = count > 0 ? count : '0';
+                        bottomBadge.classList.toggle('hidden', count === 0);
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating message badge:', error);
+            }
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openCreditPopup();
+        });
+
+        // ========== MUTATION OBSERVER ==========
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.attributeName === 'class') {
+                    const popup = document.getElementById('credit-popup');
+                    if (popup && popup.classList.contains('show')) reinitLucide();
+                }
+            });
+        });
+        const popupElement = document.getElementById('credit-popup');
+        if (popupElement) observer.observe(popupElement, { attributes: true });
+
+        // ========== INITIALISATION ==========
+        window.addEventListener('load', () => {
+            initLucide();
+            checkEmailStatus();
+            loadCredits();
+            startCreditsRefresh();
+            updateMessageBadge();
+            setInterval(updateMessageBadge, 30000);
+        });
+
+        setTimeout(initLucide, 100);
+        setTimeout(initLucide, 300);
+    </script>
 
 </body>
 </html>
