@@ -140,6 +140,115 @@
         }
         .profile-card:hover { border-color:rgba(0,0,0,0.08); }
 
+        /* ===== Sidebar ===== */
+        .sidebar {
+            position:fixed;
+            top:0;
+            right:-400px;
+            width:350px;
+            height:100vh;
+            background:rgba(255,255,255,0.98);
+            backdrop-filter:blur(20px);
+            border-left:1px solid rgba(0,0,0,0.05);
+            box-shadow:-10px 0 30px rgba(0,0,0,0.1);
+            transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index:50;
+            padding:2rem 1.5rem;
+            overflow-y:auto;
+            display:flex;
+            flex-direction:column;
+        }
+        .sidebar.open { right:0; }
+        .sidebar-overlay {
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.3);
+            backdrop-filter:blur(4px);
+            z-index:40;
+            opacity:0;
+            visibility:hidden;
+            transition:all 0.3s ease;
+        }
+        .sidebar-overlay.open { opacity:1; visibility:visible; }
+
+        .sidebar-link {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.75rem 1rem;
+            border-radius:0.75rem;
+            transition:all 0.2s;
+            color:#374151;
+            text-decoration:none;
+        }
+        .sidebar-link:hover {
+            background:#f3f4f6;
+        }
+        .sidebar-link i {
+            flex-shrink:0;
+            width:1.25rem;
+            height:1.25rem;
+        }
+        .sidebar-divider {
+            height:1px;
+            background:linear-gradient(to right, transparent, #e5e7eb, transparent);
+            margin:0.75rem 0;
+        }
+
+        .admin-link {
+            background:linear-gradient(135deg, #1e293b, #0f172a);
+            color:white !important;
+            margin-top:0.5rem;
+            margin-bottom:0.5rem;
+            border-radius:12px;
+        }
+        .admin-link:hover {
+            background:linear-gradient(135deg, #334155, #1e293b);
+            transform:translateX(4px);
+        }
+        .admin-link i { color:#f59e0b; }
+
+        .contact-link {
+            background:linear-gradient(135deg, #059669, #047857);
+            color:white !important;
+            margin-top:0.5rem;
+            margin-bottom:0.5rem;
+            border-radius:12px;
+        }
+        .contact-link:hover {
+            background:linear-gradient(135deg, #10b981, #059669);
+            transform:translateX(4px);
+        }
+        .contact-link i { color:#a7f3d0; }
+
+        .messages-link {
+            background:linear-gradient(135deg, #3b82f6, #2563eb);
+            color:white !important;
+            margin-top:0.5rem;
+            margin-bottom:0.5rem;
+            border-radius:12px;
+        }
+        .messages-link:hover {
+            background:linear-gradient(135deg, #4f8fff, #3b82f6);
+            transform:translateX(4px);
+        }
+        .messages-link i { color:#a7f3d0; }
+        .messages-link .msg-badge-small {
+            background:#ef4444;
+            color:white;
+            font-size:0.55rem;
+            font-weight:600;
+            padding:0.1rem 0.4rem;
+            border-radius:9999px;
+            margin-left:auto;
+            min-width:18px;
+            text-align:center;
+        }
+        .messages-link .msg-badge-small.hidden { display:none; }
+
         /* edit icons */
         .section-header {
             display:flex;
@@ -218,13 +327,138 @@
         @media (max-width:480px) {
             .bottom-nav a { font-size:9px; }
             .bottom-nav a i { width:20px; height:20px; }
+            .sidebar { width:300px; right:-340px; padding:1.5rem 1rem; }
+        }
+        @media (max-width:640px) {
+            .sidebar { width:280px; right:-300px; padding:1rem 0.75rem; }
         }
     </style>
 </head>
 <body>
 
     <!-- ============================================================
-    TOP NAVBAR (sticky)
+    SIDEBAR OVERLAY
+    ============================================================ -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- ============================================================
+    SIDEBAR
+    ============================================================ -->
+    <div id="sidebar" class="sidebar">
+        <div class="flex justify-between items-center mb-6 flex-shrink-0">
+            <div class="flex items-center">
+                <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+                    <span class="text-white font-bold text-sm">MF</span>
+                </div>
+                <span class="ml-3 font-semibold text-gray-900">Menu</span>
+            </div>
+            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+            </button>
+        </div>
+
+        <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
+            <div class="flex-shrink-0">
+                <img id="sidebar-avatar" src="" alt="Avatar" class="w-10 h-10 rounded-full" style="display:none;">
+                <div id="sidebar-avatar-placeholder" class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold">U</div>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
+                <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
+            </div>
+        </div>
+
+        <div class="sidebar-content flex-1 overflow-y-auto pb-4">
+            <div class="space-y-1">
+                <a href="/dashboard" class="sidebar-link">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Dashboard</span>
+                </a>
+                <a href="/mindus_forge" class="sidebar-link">
+                    <i data-lucide="hammer" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Mindus Forge</span>
+                </a>
+                <a href="/all_project" class="sidebar-link">
+                    <i data-lucide="folder" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">My Projects</span>
+                </a>
+                <a href="/explore" class="sidebar-link">
+                    <i data-lucide="compass" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Explore Hub</span>
+                </a>
+                <a href="/credits" class="sidebar-link">
+                    <i data-lucide="coins" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Credits</span>
+                </a>
+                <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
+                    <i data-lucide="crown" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">VIP Access</span>
+                </a>
+                
+                <div class="sidebar-divider"></div>
+
+                <a href="/profile" class="sidebar-link bg-blue-50 text-blue-700 font-medium">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">My Profile</span>
+                </a>
+
+                <a href="/messages" class="messages-link sidebar-link" id="sidebar-messages-link">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Messages</span>
+                    <span id="sidebar-msg-badge" class="msg-badge-small hidden">0</span>
+                </a>
+
+                <a href="/contact" class="contact-link sidebar-link">
+                    <i data-lucide="mail" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Contact Support</span>
+                    <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
+                </a>
+                
+                <a href="/admin" class="admin-link sidebar-link">
+                    <i data-lucide="shield" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Admin Panel</span>
+                    <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
+                </a>
+                
+                <div class="sidebar-divider"></div>
+
+                <a href="/parametre" class="sidebar-link">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Settings</span>
+                </a>
+                <a href="/api-keys" class="sidebar-link">
+                    <i data-lucide="key" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">API Keys</span>
+                </a>
+                <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Token Guide</span>
+                </a>
+                <a href="/documentation" class="sidebar-link">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Documentation</span>
+                </a>
+                <a href="/about" class="sidebar-link">
+                    <i data-lucide="info" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">About</span>
+                </a>
+                <a href="/pricing" class="sidebar-link">
+                    <i data-lucide="credit-card" class="w-5 h-5"></i>
+                    <span class="text-sm font-medium">Pricing</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sidebar-footer flex-shrink-0 pt-4 border-t border-gray-200 mt-2">
+            <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+                <span class="text-sm font-medium">Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    TOP NAVBAR (sticky) - Menu icon instead of Settings
     ============================================================ -->
     <nav class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-black/5 px-4 h-14 flex items-center justify-between">
         <button onclick="history.back()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Back">
@@ -238,9 +472,10 @@
                    onkeydown="if(event.key==='Enter') performSearch()" />
         </div>
 
-        <a href="/profile/settings" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Settings">
-            <i data-lucide="settings" class="w-5 h-5 text-gray-700"></i>
-        </a>
+        <!-- Menu icon to open sidebar -->
+        <button onclick="toggleSidebar()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Menu">
+            <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+        </button>
     </nav>
 
     <!-- ============================================================
@@ -249,7 +484,7 @@
     <main class="max-w-md mx-auto px-4 py-4 space-y-5">
 
         <!-- ==========================================================
-        HERO LAYER (cover + avatar)
+        HERO LAYER (cover + avatar) - with edit pencil
         ========================================================== -->
         <div class="relative profile-card overflow-hidden">
             <!-- cover -->
@@ -264,11 +499,15 @@
                 <div id="cover-upload-progress" class="absolute bottom-10 right-2 bg-black/70 px-3 py-1 rounded-md text-white text-xs hidden">
                     <div class="flex items-center gap-2"><span id="cover-progress-fill" class="block w-16 h-1 bg-white/20 rounded-full overflow-hidden"><span class="block h-full bg-blue-400 w-0 transition-all"></span></span><span>Uploading</span></div>
                 </div>
+                <!-- Pencil icon for cover edit - opens profile edit panel -->
+                <button id="cover-edit-btn" class="absolute top-2 right-2 bg-white/80 backdrop-blur p-1.5 rounded-full shadow-md hover:bg-white transition opacity-0 group-hover:opacity-100" style="display:none;" onclick="openProfileEditPanel()">
+                    <i data-lucide="pencil" class="w-4 h-4 text-gray-700"></i>
+                </button>
             </div>
 
             <!-- avatar (overlapping bottom-left) -->
             <div class="relative px-4 -mt-12 flex items-end gap-4 pb-3">
-                <div id="avatar-container" class="relative">
+                <div id="avatar-container" class="relative group">
                     <img id="profile-avatar-img" src="" alt="Avatar" class="w-20 h-20 rounded-full avatar-ring object-cover bg-gray-200" style="display:none;" />
                     <div id="profile-avatar-placeholder" class="w-20 h-20 rounded-full avatar-ring bg-gray-300 flex items-center justify-center text-3xl font-bold text-gray-600">U</div>
                     <!-- avatar edit (own) -->
@@ -280,6 +519,10 @@
                         <span id="avatar-progress-fill" class="inline-block w-12 h-1 bg-white/20 rounded-full overflow-hidden align-middle"><span class="block h-full bg-blue-400 w-0 transition-all"></span></span>
                         <span class="ml-1">Uploading</span>
                     </div>
+                    <!-- Pencil icon for avatar edit -->
+                    <button id="avatar-edit-btn" class="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 border border-gray-200 shadow-sm hover:bg-gray-100 transition" style="display:none;" onclick="openProfileEditPanel()">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5 text-gray-600"></i>
+                    </button>
                 </div>
 
                 <!-- name + headline -->
@@ -295,6 +538,10 @@
                         <span id="profile-connections" class="text-blue-600 font-medium flex items-center gap-1 cursor-pointer hover:underline"><i data-lucide="users" class="w-3.5 h-3.5"></i><span id="connections-count">0</span> connections</span>
                         <span id="presence-status" class="text-gray-500 flex items-center gap-1"><span id="presence-dot" class="w-2 h-2 rounded-full inline-block bg-gray-300"></span><span id="presence-text">Offline</span></span>
                     </div>
+                    <!-- Edit profile button -->
+                    <button id="edit-profile-btn" class="mt-2 text-xs text-blue-600 font-medium hover:underline flex items-center gap-1" style="display:none;" onclick="openProfileEditPanel()">
+                        <i data-lucide="pencil" class="w-3 h-3"></i> Edit Profile
+                    </button>
                 </div>
             </div>
         </div>
@@ -315,14 +562,16 @@
         </div>
 
         <!-- ==========================================================
-        OPEN TO WORK (status)
+        OPEN TO WORK (status) - with pencil
         ========================================================== -->
         <div class="bg-emerald-50/60 rounded-xl px-4 py-3 border border-emerald-100/60 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <span class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">Open to work</span>
                 <span class="text-sm text-gray-600">Frontend · React</span>
             </div>
-            <i data-lucide="pencil" class="w-4 h-4 text-gray-400 hover:text-gray-600 cursor-pointer"></i>
+            <button class="text-gray-400 hover:text-gray-600 transition" onclick="openProfileEditPanel()">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
         </div>
 
         <!-- ==========================================================
@@ -332,6 +581,9 @@
             <div class="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
                 <i data-lucide="eye-off" class="w-4 h-4 text-gray-400"></i>
                 <span>Private suggestions</span>
+                <button class="ml-auto text-gray-400 hover:text-gray-600 transition" onclick="openProfileEditPanel()">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
             </div>
             <div class="carousel-track scrollbar-hide" id="people-list">
                 <!-- dynamically populated -->
@@ -343,6 +595,12 @@
         ANALYTICS DASHBOARD
         ========================================================== -->
         <div class="profile-card p-4">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-medium text-gray-700">Analytics</span>
+                <button class="text-gray-400 hover:text-gray-600 transition" onclick="openProfileEditPanel()">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
             <div class="grid grid-cols-3 gap-2 text-center">
                 <div><div class="text-lg font-bold text-gray-800" id="stat-views">0</div><div class="text-[11px] text-gray-500">Profile views</div></div>
                 <div><div class="text-lg font-bold text-gray-800" id="stat-impressions">0</div><div class="text-[11px] text-gray-500">Post impressions</div></div>
@@ -351,10 +609,16 @@
         </div>
 
         <!-- ==========================================================
-        ABOUT
+        ABOUT - with pencil
         ========================================================== -->
         <div id="about-section" class="profile-card p-4">
-            <div class="section-header"><h2 class="section-title"><i data-lucide="user" class="w-4 h-4"></i>About</h2><span class="edit-icon" id="edit-about-icon" onclick="toggleInlineEdit('about')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span></div>
+            <div class="section-header">
+                <h2 class="section-title"><i data-lucide="user" class="w-4 h-4"></i>About</h2>
+                <div class="flex items-center gap-1">
+                    <span class="edit-icon" id="edit-about-icon" onclick="toggleInlineEdit('about')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span>
+                    <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
+                </div>
+            </div>
             <p id="profile-bio" class="text-gray-700 text-sm leading-relaxed">Loading...</p>
             <div id="inline-edit-about" class="inline-edit">
                 <textarea id="edit-bio-input" rows="4" placeholder="Tell us about yourself..."></textarea>
@@ -363,10 +627,16 @@
         </div>
 
         <!-- ==========================================================
-        EXPERIENCE
+        EXPERIENCE - with pencil
         ========================================================== -->
         <div id="experience-section" class="profile-card p-4">
-            <div class="section-header"><h2 class="section-title"><i data-lucide="briefcase" class="w-4 h-4"></i>Experience</h2><span class="edit-icon" id="edit-experience-icon" onclick="toggleInlineEdit('experience')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span></div>
+            <div class="section-header">
+                <h2 class="section-title"><i data-lucide="briefcase" class="w-4 h-4"></i>Experience</h2>
+                <div class="flex items-center gap-1">
+                    <span class="edit-icon" id="edit-experience-icon" onclick="toggleInlineEdit('experience')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span>
+                    <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
+                </div>
+            </div>
             <div id="experience-list"><div class="text-sm text-gray-400">Loading experiences...</div></div>
             <div id="inline-edit-experience" class="inline-edit">
                 <input type="text" id="edit-exp-company" placeholder="Company" />
@@ -380,10 +650,16 @@
         </div>
 
         <!-- ==========================================================
-        EDUCATION
+        EDUCATION - with pencil
         ========================================================== -->
         <div id="education-section" class="profile-card p-4">
-            <div class="section-header"><h2 class="section-title"><i data-lucide="graduation-cap" class="w-4 h-4"></i>Education</h2><span class="edit-icon" id="edit-education-icon" onclick="toggleInlineEdit('education')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span></div>
+            <div class="section-header">
+                <h2 class="section-title"><i data-lucide="graduation-cap" class="w-4 h-4"></i>Education</h2>
+                <div class="flex items-center gap-1">
+                    <span class="edit-icon" id="edit-education-icon" onclick="toggleInlineEdit('education')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span>
+                    <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
+                </div>
+            </div>
             <div id="education-list"><div class="text-sm text-gray-400">Loading education...</div></div>
             <div id="inline-edit-education" class="inline-edit">
                 <input type="text" id="edit-edu-school" placeholder="School" />
@@ -398,10 +674,16 @@
         </div>
 
         <!-- ==========================================================
-        SKILLS
+        SKILLS - with pencil
         ========================================================== -->
         <div id="skills-section" class="profile-card p-4">
-            <div class="section-header"><h2 class="section-title"><i data-lucide="cpu" class="w-4 h-4"></i>Skills</h2><span class="edit-icon" id="edit-skills-icon" onclick="toggleInlineEdit('skills')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span></div>
+            <div class="section-header">
+                <h2 class="section-title"><i data-lucide="cpu" class="w-4 h-4"></i>Skills</h2>
+                <div class="flex items-center gap-1">
+                    <span class="edit-icon" id="edit-skills-icon" onclick="toggleInlineEdit('skills')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span>
+                    <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
+                </div>
+            </div>
             <div id="skills-list"><div class="text-sm text-gray-400">Loading skills...</div></div>
             <div id="inline-edit-skills" class="inline-edit">
                 <input type="text" id="edit-skill-name" placeholder="Skill name (e.g. Python)" />
@@ -410,10 +692,16 @@
         </div>
 
         <!-- ==========================================================
-        RECOMMENDATIONS
+        RECOMMENDATIONS - with pencil
         ========================================================== -->
         <div id="recommendations-section" class="profile-card p-4">
-            <div class="section-header"><h2 class="section-title"><i data-lucide="star" class="w-4 h-4"></i>Recommendations</h2><span class="edit-icon" id="edit-recommendations-icon" onclick="toggleInlineEdit('recommendations')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span></div>
+            <div class="section-header">
+                <h2 class="section-title"><i data-lucide="star" class="w-4 h-4"></i>Recommendations</h2>
+                <div class="flex items-center gap-1">
+                    <span class="edit-icon" id="edit-recommendations-icon" onclick="toggleInlineEdit('recommendations')"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span>
+                    <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
+                </div>
+            </div>
             <div id="recommendations-list"><div class="text-sm text-gray-400">Loading recommendations...</div></div>
             <div id="inline-edit-recommendations" class="inline-edit">
                 <textarea id="edit-rec-content" rows="3" placeholder="Write a recommendation..."></textarea>
@@ -425,7 +713,10 @@
         NETWORK INFO (mutual / shared)
         ========================================================== -->
         <div id="network-info" class="profile-card p-4">
-            <div class="section-header"><h2 class="section-title"><i data-lucide="network" class="w-4 h-4"></i>Network</h2></div>
+            <div class="section-header">
+                <h2 class="section-title"><i data-lucide="network" class="w-4 h-4"></i>Network</h2>
+                <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            </div>
             <div id="network-content"><div class="text-sm text-gray-400">Loading network info...</div></div>
         </div>
 
@@ -447,6 +738,11 @@
     <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
 
     <!-- ============================================================
+    INCLUDE PROFILE EDIT PANEL
+    ============================================================ -->
+    {% include 'profile_edit.html' %}
+
+    <!-- ============================================================
     JAVASCRIPT — ORIGINAL LOGIC PRESERVED & ADAPTED
     ============================================================ -->
     <script>
@@ -460,10 +756,29 @@
         let activeInlineEdit = null;
 
         // ============================================================
-        // SIDEBAR / NAV FUNCTIONS (no sidebar in this layout, but keep for compatibility)
+        // SIDEBAR FUNCTIONS
         // ============================================================
-        function toggleSidebar() { /* kept for legacy calls */ }
-        function closeSidebar() { /* kept for legacy calls */ }
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+            setTimeout(reinitLucide, 100);
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('open');
+        }
+
+        // ============================================================
+        // PROFILE EDIT PANEL
+        // ============================================================
+        function openProfileEditPanel() {
+            if (window.ProfileEditPanel) {
+                window.ProfileEditPanel.openPanel();
+            } else {
+                showToast('Edit panel not available. Please try again.', 'error');
+            }
+        }
 
         // ============================================================
         // LUCIDE INIT
@@ -530,6 +845,8 @@
 
                     renderProfile(data.profile);
                     updateUploadButtonsVisibility();
+                    updateEditButtonsVisibility();
+                    updateSidebarUserInfo(data.profile);
                     return data.profile;
                 } else {
                     console.error('Error loading profile:', data.error);
@@ -636,6 +953,7 @@
 
             // --- UPLOAD BUTTONS ---
             updateUploadButtonsVisibility();
+            updateEditButtonsVisibility();
 
             setTimeout(initLucide, 100);
         }
@@ -753,7 +1071,7 @@
         }
 
         // ============================================================
-        // UPLOAD BUTTONS VISIBILITY
+        // UPDATE VISIBILITY
         // ============================================================
         function updateUploadButtonsVisibility() {
             const avatarUpload = document.getElementById('avatar-upload-container');
@@ -765,6 +1083,38 @@
                 avatarUpload.style.display = 'none';
                 coverUpload.style.display = 'none';
             }
+        }
+
+        function updateEditButtonsVisibility() {
+            const editProfileBtn = document.getElementById('edit-profile-btn');
+            const avatarEditBtn = document.getElementById('avatar-edit-btn');
+            const coverEditBtn = document.getElementById('cover-edit-btn');
+
+            if (isOwnProfile) {
+                if (editProfileBtn) editProfileBtn.style.display = 'inline-flex';
+                if (avatarEditBtn) avatarEditBtn.style.display = 'flex';
+                if (coverEditBtn) coverEditBtn.style.display = 'flex';
+            } else {
+                if (editProfileBtn) editProfileBtn.style.display = 'none';
+                if (avatarEditBtn) avatarEditBtn.style.display = 'none';
+                if (coverEditBtn) coverEditBtn.style.display = 'none';
+            }
+        }
+
+        function updateSidebarUserInfo(profile) {
+            const avatarImg = document.getElementById('sidebar-avatar');
+            const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
+            if (profile.avatar_url) {
+                avatarImg.src = profile.avatar_url;
+                avatarImg.style.display = 'block';
+                avatarPlaceholder.style.display = 'none';
+            } else {
+                avatarImg.style.display = 'none';
+                avatarPlaceholder.style.display = 'flex';
+                avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+            }
+            document.getElementById('sidebar-name').textContent = profile.name || 'User';
+            document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
         }
 
         // ============================================================
@@ -934,9 +1284,14 @@
                 if (data.success) {
                     const count = data.count;
                     const badge = document.getElementById('nav-msg-badge');
+                    const sidebarBadge = document.getElementById('sidebar-msg-badge');
                     if (badge) {
                         badge.textContent = count > 0 ? count : '0';
                         badge.classList.toggle('hidden', count === 0);
+                    }
+                    if (sidebarBadge) {
+                        sidebarBadge.textContent = count > 0 ? count : '0';
+                        sidebarBadge.classList.toggle('hidden', count === 0);
                     }
                 }
             } catch (error) {
@@ -966,6 +1321,11 @@
 
         setTimeout(initLucide, 100);
         setTimeout(initLucide, 300);
+
+        // Close sidebar on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeSidebar();
+        });
     </script>
 
 </body>
