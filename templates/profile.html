@@ -229,6 +229,57 @@
             flex-shrink: 0;
         }
 
+        /* Upload Avatar Button */
+        .avatar-upload-btn {
+            position: absolute;
+            bottom: 4px;
+            right: 4px;
+            background: #0a66c2;
+            color: white;
+            border: 2px solid white;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+        .avatar-upload-btn:hover {
+            background: #004182;
+            transform: scale(1.05);
+        }
+        .avatar-upload-btn input {
+            display: none;
+        }
+
+        /* Cover Upload Button */
+        .cover-upload-btn {
+            position: absolute;
+            bottom: 12px;
+            right: 16px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 12px;
+            backdrop-filter: blur(4px);
+        }
+        .cover-upload-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+        }
+        .cover-upload-btn input {
+            display: none;
+        }
+
         .platform-badge {
             display: inline-flex;
             align-items: center;
@@ -499,6 +550,64 @@
         }
 
         /* ============================================================
+           ÉDITION INLINE
+           ============================================================ */
+        .inline-edit {
+            display: none;
+            margin-top: 12px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .inline-edit.active {
+            display: block;
+        }
+        .inline-edit textarea, .inline-edit input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.2s;
+            background: white;
+        }
+        .inline-edit textarea:focus, .inline-edit input:focus {
+            outline: none;
+            border-color: #0a66c2;
+            box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.1);
+        }
+        .inline-edit .edit-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .inline-edit .edit-actions button {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+        .inline-edit .edit-actions .save-btn {
+            background: #0a66c2;
+            color: white;
+        }
+        .inline-edit .edit-actions .save-btn:hover {
+            background: #004182;
+        }
+        .inline-edit .edit-actions .cancel-btn {
+            background: #e5e7eb;
+            color: #374151;
+        }
+        .inline-edit .edit-actions .cancel-btn:hover {
+            background: #d1d5db;
+        }
+
+        /* ============================================================
            BADGE VIP
            ============================================================ */
         .vip-badge {
@@ -628,6 +737,36 @@
         }
 
         /* ============================================================
+           UPLOAD PROGRESS
+           ============================================================ */
+        .upload-progress {
+            display: none;
+            margin-top: 8px;
+        }
+        .upload-progress.active {
+            display: block;
+        }
+        .upload-progress .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .upload-progress .progress-bar .progress-fill {
+            height: 100%;
+            background: #0a66c2;
+            border-radius: 4px;
+            transition: width 0.3s;
+            width: 0%;
+        }
+        .upload-progress .progress-text {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* ============================================================
            RESPONSIVE
            ============================================================ */
         @media (max-width: 768px) {
@@ -636,6 +775,8 @@
             .cover-image-placeholder { height: 100px; }
             .profile-avatar, .profile-avatar-placeholder { width: 72px; height: 72px; }
             .section-header .edit-icon { opacity: 1 !important; }
+            .avatar-upload-btn { width: 28px; height: 28px; font-size: 12px; bottom: 2px; right: 2px; }
+            .cover-upload-btn { font-size: 10px; padding: 4px 10px; bottom: 8px; right: 10px; }
         }
 
         @media (max-width: 480px) {
@@ -738,6 +879,32 @@
                 padding: 0.4rem 0.7rem;
             }
         }
+
+        /* ============================================================
+           TOAST NOTIFICATION
+           ============================================================ */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 12px 24px;
+            border-radius: 12px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            z-index: 999;
+            animation: slideUp 0.3s ease;
+            max-width: 400px;
+        }
+        .toast-success { background: #22c55e; }
+        .toast-error { background: #ef4444; }
+        .toast-info { background: #3b82f6; }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
     </style>
 </head>
 <body>
@@ -806,7 +973,6 @@
             
             <div class="sidebar-divider"></div>
 
-            <!-- 🆕 LIEN PROFIL DANS LA SIDEBAR (actif) -->
             <a href="/profile" class="sidebar-link bg-blue-50 text-blue-700 font-medium">
                 <i data-lucide="user" class="w-5 h-5"></i>
                 <span class="text-sm font-medium">My Profile</span>
@@ -875,12 +1041,10 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between items-center h-14">
             <div class="flex items-center space-x-4">
-                <!-- Logo -->
                 <a href="/dashboard">
                     <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
                 </a>
                 
-                <!-- Barre de recherche -->
                 <div class="hidden md:flex items-center bg-gray-100 rounded-full px-4 py-1.5 w-64 transition-all focus-within:ring-2 focus-within:ring-blue-500 focus-within:bg-white">
                     <i data-lucide="search" class="w-4 h-4 text-gray-400 mr-2"></i>
                     <input type="text" id="searchInput" placeholder="Search profiles..." 
@@ -890,30 +1054,25 @@
             </div>
             
             <div class="flex items-center space-x-2">
-                <!-- 🔍 Icône recherche mobile -->
                 <button onclick="window.location.href='/explore'" class="p-2 hover:bg-gray-100 rounded-full transition-colors md:hidden" title="Search">
                     <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
                 </button>
 
-                <!-- 🆕 BOUTON RECHERCHE DE PROFILS -->
                 <a href="/search_profile" class="search-profiles-btn" title="Search profiles">
                     <i data-lucide="users" class="w-4 h-4"></i>
                     <span>Find People</span>
                 </a>
 
-                <!-- 💬 Messages -->
                 <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
                     <i data-lucide="message-circle" class="w-5 h-5"></i>
                     <span id="nav-msg-badge" class="message-badge hidden">0</span>
                 </a>
 
-                <!-- 🔔 Notifications -->
                 <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
                     <i data-lucide="bell" class="w-5 h-5"></i>
                     <span id="notification-count" class="notification-badge hidden">0</span>
                 </button>
 
-                <!-- Menu -->
                 <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
                     <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
                 </button>
@@ -937,17 +1096,43 @@
          ============================================================ -->
     <div id="profile-header" class="profile-card overflow-hidden mb-6">
         <!-- Photo de couverture -->
-        <div id="cover-image" class="cover-image-placeholder" style="background-image: linear-gradient(145deg, #b0c7db, #7f96b0);">
-            <!-- Le style sera mis à jour dynamiquement -->
+        <div id="cover-container" class="relative">
+            <div id="cover-image" class="cover-image-placeholder" style="background-image: linear-gradient(145deg, #b0c7db, #7f96b0);">
+            </div>
+            <!-- Bouton upload cover (visible uniquement sur son propre profil) -->
+            <div id="cover-upload-container" class="cover-upload-btn" style="display:none;">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span>Change Cover</span>
+                <input type="file" id="cover-upload-input" accept="image/*">
+            </div>
+            <!-- Progress cover upload -->
+            <div id="cover-upload-progress" class="upload-progress" style="position:absolute; bottom:50px; right:16px; background:rgba(0,0,0,0.7); padding:8px 14px; border-radius:8px;">
+                <div class="progress-bar">
+                    <div id="cover-progress-fill" class="progress-fill" style="width:0%;"></div>
+                </div>
+                <div class="progress-text" style="color:white;">Uploading...</div>
+            </div>
         </div>
         
         <!-- Info utilisateur -->
         <div class="px-6 pb-6 relative">
             <div class="flex items-end gap-4 -mt-12">
-                <!-- Avatar -->
-                <div id="avatar-container">
+                <!-- Avatar avec upload -->
+                <div id="avatar-container" class="relative">
                     <img id="profile-avatar-img" src="" alt="Avatar" class="profile-avatar" style="display:none;">
                     <div id="profile-avatar-placeholder" class="profile-avatar-placeholder">U</div>
+                    <!-- Bouton upload avatar (visible uniquement sur son propre profil) -->
+                    <div id="avatar-upload-container" class="avatar-upload-btn" style="display:none;">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        <input type="file" id="avatar-upload-input" accept="image/*">
+                    </div>
+                    <!-- Progress avatar upload -->
+                    <div id="avatar-upload-progress" class="upload-progress" style="position:absolute; bottom:-30px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.7); padding:4px 12px; border-radius:6px; white-space:nowrap;">
+                        <div class="progress-bar" style="width:80px;">
+                            <div id="avatar-progress-fill" class="progress-fill" style="width:0%;"></div>
+                        </div>
+                        <div class="progress-text" style="color:white; font-size:10px;">Uploading...</div>
+                    </div>
                 </div>
                 
                 <!-- Nom et titre -->
@@ -1001,11 +1186,19 @@
                         <i data-lucide="user" class="w-5 h-5"></i>
                         About
                     </h2>
-                    <span class="edit-icon" id="edit-about-icon" onclick="editAbout()">
+                    <span class="edit-icon" id="edit-about-icon" onclick="toggleInlineEdit('about')">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
                     </span>
                 </div>
                 <p id="profile-bio" class="text-gray-700 text-sm leading-relaxed">Loading...</p>
+                <!-- Inline Edit About -->
+                <div id="inline-edit-about" class="inline-edit">
+                    <textarea id="edit-bio-input" rows="4" placeholder="Tell us about yourself..."></textarea>
+                    <div class="edit-actions">
+                        <button class="save-btn" onclick="saveInlineEdit('about')">Save</button>
+                        <button class="cancel-btn" onclick="cancelInlineEdit('about')">Cancel</button>
+                    </div>
+                </div>
             </div>
 
             <!-- ========== EXPERIENCE ========== -->
@@ -1015,7 +1208,7 @@
                         <i data-lucide="briefcase" class="w-5 h-5"></i>
                         Experience
                     </h2>
-                    <span class="edit-icon" id="edit-experience-icon" onclick="editExperience()">
+                    <span class="edit-icon" id="edit-experience-icon" onclick="window.location.href='/profile/edit'">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
                     </span>
                 </div>
@@ -1031,7 +1224,7 @@
                         <i data-lucide="graduation-cap" class="w-5 h-5"></i>
                         Education
                     </h2>
-                    <span class="edit-icon" id="edit-education-icon" onclick="editEducation()">
+                    <span class="edit-icon" id="edit-education-icon" onclick="window.location.href='/profile/edit'">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
                     </span>
                 </div>
@@ -1047,7 +1240,7 @@
                         <i data-lucide="hammer" class="w-5 h-5"></i>
                         Generated Projects
                     </h2>
-                    <span class="edit-icon" id="edit-projects-icon" onclick="editProjects()">
+                    <span class="edit-icon" id="edit-projects-icon" onclick="window.location.href='/profile/edit'">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
                     </span>
                 </div>
@@ -1063,7 +1256,7 @@
                         <i data-lucide="star" class="w-5 h-5"></i>
                         Recommendations
                     </h2>
-                    <span class="edit-icon" id="edit-recommendations-icon" onclick="editRecommendations()">
+                    <span class="edit-icon" id="edit-recommendations-icon" onclick="window.location.href='/profile/edit'">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
                     </span>
                 </div>
@@ -1083,7 +1276,7 @@
                         <i data-lucide="cpu" class="w-5 h-5"></i>
                         Skills
                     </h2>
-                    <span class="edit-icon" id="edit-skills-icon" onclick="editSkills()">
+                    <span class="edit-icon" id="edit-skills-icon" onclick="window.location.href='/profile/edit'">
                         <i data-lucide="pencil" class="w-4 h-4"></i>
                     </span>
                 </div>
@@ -1138,7 +1331,7 @@
 {% include 'notifications_panel.html' %}
 
 <!-- ============================================================
-     JAVASCRIPT - LOGIQUE COMPLÈTE
+     JAVASCRIPT - LOGIQUE COMPLÈTE AVEC ÉDITION INLINE ET UPLOAD
      ============================================================ -->
 <script>
     // ============================================================
@@ -1148,6 +1341,7 @@
     let profileUserId = null;
     let isOwnProfile = false;
     let currentProfileData = null;
+    let activeInlineEdit = null;
 
     // ============================================================
     // SIDEBAR FUNCTIONS
@@ -1181,8 +1375,26 @@
         if (query && query.length >= 2) {
             window.location.href = '/search_profile?q=' + encodeURIComponent(query);
         } else if (query) {
-            alert('Please enter at least 2 characters to search.');
+            showToast('Please enter at least 2 characters to search.', 'error');
         }
+    }
+
+    // ============================================================
+    // TOAST NOTIFICATION
+    // ============================================================
+    function showToast(message, type = 'info') {
+        const existing = document.querySelector('.toast');
+        if (existing) existing.remove();
+        
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
     }
 
     // ============================================================
@@ -1218,15 +1430,16 @@
                 renderProfile(data.profile);
                 updateSidebarUserInfo(data.profile);
                 updateEditIconsVisibility();
+                updateUploadButtonsVisibility();
                 return data.profile;
             } else {
                 console.error('Error loading profile:', data.error);
-                showError('Failed to load profile. Please try again.');
+                showToast('Failed to load profile. Please try again.', 'error');
                 return null;
             }
         } catch (error) {
             console.error('Error loading profile:', error);
-            showError('Network error loading profile.');
+            showToast('Network error loading profile.', 'error');
             return null;
         }
     }
@@ -1298,7 +1511,9 @@
         renderActions(profile);
 
         // ========== ABOUT ==========
-        document.getElementById('profile-bio').textContent = profile.bio || 'No bio provided yet.';
+        const bio = profile.bio || 'No bio provided yet.';
+        document.getElementById('profile-bio').textContent = bio;
+        document.getElementById('edit-bio-input').value = bio;
 
         // ========== EXPERIENCE ==========
         renderExperiences(profile.experiences || []);
@@ -1326,13 +1541,14 @@
 
         // Mettre à jour la visibilité des icônes d'édition
         updateEditIconsVisibility();
+        updateUploadButtonsVisibility();
 
         // Reinitialiser les icônes
         setTimeout(initLucide, 100);
     }
 
     // ============================================================
-    // VISIBILITÉ DES ICÔNES D'ÉDITION
+    // VISIBILITÉ DES ÉLÉMENTS D'ÉDITION
     // ============================================================
     function updateEditIconsVisibility() {
         const editIcons = document.querySelectorAll('.edit-icon');
@@ -1345,27 +1561,209 @@
         });
     }
 
+    function updateUploadButtonsVisibility() {
+        const avatarUpload = document.getElementById('avatar-upload-container');
+        const coverUpload = document.getElementById('cover-upload-container');
+        
+        if (isOwnProfile) {
+            avatarUpload.style.display = 'flex';
+            coverUpload.style.display = 'flex';
+        } else {
+            avatarUpload.style.display = 'none';
+            coverUpload.style.display = 'none';
+        }
+    }
+
     // ============================================================
-    // FONCTIONS D'ÉDITION (redirige vers la page d'édition)
+    // ÉDITION INLINE - ABOUT
     // ============================================================
-    function editAbout() {
-        if (isOwnProfile) window.location.href = '/profile/edit';
+    function toggleInlineEdit(section) {
+        if (!isOwnProfile) return;
+        
+        const editDiv = document.getElementById(`inline-edit-${section}`);
+        if (activeInlineEdit === section) {
+            // Fermer
+            editDiv.classList.remove('active');
+            activeInlineEdit = null;
+        } else {
+            // Fermer l'ancien
+            if (activeInlineEdit) {
+                document.getElementById(`inline-edit-${activeInlineEdit}`).classList.remove('active');
+            }
+            // Ouvrir le nouveau
+            editDiv.classList.add('active');
+            activeInlineEdit = section;
+            // Focus sur le textarea
+            const textarea = editDiv.querySelector('textarea');
+            if (textarea) setTimeout(() => textarea.focus(), 100);
+        }
     }
-    function editExperience() {
-        if (isOwnProfile) window.location.href = '/profile/edit';
+
+    async function saveInlineEdit(section) {
+        if (section === 'about') {
+            const bio = document.getElementById('edit-bio-input').value.trim();
+            
+            try {
+                const response = await fetch('/api/profile/me', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ bio: bio })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('profile-bio').textContent = bio || 'No bio provided yet.';
+                    document.getElementById(`inline-edit-${section}`).classList.remove('active');
+                    activeInlineEdit = null;
+                    showToast('Bio updated successfully!', 'success');
+                    // Recharger le profil pour mettre à jour
+                    loadProfile(profileUserId);
+                } else {
+                    showToast('Error: ' + (data.error || 'Could not update bio'), 'error');
+                }
+            } catch (error) {
+                showToast('Network error updating bio.', 'error');
+            }
+        }
     }
-    function editEducation() {
-        if (isOwnProfile) window.location.href = '/profile/edit';
+
+    function cancelInlineEdit(section) {
+        document.getElementById(`inline-edit-${section}`).classList.remove('active');
+        activeInlineEdit = null;
+        // Restaurer la valeur originale
+        if (section === 'about') {
+            document.getElementById('edit-bio-input').value = currentProfileData?.bio || '';
+        }
     }
-    function editProjects() {
-        if (isOwnProfile) window.location.href = '/profile/edit';
-    }
-    function editRecommendations() {
-        if (isOwnProfile) window.location.href = '/profile/edit';
-    }
-    function editSkills() {
-        if (isOwnProfile) window.location.href = '/profile/edit';
-    }
+
+    // ============================================================
+    // UPLOAD AVATAR
+    // ============================================================
+    document.getElementById('avatar-upload-input')?.addEventListener('change', async function(e) {
+        const file = this.files[0];
+        if (!file) return;
+        
+        // Vérifier le type
+        if (!file.type.startsWith('image/')) {
+            showToast('Please select an image file.', 'error');
+            this.value = '';
+            return;
+        }
+        
+        // Vérifier la taille (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('Image too large. Max 5MB.', 'error');
+            this.value = '';
+            return;
+        }
+        
+        const progressDiv = document.getElementById('avatar-upload-progress');
+        const progressFill = document.getElementById('avatar-progress-fill');
+        
+        progressDiv.classList.add('active');
+        progressFill.style.width = '0%';
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        try {
+            // Simuler la progression
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 10;
+                if (progress <= 90) {
+                    progressFill.style.width = progress + '%';
+                }
+            }, 200);
+            
+            const response = await fetch('/api/profile/upload-avatar', {
+                method: 'POST',
+                body: formData
+            });
+            
+            clearInterval(interval);
+            const data = await response.json();
+            
+            if (data.success) {
+                progressFill.style.width = '100%';
+                setTimeout(() => {
+                    progressDiv.classList.remove('active');
+                    showToast('Avatar updated successfully!', 'success');
+                    loadProfile(profileUserId);
+                }, 500);
+            } else {
+                showToast('Error: ' + (data.error || 'Upload failed'), 'error');
+                progressDiv.classList.remove('active');
+            }
+        } catch (error) {
+            showToast('Network error uploading avatar.', 'error');
+            progressDiv.classList.remove('active');
+        }
+        this.value = '';
+    });
+
+    // ============================================================
+    // UPLOAD COVER
+    // ============================================================
+    document.getElementById('cover-upload-input')?.addEventListener('change', async function(e) {
+        const file = this.files[0];
+        if (!file) return;
+        
+        if (!file.type.startsWith('image/')) {
+            showToast('Please select an image file.', 'error');
+            this.value = '';
+            return;
+        }
+        
+        if (file.size > 10 * 1024 * 1024) {
+            showToast('Image too large. Max 10MB.', 'error');
+            this.value = '';
+            return;
+        }
+        
+        const progressDiv = document.getElementById('cover-upload-progress');
+        const progressFill = document.getElementById('cover-progress-fill');
+        
+        progressDiv.classList.add('active');
+        progressFill.style.width = '0%';
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        try {
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 10;
+                if (progress <= 90) {
+                    progressFill.style.width = progress + '%';
+                }
+            }, 200);
+            
+            const response = await fetch('/api/profile/upload-cover', {
+                method: 'POST',
+                body: formData
+            });
+            
+            clearInterval(interval);
+            const data = await response.json();
+            
+            if (data.success) {
+                progressFill.style.width = '100%';
+                setTimeout(() => {
+                    progressDiv.classList.remove('active');
+                    showToast('Cover image updated successfully!', 'success');
+                    loadProfile(profileUserId);
+                }, 500);
+            } else {
+                showToast('Error: ' + (data.error || 'Upload failed'), 'error');
+                progressDiv.classList.remove('active');
+            }
+        } catch (error) {
+            showToast('Network error uploading cover.', 'error');
+            progressDiv.classList.remove('active');
+        }
+        this.value = '';
+    });
 
     // ============================================================
     // RENDU DES ACTIONS
@@ -1375,21 +1773,18 @@
         actionsContainer.innerHTML = '';
 
         if (isOwnProfile) {
-            // Bouton Éditer le profil
             const editBtn = document.createElement('button');
             editBtn.className = 'btn-edit';
             editBtn.innerHTML = '<i data-lucide="pencil" class="w-4 h-4"></i> Edit Profile';
             editBtn.onclick = () => window.location.href = '/profile/edit';
             actionsContainer.appendChild(editBtn);
 
-            // 🆕 Bouton Paramètres de profil
             const settingsBtn = document.createElement('button');
             settingsBtn.className = 'btn-settings';
             settingsBtn.innerHTML = '<i data-lucide="settings" class="w-4 h-4"></i> Settings';
             settingsBtn.onclick = () => window.location.href = '/profile/settings';
             actionsContainer.appendChild(settingsBtn);
 
-            // 🆕 Bouton Rechercher des profils
             const searchBtn = document.createElement('button');
             searchBtn.className = 'btn-search-profiles';
             searchBtn.innerHTML = '<i data-lucide="users" class="w-4 h-4"></i> Find People';
@@ -1397,7 +1792,6 @@
             actionsContainer.appendChild(searchBtn);
 
         } else {
-            // Bouton Message
             const msgBtn = document.createElement('button');
             msgBtn.className = 'btn-primary';
             msgBtn.innerHTML = '<i data-lucide="message-circle" class="w-4 h-4"></i> Message';
@@ -1405,12 +1799,11 @@
                 if (profile.id) {
                     window.location.href = `/messages?user=${profile.id}`;
                 } else {
-                    alert('User ID not available');
+                    showToast('User ID not available', 'error');
                 }
             };
             actionsContainer.appendChild(msgBtn);
 
-            // Bouton Connect / Connected
             const connectBtn = document.createElement('button');
             if (profile.is_connected) {
                 connectBtn.className = 'btn-connect connected';
@@ -1427,16 +1820,14 @@
             }
             actionsContainer.appendChild(connectBtn);
 
-            // Bouton Call (si disponible)
             if (profile.phone) {
                 const callBtn = document.createElement('button');
                 callBtn.className = 'btn-outline';
                 callBtn.innerHTML = '<i data-lucide="phone" class="w-4 h-4"></i> Call';
-                callBtn.onclick = () => alert('Call functionality coming soon');
+                callBtn.onclick = () => showToast('Call functionality coming soon', 'info');
                 actionsContainer.appendChild(callBtn);
             }
 
-            // 🆕 Bouton Rechercher des profils
             const searchBtn = document.createElement('button');
             searchBtn.className = 'btn-search-profiles';
             searchBtn.innerHTML = '<i data-lucide="users" class="w-4 h-4"></i> Find People';
@@ -1688,15 +2079,13 @@
             const data = await response.json();
             
             if (data.success) {
-                alert('Connection request sent successfully!');
-                // Recharger le profil pour mettre à jour l'état
-                loadProfile(userId);
+                showToast('Connection request sent successfully!', 'success');
+                loadProfile(profileUserId);
             } else {
-                alert('Error: ' + (data.error || 'Could not send connection request'));
+                showToast('Error: ' + (data.error || 'Could not send connection request'), 'error');
             }
         } catch (error) {
-            console.error('Error sending connection request:', error);
-            alert('Network error sending connection request.');
+            showToast('Network error sending connection request.', 'error');
         }
     }
 
@@ -1727,57 +2116,29 @@
     }
 
     // ============================================================
-    // AFFICHAGE D'ERREUR
-    // ============================================================
-    function showError(message) {
-        const toast = document.createElement('div');
-        toast.style.cssText = `
-            position: fixed; bottom: 20px; right: 20px; 
-            background: #ef4444; color: white; 
-            padding: 12px 24px; border-radius: 12px; 
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            z-index: 999; font-size: 14px;
-            max-width: 400px;
-        `;
-        toast.textContent = message;
-        document.body.appendChild(toast);
-        setTimeout(() => toast.remove(), 5000);
-    }
-
-    // ============================================================
     // INITIALISATION
     // ============================================================
     window.addEventListener('DOMContentLoaded', () => {
-        // Déterminer quel profil charger
         const pathParts = window.location.pathname.split('/');
         let userId = null;
         
-        // Si on est sur /profile/<id>
         if (pathParts.length === 3 && pathParts[1] === 'profile' && pathParts[2] !== 'edit' && pathParts[2] !== 'settings') {
             userId = parseInt(pathParts[2]);
             if (isNaN(userId)) userId = null;
         }
         
-        // Charger le profil
         loadProfile(userId).then(() => {
             initLucide();
-            
-            // Démarrer le polling des messages
             setInterval(updateMessageBadge, 30000);
             updateMessageBadge();
-            
-            // Le système de notifications est initialisé automatiquement
-            // par le fichier notifications_panel.html inclus ci-dessus
         });
     });
 
-    // Réinitialiser les icônes après chaque mise à jour du DOM
     const observer = new MutationObserver(() => {
         setTimeout(initLucide, 50);
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
-    // Initialiser Lucide au chargement
     setTimeout(initLucide, 100);
     setTimeout(initLucide, 300);
 </script>
