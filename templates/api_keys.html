@@ -1,1619 +1,1532 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
-  <title>API Keys · Mindus Forge</title>
-  <meta name="description" content="Manage your API keys for Mindus Forge">
-  
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <!-- Axios -->
-  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-  
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+    <title>API Keys · Mindus Forge</title>
+    <meta name="description" content="Manage your API keys for Mindus Forge">
 
-    html, body {
-      max-width: 100%;
-      overflow-x: hidden;
-      min-height: 100vh;
-    }
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-      min-height: 100vh;
-      width: 100%;
-      overflow-x: hidden;
-      position: relative;
-    }
+    <style>
+        /* ===== base ===== */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+            min-height:100vh;
+            overflow-x:hidden;
+            padding-bottom:76px; /* bottom nav */
+        }
 
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.35;
-      pointer-events: none;
-      z-index: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    }
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
 
-    body::after {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-      background-image: 
-        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-    }
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
 
-    .content-wrapper {
-      position: relative;
-      z-index: 1;
-    }
+        main, nav, footer { position: relative; z-index: 1; }
 
-    main, nav, footer {
-      position: relative;
-      z-index: 1;
-    }
+        /* ===== bottom nav ===== */
+        .bottom-nav {
+            position:fixed;
+            bottom:0;
+            left:0;
+            right:0;
+            background:rgba(255,255,255,0.92);
+            backdrop-filter:blur(10px);
+            border-top:1px solid rgba(0,0,0,0.06);
+            display:flex;
+            justify-content:space-around;
+            padding:6px 0 env(safe-area-inset-bottom,8px) 0;
+            z-index:40;
+        }
+        .bottom-nav a {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:2px;
+            font-size:10px;
+            font-weight:500;
+            color:#6b7280;
+            text-decoration:none;
+            padding:4px 8px;
+            border-radius:8px;
+            transition:0.2s;
+            position:relative;
+        }
+        .bottom-nav a.active { color:#0a66c2; }
+        .bottom-nav a i { width:22px; height:22px; }
+        .bottom-nav .nav-badge {
+            position:absolute;
+            top:0;
+            right:-2px;
+            background:#ef4444;
+            color:white;
+            font-size:9px;
+            font-weight:600;
+            min-width:16px;
+            height:16px;
+            border-radius:999px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:0 4px;
+            border:2px solid white;
+        }
+        .bottom-nav .nav-badge.hidden { display:none; }
 
-    /* ============================================================
-       STYLES POUR LE SYSTÈME DE NOTIFICATIONS
-       ============================================================ */
-    .notification-badge {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      background: #ef4444;
-      color: white;
-      font-size: 0.6rem;
-      font-weight: 600;
-      padding: 0.1rem 0.3rem;
-      border-radius: 9999px;
-      border: 2px solid white;
-      min-width: 18px;
-      height: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-    }
+        /* ===== Sidebar - Uniform style ===== */
+        .sidebar {
+            position:fixed;
+            top:0;
+            right:-400px;
+            width:350px;
+            height:100vh;
+            background:rgba(255,255,255,0.98);
+            backdrop-filter:blur(20px);
+            border-left:1px solid rgba(0,0,0,0.05);
+            box-shadow:-10px 0 30px rgba(0,0,0,0.1);
+            transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index:50;
+            padding:2rem 1.5rem;
+            overflow-y:auto;
+            display:flex;
+            flex-direction:column;
+        }
+        .sidebar.open { right:0; }
+        .sidebar-overlay {
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.3);
+            backdrop-filter:blur(4px);
+            z-index:40;
+            opacity:0;
+            visibility:hidden;
+            transition:all 0.3s ease;
+        }
+        .sidebar-overlay.open { opacity:1; visibility:visible; }
 
-    .notification-badge.hidden {
-      display: none;
-    }
+        .sidebar-link {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.75rem 1rem;
+            border-radius:0.75rem;
+            transition:all 0.2s;
+            color:#374151;
+            text-decoration:none;
+            font-weight:500;
+            font-size:0.875rem;
+        }
+        .sidebar-link:hover {
+            background:#f3f4f6;
+        }
+        .sidebar-link i {
+            flex-shrink:0;
+            width:1.25rem;
+            height:1.25rem;
+        }
+        .sidebar-link.active-link {
+            background:#f3f4f6;
+            color:#0a66c2;
+            font-weight:600;
+        }
 
-    .notif-bell-btn {
-      position: relative;
-      padding: 0.5rem;
-      border-radius: 9999px;
-      transition: all 0.2s;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      color: #4b5563;
-    }
+        .sidebar-divider {
+            height:1px;
+            background:linear-gradient(to right, transparent, #e5e7eb, transparent);
+            margin:0.75rem 0;
+        }
 
-    .notif-bell-btn:hover {
-      background: rgba(0, 0, 0, 0.05);
-      color: #1f2937;
-    }
+        .sidebar-footer {
+            border-top:1px solid #e5e7eb;
+            padding-top:0.75rem;
+            margin-top:0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            color:#dc2626;
+        }
+        .sidebar-footer .sidebar-link:hover {
+            background:#fef2f2;
+            color:#b91c1c;
+        }
 
-    /* Sidebar styles */
-    .sidebar {
-      position: fixed;
-      top: 0;
-      right: -400px;
-      width: 350px;
-      height: 100vh;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(20px);
-      border-left: 1px solid rgba(0, 0, 0, 0.05);
-      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
-      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 50;
-      padding: 2rem 1.5rem;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-    }
+        /* ===== Credits display in navbar ===== */
+        .credits-nav-item {
+            display:flex;
+            align-items:center;
+            gap:0.5rem;
+            background:rgba(0,0,0,0.05);
+            padding:0.5rem 1rem;
+            border-radius:40px;
+            cursor:pointer;
+            transition:all 0.2s;
+            margin-right:0.5rem;
+        }
+        .credits-nav-item:hover {
+            background:rgba(0,0,0,0.1);
+            transform:translateY(-1px);
+        }
+        .credits-nav-amount { font-weight:700; font-size:0.9rem; color:#1e293b; }
+        .credits-nav-label { font-size:0.7rem; color:#64748b; }
+        .vip-dot {
+            width:8px;
+            height:8px;
+            background:#f59e0b;
+            border-radius:50%;
+            display:inline-block;
+            margin-left:4px;
+        }
 
-    .sidebar.open { right: 0; }
-    
-    .sidebar-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.3);
-      backdrop-filter: blur(4px);
-      z-index: 40;
-      opacity: 0;
-      visibility: hidden;
-      transition: all 0.3s ease;
-    }
-    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+        /* ===== Credit popup ===== */
+        .credit-popup {
+            position:absolute;
+            top:60px;
+            right:80px;
+            background:white;
+            border-radius:20px;
+            box-shadow:0 20px 35px -10px rgba(0,0,0,0.2);
+            width:280px;
+            z-index:200;
+            opacity:0;
+            visibility:hidden;
+            transition:opacity 0.2s ease, visibility 0.2s ease;
+            border:1px solid rgba(0,0,0,0.08);
+        }
+        .credit-popup.show {
+            opacity:1;
+            visibility:visible;
+        }
+        .credit-popup-header {
+            padding:1rem;
+            background:linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius:20px 20px 0 0;
+            color:white;
+        }
+        .credit-amount-large { font-size:2rem; font-weight:800; }
+        .credit-plan-badge {
+            display:inline-block;
+            background:rgba(255,255,255,0.2);
+            border-radius:40px;
+            padding:0.2rem 0.7rem;
+            font-size:0.7rem;
+            margin-top:0.5rem;
+        }
+        .upgrade-message {
+            background:#fef3c7;
+            padding:0.75rem;
+            margin:0.75rem;
+            border-radius:12px;
+            font-size:0.75rem;
+            color:#92400e;
+        }
+        .popup-action-btn {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            width:100%;
+            padding:0.75rem 1rem;
+            background:transparent;
+            border:none;
+            border-radius:12px;
+            font-size:0.875rem;
+            font-weight:500;
+            cursor:pointer;
+            transition:background 0.2s;
+            color:#1e293b;
+            text-align:left;
+        }
+        .popup-action-btn:hover { background:#f1f5f9; }
+        .popup-divider {
+            height:1px;
+            background:#e2e8f0;
+            margin:0.5rem 1rem;
+        }
 
-    /* Sidebar scrollable content */
-    .sidebar-content {
-      flex: 1;
-      overflow-y: auto;
-      padding-bottom: 1rem;
-    }
+        /* ===== Notification & Messages badges ===== */
+        .notification-badge {
+            position:absolute;
+            top:-5px;
+            right:-5px;
+            background:#ef4444;
+            color:white;
+            font-size:0.6rem;
+            font-weight:600;
+            padding:0.1rem 0.3rem;
+            border-radius:9999px;
+            border:2px solid white;
+            min-width:18px;
+            height:18px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            line-height:1;
+        }
+        .notification-badge.hidden { display:none; }
 
-    /* Sidebar footer for logout */
-    .sidebar-footer {
-      flex-shrink: 0;
-      padding-top: 1rem;
-      border-top: 1px solid #e5e7eb;
-      margin-top: 0.5rem;
-    }
+        .notif-bell-btn {
+            position:relative;
+            padding:0.5rem;
+            border-radius:9999px;
+            transition:all 0.2s;
+            background:transparent;
+            border:none;
+            cursor:pointer;
+            color:#4b5563;
+        }
+        .notif-bell-btn:hover {
+            background:rgba(0,0,0,0.05);
+            color:#1f2937;
+        }
 
-    /* Sidebar links */
-    .sidebar-link {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.75rem 1rem;
-      border-radius: 0.75rem;
-      transition: all 0.2s;
-      color: #374151;
-      text-decoration: none;
-    }
-    .sidebar-link:hover {
-      background: #f3f4f6;
-    }
-    .sidebar-link i {
-      flex-shrink: 0;
-      width: 1.25rem;
-      height: 1.25rem;
-    }
-    .sidebar-link.active {
-      background: #f3f4f6;
-      color: #111827;
-    }
+        .messages-btn {
+            position:relative;
+            padding:0.5rem;
+            border-radius:9999px;
+            transition:all 0.2s;
+            background:transparent;
+            border:none;
+            cursor:pointer;
+            color:#4b5563;
+        }
+        .messages-btn:hover {
+            background:rgba(0,0,0,0.05);
+            color:#1f2937;
+        }
+        .messages-btn .message-badge {
+            position:absolute;
+            top:-5px;
+            right:-5px;
+            background:#ef4444;
+            color:white;
+            font-size:0.6rem;
+            font-weight:600;
+            padding:0.1rem 0.3rem;
+            border-radius:9999px;
+            border:2px solid white;
+            min-width:18px;
+            height:18px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            line-height:1;
+        }
+        .messages-btn .message-badge.hidden { display:none; }
 
-    /* Admin link style */
-    .admin-link {
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      color: white !important;
-      margin-top: 0.5rem;
-      margin-bottom: 0.5rem;
-      border-radius: 12px;
-    }
-    .admin-link:hover {
-      background: linear-gradient(135deg, #334155, #1e293b);
-      transform: translateX(4px);
-    }
-    .admin-link i {
-      color: #f59e0b;
-    }
+        /* ===== Cards ===== */
+        .settings-card {
+            background:rgba(255,255,255,0.85);
+            backdrop-filter:blur(12px);
+            border:1px solid rgba(0,0,0,0.06);
+            border-radius:16px;
+            transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom:24px;
+        }
+        .settings-card:hover {
+            background:rgba(255,255,255,0.95);
+            border-color:rgba(0,0,0,0.1);
+            transform:translateY(-2px);
+        }
 
-    /* Contact link style */
-    .contact-link {
-      background: linear-gradient(135deg, #059669, #047857);
-      color: white !important;
-      margin-top: 0.5rem;
-      margin-bottom: 0.5rem;
-      border-radius: 12px;
-    }
-    .contact-link:hover {
-      background: linear-gradient(135deg, #10b981, #059669);
-      transform: translateX(4px);
-    }
-    .contact-link i {
-      color: #a7f3d0;
-    }
+        .stat-card {
+            background:rgba(255,255,255,0.85);
+            backdrop-filter:blur(12px);
+            border:1px solid rgba(0,0,0,0.06);
+            border-radius:16px;
+            transition:all 0.3s ease;
+        }
+        .stat-card:hover {
+            background:rgba(255,255,255,0.95);
+            border-color:rgba(0,0,0,0.12);
+            transform:translateY(-2px);
+        }
 
-    .sidebar-divider {
-      height: 1px;
-      background: linear-gradient(to right, transparent, #e5e7eb, transparent);
-      margin: 0.75rem 0;
-    }
+        .api-key-item {
+            background:rgba(248,250,252,0.8);
+            border-radius:16px;
+            padding:1.25rem;
+            margin-bottom:1rem;
+            transition:all 0.2s ease;
+            border:1px solid rgba(0,0,0,0.06);
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            flex-wrap:wrap;
+            gap:1rem;
+        }
+        .api-key-item:hover {
+            border-color:rgba(0,0,0,0.15);
+            background:rgba(255,255,255,0.95);
+            box-shadow:0 4px 12px rgba(0,0,0,0.05);
+        }
 
-    /* Navbar styles */
-    nav.main-nav {
-      background: rgba(255, 255, 255, 0.7) !important;
-      backdrop-filter: blur(10px) !important;
-      -webkit-backdrop-filter: blur(10px) !important;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
+        .status-badge {
+            display:inline-flex;
+            align-items:center;
+            gap:4px;
+            padding:4px 12px;
+            border-radius:20px;
+            font-size:0.75rem;
+            font-weight:500;
+        }
+        .status-active {
+            background:#d1fae5;
+            color:#065f46;
+        }
+        .status-expired {
+            background:#fee2e2;
+            color:#991b1b;
+        }
 
-    #mobile-menu {
-      background: rgba(255, 255, 255, 0.95) !important;
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
+        .scope-badge {
+            display:inline-flex;
+            align-items:center;
+            gap:4px;
+            padding:4px 12px;
+            border-radius:20px;
+            font-size:0.7rem;
+            font-weight:500;
+            background:#e0e7ff;
+            color:#3730a3;
+        }
 
-    /* Credits display in navbar */
-    .credits-nav-item {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      background: rgba(0, 0, 0, 0.05);
-      padding: 0.5rem 1rem;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: all 0.2s;
-      margin-right: 0.5rem;
-    }
-    .credits-nav-item:hover {
-      background: rgba(0, 0, 0, 0.1);
-      transform: translateY(-1px);
-    }
-    .credits-nav-amount {
-      font-weight: 700;
-      font-size: 0.9rem;
-      color: #1e293b;
-    }
-    .credits-nav-label {
-      font-size: 0.7rem;
-      color: #64748b;
-    }
-    .vip-dot {
-      width: 8px;
-      height: 8px;
-      background: #f59e0b;
-      border-radius: 50%;
-      display: inline-block;
-      margin-left: 4px;
-    }
+        .section-badge {
+            display:inline-flex;
+            align-items:center;
+            background-color:#000000;
+            color:white;
+            font-family:'Roboto Mono', monospace;
+            text-transform:uppercase;
+            font-size:11px;
+            letter-spacing:1px;
+            padding:6px 12px;
+            border-radius:4px;
+            margin-bottom:20px;
+        }
+        .section-badge i { margin-right:8px; width:14px; height:14px; }
 
-    /* Credit popup card */
-    .credit-popup {
-      position: absolute;
-      top: 60px;
-      right: 80px;
-      background: white;
-      border-radius: 20px;
-      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
-      width: 280px;
-      z-index: 200;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-    }
-    .credit-popup.show {
-      opacity: 1;
-      visibility: visible;
-    }
-    .credit-popup-header {
-      padding: 1rem;
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      border-radius: 20px 20px 0 0;
-      color: white;
-    }
-    .credit-amount-large {
-      font-size: 2rem;
-      font-weight: 800;
-    }
-    .credit-plan-badge {
-      display: inline-block;
-      background: rgba(255,255,255,0.2);
-      border-radius: 40px;
-      padding: 0.2rem 0.7rem;
-      font-size: 0.7rem;
-      margin-top: 0.5rem;
-    }
-    .upgrade-message {
-      background: #fef3c7;
-      padding: 0.75rem;
-      margin: 0.75rem;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      color: #92400e;
-    }
-    .popup-action-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      width: 100%;
-      padding: 0.75rem 1rem;
-      background: transparent;
-      border: none;
-      border-radius: 12px;
-      font-size: 0.875rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.2s;
-      color: #1e293b;
-      text-align: left;
-    }
-    .popup-action-btn:hover {
-      background: #f1f5f9;
-    }
-    .popup-divider {
-      height: 1px;
-      background: #e2e8f0;
-      margin: 0.5rem 1rem;
-    }
+        .section-heading {
+            font-weight:900;
+            text-transform:uppercase;
+            font-size:clamp(32px, 6vw, 48px);
+            line-height:0.95;
+            color:#000000;
+            margin-top:0;
+            margin-bottom:20px;
+            letter-spacing:-1px;
+        }
+        .section-description {
+            font-size:16px;
+            line-height:1.6;
+            max-width:600px;
+            margin:0 auto;
+            color:#666;
+        }
+        .section-header {
+            text-align:center;
+            margin-bottom:60px;
+        }
 
-    /* Cartes style */
-    .card-corporate {
-      background: white;
-      border: 1px solid #eef2f6;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      border-radius: 16px;
-    }
-    
-    .card-corporate:hover {
-      border: 1px solid #3b82f6;
-      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
-      transform: translateY(-4px);
-    }
+        .text-gradient-modern {
+            background:linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
+            -webkit-background-clip:text;
+            -webkit-text-fill-color:transparent;
+            background-clip:text;
+        }
 
-    .settings-card {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 0, 0, 0.06);
-      border-radius: 16px;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      margin-bottom: 24px;
-    }
-    
-    .settings-card:hover {
-      background: rgba(255, 255, 255, 0.95);
-      border-color: rgba(0, 0, 0, 0.1);
-      transform: translateY(-2px);
-    }
+        .btn-primary {
+            background:black;
+            color:white;
+            border:none;
+            transition:all 0.3s;
+            border-radius:14px;
+        }
+        .btn-primary:hover {
+            background:#1a1a1a;
+            transform:translateY(-2px);
+        }
 
-    .api-key-item {
-      background: rgba(248, 250, 252, 0.8);
-      border-radius: 16px;
-      padding: 1.25rem;
-      margin-bottom: 1rem;
-      transition: all 0.2s ease;
-      border: 1px solid rgba(0, 0, 0, 0.06);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-    
-    .api-key-item:hover {
-      border-color: rgba(0, 0, 0, 0.15);
-      background: rgba(255, 255, 255, 0.95);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-    }
+        .btn-secondary {
+            background:white;
+            border:1px solid #e2e8f0;
+            color:#1e293b;
+            transition:all 0.3s;
+            border-radius:14px;
+        }
+        .btn-secondary:hover {
+            background:#f8fafc;
+            border-color:black;
+            color:black;
+            transform:translateY(-2px);
+        }
 
-    /* Cartes statistiques */
-    .stat-card {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 0, 0, 0.06);
-      border-radius: 16px;
-      transition: all 0.3s ease;
-    }
-    
-    .stat-card:hover {
-      background: rgba(255, 255, 255, 0.95);
-      border-color: rgba(0, 0, 0, 0.12);
-      transform: translateY(-2px);
-    }
+        .btn-danger {
+            background:#dc2626;
+            color:white;
+            transition:all 0.2s;
+            border-radius:14px;
+        }
+        .btn-danger:hover {
+            background:#b91c1c;
+            transform:translateY(-2px);
+        }
 
-    .toast-notification {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: #1e293b;
-      color: white;
-      padding: 12px 20px;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 500;
-      z-index: 100;
-      opacity: 0;
-      transition: opacity 0.3s ease, transform 0.3s ease;
-      pointer-events: none;
-      transform: translateY(10px);
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+        .loading-spinner {
+            width:40px;
+            height:40px;
+            border:3px solid #e2e8f0;
+            border-top-color:black;
+            border-radius:50%;
+            animation:spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform:rotate(360deg); }
+        }
 
-    .toast-notification.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
+        .toast-notification {
+            position:fixed;
+            bottom:24px;
+            right:24px;
+            background:#1e293b;
+            color:white;
+            padding:12px 20px;
+            border-radius:12px;
+            font-size:14px;
+            font-weight:500;
+            z-index:100;
+            opacity:0;
+            transition:opacity 0.3s ease, transform 0.3s ease;
+            pointer-events:none;
+            transform:translateY(10px);
+            box-shadow:0 10px 25px -5px rgba(0,0,0,0.1);
+            display:flex;
+            align-items:center;
+            gap:8px;
+        }
+        .toast-notification.show {
+            opacity:1;
+            transform:translateY(0);
+        }
+        .toast-notification.success { background:#10b981; }
+        .toast-notification.error { background:#ef4444; }
+        .toast-notification.info { background:#3b82f6; }
 
-    .toast-notification.success { background: #10b981; }
-    .toast-notification.error { background: #ef4444; }
-    .toast-notification.info { background: #3b82f6; }
+        .key-display-container {
+            background:#0f172a;
+            border-radius:16px;
+            padding:1rem;
+            position:relative;
+        }
+        .key-display {
+            background:transparent;
+            color:#38bdf8;
+            font-family:'Roboto Mono', monospace;
+            font-size:0.75rem;
+            word-break:break-all;
+            line-height:1.5;
+            padding-right:40px;
+        }
+        .copy-key-btn {
+            position:absolute;
+            top:12px;
+            right:12px;
+            background:rgba(255,255,255,0.1);
+            border:none;
+            padding:8px;
+            border-radius:10px;
+            cursor:pointer;
+            transition:all 0.2s;
+            color:#94a3b8;
+        }
+        .copy-key-btn:hover {
+            background:rgba(255,255,255,0.2);
+            color:white;
+        }
+        .copy-key-btn.copied {
+            background:#10b981;
+            color:white;
+        }
 
-    .btn-primary {
-      background: black;
-      color: white;
-      border: none;
-      transition: all 0.3s;
-      border-radius: 14px;
-    }
-    
-    .btn-primary:hover {
-      background: #1a1a1a;
-      transform: translateY(-2px);
-    }
-    
-    .btn-secondary {
-      background: white;
-      border: 1px solid #e2e8f0;
-      color: #1e293b;
-      transition: all 0.3s;
-      border-radius: 14px;
-    }
-    
-    .btn-secondary:hover {
-      background: #f8fafc;
-      border-color: black;
-      color: black;
-      transform: translateY(-2px);
-    }
+        .modal-overlay {
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.5);
+            backdrop-filter:blur(4px);
+            display:none;
+            align-items:center;
+            justify-content:center;
+            z-index:1000;
+        }
+        .modal-overlay.show {
+            display:flex;
+            animation:fadeIn 0.2s ease;
+        }
+        .modal-container {
+            background:white;
+            border-radius:20px;
+            max-width:550px;
+            width:90%;
+            padding:1.75rem;
+            box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);
+            animation:slideUp 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity:0; }
+            to { opacity:1; }
+        }
+        @keyframes slideUp {
+            from { transform:translateY(20px); opacity:0; }
+            to { transform:translateY(0); opacity:1; }
+        }
+        .modal-header {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:1rem;
+        }
+        .modal-header h3 {
+            font-size:1.35rem;
+            font-weight:700;
+            color:#0f172a;
+        }
+        .modal-close {
+            background:none;
+            border:none;
+            cursor:pointer;
+            color:#9ca3af;
+        }
+        .modal-close:hover { color:#374151; }
 
-    .btn-danger {
-      background: #dc2626;
-      color: white;
-      transition: all 0.2s;
-      border-radius: 14px;
-    }
-    .btn-danger:hover {
-      background: #b91c1c;
-      transform: translateY(-2px);
-    }
-
-    .logo-img {
-      height: 40px;
-      width: auto;
-      display: block;
-    }
-
-    /* Footer styles - identique à dashboard.html */
-    .footer-link {
-      color: #64748b;
-      transition: color 0.2s ease;
-      font-size: 0.875rem;
-    }
-    .footer-link:hover { color: #2563eb; }
-
-    /* Modal Styles */
-    .modal-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.5);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-    }
-    .modal-overlay.show {
-      display: flex;
-      animation: fadeIn 0.2s ease;
-    }
-    .modal-container {
-      background: white;
-      border-radius: 20px;
-      max-width: 550px;
-      width: 90%;
-      padding: 1.75rem;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-      animation: slideUp 0.3s ease;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-    @keyframes slideUp {
-      from { transform: translateY(20px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1rem;
-    }
-    .modal-header h3 {
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: #0f172a;
-    }
-
-    .key-display-container {
-      background: #0f172a;
-      border-radius: 16px;
-      padding: 1rem;
-      position: relative;
-    }
-    
-    .key-display {
-      background: transparent;
-      color: #38bdf8;
-      font-family: 'Roboto Mono', monospace;
-      font-size: 0.75rem;
-      word-break: break-all;
-      line-height: 1.5;
-      padding-right: 40px;
-    }
-    
-    .copy-key-btn {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      background: rgba(255, 255, 255, 0.1);
-      border: none;
-      padding: 8px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: all 0.2s;
-      color: #94a3b8;
-    }
-    
-    .copy-key-btn:hover {
-      background: rgba(255, 255, 255, 0.2);
-      color: white;
-    }
-    
-    .copy-key-btn.copied {
-      background: #10b981;
-      color: white;
-    }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 12px;
-      border-radius: 20px;
-      font-size: 0.75rem;
-      font-weight: 500;
-    }
-    
-    .status-active {
-      background: #d1fae5;
-      color: #065f46;
-    }
-    
-    .status-expired {
-      background: #fee2e2;
-      color: #991b1b;
-    }
-
-    .scope-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 12px;
-      border-radius: 20px;
-      font-size: 0.7rem;
-      font-weight: 500;
-      background: #e0e7ff;
-      color: #3730a3;
-    }
-
-    .loading-spinner {
-      width: 40px;
-      height: 40px;
-      border: 3px solid #e2e8f0;
-      border-top-color: black;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    .section-badge {
-      display: inline-flex;
-      align-items: center;
-      background-color: #000000;
-      color: white;
-      font-family: 'Roboto Mono', monospace;
-      text-transform: uppercase;
-      font-size: 11px;
-      letter-spacing: 1px;
-      padding: 6px 12px;
-      border-radius: 4px;
-      margin-bottom: 20px;
-    }
-
-    .section-badge i {
-      margin-right: 8px;
-      width: 14px;
-      height: 14px;
-    }
-
-    .section-heading {
-      font-family: 'Impact', 'Inter Tight', 'Helvetica Neue', sans-serif;
-      font-weight: 900;
-      text-transform: uppercase;
-      font-size: clamp(32px, 6vw, 48px);
-      line-height: 0.95;
-      color: #000000;
-      margin-top: 0;
-      margin-bottom: 20px;
-      letter-spacing: -1px;
-    }
-
-    .section-description {
-      font-size: 16px;
-      line-height: 1.6;
-      max-width: 600px;
-      margin: 0 auto;
-      color: #666;
-    }
-
-    .section-header {
-      text-align: center;
-      margin-bottom: 60px;
-    }
-
-    .text-gradient-modern {
-      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    @media (max-width: 768px) {
-      .settings-card {
-        padding: 20px;
-      }
-      .btn-primary, .btn-secondary, .btn-danger {
-        width: 100%;
-        justify-content: center;
-      }
-      .api-key-item {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .sidebar {
-        width: 300px;
-        right: -340px;
-        padding: 1.5rem 1rem;
-      }
-      .credits-nav-item span:not(.credits-nav-amount) {
-        display: none;
-      }
-      .credit-popup {
-        right: 10px;
-        width: 260px;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .sidebar {
-        width: 280px;
-        right: -300px;
-        padding: 1rem 0.75rem;
-      }
-    }
-  </style>
+        /* ===== Responsive ===== */
+        @media (max-width:640px) {
+            .sidebar { width:300px; right:-340px; padding:1.5rem 1rem; }
+            .credits-nav-item span:not(.credits-nav-amount) { display:none; }
+            .credit-popup { right:10px; width:260px; }
+            .bottom-nav a { font-size:9px; }
+            .bottom-nav a i { width:20px; height:20px; }
+            .settings-card { padding:20px; }
+            .btn-primary, .btn-secondary, .btn-danger { width:100%; justify-content:center; }
+            .api-key-item { flex-direction:column; align-items:flex-start; }
+        }
+        @media (max-width:480px) {
+            .sidebar { width:280px; right:-300px; padding:1rem 0.75rem; }
+        }
+    </style>
 </head>
 <body>
 
-<div class="content-wrapper">
-  
-  <!-- Sidebar Overlay -->
-  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <!-- ============================================================
+    SIDEBAR OVERLAY
+    ============================================================ -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-  <!-- ==================== SIDEBAR ==================== -->
-  <div id="sidebar" class="sidebar">
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-6 flex-shrink-0">
-      <div class="flex items-center">
-        <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-          <span class="text-white font-bold text-sm">MF</span>
-        </div>
-        <span class="ml-3 font-semibold text-gray-900">Menu</span>
-      </div>
-      <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
-      </button>
-    </div>
-
-    <!-- User Info -->
-    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
-      <div class="flex-shrink-0">
-        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold" id="sidebar-avatar">U</div>
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
-        <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
-      </div>
-    </div>
-
-    <!-- ==================== SIDEBAR CONTENT (SCROLLABLE) ==================== -->
-    <div class="sidebar-content">
-      <div class="space-y-1">
-        <a href="/dashboard" class="sidebar-link">
-          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Dashboard</span>
-        </a>
-        <a href="/mindus_forge" class="sidebar-link">
-          <i data-lucide="hammer" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Mindus Forge</span>
-        </a>
-        <a href="/all_project" class="sidebar-link">
-          <i data-lucide="folder" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">My Projects</span>
-        </a>
-        <a href="/explore" class="sidebar-link">
-          <i data-lucide="compass" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Explore Hub</span>
-        </a>
-        <a href="/credits" class="sidebar-link">
-          <i data-lucide="coins" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Credits</span>
-        </a>
-        <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
-          <i data-lucide="crown" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">VIP Access</span>
-        </a>
-        
-        <!-- Divider -->
-        <div class="sidebar-divider"></div>
-
-        <!-- Contact Support -->
-        <a href="/contact" class="contact-link sidebar-link">
-          <i data-lucide="mail" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Contact Support</span>
-          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
-        </a>
-        
-        <!-- Admin Panel -->
-        <a href="/admin" class="admin-link sidebar-link">
-          <i data-lucide="shield" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Admin Panel</span>
-          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
-        </a>
-        
-        <!-- Divider -->
-        <div class="sidebar-divider"></div>
-
-        <a href="/parametre" class="sidebar-link">
-          <i data-lucide="settings" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Settings</span>
-        </a>
-        <a href="/api-keys" class="sidebar-link active">
-          <i data-lucide="key" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">API Keys</span>
-        </a>
-        <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
-          <i data-lucide="book-open" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Token Guide</span>
-        </a>
-        <a href="/documentation" class="sidebar-link">
-          <i data-lucide="book-open" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Documentation</span>
-        </a>
-        <a href="/about" class="sidebar-link">
-          <i data-lucide="info" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">About</span>
-        </a>
-        <a href="/pricing" class="sidebar-link">
-          <i data-lucide="credit-card" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Pricing</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- ==================== SIDEBAR FOOTER (LOGOUT) ==================== -->
-    <div class="sidebar-footer">
-      <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
-        <i data-lucide="log-out" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Logout</span>
-      </a>
-    </div>
-  </div>
-
-  <!-- ==================== NAVBAR ==================== -->
-  <nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
-    <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
-        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
-        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
-          Mindus Forge
-        </span>
-      </div>
-
-      <div class="hidden md:flex items-center space-x-10">
-        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
-        <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
-        <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-        <a href="/explore" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Explore</a>
-        <a href="/credits" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Credits</a>
-        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
-        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
-        <a href="/parametre" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Settings</a>
-      </div>
-
-      <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-        <!-- CREDITS DISPLAY IN NAVBAR -->
-        <div class="credits-nav-item" id="credits-nav-trigger">
-          <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
-          <div>
-            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-            <span class="credits-nav-label"> credits</span>
-          </div>
-          <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
-        </div>
-
-        <!-- ============================================================
-             BOUTON DE NOTIFICATIONS AVEC BADGE
-             ============================================================ -->
-        <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
-          <i data-lucide="bell" class="w-5 h-5"></i>
-          <span id="notification-count" class="notification-badge hidden">0</span>
-        </button>
-
-        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
-          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
-        </button>
-      </div>
-    </div>
-
-    <div id="mobile-menu" class="hidden md:hidden mt-2 mx-4 p-4 rounded-xl shadow-lg">
-      <div class="flex flex-col space-y-2">
-        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
-        <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
-        <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
-        <a href="/explore" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Explore</a>
-        <a href="/credits" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Credits</a>
-        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
-        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
-        <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
-        <a href="/api-keys" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">API Keys</a>
-        <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
-          <i data-lucide="log-out" class="w-5 h-5"></i>
-          <span>Logout</span>
-        </a>
-      </div>
-    </div>
-  </nav>
-
-  <!-- CREDIT POPUP CARD -->
-  <div id="credit-popup" class="credit-popup">
-    <div class="credit-popup-header">
-      <div class="flex justify-between items-center">
-        <span class="text-sm font-medium">Your Credits</span>
-        <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
-      <div>
-        <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
-      </div>
-    </div>
-    <div class="p-3">
-      <div id="upgrade-message-container" class="upgrade-message" style="display: none;">
-        <div class="flex items-start gap-2">
-          <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
-          <div>
-            <strong>Upgrade for more features</strong><br>
-            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
-          </div>
-        </div>
-      </div>
-      
-      <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
-        <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
-        <span>Credits Management</span>
-      </button>
-      <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
-        <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
-        <span>View Pricing Plans</span>
-      </button>
-      <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
-        <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
-        <span>VIP Access</span>
-      </button>
-      <div class="popup-divider"></div>
-      <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
-        <i data-lucide="chevron-down" class="w-5 h-5"></i>
-        <span>Close</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ============================================================
-       PANEL DE NOTIFICATIONS
-       ============================================================ -->
-  <div id="notifications-container"></div>
-
-  <!-- ============================================================
-       INCLUSION DU FICHIER DU PANEL DE NOTIFICATIONS
-       ============================================================ -->
-  {% include 'notifications_panel.html' %}
-
-  <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="pt-28 pb-12 relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    
-    <!-- Section Header -->
-    <div class="section-header">
-      <div class="section-badge">
-        <i data-lucide="key"></i>
-        <span>API_ACCESS_MANAGEMENT</span>
-      </div>
-      <h1 class="section-heading">API <span class="text-gradient-modern">Keys</span></h1>
-      <p class="section-description">Manage your API keys for secure programmatic access to the Mindus Forge platform</p>
-    </div>
-
-    <!-- Quick Stats Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-      <div class="stat-card p-5">
-        <div class="flex items-center gap-4">
-          <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
-            <i data-lucide="key" class="w-6 h-6 text-white"></i>
-          </div>
-          <div>
-            <p class="text-3xl font-bold text-gray-900" id="totalKeysCount">0</p>
-            <p class="text-sm text-gray-500">Total API Keys</p>
-          </div>
-        </div>
-      </div>
-      <div class="stat-card p-5">
-        <div class="flex items-center gap-4">
-          <div class="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center">
-            <i data-lucide="check-circle" class="w-6 h-6 text-white"></i>
-          </div>
-          <div>
-            <p class="text-3xl font-bold text-gray-900" id="activeKeysCount">0</p>
-            <p class="text-sm text-gray-500">Active Keys</p>
-          </div>
-        </div>
-      </div>
-      <div class="stat-card p-5">
-        <div class="flex items-center gap-4">
-          <div class="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center">
-            <i data-lucide="calendar" class="w-6 h-6 text-white"></i>
-          </div>
-          <div>
-            <p class="text-3xl font-bold text-gray-900" id="lastCreated">-</p>
-            <p class="text-sm text-gray-500">Last Created</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- API Keys Section -->
-    <div class="settings-card p-6 md:p-8">
-      <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
-        <div>
-          <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
-            <i data-lucide="key" class="w-5 h-5 text-gray-700"></i>
-            Your API Keys
-          </h2>
-          <p class="text-sm text-gray-500 mt-1">Manage and monitor your API access tokens</p>
-        </div>
-        <button onclick="openCreateKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          Create New Key
-        </button>
-      </div>
-      
-      <div id="api-keys-list" class="space-y-3">
-        <div class="text-center text-gray-500 py-12 flex flex-col items-center gap-4">
-          <div class="loading-spinner"></div>
-          <span>Loading your API keys...</span>
-        </div>
-      </div>
-      
-      <div class="mt-8 p-5 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200">
-        <div class="flex gap-3">
-          <i data-lucide="shield-check" class="w-5 h-5 text-black flex-shrink-0"></i>
-          <div class="text-sm text-gray-700">
-            <strong class="font-semibold">Security Best Practices:</strong>
-            <ul class="mt-2 space-y-1 text-gray-600">
-              <li>• Store your API keys securely, they will not be shown again</li>
-              <li>• Rotate your keys regularly for better security</li>
-              <li>• Use different keys for different environments (dev, staging, prod)</li>
-              <li>• Revoke unused keys immediately</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Create Key Modal -->
-    <div id="createKeyModal" class="modal-overlay">
-      <div class="modal-container">
-        <div class="modal-header">
-          <h3>Create New API Key</h3>
-          <button onclick="closeCreateKeyModal()" class="modal-close">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <div class="space-y-5">
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
-            <input type="text" id="keyName" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent transition-all" 
-                   placeholder="e.g., Production Server, CI/CD Pipeline, Development">
-            <p class="text-xs text-gray-400 mt-1">Give your key a descriptive name to identify its purpose</p>
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">Permissions (Scopes)</label>
-            <div class="space-y-2">
-              <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
-                <input type="radio" name="scope" value="read" checked class="w-4 h-4 text-black">
-                <div class="flex-1">
-                  <span class="font-medium text-gray-900">Read Only</span>
-                  <p class="text-xs text-gray-500">Can only read resources, cannot modify or create</p>
+    <!-- ============================================================
+    SIDEBAR - STYLE UNIFORMISÉ
+    ============================================================ -->
+    <div id="sidebar" class="sidebar">
+        <div class="flex justify-between items-center mb-6 flex-shrink-0">
+            <div class="flex items-center">
+                <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+                    <span class="text-white font-bold text-sm">MF</span>
                 </div>
-              </label>
-              <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
-                <input type="radio" name="scope" value="read,write" class="w-4 h-4 text-black">
-                <div class="flex-1">
-                  <span class="font-medium text-gray-900">Read & Write</span>
-                  <p class="text-xs text-gray-500">Can read and modify resources</p>
-                </div>
-              </label>
-              <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
-                <input type="radio" name="scope" value="read,write,admin" class="w-4 h-4 text-black">
-                <div class="flex-1">
-                  <span class="font-medium text-gray-900">Admin</span>
-                  <p class="text-xs text-gray-500">Full access including managing other keys</p>
-                </div>
-              </label>
+                <span class="ml-3 font-semibold text-gray-900">Menu</span>
             </div>
-          </div>
-          <div class="flex justify-end gap-3 pt-4">
-            <button onclick="closeCreateKeyModal()" class="px-5 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors font-medium">Cancel</button>
-            <button onclick="createApiKey()" class="btn-primary px-5 py-2.5 rounded-xl font-medium">Create Key</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- New Key Display Modal -->
-    <div id="newKeyModal" class="modal-overlay">
-      <div class="modal-container">
-        <div class="modal-header">
-          <div class="flex items-center gap-2">
-            <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-              <i data-lucide="check" class="w-4 h-4 text-green-600"></i>
-            </div>
-            <h3>API Key Created Successfully</h3>
-          </div>
-          <button onclick="closeNewKeyModal()" class="modal-close">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <div class="space-y-5">
-          <div class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-lg">
-            <div class="flex gap-3">
-              <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 flex-shrink-0"></i>
-              <div class="text-sm text-amber-800">
-                <strong>Important:</strong> This key will only be shown once. Copy it now and store it in a secure location.
-              </div>
-            </div>
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
-            <p id="newKeyName" class="text-gray-900 font-medium bg-gray-50 px-4 py-2 rounded-lg"></p>
-          </div>
-          <div>
-            <label class="block text-sm font-semibold text-gray-700 mb-2">API Key</label>
-            <div class="key-display-container">
-              <code id="newKeyValue" class="key-display block font-mono text-xs"></code>
-              <button onclick="copyNewKey()" id="copyNewKeyBtn" class="copy-key-btn" title="Copy to clipboard">
-                <i data-lucide="copy" class="w-4 h-4"></i>
-              </button>
-            </div>
-            <p class="text-xs text-gray-500 mt-2 flex items-center gap-1">
-              <i data-lucide="info" class="w-3 h-3"></i>
-              Use this key in your API requests as a Bearer token
-            </p>
-          </div>
-          <div class="bg-gray-900 rounded-xl p-4">
-            <p class="text-xs font-mono text-gray-400 mb-2">Example usage:</p>
-            <code class="text-xs font-mono text-gray-300 block">
-              curl -X GET https://api.mindusforge.com/v1/me \<br>
-              &nbsp;&nbsp;-H "Authorization: Bearer YOUR_API_KEY"
-            </code>
-          </div>
-          <div class="flex justify-end">
-            <button onclick="closeNewKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-medium flex items-center gap-2">
-              <i data-lucide="check" class="w-4 h-4"></i>
-              I've Saved It
+            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
             </button>
-          </div>
         </div>
-      </div>
-    </div>
 
-    <!-- Delete Confirmation Modal -->
-    <div id="deleteKeyModal" class="modal-overlay">
-      <div class="modal-container">
-        <div class="modal-header">
-          <div class="flex items-center gap-2">
-            <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
-              <i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i>
+        <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
+            <div class="flex-shrink-0">
+                <div class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 font-bold text-sm" id="sidebar-avatar">U</div>
             </div>
-            <h3>Delete API Key</h3>
-          </div>
-          <button onclick="closeDeleteKeyModal()" class="modal-close">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <div class="space-y-4">
-          <p class="text-gray-600">Are you sure you want to delete the key <strong id="deleteKeyName" class="text-gray-900"></strong>?</p>
-          <div class="bg-red-50 rounded-lg p-3">
-            <p class="text-sm text-red-700 flex items-center gap-2">
-              <i data-lucide="alert-circle" class="w-4 h-4"></i>
-              This action cannot be undone. Any applications using this key will immediately lose access.
-            </p>
-          </div>
-          <div class="flex justify-end gap-3 pt-2">
-            <button onclick="closeDeleteKeyModal()" class="px-5 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors font-medium">Cancel</button>
-            <button onclick="confirmDeleteKey()" class="btn-danger px-5 py-2.5 rounded-xl font-medium">Delete Key</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Back to Dashboard Link -->
-    <div class="text-center mt-8">
-      <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i>
-        Back to Dashboard
-      </a>
-    </div>
-  </main>
-
-  <!-- ==================== FOOTER ==================== -->
-  <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-4">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
-        <a href="/all_project" class="footer-link">All Projects</a>
-        <span class="text-gray-300">•</span>
-        <a href="/explore" class="footer-link">Explore Hub</a>
-        <span class="text-gray-300">•</span>
-        <a href="/parametre" class="footer-link">Settings</a>
-        <span class="text-gray-300">•</span>
-        <a href="/credits" class="footer-link">Credits</a>
-        <span class="text-gray-300">•</span>
-        <a href="/api-keys" class="footer-link">API Keys</a>
-        <span class="text-gray-300">•</span>
-        <a href="/documentation" class="footer-link">Documentation</a>
-        <span class="text-gray-300">•</span>
-        <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
-        <span class="text-gray-300">•</span>
-        <a href="/about" class="footer-link">About</a>
-        <span class="text-gray-300">•</span>
-        <a href="/pricing" class="footer-link">Pricing</a>
-        <span class="text-gray-300">•</span>
-        <a href="/contact" class="footer-link text-emerald-600 hover:text-emerald-700">Contact</a>
-        <span class="text-gray-300">•</span>
-        <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
-      </div>
-      <div class="text-center mt-3">
-        <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
-      </div>
-    </div>
-  </footer>
-
-  <div id="toast" class="toast-notification"></div>
-</div>
-
-<script>
-  let currentDeleteKeyId = null;
-  let newKeyData = null;
-  let currentPlanType = 'free_tier';
-  let isVip = false;
-
-  // Sidebar functions
-  function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('open');
-    document.getElementById('sidebarOverlay').classList.toggle('open');
-  }
-  function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('open');
-    document.getElementById('sidebarOverlay').classList.remove('open');
-  }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
-
-  function showToast(message, type = 'success') {
-    const toast = document.getElementById('toast');
-    toast.textContent = message;
-    toast.className = `toast-notification ${type}`;
-    toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 3000);
-  }
-
-  function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  function formatDate(dateString) {
-    if (!dateString) return 'Never';
-    try {
-      const date = new Date(dateString);
-      const now = new Date();
-      const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
-      
-      if (diffDays === 0) {
-        return `Today at ${date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
-      } else if (diffDays === 1) {
-        return 'Yesterday';
-      } else if (diffDays < 7) {
-        return `${diffDays} days ago`;
-      } else {
-        return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-      }
-    } catch {
-      return dateString;
-    }
-  }
-
-  function updateStats(keys) {
-    const totalKeys = keys.length;
-    const activeKeys = keys.filter(k => k.status === 'active').length;
-    const lastCreated = keys.length > 0 ? formatDate(keys[0].created_at) : '-';
-    
-    document.getElementById('totalKeysCount').textContent = totalKeys;
-    document.getElementById('activeKeysCount').textContent = activeKeys;
-    document.getElementById('lastCreated').textContent = lastCreated;
-  }
-
-  // Credit popup functions
-  function openCreditPopup() {
-    document.getElementById('credit-popup').classList.add('show');
-  }
-  function closeCreditPopup() {
-    document.getElementById('credit-popup').classList.remove('show');
-  }
-  
-  // Close popup when clicking outside
-  document.addEventListener('click', function(event) {
-    const popup = document.getElementById('credit-popup');
-    const trigger = document.getElementById('credits-nav-trigger');
-    if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
-      closeCreditPopup();
-    }
-  });
-
-  // ==================== CREDITS FUNCTIONS ====================
-  async function loadCredits() {
-    try {
-      const response = await fetch('/payments/credits');
-      const data = await response.json();
-      
-      if (data.success) {
-        // Update navbar credits
-        const navCreditsAmount = document.getElementById('nav-credits-amount');
-        const navVipIndicator = document.getElementById('nav-vip-indicator');
-        
-        if (navCreditsAmount) {
-          navCreditsAmount.textContent = data.forge_credits;
-        }
-        
-        // Update popup credits
-        const popupCreditsAmount = document.getElementById('popup-credits-amount');
-        if (popupCreditsAmount) {
-          popupCreditsAmount.textContent = data.forge_credits;
-        }
-        
-        // Update plan badge in popup
-        const popupPlanBadge = document.getElementById('popup-plan-badge');
-        if (popupPlanBadge) {
-          if (data.is_vip) {
-            popupPlanBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
-            popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
-            if (navVipIndicator) navVipIndicator.style.display = 'inline-block';
-            isVip = true;
-          } else {
-            popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
-            popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
-            if (navVipIndicator) navVipIndicator.style.display = 'none';
-            isVip = false;
-          }
-        }
-        
-        currentPlanType = data.plan_type || 'free_tier';
-        
-        // Show upgrade message only for free tier users
-        const upgradeMessageContainer = document.getElementById('upgrade-message-container');
-        if (upgradeMessageContainer) {
-          if (currentPlanType === 'free_tier' || (data.forge_credits <= 5 && !isVip)) {
-            upgradeMessageContainer.style.display = 'block';
-          } else {
-            upgradeMessageContainer.style.display = 'none';
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Error loading credits:', error);
-    }
-  }
-  
-  // Refresh credits periodically (every 30 seconds)
-  let creditsInterval = null;
-  function startCreditsRefresh() {
-    if (creditsInterval) clearInterval(creditsInterval);
-    creditsInterval = setInterval(() => {
-      loadCredits();
-    }, 30000);
-  }
-
-  async function loadApiKeys() {
-    const container = document.getElementById('api-keys-list');
-    try {
-      const response = await fetch('/api/user/api-keys');
-      const data = await response.json();
-      
-      if (data.success && data.api_keys) {
-        const keys = data.api_keys;
-        updateStats(keys);
-        
-        if (keys.length === 0) {
-          container.innerHTML = `
-            <div class="text-center text-gray-500 py-12 flex flex-col items-center gap-4">
-              <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
-                <i data-lucide="key" class="w-8 h-8 text-gray-400"></i>
-              </div>
-              <div>
-                <p class="font-medium text-gray-900">No API keys yet</p>
-                <p class="text-sm mt-1">Create your first key to start using the API</p>
-              </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
+                <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
             </div>
-          `;
-        } else {
-          container.innerHTML = keys.map(key => `
-            <div class="api-key-item">
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-3 flex-wrap mb-2">
-                  <p class="font-semibold text-gray-900">${escapeHtml(key.name)}</p>
-                  <span class="status-badge ${key.status === 'active' ? 'status-active' : 'status-expired'}">
-                    <i data-lucide="${key.status === 'active' ? 'check-circle' : 'x-circle'}" class="w-3 h-3"></i>
-                    ${key.status}
-                  </span>
-                  <span class="scope-badge">
-                    <i data-lucide="shield" class="w-3 h-3"></i>
-                    ${escapeHtml(key.scopes || 'read')}
-                  </span>
+        </div>
+
+        <div class="sidebar-content flex-1 overflow-y-auto pb-4">
+            <div class="space-y-1">
+                <a href="/dashboard" class="sidebar-link">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/mindus_forge" class="sidebar-link">
+                    <i data-lucide="hammer" class="w-5 h-5"></i>
+                    <span>Mindus Forge</span>
+                </a>
+                <a href="/all_project" class="sidebar-link">
+                    <i data-lucide="folder" class="w-5 h-5"></i>
+                    <span>My Projects</span>
+                </a>
+                <a href="/explore" class="sidebar-link">
+                    <i data-lucide="compass" class="w-5 h-5"></i>
+                    <span>Explore Hub</span>
+                </a>
+                <a href="/credits" class="sidebar-link">
+                    <i data-lucide="coins" class="w-5 h-5"></i>
+                    <span>Credits</span>
+                </a>
+                <a href="/vip" class="sidebar-link">
+                    <i data-lucide="crown" class="w-5 h-5"></i>
+                    <span>VIP Access</span>
+                </a>
+
+                <div class="sidebar-divider"></div>
+
+                <a href="/profile" class="sidebar-link">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span>My Profile</span>
+                </a>
+
+                <a href="/profile/settings" class="sidebar-link">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span>Profile Settings</span>
+                </a>
+
+                <a href="/messages" class="sidebar-link" id="sidebar-messages-link">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span>Messages</span>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
+                </a>
+
+                <a href="/contact" class="sidebar-link">
+                    <i data-lucide="mail" class="w-5 h-5"></i>
+                    <span>Contact Support</span>
+                </a>
+
+                <a href="/admin" class="sidebar-link">
+                    <i data-lucide="shield" class="w-5 h-5"></i>
+                    <span>Admin Panel</span>
+                </a>
+
+                <div class="sidebar-divider"></div>
+
+                <a href="/parametre" class="sidebar-link">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span>Settings</span>
+                </a>
+                <a href="/api-keys" class="sidebar-link active-link">
+                    <i data-lucide="key" class="w-5 h-5"></i>
+                    <span>API Keys</span>
+                </a>
+                <a href="/token-documentation" class="sidebar-link">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span>Token Guide</span>
+                </a>
+                <a href="/documentation" class="sidebar-link">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span>Documentation</span>
+                </a>
+                <a href="/about" class="sidebar-link">
+                    <i data-lucide="info" class="w-5 h-5"></i>
+                    <span>About</span>
+                </a>
+                <a href="/pricing" class="sidebar-link">
+                    <i data-lucide="credit-card" class="w-5 h-5"></i>
+                    <span>Pricing</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    TOP NAVBAR
+    ============================================================ -->
+    <nav class="relative bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-14">
+                <div class="flex items-center">
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
                 </div>
-                <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-500">
-                  <span class="flex items-center gap-1.5">
-                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                    Created ${formatDate(key.created_at)}
-                  </span>
-                  <span class="flex items-center gap-1.5">
-                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                    Last used: ${formatDate(key.last_used)}
-                  </span>
-                  <span class="font-mono text-[11px] text-gray-400">ID: ${key.id}</span>
+
+                <div class="flex items-center space-x-3">
+                    <!-- CREDITS DISPLAY -->
+                    <div class="credits-nav-item" id="credits-nav-trigger">
+                        <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+                        <div>
+                            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
+                            <span class="credits-nav-label"> credits</span>
+                        </div>
+                        <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
+                    </div>
+
+                    <!-- Search -->
+                    <button onclick="window.location.href='/explore'" class="p-2 hover:bg-gray-100 rounded-full transition-colors" title="Search projects">
+                        <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
+                    </button>
+
+                    <!-- Messages -->
+                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                        <span id="nav-msg-badge" class="message-badge hidden">0</span>
+                    </a>
+
+                    <!-- Notifications -->
+                    <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span id="notification-count" class="notification-badge hidden">0</span>
+                    </button>
+
+                    <!-- Menu -->
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                        <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+                    </button>
                 </div>
-              </div>
-              <button onclick="openDeleteKeyModal(${key.id}, '${escapeHtml(key.name)}')" 
-                      class="text-red-500 hover:text-red-700 transition-colors p-2 rounded-lg hover:bg-red-50 flex-shrink-0"
-                      title="Delete key">
-                <i data-lucide="trash-2" class="w-5 h-5"></i>
-              </button>
             </div>
-          `).join('');
+        </div>
+    </nav>
+
+    <!-- CREDIT POPUP -->
+    <div id="credit-popup" class="credit-popup">
+        <div class="credit-popup-header">
+            <div class="flex justify-between items-center">
+                <span class="text-sm font-medium">Your Credits</span>
+                <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
+            <div>
+                <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+            </div>
+        </div>
+        <div class="p-3">
+            <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
+                <div class="flex items-start gap-2">
+                    <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
+                    <div>
+                        <strong>Upgrade for more features</strong><br>
+                        <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
+                <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+                <span>Credits Management</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
+                <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+                <span>View Pricing Plans</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
+                <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+                <span>VIP Access</span>
+            </button>
+            <div class="popup-divider"></div>
+            <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
+                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                <span>Close</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    NOTIFICATIONS PANEL
+    ============================================================ -->
+    <div id="notifications-container"></div>
+    {% include 'notifications_panel.html' %}
+
+    <!-- ============================================================
+    MAIN CONTENT
+    ============================================================ -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12">
+
+        <!-- Section Header -->
+        <div class="section-header">
+            <div class="section-badge">
+                <i data-lucide="key"></i>
+                <span>API_ACCESS_MANAGEMENT</span>
+            </div>
+            <h1 class="section-heading">API <span class="text-gradient-modern">Keys</span></h1>
+            <p class="section-description">Manage your API keys for secure programmatic access to the Mindus Forge platform</p>
+        </div>
+
+        <!-- Quick Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="stat-card p-5">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
+                        <i data-lucide="key" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <p class="text-3xl font-bold text-gray-900" id="totalKeysCount">0</p>
+                        <p class="text-sm text-gray-500">Total API Keys</p>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card p-5">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center">
+                        <i data-lucide="check-circle" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <p class="text-3xl font-bold text-gray-900" id="activeKeysCount">0</p>
+                        <p class="text-sm text-gray-500">Active Keys</p>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card p-5">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center">
+                        <i data-lucide="calendar" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <p class="text-3xl font-bold text-gray-900" id="lastCreated">-</p>
+                        <p class="text-sm text-gray-500">Last Created</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- API Keys Section -->
+        <div class="settings-card p-6 md:p-8">
+            <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                        <i data-lucide="key" class="w-5 h-5 text-gray-700"></i>
+                        Your API Keys
+                    </h2>
+                    <p class="text-sm text-gray-500 mt-1">Manage and monitor your API access tokens</p>
+                </div>
+                <button onclick="openCreateKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    Create New Key
+                </button>
+            </div>
+
+            <div id="api-keys-list" class="space-y-3">
+                <div class="text-center text-gray-500 py-12 flex flex-col items-center gap-4">
+                    <div class="loading-spinner"></div>
+                    <span>Loading your API keys...</span>
+                </div>
+            </div>
+
+            <div class="mt-8 p-5 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200">
+                <div class="flex gap-3">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-black flex-shrink-0"></i>
+                    <div class="text-sm text-gray-700">
+                        <strong class="font-semibold">Security Best Practices:</strong>
+                        <ul class="mt-2 space-y-1 text-gray-600">
+                            <li>• Store your API keys securely, they will not be shown again</li>
+                            <li>• Rotate your keys regularly for better security</li>
+                            <li>• Use different keys for different environments (dev, staging, prod)</li>
+                            <li>• Revoke unused keys immediately</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Key Modal -->
+        <div id="createKeyModal" class="modal-overlay">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <h3>Create New API Key</h3>
+                    <button onclick="closeCreateKeyModal()" class="modal-close">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
+                        <input type="text" id="keyName" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                               placeholder="e.g., Production Server, CI/CD Pipeline, Development">
+                        <p class="text-xs text-gray-400 mt-1">Give your key a descriptive name to identify its purpose</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Permissions (Scopes)</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+                                <input type="radio" name="scope" value="read" checked class="w-4 h-4 text-black">
+                                <div class="flex-1">
+                                    <span class="font-medium text-gray-900">Read Only</span>
+                                    <p class="text-xs text-gray-500">Can only read resources, cannot modify or create</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+                                <input type="radio" name="scope" value="read,write" class="w-4 h-4 text-black">
+                                <div class="flex-1">
+                                    <span class="font-medium text-gray-900">Read & Write</span>
+                                    <p class="text-xs text-gray-500">Can read and modify resources</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+                                <input type="radio" name="scope" value="read,write,admin" class="w-4 h-4 text-black">
+                                <div class="flex-1">
+                                    <span class="font-medium text-gray-900">Admin</span>
+                                    <p class="text-xs text-gray-500">Full access including managing other keys</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-3 pt-4">
+                        <button onclick="closeCreateKeyModal()" class="px-5 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors font-medium">Cancel</button>
+                        <button onclick="createApiKey()" class="btn-primary px-5 py-2.5 rounded-xl font-medium">Create Key</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- New Key Display Modal -->
+        <div id="newKeyModal" class="modal-overlay">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                            <i data-lucide="check" class="w-4 h-4 text-green-600"></i>
+                        </div>
+                        <h3>API Key Created Successfully</h3>
+                    </div>
+                    <button onclick="closeNewKeyModal()" class="modal-close">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="space-y-5">
+                    <div class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-lg">
+                        <div class="flex gap-3">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 flex-shrink-0"></i>
+                            <div class="text-sm text-amber-800">
+                                <strong>Important:</strong> This key will only be shown once. Copy it now and store it in a secure location.
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
+                        <p id="newKeyName" class="text-gray-900 font-medium bg-gray-50 px-4 py-2 rounded-lg"></p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">API Key</label>
+                        <div class="key-display-container">
+                            <code id="newKeyValue" class="key-display block font-mono text-xs"></code>
+                            <button onclick="copyNewKey()" id="copyNewKeyBtn" class="copy-key-btn" title="Copy to clipboard">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2 flex items-center gap-1">
+                            <i data-lucide="info" class="w-3 h-3"></i>
+                            Use this key in your API requests as a Bearer token
+                        </p>
+                    </div>
+                    <div class="bg-gray-900 rounded-xl p-4">
+                        <p class="text-xs font-mono text-gray-400 mb-2">Example usage:</p>
+                        <code class="text-xs font-mono text-gray-300 block">
+                            curl -X GET https://api.mindusforge.com/v1/me \<br>
+                            &nbsp;&nbsp;-H "Authorization: Bearer YOUR_API_KEY"
+                        </code>
+                    </div>
+                    <div class="flex justify-end">
+                        <button onclick="closeNewKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-medium flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            I've Saved It
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div id="deleteKeyModal" class="modal-overlay">
+            <div class="modal-container">
+                <div class="modal-header">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                            <i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i>
+                        </div>
+                        <h3>Delete API Key</h3>
+                    </div>
+                    <button onclick="closeDeleteKeyModal()" class="modal-close">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <p class="text-gray-600">Are you sure you want to delete the key <strong id="deleteKeyName" class="text-gray-900"></strong>?</p>
+                    <div class="bg-red-50 rounded-lg p-3">
+                        <p class="text-sm text-red-700 flex items-center gap-2">
+                            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                            This action cannot be undone. Any applications using this key will immediately lose access.
+                        </p>
+                    </div>
+                    <div class="flex justify-end gap-3 pt-2">
+                        <button onclick="closeDeleteKeyModal()" class="px-5 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors font-medium">Cancel</button>
+                        <button onclick="confirmDeleteKey()" class="btn-danger px-5 py-2.5 rounded-xl font-medium">Delete Key</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Back to Dashboard Link -->
+        <div class="text-center mt-8">
+            <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                Back to Dashboard
+            </a>
+        </div>
+    </main>
+
+    <!-- ============================================================
+    BOTTOM NAVIGATION
+    ============================================================ -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
+        <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+        <a href="/explore"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+        <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+    </nav>
+
+    <!-- ============================================================
+    FOOTER - UNIQUEMENT © 2026 Mindus Forge. All rights reserved.
+    ============================================================ -->
+    <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <div id="toast" class="toast-notification"></div>
+
+    <!-- ============================================================
+    JAVASCRIPT
+    ============================================================ -->
+    <script>
+        let currentDeleteKeyId = null;
+        let newKeyData = null;
+        let currentPlanType = 'free_tier';
+        let isVip = false;
+
+        // ========== SIDEBAR FUNCTIONS ==========
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+            setTimeout(reinitLucide, 100);
         }
-      } else {
-        container.innerHTML = `
-          <div class="text-center text-red-500 py-8">Error loading API keys</div>
-        `;
-      }
-      if (window.lucide) lucide.createIcons();
-    } catch (error) {
-      console.error('Error loading API keys:', error);
-      container.innerHTML = `
-        <div class="text-center text-red-500 py-8">Error loading API keys</div>
-      `;
-    }
-  }
 
-  async function loadUserInfo() {
-    try {
-      const response = await fetch('/api/session-status');
-      const data = await response.json();
-      if (data.logged_in && data.user) {
-        const userName = data.user.name || 'User';
-        const userEmail = data.user.email || '';
-        document.getElementById('sidebar-name').innerText = userName;
-        document.getElementById('sidebar-email').innerText = userEmail || 'Email not set';
-        document.getElementById('sidebar-avatar').innerHTML = userName.charAt(0).toUpperCase();
-      }
-    } catch (error) {
-      console.error('Error loading user info:', error);
-    }
-  }
-
-  async function createApiKey() {
-    const name = document.getElementById('keyName').value.trim();
-    const scopeRadio = document.querySelector('input[name="scope"]:checked');
-    const scopes = scopeRadio ? scopeRadio.value : 'read';
-    
-    if (!name) {
-      showToast('Please enter a key name', 'error');
-      return;
-    }
-    
-    const createBtn = document.querySelector('#createKeyModal .btn-primary');
-    const originalText = createBtn.innerHTML;
-    createBtn.innerHTML = '<div class="loading-spinner w-4 h-4 border-2 border-white border-t-transparent"></div> Creating...';
-    createBtn.disabled = true;
-    
-    try {
-      const response = await fetch('/api/user/api-keys', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name, scopes: scopes })
-      });
-      const data = await response.json();
-      
-      if (data.success && data.api_key) {
-        newKeyData = { name: data.api_key.name, key: data.api_key.key };
-        document.getElementById('newKeyName').textContent = data.api_key.name;
-        document.getElementById('newKeyValue').textContent = data.api_key.key;
-        closeCreateKeyModal();
-        openNewKeyModal();
-        loadApiKeys();
-        showToast('API key created successfully!', 'success');
-      } else {
-        showToast(data.error || 'Error creating API key', 'error');
-      }
-    } catch (error) {
-      showToast('Error creating API key', 'error');
-    } finally {
-      createBtn.innerHTML = originalText;
-      createBtn.disabled = false;
-    }
-  }
-
-  function copyNewKey() {
-    if (newKeyData && newKeyData.key) {
-      navigator.clipboard.writeText(newKeyData.key);
-      const copyBtn = document.getElementById('copyNewKeyBtn');
-      copyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i>';
-      copyBtn.classList.add('copied');
-      showToast('Key copied to clipboard!', 'success');
-      setTimeout(() => {
-        copyBtn.innerHTML = '<i data-lucide="copy" class="w-4 h-4"></i>';
-        copyBtn.classList.remove('copied');
-        if (window.lucide) lucide.createIcons();
-      }, 2000);
-    }
-  }
-
-  async function confirmDeleteKey() {
-    if (!currentDeleteKeyId) return;
-    
-    const deleteBtn = document.querySelector('#deleteKeyModal .btn-danger');
-    const originalText = deleteBtn.innerHTML;
-    deleteBtn.innerHTML = '<div class="loading-spinner w-4 h-4 border-2 border-white border-t-transparent"></div> Deleting...';
-    deleteBtn.disabled = true;
-    
-    try {
-      const response = await fetch(`/api/user/api-keys/${currentDeleteKeyId}`, { method: 'DELETE' });
-      const data = await response.json();
-      
-      if (data.success) {
-        showToast('API key deleted successfully', 'success');
-        closeDeleteKeyModal();
-        loadApiKeys();
-      } else {
-        showToast(data.error || 'Error deleting API key', 'error');
-      }
-    } catch (error) {
-      showToast('Error deleting API key', 'error');
-    } finally {
-      deleteBtn.innerHTML = originalText;
-      deleteBtn.disabled = false;
-    }
-  }
-
-  function openCreateKeyModal() {
-    document.getElementById('keyName').value = '';
-    document.querySelector('input[name="scope"][value="read"]').checked = true;
-    document.getElementById('createKeyModal').classList.add('show');
-  }
-  function closeCreateKeyModal() { document.getElementById('createKeyModal').classList.remove('show'); }
-  function openNewKeyModal() { document.getElementById('newKeyModal').classList.add('show'); }
-  function closeNewKeyModal() { document.getElementById('newKeyModal').classList.remove('show'); newKeyData = null; }
-  function openDeleteKeyModal(keyId, keyName) { currentDeleteKeyId = keyId; document.getElementById('deleteKeyName').textContent = keyName; document.getElementById('deleteKeyModal').classList.add('show'); }
-  function closeDeleteKeyModal() { document.getElementById('deleteKeyModal').classList.remove('show'); currentDeleteKeyId = null; }
-
-  // ========== NOTIFICATION SYSTEM INITIALIZATION ==========
-  // Le système de notifications est initialisé automatiquement
-  // via le fichier notifications_panel.html inclus ci-dessus
-
-  // Mobile menu toggle
-  const menuBtn = document.getElementById('mobile-menu-btn');
-  const mobileMenu = document.getElementById('mobile-menu');
-  const menuIcon = document.getElementById('menu-icon');
-  
-  if (menuBtn && mobileMenu) {
-    menuBtn.addEventListener('click', function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      const isHidden = mobileMenu.classList.contains('hidden');
-      mobileMenu.classList.toggle('hidden');
-      if (menuIcon) {
-        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
-        if (window.lucide) lucide.createIcons();
-      }
-    });
-  }
-
-  // Event listener for credits nav trigger
-  document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openCreditPopup();
-  });
-
-  // Re-init Lucide after popup opens
-  function reinitLucide() {
-    setTimeout(() => {
-      if (window.lucide) lucide.createIcons();
-    }, 50);
-  }
-
-  // Observer to reinit Lucide when popup opens
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      if (mutation.attributeName === 'class') {
-        const popup = document.getElementById('credit-popup');
-        if (popup && popup.classList.contains('show')) {
-          reinitLucide();
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('open');
         }
-      }
-    });
-  });
-  const popupElement = document.getElementById('credit-popup');
-  if (popupElement) {
-    observer.observe(popupElement, { attributes: true });
-  }
 
-  function initLucide() { if (window.lucide) lucide.createIcons(); }
-  
-  window.addEventListener('load', () => { 
-    initLucide(); 
-    loadApiKeys(); 
-    loadUserInfo();
-    loadCredits();
-    startCreditsRefresh();
-  });
-  setTimeout(initLucide, 100);
-  setTimeout(initLucide, 300);
-</script>
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+        function initLucide() {
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function reinitLucide() {
+            setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
+        }
+
+        // ========== TOAST ==========
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast-notification ${type}`;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'Never';
+            try {
+                const date = new Date(dateString);
+                const now = new Date();
+                const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+
+                if (diffDays === 0) {
+                    return `Today at ${date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+                } else if (diffDays === 1) {
+                    return 'Yesterday';
+                } else if (diffDays < 7) {
+                    return `${diffDays} days ago`;
+                } else {
+                    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+                }
+            } catch {
+                return dateString;
+            }
+        }
+
+        // ========== CREDIT POPUP ==========
+        function openCreditPopup() {
+            document.getElementById('credit-popup').classList.add('show');
+            setTimeout(reinitLucide, 50);
+        }
+
+        function closeCreditPopup() {
+            document.getElementById('credit-popup').classList.remove('show');
+        }
+
+        document.addEventListener('click', function(event) {
+            const popup = document.getElementById('credit-popup');
+            const trigger = document.getElementById('credits-nav-trigger');
+            if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+                closeCreditPopup();
+            }
+        });
+
+        // ========== CREDITS ==========
+        async function loadCredits() {
+            try {
+                const response = await fetch('/payments/credits');
+                const data = await response.json();
+
+                if (data.success) {
+                    const navCreditsAmount = document.getElementById('nav-credits-amount');
+                    const navVipIndicator = document.getElementById('nav-vip-indicator');
+
+                    if (navCreditsAmount) navCreditsAmount.textContent = data.forge_credits;
+
+                    const popupCreditsAmount = document.getElementById('popup-credits-amount');
+                    if (popupCreditsAmount) popupCreditsAmount.textContent = data.forge_credits;
+
+                    const popupPlanBadge = document.getElementById('popup-plan-badge');
+                    if (popupPlanBadge) {
+                        if (data.is_vip) {
+                            popupPlanBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
+                            popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
+                            navVipIndicator.style.display = 'inline-block';
+                            isVip = true;
+                        } else {
+                            popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
+                            popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
+                            navVipIndicator.style.display = 'none';
+                            isVip = false;
+                        }
+                    }
+
+                    currentPlanType = data.plan_type || 'free_tier';
+
+                    const upgradeMessageContainer = document.getElementById('upgrade-message-container');
+                    if (upgradeMessageContainer) {
+                        if (currentPlanType === 'free_tier' || (data.forge_credits <= 5 && !isVip)) {
+                            upgradeMessageContainer.style.display = 'block';
+                        } else {
+                            upgradeMessageContainer.style.display = 'none';
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading credits:', error);
+            }
+        }
+
+        let creditsInterval = null;
+
+        function startCreditsRefresh() {
+            if (creditsInterval) clearInterval(creditsInterval);
+            creditsInterval = setInterval(() => { loadCredits(); }, 30000);
+        }
+
+        // ========== API KEYS ==========
+        function updateStats(keys) {
+            const totalKeys = keys.length;
+            const activeKeys = keys.filter(k => k.status === 'active').length;
+            const lastCreated = keys.length > 0 ? formatDate(keys[0].created_at) : '-';
+
+            document.getElementById('totalKeysCount').textContent = totalKeys;
+            document.getElementById('activeKeysCount').textContent = activeKeys;
+            document.getElementById('lastCreated').textContent = lastCreated;
+        }
+
+        async function loadApiKeys() {
+            const container = document.getElementById('api-keys-list');
+            try {
+                const response = await fetch('/api/user/api-keys');
+                const data = await response.json();
+
+                if (data.success && data.api_keys) {
+                    const keys = data.api_keys;
+                    updateStats(keys);
+
+                    if (keys.length === 0) {
+                        container.innerHTML = `
+                            <div class="text-center text-gray-500 py-12 flex flex-col items-center gap-4">
+                                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
+                                    <i data-lucide="key" class="w-8 h-8 text-gray-400"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium text-gray-900">No API keys yet</p>
+                                    <p class="text-sm mt-1">Create your first key to start using the API</p>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        container.innerHTML = keys.map(key => `
+                            <div class="api-key-item">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-3 flex-wrap mb-2">
+                                        <p class="font-semibold text-gray-900">${escapeHtml(key.name)}</p>
+                                        <span class="status-badge ${key.status === 'active' ? 'status-active' : 'status-expired'}">
+                                            <i data-lucide="${key.status === 'active' ? 'check-circle' : 'x-circle'}" class="w-3 h-3"></i>
+                                            ${key.status}
+                                        </span>
+                                        <span class="scope-badge">
+                                            <i data-lucide="shield" class="w-3 h-3"></i>
+                                            ${escapeHtml(key.scopes || 'read')}
+                                        </span>
+                                    </div>
+                                    <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-500">
+                                        <span class="flex items-center gap-1.5">
+                                            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                                            Created ${formatDate(key.created_at)}
+                                        </span>
+                                        <span class="flex items-center gap-1.5">
+                                            <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                            Last used: ${formatDate(key.last_used)}
+                                        </span>
+                                        <span class="font-mono text-[11px] text-gray-400">ID: ${key.id}</span>
+                                    </div>
+                                </div>
+                                <button onclick="openDeleteKeyModal(${key.id}, '${escapeHtml(key.name)}')" 
+                                        class="text-red-500 hover:text-red-700 transition-colors p-2 rounded-lg hover:bg-red-50 flex-shrink-0"
+                                        title="Delete key">
+                                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        `).join('');
+                    }
+                } else {
+                    container.innerHTML = `
+                        <div class="text-center text-red-500 py-8">Error loading API keys</div>
+                    `;
+                }
+                if (window.lucide) lucide.createIcons();
+            } catch (error) {
+                console.error('Error loading API keys:', error);
+                container.innerHTML = `
+                    <div class="text-center text-red-500 py-8">Error loading API keys</div>
+                `;
+            }
+        }
+
+        // ========== USER INFO ==========
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/api/session-status');
+                const data = await response.json();
+                if (data.logged_in && data.user) {
+                    const userName = data.user.name || 'User';
+                    const userEmail = data.user.email || '';
+                    document.getElementById('sidebar-name').innerText = userName;
+                    document.getElementById('sidebar-email').innerText = userEmail || 'Email not set';
+                    document.getElementById('sidebar-avatar').innerHTML = userName.charAt(0).toUpperCase();
+                }
+            } catch (error) {
+                console.error('Error loading user info:', error);
+            }
+        }
+
+        // ========== CREATE API KEY ==========
+        async function createApiKey() {
+            const name = document.getElementById('keyName').value.trim();
+            const scopeRadio = document.querySelector('input[name="scope"]:checked');
+            const scopes = scopeRadio ? scopeRadio.value : 'read';
+
+            if (!name) {
+                showToast('Please enter a key name', 'error');
+                return;
+            }
+
+            const createBtn = document.querySelector('#createKeyModal .btn-primary');
+            const originalText = createBtn.innerHTML;
+            createBtn.innerHTML = '<div class="loading-spinner w-4 h-4 border-2 border-white border-t-transparent"></div> Creating...';
+            createBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/user/api-keys', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name, scopes: scopes })
+                });
+                const data = await response.json();
+
+                if (data.success && data.api_key) {
+                    newKeyData = { name: data.api_key.name, key: data.api_key.key };
+                    document.getElementById('newKeyName').textContent = data.api_key.name;
+                    document.getElementById('newKeyValue').textContent = data.api_key.key;
+                    closeCreateKeyModal();
+                    openNewKeyModal();
+                    loadApiKeys();
+                    showToast('API key created successfully!', 'success');
+                } else {
+                    showToast(data.error || 'Error creating API key', 'error');
+                }
+            } catch (error) {
+                showToast('Error creating API key', 'error');
+            } finally {
+                createBtn.innerHTML = originalText;
+                createBtn.disabled = false;
+            }
+        }
+
+        function copyNewKey() {
+            if (newKeyData && newKeyData.key) {
+                navigator.clipboard.writeText(newKeyData.key);
+                const copyBtn = document.getElementById('copyNewKeyBtn');
+                copyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i>';
+                copyBtn.classList.add('copied');
+                showToast('Key copied to clipboard!', 'success');
+                setTimeout(() => {
+                    copyBtn.innerHTML = '<i data-lucide="copy" class="w-4 h-4"></i>';
+                    copyBtn.classList.remove('copied');
+                    if (window.lucide) lucide.createIcons();
+                }, 2000);
+            }
+        }
+
+        async function confirmDeleteKey() {
+            if (!currentDeleteKeyId) return;
+
+            const deleteBtn = document.querySelector('#deleteKeyModal .btn-danger');
+            const originalText = deleteBtn.innerHTML;
+            deleteBtn.innerHTML = '<div class="loading-spinner w-4 h-4 border-2 border-white border-t-transparent"></div> Deleting...';
+            deleteBtn.disabled = true;
+
+            try {
+                const response = await fetch(`/api/user/api-keys/${currentDeleteKeyId}`, { method: 'DELETE' });
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('API key deleted successfully', 'success');
+                    closeDeleteKeyModal();
+                    loadApiKeys();
+                } else {
+                    showToast(data.error || 'Error deleting API key', 'error');
+                }
+            } catch (error) {
+                showToast('Error deleting API key', 'error');
+            } finally {
+                deleteBtn.innerHTML = originalText;
+                deleteBtn.disabled = false;
+            }
+        }
+
+        // ========== MODALS ==========
+        function openCreateKeyModal() {
+            document.getElementById('keyName').value = '';
+            document.querySelector('input[name="scope"][value="read"]').checked = true;
+            document.getElementById('createKeyModal').classList.add('show');
+        }
+        function closeCreateKeyModal() { document.getElementById('createKeyModal').classList.remove('show'); }
+        function openNewKeyModal() { document.getElementById('newKeyModal').classList.add('show'); }
+        function closeNewKeyModal() { document.getElementById('newKeyModal').classList.remove('show'); newKeyData = null; }
+        function openDeleteKeyModal(keyId, keyName) { currentDeleteKeyId = keyId; document.getElementById('deleteKeyName').textContent = keyName; document.getElementById('deleteKeyModal').classList.add('show'); }
+        function closeDeleteKeyModal() { document.getElementById('deleteKeyModal').classList.remove('show'); currentDeleteKeyId = null; }
+
+        // ========== MESSAGES BADGE UPDATE ==========
+        async function updateMessageBadge() {
+            try {
+                const response = await fetch('/api/messages/unread-count');
+                const data = await response.json();
+                if (data.success) {
+                    const count = data.count;
+
+                    const navBadge = document.getElementById('nav-msg-badge');
+                    if (navBadge) {
+                        navBadge.textContent = count > 0 ? count : '0';
+                        navBadge.classList.toggle('hidden', count === 0);
+                    }
+
+                    const sidebarBadge = document.getElementById('sidebar-msg-badge');
+                    if (sidebarBadge) {
+                        sidebarBadge.textContent = count > 0 ? count : '0';
+                        sidebarBadge.classList.toggle('hidden', count === 0);
+                    }
+
+                    const bottomBadge = document.getElementById('bottom-msg-badge');
+                    if (bottomBadge) {
+                        bottomBadge.textContent = count > 0 ? count : '0';
+                        bottomBadge.classList.toggle('hidden', count === 0);
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating message badge:', error);
+            }
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openCreditPopup();
+        });
+
+        // ========== MUTATION OBSERVER ==========
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.attributeName === 'class') {
+                    const popup = document.getElementById('credit-popup');
+                    if (popup && popup.classList.contains('show')) reinitLucide();
+                }
+            });
+        });
+        const popupElement = document.getElementById('credit-popup');
+        if (popupElement) observer.observe(popupElement, { attributes: true });
+
+        // ========== INITIALISATION ==========
+        window.addEventListener('load', () => {
+            initLucide();
+            loadApiKeys();
+            loadUserInfo();
+            loadCredits();
+            startCreditsRefresh();
+            updateMessageBadge();
+            setInterval(updateMessageBadge, 30000);
+        });
+
+        setTimeout(initLucide, 100);
+        setTimeout(initLucide, 300);
+    </script>
 
 </body>
 </html>
