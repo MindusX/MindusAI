@@ -2,11 +2,14 @@
 Profile Routes - API de gestion des profils publics pour Mindus Forge
 Endpoints pour la gestion des profils, compétences, expériences, éducation,
 recommandations, connexions et recherche avancée.
+🆕 AJOUT: Routes d'upload d'avatar et de photo de couverture
 """
 
 from flask import Blueprint, request, jsonify, session
 import logging
+import os
 from datetime import datetime
+import uuid
 
 from handlers import login_required
 from profile_handlers import (
@@ -38,7 +41,6 @@ logger = logging.getLogger(__name__)
 
 # Création du Blueprint
 profile_bp = Blueprint('profile', __name__, url_prefix='/api/profile')
-
 
 # ============================================================
 # ROUTES DE GESTION DU PROFIL
@@ -161,6 +163,163 @@ def api_update_own_profile():
         
     except Exception as e:
         logger.error(f"❌ Erreur api_update_own_profile: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🆕 ROUTES D'UPLOAD D'IMAGES
+# ============================================================
+
+def ensure_upload_directories():
+    """Crée les dossiers d'upload si ils n'existent pas."""
+    try:
+        os.makedirs('static/uploads/avatars', exist_ok=True)
+        os.makedirs('static/uploads/covers', exist_ok=True)
+    except Exception as e:
+        logger.error(f"Erreur création dossiers upload: {e}")
+
+
+@profile_bp.route('/upload-avatar', methods=['POST'])
+@login_required
+def upload_avatar():
+    """
+    Upload une photo de profil directement depuis l'ordinateur.
+    Accepte les formats: JPEG, PNG, GIF, WEBP
+    Taille max: 5MB
+    """
+    try:
+        user_id = session.get('user_id')
+        
+        if 'file' not in request.files:
+            return jsonify({'success': False, 'error': 'No file provided'}), 400
+        
+        file = request.files['file']
+        
+        if file.filename == '':
+            return jsonify({'success': False, 'error': 'No file selected'}), 400
+        
+        # Vérifier le type de fichier
+        allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+        if file.content_type not in allowed_types:
+            return jsonify({
+                'success': False, 
+                'error': 'Invalid file type. Use JPG, PNG, GIF, or WEBP'
+            }), 400
+        
+        # Limiter la taille (5MB)
+        file.seek(0, 2)
+        file_size = file.tell()
+        file.seek(0)
+        if file_size > 5 * 1024 * 1024:
+            return jsonify({'success': False, 'error': 'File too large. Max 5MB'}), 400
+        
+        # Générer un nom unique
+        ext = file.filename.rsplit('.', 1)[1].lower() if '.' in file.filename else 'jpg'
+        filename = f"avatar_{user_id}_{int(datetime.utcnow().timestamp())}.{ext}"
+        
+        # Créer le dossier
+        ensure_upload_directories()
+        
+        # Sauvegarder le fichier
+        upload_path = os.path.join('static/uploads/avatars', filename)
+        file.save(upload_path)
+        
+        avatar_url = f"/static/uploads/avatars/{filename}"
+        
+        # Mettre à jour le profil de l'utilisateur
+        user = User.query.get(user_id)
+        if user:
+            user.avatar_url = avatar_url
+            db.session.commit()
+            
+            # Mettre à jour la session
+            session['user_avatar'] = avatar_url
+            
+            logger.info(f"✅ Avatar uploadé pour user {user_id}: {avatar_url}")
+            
+            return jsonify({
+                'success': True,
+                'avatar_url': avatar_url,
+                'message': 'Avatar updated successfully'
+            })
+        else:
+            return jsonify({'success': False, 'error': 'User not found'}), 404
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur upload_avatar: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@profile_bp.route('/upload-cover', methods=['POST'])
+@login_required
+def upload_cover():
+    """
+    Upload une photo de couverture directement depuis l'ordinateur.
+    Accepte les formats: JPEG, PNG, GIF, WEBP
+    Taille max: 10MB
+    """
+    try:
+        user_id = session.get('user_id')
+        
+        if 'file' not in request.files:
+            return jsonify({'success': False, 'error': 'No file provided'}), 400
+        
+        file = request.files['file']
+        
+        if file.filename == '':
+            return jsonify({'success': False, 'error': 'No file selected'}), 400
+        
+        # Vérifier le type de fichier
+        allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+        if file.content_type not in allowed_types:
+            return jsonify({
+                'success': False, 
+                'error': 'Invalid file type. Use JPG, PNG, GIF, or WEBP'
+            }), 400
+        
+        # Limiter la taille (10MB)
+        file.seek(0, 2)
+        file_size = file.tell()
+        file.seek(0)
+        if file_size > 10 * 1024 * 1024:
+            return jsonify({'success': False, 'error': 'File too large. Max 10MB'}), 400
+        
+        # Générer un nom unique
+        ext = file.filename.rsplit('.', 1)[1].lower() if '.' in file.filename else 'jpg'
+        filename = f"cover_{user_id}_{int(datetime.utcnow().timestamp())}.{ext}"
+        
+        # Créer le dossier
+        ensure_upload_directories()
+        
+        # Sauvegarder le fichier
+        upload_path = os.path.join('static/uploads/covers', filename)
+        file.save(upload_path)
+        
+        cover_url = f"/static/uploads/covers/{filename}"
+        
+        # Mettre à jour le profil de l'utilisateur
+        profile = UserProfile.query.filter_by(user_id=user_id).first()
+        if not profile:
+            profile = UserProfile(user_id=user_id)
+            db.session.add(profile)
+        
+        profile.cover_image_url = cover_url
+        db.session.commit()
+        
+        logger.info(f"✅ Cover uploadée pour user {user_id}: {cover_url}")
+        
+        return jsonify({
+            'success': True,
+            'cover_url': cover_url,
+            'message': 'Cover image updated successfully'
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur upload_cover: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
