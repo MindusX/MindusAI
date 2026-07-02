@@ -174,6 +174,7 @@
         }
         .sidebar-overlay.open { opacity:1; visibility:visible; }
 
+        /* ===== Sidebar Links - Uniform style ===== */
         .sidebar-link {
             display:flex;
             align-items:center;
@@ -183,6 +184,8 @@
             transition:all 0.2s;
             color:#374151;
             text-decoration:none;
+            font-weight:500;
+            font-size:0.875rem;
         }
         .sidebar-link:hover {
             background:#f3f4f6;
@@ -192,75 +195,31 @@
             width:1.25rem;
             height:1.25rem;
         }
+        .sidebar-link.active-link {
+            background:#f3f4f6;
+            color:#0a66c2;
+            font-weight:600;
+        }
+
         .sidebar-divider {
             height:1px;
             background:linear-gradient(to right, transparent, #e5e7eb, transparent);
             margin:0.75rem 0;
         }
 
-        .settings-link {
-            background:linear-gradient(135deg, #f59e0b, #d97706);
-            color:white !important;
+        /* ===== Sidebar footer ===== */
+        .sidebar-footer {
+            border-top:1px solid #e5e7eb;
+            padding-top:0.75rem;
             margin-top:0.5rem;
-            margin-bottom:0.5rem;
-            border-radius:12px;
         }
-        .settings-link:hover {
-            background:linear-gradient(135deg, #fbbf24, #f59e0b);
-            transform:translateX(4px);
+        .sidebar-footer .sidebar-link {
+            color:#dc2626;
         }
-        .settings-link i { color:white; }
-
-        .admin-link {
-            background:linear-gradient(135deg, #1e293b, #0f172a);
-            color:white !important;
-            margin-top:0.5rem;
-            margin-bottom:0.5rem;
-            border-radius:12px;
+        .sidebar-footer .sidebar-link:hover {
+            background:#fef2f2;
+            color:#b91c1c;
         }
-        .admin-link:hover {
-            background:linear-gradient(135deg, #334155, #1e293b);
-            transform:translateX(4px);
-        }
-        .admin-link i { color:#f59e0b; }
-
-        .contact-link {
-            background:linear-gradient(135deg, #059669, #047857);
-            color:white !important;
-            margin-top:0.5rem;
-            margin-bottom:0.5rem;
-            border-radius:12px;
-        }
-        .contact-link:hover {
-            background:linear-gradient(135deg, #10b981, #059669);
-            transform:translateX(4px);
-        }
-        .contact-link i { color:#a7f3d0; }
-
-        .messages-link {
-            background:linear-gradient(135deg, #3b82f6, #2563eb);
-            color:white !important;
-            margin-top:0.5rem;
-            margin-bottom:0.5rem;
-            border-radius:12px;
-        }
-        .messages-link:hover {
-            background:linear-gradient(135deg, #4f8fff, #3b82f6);
-            transform:translateX(4px);
-        }
-        .messages-link i { color:#a7f3d0; }
-        .messages-link .msg-badge-small {
-            background:#ef4444;
-            color:white;
-            font-size:0.55rem;
-            font-weight:600;
-            padding:0.1rem 0.4rem;
-            border-radius:9999px;
-            margin-left:auto;
-            min-width:18px;
-            text-align:center;
-        }
-        .messages-link .msg-badge-small.hidden { display:none; }
 
         /* edit icons */
         .section-header {
@@ -355,7 +314,7 @@
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
     <!-- ============================================================
-    SIDEBAR
+    SIDEBAR - STYLE UNIFORMISÉ
     ============================================================ -->
     <div id="sidebar" class="sidebar">
         <div class="flex justify-between items-center mb-6 flex-shrink-0">
@@ -373,7 +332,7 @@
         <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
             <div class="flex-shrink-0">
                 <img id="sidebar-avatar" src="" alt="Avatar" class="w-10 h-10 rounded-full" style="display:none;">
-                <div id="sidebar-avatar-placeholder" class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold">U</div>
+                <div id="sidebar-avatar-placeholder" class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 font-bold text-sm">U</div>
             </div>
             <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
@@ -385,100 +344,96 @@
             <div class="space-y-1">
                 <a href="/dashboard" class="sidebar-link">
                     <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Dashboard</span>
+                    <span>Dashboard</span>
                 </a>
                 <a href="/mindus_forge" class="sidebar-link">
                     <i data-lucide="hammer" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Mindus Forge</span>
+                    <span>Mindus Forge</span>
                 </a>
                 <a href="/all_project" class="sidebar-link">
                     <i data-lucide="folder" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">My Projects</span>
+                    <span>My Projects</span>
                 </a>
                 <a href="/explore" class="sidebar-link">
                     <i data-lucide="compass" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Explore Hub</span>
+                    <span>Explore Hub</span>
                 </a>
                 <a href="/credits" class="sidebar-link">
                     <i data-lucide="coins" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Credits</span>
+                    <span>Credits</span>
                 </a>
-                <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
+                <a href="/vip" class="sidebar-link">
                     <i data-lucide="crown" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">VIP Access</span>
+                    <span>VIP Access</span>
                 </a>
                 
                 <div class="sidebar-divider"></div>
 
-                <a href="/profile" class="sidebar-link bg-blue-50 text-blue-700 font-medium">
+                <a href="/profile" class="sidebar-link active-link">
                     <i data-lucide="user" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">My Profile</span>
+                    <span>My Profile</span>
                 </a>
 
-                <!-- Profile Settings Button -->
-                <a href="/profile/settings" class="settings-link sidebar-link">
+                <a href="/profile/settings" class="sidebar-link">
                     <i data-lucide="settings" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Profile Settings</span>
-                    <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">⚙️</span>
+                    <span>Profile Settings</span>
                 </a>
 
-                <a href="/messages" class="messages-link sidebar-link" id="sidebar-messages-link">
+                <a href="/messages" class="sidebar-link" id="sidebar-messages-link">
                     <i data-lucide="message-circle" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Messages</span>
-                    <span id="sidebar-msg-badge" class="msg-badge-small hidden">0</span>
+                    <span>Messages</span>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
                 </a>
 
-                <a href="/contact" class="contact-link sidebar-link">
+                <a href="/contact" class="sidebar-link">
                     <i data-lucide="mail" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Contact Support</span>
-                    <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
+                    <span>Contact Support</span>
                 </a>
                 
-                <a href="/admin" class="admin-link sidebar-link">
+                <a href="/admin" class="sidebar-link">
                     <i data-lucide="shield" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Admin Panel</span>
-                    <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
+                    <span>Admin Panel</span>
                 </a>
                 
                 <div class="sidebar-divider"></div>
 
                 <a href="/parametre" class="sidebar-link">
                     <i data-lucide="settings" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Settings</span>
+                    <span>Settings</span>
                 </a>
                 <a href="/api-keys" class="sidebar-link">
                     <i data-lucide="key" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">API Keys</span>
+                    <span>API Keys</span>
                 </a>
-                <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
+                <a href="/token-documentation" class="sidebar-link">
                     <i data-lucide="book-open" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Token Guide</span>
+                    <span>Token Guide</span>
                 </a>
                 <a href="/documentation" class="sidebar-link">
                     <i data-lucide="book-open" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Documentation</span>
+                    <span>Documentation</span>
                 </a>
                 <a href="/about" class="sidebar-link">
                     <i data-lucide="info" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">About</span>
+                    <span>About</span>
                 </a>
                 <a href="/pricing" class="sidebar-link">
                     <i data-lucide="credit-card" class="w-5 h-5"></i>
-                    <span class="text-sm font-medium">Pricing</span>
+                    <span>Pricing</span>
                 </a>
             </div>
         </div>
 
-        <div class="sidebar-footer flex-shrink-0 pt-4 border-t border-gray-200 mt-2">
-            <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+        <div class="sidebar-footer">
+            <a href="/auth/logout" class="sidebar-link">
                 <i data-lucide="log-out" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Logout</span>
+                <span>Logout</span>
             </a>
         </div>
     </div>
 
     <!-- ============================================================
-    TOP NAVBAR (sticky) - Menu icon instead of Settings
+    TOP NAVBAR (sticky)
     ============================================================ -->
     <nav class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-black/5 px-4 h-14 flex items-center justify-between">
         <button onclick="history.back()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Back">
@@ -492,7 +447,6 @@
                    onkeydown="if(event.key==='Enter') performSearch()" />
         </div>
 
-        <!-- Menu icon to open sidebar -->
         <button onclick="toggleSidebar()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Menu">
             <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
         </button>
@@ -504,13 +458,12 @@
     <main class="max-w-md mx-auto px-4 py-4 space-y-5">
 
         <!-- ==========================================================
-        HERO LAYER (cover + avatar) - with edit pencil
+        HERO LAYER (cover + avatar)
         ========================================================== -->
         <div class="relative profile-card overflow-hidden">
             <!-- cover -->
             <div id="cover-container" class="relative w-full aspect-[4/1] bg-gradient-to-r from-slate-300 to-slate-400">
                 <div id="cover-image" class="w-full h-full bg-cover bg-center" style="background-image:linear-gradient(145deg,#b0c7db,#7f96b0);"></div>
-                <!-- cover edit (own profile only) -->
                 <div id="cover-upload-container" class="absolute bottom-2 right-2 bg-black/60 backdrop-blur text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1 cursor-pointer hover:bg-black/80 transition" style="display:none;">
                     <i data-lucide="camera" class="w-3.5 h-3.5"></i>
                     <span>Change</span>
@@ -519,18 +472,16 @@
                 <div id="cover-upload-progress" class="absolute bottom-10 right-2 bg-black/70 px-3 py-1 rounded-md text-white text-xs hidden">
                     <div class="flex items-center gap-2"><span id="cover-progress-fill" class="block w-16 h-1 bg-white/20 rounded-full overflow-hidden"><span class="block h-full bg-blue-400 w-0 transition-all"></span></span><span>Uploading</span></div>
                 </div>
-                <!-- Pencil icon for cover edit - opens profile edit panel -->
                 <button id="cover-edit-btn" class="absolute top-2 right-2 bg-white/80 backdrop-blur p-1.5 rounded-full shadow-md hover:bg-white transition opacity-0 group-hover:opacity-100" style="display:none;" onclick="openProfileEditPanel()">
                     <i data-lucide="pencil" class="w-4 h-4 text-gray-700"></i>
                 </button>
             </div>
 
-            <!-- avatar (overlapping bottom-left) -->
+            <!-- avatar -->
             <div class="relative px-4 -mt-12 flex items-end gap-4 pb-3">
                 <div id="avatar-container" class="relative group">
                     <img id="profile-avatar-img" src="" alt="Avatar" class="w-20 h-20 rounded-full avatar-ring object-cover bg-gray-200" style="display:none;" />
                     <div id="profile-avatar-placeholder" class="w-20 h-20 rounded-full avatar-ring bg-gray-300 flex items-center justify-center text-3xl font-bold text-gray-600">U</div>
-                    <!-- avatar edit (own) -->
                     <div id="avatar-upload-container" class="absolute -bottom-1 -right-1 bg-blue-600 text-white rounded-full p-1 border-2 border-white cursor-pointer hover:bg-blue-700 transition" style="display:none;">
                         <i data-lucide="camera" class="w-4 h-4"></i>
                         <input type="file" id="avatar-upload-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" />
@@ -539,7 +490,6 @@
                         <span id="avatar-progress-fill" class="inline-block w-12 h-1 bg-white/20 rounded-full overflow-hidden align-middle"><span class="block h-full bg-blue-400 w-0 transition-all"></span></span>
                         <span class="ml-1">Uploading</span>
                     </div>
-                    <!-- Pencil icon for avatar edit -->
                     <button id="avatar-edit-btn" class="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 border border-gray-200 shadow-sm hover:bg-gray-100 transition" style="display:none;" onclick="openProfileEditPanel()">
                         <i data-lucide="pencil" class="w-3.5 h-3.5 text-gray-600"></i>
                     </button>
@@ -558,7 +508,6 @@
                         <span id="profile-connections" class="text-blue-600 font-medium flex items-center gap-1 cursor-pointer hover:underline"><i data-lucide="users" class="w-3.5 h-3.5"></i><span id="connections-count">0</span> connections</span>
                         <span id="presence-status" class="text-gray-500 flex items-center gap-1"><span id="presence-dot" class="w-2 h-2 rounded-full inline-block bg-gray-300"></span><span id="presence-text">Offline</span></span>
                     </div>
-                    <!-- Edit profile button -->
                     <button id="edit-profile-btn" class="mt-2 text-xs text-blue-600 font-medium hover:underline flex items-center gap-1" style="display:none;" onclick="openProfileEditPanel()">
                         <i data-lucide="pencil" class="w-3 h-3"></i> Edit Profile
                     </button>
@@ -582,7 +531,7 @@
         </div>
 
         <!-- ==========================================================
-        OPEN TO WORK (status) - with pencil
+        OPEN TO WORK (status)
         ========================================================== -->
         <div class="bg-emerald-50/60 rounded-xl px-4 py-3 border border-emerald-100/60 flex items-center justify-between">
             <div class="flex items-center gap-3">
@@ -606,7 +555,6 @@
                 </button>
             </div>
             <div class="carousel-track scrollbar-hide" id="people-list">
-                <!-- dynamically populated -->
                 <div class="flex-1 min-w-[140px] bg-gray-50 rounded-xl p-3 text-center text-sm text-gray-500">Loading suggestions...</div>
             </div>
         </div>
@@ -629,7 +577,7 @@
         </div>
 
         <!-- ==========================================================
-        ABOUT - with pencil
+        ABOUT
         ========================================================== -->
         <div id="about-section" class="profile-card p-4">
             <div class="section-header">
@@ -647,7 +595,7 @@
         </div>
 
         <!-- ==========================================================
-        EXPERIENCE - with pencil
+        EXPERIENCE
         ========================================================== -->
         <div id="experience-section" class="profile-card p-4">
             <div class="section-header">
@@ -670,7 +618,7 @@
         </div>
 
         <!-- ==========================================================
-        EDUCATION - with pencil
+        EDUCATION
         ========================================================== -->
         <div id="education-section" class="profile-card p-4">
             <div class="section-header">
@@ -694,7 +642,7 @@
         </div>
 
         <!-- ==========================================================
-        SKILLS - with pencil
+        SKILLS
         ========================================================== -->
         <div id="skills-section" class="profile-card p-4">
             <div class="section-header">
@@ -712,7 +660,7 @@
         </div>
 
         <!-- ==========================================================
-        RECOMMENDATIONS - with pencil
+        RECOMMENDATIONS
         ========================================================== -->
         <div id="recommendations-section" class="profile-card p-4">
             <div class="section-header">
@@ -730,7 +678,7 @@
         </div>
 
         <!-- ==========================================================
-        NETWORK INFO (mutual / shared)
+        NETWORK INFO
         ========================================================== -->
         <div id="network-info" class="profile-card p-4">
             <div class="section-header">
@@ -763,7 +711,7 @@
     {% include 'profile_edit.html' %}
 
     <!-- ============================================================
-    JAVASCRIPT — ORIGINAL LOGIC PRESERVED & ADAPTED
+    JAVASCRIPT — ORIGINAL LOGIC PRESERVED
     ============================================================ -->
     <script>
         // ============================================================
@@ -881,7 +829,7 @@
         }
 
         // ============================================================
-        // RENDER PROFILE (maps all DOM elements)
+        // RENDER PROFILE
         // ============================================================
         function renderProfile(profile) {
             // --- COVER ---
