@@ -3,13 +3,16 @@ Profile Routes - API de gestion des profils publics pour Mindus Forge
 Endpoints pour la gestion des profils, compétences, expériences, éducation,
 recommandations, connexions et recherche avancée.
 🆕 AJOUT: Routes d'upload d'avatar et de photo de couverture
+🆕🆕 STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
+🆕🆕 ROUTES POUR SERVIR LES IMAGES DEPUIS LA BASE
 """
 
-from flask import Blueprint, request, jsonify, session
+from flask import Blueprint, request, jsonify, session, send_file, Response
 import logging
 import os
 from datetime import datetime
 import uuid
+from io import BytesIO
 
 from handlers import login_required
 from profile_handlers import (
@@ -41,6 +44,7 @@ logger = logging.getLogger(__name__)
 
 # Création du Blueprint
 profile_bp = Blueprint('profile', __name__, url_prefix='/api/profile')
+
 
 # ============================================================
 # ROUTES DE GESTION DU PROFIL
@@ -75,6 +79,10 @@ def api_get_public_profile(user_id):
         suggestions = get_suggested_profiles(current_user_id, limit=5)
         profile['people_also_viewed'] = suggestions
         
+        # 🆕 Ajouter l'URL de l'avatar depuis la base
+        profile['avatar_url'] = f"/api/profile/avatar/{user_id}" if user.avatar_data else None
+        profile['cover_image_url'] = f"/api/profile/cover/{user_id}" if user.profile and user.profile.cover_data else None
+        
         return jsonify({
             'success': True,
             'profile': profile,
@@ -106,6 +114,12 @@ def api_get_own_profile():
         # Ajouter les suggestions de profils
         suggestions = get_suggested_profiles(user_id, limit=5)
         profile['people_also_viewed'] = suggestions
+        
+        # 🆕 Ajouter l'URL de l'avatar depuis la base
+        user = User.query.get(user_id)
+        if user:
+            profile['avatar_url'] = f"/api/profile/avatar/{user_id}" if user.avatar_data else None
+            profile['cover_image_url'] = f"/api/profile/cover/{user_id}" if user.profile and user.profile.cover_data else None
         
         return jsonify({
             'success': True,
@@ -167,28 +181,70 @@ def api_update_own_profile():
 
 
 # ============================================================
-# 🆕 ROUTES D'UPLOAD D'IMAGES
+# 🆕 ROUTES POUR SERVIR LES IMAGES DEPUIS LA BASE DE DONNÉES
 # ============================================================
 
-def ensure_upload_directories():
-    """Crée les dossiers d'upload si ils n'existent pas."""
+@profile_bp.route('/avatar/<int:user_id>')
+def get_avatar(user_id):
+    """
+    Sert l'avatar d'un utilisateur depuis la base de données.
+    Si l'avatar n'existe pas, retourne une image par défaut.
+    """
     try:
-        os.makedirs('static/uploads/avatars', exist_ok=True)
-        os.makedirs('static/uploads/covers', exist_ok=True)
+        user = User.query.get(user_id)
+        if not user or not user.avatar_data:
+            # Retourner une image par défaut si aucun avatar n'est stocké
+            return send_file('static/default-avatar.png', mimetype='image/png')
+        
+        return Response(
+            user.avatar_data,
+            mimetype=user.avatar_mime_type or 'image/png'
+        )
+        
     except Exception as e:
-        logger.error(f"Erreur création dossiers upload: {e}")
+        logger.error(f"❌ Erreur get_avatar: {e}")
+        return send_file('static/default-avatar.png', mimetype='image/png')
 
+
+@profile_bp.route('/cover/<int:user_id>')
+def get_cover(user_id):
+    """
+    Sert la couverture d'un utilisateur depuis la base de données.
+    Si la couverture n'existe pas, retourne une image par défaut.
+    """
+    try:
+        user = User.query.get(user_id)
+        if not user or not user.profile or not user.profile.cover_data:
+            # Retourner une image par défaut si aucune couverture n'est stockée
+            return send_file('static/default-cover.jpg', mimetype='image/jpeg')
+        
+        return Response(
+            user.profile.cover_data,
+            mimetype=user.profile.cover_mime_type or 'image/jpeg'
+        )
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur get_cover: {e}")
+        return send_file('static/default-cover.jpg', mimetype='image/jpeg')
+
+
+# ============================================================
+# 🆕 ROUTES D'UPLOAD D'IMAGES (STOCKAGE EN BASE DE DONNÉES)
+# ============================================================
 
 @profile_bp.route('/upload-avatar', methods=['POST'])
 @login_required
 def upload_avatar():
     """
-    Upload une photo de profil directement depuis l'ordinateur.
+    Upload une photo de profil directement en base de données.
     Accepte les formats: JPEG, PNG, GIF, WEBP
     Taille max: 5MB
     """
     try:
         user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
         if 'file' not in request.files:
             return jsonify({'success': False, 'error': 'No file provided'}), 400
@@ -213,39 +269,33 @@ def upload_avatar():
         if file_size > 5 * 1024 * 1024:
             return jsonify({'success': False, 'error': 'File too large. Max 5MB'}), 400
         
-        # Générer un nom unique
-        ext = file.filename.rsplit('.', 1)[1].lower() if '.' in file.filename else 'jpg'
-        filename = f"avatar_{user_id}_{int(datetime.utcnow().timestamp())}.{ext}"
+        # Lire les données binaires
+        file_data = file.read()
         
-        # Créer le dossier
-        ensure_upload_directories()
-        
-        # Sauvegarder le fichier
-        upload_path = os.path.join('static/uploads/avatars', filename)
-        file.save(upload_path)
-        
-        avatar_url = f"/static/uploads/avatars/{filename}"
-        
-        # Mettre à jour le profil de l'utilisateur
+        # Mettre à jour l'utilisateur
         user = User.query.get(user_id)
-        if user:
-            user.avatar_url = avatar_url
-            db.session.commit()
-            
-            # Mettre à jour la session
-            session['user_avatar'] = avatar_url
-            
-            logger.info(f"✅ Avatar uploadé pour user {user_id}: {avatar_url}")
-            
-            return jsonify({
-                'success': True,
-                'avatar_url': avatar_url,
-                'message': 'Avatar updated successfully'
-            })
-        else:
+        if not user:
             return jsonify({'success': False, 'error': 'User not found'}), 404
         
+        # 🆕 Stocker en base de données (BYTEA)
+        user.avatar_data = file_data
+        user.avatar_mime_type = file.content_type
+        
+        # Mettre à jour la session
+        session['user_avatar'] = f"/api/profile/avatar/{user_id}"
+        
+        db.session.commit()
+        
+        logger.info(f"✅ Avatar stocké en base pour user {user_id} ({len(file_data)} bytes)")
+        
+        return jsonify({
+            'success': True,
+            'avatar_url': f"/api/profile/avatar/{user_id}",
+            'message': 'Avatar updated successfully'
+        })
+        
     except Exception as e:
+        db.session.rollback()
         logger.error(f"❌ Erreur upload_avatar: {e}")
         import traceback
         traceback.print_exc()
@@ -256,12 +306,15 @@ def upload_avatar():
 @login_required
 def upload_cover():
     """
-    Upload une photo de couverture directement depuis l'ordinateur.
+    Upload une photo de couverture directement en base de données.
     Accepte les formats: JPEG, PNG, GIF, WEBP
     Taille max: 10MB
     """
     try:
         user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
         if 'file' not in request.files:
             return jsonify({'success': False, 'error': 'No file provided'}), 400
@@ -286,37 +339,35 @@ def upload_cover():
         if file_size > 10 * 1024 * 1024:
             return jsonify({'success': False, 'error': 'File too large. Max 10MB'}), 400
         
-        # Générer un nom unique
-        ext = file.filename.rsplit('.', 1)[1].lower() if '.' in file.filename else 'jpg'
-        filename = f"cover_{user_id}_{int(datetime.utcnow().timestamp())}.{ext}"
+        # Lire les données binaires
+        file_data = file.read()
         
-        # Créer le dossier
-        ensure_upload_directories()
+        # Mettre à jour le profil
+        user = User.query.get(user_id)
+        if not user:
+            return jsonify({'success': False, 'error': 'User not found'}), 404
         
-        # Sauvegarder le fichier
-        upload_path = os.path.join('static/uploads/covers', filename)
-        file.save(upload_path)
-        
-        cover_url = f"/static/uploads/covers/{filename}"
-        
-        # Mettre à jour le profil de l'utilisateur
         profile = UserProfile.query.filter_by(user_id=user_id).first()
         if not profile:
             profile = UserProfile(user_id=user_id)
             db.session.add(profile)
         
-        profile.cover_image_url = cover_url
+        # 🆕 Stocker en base de données (BYTEA)
+        profile.cover_data = file_data
+        profile.cover_mime_type = file.content_type
+        
         db.session.commit()
         
-        logger.info(f"✅ Cover uploadée pour user {user_id}: {cover_url}")
+        logger.info(f"✅ Cover stockée en base pour user {user_id} ({len(file_data)} bytes)")
         
         return jsonify({
             'success': True,
-            'cover_url': cover_url,
+            'cover_url': f"/api/profile/cover/{user_id}",
             'message': 'Cover image updated successfully'
         })
         
     except Exception as e:
+        db.session.rollback()
         logger.error(f"❌ Erreur upload_cover: {e}")
         import traceback
         traceback.print_exc()
