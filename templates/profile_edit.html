@@ -2,6 +2,7 @@
      PANEL D'ÉDITION DE PROFIL - Mindus Forge
      Version : Drawer latéral avec toutes les sections d'édition
      Corrections : affichage, z-index, transitions, gestion d'état
+     🆕 STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
      ============================================================ -->
 
 <!-- Structure HTML du Panneau d'Édition -->
@@ -29,7 +30,7 @@
         <div class="profile-edit-body">
 
             <!-- ==========================================================
-            SECTION 1 : PHOTOS (Avatar + Couverture)
+            SECTION 1 : PHOTOS (Avatar + Couverture) - 🆕 AVEC URLs DEPUIS LA BASE
             ========================================================== -->
             <div class="profile-edit-section">
                 <div class="profile-edit-section-header">
@@ -993,7 +994,7 @@
 </style>
 
 <!-- ============================================================
-     JAVASCRIPT COMPLET - GESTION DU PANEL (AVEC CORRECTIONS)
+     JAVASCRIPT COMPLET - GESTION DU PANEL (AVEC CORRECTIONS + BYTEA)
      ============================================================ -->
 <script>
     const ProfileEditPanel = {
@@ -1096,7 +1097,7 @@
         },
 
         // ============================================================
-        // CHARGEMENT DES DONNÉES
+        // CHARGEMENT DES DONNÉES - 🆕 AVEC URLs DEPUIS LA BASE
         // ============================================================
         async loadProfileData() {
             if (this.isLoading) return;
@@ -1111,6 +1112,12 @@
                     this.skills = data.profile.skills || [];
                     this.experiences = data.profile.experiences || [];
                     this.educations = data.profile.educations || [];
+
+                    // 🆕 Mettre à jour les URLs des images pour utiliser les routes de la base
+                    if (this.profileData.id) {
+                        this.profileData.avatar_url = `/api/profile/avatar/${this.profileData.id}`;
+                        this.profileData.cover_image_url = `/api/profile/cover/${this.profileData.id}`;
+                    }
 
                     this.populateForm();
                     this.renderSkills();
@@ -1153,15 +1160,15 @@
         },
 
         // ============================================================
-        // AVATAR PREVIEW
+        // AVATAR PREVIEW - 🆕 AVEC URL DEPUIS LA BASE
         // ============================================================
         updateAvatarPreview() {
             const img = document.getElementById('profile-edit-avatar-img');
             const placeholder = document.getElementById('profile-edit-avatar-placeholder');
-            const url = this.profileData?.avatar_url;
-
-            if (url) {
-                img.src = url;
+            
+            // 🆕 Utiliser l'URL de la base si disponible
+            if (this.profileData?.id) {
+                img.src = `/api/profile/avatar/${this.profileData.id}`;
                 img.style.display = 'block';
                 placeholder.style.display = 'none';
             } else {
@@ -1171,12 +1178,15 @@
             }
         },
 
+        // ============================================================
+        // COVER PREVIEW - 🆕 AVEC URL DEPUIS LA BASE
+        // ============================================================
         updateCoverPreview() {
             const cover = document.getElementById('profile-edit-cover-img');
-            const url = this.profileData?.cover_image_url;
-
-            if (url) {
-                cover.style.backgroundImage = `url('${url}')`;
+            
+            // 🆕 Utiliser l'URL de la base si disponible
+            if (this.profileData?.id) {
+                cover.style.backgroundImage = `url('/api/profile/cover/${this.profileData.id}')`;
                 cover.style.backgroundSize = 'cover';
                 cover.style.backgroundPosition = 'center';
             } else {
@@ -1185,7 +1195,7 @@
         },
 
         // ============================================================
-        // UPLOAD AVATAR (CORRIGÉ)
+        // UPLOAD AVATAR - 🆕 STOCKAGE EN BASE DE DONNÉES
         // ============================================================
         async uploadAvatar(file) {
             if (!file) return;
@@ -1226,10 +1236,11 @@
                         progress.style.display = 'none';
                         this.showToast('Avatar updated!', 'success');
                         if (this.profileData) {
-                            this.profileData.avatar_url = data.avatar_url;
+                            // 🆕 Utiliser la nouvelle URL depuis la base
+                            this.profileData.avatar_url = `/api/profile/avatar/${this.profileData.id}`;
                         }
                         this.updateAvatarPreview();
-                        // Rafraîchir le profil principal si la fonction existe
+                        // Rafraîchir le profil principal
                         if (window.loadProfile) {
                             window.loadProfile();
                         }
@@ -1247,7 +1258,7 @@
         },
 
         // ============================================================
-        // UPLOAD COVER (CORRIGÉ)
+        // UPLOAD COVER - 🆕 STOCKAGE EN BASE DE DONNÉES
         // ============================================================
         async uploadCover(file) {
             if (!file) return;
@@ -1288,7 +1299,8 @@
                         progress.style.display = 'none';
                         this.showToast('Cover updated!', 'success');
                         if (this.profileData) {
-                            this.profileData.cover_image_url = data.cover_url;
+                            // 🆕 Utiliser la nouvelle URL depuis la base
+                            this.profileData.cover_image_url = `/api/profile/cover/${this.profileData.id}`;
                         }
                         this.updateCoverPreview();
                         if (window.loadProfile) {
@@ -1320,7 +1332,9 @@
                 });
                 const data = await response.json();
                 if (data.success) {
-                    if (this.profileData) this.profileData.avatar_url = '';
+                    if (this.profileData) {
+                        this.profileData.avatar_url = '';
+                    }
                     this.updateAvatarPreview();
                     this.showToast('Avatar removed', 'info');
                     if (window.loadProfile) window.loadProfile();
@@ -1340,7 +1354,9 @@
                 });
                 const data = await response.json();
                 if (data.success) {
-                    if (this.profileData) this.profileData.cover_image_url = '';
+                    if (this.profileData) {
+                        this.profileData.cover_image_url = '';
+                    }
                     this.updateCoverPreview();
                     this.showToast('Cover removed', 'info');
                     if (window.loadProfile) window.loadProfile();
