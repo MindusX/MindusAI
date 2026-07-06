@@ -14,6 +14,7 @@ AVEC TABLE GENERATION_TASK POUR LA GESTION DES GÉNÉRATIONS CONTINUES.
 🆕 NOUVELLES TABLES POUR LA MESSAGERIE DIRECTE (DirectConversation, DirectMessage)
 🆕🆕 NOUVELLE TABLE POUR LES APPELS AUDIO/VIDÉO (CallSession)
 🆕🆕🆕 NOUVELLES COLONNES DANS USER_PROFILES (show_email, show_phone, etc.)
+🆕🆕🆕🆕 NOUVELLES COLONNES POUR LE STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -64,6 +65,12 @@ class User(db.Model):
     # NOUVEAU: Niveau de génération préféré (persistant)
     # ============================================================
     preferred_generation_level = db.Column(db.String(20), default='fast')
+    
+    # ============================================================
+    # 🆕🆕🆕🆕 STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
+    # ============================================================
+    avatar_data = db.Column(db.LargeBinary, nullable=True)  # Données binaires de l'avatar
+    avatar_mime_type = db.Column(db.String(50), nullable=True)  # image/jpeg, image/png, etc.
     
     # ==================== COLONNES ADMIN ====================
     is_admin = db.Column(db.Boolean, default=False)
@@ -124,6 +131,18 @@ class User(db.Model):
         cascade='all, delete-orphan'
     )
     
+    # ============================================================
+    # RELATIONS POUR LE PROFIL
+    # ============================================================
+    profile = db.relationship('UserProfile', backref='user', uselist=False, cascade='all, delete-orphan')
+    skills = db.relationship('UserSkill', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    experiences = db.relationship('UserExperience', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    educations = db.relationship('UserEducation', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    recommendations_given = db.relationship('UserRecommendation', foreign_keys='UserRecommendation.from_user_id', backref='from_user', lazy='dynamic', cascade='all, delete-orphan')
+    recommendations_received = db.relationship('UserRecommendation', foreign_keys='UserRecommendation.to_user_id', backref='to_user', lazy='dynamic', cascade='all, delete-orphan')
+    connections = db.relationship('UserConnection', foreign_keys='UserConnection.user_id', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    connected_to = db.relationship('UserConnection', foreign_keys='UserConnection.connected_user_id', backref='connected_user', lazy='dynamic', cascade='all, delete-orphan')
+    
     def to_dict(self):
         return {
             'id': self.id,
@@ -135,6 +154,7 @@ class User(db.Model):
             'Plateforme': self.platform,
             'ID_Plateforme': self.platform_id,
             'Avatar_URL': self.avatar_url,
+            'Avatar_Data': bool(self.avatar_data),  # Indique si l'avatar est stocké en base
             'Profil_URL': self.profile_url,
             'Access_Token': self.access_token,
             'Refresh_Token': self.refresh_token,
@@ -1281,8 +1301,12 @@ class UserProfile(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True)
     
-    # Photo de couverture
-    cover_image_url = db.Column(db.Text, nullable=True)
+    # ============================================================
+    # 🆕🆕🆕🆕 STOCKAGE DE LA COUVERTURE EN BASE DE DONNÉES (BYTEA)
+    # ============================================================
+    cover_data = db.Column(db.LargeBinary, nullable=True)  # Données binaires de la couverture
+    cover_mime_type = db.Column(db.String(50), nullable=True)  # image/jpeg, image/png, etc.
+    cover_image_url = db.Column(db.Text, nullable=True)  # Conservé pour compatibilité
     
     # Titre professionnel (headline)
     headline = db.Column(db.String(255), nullable=True)
@@ -1330,6 +1354,7 @@ class UserProfile(db.Model):
             'id': self.id,
             'user_id': self.user_id,
             'cover_image_url': self.cover_image_url,
+            'cover_data': bool(self.cover_data),  # Indique si la couverture est stockée en base
             'headline': self.headline,
             'is_public': self.is_public,
             'show_email': self.show_email,
@@ -1582,6 +1607,52 @@ def run_migrations():
         
         inspector = inspect(db.engine)
         tables = inspector.get_table_names()
+        
+        # ============================================================
+        # 🆕🆕🆕🆕 MIGRATION: Ajouter les colonnes avatar_data et avatar_mime_type à users
+        # ============================================================
+        if 'users' in tables:
+            columns = inspector.get_columns('users')
+            column_names = [col['name'] for col in columns]
+            
+            if 'avatar_data' not in column_names:
+                logger.info("🔄 Migration: Ajout de la colonne 'avatar_data' (BYTEA) à la table users...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_data BYTEA;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'avatar_data' ajoutée avec succès")
+            else:
+                logger.info("✅ Colonne 'avatar_data' déjà présente")
+            
+            if 'avatar_mime_type' not in column_names:
+                logger.info("🔄 Migration: Ajout de la colonne 'avatar_mime_type' à la table users...")
+                db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_mime_type VARCHAR(50);"))
+                db.session.commit()
+                logger.info("✅ Colonne 'avatar_mime_type' ajoutée avec succès")
+            else:
+                logger.info("✅ Colonne 'avatar_mime_type' déjà présente")
+        
+        # ============================================================
+        # 🆕🆕🆕🆕 MIGRATION: Ajouter les colonnes cover_data et cover_mime_type à user_profiles
+        # ============================================================
+        if 'user_profiles' in tables:
+            columns = inspector.get_columns('user_profiles')
+            column_names = [col['name'] for col in columns]
+            
+            if 'cover_data' not in column_names:
+                logger.info("🔄 Migration: Ajout de la colonne 'cover_data' (BYTEA) à la table user_profiles...")
+                db.session.execute(text("ALTER TABLE user_profiles ADD COLUMN cover_data BYTEA;"))
+                db.session.commit()
+                logger.info("✅ Colonne 'cover_data' ajoutée avec succès")
+            else:
+                logger.info("✅ Colonne 'cover_data' déjà présente")
+            
+            if 'cover_mime_type' not in column_names:
+                logger.info("🔄 Migration: Ajout de la colonne 'cover_mime_type' à la table user_profiles...")
+                db.session.execute(text("ALTER TABLE user_profiles ADD COLUMN cover_mime_type VARCHAR(50);"))
+                db.session.commit()
+                logger.info("✅ Colonne 'cover_mime_type' ajoutée avec succès")
+            else:
+                logger.info("✅ Colonne 'cover_mime_type' déjà présente")
         
         # ============================================================
         # MIGRATION: Ajouter la colonne is_restricted à users
@@ -2139,6 +2210,11 @@ def run_migrations():
             """))
             db.session.commit()
             logger.info("✅ Table 'user_connections' créée")
+        
+        # ============================================================
+        # MIGRATION: Ajouter les colonnes avatar_data et cover_data si nécessaire
+        # ============================================================
+        # Déjà fait au début de la fonction
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur lors des migrations: {e}")
