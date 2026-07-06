@@ -15,6 +15,7 @@ AVEC TABLE GENERATION_TASK POUR LA GESTION DES GÉNÉRATIONS CONTINUES.
 🆕🆕 NOUVELLE TABLE POUR LES APPELS AUDIO/VIDÉO (CallSession)
 🆕🆕🆕 NOUVELLES COLONNES DANS USER_PROFILES (show_email, show_phone, etc.)
 🆕🆕🆕🆕 NOUVELLES COLONNES POUR LE STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
+✅ CORRECTION: RELATION PROFILE UNIQUE (plus de conflit de mappers)
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -78,7 +79,9 @@ class User(db.Model):
     admin_has_set_password = db.Column(db.Boolean, default=False)
     admin_session_created_at = db.Column(db.DateTime, nullable=True)
     
-    # Relations
+    # ============================================================
+    # RELATIONS - AVEC BACKREF CORRIGÉ (plus de conflit)
+    # ============================================================
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     forge_tasks = db.relationship('ForgeTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -132,9 +135,13 @@ class User(db.Model):
     )
     
     # ============================================================
-    # RELATIONS POUR LE PROFIL
+    # ✅ RELATIONS POUR LE PROFIL - CORRIGÉES (UNIQUEMENT ICI)
+    # La relation UserProfile est définie via la relation dans UserProfile
+    # avec backref 'profile' - plus de conflit !
     # ============================================================
-    profile = db.relationship('UserProfile', backref='user', uselist=False, cascade='all, delete-orphan')
+    # ✅ La relation 'profile' est maintenant définie UNIQUEMENT via UserProfile.user (backref='profile')
+    # ✅ Plus de conflit de mappers !
+    
     skills = db.relationship('UserSkill', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     experiences = db.relationship('UserExperience', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     educations = db.relationship('UserEducation', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -1345,8 +1352,11 @@ class UserProfile(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    # Relations
-    user = db.relationship('User', backref=db.backref('profile', uselist=False, cascade='all, delete-orphan'))
+    # ============================================================
+    # ✅ RELATION UNIQUE - backref 'profile' crée la relation dans User
+    # ✅ PLUS DE CONFLIT DE MAPPER !
+    # ============================================================
+    user = db.relationship('User', backref='profile', uselist=False)
     
     def to_dict(self):
         """Convertit le profil en dictionnaire pour l'API."""
