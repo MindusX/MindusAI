@@ -348,10 +348,24 @@
             .back-btn { display:inline-block !important; }
             .left-panel.hide-mobile { display:none !important; }
             .sidebar { width:300px; right:-340px; padding:1.5rem 1rem; }
+            /* Ajuster le bouton + pour ne pas être caché par la bottom nav */
+            #newChatFab {
+                bottom:80px !important;
+            }
         }
 
         @media (max-width:480px) {
             .sidebar { width:280px; right:-300px; padding:1rem 0.75rem; }
+            #newChatFab {
+                bottom:80px !important;
+                width:56px !important;
+                height:56px !important;
+            }
+        }
+
+        /* Ajuster le bouton + pour ne pas être caché par la bottom nav sur desktop aussi */
+        #newChatFab {
+            bottom:90px;
         }
 
         .back-btn { display:none; }
@@ -539,7 +553,7 @@
                 </div>
             </div>
 
-            <button id="newChatFab" class="absolute bottom-6 right-6 bg-[#0a66c2] text-white rounded-full w-12 h-12 flex items-center justify-center shadow-xl hover:bg-[#004182] hover:scale-105 active:scale-95 transition-all z-20" title="New Message">
+            <button id="newChatFab" class="bg-[#0a66c2] text-white rounded-full w-12 h-12 flex items-center justify-center shadow-xl hover:bg-[#004182] hover:scale-105 active:scale-95 transition-all z-20" title="New Message">
                 <i data-lucide="plus" class="w-5 h-5"></i>
             </button>
         </div>
@@ -696,7 +710,7 @@
             }
 
             // ============================================================
-            // SIDEBAR FUNCTIONS
+            // SIDEBAR FUNCTIONS - CORRIGÉES
             // ============================================================
             function toggleSidebar() {
                 sidebar.classList.toggle('open');
