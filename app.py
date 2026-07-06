@@ -174,6 +174,59 @@ with app.app_context():
         logger.info("✅ Tables PostgreSQL créées/vérifiées avec succès")
         
         # ============================================================
+        # ⭐🆕🆕🆕🆕 NOUVELLE MIGRATION: Ajouter les colonnes BYTEA pour les images
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            
+            # Migration pour la table users (avatar)
+            if 'users' in inspector.get_table_names():
+                columns = inspector.get_columns('users')
+                column_names = [col['name'] for col in columns]
+                
+                if 'avatar_data' not in column_names:
+                    logger.info("🔄 Migration: Ajout de la colonne 'avatar_data' (BYTEA) à la table users...")
+                    db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_data BYTEA;"))
+                    db.session.commit()
+                    logger.info("✅ Colonne 'avatar_data' ajoutée avec succès")
+                else:
+                    logger.info("✅ Colonne 'avatar_data' déjà présente")
+                
+                if 'avatar_mime_type' not in column_names:
+                    logger.info("🔄 Migration: Ajout de la colonne 'avatar_mime_type' à la table users...")
+                    db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_mime_type VARCHAR(50);"))
+                    db.session.commit()
+                    logger.info("✅ Colonne 'avatar_mime_type' ajoutée avec succès")
+                else:
+                    logger.info("✅ Colonne 'avatar_mime_type' déjà présente")
+            
+            # Migration pour la table user_profiles (cover)
+            if 'user_profiles' in inspector.get_table_names():
+                columns = inspector.get_columns('user_profiles')
+                column_names = [col['name'] for col in columns]
+                
+                if 'cover_data' not in column_names:
+                    logger.info("🔄 Migration: Ajout de la colonne 'cover_data' (BYTEA) à la table user_profiles...")
+                    db.session.execute(text("ALTER TABLE user_profiles ADD COLUMN cover_data BYTEA;"))
+                    db.session.commit()
+                    logger.info("✅ Colonne 'cover_data' ajoutée avec succès")
+                else:
+                    logger.info("✅ Colonne 'cover_data' déjà présente")
+                
+                if 'cover_mime_type' not in column_names:
+                    logger.info("🔄 Migration: Ajout de la colonne 'cover_mime_type' à la table user_profiles...")
+                    db.session.execute(text("ALTER TABLE user_profiles ADD COLUMN cover_mime_type VARCHAR(50);"))
+                    db.session.commit()
+                    logger.info("✅ Colonne 'cover_mime_type' ajoutée avec succès")
+                else:
+                    logger.info("✅ Colonne 'cover_mime_type' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.warning(f"⚠️ Migration BYTEA non nécessaire ou erreur: {migrate_error}")
+            import traceback
+            traceback.print_exc()
+        
+        # ============================================================
         # NOUVELLE MIGRATION: Ajouter la colonne preferred_generation_level
         # ============================================================
         try:
@@ -398,6 +451,7 @@ with app.app_context():
         # ============================================================
         # NOUVELLES MIGRATIONS: Tables pour API Providers
         # ============================================================
+        tables = inspector.get_table_names() if 'inspector' in locals() else []
         
         # Migration: Créer la table api_providers
         if 'api_providers' not in tables:
@@ -1071,6 +1125,8 @@ logger.info(f"💼 User Experiences: {'✅' if 'user_experiences' in db.metadata
 logger.info(f"🎓 User Educations: {'✅' if 'user_educations' in db.metadata.tables else '❌'}")
 logger.info(f"⭐ User Recommendations: {'✅' if 'user_recommendations' in db.metadata.tables else '❌'}")
 logger.info(f"🔗 User Connections: {'✅' if 'user_connections' in db.metadata.tables else '❌'}")
+logger.info(f"🖼️ Avatar Storage (BYTEA): {'✅' if 'avatar_data' in db.metadata.tables.get('users', {}).columns else '❌'}")
+logger.info(f"🖼️ Cover Storage (BYTEA): {'✅' if 'cover_data' in db.metadata.tables.get('user_profiles', {}).columns else '❌'}")
 
 # ============================================================
 # CORRECTION: Vérification de la colonne preferred_generation_level
@@ -1172,6 +1228,19 @@ with app.app_context():
         has_user_recommendations = 'user_recommendations' in tables
         has_user_connections = 'user_connections' in tables
         
+        # Vérifier les colonnes BYTEA
+        if has_user_profiles:
+            columns = inspector.get_columns('user_profiles')
+            column_names = [col['name'] for col in columns]
+            has_cover_data = 'cover_data' in column_names
+            logger.info(f"🖼️ Cover Storage (BYTEA): {'✅' if has_cover_data else '❌'}")
+        
+        if has_user_profiles:
+            columns = inspector.get_columns('users')
+            column_names = [col['name'] for col in columns]
+            has_avatar_data = 'avatar_data' in column_names
+            logger.info(f"🖼️ Avatar Storage (BYTEA): {'✅' if has_avatar_data else '❌'}")
+        
         logger.info(f"👤 User Profiles: {'✅' if has_user_profiles else '❌'}")
         logger.info(f"📋 User Skills: {'✅' if has_user_skills else '❌'}")
         logger.info(f"💼 User Experiences: {'✅' if has_user_experiences else '❌'}")
@@ -1226,6 +1295,10 @@ logger.info("   - Formations")
 logger.info("   - Recommandations")
 logger.info("   - Connexions réseau (comme LinkedIn)")
 logger.info("   - Recherche avancée de profils avec filtres")
+logger.info("🖼️ Images stockées en base de données (BYTEA)")
+logger.info("   - Les avatars et couvertures sont persistants")
+logger.info("   - Plus de perte d'images au redémarrage")
+logger.info("   - Sauvegarde incluse dans les backups PostgreSQL")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
