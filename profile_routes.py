@@ -5,6 +5,7 @@ recommandations, connexions et recherche avancée.
 🆕 AJOUT: Routes d'upload d'avatar et de photo de couverture
 🆕🆕 STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
 🆕🆕 ROUTES POUR SERVIR LES IMAGES DEPUIS LA BASE
+✅ CORRECTION: Gestion des relations profile (uselist=False)
 """
 
 from flask import Blueprint, request, jsonify, session, send_file, Response
@@ -47,6 +48,29 @@ profile_bp = Blueprint('profile', __name__, url_prefix='/api/profile')
 
 
 # ============================================================
+# FONCTION UTILITAIRE POUR RÉCUPÉRER LE PROFIL
+# ============================================================
+
+def get_user_profile_safe(user):
+    """
+    Récupère le profil d'un utilisateur de manière sécurisée.
+    Gère le cas où user.profile est une liste ou None.
+    """
+    if not user:
+        return None
+    
+    if hasattr(user, 'profile'):
+        profile = user.profile
+        # Si c'est une liste (cas de relation one-to-many), prendre le premier élément
+        if isinstance(profile, list):
+            return profile[0] if profile else None
+        return profile
+    
+    # Fallback: requête directe
+    return UserProfile.query.filter_by(user_id=user.id).first()
+
+
+# ============================================================
 # ROUTES DE GESTION DU PROFIL
 # ============================================================
 
@@ -79,9 +103,17 @@ def api_get_public_profile(user_id):
         suggestions = get_suggested_profiles(current_user_id, limit=5)
         profile['people_also_viewed'] = suggestions
         
+        # ✅ CORRECTION: Utiliser la fonction sécurisée pour récupérer le profil
+        user_profile = get_user_profile_safe(user)
+        
         # 🆕 Ajouter l'URL de l'avatar depuis la base
         profile['avatar_url'] = f"/api/profile/avatar/{user_id}" if user.avatar_data else None
-        profile['cover_image_url'] = f"/api/profile/cover/{user_id}" if user.profile and user.profile.cover_data else None
+        
+        # 🆕 Ajouter l'URL de la couverture depuis la base
+        if user_profile and user_profile.cover_data:
+            profile['cover_image_url'] = f"/api/profile/cover/{user_id}"
+        else:
+            profile['cover_image_url'] = None
         
         return jsonify({
             'success': True,
@@ -91,6 +123,8 @@ def api_get_public_profile(user_id):
         
     except Exception as e:
         logger.error(f"❌ Erreur api_get_public_profile: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -115,11 +149,19 @@ def api_get_own_profile():
         suggestions = get_suggested_profiles(user_id, limit=5)
         profile['people_also_viewed'] = suggestions
         
-        # 🆕 Ajouter l'URL de l'avatar depuis la base
+        # ✅ CORRECTION: Utiliser la fonction sécurisée pour récupérer le profil
         user = User.query.get(user_id)
+        user_profile = get_user_profile_safe(user) if user else None
+        
         if user:
+            # 🆕 Ajouter l'URL de l'avatar depuis la base
             profile['avatar_url'] = f"/api/profile/avatar/{user_id}" if user.avatar_data else None
-            profile['cover_image_url'] = f"/api/profile/cover/{user_id}" if user.profile and user.profile.cover_data else None
+            
+            # 🆕 Ajouter l'URL de la couverture depuis la base
+            if user_profile and user_profile.cover_data:
+                profile['cover_image_url'] = f"/api/profile/cover/{user_id}"
+            else:
+                profile['cover_image_url'] = None
         
         return jsonify({
             'success': True,
@@ -128,6 +170,8 @@ def api_get_own_profile():
         
     except Exception as e:
         logger.error(f"❌ Erreur api_get_own_profile: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -214,17 +258,24 @@ def get_cover(user_id):
     """
     try:
         user = User.query.get(user_id)
-        if not user or not user.profile or not user.profile.cover_data:
-            # Retourner une image par défaut si aucune couverture n'est stockée
+        if not user:
             return send_file('static/default-cover.jpg', mimetype='image/jpeg')
         
-        return Response(
-            user.profile.cover_data,
-            mimetype=user.profile.cover_mime_type or 'image/jpeg'
-        )
+        # ✅ CORRECTION: Utiliser la fonction sécurisée pour récupérer le profil
+        user_profile = get_user_profile_safe(user)
+        
+        if user_profile and user_profile.cover_data:
+            return Response(
+                user_profile.cover_data,
+                mimetype=user_profile.cover_mime_type or 'image/jpeg'
+            )
+        
+        return send_file('static/default-cover.jpg', mimetype='image/jpeg')
         
     except Exception as e:
         logger.error(f"❌ Erreur get_cover: {e}")
+        import traceback
+        traceback.print_exc()
         return send_file('static/default-cover.jpg', mimetype='image/jpeg')
 
 
