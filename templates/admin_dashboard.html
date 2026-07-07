@@ -73,6 +73,8 @@
     .status-inactive { background: #fee2e2; color: #991b1b; }
     .status-restricted { background: #fef3c7; color: #92400e; }
     .status-pending { background: #fef3c7; color: #92400e; }
+    .status-used { background: #dbeafe; color: #1e40af; }
+    .status-unused { background: #dcfce7; color: #166534; }
 
     .message-status {
       display: inline-flex; align-items: center;
@@ -231,6 +233,26 @@
     }
     .tab-btn:hover { background: #f1f5f9; color: #1e293b; }
     .tab-btn.active { background: #1e293b; color: white; }
+
+    /* Responsive tabs - hide tabs on mobile, show in more menu */
+    @media (max-width: 768px) {
+      .nav-tabs-container .tab-btn:not(.tab-btn-mobile-visible) {
+        display: none;
+      }
+      .tab-btn-mobile-visible {
+        display: inline-flex !important;
+      }
+      .more-menu-card {
+        width: 220px;
+        right: -10px;
+      }
+    }
+
+    @media (min-width: 769px) {
+      .tab-btn-mobile-visible {
+        display: inline-flex !important;
+      }
+    }
 
     .api-provider-card {
       background: rgba(255,255,255,0.9); border-radius: 0.75rem;
@@ -419,6 +441,15 @@
     }
     .btn-outline:hover { background: #f3f4f6; }
 
+    .btn-amber {
+      background: #f59e0b; border: none; color: white;
+      padding: 10px 24px; border-radius: 24px; font-weight: 600;
+      font-size: 14px; cursor: pointer; transition: all 0.2s;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-amber:hover { background: #d97706; transform: translateY(-1px); }
+    .btn-amber:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
     /* Responsive */
     @media (max-width: 768px) {
       .admin-table th, .admin-table td { padding: 0.5rem; font-size: 0.7rem; }
@@ -470,6 +501,10 @@
       <i data-lucide="crown" class="w-5 h-5"></i>
       <span>VIP Codes</span>
     </div>
+    <div onclick="switchTab('licenses'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-licenses-nav">
+      <i data-lucide="award" class="w-5 h-5"></i>
+      <span>Licences</span>
+    </div>
     <div onclick="switchTab('profiles'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-profiles-nav">
       <i data-lucide="user-check" class="w-5 h-5"></i>
       <span>Profiles</span>
@@ -520,7 +555,7 @@
     <div class="flex justify-between items-center h-14">
       <div class="flex items-center">
         <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="logo-img">
-        <span class="ml-2 font-semibold text-gray-900 text-sm">Mindus Forge Admin</span>
+        <!-- "Mindus Forge Admin" text removed as requested -->
       </div>
       <div class="flex items-center space-x-4">
         <span class="text-xs text-gray-500" id="adminEmail">Admin</span>
@@ -540,15 +575,18 @@
 <!-- ===== MAIN CONTENT ===== -->
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
   
-  <!-- ===== NAVIGATION TABS ===== -->
+  <!-- ===== NAVIGATION TABS - Responsive: only Users, VIP Codes, Profiles, More visible on mobile ===== -->
   <div class="nav-tabs-container">
-    <button onclick="switchTab('users')" class="tab-btn active" id="tab-users-btn">
+    <button onclick="switchTab('users')" class="tab-btn tab-btn-mobile-visible active" id="tab-users-btn">
       <i data-lucide="users" class="w-4 h-4 inline mr-1"></i> Users
     </button>
-    <button onclick="switchTab('vip')" class="tab-btn" id="tab-vip-btn">
+    <button onclick="switchTab('vip')" class="tab-btn tab-btn-mobile-visible" id="tab-vip-btn">
       <i data-lucide="crown" class="w-4 h-4 inline mr-1"></i> VIP Codes
     </button>
-    <button onclick="switchTab('profiles')" class="tab-btn" id="tab-profiles-btn">
+    <button onclick="switchTab('licenses')" class="tab-btn tab-btn-mobile-visible" id="tab-licenses-btn">
+      <i data-lucide="award" class="w-4 h-4 inline mr-1"></i> Licences
+    </button>
+    <button onclick="switchTab('profiles')" class="tab-btn tab-btn-mobile-visible" id="tab-profiles-btn">
       <i data-lucide="user-check" class="w-4 h-4 inline mr-1"></i> Profiles
     </button>
     <button onclick="switchTab('analytics')" class="tab-btn" id="tab-analytics-btn">
@@ -562,6 +600,10 @@
       
       <div id="moreMenuCard" class="more-menu-card">
         <div class="p-1">
+          <button onclick="switchTab('analytics'); closeMoreMenu();" class="more-menu-item">
+            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+            <span>Analytics</span>
+          </button>
           <button onclick="switchTab('admins'); closeMoreMenu();" class="more-menu-item">
             <i data-lucide="shield" class="w-5 h-5"></i>
             <span>Admin Management</span>
@@ -708,7 +750,91 @@
   </div>
 
   <!-- ============================================================
-       🆕🆕🆕 TAB: PROFILES
+       🆕🆕🆕🆕🆕 TAB: LICENCES (AppSumo / Trial)
+       ============================================================ -->
+  <div id="licenses-tab" class="tab-content animate-content" style="display: none;">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+      <div>
+        <h2 class="text-xl font-semibold text-gray-900">🎟️ License Management</h2>
+        <p class="text-sm text-gray-500 mt-1">Generate and manage AppSumo / Trial licenses</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="generateLicenses()" class="px-4 py-2 bg-amber-500 text-white rounded-lg hover:bg-amber-600 transition flex items-center gap-2">
+          <i data-lucide="file-plus" class="w-4 h-4"></i>
+          <span>Create File Licences</span>
+        </button>
+        <button onclick="downloadLicenses()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Download File</span>
+        </button>
+        <button onclick="refreshLicenses()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition flex items-center gap-1">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Total Licences</p>
+        <p class="text-xl font-bold" id="licTotal">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Used</p>
+        <p class="text-xl font-bold text-blue-600" id="licUsed">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Unused</p>
+        <p class="text-xl font-bold text-green-600" id="licUnused">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Usage Rate</p>
+        <p class="text-xl font-bold text-amber-600" id="licUsageRate">0%</p>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+      <div class="flex gap-2">
+        <button onclick="filterLicenses('all')" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="licFilterAll">All</button>
+        <button onclick="filterLicenses('unused')" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="licFilterUnused">Unused</button>
+        <button onclick="filterLicenses('used')" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="licFilterUsed">Used</button>
+      </div>
+      <span class="text-xs text-gray-400" id="licFilterLabel">Showing all licences</span>
+    </div>
+
+    <!-- Licences Table -->
+    <div class="admin-table">
+      <table class="w-full">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Status</th>
+            <th>Assigned To</th>
+            <th>Plan</th>
+            <th>Created At</th>
+            <th>Used At</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="licensesTableBody">
+          <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading licences...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
+      <span class="text-sm text-gray-500" id="licensesPaginationInfo">Showing 0-0 of 0</span>
+      <div class="flex gap-2">
+        <button onclick="prevLicensesPage()" class="pagination-btn" id="licensesPrevBtn">Previous</button>
+        <button onclick="nextLicensesPage()" class="pagination-btn" id="licensesNextBtn">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       TAB: PROFILES
        ============================================================ -->
   <div id="profiles-tab" class="tab-content animate-content" style="display: none;">
     <div class="flex items-center justify-between mb-6">
@@ -1177,6 +1303,11 @@
   let totalSecPages = 1;
   let securityAlerts = [];
 
+  // Licences
+  let licensesCurrentPage = 1;
+  let licensesTotalPages = 1;
+  let licensesCurrentFilter = 'all';
+
   // Autocomplétion
   let userSuggestionsTimeout = null;
 
@@ -1245,6 +1376,7 @@
     if (tab === 'users') loadUsers();
     if (tab === 'admins') loadAdmins();
     if (tab === 'vip') loadVipCodes();
+    if (tab === 'licenses') loadLicenses();
     if (tab === 'profiles') loadProfileStats();
     if (tab === 'analytics') loadStats();
     if (tab === 'apikeys') { loadApiProviders(); loadApiStats(); }
@@ -1522,12 +1654,222 @@
   }
 
   // ============================================================
-  // 🆕🆕🆕 PROFILES MANAGEMENT
+  // 🆕🆕🆕🆕🆕 LICENCES MANAGEMENT
+  // ============================================================
+  
+  async function loadLicenses(page = 1, status = licensesCurrentFilter) {
+    try {
+      const response = await fetch(`/admin/api/licenses?page=${page}&per_page=20&status=${status}`);
+      const data = await response.json();
+      
+      if (data.success) {
+        renderLicensesTable(data.licenses);
+        
+        // Update pagination
+        const pag = data.pagination;
+        licensesTotalPages = pag.pages || 1;
+        document.getElementById('licensesPaginationInfo').innerHTML = 
+          `Showing ${(pag.page-1)*pag.per_page+1}-${Math.min(pag.page*pag.per_page, pag.total)} of ${pag.total}`;
+        document.getElementById('licensesPrevBtn').disabled = !pag.has_prev;
+        document.getElementById('licensesNextBtn').disabled = !pag.has_next;
+        
+        // Update stats
+        await loadLicensesStats();
+      } else {
+        document.getElementById('licensesTableBody').innerHTML = 
+          `<tr><td colspan="7" class="text-center py-8 text-red-500">Error loading licences: ${data.error || 'Unknown error'}</td></tr>`;
+      }
+    } catch(e) {
+      console.error('Error loading licences:', e);
+      document.getElementById('licensesTableBody').innerHTML = 
+        '<tr><td colspan="7" class="text-center py-8 text-red-500">Network error loading licences</td></tr>';
+    }
+    setTimeout(initLucide, 50);
+  }
+
+  function renderLicensesTable(licenses) {
+    const tbody = document.getElementById('licensesTableBody');
+    
+    if (!licenses || licenses.length === 0) {
+      tbody.innerHTML = `
+        <tr><td colspan="7" class="text-center py-8 text-gray-500">
+          <i data-lucide="award" class="w-8 h-8 mx-auto mb-2 text-gray-300"></i>
+          <p>No licences found</p>
+          <p class="text-xs">Generate licences using the "Create File Licences" button</p>
+        </td></tr>
+      `;
+      return;
+    }
+    
+    tbody.innerHTML = licenses.map(l => `
+      <tr class="border-b hover:bg-gray-50">
+        <td class="font-mono text-xs">${escapeHtml(l.code)}</td>
+        <td><span class="status-badge ${l.status === 'used' ? 'status-used' : 'status-unused'}">${l.status === 'used' ? 'Used' : 'Unused'}</span></td>
+        <td class="text-sm">${l.user_name ? escapeHtml(l.user_name) : (l.user_id ? `#${l.user_id}` : '-')}</td>
+        <td class="text-xs">${l.assigned_plan ? escapeHtml(l.assigned_plan.replace('vip_', '').toUpperCase()) : '-'}</td>
+        <td class="text-xs text-gray-500">${l.created_at ? new Date(l.created_at).toLocaleDateString() : '-'}</td>
+        <td class="text-xs text-gray-500">${l.used_at ? new Date(l.used_at).toLocaleDateString() : '-'}</td>
+        <td>
+          <div class="flex gap-1">
+            ${l.status === 'used' ? `
+              <button onclick="resetLicense(${l.id})" class="btn-icon" title="Reset license"><i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-500"></i></button>
+            ` : ''}
+            <button onclick="deleteLicense(${l.id})" class="btn-icon text-red-500" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+    setTimeout(initLucide, 50);
+  }
+
+  async function loadLicensesStats() {
+    try {
+      const response = await fetch('/admin/api/licenses/stats');
+      const data = await response.json();
+      
+      if (data.success) {
+        const stats = data.stats;
+        document.getElementById('licTotal').innerText = stats.total || 0;
+        document.getElementById('licUsed').innerText = stats.used || 0;
+        document.getElementById('licUnused').innerText = stats.unused || 0;
+        document.getElementById('licUsageRate').innerText = Math.round(stats.usage_rate || 0) + '%';
+      }
+    } catch(e) {
+      console.error('Error loading license stats:', e);
+    }
+  }
+
+  async function generateLicenses() {
+    const count = prompt('How many licences to generate? (max: 10000, default: 500)', '500');
+    if (count === null) return;
+    
+    const numCount = parseInt(count) || 500;
+    if (numCount < 1 || numCount > 10000) {
+      showToast('Please enter a number between 1 and 10000', true);
+      return;
+    }
+    
+    const plan = prompt('Assign a plan? (optional: vip_solo, vip_pro, vip_enterprise, or leave empty)', '');
+    const assignedPlan = plan && plan.trim() ? plan.trim() : null;
+    
+    if (assignedPlan && !['vip_solo', 'vip_pro', 'vip_enterprise'].includes(assignedPlan)) {
+      showToast('Invalid plan. Use: vip_solo, vip_pro, or vip_enterprise', true);
+      return;
+    }
+    
+    if (!confirm(`Generate ${numCount} licence(s)${assignedPlan ? ' with plan ' + assignedPlan : ''}?`)) return;
+    
+    try {
+      const response = await fetch('/admin/api/licenses/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ count: numCount, assigned_plan: assignedPlan })
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast(`✅ ${data.created} licences generated successfully!`);
+        loadLicenses(licensesCurrentPage, licensesCurrentFilter);
+      } else {
+        showToast('❌ Error: ' + (data.error || 'Unknown error'), true);
+      }
+    } catch(e) {
+      showToast('Network error generating licences', true);
+      console.error(e);
+    }
+  }
+
+  function downloadLicenses() {
+    const status = licensesCurrentFilter;
+    window.location.href = `/admin/api/licenses/export?status=${status}`;
+  }
+
+  function refreshLicenses() {
+    loadLicenses(licensesCurrentPage, licensesCurrentFilter);
+    showToast('Refreshed');
+  }
+
+  function filterLicenses(status) {
+    licensesCurrentFilter = status;
+    licensesCurrentPage = 1;
+    
+    // Update filter buttons
+    document.querySelectorAll('[id^="licFilter"]').forEach(btn => {
+      btn.classList.remove('bg-gray-800', 'text-white');
+      btn.classList.add('border', 'border-gray-300');
+    });
+    
+    const btnMap = {
+      'all': 'licFilterAll',
+      'unused': 'licFilterUnused',
+      'used': 'licFilterUsed'
+    };
+    const activeBtn = document.getElementById(btnMap[status]);
+    if (activeBtn) {
+      activeBtn.classList.remove('border', 'border-gray-300');
+      activeBtn.classList.add('bg-gray-800', 'text-white');
+    }
+    
+    document.getElementById('licFilterLabel').innerHTML = 
+      `Showing ${status === 'all' ? 'all' : status} licences`;
+    
+    loadLicenses(licensesCurrentPage, status);
+  }
+
+  function prevLicensesPage() {
+    if (licensesCurrentPage > 1) {
+      licensesCurrentPage--;
+      loadLicenses(licensesCurrentPage, licensesCurrentFilter);
+    }
+  }
+
+  function nextLicensesPage() {
+    if (licensesCurrentPage < licensesTotalPages) {
+      licensesCurrentPage++;
+      loadLicenses(licensesCurrentPage, licensesCurrentFilter);
+    }
+  }
+
+  async function deleteLicense(id) {
+    if (!confirm('Delete this licence permanently?')) return;
+    try {
+      const response = await fetch(`/admin/api/licenses/${id}`, { method: 'DELETE' });
+      const data = await response.json();
+      if (data.success) {
+        showToast('Licence deleted');
+        loadLicenses(licensesCurrentPage, licensesCurrentFilter);
+      } else {
+        showToast('Error: ' + (data.error || 'Unknown error'), true);
+      }
+    } catch(e) {
+      showToast('Network error', true);
+      console.error(e);
+    }
+  }
+
+  async function resetLicense(id) {
+    if (!confirm('Reset this licence (make it available again)?')) return;
+    try {
+      const response = await fetch(`/admin/api/licenses/${id}/reset`, { method: 'POST' });
+      const data = await response.json();
+      if (data.success) {
+        showToast('Licence reset successfully');
+        loadLicenses(licensesCurrentPage, licensesCurrentFilter);
+      } else {
+        showToast('Error: ' + (data.error || 'Unknown error'), true);
+      }
+    } catch(e) {
+      showToast('Network error', true);
+      console.error(e);
+    }
+  }
+
+  // ============================================================
+  // PROFILES MANAGEMENT
   // ============================================================
   
   async function loadProfileStats() {
     try {
-      // Charger les statistiques
       const response = await fetch('/admin/api/profiles/stats');
       const data = await response.json();
       
@@ -1541,7 +1883,6 @@
         document.getElementById('profCompletionRate').innerText = rate + '%';
       }
       
-      // Charger la liste des utilisateurs sans profil
       await loadUsersWithoutProfile();
       
     } catch(e) {
@@ -1556,25 +1897,19 @@
       const data = await response.json();
       
       if (data.success) {
-        // Récupérer les utilisateurs avec profil
         const profileResponse = await fetch('/admin/api/profiles/stats');
         const profileData = await profileResponse.json();
         
         if (profileData.success) {
-          // On simule la liste des utilisateurs sans profil en filtrant
-          // Note: l'API ne retourne pas directement cette liste, on utilise les stats
           const users = data.users || [];
           const usersWithProfile = profileData.stats.users_with_profile || 0;
           
-          // Afficher un message informatif
           const tbody = document.getElementById('profUsersWithoutProfileBody');
           if (users.length === 0) {
             tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-gray-500">No users found</td></tr>';
             return;
           }
           
-          // Afficher les utilisateurs sans profil (simulé)
-          // Dans une version améliorée, on pourrait avoir une API dédiée
           const usersWithoutProfile = users.slice(0, Math.min(users.length - usersWithProfile, 20));
           
           if (usersWithoutProfile.length === 0) {
@@ -1617,7 +1952,6 @@
     const successDiv = document.getElementById('init-profiles-success');
     const errorDiv = document.getElementById('init-profiles-error');
     
-    // Désactiver le bouton
     btn.disabled = true;
     btnText.textContent = 'Creating profiles...';
     resultDiv.classList.remove('hidden');
@@ -1643,14 +1977,12 @@
         `;
         errorDiv.classList.add('hidden');
         
-        // Mettre à jour les stats
         document.getElementById('profWithProfile').innerText = data.created + data.already_existing;
         document.getElementById('profWithoutProfile').innerText = data.total_users - data.created - data.already_existing;
         
         const rate = data.total_users > 0 ? Math.round(((data.created + data.already_existing) / data.total_users) * 100) : 0;
         document.getElementById('profCompletionRate').innerText = rate + '%';
         
-        // Recharger la liste
         await loadUsersWithoutProfile();
         
         showToast(data.message);
@@ -2791,6 +3123,11 @@
     loadStats();
     updateNotifBadges();
     updateSecurityBadges();
+    loadLicensesStats();
+    
+    // Set default filter button
+    document.getElementById('licFilterAll')?.classList.remove('border', 'border-gray-300');
+    document.getElementById('licFilterAll')?.classList.add('bg-gray-800', 'text-white');
     
     setInterval(updateNotifBadges, 30000);
     setInterval(updateSecurityBadges, 30000);
