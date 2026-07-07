@@ -652,7 +652,8 @@ with app.app_context():
             'direct_conversations', 'direct_messages',
             'call_sessions',
             'user_profiles', 'user_skills', 'user_experiences',
-            'user_educations', 'user_recommendations', 'user_connections'
+            'user_educations', 'user_recommendations', 'user_connections',
+            'licenses'  # 🆕 NOUVEAU
         ]
         
         for table in important_tables:
@@ -695,6 +696,40 @@ with app.app_context():
                 
         except Exception as migrate_error:
             logger.info(f"ℹ️ Migration notifications non nécessaire: {migrate_error}")
+        
+        # ============================================================
+        # ⭐🆕🆕🆕🆕🆕 NOUVELLE MIGRATION: Créer la table licenses (AppSumo / Trial)
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'licenses' not in tables:
+                logger.info("🔄 Migration: Création de la table 'licenses'...")
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS licenses (
+                        id SERIAL PRIMARY KEY,
+                        code VARCHAR(50) UNIQUE NOT NULL,
+                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                        status VARCHAR(20) DEFAULT 'unused',
+                        assigned_plan VARCHAR(50),
+                        created_at TIMESTAMP DEFAULT NOW(),
+                        used_at TIMESTAMP
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_license_code ON licenses(code);
+                    CREATE INDEX IF NOT EXISTS idx_license_user ON licenses(user_id);
+                    CREATE INDEX IF NOT EXISTS idx_license_status ON licenses(status);
+                    CREATE INDEX IF NOT EXISTS idx_license_created ON licenses(created_at);
+                """))
+                db.session.commit()
+                logger.info("✅ Table 'licenses' créée avec succès")
+            else:
+                logger.info("✅ Table 'licenses' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.warning(f"⚠️ Migration licenses non nécessaire: {migrate_error}")
+            import traceback
+            traceback.print_exc()
         
         # ============================================================
         # ⭐🆕 NOUVELLE MIGRATION: Créer la table generation_tasks
@@ -1127,6 +1162,7 @@ logger.info(f"⭐ User Recommendations: {'✅' if 'user_recommendations' in db.m
 logger.info(f"🔗 User Connections: {'✅' if 'user_connections' in db.metadata.tables else '❌'}")
 logger.info(f"🖼️ Avatar Storage (BYTEA): {'✅' if 'avatar_data' in db.metadata.tables.get('users', {}).columns else '❌'}")
 logger.info(f"🖼️ Cover Storage (BYTEA): {'✅' if 'cover_data' in db.metadata.tables.get('user_profiles', {}).columns else '❌'}")
+logger.info(f"🎟️ Licenses (AppSumo/Trial): {'✅' if 'licenses' in db.metadata.tables else '❌'}")
 
 # ============================================================
 # CORRECTION: Vérification de la colonne preferred_generation_level
@@ -1258,6 +1294,22 @@ with app.app_context():
         logger.info(f"👤 Profile System: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification tables de profil: {e}")
 
+# ============================================================
+# 🆕🆕🆕🆕🆕 Vérification de la table licenses
+# ============================================================
+with app.app_context():
+    try:
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
+        has_licenses = 'licenses' in tables
+        logger.info(f"🎟️ Licenses Table: {'✅' if has_licenses else '❌'}")
+        if has_licenses:
+            count = db.session.execute(text("SELECT COUNT(*) FROM licenses")).scalar()
+            logger.info(f"   📊 {count} licences existantes")
+    except Exception as e:
+        logger.info(f"🎟️ Licenses Table: ❌ (non vérifié)")
+        logger.warning(f"⚠️ Erreur vérification table licenses: {e}")
+
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
@@ -1265,6 +1317,11 @@ logger.info("   ou avec leur Personal Access Token (PAT) configuré dans Paramè
 logger.info("👑 Les codes VIP permettent d'accéder aux plans exclusifs")
 logger.info("   - Les codes générés dans l'admin peuvent être assignés à un email spécifique")
 logger.info("   - Si un code est assigné, seul l'utilisateur avec cet email peut l'utiliser")
+logger.info("🎟️ Les licences (AppSumo/Trial) sont gérées via l'onglet Licences de l'admin")
+logger.info("   - Génération de 500 licences en un clic")
+logger.info("   - Export CSV au format AppSumo")
+logger.info("   - Les utilisateurs peuvent les activer depuis la page VIP")
+logger.info("   - Une licence = un utilisateur (sauf Super Admin)")
 logger.info("🔐 Admin Dashboard accessible via /admin avec code d'accès")
 logger.info("🌍 Explore Hub: Chargement automatique des dépôts GitHub populaires au premier démarrage")
 logger.info("🤖 API Providers: Gestion dynamique des clés API via /admin/api")
