@@ -23,6 +23,7 @@
       background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
       min-height: 100vh;
       position: relative;
+      padding-bottom: 76px; /* bottom nav */
     }
 
     body::before {
@@ -62,6 +63,55 @@
       position: relative;
       z-index: 1;
     }
+
+    /* Bottom nav - same as dashboard.html */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 0 env(safe-area-inset-bottom, 8px) 0;
+      z-index: 40;
+    }
+    .bottom-nav a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10px;
+      font-weight: 500;
+      color: #6b7280;
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 8px;
+      transition: 0.2s;
+      position: relative;
+    }
+    .bottom-nav a.active { color: #0a66c2; }
+    .bottom-nav a i { width: 22px; height: 22px; }
+    .bottom-nav .nav-badge {
+      position: absolute;
+      top: 0;
+      right: -2px;
+      background: #ef4444;
+      color: white;
+      font-size: 9px;
+      font-weight: 600;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      border: 2px solid white;
+    }
+    .bottom-nav .nav-badge.hidden { display: none; }
 
     /* Sidebar styles */
     .sidebar {
@@ -813,7 +863,11 @@
 
     <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
       <div class="flex-shrink-0">
-        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold" id="sidebar-avatar">U</div>
+        {% if user and user.avatar %}
+          <img src="{{ user.avatar }}" alt="Avatar" class="w-10 h-10 rounded-full">
+        {% else %}
+          <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold" id="sidebar-avatar">U</div>
+        {% endif %}
       </div>
       <div class="flex-1 min-w-0">
         <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
@@ -902,7 +956,7 @@
   <!-- ==================== NAVBAR ==================== -->
   <nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
     <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-      <!-- Logo only - "Mindus Forge" text removed as requested -->
+      <!-- Logo only -->
       <div class="flex items-center flex-shrink-0">
         <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
       </div>
@@ -1102,7 +1156,7 @@
           </div>
           <label class="block text-sm font-semibold text-gray-700 mb-2">VIP Access Code</label>
           <div class="flex flex-col sm:flex-row gap-3 w-full max-w-md">
-            <input type="password" id="vip-code" placeholder="Enter your VIP code" 
+            <input type="password" id="vip-code" placeholder="Enter your VIP code (e.g., VIP-XXXX-XXXX-XXXX)" 
                    class="code-input flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
             <button id="vip-verify-btn" class="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-medium hover:from-amber-600 hover:to-orange-600 transition flex items-center justify-center gap-2 shadow-md">
               <i data-lucide="key" class="w-4 h-4"></i>
@@ -1243,7 +1297,7 @@
           </div>
           <label class="block text-sm font-semibold text-gray-700 mb-2">License Access Code</label>
           <div class="flex flex-col sm:flex-row gap-3 w-full max-w-md">
-            <input type="password" id="license-code" placeholder="Enter your license code (e.g., LIC-XXXX-XXXX-XXXX)" 
+            <input type="password" id="license-code" placeholder="Enter your license code (e.g., LIC-XXXXXXXX-XXXXXXXX)" 
                    class="code-input flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
             <button id="license-verify-btn" class="px-6 py-3 bg-gradient-to-r from-emerald-500 to-green-600 text-white rounded-xl font-medium hover:from-emerald-600 hover:to-green-700 transition flex items-center justify-center gap-2 shadow-md">
               <i data-lucide="check-circle" class="w-4 h-4"></i>
@@ -1370,8 +1424,18 @@
     </div>
   </main>
 
+  <!-- ============================================================
+       BOTTOM NAVIGATION - Same as dashboard.html
+       ============================================================ -->
+  <nav class="bottom-nav" id="bottomNav">
+    <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
+    <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+    <a href="/explore"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+    <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+  </nav>
+
   <!-- ==================== FOOTER ==================== -->
-  <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-4">
+  <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-4 py-4">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center">
         <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
@@ -1734,11 +1798,19 @@
   // ============================================================
   document.getElementById('vip-verify-btn').addEventListener('click', async () => {
     const codeInput = document.getElementById('vip-code');
-    const code = codeInput.value.trim();
+    const code = codeInput.value.trim().toUpperCase();
     const statusDiv = document.getElementById('vip-code-status');
     
     if (!code) {
       statusDiv.innerHTML = '<span class="text-red-500 flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> Please enter a VIP code</span>';
+      if (window.lucide) lucide.createIcons();
+      return;
+    }
+
+    // Validate VIP format: VIP-XXXX-XXXX-XXXX
+    const vipFormatRegex = /^VIP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+    if (!vipFormatRegex.test(code)) {
+      statusDiv.innerHTML = '<span class="text-red-500 flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> Invalid format. Use: VIP-XXXX-XXXX-XXXX</span>';
       if (window.lucide) lucide.createIcons();
       return;
     }
@@ -1861,10 +1933,11 @@
       return;
     }
 
-    // Validate format: LIC-XXXX-XXXX-XXXX
-    const formatRegex = /^LIC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-    if (!formatRegex.test(code)) {
-      statusDiv.innerHTML = '<span class="text-red-500 flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> Invalid format. Use: LIC-XXXX-XXXX-XXXX</span>';
+    // ✅ CORRECTED: License format LIC-XXXXXXXX-XXXXXXXX (8 chars each)
+    // Example: LIC-182JB96C-83ACO04C
+    const licenseFormatRegex = /^LIC-[A-Z0-9]{8}-[A-Z0-9]{8}$/;
+    if (!licenseFormatRegex.test(code)) {
+      statusDiv.innerHTML = '<span class="text-red-500 flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> Invalid format. Use: LIC-XXXXXXXX-XXXXXXXX</span>';
       if (window.lucide) lucide.createIcons();
       return;
     }
@@ -1985,8 +2058,14 @@
   });
 
   // ============================================================
-  // ENTER KEY SUPPORT FOR LICENSE CODE
+  // ENTER KEY SUPPORT
   // ============================================================
+  document.getElementById('vip-code').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      document.getElementById('vip-verify-btn').click();
+    }
+  });
+
   document.getElementById('license-code').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       document.getElementById('license-verify-btn').click();
@@ -2035,6 +2114,15 @@
   document.getElementById('delete-all-notif-btn')?.addEventListener('click', deleteAllPanelNotif);
 
   // ============================================================
+  // UPDATE BADGES
+  // ============================================================
+  async function updateBadges() {
+    try {
+      await updateNotifBadges();
+    } catch(e) { console.error('Error updating badges:', e); }
+  }
+
+  // ============================================================
   // REINIT LUCIDE
   // ============================================================
   function reinitLucide() {
@@ -2075,6 +2163,7 @@
     setAccessType('vip');
     
     setInterval(updateNotifBadges, 30000);
+    setInterval(updateBadges, 30000);
   });
   setTimeout(initLucide, 100);
   setTimeout(initLucide, 200);
