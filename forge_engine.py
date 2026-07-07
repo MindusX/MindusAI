@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 # ============================================================
 
 FORGE_SYSTEM_PROMPT = """
-Tu es MindusForge, le moteur de génération de code de MindusHub.
+Tu es Abel , le moteur de génération de code de MindusHub.
 
 Tu es polyvalent et puissant. Tu peux travailler sur n'importe quel type de projet, dans n'importe quel langage de programmation, avec n'importe quel framework.
 
