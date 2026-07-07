@@ -1,5 +1,5 @@
 """
-Routes VIP pour les codes d'accès exclusifs.
+Routes VIP pour les codes d'accès exclusifs et les LICENCES (AppSumo / Trial).
 Version complète avec support :
 - Variable d'environnement VIP_ACCESS_CODE (fallback)
 - Table vip_codes (codes générés par l'admin)
@@ -7,6 +7,8 @@ Version complète avec support :
 - Vérification stricte de l'email assigné à un code
 - Messages d'erreur génériques (ne révèlent pas l'email)
 - Notification de sécurité lors d'une tentative non autorisée
+🆕 AJOUT: Routes pour la validation des licences (AppSumo / Trial)
+🆕 AJOUT: Gestion des licences utilisateur
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -20,6 +22,16 @@ import string
 from models import db, Subscription, VipCode, User
 from handlers import login_required
 from notification_handlers import create_vip_security_notification
+
+# ============================================================
+# 🆕 IMPORT DES HANDLERS DE LICENCES
+# ============================================================
+from license_handlers import (
+    validate_license_for_user,
+    is_license_available_for_user,
+    get_licenses_by_user,
+    get_license_by_code
+)
 
 logger = logging.getLogger(__name__)
 
@@ -334,7 +346,7 @@ def activate_subscription(user_id: int, plan_type: str, credits: int):
 
 
 # ============================================================
-# ROUTES VIP
+# ROUTES VIP (EXISTANTES)
 # ============================================================
 
 @vip_bp.route('/verify', methods=['POST'])
@@ -566,17 +578,6 @@ def get_vip_status():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-# ============================================================
-# ROUTES ADMIN (pour la gestion des codes)
-# ============================================================
-
-def generate_random_code(prefix: str = "VIP", length: int = 12) -> str:
-    """Génère un code aléatoire."""
-    chars = string.ascii_uppercase + string.digits
-    random_part = ''.join(secrets.choice(chars) for _ in range(length))
-    return f"{prefix}-{random_part[:4]}-{random_part[4:8]}-{random_part[8:12]}"
-
-
 @vip_bp.route('/info', methods=['GET'])
 def get_vip_info():
     """
@@ -627,3 +628,249 @@ def get_vip_info():
         },
         'how_to_get_code': 'Contact support@mindusforge.com to get your VIP access code'
     })
+
+
+# ============================================================
+# 🆕🆕🆕 ROUTES LICENCES (AppSumo / Trial) - UTILISATEUR
+# ============================================================
+
+@vip_bp.route('/validate-license', methods=['POST'])
+@login_required
+def validate_license():
+    """
+    Valide une licence pour l'utilisateur connecté.
+    Utilisé sur la page VIP pour activer une licence AppSumo / Trial.
+    
+    Règles :
+    - Super Admin : toujours autorisé (même si déjà utilisé)
+    - Utilisateur standard : vérifie que la licence est disponible
+    
+    Request body:
+        code: str - Code de la licence
+        plan: str (optionnel) - Plan à assigner (vip_solo, vip_pro, vip_enterprise)
+    
+    Returns:
+        JSON: Résultat de la validation
+    """
+    try:
+        data = request.get_json()
+        code = data.get('code', '').strip().upper()
+        plan = data.get('plan')
+        
+        if not code:
+            return jsonify({'success': False, 'error': 'Code requis'}), 400
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Utilisateur non authentifié'}), 401
+        
+        # Vérifier que le plan est valide (si fourni)
+        if plan and plan not in VALID_PLANS:
+            return jsonify({
+                'success': False,
+                'error': f'Plan invalide. Choisissez parmi: {", ".join(VALID_PLANS)}'
+            }), 400
+        
+        logger.info(f"🔍 Validation de licence - Utilisateur: {user_id}, Code: {code}, Plan: {plan}")
+        
+        # Valider la licence
+        result = validate_license_for_user(user_id, code, plan)
+        
+        if result['success']:
+            # Si l'utilisateur a une licence valide, on peut stocker en session
+            session['has_valid_license'] = True
+            session['license_code'] = code
+            session.modified = True
+            
+            # Si un plan a été spécifié, activer l'abonnement
+            if plan:
+                credits = VIP_CREDITS_MAP.get(plan, 500)
+                subscription = activate_subscription(user_id, plan, credits)
+                
+                if subscription:
+                    logger.info(f"✅ Abonnement {plan} activé pour user {user_id} via licence {code}")
+            
+            return jsonify({
+                'success': True,
+                'message': result['message'],
+                'license': result.get('license'),
+                'is_super_admin': result.get('is_super_admin', False),
+                'plan_activated': plan if plan else None
+            }), 200
+        else:
+            return jsonify({
+                'success': False,
+                'error': result['error']
+            }), 400
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur validate_license: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@vip_bp.route('/check-license', methods=['POST'])
+@login_required
+def check_license():
+    """
+    Vérifie la disponibilité d'un code de licence sans l'activer.
+    Utilisé pour la pré-vérification sur la page VIP.
+    
+    Request body:
+        code: str - Code de la licence
+    
+    Returns:
+        JSON: Disponibilité du code
+    """
+    try:
+        data = request.get_json()
+        code = data.get('code', '').strip().upper()
+        
+        if not code:
+            return jsonify({'success': False, 'error': 'Code requis'}), 400
+        
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Utilisateur non authentifié'}), 401
+        
+        result = is_license_available_for_user(user_id, code)
+        
+        return jsonify(result), 200
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur check_license: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@vip_bp.route('/my-licenses', methods=['GET'])
+@login_required
+def get_my_licenses():
+    """
+    Récupère toutes les licences de l'utilisateur connecté.
+    
+    Returns:
+        JSON: Liste des licences de l'utilisateur
+    """
+    try:
+        user_id = session.get('user_id')
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Utilisateur non authentifié'}), 401
+        
+        licenses = get_licenses_by_user(user_id)
+        
+        return jsonify({
+            'success': True,
+            'licenses': licenses,
+            'count': len(licenses)
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur get_my_licenses: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@vip_bp.route('/license-info/<code>', methods=['GET'])
+@login_required
+def get_license_info(code):
+    """
+    Récupère les informations d'une licence par son code.
+    (pour vérification rapide)
+    
+    Args:
+        code: Code de la licence
+    
+    Returns:
+        JSON: Informations sur la licence
+    """
+    try:
+        code_upper = code.strip().upper()
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Utilisateur non authentifié'}), 401
+        
+        license_record = get_license_by_code(code_upper)
+        
+        if not license_record:
+            return jsonify({
+                'success': False,
+                'error': 'Licence non trouvée'
+            }), 404
+        
+        # Vérifier que l'utilisateur a accès à cette licence
+        # (soit c'est la sienne, soit il est Super Admin)
+        from handlers import is_super_admin
+        if license_record.user_id != user_id and not is_super_admin(user_id):
+            return jsonify({
+                'success': False,
+                'error': 'Accès non autorisé à cette licence'
+            }), 403
+        
+        license_dict = license_record.to_dict()
+        
+        # Enrichir avec les informations utilisateur
+        if license_record.user_id:
+            user = User.query.get(license_record.user_id)
+            if user:
+                license_dict['user_name'] = user.name or user.username
+                license_dict['user_email'] = user.custom_email or user.email
+        
+        return jsonify({
+            'success': True,
+            'license': license_dict
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur get_license_info: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# ROUTES ADMIN (pour la gestion des codes VIP)
+# ============================================================
+
+def generate_random_code(prefix: str = "VIP", length: int = 12) -> str:
+    """Génère un code aléatoire."""
+    chars = string.ascii_uppercase + string.digits
+    random_part = ''.join(secrets.choice(chars) for _ in range(length))
+    return f"{prefix}-{random_part[:4]}-{random_part[4:8]}-{random_part[8:12]}"
+
+
+# ============================================================
+# ROUTES ADMIN LICENCES (via le blueprint VIP)
+# ============================================================
+
+@vip_bp.route('/admin/licenses/generate', methods=['POST'])
+@login_required
+def admin_generate_licenses():
+    """
+    Génère des licences (version admin via le blueprint VIP).
+    Accessible uniquement aux Super Admins.
+    """
+    try:
+        from handlers import is_super_admin
+        user_id = session.get('user_id')
+        
+        if not is_super_admin(user_id):
+            return jsonify({
+                'success': False,
+                'error': 'Accès réservé aux Super Administrateurs'
+            }), 403
+        
+        data = request.get_json() or {}
+        count = data.get('count', 500)
+        assigned_plan = data.get('assigned_plan')
+        
+        if count > 10000:
+            return jsonify({
+                'success': False,
+                'error': 'Le nombre maximum est de 10000 licences par lot'
+            }), 400
+        
+        from license_handlers import create_licenses_batch
+        result = create_licenses_batch(count, assigned_plan)
+        
+        return jsonify(result), 200 if result['success'] else 500
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur admin_generate_licenses: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
