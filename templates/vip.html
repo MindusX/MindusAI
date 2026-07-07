@@ -99,14 +99,12 @@
     }
     .sidebar-overlay.open { opacity: 1; visibility: visible; }
 
-    /* Sidebar scrollable content */
     .sidebar-content {
       flex: 1;
       overflow-y: auto;
       padding-bottom: 1rem;
     }
 
-    /* Sidebar footer for logout */
     .sidebar-footer {
       flex-shrink: 0;
       padding-top: 1rem;
@@ -114,7 +112,6 @@
       margin-top: 0.5rem;
     }
 
-    /* Sidebar links */
     .sidebar-link {
       display: flex;
       align-items: center;
@@ -138,7 +135,6 @@
       color: #111827;
     }
 
-    /* Admin link style */
     .admin-link {
       background: linear-gradient(135deg, #1e293b, #0f172a);
       color: white !important;
@@ -154,7 +150,6 @@
       color: #f59e0b;
     }
 
-    /* Contact link style */
     .contact-link {
       background: linear-gradient(135deg, #059669, #047857);
       color: white !important;
@@ -176,7 +171,6 @@
       margin: 0.75rem 0;
     }
 
-    /* Navbar styles */
     nav.main-nav {
       background: rgba(255, 255, 255, 0.7) !important;
       backdrop-filter: blur(10px) !important;
@@ -190,7 +184,6 @@
       border: 1px solid rgba(0, 0, 0, 0.05) !important;
     }
 
-    /* Credits display in navbar */
     .credits-nav-item {
       display: flex;
       align-items: center;
@@ -224,7 +217,6 @@
       margin-left: 4px;
     }
 
-    /* Credit popup card */
     .credit-popup {
       position: absolute;
       top: 60px;
@@ -295,7 +287,7 @@
     }
 
     /* ============================================================
-       STYLES DES NOTIFICATIONS (intégrées)
+       NOTIFICATIONS STYLES
        ============================================================ */
     .notifications-overlay {
       position: fixed;
@@ -311,7 +303,6 @@
       visibility: hidden;
       transition: all 0.3s ease;
     }
-    
     .notifications-overlay.active {
       opacity: 1;
       visibility: visible;
@@ -335,7 +326,6 @@
       flex-direction: column;
       font-family: 'Inter', sans-serif;
     }
-    
     .notifications-panel.active .notifications-drawer {
       right: 0;
     }
@@ -349,20 +339,17 @@
       flex-shrink: 0;
       background: white;
     }
-    
     .notifications-title {
       display: flex;
       align-items: center;
       gap: 0.75rem;
     }
-    
     .notifications-title h3 {
       font-size: 1.125rem;
       font-weight: 700;
       color: #0f172a;
       margin: 0;
     }
-    
     .notif-badge {
       display: inline-flex;
       align-items: center;
@@ -377,13 +364,11 @@
       border-radius: 9999px;
       line-height: 1;
     }
-    
     .notifications-actions {
       display: flex;
       align-items: center;
       gap: 0.5rem;
     }
-    
     .notif-action-btn {
       display: flex;
       align-items: center;
@@ -399,12 +384,10 @@
       transition: all 0.2s;
       font-family: 'Inter', sans-serif;
     }
-    
     .notif-action-btn:hover {
       background: #f1f5f9;
       color: #1e293b;
     }
-    
     .notif-close-btn {
       display: flex;
       align-items: center;
@@ -418,7 +401,6 @@
       border-radius: 8px;
       transition: all 0.2s;
     }
-    
     .notif-close-btn:hover {
       background: #f1f5f9;
       color: #1e293b;
@@ -429,7 +411,6 @@
       overflow-y: auto;
       padding: 0.5rem 0;
     }
-    
     .notifications-list::-webkit-scrollbar {
       width: 4px;
     }
@@ -447,20 +428,16 @@
       border-left: 3px solid transparent;
       position: relative;
     }
-    
     .notif-item:hover {
       background: #f8fafc;
     }
-    
     .notif-item.unread {
       background: #f0f9ff;
       border-left-color: #3b82f6;
     }
-    
     .notif-item.unread:hover {
       background: #e0f2fe;
     }
-    
     .notif-icon {
       flex-shrink: 0;
       width: 40px;
@@ -471,25 +448,21 @@
       justify-content: center;
       margin-top: 2px;
     }
-    
     .notif-icon.success { background: #d1fae5; color: #059669; }
     .notif-icon.error { background: #fee2e2; color: #dc2626; }
     .notif-icon.info { background: #dbeafe; color: #2563eb; }
     .notif-icon.warning { background: #fef3c7; color: #d97706; }
     .notif-icon.system { background: #f1f5f9; color: #475569; }
-    
     .notif-content {
       flex: 1;
       min-width: 0;
     }
-    
     .notif-title {
       font-weight: 600;
       color: #0f172a;
       font-size: 0.875rem;
       margin-bottom: 2px;
     }
-    
     .notif-message {
       color: #475569;
       font-size: 0.8125rem;
@@ -499,13 +472,11 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    
     .notif-time {
       color: #94a3b8;
       font-size: 0.7rem;
       margin-top: 4px;
     }
-    
     .notif-actions {
       display: flex;
       gap: 0.25rem;
@@ -513,11 +484,9 @@
       opacity: 0;
       transition: opacity 0.2s;
     }
-    
     .notif-item:hover .notif-actions {
       opacity: 1;
     }
-    
     .notif-action-icon {
       width: 28px;
       height: 28px;
@@ -531,17 +500,14 @@
       justify-content: center;
       transition: all 0.2s;
     }
-    
     .notif-action-icon:hover {
       background: #f1f5f9;
       color: #1e293b;
     }
-    
     .notif-action-icon.delete:hover {
       background: #fee2e2;
       color: #dc2626;
     }
-    
     .notif-action-icon.read:hover {
       background: #d1fae5;
       color: #059669;
@@ -556,7 +522,6 @@
       color: #94a3b8;
       text-align: center;
     }
-    
     .notif-empty i {
       width: 48px;
       height: 48px;
@@ -572,7 +537,6 @@
       padding: 3rem 1.5rem;
       color: #94a3b8;
     }
-    
     .notif-loading .loading-spinner {
       width: 32px;
       height: 32px;
@@ -582,7 +546,7 @@
       animation: spin 0.8s linear infinite;
       margin-bottom: 0.75rem;
     }
-    
+
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
@@ -596,32 +560,9 @@
       flex-shrink: 0;
       background: white;
     }
-    
     .notif-load-more-btn.hidden {
       display: none;
     }
-    
-    .notif-delete-all-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.4rem 0.8rem;
-      border: none;
-      background: transparent;
-      color: #94a3b8;
-      font-size: 0.7rem;
-      font-weight: 500;
-      cursor: pointer;
-      border-radius: 8px;
-      transition: all 0.2s;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .notif-delete-all-btn:hover {
-      background: #fee2e2;
-      color: #dc2626;
-    }
-
     .notif-load-more-btn {
       display: flex;
       align-items: center;
@@ -637,9 +578,27 @@
       transition: all 0.2s;
       font-family: 'Inter', sans-serif;
     }
-    
     .notif-load-more-btn:hover {
       background: #eff6ff;
+    }
+    .notif-delete-all-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.8rem;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 0.7rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .notif-delete-all-btn:hover {
+      background: #fee2e2;
+      color: #dc2626;
     }
 
     .notif-bell-btn {
@@ -652,10 +611,9 @@
       cursor: pointer;
       color: #4b5563;
     }
-
     .notif-bell-btn:hover {
       background: rgba(0, 0, 0, 0.05);
-      color: #1f293b;
+      color: #1f2937;
     }
 
     .notification-badge {
@@ -676,7 +634,6 @@
       justify-content: center;
       line-height: 1;
     }
-
     .notification-badge.hidden {
       display: none;
     }
@@ -690,6 +647,10 @@
 
     .vip-badge {
       background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+    }
+
+    .license-badge {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
     }
 
     .plan-card {
@@ -732,11 +693,6 @@
       display: block;
     }
 
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-
     .loading-spinner {
       animation: spin 1s linear infinite;
     }
@@ -744,7 +700,6 @@
     .animate-enter {
       animation: fadeInUp 0.5s ease-out;
     }
-    
     @keyframes fadeInUp {
       from {
         opacity: 0;
@@ -754,6 +709,41 @@
         opacity: 1;
         transform: translateY(0);
       }
+    }
+
+    /* Toggle buttons */
+    .access-toggle-btn {
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+    }
+    .access-toggle-btn.active-vip {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: white;
+      border-color: #f59e0b;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+    }
+    .access-toggle-btn.active-license {
+      background: linear-gradient(135deg, #34d399, #059669);
+      color: white;
+      border-color: #059669;
+      box-shadow: 0 4px 15px rgba(5, 150, 105, 0.3);
+    }
+    .access-toggle-btn:not(.active-vip):not(.active-license) {
+      background: rgba(255, 255, 255, 0.5);
+      color: #64748b;
+      border-color: #e2e8f0;
+    }
+    .access-toggle-btn:not(.active-vip):not(.active-license):hover {
+      background: rgba(255, 255, 255, 0.8);
+      border-color: #94a3b8;
+    }
+
+    .access-content {
+      display: none;
+      animation: fadeInUp 0.4s ease-out;
+    }
+    .access-content.active {
+      display: block;
     }
 
     @media (max-width: 768px) {
@@ -781,6 +771,10 @@
       .notif-item { padding: 0.75rem 1rem; }
       .notifications-footer { padding: 0.75rem 1rem; }
       .notif-action-btn span { display: none; }
+      .access-toggle-btn {
+        font-size: 0.8rem;
+        padding: 0.5rem 1rem;
+      }
     }
 
     @media (max-width: 480px) {
@@ -788,6 +782,10 @@
         width: 280px;
         right: -300px;
         padding: 1rem 0.75rem;
+      }
+      .access-toggle-btn {
+        font-size: 0.7rem;
+        padding: 0.4rem 0.8rem;
       }
     }
   </style>
@@ -801,7 +799,6 @@
 
   <!-- ==================== SIDEBAR ==================== -->
   <div id="sidebar" class="sidebar">
-    <!-- Header -->
     <div class="flex justify-between items-center mb-6 flex-shrink-0">
       <div class="flex items-center">
         <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
@@ -814,7 +811,6 @@
       </button>
     </div>
 
-    <!-- User Info -->
     <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
       <div class="flex-shrink-0">
         <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold" id="sidebar-avatar">U</div>
@@ -825,7 +821,6 @@
       </div>
     </div>
 
-    <!-- ==================== SIDEBAR CONTENT (SCROLLABLE) ==================== -->
     <div class="sidebar-content">
       <div class="space-y-1">
         <a href="/dashboard" class="sidebar-link">
@@ -853,24 +848,20 @@
           <span class="text-sm font-medium">VIP Access</span>
         </a>
         
-        <!-- Divider -->
         <div class="sidebar-divider"></div>
 
-        <!-- Contact Support -->
         <a href="/contact" class="contact-link sidebar-link">
           <i data-lucide="mail" class="w-5 h-5"></i>
           <span class="text-sm font-medium">Contact Support</span>
           <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
         </a>
         
-        <!-- Admin Panel -->
         <a href="/admin" class="admin-link sidebar-link">
           <i data-lucide="shield" class="w-5 h-5"></i>
           <span class="text-sm font-medium">Admin Panel</span>
           <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
         </a>
         
-        <!-- Divider -->
         <div class="sidebar-divider"></div>
 
         <a href="/parametre" class="sidebar-link">
@@ -900,7 +891,6 @@
       </div>
     </div>
 
-    <!-- ==================== SIDEBAR FOOTER (LOGOUT) ==================== -->
     <div class="sidebar-footer">
       <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
         <i data-lucide="log-out" class="w-5 h-5"></i>
@@ -930,7 +920,6 @@
       </div>
 
       <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-        <!-- CREDITS DISPLAY IN NAVBAR -->
         <div class="credits-nav-item" id="credits-nav-trigger">
           <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
           <div>
@@ -940,9 +929,6 @@
           <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
         </div>
 
-        <!-- ============================================================
-             BOUTON DE NOTIFICATION AVEC BADGE
-             ============================================================ -->
         <button id="notif-bell-btn" class="notif-bell-btn" data-notif-bell>
           <i data-lucide="bell" class="w-5 h-5"></i>
           <span id="notification-count" class="notification-badge hidden">0</span>
@@ -1020,7 +1006,7 @@
   </div>
 
   <!-- ============================================================
-       PANEL DE NOTIFICATIONS
+       NOTIFICATIONS PANEL
        ============================================================ -->
   <div id="notifications-panel" class="notifications-panel">
     <div class="notifications-overlay" id="notif-overlay"></div>
@@ -1067,160 +1053,313 @@
     
     <!-- Header Section -->
     <div class="text-center mb-8 animate-enter">
-      <div class="inline-flex items-center justify-center w-20 h-20 vip-badge rounded-2xl shadow-lg mb-5">
-        <i data-lucide="crown" class="w-10 h-10 text-white"></i>
+      <div class="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl shadow-xl mb-5">
+        <i data-lucide="key" class="w-12 h-12 text-white"></i>
       </div>
       <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mb-3">
-        VIP <span class="bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">Access</span>
+        Access <span class="bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">Center</span>
       </h1>
       <p class="text-gray-500 text-lg max-w-md mx-auto">
-        Enter your exclusive VIP code to unlock premium plans with enhanced features
+        Choose your access method and enter your code to unlock premium features
       </p>
       <div class="w-24 h-1 bg-gradient-to-r from-amber-400 to-orange-500 mx-auto mt-6 rounded-full"></div>
     </div>
 
-    <!-- Information Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-      <div class="glass-card p-4 text-center">
-        <i data-lucide="gift" class="w-8 h-8 text-amber-500 mx-auto mb-2"></i>
-        <h3 class="font-semibold text-gray-800">Exclusive Benefits</h3>
-        <p class="text-xs text-gray-500 mt-1">Get premium features free with VIP code</p>
-      </div>
-      <div class="glass-card p-4 text-center">
-        <i data-lucide="zap" class="w-8 h-8 text-amber-500 mx-auto mb-2"></i>
-        <h3 class="font-semibold text-gray-800">Priority Support</h3>
-        <p class="text-xs text-gray-500 mt-1">24/7 dedicated assistance</p>
-      </div>
-      <div class="glass-card p-4 text-center">
-        <i data-lucide="trending-up" class="w-8 h-8 text-amber-500 mx-auto mb-2"></i>
-        <h3 class="font-semibold text-gray-800">More Credits</h3>
-        <p class="text-xs text-gray-500 mt-1">Up to 10,000 credits per month</p>
-      </div>
+    <!-- ============================================================
+         ACCESS TYPE SELECTOR - VIP CODE OR LICENSE CODE
+         ============================================================ -->
+    <div class="flex flex-col sm:flex-row justify-center gap-3 mb-8">
+      <button id="vip-toggle-btn" 
+              class="access-toggle-btn active-vip px-8 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-300">
+        <i data-lucide="crown" class="w-5 h-5"></i>
+        VIP Code
+      </button>
+      <button id="license-toggle-btn" 
+              class="access-toggle-btn px-8 py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-300">
+        <i data-lucide="award" class="w-5 h-5"></i>
+        License Code
+      </button>
     </div>
 
-    <!-- Code Input Section -->
-    <div class="glass-card p-6 md:p-8 mb-8">
-      <div class="flex flex-col items-center">
-        <div class="bg-amber-100 rounded-full p-3 mb-4">
-          <i data-lucide="key" class="w-6 h-6 text-amber-600"></i>
+    <!-- ============================================================
+         SECTION 1: VIP CODE ACCESS
+         ============================================================ -->
+    <div id="vip-access-content" class="access-content active">
+      <!-- Warning Banner -->
+      <div class="glass-card p-4 mb-6 border-l-4 border-amber-500 bg-amber-50/50">
+        <div class="flex items-start gap-3">
+          <i data-lucide="alert-triangle" class="w-6 h-6 text-amber-500 flex-shrink-0 mt-0.5"></i>
+          <div>
+            <p class="text-sm font-semibold text-amber-700">VIP Code Access</p>
+            <p class="text-sm text-amber-600">Enter your exclusive VIP code to unlock premium plans with enhanced features. Each code can be used only once.</p>
+          </div>
         </div>
-        <label class="block text-sm font-semibold text-gray-700 mb-2">VIP Access Code</label>
-        <div class="flex flex-col sm:flex-row gap-3 w-full max-w-md">
-          <input type="password" id="vip-code" placeholder="Enter your VIP code" 
-                 class="code-input flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
-          <button id="verify-btn" class="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-medium hover:from-amber-600 hover:to-orange-600 transition flex items-center justify-center gap-2 shadow-md">
-            <i data-lucide="key" class="w-4 h-4"></i>
-            Verify Code
+      </div>
+
+      <!-- Code Input Section -->
+      <div class="glass-card p-6 md:p-8 mb-8">
+        <div class="flex flex-col items-center">
+          <div class="bg-amber-100 rounded-full p-3 mb-4">
+            <i data-lucide="key" class="w-6 h-6 text-amber-600"></i>
+          </div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">VIP Access Code</label>
+          <div class="flex flex-col sm:flex-row gap-3 w-full max-w-md">
+            <input type="password" id="vip-code" placeholder="Enter your VIP code" 
+                   class="code-input flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500">
+            <button id="vip-verify-btn" class="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-medium hover:from-amber-600 hover:to-orange-600 transition flex items-center justify-center gap-2 shadow-md">
+              <i data-lucide="key" class="w-4 h-4"></i>
+              Verify
+            </button>
+          </div>
+          <div id="vip-code-status" class="mt-3 text-sm"></div>
+          <p class="text-xs text-gray-400 mt-4 flex items-center gap-1">
+            <i data-lucide="shield" class="w-3 h-3"></i>
+            Your code is encrypted and securely verified
+          </p>
+        </div>
+      </div>
+
+      <!-- Plans Section (hidden until code is verified) -->
+      <div id="vip-plans-section" style="display: none;">
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center gap-2 bg-amber-100 px-4 py-2 rounded-full mb-3">
+            <i data-lucide="crown" class="w-4 h-4 text-amber-600"></i>
+            <span class="text-sm font-medium text-amber-700">Code Verified ✓</span>
+          </div>
+          <h2 class="text-2xl font-bold text-gray-900">Select Your VIP Plan</h2>
+          <p class="text-gray-500">Choose the plan that best fits your needs</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- VIP Solo Plan -->
+          <div class="glass-card p-6 plan-card vip-plan-card" data-plan="vip_solo">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="text-xl font-bold text-gray-900">VIP Solo</h3>
+                <p class="text-sm text-gray-500">For individual developers</p>
+              </div>
+              <div class="bg-amber-100 rounded-full p-2">
+                <i data-lucide="user" class="w-5 h-5 text-amber-600"></i>
+              </div>
+            </div>
+            <div class="mb-4">
+              <span class="text-3xl font-bold text-green-600">FREE</span>
+              <span class="text-gray-500"> with VIP code</span>
+            </div>
+            <ul class="space-y-2 mb-6 text-sm">
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 500 Forge credits/month</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited chat</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Priority support</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 10 active repositories</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Advanced AI models</li>
+            </ul>
+            <button class="w-full py-2 bg-gray-100 text-gray-600 rounded-xl font-medium vip-select-plan-btn" data-plan="vip_solo" disabled>Select Plan</button>
+          </div>
+
+          <!-- VIP Pro Plan -->
+          <div class="glass-card p-6 plan-card vip-plan-card border-2 border-amber-400 relative" data-plan="vip_pro">
+            <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs px-3 py-1 rounded-full shadow-md">
+              <i data-lucide="crown" class="w-3 h-3 inline mr-1"></i> MOST POPULAR
+            </div>
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="text-xl font-bold text-gray-900">VIP Pro</h3>
+                <p class="text-sm text-gray-500">For professional teams</p>
+              </div>
+              <div class="bg-amber-100 rounded-full p-2">
+                <i data-lucide="users" class="w-5 h-5 text-amber-600"></i>
+              </div>
+            </div>
+            <div class="mb-4">
+              <span class="text-3xl font-bold text-green-600">FREE</span>
+              <span class="text-gray-500"> with VIP code</span>
+            </div>
+            <ul class="space-y-2 mb-6 text-sm">
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 2,000 Forge credits/month</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited chat</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 24/7 priority support</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited repositories</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Advanced AI + Custom models</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Team collaboration</li>
+            </ul>
+            <button class="w-full py-2 bg-gray-100 text-gray-600 rounded-xl font-medium vip-select-plan-btn" data-plan="vip_pro" disabled>Select Plan</button>
+          </div>
+
+          <!-- VIP Enterprise Plan -->
+          <div class="glass-card p-6 plan-card vip-plan-card" data-plan="vip_enterprise">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="text-xl font-bold text-gray-900">VIP Enterprise</h3>
+                <p class="text-sm text-gray-500">For large organizations</p>
+              </div>
+              <div class="bg-amber-100 rounded-full p-2">
+                <i data-lucide="building" class="w-5 h-5 text-amber-600"></i>
+              </div>
+            </div>
+            <div class="mb-4">
+              <span class="text-3xl font-bold text-green-600">FREE</span>
+              <span class="text-gray-500"> with VIP code</span>
+            </div>
+            <ul class="space-y-2 mb-6 text-sm">
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 10,000 Forge credits/month</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited chat</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Dedicated support</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited repositories</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Custom AI training</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> SSO & SAML</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> SLA guarantee</li>
+            </ul>
+            <button class="w-full py-2 bg-gray-100 text-gray-600 rounded-xl font-medium vip-select-plan-btn" data-plan="vip_enterprise" disabled>Select Plan</button>
+          </div>
+        </div>
+
+        <div class="mt-8 text-center">
+          <button id="vip-activate-btn" class="px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-bold hover:from-amber-600 hover:to-orange-600 transition shadow-lg flex items-center gap-2 mx-auto" disabled>
+            <i data-lucide="crown" class="w-5 h-5"></i>
+            Activate VIP Plan
           </button>
         </div>
-        <div id="code-status" class="mt-3 text-sm"></div>
-        <p class="text-xs text-gray-400 mt-4 flex items-center gap-1">
-          <i data-lucide="shield" class="w-3 h-3"></i>
-          Your code is encrypted and securely verified
-        </p>
       </div>
     </div>
 
-    <!-- Plans Section (hidden until code is verified) -->
-    <div id="plans-section" style="display: none;">
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center gap-2 bg-amber-100 px-4 py-2 rounded-full mb-3">
-          <i data-lucide="crown" class="w-4 h-4 text-amber-600"></i>
-          <span class="text-sm font-medium text-amber-700">Code Verified ✓</span>
-        </div>
-        <h2 class="text-2xl font-bold text-gray-900">Select Your VIP Plan</h2>
-        <p class="text-gray-500">Choose the plan that best fits your needs</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        <!-- VIP Solo Plan -->
-        <div class="glass-card p-6 plan-card" data-plan="vip_solo">
-          <div class="flex justify-between items-start mb-4">
-            <div>
-              <h3 class="text-xl font-bold text-gray-900">VIP Solo</h3>
-              <p class="text-sm text-gray-500">For individual developers</p>
-            </div>
-            <div class="bg-amber-100 rounded-full p-2">
-              <i data-lucide="user" class="w-5 h-5 text-amber-600"></i>
-            </div>
+    <!-- ============================================================
+         SECTION 2: LICENSE CODE ACCESS (AppSumo / Trial)
+         ============================================================ -->
+    <div id="license-access-content" class="access-content">
+      <!-- Warning Banner -->
+      <div class="glass-card p-4 mb-6 border-l-4 border-emerald-500 bg-emerald-50/50">
+        <div class="flex items-start gap-3">
+          <i data-lucide="award" class="w-6 h-6 text-emerald-500 flex-shrink-0 mt-0.5"></i>
+          <div>
+            <p class="text-sm font-semibold text-emerald-700">License Code Access</p>
+            <p class="text-sm text-emerald-600">Enter your AppSumo or Trial license code to activate a premium plan. Licenses are valid for a single use only.</p>
           </div>
-          <div class="mb-4">
-            <span class="text-3xl font-bold text-green-600">FREE</span>
-            <span class="text-gray-500"> with VIP code</span>
-          </div>
-          <ul class="space-y-2 mb-6 text-sm">
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 500 Forge credits/month</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited chat</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Priority support</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 10 active repositories</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Advanced AI models</li>
-          </ul>
-          <button class="w-full py-2 bg-gray-100 text-gray-600 rounded-xl font-medium select-plan-btn" data-plan="vip_solo" disabled>Select Plan</button>
-        </div>
-
-        <!-- VIP Pro Plan -->
-        <div class="glass-card p-6 plan-card border-2 border-amber-400 relative" data-plan="vip_pro">
-          <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs px-3 py-1 rounded-full shadow-md">
-            <i data-lucide="crown" class="w-3 h-3 inline mr-1"></i> MOST POPULAR
-          </div>
-          <div class="flex justify-between items-start mb-4">
-            <div>
-              <h3 class="text-xl font-bold text-gray-900">VIP Pro</h3>
-              <p class="text-sm text-gray-500">For professional teams</p>
-            </div>
-            <div class="bg-amber-100 rounded-full p-2">
-              <i data-lucide="users" class="w-5 h-5 text-amber-600"></i>
-            </div>
-          </div>
-          <div class="mb-4">
-            <span class="text-3xl font-bold text-green-600">FREE</span>
-            <span class="text-gray-500"> with VIP code</span>
-          </div>
-          <ul class="space-y-2 mb-6 text-sm">
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 2,000 Forge credits/month</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited chat</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 24/7 priority support</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited repositories</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Advanced AI + Custom models</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Team collaboration</li>
-          </ul>
-          <button class="w-full py-2 bg-gray-100 text-gray-600 rounded-xl font-medium select-plan-btn" data-plan="vip_pro" disabled>Select Plan</button>
-        </div>
-
-        <!-- VIP Enterprise Plan -->
-        <div class="glass-card p-6 plan-card" data-plan="vip_enterprise">
-          <div class="flex justify-between items-start mb-4">
-            <div>
-              <h3 class="text-xl font-bold text-gray-900">VIP Enterprise</h3>
-              <p class="text-sm text-gray-500">For large organizations</p>
-            </div>
-            <div class="bg-amber-100 rounded-full p-2">
-              <i data-lucide="building" class="w-5 h-5 text-amber-600"></i>
-            </div>
-          </div>
-          <div class="mb-4">
-            <span class="text-3xl font-bold text-green-600">FREE</span>
-            <span class="text-gray-500"> with VIP code</span>
-          </div>
-          <ul class="space-y-2 mb-6 text-sm">
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 10,000 Forge credits/month</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited chat</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Dedicated support</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited repositories</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Custom AI training</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> SSO & SAML</li>
-            <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> SLA guarantee</li>
-          </ul>
-          <button class="w-full py-2 bg-gray-100 text-gray-600 rounded-xl font-medium select-plan-btn" data-plan="vip_enterprise" disabled>Select Plan</button>
         </div>
       </div>
 
-      <div class="mt-8 text-center">
-        <button id="activate-btn" class="px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-xl font-bold hover:from-amber-600 hover:to-orange-600 transition shadow-lg flex items-center gap-2 mx-auto" disabled>
-          <i data-lucide="crown" class="w-5 h-5"></i>
-          Activate VIP Plan
-        </button>
+      <!-- License Input Section -->
+      <div class="glass-card p-6 md:p-8 mb-8">
+        <div class="flex flex-col items-center">
+          <div class="bg-emerald-100 rounded-full p-3 mb-4">
+            <i data-lucide="award" class="w-6 h-6 text-emerald-600"></i>
+          </div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">License Access Code</label>
+          <div class="flex flex-col sm:flex-row gap-3 w-full max-w-md">
+            <input type="password" id="license-code" placeholder="Enter your license code (e.g., LIC-XXXX-XXXX-XXXX)" 
+                   class="code-input flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+            <button id="license-verify-btn" class="px-6 py-3 bg-gradient-to-r from-emerald-500 to-green-600 text-white rounded-xl font-medium hover:from-emerald-600 hover:to-green-700 transition flex items-center justify-center gap-2 shadow-md">
+              <i data-lucide="check-circle" class="w-4 h-4"></i>
+              Verify
+            </button>
+          </div>
+          <div id="license-code-status" class="mt-3 text-sm"></div>
+          <p class="text-xs text-gray-400 mt-4 flex items-center gap-1">
+            <i data-lucide="shield" class="w-3 h-3"></i>
+            Your license is securely verified and encrypted
+          </p>
+        </div>
+      </div>
+
+      <!-- License Plans Section (hidden until code is verified) -->
+      <div id="license-plans-section" style="display: none;">
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center gap-2 bg-emerald-100 px-4 py-2 rounded-full mb-3">
+            <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
+            <span class="text-sm font-medium text-emerald-700">License Verified ✓</span>
+          </div>
+          <h2 class="text-2xl font-bold text-gray-900">Select Your License Plan</h2>
+          <p class="text-gray-500">Choose the plan associated with your license</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- License Solo Plan -->
+          <div class="glass-card p-6 plan-card license-plan-card" data-plan="vip_solo">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="text-xl font-bold text-gray-900">VIP Solo</h3>
+                <p class="text-sm text-gray-500">For individual developers</p>
+              </div>
+              <div class="bg-emerald-100 rounded-full p-2">
+                <i data-lucide="user" class="w-5 h-5 text-emerald-600"></i>
+              </div>
+            </div>
+            <div class="mb-4">
+              <span class="text-3xl font-bold text-green-600">FREE</span>
+              <span class="text-gray-500"> with license</span>
+            </div>
+            <ul class="space-y-2 mb-6 text-sm">
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 500 Forge credits/month</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited chat</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Priority support</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 10 active repositories</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Advanced AI models</li>
+            </ul>
+            <button class="w-full py-2 bg-gray-100 text-gray-600 rounded-xl font-medium license-select-plan-btn" data-plan="vip_solo" disabled>Select Plan</button>
+          </div>
+
+          <!-- License Pro Plan -->
+          <div class="glass-card p-6 plan-card license-plan-card border-2 border-emerald-400 relative" data-plan="vip_pro">
+            <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs px-3 py-1 rounded-full shadow-md">
+              <i data-lucide="crown" class="w-3 h-3 inline mr-1"></i> MOST POPULAR
+            </div>
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="text-xl font-bold text-gray-900">VIP Pro</h3>
+                <p class="text-sm text-gray-500">For professional teams</p>
+              </div>
+              <div class="bg-emerald-100 rounded-full p-2">
+                <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
+              </div>
+            </div>
+            <div class="mb-4">
+              <span class="text-3xl font-bold text-green-600">FREE</span>
+              <span class="text-gray-500"> with license</span>
+            </div>
+            <ul class="space-y-2 mb-6 text-sm">
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 2,000 Forge credits/month</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited chat</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 24/7 priority support</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited repositories</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Advanced AI + Custom models</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Team collaboration</li>
+            </ul>
+            <button class="w-full py-2 bg-gray-100 text-gray-600 rounded-xl font-medium license-select-plan-btn" data-plan="vip_pro" disabled>Select Plan</button>
+          </div>
+
+          <!-- License Enterprise Plan -->
+          <div class="glass-card p-6 plan-card license-plan-card" data-plan="vip_enterprise">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="text-xl font-bold text-gray-900">VIP Enterprise</h3>
+                <p class="text-sm text-gray-500">For large organizations</p>
+              </div>
+              <div class="bg-emerald-100 rounded-full p-2">
+                <i data-lucide="building" class="w-5 h-5 text-emerald-600"></i>
+              </div>
+            </div>
+            <div class="mb-4">
+              <span class="text-3xl font-bold text-green-600">FREE</span>
+              <span class="text-gray-500"> with license</span>
+            </div>
+            <ul class="space-y-2 mb-6 text-sm">
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> 10,000 Forge credits/month</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited chat</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Dedicated support</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Unlimited repositories</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> Custom AI training</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> SSO & SAML</li>
+              <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i> SLA guarantee</li>
+            </ul>
+            <button class="w-full py-2 bg-gray-100 text-gray-600 rounded-xl font-medium license-select-plan-btn" data-plan="vip_enterprise" disabled>Select Plan</button>
+          </div>
+        </div>
+
+        <div class="mt-8 text-center">
+          <button id="license-activate-btn" class="px-8 py-3 bg-gradient-to-r from-emerald-500 to-green-600 text-white rounded-xl font-bold hover:from-emerald-600 hover:to-green-700 transition shadow-lg flex items-center gap-2 mx-auto" disabled>
+            <i data-lucide="award" class="w-5 h-5"></i>
+            Activate License Plan
+          </button>
+        </div>
       </div>
     </div>
 
@@ -1246,17 +1385,24 @@
 </div>
 
 <!-- ============================================================
-     JAVASCRIPT - NOTIFICATIONS + LOGIQUE EXISTANTE
+     JAVASCRIPT - COMPLET AVEC VIP + LICENCES
      ============================================================ -->
 <script>
+  // ============================================================
+  // GLOBAL VARIABLES
+  // ============================================================
   let validatedPlan = null;
   let vipCode = null;
+  let licenseCode = null;
   let currentPlanType = 'free_tier';
   let isVip = false;
   let notifPanelOpen = false;
   let notifList = [];
+  let activeAccessType = 'vip'; // 'vip' or 'license'
 
-  // ========== SIDEBAR FUNCTIONS ==========
+  // ============================================================
+  // SIDEBAR FUNCTIONS
+  // ============================================================
   function toggleSidebar() {
     document.getElementById('sidebar').classList.toggle('open');
     document.getElementById('sidebarOverlay').classList.toggle('open');
@@ -1267,7 +1413,9 @@
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
 
-  // ========== TOAST FUNCTIONS ==========
+  // ============================================================
+  // TOAST FUNCTIONS
+  // ============================================================
   function showToast(message, isError = false) {
     const toast = document.getElementById('toast');
     toast.textContent = message;
@@ -1276,7 +1424,9 @@
     setTimeout(() => toast.classList.remove('show'), 3000);
   }
 
-  // ========== CREDIT POPUP FUNCTIONS ==========
+  // ============================================================
+  // CREDIT POPUP FUNCTIONS
+  // ============================================================
   function openCreditPopup() {
     document.getElementById('credit-popup').classList.add('show');
   }
@@ -1292,7 +1442,9 @@
     }
   });
 
-  // ==================== CREDITS FUNCTIONS ====================
+  // ============================================================
+  // CREDITS FUNCTIONS
+  // ============================================================
   async function loadCredits() {
     try {
       const response = await fetch('/payments/credits');
@@ -1344,8 +1496,9 @@
     creditsInterval = setInterval(() => { loadCredits(); }, 30000);
   }
 
-  // ==================== NOTIFICATIONS FUNCTIONS ====================
-  
+  // ============================================================
+  // NOTIFICATIONS FUNCTIONS
+  // ============================================================
   async function updateNotifBadges() {
     try {
       const response = await fetch('/api/notifications/unread-count');
@@ -1542,13 +1695,49 @@
     } catch(e) { console.error(e); }
   }
 
-  // ==================== VIP FUNCTIONS ====================
+  // ============================================================
+  // ACCESS TYPE TOGGLE
+  // ============================================================
+  function setAccessType(type) {
+    activeAccessType = type;
+    
+    // Toggle buttons
+    const vipBtn = document.getElementById('vip-toggle-btn');
+    const licenseBtn = document.getElementById('license-toggle-btn');
+    
+    vipBtn.classList.remove('active-vip', 'active-license');
+    licenseBtn.classList.remove('active-vip', 'active-license');
+    
+    if (type === 'vip') {
+      vipBtn.classList.add('active-vip');
+    } else {
+      licenseBtn.classList.add('active-license');
+    }
+    
+    // Toggle content
+    const vipContent = document.getElementById('vip-access-content');
+    const licenseContent = document.getElementById('license-access-content');
+    
+    vipContent.classList.toggle('active', type === 'vip');
+    licenseContent.classList.toggle('active', type === 'license');
+    
+    // Reset status messages
+    document.getElementById('vip-code-status').innerHTML = '';
+    document.getElementById('license-code-status').innerHTML = '';
+    
+    setTimeout(initLucide, 100);
+  }
 
-  // Verify VIP Code
-  document.getElementById('verify-btn').addEventListener('click', async () => {
+  document.getElementById('vip-toggle-btn').addEventListener('click', () => setAccessType('vip'));
+  document.getElementById('license-toggle-btn').addEventListener('click', () => setAccessType('license'));
+
+  // ============================================================
+  // VIP FUNCTIONS
+  // ============================================================
+  document.getElementById('vip-verify-btn').addEventListener('click', async () => {
     const codeInput = document.getElementById('vip-code');
     const code = codeInput.value.trim();
-    const statusDiv = document.getElementById('code-status');
+    const statusDiv = document.getElementById('vip-code-status');
     
     if (!code) {
       statusDiv.innerHTML = '<span class="text-red-500 flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> Please enter a VIP code</span>';
@@ -1571,16 +1760,16 @@
       if (data.success) {
         vipCode = code;
         statusDiv.innerHTML = '<span class="text-green-500 flex items-center gap-1"><i data-lucide="check-circle" class="w-4 h-4"></i> ✓ VIP code verified! Select your plan below.</span>';
-        document.getElementById('plans-section').style.display = 'block';
+        document.getElementById('vip-plans-section').style.display = 'block';
         
-        document.querySelectorAll('.select-plan-btn').forEach(btn => {
+        document.querySelectorAll('.vip-select-plan-btn').forEach(btn => {
           btn.disabled = false;
           btn.classList.remove('bg-gray-100', 'text-gray-600');
           btn.classList.add('bg-amber-500', 'text-white', 'hover:bg-amber-600');
         });
         
         showToast('✅ VIP code verified successfully!');
-        document.getElementById('plans-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('vip-plans-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
         statusDiv.innerHTML = `<span class="text-red-500 flex items-center gap-1"><i data-lucide="x-circle" class="w-4 h-4"></i> ❌ ${data.error || 'Invalid VIP code'}</span>`;
       }
@@ -1591,21 +1780,21 @@
     }
   });
 
-  // Plan selection
-  document.querySelectorAll('.plan-card').forEach(card => {
+  // VIP Plan selection
+  document.querySelectorAll('.vip-plan-card').forEach(card => {
     card.addEventListener('click', () => {
       if (!vipCode) return;
       
-      document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+      document.querySelectorAll('.vip-plan-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
       
       validatedPlan = card.getAttribute('data-plan');
       
-      const activateBtn = document.getElementById('activate-btn');
+      const activateBtn = document.getElementById('vip-activate-btn');
       activateBtn.disabled = false;
       activateBtn.classList.remove('opacity-50', 'cursor-not-allowed');
       
-      document.querySelectorAll('.select-plan-btn').forEach(btn => {
+      document.querySelectorAll('.vip-select-plan-btn').forEach(btn => {
         if (btn.getAttribute('data-plan') === validatedPlan) {
           btn.classList.add('bg-amber-600');
           btn.classList.remove('bg-amber-500');
@@ -1617,14 +1806,14 @@
     });
   });
 
-  // Activate VIP Plan
-  document.getElementById('activate-btn').addEventListener('click', async () => {
+  // VIP Activate
+  document.getElementById('vip-activate-btn').addEventListener('click', async () => {
     if (!validatedPlan || !vipCode) {
       showToast('Please verify a code and select a plan first', true);
       return;
     }
     
-    const activateBtn = document.getElementById('activate-btn');
+    const activateBtn = document.getElementById('vip-activate-btn');
     const originalText = activateBtn.innerHTML;
     activateBtn.disabled = true;
     activateBtn.innerHTML = '<div class="loading-spinner w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Activating...';
@@ -1660,7 +1849,155 @@
     }
   });
 
-  // ==================== LOAD USER INFO ====================
+  // ============================================================
+  // LICENSE FUNCTIONS (AppSumo / Trial)
+  // ============================================================
+  document.getElementById('license-verify-btn').addEventListener('click', async () => {
+    const codeInput = document.getElementById('license-code');
+    const code = codeInput.value.trim().toUpperCase();
+    const statusDiv = document.getElementById('license-code-status');
+    
+    if (!code) {
+      statusDiv.innerHTML = '<span class="text-red-500 flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> Please enter a license code</span>';
+      if (window.lucide) lucide.createIcons();
+      return;
+    }
+
+    // Validate format: LIC-XXXX-XXXX-XXXX
+    const formatRegex = /^LIC-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
+    if (!formatRegex.test(code)) {
+      statusDiv.innerHTML = '<span class="text-red-500 flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> Invalid format. Use: LIC-XXXX-XXXX-XXXX</span>';
+      if (window.lucide) lucide.createIcons();
+      return;
+    }
+
+    statusDiv.innerHTML = '<span class="text-emerald-500 flex items-center gap-1"><div class="loading-spinner w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin"></div> Verifying license...</span>';
+    if (window.lucide) lucide.createIcons();
+    
+    try {
+      // Check license availability first
+      const checkResponse = await fetch('/api/vip/check-license', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code })
+      });
+      
+      const checkData = await checkResponse.json();
+      
+      if (!checkData.success) {
+        statusDiv.innerHTML = `<span class="text-red-500 flex items-center gap-1"><i data-lucide="x-circle" class="w-4 h-4"></i> ❌ ${checkData.error || 'Invalid license code'}</span>`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+      
+      if (!checkData.available) {
+        statusDiv.innerHTML = `<span class="text-red-500 flex items-center gap-1"><i data-lucide="x-circle" class="w-4 h-4"></i> ❌ ${checkData.message || 'License already used'}</span>`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+      
+      // License is available - show plans
+      licenseCode = code;
+      statusDiv.innerHTML = '<span class="text-green-500 flex items-center gap-1"><i data-lucide="check-circle" class="w-4 h-4"></i> ✓ License verified! Select your plan below.</span>';
+      document.getElementById('license-plans-section').style.display = 'block';
+      
+      document.querySelectorAll('.license-select-plan-btn').forEach(btn => {
+        btn.disabled = false;
+        btn.classList.remove('bg-gray-100', 'text-gray-600');
+        btn.classList.add('bg-emerald-500', 'text-white', 'hover:bg-emerald-600');
+      });
+      
+      showToast('✅ License verified successfully!');
+      document.getElementById('license-plans-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      
+    } catch (error) {
+      statusDiv.innerHTML = `<span class="text-red-500 flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> Error: ${error.message}</span>`;
+      if (window.lucide) lucide.createIcons();
+    }
+  });
+
+  // License Plan selection
+  document.querySelectorAll('.license-plan-card').forEach(card => {
+    card.addEventListener('click', () => {
+      if (!licenseCode) return;
+      
+      document.querySelectorAll('.license-plan-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      
+      const plan = card.getAttribute('data-plan');
+      validatedPlan = plan;
+      
+      const activateBtn = document.getElementById('license-activate-btn');
+      activateBtn.disabled = false;
+      activateBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      
+      document.querySelectorAll('.license-select-plan-btn').forEach(btn => {
+        if (btn.getAttribute('data-plan') === plan) {
+          btn.classList.add('bg-emerald-600');
+          btn.classList.remove('bg-emerald-500');
+        } else {
+          btn.classList.remove('bg-emerald-600');
+          btn.classList.add('bg-emerald-500');
+        }
+      });
+    });
+  });
+
+  // License Activate
+  document.getElementById('license-activate-btn').addEventListener('click', async () => {
+    if (!validatedPlan || !licenseCode) {
+      showToast('Please verify a license and select a plan first', true);
+      return;
+    }
+    
+    const activateBtn = document.getElementById('license-activate-btn');
+    const originalText = activateBtn.innerHTML;
+    activateBtn.disabled = true;
+    activateBtn.innerHTML = '<div class="loading-spinner w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Activating...';
+    
+    try {
+      const response = await fetch('/api/vip/validate-license', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          code: licenseCode, 
+          plan: validatedPlan 
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast(`🎉 ${validatedPlan.replace('vip_', '').toUpperCase()} plan activated via license!`);
+        setTimeout(() => {
+          window.location.href = '/dashboard';
+        }, 2000);
+      } else {
+        showToast(`❌ ${data.error || 'Activation failed'}`, true);
+        activateBtn.disabled = false;
+        activateBtn.innerHTML = originalText;
+        if (window.lucide) lucide.createIcons();
+      }
+    } catch (error) {
+      showToast(`Error: ${error.message}`, true);
+      activateBtn.disabled = false;
+      activateBtn.innerHTML = originalText;
+      if (window.lucide) lucide.createIcons();
+    }
+  });
+
+  // ============================================================
+  // ENTER KEY SUPPORT FOR LICENSE CODE
+  // ============================================================
+  document.getElementById('license-code').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      document.getElementById('license-verify-btn').click();
+    }
+  });
+
+  // ============================================================
+  // LOAD USER INFO
+  // ============================================================
   async function loadUserInfo() {
     try {
       const response = await fetch('/api/session-status');
@@ -1677,25 +2014,9 @@
     }
   }
 
-  // ==================== MOBILE MENU ====================
-  const menuBtn = document.getElementById('mobile-menu-btn');
-  const mobileMenu = document.getElementById('mobile-menu');
-  const menuIcon = document.getElementById('menu-icon');
-  
-  if (menuBtn && mobileMenu) {
-    menuBtn.addEventListener('click', function(e) {
-      e.preventDefault();
-      e.stopPropagation();
-      const isHidden = mobileMenu.classList.contains('hidden');
-      mobileMenu.classList.toggle('hidden');
-      if (menuIcon) {
-        menuIcon.setAttribute('data-lucide', isHidden ? 'x' : 'menu');
-        if (window.lucide) lucide.createIcons();
-      }
-    });
-  }
-
-  // ==================== EVENT LISTENERS ====================
+  // ============================================================
+  // EVENT LISTENERS
+  // ============================================================
   document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
     e.stopPropagation();
     openCreditPopup();
@@ -1715,7 +2036,9 @@
   document.getElementById('mark-all-read-btn')?.addEventListener('click', markAllPanelNotifRead);
   document.getElementById('delete-all-notif-btn')?.addEventListener('click', deleteAllPanelNotif);
 
-  // ==================== REINIT LUCIDE ====================
+  // ============================================================
+  // REINIT LUCIDE
+  // ============================================================
   function reinitLucide() {
     setTimeout(() => {
       if (window.lucide) lucide.createIcons();
@@ -1737,16 +2060,21 @@
     observer.observe(popupElement, { attributes: true });
   }
 
-  // ==================== INIT LUCIDE ====================
+  // ============================================================
+  // INIT LUCIDE
+  // ============================================================
   function initLucide() { if (window.lucide) lucide.createIcons(); }
   
-  // ==================== INITIALIZATION ====================
+  // ============================================================
+  // INITIALIZATION
+  // ============================================================
   window.addEventListener('load', () => {
     initLucide();
     loadUserInfo();
     loadCredits();
     startCreditsRefresh();
     updateNotifBadges();
+    setAccessType('vip');
     
     setInterval(updateNotifBadges, 30000);
   });
