@@ -10,6 +10,10 @@ Fonctionnalités :
 - Statistiques des licences
 - Export CSV pour AppSumo
 - Notification de licence activée
+
+🆕 MODIFICATION : Les Super Admins peuvent utiliser n'importe quelle licence
+   SANS changer son statut. La licence reste "unused" dans l'interface Admin.
+   Cela permet de tester les licences sans les consommer.
 """
 
 import logging
@@ -277,6 +281,8 @@ def validate_license_for_user(user_id: int, code: str, plan: str = None) -> Dict
     
     Règles :
     - Super Admin : toujours autorisé (même si déjà utilisé)
+      ⭐ Le statut de la licence reste "unused" pour permettre les tests
+      ⭐ La licence est simplement associée à l'Admin sans être consommée
     - Utilisateur standard : vérifie que la licence est disponible
     
     Args:
@@ -298,37 +304,39 @@ def validate_license_for_user(user_id: int, code: str, plan: str = None) -> Dict
         if not license_record:
             return {'success': False, 'error': 'Code invalide'}
         
-        # Vérifier si l'utilisateur est Super Admin
+        # ============================================================
+        # 👑 SUPER ADMIN - LOGIQUE SPÉCIALE
+        # ============================================================
+        # Le Super Admin peut utiliser n'importe quelle licence
+        # SANS consommer la licence (le statut reste "unused")
+        # Cela permet de tester l'activation sans impacter les statistiques
+        # ============================================================
         if is_super_admin(user_id):
             logger.info(f"👑 Super Admin {user_id} utilise la licence {code}")
             
-            # Si la licence est déjà utilisée, on la réassigne au Super Admin
-            if license_record.is_used():
-                # On permet au Super Admin de "prendre" la licence
-                old_user_id = license_record.user_id
-                license_record.user_id = user_id
-                license_record.used_at = datetime.utcnow()
-                db.session.commit()
-                
-                return {
-                    'success': True,
-                    'message': f'Licence réassignée avec succès (ancien utilisateur: {old_user_id})',
-                    'license': license_record.to_dict(),
-                    'is_super_admin': True
-                }
-            else:
-                # Licence libre, l'utiliser
-                license_record.use_license(user_id, plan)
-                db.session.commit()
-                
-                return {
-                    'success': True,
-                    'message': 'Licence activée avec succès',
-                    'license': license_record.to_dict(),
-                    'is_super_admin': True
-                }
+            # Associer la licence à l'Admin mais garder le statut "unused"
+            # pour ne pas la consommer (permet de continuer à la télécharger)
+            license_record.user_id = user_id
+            license_record.used_at = datetime.utcnow()
+            # ⭐ NE PAS changer le statut - reste "unused"
+            # ⭐ NE PAS appeler use_license() qui mettrait le statut à "used"
+            db.session.commit()
+            
+            logger.info(f"👑 Licence {code} assignée au Super Admin {user_id} (statut conservé: {license_record.status})")
+            
+            return {
+                'success': True,
+                'message': 'Licence activée avec succès (Super Admin - mode test)',
+                'license': license_record.to_dict(),
+                'is_super_admin': True,
+                'status_preserved': True  # Indique que le statut a été conservé
+            }
         
-        # Utilisateur standard
+        # ============================================================
+        # UTILISATEUR STANDARD
+        # ============================================================
+        
+        # Vérifier si la licence est déjà utilisée
         if license_record.is_used():
             # Vérifier si c'est le même utilisateur (réutilisation)
             if license_record.user_id == user_id:
@@ -344,7 +352,7 @@ def validate_license_for_user(user_id: int, code: str, plan: str = None) -> Dict
                     'error': 'Ce code est déjà utilisé par un autre compte'
                 }
         
-        # Code disponible
+        # Code disponible - l'utiliser normalement
         license_record.use_license(user_id, plan)
         db.session.commit()
         
@@ -678,13 +686,14 @@ def is_license_available_for_user(user_id: int, code: str) -> Dict[str, Any]:
         if not license_record:
             return {'success': False, 'error': 'Code invalide'}
         
-        # Super Admin : toujours disponible
+        # Super Admin : toujours disponible (statut ignoré)
         if is_super_admin(user_id):
             return {
                 'success': True,
                 'available': True,
                 'message': 'Super Admin - accès garanti',
-                'is_super_admin': True
+                'is_super_admin': True,
+                'status_ignored': True  # Indique que le statut est ignoré pour les Admins
             }
         
         # Utilisateur standard
