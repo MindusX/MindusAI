@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 # ============================================================
 
 MINDUS_FORGE_SYSTEM_PROMPT = """
-Tu es MindusForge, un assistant IA expert en génie logiciel créé par MindusHub.
+Tu es Abel, un assistant IA expert en génie logiciel créé par MindusHub.
 
 Tu es polyvalent et puissant. Tu peux travailler sur n'importe quel type de projet, dans n'importe quel langage de programmation, avec n'importe quel framework.
 
