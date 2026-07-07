@@ -1,12 +1,16 @@
 """
-Routes Admin pour la gestion des providers API et des clés.
+Routes Admin pour la gestion des providers API, des clés,
+et des LICENCES (AppSumo / Trial).
 Accessible uniquement aux administrateurs authentifiés.
+
 AJOUT: Route /keys/direct pour ajout sans test.
 AJOUT: Route /keys/<int:key_id>/test pour tester une clé existante.
+🆕 AJOUT: Routes pour la gestion des licences (/licenses/*)
 """
 
-from flask import Blueprint, request, jsonify, session
+from flask import Blueprint, request, jsonify, session, Response
 import logging
+from datetime import datetime
 
 from handlers import admin_required
 from api_providers_handlers import (
@@ -27,7 +31,21 @@ from api_providers_handlers import (
     get_api_usage_stats,
     call_with_fallback
 )
-from models import ApiProviderKey, ApiProvider
+from models import ApiProviderKey, ApiProvider, db
+
+# ============================================================
+# 🆕 IMPORT DES HANDLERS DE LICENCES
+# ============================================================
+from license_handlers import (
+    create_licenses_batch,
+    get_all_licenses,
+    get_license_stats,
+    export_licenses_to_csv,
+    delete_license,
+    reset_license,
+    get_license_usage_report,
+    create_license_admin_notification
+)
 
 logger = logging.getLogger(__name__)
 
@@ -115,7 +133,6 @@ def api_delete_provider(provider_id):
 def api_get_provider_keys(provider_id):
     """Récupère toutes les clés d'un provider."""
     try:
-        from models import ApiProviderKey
         keys = ApiProviderKey.query.filter_by(provider_id=provider_id).order_by(ApiProviderKey.created_at.desc()).all()
         return jsonify({'success': True, 'keys': [k.to_dict() for k in keys]})
     except Exception as e:
@@ -237,10 +254,6 @@ def api_test_key():
         logger.error(f"Erreur api_test_key: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
-
-# ============================================================
-# NOUVELLE ROUTE: TESTER UNE CLÉ EXISTANTE
-# ============================================================
 
 @admin_api_bp.route('/keys/<int:key_id>/test', methods=['GET'])
 @admin_required
@@ -379,4 +392,328 @@ def api_test_call():
         
     except Exception as e:
         logger.error(f"Erreur api_test_call: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🆕🆕🆕 ROUTES LICENCES (AppSumo / Trial)
+# ============================================================
+
+@admin_api_bp.route('/licenses/generate', methods=['POST'])
+@admin_required
+def api_generate_licenses():
+    """
+    Génère un lot de licences (500 par défaut).
+    
+    Request body (optionnel):
+        count: int (défaut: 500, max: 10000)
+        assigned_plan: str (optionnel: vip_solo, vip_pro, vip_enterprise)
+    
+    Returns:
+        JSON: Résultat de la génération
+    """
+    try:
+        data = request.get_json() or {}
+        count = data.get('count', 500)
+        assigned_plan = data.get('assigned_plan')
+        
+        # Limiter à 10000 pour éviter les abus
+        if count > 10000:
+            return jsonify({
+                'success': False,
+                'error': 'Le nombre maximum est de 10000 licences par lot'
+            }), 400
+        
+        if count < 1:
+            return jsonify({
+                'success': False,
+                'error': 'Le nombre minimum est de 1 licence'
+            }), 400
+        
+        # Générer les licences
+        result = create_licenses_batch(count, assigned_plan)
+        
+        if result['success']:
+            # Notifier les administrateurs
+            try:
+                from handlers import get_authorized_admins
+                admins = get_authorized_admins()
+                admin_ids = [a['user_id'] for a in admins if a.get('user_id')]
+                
+                if admin_ids:
+                    create_license_admin_notification(admin_ids, result['created'])
+                    logger.info(f"🔔 {len(admin_ids)} admins notifiés pour la génération de {result['created']} licences")
+            except Exception as notif_error:
+                logger.warning(f"⚠️ Erreur notification admin: {notif_error}")
+            
+            return jsonify({
+                'success': True,
+                'generated': result['generated'],
+                'created': result['created'],
+                'message': result['message'],
+                'assigned_plan': assigned_plan
+            }), 200
+        else:
+            return jsonify(result), 500
+            
+    except Exception as e:
+        logger.error(f"❌ Erreur api_generate_licenses: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/licenses', methods=['GET'])
+@admin_required
+def api_list_licenses():
+    """
+    Liste les licences avec pagination.
+    
+    Query params:
+        page: int (défaut: 1)
+        per_page: int (défaut: 20, max: 100)
+        status: str (all, unused, used) - défaut: all
+    
+    Returns:
+        JSON: Liste des licences avec pagination
+    """
+    try:
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 20, type=int)
+        status = request.args.get('status', 'all')
+        
+        # Limiter per_page pour éviter les surcharges
+        per_page = min(per_page, 100)
+        
+        # Valider le statut
+        if status not in ['all', 'unused', 'used']:
+            status = 'all'
+        
+        status_filter = None if status == 'all' else status
+        result = get_all_licenses(page, per_page, status_filter)
+        
+        if result['success']:
+            return jsonify(result), 200
+        else:
+            return jsonify(result), 500
+            
+    except Exception as e:
+        logger.error(f"❌ Erreur api_list_licenses: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/licenses/stats', methods=['GET'])
+@admin_required
+def api_get_license_stats():
+    """
+    Récupère les statistiques des licences.
+    
+    Returns:
+        JSON: Statistiques (total, used, unused, usage_rate)
+    """
+    try:
+        stats = get_license_stats()
+        return jsonify({'success': True, 'stats': stats}), 200
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur api_get_license_stats: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/licenses/export', methods=['GET'])
+@admin_required
+def api_export_licenses_csv():
+    """
+    Exporte les licences au format CSV (format AppSumo compatible).
+    
+    Query params:
+        status: str (all, unused, used) - défaut: all
+    
+    Returns:
+        CSV: Fichier CSV avec une colonne 'code'
+    """
+    try:
+        status = request.args.get('status', 'all')
+        
+        # Valider le statut
+        if status not in ['all', 'unused', 'used']:
+            status = 'all'
+        
+        result = export_licenses_to_csv(status)
+        
+        if not result['success']:
+            return jsonify(result), 500
+        
+        filename = f"licenses_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.csv"
+        
+        return Response(
+            result['csv_content'],
+            mimetype='text/csv',
+            headers={
+                'Content-Disposition': f'attachment; filename={filename}',
+                'Content-Type': 'text/csv; charset=utf-8'
+            }
+        )
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur api_export_licenses_csv: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/licenses/<int:license_id>', methods=['DELETE'])
+@admin_required
+def api_delete_license(license_id):
+    """
+    Supprime une licence spécifique.
+    
+    Returns:
+        JSON: Résultat de la suppression
+    """
+    try:
+        result = delete_license(license_id)
+        
+        if result['success']:
+            return jsonify(result), 200
+        else:
+            return jsonify(result), 404
+            
+    except Exception as e:
+        logger.error(f"❌ Erreur api_delete_license: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/licenses/<int:license_id>/reset', methods=['POST'])
+@admin_required
+def api_reset_license(license_id):
+    """
+    Réinitialise une licence (la rend disponible à nouveau).
+    
+    Returns:
+        JSON: Résultat de la réinitialisation
+    """
+    try:
+        result = reset_license(license_id)
+        
+        if result['success']:
+            return jsonify(result), 200
+        else:
+            return jsonify(result), 404
+            
+    except Exception as e:
+        logger.error(f"❌ Erreur api_reset_license: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/licenses/report', methods=['GET'])
+@admin_required
+def api_get_license_report():
+    """
+    Génère un rapport d'utilisation des licences.
+    
+    Returns:
+        JSON: Rapport détaillé avec statistiques avancées
+    """
+    try:
+        result = get_license_usage_report()
+        
+        if result['success']:
+            return jsonify(result), 200
+        else:
+            return jsonify(result), 500
+            
+    except Exception as e:
+        logger.error(f"❌ Erreur api_get_license_report: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/licenses/check/<code>', methods=['GET'])
+@admin_required
+def api_check_license(code):
+    """
+    Vérifie un code de licence (admin seulement).
+    
+    Args:
+        code: Code de la licence à vérifier
+    
+    Returns:
+        JSON: Informations sur la licence
+    """
+    try:
+        from license_handlers import get_license_by_code
+        
+        license_record = get_license_by_code(code)
+        
+        if not license_record:
+            return jsonify({
+                'success': False,
+                'error': 'Code non trouvé'
+            }), 404
+        
+        # Enrichir avec les informations utilisateur
+        license_dict = license_record.to_dict()
+        if license_record.user_id:
+            from models import User
+            user = User.query.get(license_record.user_id)
+            if user:
+                license_dict['user_name'] = user.name or user.username
+                license_dict['user_email'] = user.custom_email or user.email
+        
+        return jsonify({
+            'success': True,
+            'license': license_dict
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur api_check_license: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_api_bp.route('/licenses/bulk-delete', methods=['POST'])
+@admin_required
+def api_bulk_delete_licenses():
+    """
+    Supprime plusieurs licences en une seule opération.
+    
+    Request body:
+        license_ids: List[int] - IDs des licences à supprimer
+    
+    Returns:
+        JSON: Résultat de l'opération
+    """
+    try:
+        data = request.get_json()
+        license_ids = data.get('license_ids', [])
+        
+        if not license_ids:
+            return jsonify({
+                'success': False,
+                'error': 'Aucun ID de licence fourni'
+            }), 400
+        
+        if len(license_ids) > 100:
+            return jsonify({
+                'success': False,
+                'error': 'Maximum 100 licences par suppression groupée'
+            }), 400
+        
+        deleted_count = 0
+        errors = []
+        
+        for license_id in license_ids:
+            try:
+                result = delete_license(license_id)
+                if result['success']:
+                    deleted_count += 1
+                else:
+                    errors.append(f"ID {license_id}: {result.get('error', 'Erreur inconnue')}")
+            except Exception as e:
+                errors.append(f"ID {license_id}: {str(e)}")
+        
+        return jsonify({
+            'success': True,
+            'deleted_count': deleted_count,
+            'total_requested': len(license_ids),
+            'errors': errors if errors else None
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur api_bulk_delete_licenses: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
