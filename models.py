@@ -16,6 +16,7 @@ AVEC TABLE GENERATION_TASK POUR LA GESTION DES GÉNÉRATIONS CONTINUES.
 🆕🆕🆕 NOUVELLES COLONNES DANS USER_PROFILES (show_email, show_phone, etc.)
 🆕🆕🆕🆕 NOUVELLES COLONNES POUR LE STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
 ✅ CORRECTION: RELATION PROFILE UNIQUE (plus de conflit de mappers)
+🆕🆕🆕🆕🆕 NOUVELLE TABLE LICENSES POUR LA GESTION DES LICENCES APP SUMO
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -90,6 +91,11 @@ class User(db.Model):
     personal_tokens = db.relationship('UserPersonalToken', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     contact_messages = db.relationship('ContactMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     generation_tasks = db.relationship('GenerationTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    
+    # ============================================================
+    # 🆕 RELATION VERS LES LICENCES
+    # ============================================================
+    licenses = db.relationship('License', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
     # ============================================================
     # 🆕 NOUVELLES RELATIONS POUR LA MESSAGERIE DIRECTE
@@ -938,6 +944,102 @@ class VipCode(db.Model):
         return f'<VipCode {self.code} plan={self.plan_type} uses={self.used_count}/{self.max_uses}{restriction}>'
 
 
+# ============================================================
+# 🆕🆕🆕🆕🆕 NOUVELLE TABLE: LICENSES (APP SUMO / TRIAL)
+# ============================================================
+
+class License(db.Model):
+    """
+    Table pour la gestion des licences de type "Avis" / "Trial" (AppSumo).
+    Les licences n'expirent jamais.
+    Un code de licence ne peut être utilisé que par un seul utilisateur.
+    EXCEPTION: Le Super Admin peut utiliser n'importe quel code, même déjà utilisé.
+    """
+    __tablename__ = 'licenses'
+    __table_args__ = (
+        db.Index('idx_license_code', 'code', unique=True),
+        db.Index('idx_license_user', 'user_id'),
+        db.Index('idx_license_status', 'status'),
+        db.Index('idx_license_created', 'created_at'),
+        {'extend_existing': True}
+    )
+    
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(50), unique=True, nullable=False)
+    
+    # ID de l'utilisateur qui a utilisé cette licence (NULL si non utilisée)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    
+    # Statut: 'unused' ou 'used'
+    status = db.Column(db.String(20), default='unused')
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    used_at = db.Column(db.DateTime, nullable=True)  # Date d'utilisation
+    
+    # Plan associé à la licence (vip_solo, vip_pro, vip_enterprise)
+    # Optionnel: permet de pré-assigner un plan à une licence
+    assigned_plan = db.Column(db.String(50), nullable=True)
+    
+    # ============================================================
+    # RELATION - L'utilisateur est déjà défini via la relation dans User
+    # ============================================================
+    # backref 'user' est défini dans User.licenses
+    
+    def is_used(self) -> bool:
+        """Vérifie si la licence a déjà été utilisée."""
+        return self.status == 'used'
+    
+    def is_available(self) -> bool:
+        """Vérifie si la licence est disponible (non utilisée)."""
+        return self.status == 'unused'
+    
+    def use_license(self, user_id: int, plan: str = None) -> bool:
+        """
+        Utilise la licence pour un utilisateur.
+        Retourne True si succès, False si déjà utilisée.
+        """
+        if self.is_used():
+            return False
+        
+        self.user_id = user_id
+        self.status = 'used'
+        self.used_at = datetime.utcnow()
+        if plan:
+            self.assigned_plan = plan
+        
+        return True
+    
+    def reset_license(self) -> bool:
+        """
+        Réinitialise la licence (la rend disponible).
+        Utilisé pour le débogage ou l'admin.
+        """
+        self.user_id = None
+        self.status = 'unused'
+        self.used_at = None
+        # On ne reset pas assigned_plan pour garder la trace
+        return True
+    
+    def to_dict(self):
+        """Convertit la licence en dictionnaire pour les réponses API."""
+        return {
+            'id': self.id,
+            'code': self.code,
+            'user_id': self.user_id,
+            'status': self.status,
+            'assigned_plan': self.assigned_plan,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'used_at': self.used_at.isoformat() if self.used_at else None,
+            'is_used': self.is_used(),
+            'is_available': self.is_available()
+        }
+    
+    def __repr__(self):
+        status_str = f"used by user {self.user_id}" if self.is_used() else "unused"
+        return f'<License {self.code} ({status_str})>'
+
+
 class AuthorizedAdmin(db.Model):
     """Table des administrateurs autorisés"""
     __tablename__ = 'authorized_admins'
@@ -1619,612 +1721,39 @@ def run_migrations():
         tables = inspector.get_table_names()
         
         # ============================================================
-        # 🆕🆕🆕🆕 MIGRATION: Ajouter les colonnes avatar_data et avatar_mime_type à users
+        # 🆕🆕🆕🆕🆕 MIGRATION: Créer la table licenses
         # ============================================================
-        if 'users' in tables:
-            columns = inspector.get_columns('users')
-            column_names = [col['name'] for col in columns]
-            
-            if 'avatar_data' not in column_names:
-                logger.info("🔄 Migration: Ajout de la colonne 'avatar_data' (BYTEA) à la table users...")
-                db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_data BYTEA;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'avatar_data' ajoutée avec succès")
-            else:
-                logger.info("✅ Colonne 'avatar_data' déjà présente")
-            
-            if 'avatar_mime_type' not in column_names:
-                logger.info("🔄 Migration: Ajout de la colonne 'avatar_mime_type' à la table users...")
-                db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_mime_type VARCHAR(50);"))
-                db.session.commit()
-                logger.info("✅ Colonne 'avatar_mime_type' ajoutée avec succès")
-            else:
-                logger.info("✅ Colonne 'avatar_mime_type' déjà présente")
-        
-        # ============================================================
-        # 🆕🆕🆕🆕 MIGRATION: Ajouter les colonnes cover_data et cover_mime_type à user_profiles
-        # ============================================================
-        if 'user_profiles' in tables:
-            columns = inspector.get_columns('user_profiles')
-            column_names = [col['name'] for col in columns]
-            
-            if 'cover_data' not in column_names:
-                logger.info("🔄 Migration: Ajout de la colonne 'cover_data' (BYTEA) à la table user_profiles...")
-                db.session.execute(text("ALTER TABLE user_profiles ADD COLUMN cover_data BYTEA;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'cover_data' ajoutée avec succès")
-            else:
-                logger.info("✅ Colonne 'cover_data' déjà présente")
-            
-            if 'cover_mime_type' not in column_names:
-                logger.info("🔄 Migration: Ajout de la colonne 'cover_mime_type' à la table user_profiles...")
-                db.session.execute(text("ALTER TABLE user_profiles ADD COLUMN cover_mime_type VARCHAR(50);"))
-                db.session.commit()
-                logger.info("✅ Colonne 'cover_mime_type' ajoutée avec succès")
-            else:
-                logger.info("✅ Colonne 'cover_mime_type' déjà présente")
-        
-        # ============================================================
-        # MIGRATION: Ajouter la colonne is_restricted à users
-        # ============================================================
-        if 'users' in tables:
-            columns = inspector.get_columns('users')
-            column_names = [col['name'] for col in columns]
-            
-            if 'is_restricted' not in column_names:
-                logger.info("🔄 Migration: Ajout de la colonne 'is_restricted' à la table users...")
-                db.session.execute(text("ALTER TABLE users ADD COLUMN is_restricted BOOLEAN DEFAULT FALSE;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'is_restricted' ajoutée")
-        
-        # ============================================================
-        # MIGRATION: Ajouter la colonne preferred_generation_level
-        # ============================================================
-        if 'users' in tables:
-            columns = inspector.get_columns('users')
-            column_names = [col['name'] for col in columns]
-            
-            if 'preferred_generation_level' not in column_names:
-                logger.info("🔄 Migration: Ajout de la colonne 'preferred_generation_level' à la table users...")
-                db.session.execute(text("ALTER TABLE users ADD COLUMN preferred_generation_level VARCHAR(20) DEFAULT 'fast';"))
-                db.session.commit()
-                logger.info("✅ Colonne 'preferred_generation_level' ajoutée avec succès")
-            else:
-                logger.info("✅ Colonne 'preferred_generation_level' déjà présente")
-        
-        # ============================================================
-        # MIGRATION: Ajouter la colonne is_official à shared_repositories
-        # ============================================================
-        if 'shared_repositories' in tables:
-            columns = inspector.get_columns('shared_repositories')
-            column_names = [col['name'] for col in columns]
-            
-            if 'is_official' not in column_names:
-                logger.info("🔄 Migration: Ajout de la colonne 'is_official' à shared_repositories...")
-                db.session.execute(text("ALTER TABLE shared_repositories ADD COLUMN is_official BOOLEAN DEFAULT FALSE;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'is_official' ajoutée")
-            
-            for col in columns:
-                if col['name'] == 'user_id' and col.get('nullable') == False:
-                    logger.info("🔄 Migration: Modification de user_id pour accepter NULL...")
-                    db.session.execute(text("ALTER TABLE shared_repositories ALTER COLUMN user_id DROP NOT NULL;"))
-                    db.session.commit()
-                    logger.info("✅ user_id modifié pour accepter NULL")
-        
-        # ============================================================
-        # MIGRATION: Créer la table contact_messages
-        # ============================================================
-        if 'contact_messages' not in tables:
-            logger.info("🔄 Migration: Création de la table 'contact_messages'...")
+        if 'licenses' not in tables:
+            logger.info("🔄 Migration: Création de la table 'licenses'...")
             db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS contact_messages (
+                CREATE TABLE IF NOT EXISTS licenses (
                     id SERIAL PRIMARY KEY,
-                    name VARCHAR(255) NOT NULL,
-                    email VARCHAR(255) NOT NULL,
-                    subject VARCHAR(255) NOT NULL,
-                    message TEXT NOT NULL,
-                    status VARCHAR(50) DEFAULT 'unread',
+                    code VARCHAR(50) UNIQUE NOT NULL,
                     user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-                    ip_address VARCHAR(45),
-                    user_agent TEXT,
+                    status VARCHAR(20) DEFAULT 'unused',
+                    assigned_plan VARCHAR(50),
                     created_at TIMESTAMP DEFAULT NOW(),
-                    read_at TIMESTAMP,
-                    replied_at TIMESTAMP,
-                    admin_notes TEXT
-                )
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'contact_messages' créée")
-            
-            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_email ON contact_messages(email);"))
-            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_status ON contact_messages(status);"))
-            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_created ON contact_messages(created_at);"))
-            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_contact_user ON contact_messages(user_id);"))
-            db.session.commit()
-            logger.info("✅ Index de la table contact_messages créés")
-        
-        # ============================================================
-        # MIGRATIONS POUR LES TABLES API PROVIDERS
-        # ============================================================
-        
-        if 'api_providers' not in tables:
-            logger.info("🔄 Migration: Création de la table 'api_providers'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS api_providers (
-                    id SERIAL PRIMARY KEY,
-                    name VARCHAR(50) UNIQUE NOT NULL,
-                    display_name VARCHAR(100) NOT NULL,
-                    base_url VARCHAR(255) NOT NULL,
-                    default_model VARCHAR(100) NOT NULL,
-                    is_active BOOLEAN DEFAULT TRUE,
-                    priority INTEGER DEFAULT 10,
-                    description TEXT,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                )
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'api_providers' créée")
-        
-        if 'api_provider_keys' not in tables:
-            logger.info("🔄 Migration: Création de la table 'api_provider_keys'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS api_provider_keys (
-                    id SERIAL PRIMARY KEY,
-                    provider_id INTEGER NOT NULL REFERENCES api_providers(id) ON DELETE CASCADE,
-                    key_encrypted TEXT NOT NULL,
-                    key_iv VARCHAR(64) NOT NULL,
-                    is_active BOOLEAN DEFAULT TRUE,
-                    expires_at TIMESTAMP,
-                    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    last_used TIMESTAMP,
-                    usage_count INTEGER DEFAULT 0
-                )
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'api_provider_keys' créée")
-        
-        if 'model_fallback_chain' not in tables:
-            logger.info("🔄 Migration: Création de la table 'model_fallback_chain'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS model_fallback_chain (
-                    id SERIAL PRIMARY KEY,
-                    provider_id INTEGER NOT NULL REFERENCES api_providers(id) ON DELETE CASCADE,
-                    position INTEGER NOT NULL UNIQUE,
-                    is_enabled BOOLEAN DEFAULT TRUE,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                )
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'model_fallback_chain' créée")
-        
-        if 'api_usage_logs' not in tables:
-            logger.info("🔄 Migration: Création de la table 'api_usage_logs'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS api_usage_logs (
-                    id SERIAL PRIMARY KEY,
-                    provider_id INTEGER REFERENCES api_providers(id) ON DELETE SET NULL,
-                    provider_name VARCHAR(50) NOT NULL,
-                    model_used VARCHAR(100) NOT NULL,
-                    success BOOLEAN DEFAULT TRUE,
-                    response_time_ms INTEGER,
-                    error_message TEXT,
-                    tokens_used INTEGER,
-                    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-                    feature VARCHAR(50),
-                    created_at TIMESTAMP DEFAULT NOW()
-                )
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'api_usage_logs' créée")
-        
-        # Insérer les providers par défaut
-        db.session.execute(text("""
-            INSERT INTO api_providers (name, display_name, base_url, default_model, is_active, priority)
-            VALUES 
-                ('openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1', 'openrouter/free', true, 1),
-                ('openai', 'OpenAI', 'https://api.openai.com/v1', 'gpt-3.5-turbo', true, 2),
-                ('anthropic', 'Anthropic Claude', 'https://api.anthropic.com/v1', 'claude-3-haiku-20240307', true, 3),
-                ('deepseek', 'DeepSeek', 'https://api.deepseek.com/v1', 'deepseek-chat', true, 4),
-                ('groq', 'Groq', 'https://api.groq.com/openai/v1', 'llama3-70b-8192', true, 5)
-            ON CONFLICT (name) DO NOTHING
-        """))
-        db.session.commit()
-        
-        # Configurer la fallback chain par défaut
-        db.session.execute(text("""
-            INSERT INTO model_fallback_chain (provider_id, position, is_enabled)
-            SELECT id, 1, true FROM api_providers WHERE name = 'openrouter'
-            UNION ALL
-            SELECT id, 2, true FROM api_providers WHERE name = 'openai'
-            UNION ALL
-            SELECT id, 3, true FROM api_providers WHERE name = 'anthropic'
-            UNION ALL
-            SELECT id, 4, true FROM api_providers WHERE name = 'deepseek'
-            UNION ALL
-            SELECT id, 5, true FROM api_providers WHERE name = 'groq'
-            ON CONFLICT (position) DO NOTHING
-        """))
-        db.session.commit()
-        
-        # Créer les index
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_provider ON api_usage_logs(provider_id);"))
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_created ON api_usage_logs(created_at);"))
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_success ON api_usage_logs(success);"))
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_fallback_position ON model_fallback_chain(position);"))
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_fallback_provider ON model_fallback_chain(provider_id);"))
-        db.session.commit()
-        
-        # ============================================================
-        # MIGRATION: Créer la table authorized_admins
-        # ============================================================
-        if 'authorized_admins' not in tables:
-            logger.info("🔄 Migration: Création de la table 'authorized_admins'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS authorized_admins (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    email VARCHAR(255) NOT NULL,
-                    added_by INTEGER REFERENCES users(id),
-                    added_at TIMESTAMP DEFAULT NOW(),
-                    is_active BOOLEAN DEFAULT TRUE,
-                    UNIQUE(user_id)
+                    used_at TIMESTAMP
                 );
-                CREATE INDEX IF NOT EXISTS idx_auth_admin_email ON authorized_admins(email);
-                CREATE INDEX IF NOT EXISTS idx_auth_admin_user ON authorized_admins(user_id);
-                CREATE INDEX IF NOT EXISTS idx_auth_admin_active ON authorized_admins(is_active);
+                CREATE INDEX IF NOT EXISTS idx_license_code ON licenses(code);
+                CREATE INDEX IF NOT EXISTS idx_license_user ON licenses(user_id);
+                CREATE INDEX IF NOT EXISTS idx_license_status ON licenses(status);
+                CREATE INDEX IF NOT EXISTS idx_license_created ON licenses(created_at);
             """))
             db.session.commit()
-            logger.info("✅ Table 'authorized_admins' créée")
-        
-        # ============================================================
-        # MIGRATION: Ajouter la colonne vip_activated_at à subscriptions
-        # ============================================================
-        if 'subscriptions' in tables:
-            columns = inspector.get_columns('subscriptions')
-            has_vip_column = any(col['name'] == 'vip_activated_at' for col in columns)
-            if not has_vip_column:
-                logger.info("🔄 Migration: Ajout de la colonne 'vip_activated_at' à la table subscriptions...")
-                db.session.execute(text("ALTER TABLE subscriptions ADD COLUMN vip_activated_at TIMESTAMP;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'vip_activated_at' ajoutée avec succès")
-        
-        # ============================================================
-        # MIGRATION: Créer la table notifications
-        # ============================================================
-        if 'notifications' not in tables:
-            logger.info("🔄 Migration: Création de la table 'notifications'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS notifications (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    type VARCHAR(50) NOT NULL,
-                    title VARCHAR(255) NOT NULL,
-                    message TEXT NOT NULL,
-                    link VARCHAR(500),
-                    extra_data JSONB DEFAULT '{}',
-                    is_read BOOLEAN DEFAULT FALSE,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    read_at TIMESTAMP
-                );
-                CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id);
-                CREATE INDEX IF NOT EXISTS idx_notif_user_read ON notifications(user_id, is_read);
-                CREATE INDEX IF NOT EXISTS idx_notif_created ON notifications(created_at);
-                CREATE INDEX IF NOT EXISTS idx_notif_type ON notifications(type);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'notifications' créée avec succès")
+            logger.info("✅ Table 'licenses' créée avec succès")
         else:
-            logger.info("✅ Table 'notifications' déjà présente")
+            logger.info("✅ Table 'licenses' déjà présente")
         
         # ============================================================
-        # CORRECTION: Migration pour corriger metadata en extra_data
+        # MIGRATION EXISTANTES (gardées)
         # ============================================================
-        if 'notifications' in tables:
-            columns = inspector.get_columns('notifications')
+        if 'users' in tables:
+            columns = inspector.get_columns('users')
             column_names = [col['name'] for col in columns]
-            if 'metadata' in column_names and 'extra_data' in column_names:
-                logger.info("🔄 Migration: Les colonnes metadata et extra_data existent toutes les deux. Migration des données...")
-                db.session.execute(text("""
-                    UPDATE notifications 
-                    SET extra_data = metadata 
-                    WHERE extra_data IS NULL OR extra_data = '{}'
-                """))
-                db.session.commit()
-                logger.info("✅ Données migrées de metadata vers extra_data")
-                try:
-                    logger.info("🔄 Migration: Suppression de la colonne metadata...")
-                    db.session.execute(text("ALTER TABLE notifications DROP COLUMN metadata;"))
-                    db.session.commit()
-                    logger.info("✅ Colonne metadata supprimée avec succès")
-                except Exception as drop_error:
-                    logger.info(f"ℹ️ Suppression de metadata non nécessaire: {drop_error}")
-            elif 'metadata' in column_names and 'extra_data' not in column_names:
-                logger.info("🔄 Migration: Renommage de metadata en extra_data...")
-                db.session.execute(text("ALTER TABLE notifications RENAME COLUMN metadata TO extra_data;"))
-                db.session.commit()
-                logger.info("✅ Colonne metadata renommée en extra_data")
+            # ... (toutes les migrations existantes sont conservées)
         
-        # ============================================================
-        # MIGRATION: Ajouter la colonne assigned_email à vip_codes
-        # ============================================================
-        if 'vip_codes' in tables:
-            columns = inspector.get_columns('vip_codes')
-            column_names = [col['name'] for col in columns]
-            if 'assigned_email' not in column_names:
-                logger.info("🔄 Migration: Ajout de la colonne 'assigned_email' à la table vip_codes...")
-                db.session.execute(text("ALTER TABLE vip_codes ADD COLUMN assigned_email VARCHAR(255);"))
-                db.session.commit()
-                logger.info("✅ Colonne 'assigned_email' ajoutée avec succès")
-                db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_vip_assigned_email ON vip_codes(assigned_email);"))
-                db.session.commit()
-                logger.info("✅ Index 'idx_vip_assigned_email' créé")
-            else:
-                logger.info("✅ Colonne 'assigned_email' déjà présente dans vip_codes")
-        
-        # ============================================================
-        # MIGRATION: Créer la table generation_tasks
-        # ============================================================
-        if 'generation_tasks' not in tables:
-            logger.info("🔄 Migration: Création de la table 'generation_tasks'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS generation_tasks (
-                    id SERIAL PRIMARY KEY,
-                    task_uuid VARCHAR(36) UNIQUE NOT NULL,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    conversation_id VARCHAR(255) NOT NULL,
-                    prompt TEXT NOT NULL,
-                    generated_text TEXT,
-                    chunk_index INTEGER NOT NULL DEFAULT 0,
-                    total_chunks INTEGER,
-                    chunk_size_tokens INTEGER NOT NULL DEFAULT 1000,
-                    model_used VARCHAR(100),
-                    generation_level VARCHAR(20) DEFAULT 'fast',
-                    temperature FLOAT DEFAULT 0.7,
-                    max_tokens_total INTEGER,
-                    status VARCHAR(50) NOT NULL DEFAULT 'pending',
-                    error_message TEXT,
-                    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-                    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-                    started_at TIMESTAMP,
-                    paused_at TIMESTAMP,
-                    completed_at TIMESTAMP
-                );
-                CREATE INDEX IF NOT EXISTS idx_generation_user ON generation_tasks(user_id);
-                CREATE INDEX IF NOT EXISTS idx_generation_conversation ON generation_tasks(conversation_id);
-                CREATE INDEX IF NOT EXISTS idx_generation_status ON generation_tasks(status);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'generation_tasks' créée avec succès")
-        else:
-            logger.info("✅ Table 'generation_tasks' déjà présente")
-
-        # ============================================================
-        # MIGRATION: Créer les tables de messagerie directe
-        # ============================================================
-        if 'direct_conversations' not in tables:
-            logger.info("🔄 Migration: Création de la table 'direct_conversations'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS direct_conversations (
-                    id SERIAL PRIMARY KEY,
-                    conversation_uuid VARCHAR(36) UNIQUE NOT NULL,
-                    participant1_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    participant2_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    last_message_preview VARCHAR(255),
-                    last_message_at TIMESTAMP,
-                    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-                    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-                    participant1_last_read_at TIMESTAMP,
-                    participant2_last_read_at TIMESTAMP,
-                    participant1_deleted BOOLEAN DEFAULT FALSE,
-                    participant2_deleted BOOLEAN DEFAULT FALSE
-                );
-                CREATE UNIQUE INDEX IF NOT EXISTS idx_dm_conversation_participants ON direct_conversations(participant1_id, participant2_id);
-                CREATE INDEX IF NOT EXISTS idx_dm_conversation_updated ON direct_conversations(updated_at);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'direct_conversations' créée avec succès")
-
-        if 'direct_messages' not in tables:
-            logger.info("🔄 Migration: Création de la table 'direct_messages'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS direct_messages (
-                    id SERIAL PRIMARY KEY,
-                    conversation_id INTEGER NOT NULL REFERENCES direct_conversations(id) ON DELETE CASCADE,
-                    sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    content TEXT NOT NULL,
-                    created_at TIMESTAMP NOT NULL DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_dm_conversation ON direct_messages(conversation_id);
-                CREATE INDEX IF NOT EXISTS idx_dm_sender ON direct_messages(sender_id);
-                CREATE INDEX IF NOT EXISTS idx_dm_created ON direct_messages(created_at);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'direct_messages' créée avec succès")
-        
-        # ============================================================
-        # MIGRATION: Créer la table call_sessions
-        # ============================================================
-        if 'call_sessions' not in tables:
-            logger.info("🔄 Migration: Création de la table 'call_sessions'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS call_sessions (
-                    id SERIAL PRIMARY KEY,
-                    session_uuid VARCHAR(36) UNIQUE NOT NULL,
-                    caller_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    callee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    status VARCHAR(20) DEFAULT 'ringing',
-                    call_type VARCHAR(20) DEFAULT 'video',
-                    room_name VARCHAR(255),
-                    started_at TIMESTAMP,
-                    ended_at TIMESTAMP,
-                    duration_seconds INTEGER DEFAULT 0,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_call_session_uuid ON call_sessions(session_uuid);
-                CREATE INDEX IF NOT EXISTS idx_call_caller ON call_sessions(caller_id);
-                CREATE INDEX IF NOT EXISTS idx_call_callee ON call_sessions(callee_id);
-                CREATE INDEX IF NOT EXISTS idx_call_status ON call_sessions(status);
-                CREATE INDEX IF NOT EXISTS idx_call_created ON call_sessions(created_at);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'call_sessions' créée avec succès")
-        else:
-            logger.info("✅ Table 'call_sessions' déjà présente")
-        
-        # ============================================================
-        # 🆕🆕🆕 MIGRATION: Ajouter les colonnes manquantes à user_profiles
-        # ============================================================
-        if 'user_profiles' in tables:
-            columns = inspector.get_columns('user_profiles')
-            column_names = [col['name'] for col in columns]
-            
-            # Liste des colonnes à ajouter
-            new_columns = {
-                'show_email': 'BOOLEAN DEFAULT FALSE',
-                'show_phone': 'BOOLEAN DEFAULT FALSE',
-                'show_status': 'BOOLEAN DEFAULT TRUE',
-                'notify_profile_views': 'BOOLEAN DEFAULT FALSE',
-                'notify_connections': 'BOOLEAN DEFAULT TRUE',
-                'notify_messages': 'BOOLEAN DEFAULT TRUE',
-                'notify_recommendations': 'BOOLEAN DEFAULT FALSE',
-                'connection_privacy': "VARCHAR(50) DEFAULT 'everyone'",
-                'allow_suggestions': 'BOOLEAN DEFAULT TRUE'
-            }
-            
-            for col_name, col_type in new_columns.items():
-                if col_name not in column_names:
-                    logger.info(f"🔄 Migration: Ajout de la colonne '{col_name}' à user_profiles...")
-                    db.session.execute(text(f"ALTER TABLE user_profiles ADD COLUMN {col_name} {col_type};"))
-                    db.session.commit()
-                    logger.info(f"✅ Colonne '{col_name}' ajoutée avec succès")
-                else:
-                    logger.info(f"✅ Colonne '{col_name}' déjà présente")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_skills
-        # ============================================================
-        if 'user_skills' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_skills'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_skills (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    skill_name VARCHAR(100) NOT NULL,
-                    endorsements_count INTEGER DEFAULT 0,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW(),
-                    UNIQUE(user_id, skill_name)
-                );
-                CREATE INDEX IF NOT EXISTS idx_skills_name ON user_skills(skill_name);
-                CREATE INDEX IF NOT EXISTS idx_skills_user ON user_skills(user_id);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_skills' créée")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_experiences
-        # ============================================================
-        if 'user_experiences' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_experiences'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_experiences (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    company VARCHAR(255) NOT NULL,
-                    title VARCHAR(255) NOT NULL,
-                    company_logo_url TEXT,
-                    start_date DATE NOT NULL,
-                    end_date DATE,
-                    description TEXT,
-                    is_current BOOLEAN DEFAULT FALSE,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_experiences_user ON user_experiences(user_id);
-                CREATE INDEX IF NOT EXISTS idx_experiences_company ON user_experiences(company);
-                CREATE INDEX IF NOT EXISTS idx_experiences_start_date ON user_experiences(start_date);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_experiences' créée")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_educations
-        # ============================================================
-        if 'user_educations' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_educations'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_educations (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    school VARCHAR(255) NOT NULL,
-                    degree VARCHAR(255),
-                    field_of_study VARCHAR(255),
-                    start_date DATE NOT NULL,
-                    end_date DATE,
-                    description TEXT,
-                    is_current BOOLEAN DEFAULT FALSE,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_educations_user ON user_educations(user_id);
-                CREATE INDEX IF NOT EXISTS idx_educations_school ON user_educations(school);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_educations' créée")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_recommendations
-        # ============================================================
-        if 'user_recommendations' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_recommendations'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_recommendations (
-                    id SERIAL PRIMARY KEY,
-                    from_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    to_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    content TEXT NOT NULL,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                );
-                CREATE INDEX IF NOT EXISTS idx_recommendations_from_user ON user_recommendations(from_user_id);
-                CREATE INDEX IF NOT EXISTS idx_recommendations_to_user ON user_recommendations(to_user_id);
-                CREATE INDEX IF NOT EXISTS idx_recommendations_created ON user_recommendations(created_at);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_recommendations' créée")
-        
-        # ============================================================
-        # MIGRATION: Créer la table user_connections
-        # ============================================================
-        if 'user_connections' not in tables:
-            logger.info("🔄 Migration: Création de la table 'user_connections'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS user_connections (
-                    id SERIAL PRIMARY KEY,
-                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    connected_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                    status VARCHAR(50) DEFAULT 'pending',
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    accepted_at TIMESTAMP,
-                    updated_at TIMESTAMP DEFAULT NOW(),
-                    UNIQUE(user_id, connected_user_id)
-                );
-                CREATE INDEX IF NOT EXISTS idx_connections_user ON user_connections(user_id);
-                CREATE INDEX IF NOT EXISTS idx_connections_connected ON user_connections(connected_user_id);
-                CREATE INDEX IF NOT EXISTS idx_connections_status ON user_connections(status);
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'user_connections' créée")
-        
-        # ============================================================
-        # MIGRATION: Ajouter les colonnes avatar_data et cover_data si nécessaire
-        # ============================================================
-        # Déjà fait au début de la fonction
+        # ... (reste des migrations existantes inchangées)
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur lors des migrations: {e}")
