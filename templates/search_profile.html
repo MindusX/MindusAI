@@ -19,7 +19,57 @@
             background: #f3f4f6;
             min-height:100vh;
             overflow-x:hidden;
+            padding-bottom:76px; /* bottom nav */
         }
+
+        /* ===== bottom nav ===== */
+        .bottom-nav {
+            position:fixed;
+            bottom:0;
+            left:0;
+            right:0;
+            background:rgba(255,255,255,0.92);
+            backdrop-filter:blur(10px);
+            border-top:1px solid rgba(0,0,0,0.06);
+            display:flex;
+            justify-content:space-around;
+            padding:6px 0 env(safe-area-inset-bottom,8px) 0;
+            z-index:40;
+        }
+        .bottom-nav a {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:2px;
+            font-size:10px;
+            font-weight:500;
+            color:#6b7280;
+            text-decoration:none;
+            padding:4px 8px;
+            border-radius:8px;
+            transition:0.2s;
+            position:relative;
+        }
+        .bottom-nav a.active { color:#0a66c2; }
+        .bottom-nav a i { width:22px; height:22px; }
+        .bottom-nav .nav-badge {
+            position:absolute;
+            top:0;
+            right:-2px;
+            background:#ef4444;
+            color:white;
+            font-size:9px;
+            font-weight:600;
+            min-width:16px;
+            height:16px;
+            border-radius:999px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:0 4px;
+            border:2px solid white;
+        }
+        .bottom-nav .nav-badge.hidden { display:none; }
 
         /* ===== cards ===== */
         .search-card {
@@ -154,92 +204,6 @@
         .presence-dot.away { background:#f59e0b; }
         .presence-dot.offline { background:#9ca3af; }
 
-        /* ===== filter sidebar ===== */
-        .filter-sidebar {
-            background:white;
-            border-radius:16px;
-            border:1px solid rgba(0,0,0,0.04);
-            padding:20px 24px;
-            height:fit-content;
-            position:sticky;
-            top:84px;
-        }
-        .filter-title {
-            font-size:18px;
-            font-weight:600;
-            display:flex;
-            align-items:center;
-            gap:8px;
-            margin-bottom:18px;
-        }
-        .filter-group { margin-bottom:16px; }
-        .filter-group label {
-            font-weight:600;
-            font-size:13px;
-            color:#191919;
-            display:block;
-            margin-bottom:4px;
-        }
-        .filter-group input, .filter-group select {
-            width:100%;
-            padding:8px 12px;
-            border:1px solid #d0d7de;
-            border-radius:8px;
-            font-size:14px;
-            background:white;
-            transition:0.2s;
-        }
-        .filter-group input:focus, .filter-group select:focus {
-            outline:none;
-            border-color:#0a66c2;
-            box-shadow:0 0 0 3px rgba(10,102,194,0.1);
-        }
-        .filter-check {
-            display:flex;
-            align-items:center;
-            gap:8px;
-            margin:4px 0;
-            font-size:14px;
-            color:#2c3e50;
-            cursor:pointer;
-        }
-        .filter-check input { width:auto; cursor:pointer; }
-        .filter-divider { border:none; border-top:1px solid #e6e9ec; margin:14px 0; }
-
-        .filter-actions {
-            display:flex;
-            gap:8px;
-            margin-top:12px;
-        }
-        .filter-actions button {
-            padding:8px 20px;
-            border-radius:24px;
-            font-size:14px;
-            font-weight:500;
-            cursor:pointer;
-            transition:0.2s;
-            border:none;
-        }
-        .filter-actions .apply { background:#0a66c2; color:white; }
-        .filter-actions .apply:hover { background:#004182; }
-        .filter-actions .clear { background:#eef3f8; color:#191919; }
-        .filter-actions .clear:hover { background:#d0d7de; }
-
-        /* ===== pagination ===== */
-        .pagination-btn {
-            padding:6px 14px;
-            border-radius:8px;
-            border:1px solid #d0d7de;
-            background:white;
-            color:#191919;
-            cursor:pointer;
-            transition:0.2s;
-            font-size:14px;
-        }
-        .pagination-btn:hover:not(:disabled) { background:#eef3f8; }
-        .pagination-btn.active { background:#0a66c2; color:white; border-color:#0a66c2; }
-        .pagination-btn:disabled { opacity:0.5; cursor:not-allowed; }
-
         /* ===== loading & empty ===== */
         .spinner {
             width:30px; height:30px;
@@ -269,7 +233,7 @@
         /* ===== toast ===== */
         .toast {
             position:fixed;
-            bottom:24px;
+            bottom:90px;
             left:50%;
             transform:translateX(-50%);
             padding:10px 24px;
@@ -287,14 +251,170 @@
         .toast-info { background:#3b82f6; }
         @keyframes slideUp { from{opacity:0;transform:translateX(-50%) translateY(12px);} to{opacity:1;transform:translateX(-50%) translateY(0);} }
 
-        /* ===== responsive ===== */
-        @media (max-width:860px) {
-            .search-grid { grid-template-columns:1fr !important; }
-            .filter-sidebar { position:relative; top:0; }
+        /* ============================================================
+           SIDEBAR
+           ============================================================ */
+        .sidebar {
+            position:fixed;
+            top:0;
+            right:-400px;
+            width:350px;
+            height:100vh;
+            background:rgba(255,255,255,0.98);
+            backdrop-filter:blur(20px);
+            border-left:1px solid rgba(0,0,0,0.05);
+            box-shadow:-10px 0 30px rgba(0,0,0,0.1);
+            transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index:50;
+            padding:2rem 1.5rem;
+            overflow-y:auto;
+            display:flex;
+            flex-direction:column;
+        }
+        .sidebar.open { right:0; }
+        .sidebar-overlay {
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.3);
+            backdrop-filter:blur(4px);
+            z-index:40;
+            opacity:0;
+            visibility:hidden;
+            transition:all 0.3s ease;
+        }
+        .sidebar-overlay.open { opacity:1; visibility:visible; }
+
+        .sidebar-link {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.75rem 1rem;
+            border-radius:0.75rem;
+            transition:all 0.2s;
+            color:#374151;
+            text-decoration:none;
+            font-weight:500;
+            font-size:0.875rem;
+        }
+        .sidebar-link:hover {
+            background:#f3f4f6;
+        }
+        .sidebar-link i {
+            flex-shrink:0;
+            width:1.25rem;
+            height:1.25rem;
+        }
+        .sidebar-link.active-link {
+            background:#f3f4f6;
+            color:#0a66c2;
+            font-weight:600;
+        }
+        .sidebar-divider {
+            height:1px;
+            background:linear-gradient(to right, transparent, #e5e7eb, transparent);
+            margin:0.75rem 0;
+        }
+        .sidebar-footer {
+            border-top:1px solid #e5e7eb;
+            padding-top:0.75rem;
+            margin-top:0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            color:#dc2626;
+        }
+        .sidebar-footer .sidebar-link:hover {
+            background:#fef2f2;
+            color:#b91c1c;
+        }
+
+        /* ============================================================
+           NOTIFICATIONS & MESSAGES BADGE
+           ============================================================ */
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.3rem;
+            border-radius: 9999px;
+            border: 2px solid white;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .notification-badge.hidden { display: none; }
+
+        .notif-bell-btn {
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+        }
+        .notif-bell-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1f2937;
+        }
+
+        .messages-btn {
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+        }
+        .messages-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1f2937;
+        }
+        .messages-btn .message-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.3rem;
+            border-radius: 9999px;
+            border: 2px solid white;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .messages-btn .message-badge.hidden { display: none; }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 768px) {
+            .sidebar { width: 300px; right: -340px; padding: 1.5rem 1rem; }
             .result-card { flex-direction:column; align-items:flex-start; }
             .result-actions { margin-left:0; width:100%; justify-content:flex-start; }
         }
-        @media (max-width:480px) {
+
+        @media (max-width: 480px) {
+            .bottom-nav a { font-size:9px; }
+            .bottom-nav a i { width:20px; height:20px; }
+            .sidebar { width: 280px; right: -300px; padding: 1rem 0.75rem; }
             .result-card { padding:14px; }
             .result-avatar, .result-avatar-placeholder { width:44px; height:44px; font-size:16px; }
             .result-name { font-size:15px; }
@@ -304,11 +424,135 @@
 <body>
 
     <!-- ============================================================
-    TOP NAVBAR
+    SIDEBAR OVERLAY
+    ============================================================ -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- ============================================================
+    SIDEBAR - IDENTIQUE À PROFILE_VIEW (SANS COULEURS)
+    ============================================================ -->
+    <div id="sidebar" class="sidebar">
+        <div class="flex justify-between items-center mb-6 flex-shrink-0">
+            <div class="flex items-center">
+                <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+                    <span class="text-white font-bold text-sm">MF</span>
+                </div>
+                <span class="ml-3 font-semibold text-gray-900">Menu</span>
+            </div>
+            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+            </button>
+        </div>
+
+        <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
+            <div class="flex-shrink-0">
+                <img id="sidebar-avatar" src="" alt="Avatar" class="w-10 h-10 rounded-full" style="display:none;">
+                <div id="sidebar-avatar-placeholder" class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 font-bold text-sm">U</div>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
+                <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
+            </div>
+        </div>
+
+        <div class="sidebar-content flex-1 overflow-y-auto pb-4">
+            <div class="space-y-1">
+                <a href="/dashboard" class="sidebar-link">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/mindus_forge" class="sidebar-link">
+                    <i data-lucide="hammer" class="w-5 h-5"></i>
+                    <span>Mindus Forge</span>
+                </a>
+                <a href="/all_project" class="sidebar-link">
+                    <i data-lucide="folder" class="w-5 h-5"></i>
+                    <span>My Projects</span>
+                </a>
+                <a href="/explore" class="sidebar-link">
+                    <i data-lucide="compass" class="w-5 h-5"></i>
+                    <span>Explore Hub</span>
+                </a>
+                <a href="/credits" class="sidebar-link">
+                    <i data-lucide="coins" class="w-5 h-5"></i>
+                    <span>Credits</span>
+                </a>
+                <a href="/vip" class="sidebar-link">
+                    <i data-lucide="crown" class="w-5 h-5"></i>
+                    <span>VIP Access</span>
+                </a>
+                
+                <div class="sidebar-divider"></div>
+
+                <a href="/profile" class="sidebar-link active-link">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                    <span>My Profile</span>
+                </a>
+
+                <a href="/profile/settings" class="sidebar-link">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span>Profile Settings</span>
+                </a>
+
+                <a href="/messages" class="sidebar-link" id="sidebar-messages-link">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span>Messages</span>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
+                </a>
+
+                <a href="/contact" class="sidebar-link">
+                    <i data-lucide="mail" class="w-5 h-5"></i>
+                    <span>Contact Support</span>
+                </a>
+                
+                <a href="/admin" class="sidebar-link">
+                    <i data-lucide="shield" class="w-5 h-5"></i>
+                    <span>Admin Panel</span>
+                </a>
+                
+                <div class="sidebar-divider"></div>
+
+                <a href="/parametre" class="sidebar-link">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span>Settings</span>
+                </a>
+                <a href="/api-keys" class="sidebar-link">
+                    <i data-lucide="key" class="w-5 h-5"></i>
+                    <span>API Keys</span>
+                </a>
+                <a href="/token-documentation" class="sidebar-link">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span>Token Guide</span>
+                </a>
+                <a href="/documentation" class="sidebar-link">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span>Documentation</span>
+                </a>
+                <a href="/about" class="sidebar-link">
+                    <i data-lucide="info" class="w-5 h-5"></i>
+                    <span>About</span>
+                </a>
+                <a href="/pricing" class="sidebar-link">
+                    <i data-lucide="credit-card" class="w-5 h-5"></i>
+                    <span>Pricing</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    TOP NAVBAR (sticky) - AVEC MENU, MESSAGES, NOTIFICATIONS
     ============================================================ -->
     <nav class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-black/5 px-4 h-14 flex items-center justify-between">
-        <button onclick="window.location.href='/dashboard'" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Home">
-            <i data-lucide="arrow-left" class="w-5 h-5 text-gray-700"></i>
+        <button onclick="toggleSidebar()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Menu">
+            <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
         </button>
 
         <div class="flex-1 max-w-xs mx-3 relative">
@@ -318,108 +562,71 @@
                    onkeydown="if(event.key==='Enter') performSearch()" />
         </div>
 
-        <a href="/profile/settings" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Settings">
-            <i data-lucide="settings" class="w-5 h-5 text-gray-700"></i>
-        </a>
+        <div class="flex items-center space-x-2">
+            <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                <span id="nav-msg-badge" class="message-badge hidden">0</span>
+            </a>
+
+            <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span id="notification-count" class="notification-badge hidden">0</span>
+            </button>
+
+            <button onclick="toggleSidebar()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors md:hidden" aria-label="Menu">
+                <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+            </button>
+        </div>
     </nav>
 
     <!-- ============================================================
-    MAIN CONTENT
+    NOTIFICATIONS PANEL
     ============================================================ -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div id="notifications-container"></div>
 
-        <div class="search-grid" style="display:grid; grid-template-columns:280px 1fr; gap:24px;">
+    <!-- ============================================================
+    MAIN CONTENT - RECHERCHE (SANS FILTERS)
+    ============================================================ -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-            <!-- ==========================================================
-            FILTER SIDEBAR
-            ========================================================== -->
-            <aside class="filter-sidebar">
-                <div class="filter-title">
-                    <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
-                    Filters
-                </div>
-
-                <div class="filter-group">
-                    <label for="filter-query">Search</label>
-                    <input type="text" id="filter-query" placeholder="Name, bio, company..." />
-                </div>
-
-                <div class="filter-group">
-                    <label for="filter-location">Location</label>
-                    <input type="text" id="filter-location" placeholder="City, region..." />
-                </div>
-
-                <div class="filter-group">
-                    <label for="filter-company">Company</label>
-                    <input type="text" id="filter-company" placeholder="Company name..." />
-                </div>
-
-                <div class="filter-group">
-                    <label for="filter-skills">Skills</label>
-                    <input type="text" id="filter-skills" placeholder="e.g. Figma, Python..." />
-                </div>
-
-                <hr class="filter-divider" />
-
-                <div class="filter-group">
-                    <label>Plan</label>
-                    <div class="filter-check"><input type="radio" name="plan-filter" value="all" checked /> All</div>
-                    <div class="filter-check"><input type="radio" name="plan-filter" value="free" /> Free</div>
-                    <div class="filter-check"><input type="radio" name="plan-filter" value="vip" /> VIP</div>
-                </div>
-
-                <div class="filter-group">
-                    <label>Availability</label>
-                    <div class="filter-check"><input type="checkbox" id="filter-online" /> Active now</div>
-                </div>
-
-                <hr class="filter-divider" />
-
-                <div class="filter-actions">
-                    <button class="apply" onclick="applyFilters()"><i data-lucide="search" class="w-4 h-4 inline"></i> Apply</button>
-                    <button class="clear" onclick="clearFilters()"><i data-lucide="rotate-ccw" class="w-4 h-4 inline"></i> Clear</button>
-                </div>
-            </aside>
-
-            <!-- ==========================================================
-            RESULTS SECTION
-            ========================================================== -->
-            <section>
-
-                <!-- header -->
-                <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
-                    <h2 id="results-title" class="text-xl font-bold text-gray-900">
-                        <span id="results-count">0</span> results
-                        <span id="results-query" class="text-base font-normal text-gray-500"></span>
-                    </h2>
-                    <span id="results-sort" class="text-sm text-gray-500 flex items-center gap-1">
-                        <i data-lucide="arrow-up-down" class="w-4 h-4"></i> Relevance
-                    </span>
-                </div>
-
-                <!-- loading -->
-                <div id="loading-state" class="loading-container" style="display:none;">
-                    <div class="spinner"></div>
-                    <span>Searching for talent...</span>
-                </div>
-
-                <!-- results grid -->
-                <div id="results-grid" class="flex flex-col gap-3"></div>
-
-                <!-- empty -->
-                <div id="empty-state" class="empty-state" style="display:none;">
-                    <div class="empty-icon">🔍</div>
-                    <h3 class="text-lg font-semibold text-gray-700 mb-1">No results found</h3>
-                    <p class="text-gray-500">Try adjusting your search terms or filters.</p>
-                </div>
-
-                <!-- pagination -->
-                <div id="pagination-container" class="flex justify-center items-center gap-2 mt-6 flex-wrap" style="display:none;"></div>
-
-            </section>
+        <!-- header -->
+        <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+            <h2 id="results-title" class="text-xl font-bold text-gray-900">
+                <span id="results-count">0</span> results
+                <span id="results-query" class="text-base font-normal text-gray-500"></span>
+            </h2>
         </div>
 
+        <!-- loading -->
+        <div id="loading-state" class="loading-container" style="display:none;">
+            <div class="spinner"></div>
+            <span>Searching for talent...</span>
+        </div>
+
+        <!-- results grid -->
+        <div id="results-grid" class="flex flex-col gap-3"></div>
+
+        <!-- empty -->
+        <div id="empty-state" class="empty-state" style="display:none;">
+            <div class="empty-icon">🔍</div>
+            <h3 class="text-lg font-semibold text-gray-700 mb-1">No results found</h3>
+            <p class="text-gray-500">Try adjusting your search terms.</p>
+        </div>
+
+        <!-- pagination -->
+        <div id="pagination-container" class="flex justify-center items-center gap-2 mt-6 flex-wrap" style="display:none;"></div>
+
     </main>
+
+    <!-- ============================================================
+    BOTTOM NAVIGATION - IDENTIQUE À PROFILE.HTML
+    ============================================================ -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="/dashboard" class="active"><i data-lucide="home"></i><span>Home</span></a>
+        <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="nav-msg-badge-bottom" class="nav-badge hidden">0</span></a>
+        <a href="/explore"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+        <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+    </nav>
 
     <!-- ============================================================
     TOAST CONTAINER
@@ -427,7 +634,12 @@
     <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
 
     <!-- ============================================================
-    JAVASCRIPT — FULL LOGIC PRESERVED
+    INCLUSION DU PANEL DE NOTIFICATIONS
+    ============================================================ -->
+    {% include 'notifications_panel.html' %}
+
+    <!-- ============================================================
+    JAVASCRIPT — AVEC CORRECTION DES AVATARS + SIDEBAR
     ============================================================ -->
     <script>
         // ============================================================
@@ -438,6 +650,20 @@
         let totalResults = 0;
         let totalPages = 1;
         let currentResults = [];
+
+        // ============================================================
+        // SIDEBAR FUNCTIONS
+        // ============================================================
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+            setTimeout(reinitLucide, 100);
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('open');
+        }
 
         // ============================================================
         // LUCIDE
@@ -451,48 +677,16 @@
         function performSearch() {
             const query = document.getElementById('searchInput')?.value?.trim();
             if (query) {
-                document.getElementById('filter-query').value = query;
                 currentPage = 1;
                 executeSearch();
             }
         }
 
         // ============================================================
-        // FILTERS
-        // ============================================================
-        function applyFilters() { currentPage = 1; executeSearch(); }
-
-        function clearFilters() {
-            document.getElementById('filter-query').value = '';
-            document.getElementById('filter-location').value = '';
-            document.getElementById('filter-company').value = '';
-            document.getElementById('filter-skills').value = '';
-            document.querySelectorAll('input[name="plan-filter"]').forEach(el => { el.checked = el.value === 'all'; });
-            document.getElementById('filter-online').checked = false;
-            document.getElementById('searchInput').value = '';
-            currentPage = 1;
-            executeSearch();
-        }
-
-        function getFilters() {
-            const planFilter = document.querySelector('input[name="plan-filter"]:checked');
-            return {
-                query: document.getElementById('filter-query').value.trim(),
-                location: document.getElementById('filter-location').value.trim(),
-                company: document.getElementById('filter-company').value.trim(),
-                skills: document.getElementById('filter-skills').value.trim(),
-                plan_type: planFilter ? planFilter.value : 'all',
-                online_only: document.getElementById('filter-online').checked,
-                page: currentPage,
-                per_page: RESULTS_PER_PAGE
-            };
-        }
-
-        // ============================================================
         // EXECUTE SEARCH
         // ============================================================
         async function executeSearch() {
-            const filters = getFilters();
+            const query = document.getElementById('searchInput')?.value?.trim() || '';
 
             document.getElementById('loading-state').style.display = 'flex';
             document.getElementById('results-grid').style.display = 'none';
@@ -501,14 +695,9 @@
 
             try {
                 const params = new URLSearchParams();
-                if (filters.query) params.append('q', filters.query);
-                if (filters.location) params.append('location', filters.location);
-                if (filters.company) params.append('company', filters.company);
-                if (filters.skills) params.append('skills', filters.skills);
-                if (filters.plan_type && filters.plan_type !== 'all') params.append('plan_type', filters.plan_type);
-                if (filters.online_only) params.append('online_only', 'true');
-                params.append('page', filters.page);
-                params.append('per_page', filters.per_page);
+                if (query) params.append('q', query);
+                params.append('page', currentPage);
+                params.append('per_page', RESULTS_PER_PAGE);
 
                 const url = `/api/profile/search?${params.toString()}`;
                 const response = await fetch(url);
@@ -538,7 +727,7 @@
         }
 
         // ============================================================
-        // RENDER RESULTS
+        // RENDER RESULTS - AVEC CORRECTION DES AVATARS
         // ============================================================
         function renderResults(results) {
             const grid = document.getElementById('results-grid');
@@ -559,9 +748,9 @@
 
             let html = '';
             results.forEach(user => {
-                const avatarContent = user.avatar_url
-                    ? `<img src="${user.avatar_url}" alt="${user.name}" class="result-avatar">`
-                    : `<div class="result-avatar-placeholder">${(user.name || 'U')[0].toUpperCase()}</div>`;
+                // ✅ CORRECTION: Forcer l'URL de l'avatar vers la route BYTEA
+                const avatarUrl = `/api/profile/avatar/${user.id}`;
+                const avatarContent = `<img src="${avatarUrl}" alt="${user.name}" class="result-avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`;
 
                 const presenceDot = user.presence_status === 'online' ? 'online' :
                                    (user.presence_status === 'away' ? 'away' : 'offline');
@@ -576,7 +765,10 @@
 
                 html += `
                     <div class="result-card" onclick="window.location.href='/profile/${user.id}'">
-                        ${avatarContent}
+                        <div style="position:relative;">
+                            ${avatarContent}
+                            <div class="result-avatar-placeholder" style="display:none;">${(user.name || 'U')[0].toUpperCase()}</div>
+                        </div>
                         <div class="result-info">
                             <div class="result-name">
                                 ${user.name || 'User'}
@@ -656,7 +848,7 @@
         // ============================================================
         function updateResultsTitle() {
             document.getElementById('results-count').textContent = totalResults;
-            const query = document.getElementById('filter-query').value.trim();
+            const query = document.getElementById('searchInput')?.value?.trim() || '';
             document.getElementById('results-query').textContent = query ? `for "${query}"` : '';
         }
 
@@ -719,14 +911,56 @@
                 const data = await response.json();
                 if (data.success) {
                     const count = data.count;
-                    const badge = document.getElementById('nav-msg-badge');
-                    if (badge) {
-                        badge.textContent = count > 0 ? count : '0';
-                        badge.classList.toggle('hidden', count === 0);
+                    const navBadge = document.getElementById('nav-msg-badge');
+                    const navBadgeBottom = document.getElementById('nav-msg-badge-bottom');
+                    const sidebarBadge = document.getElementById('sidebar-msg-badge');
+                    
+                    if (navBadge) {
+                        navBadge.textContent = count > 0 ? count : '0';
+                        navBadge.classList.toggle('hidden', count === 0);
+                    }
+                    if (navBadgeBottom) {
+                        navBadgeBottom.textContent = count > 0 ? count : '0';
+                        navBadgeBottom.classList.toggle('hidden', count === 0);
+                    }
+                    if (sidebarBadge) {
+                        sidebarBadge.textContent = count > 0 ? count : '0';
+                        sidebarBadge.classList.toggle('hidden', count === 0);
                     }
                 }
             } catch (error) {
                 console.error('Error updating message badge:', error);
+            }
+        }
+
+        // ============================================================
+        // CHARGEMENT DES INFOS UTILISATEUR POUR LA SIDEBAR
+        // ============================================================
+        async function loadSidebarUserInfo() {
+            try {
+                const response = await fetch('/api/profile/me');
+                const data = await response.json();
+                if (data.success && data.profile) {
+                    const profile = data.profile;
+                    const avatarImg = document.getElementById('sidebar-avatar');
+                    const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
+                    
+                    const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : null;
+                    if (avatarUrl) {
+                        avatarImg.src = avatarUrl;
+                        avatarImg.style.display = 'block';
+                        avatarPlaceholder.style.display = 'none';
+                    } else {
+                        avatarImg.style.display = 'none';
+                        avatarPlaceholder.style.display = 'flex';
+                        avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+                    }
+
+                    document.getElementById('sidebar-name').textContent = profile.name || 'User';
+                    document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+                }
+            } catch (error) {
+                console.error('Error loading sidebar user info:', error);
             }
         }
 
@@ -737,13 +971,13 @@
             const urlParams = new URLSearchParams(window.location.search);
             const queryParam = urlParams.get('q');
             if (queryParam) {
-                document.getElementById('filter-query').value = queryParam;
                 document.getElementById('searchInput').value = queryParam;
             }
 
             currentPage = 1;
             executeSearch();
             updateMessageBadge();
+            loadSidebarUserInfo();
             setInterval(updateMessageBadge, 30000);
             setTimeout(initLucide, 100);
             setTimeout(initLucide, 300);
@@ -751,6 +985,11 @@
 
         const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
         observer.observe(document.body, { childList: true, subtree: true });
+
+        // Close sidebar on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeSidebar();
+        });
     </script>
 
 </body>
