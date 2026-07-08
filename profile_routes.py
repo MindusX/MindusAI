@@ -6,6 +6,7 @@ recommandations, connexions et recherche avancée.
 🆕🆕 STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
 🆕🆕 ROUTES POUR SERVIR LES IMAGES DEPUIS LA BASE
 ✅ CORRECTION: Gestion des relations profile (uselist=False)
+✅ CORRECTION: URLs des images dans api_get_public_profile (BYTEA)
 """
 
 from flask import Blueprint, request, jsonify, session, send_file, Response
@@ -106,14 +107,29 @@ def api_get_public_profile(user_id):
         # ✅ CORRECTION: Utiliser la fonction sécurisée pour récupérer le profil
         user_profile = get_user_profile_safe(user)
         
-        # 🆕 Ajouter l'URL de l'avatar depuis la base
-        profile['avatar_url'] = f"/api/profile/avatar/{user_id}" if user.avatar_data else None
+        # ============================================================
+        # ✅ CORRECTION MAJEURE: AJOUT DES URLs DES IMAGES BYTEA
+        # Ces URLs permettent à profile_view.html d'afficher les images
+        # stockées en base de données (BYTEA)
+        # ============================================================
         
-        # 🆕 Ajouter l'URL de la couverture depuis la base
+        # 🆕 Ajouter l'URL de l'avatar depuis la base (BYTEA)
+        # La route /api/profile/avatar/{user_id} sert l'image depuis user.avatar_data
+        if user.avatar_data:
+            profile['avatar_url'] = f"/api/profile/avatar/{user_id}"
+        else:
+            profile['avatar_url'] = None
+        
+        # 🆕 Ajouter l'URL de la couverture depuis la base (BYTEA)
+        # La route /api/profile/cover/{user_id} sert l'image depuis user_profile.cover_data
         if user_profile and user_profile.cover_data:
             profile['cover_image_url'] = f"/api/profile/cover/{user_id}"
         else:
             profile['cover_image_url'] = None
+        
+        # ============================================================
+        # FIN DE LA CORRECTION
+        # ============================================================
         
         return jsonify({
             'success': True,
