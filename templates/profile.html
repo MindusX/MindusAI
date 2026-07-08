@@ -295,6 +295,78 @@
         .carousel-track { display:flex; gap:12px; overflow-x:auto; padding:4px 0 12px; scroll-snap-type:x mandatory; }
         .carousel-track > * { flex:0 0 160px; scroll-snap-align:start; }
 
+        /* ============================================================
+           NOTIFICATIONS & MESSAGES BADGE
+           ============================================================ */
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.3rem;
+            border-radius: 9999px;
+            border: 2px solid white;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .notification-badge.hidden { display: none; }
+
+        .notif-bell-btn {
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+        }
+        .notif-bell-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1f2937;
+        }
+
+        .messages-btn {
+            position: relative;
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+        }
+        .messages-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #1f2937;
+        }
+        .messages-btn .message-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 600;
+            padding: 0.1rem 0.3rem;
+            border-radius: 9999px;
+            border: 2px solid white;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .messages-btn .message-badge.hidden { display: none; }
+
         /* responsive */
         @media (max-width:480px) {
             .bottom-nav a { font-size:9px; }
@@ -314,7 +386,7 @@
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
     <!-- ============================================================
-    SIDEBAR - STYLE UNIFORMISÉ
+    SIDEBAR - STYLE UNIFORMISÉ (SANS COULEURS)
     ============================================================ -->
     <div id="sidebar" class="sidebar">
         <div class="flex justify-between items-center mb-6 flex-shrink-0">
@@ -433,7 +505,7 @@
     </div>
 
     <!-- ============================================================
-    TOP NAVBAR (sticky)
+    TOP NAVBAR (sticky) - AVEC MESSAGES ET NOTIFICATIONS
     ============================================================ -->
     <nav class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-black/5 px-4 h-14 flex items-center justify-between">
         <button onclick="history.back()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Back">
@@ -447,10 +519,27 @@
                    onkeydown="if(event.key==='Enter') performSearch()" />
         </div>
 
-        <button onclick="toggleSidebar()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Menu">
-            <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
-        </button>
+        <div class="flex items-center space-x-2">
+            <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                <span id="nav-msg-badge" class="message-badge hidden">0</span>
+            </a>
+
+            <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span id="notification-count" class="notification-badge hidden">0</span>
+            </button>
+
+            <button onclick="toggleSidebar()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Menu">
+                <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+            </button>
+        </div>
     </nav>
+
+    <!-- ============================================================
+    NOTIFICATIONS PANEL
+    ============================================================ -->
+    <div id="notifications-container"></div>
 
     <!-- ============================================================
     MAIN CONTAINER (mobile-first max-w-md)
@@ -458,7 +547,7 @@
     <main class="max-w-md mx-auto px-4 py-4 space-y-5">
 
         <!-- ==========================================================
-        HERO LAYER (cover + avatar) - 🆕 AVEC URLs DEPUIS LA BASE
+        HERO LAYER (cover + avatar)
         ========================================================== -->
         <div class="relative profile-card overflow-hidden">
             <!-- cover -->
@@ -516,18 +605,12 @@
         </div>
 
         <!-- ==========================================================
-        ACTION BUTTONS + IMPROVE BANNER
+        ACTION BUTTONS (sans la bannière Improve)
         ========================================================== -->
-        <div class="space-y-3">
-            <div class="flex items-center gap-2 flex-wrap">
-                <button class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-5 py-2 rounded-full transition">My Objectives</button>
-                <button class="border border-blue-600 text-blue-600 hover:bg-blue-50 font-semibold text-sm px-5 py-2 rounded-full transition">Add section</button>
-                <button class="border border-gray-300 text-gray-600 hover:bg-gray-50 p-2 rounded-full transition"><i data-lucide="more-horizontal" class="w-4 h-4"></i></button>
-            </div>
-            <div class="bg-blue-50/70 rounded-xl px-4 py-2.5 flex items-center justify-between border border-blue-100/50">
-                <span class="text-sm font-medium text-gray-700">✨ Improve your profile</span>
-                <span class="text-xs text-blue-600 font-medium">Get started →</span>
-            </div>
+        <div class="flex items-center gap-2 flex-wrap">
+            <button class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-5 py-2 rounded-full transition">My Objectives</button>
+            <button class="border border-blue-600 text-blue-600 hover:bg-blue-50 font-semibold text-sm px-5 py-2 rounded-full transition">Add section</button>
+            <button class="border border-gray-300 text-gray-600 hover:bg-gray-50 p-2 rounded-full transition"><i data-lucide="more-horizontal" class="w-4 h-4"></i></button>
         </div>
 
         <!-- ==========================================================
@@ -595,7 +678,7 @@
         </div>
 
         <!-- ==========================================================
-        EXPERIENCE
+        EXPERIENCE - AVEC ICÔNES CORRIGÉES
         ========================================================== -->
         <div id="experience-section" class="profile-card p-4">
             <div class="section-header">
@@ -797,7 +880,7 @@
         }
 
         // ============================================================
-        // LOAD PROFILE (MAIN) - 🆕 AVEC GESTION DES IMAGES EN BASE
+        // LOAD PROFILE (MAIN)
         // ============================================================
         async function loadProfile(userId) {
             try {
@@ -813,12 +896,8 @@
 
                     // 🆕 Utiliser les URLs générées par la route /api/profile/avatar/{id}
                     // et /api/profile/cover/{id} qui servent les images depuis la base
-                    if (data.profile.avatar_url) {
-                        data.profile.avatar_url = `/api/profile/avatar/${data.profile.id}`;
-                    }
-                    if (data.profile.cover_image_url) {
-                        data.profile.cover_image_url = `/api/profile/cover/${data.profile.id}`;
-                    }
+                    data.profile.avatar_url = `/api/profile/avatar/${data.profile.id}`;
+                    data.profile.cover_image_url = `/api/profile/cover/${data.profile.id}`;
 
                     renderProfile(data.profile);
                     updateUploadButtonsVisibility();
@@ -838,7 +917,7 @@
         }
 
         // ============================================================
-        // RENDER PROFILE - 🆕 AVEC IMAGES DEPUIS LA BASE
+        // RENDER PROFILE
         // ============================================================
         function renderProfile(profile) {
             // --- COVER ---
@@ -1026,7 +1105,6 @@
             }
             let html = '';
             people.forEach(person => {
-                // 🆕 Utiliser la route d'avatar depuis la base
                 const avatarUrl = person.id ? `/api/profile/avatar/${person.id}` : person.avatar_url;
                 const avatar = avatarUrl ? `<img src="${avatarUrl}" class="w-10 h-10 rounded-full mx-auto object-cover">` : `<div class="w-10 h-10 rounded-full mx-auto bg-gray-200 flex items-center justify-center text-gray-500 font-bold text-sm">${(person.name||'U')[0]}</div>`;
                 html += `
@@ -1085,7 +1163,6 @@
         function updateSidebarUserInfo(profile) {
             const avatarImg = document.getElementById('sidebar-avatar');
             const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
-            // 🆕 Utiliser la route d'avatar depuis la base
             const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : profile.avatar_url;
             if (avatarUrl && profile.id) {
                 avatarImg.src = avatarUrl;
@@ -1184,7 +1261,7 @@
         }
 
         // ============================================================
-        // AVATAR UPLOAD - 🆕 STOCKAGE EN BASE DE DONNÉES
+        // AVATAR UPLOAD
         // ============================================================
         document.getElementById('avatar-upload-input')?.addEventListener('change', async function(e) {
             const file = this.files[0];
@@ -1225,7 +1302,7 @@
         });
 
         // ============================================================
-        // COVER UPLOAD - 🆕 STOCKAGE EN BASE DE DONNÉES
+        // COVER UPLOAD
         // ============================================================
         document.getElementById('cover-upload-input')?.addEventListener('change', async function(e) {
             const file = this.files[0];
@@ -1276,6 +1353,7 @@
                     const count = data.count;
                     const badge = document.getElementById('nav-msg-badge');
                     const sidebarBadge = document.getElementById('sidebar-msg-badge');
+                    const navBadge = document.getElementById('nav-msg-badge');
                     if (badge) {
                         badge.textContent = count > 0 ? count : '0';
                         badge.classList.toggle('hidden', count === 0);
