@@ -12,128 +12,158 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        /* ===== base ===== */
+        * { margin:0; padding:0; box-sizing:border-box; }
         body {
             font-family: 'Inter', sans-serif;
-            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-            min-height: 100vh;
-            overflow-x: hidden;
+            background: #f3f4f6;
+            min-height:100vh;
+            overflow-x:hidden;
+            padding-bottom:76px; /* bottom nav */
         }
 
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            opacity: 0.35;
-            pointer-events: none;
-            z-index: 0;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-        }
+        /* ===== scrollable cards ===== */
+        .scrollbar-hide::-webkit-scrollbar { display:none; }
+        .scrollbar-hide { -ms-overflow-style:none; scrollbar-width:none; }
 
-        body::after {
-            content: "";
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 0;
-            background-image: 
-                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-            background-size: 40px 40px;
+        /* ===== bottom nav ===== */
+        .bottom-nav {
+            position:fixed;
+            bottom:0;
+            left:0;
+            right:0;
+            background:rgba(255,255,255,0.92);
+            backdrop-filter:blur(10px);
+            border-top:1px solid rgba(0,0,0,0.06);
+            display:flex;
+            justify-content:space-around;
+            padding:6px 0 env(safe-area-inset-bottom,8px) 0;
+            z-index:40;
         }
-
-        main, nav, footer {
-            position: relative;
-            z-index: 1;
+        .bottom-nav a {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:2px;
+            font-size:10px;
+            font-weight:500;
+            color:#6b7280;
+            text-decoration:none;
+            padding:4px 8px;
+            border-radius:8px;
+            transition:0.2s;
+            position:relative;
         }
+        .bottom-nav a.active { color:#0a66c2; }
+        .bottom-nav a i { width:22px; height:22px; }
+        .bottom-nav .nav-badge {
+            position:absolute;
+            top:0;
+            right:-2px;
+            background:#ef4444;
+            color:white;
+            font-size:9px;
+            font-weight:600;
+            min-width:16px;
+            height:16px;
+            border-radius:999px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:0 4px;
+            border:2px solid white;
+        }
+        .bottom-nav .nav-badge.hidden { display:none; }
 
-        /* ============================================================
-           STYLES DES CARTES
-           ============================================================ */
+        /* ===== profile cards ===== */
         .profile-card {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(0, 0, 0, 0.06);
-            border-radius: 1rem;
-            transition: all 0.2s ease;
+            background:white;
+            border-radius:16px;
+            box-shadow:0 1px 3px rgba(0,0,0,0.04);
+            border:1px solid rgba(0,0,0,0.04);
+            transition:0.15s;
         }
+        .profile-card:hover { border-color:rgba(0,0,0,0.08); }
 
-        .profile-card:hover {
-            background: rgba(255, 255, 255, 0.95);
-            border-color: rgba(0, 0, 0, 0.1);
-        }
-
-        /* ============================================================
-           SIDEBAR
-           ============================================================ */
+        /* ===== Sidebar ===== */
         .sidebar {
-            position: fixed;
-            top: 0;
-            right: -400px;
-            width: 350px;
-            height: 100vh;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(20px);
-            border-left: 1px solid rgba(0, 0, 0, 0.05);
-            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
-            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            z-index: 50;
-            padding: 2rem 1.5rem;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
+            position:fixed;
+            top:0;
+            right:-400px;
+            width:350px;
+            height:100vh;
+            background:rgba(255,255,255,0.98);
+            backdrop-filter:blur(20px);
+            border-left:1px solid rgba(0,0,0,0.05);
+            box-shadow:-10px 0 30px rgba(0,0,0,0.1);
+            transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index:50;
+            padding:2rem 1.5rem;
+            overflow-y:auto;
+            display:flex;
+            flex-direction:column;
         }
-
-        .sidebar.open { right: 0; }
+        .sidebar.open { right:0; }
         .sidebar-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(4px);
-            z-index: 40;
-            opacity: 0;
-            visibility: hidden;
-            transition: all 0.3s ease;
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.3);
+            backdrop-filter:blur(4px);
+            z-index:40;
+            opacity:0;
+            visibility:hidden;
+            transition:all 0.3s ease;
         }
-        .sidebar-overlay.open { opacity: 1; visibility: visible; }
+        .sidebar-overlay.open { opacity:1; visibility:visible; }
 
+        /* ===== Sidebar Links - Uniform style ===== */
         .sidebar-link {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding: 0.75rem 1rem;
-            border-radius: 0.75rem;
-            transition: all 0.2s;
-            color: #374151;
-            text-decoration: none;
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.75rem 1rem;
+            border-radius:0.75rem;
+            transition:all 0.2s;
+            color:#374151;
+            text-decoration:none;
+            font-weight:500;
+            font-size:0.875rem;
         }
         .sidebar-link:hover {
-            background: #f3f4f6;
+            background:#f3f4f6;
         }
         .sidebar-link i {
-            flex-shrink: 0;
-            width: 1.25rem;
-            height: 1.25rem;
+            flex-shrink:0;
+            width:1.25rem;
+            height:1.25rem;
+        }
+        .sidebar-link.active-link {
+            background:#f3f4f6;
+            color:#0a66c2;
+            font-weight:600;
         }
 
         .sidebar-divider {
-            height: 1px;
-            background: linear-gradient(to right, transparent, #e5e7eb, transparent);
-            margin: 0.75rem 0;
+            height:1px;
+            background:linear-gradient(to right, transparent, #e5e7eb, transparent);
+            margin:0.75rem 0;
+        }
+
+        /* ===== Sidebar footer ===== */
+        .sidebar-footer {
+            border-top:1px solid #e5e7eb;
+            padding-top:0.75rem;
+            margin-top:0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            color:#dc2626;
+        }
+        .sidebar-footer .sidebar-link:hover {
+            background:#fef2f2;
+            color:#b91c1c;
         }
 
         .admin-link {
@@ -338,7 +368,7 @@
         .presence-dot.offline { background: #9ca3af; }
 
         /* ============================================================
-           BOUTONS D'ACTION
+           BOUTONS D'ACTION (IDENTIQUES À PROFILE.HTML)
            ============================================================ */
         .btn-primary {
             background: #0a66c2;
@@ -438,7 +468,7 @@
         }
 
         /* ============================================================
-           SECTIONS
+           SECTIONS (IDENTIQUES À PROFILE.HTML)
            ============================================================ */
         .skill-tag {
             display: inline-block;
@@ -549,24 +579,25 @@
            ============================================================ */
         .toast {
             position: fixed;
-            bottom: 20px;
-            right: 20px;
-            padding: 12px 24px;
-            border-radius: 12px;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 24px;
+            border-radius: 40px;
             color: white;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-            z-index: 999;
+            font-weight: 500;
             font-size: 14px;
-            max-width: 400px;
-            animation: slideIn 0.3s ease;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            z-index: 999;
+            max-width: 90%;
+            animation: slideUp 0.25s ease;
         }
         .toast-success { background: #22c55e; }
         .toast-error { background: #ef4444; }
         .toast-info { background: #3b82f6; }
-
-        @keyframes slideIn {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateX(-50%) translateY(12px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
         }
 
         /* ============================================================
@@ -585,6 +616,8 @@
         }
 
         @media (max-width: 480px) {
+            .bottom-nav a { font-size: 9px; }
+            .bottom-nav a i { width: 20px; height: 20px; }
             .sidebar { width: 280px; right: -300px; padding: 1rem 0.75rem; }
             .profile-name { font-size: 20px; }
         }
@@ -593,13 +626,13 @@
 <body>
 
 <!-- ============================================================
-     SIDEBAR OVERLAY
-     ============================================================ -->
+SIDEBAR OVERLAY
+============================================================ -->
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
 <!-- ============================================================
-     SIDEBAR
-     ============================================================ -->
+SIDEBAR - IDENTIQUE À PROFILE.HTML
+============================================================ -->
 <div id="sidebar" class="sidebar">
     <div class="flex justify-between items-center mb-6 flex-shrink-0">
         <div class="flex items-center">
@@ -616,7 +649,7 @@
     <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
         <div class="flex-shrink-0">
             <img id="sidebar-avatar" src="" alt="Avatar" class="w-10 h-10 rounded-full" style="display:none;">
-            <div id="sidebar-avatar-placeholder" class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold">U</div>
+            <div id="sidebar-avatar-placeholder" class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 font-bold text-sm">U</div>
         </div>
         <div class="flex-1 min-w-0">
             <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
@@ -628,50 +661,56 @@
         <div class="space-y-1">
             <a href="/dashboard" class="sidebar-link">
                 <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Dashboard</span>
+                <span>Dashboard</span>
             </a>
             <a href="/mindus_forge" class="sidebar-link">
                 <i data-lucide="hammer" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Mindus Forge</span>
+                <span>Mindus Forge</span>
             </a>
             <a href="/all_project" class="sidebar-link">
                 <i data-lucide="folder" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">My Projects</span>
+                <span>My Projects</span>
             </a>
             <a href="/explore" class="sidebar-link">
                 <i data-lucide="compass" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Explore Hub</span>
+                <span>Explore Hub</span>
             </a>
             <a href="/credits" class="sidebar-link">
                 <i data-lucide="coins" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Credits</span>
+                <span>Credits</span>
             </a>
-            <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
+            <a href="/vip" class="sidebar-link">
                 <i data-lucide="crown" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">VIP Access</span>
+                <span>VIP Access</span>
             </a>
             
             <div class="sidebar-divider"></div>
 
-            <a href="/profile" class="sidebar-link">
+            <a href="/profile" class="sidebar-link active-link">
                 <i data-lucide="user" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">My Profile</span>
+                <span>My Profile</span>
             </a>
+
+            <a href="/profile/settings" class="sidebar-link">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span>Profile Settings</span>
+            </a>
+
             <a href="/messages" class="messages-link sidebar-link" id="sidebar-messages-link">
                 <i data-lucide="message-circle" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Messages</span>
+                <span>Messages</span>
                 <span id="sidebar-msg-badge" class="msg-badge-small hidden">0</span>
             </a>
 
             <a href="/contact" class="contact-link sidebar-link">
                 <i data-lucide="mail" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Contact Support</span>
+                <span>Contact Support</span>
                 <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
             </a>
             
             <a href="/admin" class="admin-link sidebar-link">
                 <i data-lucide="shield" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Admin Panel</span>
+                <span>Admin Panel</span>
                 <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
             </a>
             
@@ -679,259 +718,252 @@
 
             <a href="/parametre" class="sidebar-link">
                 <i data-lucide="settings" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Settings</span>
+                <span>Settings</span>
             </a>
             <a href="/api-keys" class="sidebar-link">
                 <i data-lucide="key" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">API Keys</span>
+                <span>API Keys</span>
             </a>
-            <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
+            <a href="/token-documentation" class="sidebar-link">
                 <i data-lucide="book-open" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Token Guide</span>
+                <span>Token Guide</span>
             </a>
             <a href="/documentation" class="sidebar-link">
                 <i data-lucide="book-open" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Documentation</span>
+                <span>Documentation</span>
             </a>
             <a href="/about" class="sidebar-link">
                 <i data-lucide="info" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">About</span>
+                <span>About</span>
             </a>
             <a href="/pricing" class="sidebar-link">
                 <i data-lucide="credit-card" class="w-5 h-5"></i>
-                <span class="text-sm font-medium">Pricing</span>
+                <span>Pricing</span>
             </a>
         </div>
     </div>
 
-    <div class="sidebar-footer flex-shrink-0 pt-4 border-t border-gray-200 mt-2">
-        <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
+    <div class="sidebar-footer">
+        <a href="/auth/logout" class="sidebar-link">
             <i data-lucide="log-out" class="w-5 h-5"></i>
-            <span class="text-sm font-medium">Logout</span>
+            <span>Logout</span>
         </a>
     </div>
 </div>
 
 <!-- ============================================================
-     NAVBAR
-     ============================================================ -->
-<nav class="relative bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center h-14">
-            <div class="flex items-center space-x-4">
-                <a href="/dashboard">
-                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
-                </a>
-                
-                <div class="hidden md:flex items-center bg-gray-100 rounded-full px-4 py-1.5 w-64 transition-all focus-within:ring-2 focus-within:ring-blue-500 focus-within:bg-white">
-                    <i data-lucide="search" class="w-4 h-4 text-gray-400 mr-2"></i>
-                    <input type="text" id="searchInput" placeholder="Search profiles..." 
-                           class="bg-transparent border-none outline-none w-full text-sm text-gray-700 placeholder-gray-400"
-                           onkeydown="if(event.key === 'Enter') window.location.href='/search_profile?q='+encodeURIComponent(this.value)">
-                </div>
-            </div>
-            
-            <div class="flex items-center space-x-2">
-                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-gray-100 rounded-full transition-colors md:hidden" title="Search">
-                    <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
-                </button>
+TOP NAVBAR (sticky) - IDENTIQUE À PROFILE.HTML
+============================================================ -->
+<nav class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-black/5 px-4 h-14 flex items-center justify-between">
+    <button onclick="history.back()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Back">
+        <i data-lucide="arrow-left" class="w-5 h-5 text-gray-700"></i>
+    </button>
 
-                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
-                    <i data-lucide="message-circle" class="w-5 h-5"></i>
-                    <span id="nav-msg-badge" class="message-badge hidden">0</span>
-                </a>
+    <div class="flex-1 max-w-xs mx-3 relative">
+        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+        <input type="text" id="searchInput" placeholder="Search profiles..."
+               class="w-full bg-gray-100 rounded-full py-1.5 pl-9 pr-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition"
+               onkeydown="if(event.key==='Enter') performSearch()" />
+    </div>
 
-                <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
-                    <i data-lucide="bell" class="w-5 h-5"></i>
-                    <span id="notification-count" class="notification-badge hidden">0</span>
-                </button>
+    <div class="flex items-center space-x-2">
+        <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+            <i data-lucide="message-circle" class="w-5 h-5"></i>
+            <span id="nav-msg-badge" class="message-badge hidden">0</span>
+        </a>
 
-                <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                    <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
-                </button>
-            </div>
-        </div>
+        <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span id="notification-count" class="notification-badge hidden">0</span>
+        </button>
+
+        <button onclick="toggleSidebar()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Menu">
+            <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+        </button>
     </div>
 </nav>
 
 <!-- ============================================================
-     NOTIFICATIONS PANEL
-     ============================================================ -->
+NOTIFICATIONS PANEL
+============================================================ -->
 <div id="notifications-container"></div>
 
 <!-- ============================================================
-     MAIN CONTENT - PROFIL PUBLIC
-     ============================================================ -->
-<main class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    
-    <!-- ============================================================
-         BOUTON RETOUR
-         ============================================================ -->
-    <div class="mb-4">
+MAIN CONTENT - PROFIL PUBLIC (IDENTIQUE À PROFILE.HTML POUR LE STYLE)
+============================================================ -->
+<main class="max-w-5xl mx-auto px-4 py-4 space-y-5">
+
+    <!-- ==========================================================
+    BOUTON RETOUR
+    ========================================================== -->
+    <div class="mb-1">
         <button onclick="window.history.back()" class="btn-back">
             <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
         </button>
     </div>
 
-    <!-- ============================================================
-         EN-TÊTE DU PROFIL
-         ============================================================ -->
-    <div id="profile-header" class="profile-card overflow-hidden mb-6">
-        <div id="cover-image" class="cover-image-placeholder" style="background-image: linear-gradient(145deg, #b0c7db, #7f96b0);"></div>
-        
-        <div class="px-6 pb-6 relative">
-            <div class="flex items-end gap-4 -mt-12">
-                <div id="avatar-container">
-                    <img id="profile-avatar-img" src="" alt="Avatar" class="profile-avatar" style="display:none;">
-                    <div id="profile-avatar-placeholder" class="profile-avatar-placeholder">U</div>
+    <!-- ==========================================================
+    HERO LAYER (cover + avatar)
+    ========================================================== -->
+    <div class="relative profile-card overflow-hidden">
+        <!-- cover -->
+        <div id="cover-container" class="relative w-full aspect-[4/1] bg-gradient-to-r from-slate-300 to-slate-400">
+            <div id="cover-image" class="w-full h-full bg-cover bg-center" style="background-image:linear-gradient(145deg,#b0c7db,#7f96b0);"></div>
+        </div>
+
+        <!-- avatar -->
+        <div class="relative px-4 -mt-12 flex items-end gap-4 pb-3">
+            <div id="avatar-container">
+                <img id="profile-avatar-img" src="" alt="Avatar" class="w-20 h-20 rounded-full border-3 border-white object-cover bg-gray-200" style="display:none;" />
+                <div id="profile-avatar-placeholder" class="w-20 h-20 rounded-full border-3 border-white bg-gray-300 flex items-center justify-center text-3xl font-bold text-gray-600">U</div>
+            </div>
+
+            <!-- name + headline -->
+            <div class="flex-1 pt-6 pb-1">
+                <div class="flex items-center flex-wrap gap-2">
+                    <h1 id="profile-name" class="text-xl font-bold text-gray-900">Loading...</h1>
+                    <span id="vip-badge-container" class="hidden"><span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">VIP</span></span>
+                    <span id="platform-badge" class="bg-gray-800 text-white text-[10px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1"><i data-lucide="git-branch" class="w-3 h-3"></i><span id="platform-name">GitHub</span></span>
                 </div>
-                
-                <div class="flex-1 pt-6">
-                    <div class="flex items-center gap-3 flex-wrap">
-                        <h1 id="profile-name" class="text-2xl font-bold text-gray-900">Loading...</h1>
-                        <span id="vip-badge-container" style="display:none;">
-                            <span class="vip-badge">VIP</span>
-                        </span>
-                        <span id="platform-badge" class="platform-badge platform-github text-xs">
-                            <i data-lucide="git-branch" class="w-3 h-3 mr-1"></i>
-                            <span id="platform-name">GitHub</span>
-                        </span>
-                    </div>
-                    <p id="profile-headline" class="text-gray-600 text-base mt-1">Loading...</p>
-                    <div class="flex items-center gap-3 mt-1 flex-wrap">
-                        <span id="profile-location" class="text-gray-500 text-sm flex items-center gap-1">
-                            <i data-lucide="map-pin" class="w-4 h-4"></i>
-                            <span>Loading...</span>
-                        </span>
-                        <span id="profile-connections" class="text-blue-600 text-sm font-medium flex items-center gap-1">
-                            <i data-lucide="users" class="w-4 h-4"></i>
-                            <span id="connections-count">0</span> connections
-                        </span>
-                        <span id="presence-status" class="text-sm flex items-center gap-1">
-                            <span id="presence-dot" class="presence-dot offline"></span>
-                            <span id="presence-text">Offline</span>
-                        </span>
-                    </div>
-                    
-                    <div id="profile-actions" class="flex flex-wrap gap-3 mt-4">
-                        <!-- Les boutons seront générés dynamiquement -->
-                    </div>
+                <p id="profile-headline" class="text-gray-600 text-sm mt-0.5">Loading...</p>
+                <div class="flex items-center gap-3 mt-0.5 flex-wrap text-sm">
+                    <span id="profile-location" class="text-gray-500 flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>Loading...</span></span>
+                    <span id="profile-connections" class="text-blue-600 font-medium flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i><span id="connections-count">0</span> connections</span>
+                    <span id="presence-status" class="text-gray-500 flex items-center gap-1"><span id="presence-dot" class="w-2 h-2 rounded-full inline-block bg-gray-300"></span><span id="presence-text">Offline</span></span>
+                </div>
+
+                <!-- Actions -->
+                <div id="profile-actions" class="flex flex-wrap gap-3 mt-4">
+                    <!-- Les boutons seront générés dynamiquement -->
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- ============================================================
-         GRILLE DE CONTENU
-         ============================================================ -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- ==========================================================
+    GRILLE DE CONTENU (2 colonnes comme profile.html)
+    ========================================================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <!-- Colonne principale -->
-        <div class="lg:col-span-2 space-y-6">
+        <div class="lg:col-span-2 space-y-5">
             
-            <div id="about-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="user" class="w-5 h-5"></i>
-                    About
-                </h2>
+            <!-- ABOUT -->
+            <div id="about-section" class="profile-card p-4">
+                <div class="flex items-center gap-2 mb-2">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                    <h2 class="text-sm font-semibold text-gray-900">About</h2>
+                </div>
                 <p id="profile-bio" class="text-gray-700 text-sm leading-relaxed">Loading...</p>
             </div>
 
-            <div id="experience-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="briefcase" class="w-5 h-5"></i>
-                    Experience
-                </h2>
+            <!-- EXPERIENCE -->
+            <div id="experience-section" class="profile-card p-4">
+                <div class="flex items-center gap-2 mb-3">
+                    <i data-lucide="briefcase" class="w-4 h-4"></i>
+                    <h2 class="text-sm font-semibold text-gray-900">Experience</h2>
+                </div>
                 <div id="experience-list">
-                    <div class="loading-placeholder">Loading experiences...</div>
+                    <div class="text-sm text-gray-400">Loading experiences...</div>
                 </div>
             </div>
 
-            <div id="education-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
-                    Education
-                </h2>
+            <!-- EDUCATION -->
+            <div id="education-section" class="profile-card p-4">
+                <div class="flex items-center gap-2 mb-3">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    <h2 class="text-sm font-semibold text-gray-900">Education</h2>
+                </div>
                 <div id="education-list">
-                    <div class="loading-placeholder">Loading education...</div>
+                    <div class="text-sm text-gray-400">Loading education...</div>
                 </div>
             </div>
 
-            <div id="projects-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="hammer" class="w-5 h-5"></i>
-                    Generated Projects
-                </h2>
+            <!-- PROJECTS -->
+            <div id="projects-section" class="profile-card p-4">
+                <div class="flex items-center gap-2 mb-3">
+                    <i data-lucide="hammer" class="w-4 h-4"></i>
+                    <h2 class="text-sm font-semibold text-gray-900">Generated Projects</h2>
+                </div>
                 <div id="projects-list">
-                    <div class="loading-placeholder">Loading projects...</div>
+                    <div class="text-sm text-gray-400">Loading projects...</div>
                 </div>
             </div>
 
-            <div id="recommendations-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="star" class="w-5 h-5"></i>
-                    Recommendations
-                </h2>
+            <!-- RECOMMENDATIONS -->
+            <div id="recommendations-section" class="profile-card p-4">
+                <div class="flex items-center gap-2 mb-3">
+                    <i data-lucide="star" class="w-4 h-4"></i>
+                    <h2 class="text-sm font-semibold text-gray-900">Recommendations</h2>
+                </div>
                 <div id="recommendations-list">
-                    <div class="loading-placeholder">Loading recommendations...</div>
+                    <div class="text-sm text-gray-400">Loading recommendations...</div>
                 </div>
             </div>
         </div>
 
         <!-- Colonne latérale -->
-        <div class="space-y-6">
+        <div class="space-y-5">
             
-            <div id="skills-section" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="cpu" class="w-5 h-5"></i>
-                    Skills
-                </h2>
+            <!-- SKILLS -->
+            <div id="skills-section" class="profile-card p-4">
+                <div class="flex items-center gap-2 mb-3">
+                    <i data-lucide="cpu" class="w-4 h-4"></i>
+                    <h2 class="text-sm font-semibold text-gray-900">Skills</h2>
+                </div>
                 <div id="skills-list">
-                    <div class="loading-placeholder">Loading skills...</div>
+                    <div class="text-sm text-gray-400">Loading skills...</div>
                 </div>
             </div>
 
-            <div id="people-also-viewed" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="users" class="w-5 h-5"></i>
-                    People also viewed
-                </h2>
+            <!-- PEOPLE ALSO VIEWED -->
+            <div id="people-also-viewed" class="profile-card p-4">
+                <div class="flex items-center gap-2 mb-3">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <h2 class="text-sm font-semibold text-gray-900">People also viewed</h2>
+                </div>
                 <div id="people-list">
-                    <div class="loading-placeholder">Loading suggestions...</div>
+                    <div class="text-sm text-gray-400">Loading suggestions...</div>
                 </div>
             </div>
 
-            <div id="network-info" class="profile-card p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="network" class="w-5 h-5"></i>
-                    Network
-                </h2>
+            <!-- NETWORK INFO -->
+            <div id="network-info" class="profile-card p-4">
+                <div class="flex items-center gap-2 mb-3">
+                    <i data-lucide="network" class="w-4 h-4"></i>
+                    <h2 class="text-sm font-semibold text-gray-900">Network</h2>
+                </div>
                 <div id="network-content">
-                    <div class="loading-placeholder">Loading network info...</div>
+                    <div class="text-sm text-gray-400">Loading network info...</div>
                 </div>
             </div>
         </div>
     </div>
+
 </main>
 
 <!-- ============================================================
-     FOOTER
-     ============================================================ -->
-<footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center">
-            <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
-        </div>
-    </div>
-</footer>
+BOTTOM NAVIGATION - IDENTIQUE À PROFILE.HTML
+============================================================ -->
+<nav class="bottom-nav" id="bottomNav">
+    <a href="/dashboard" class="active"><i data-lucide="home"></i><span>Home</span></a>
+    <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="nav-msg-badge-bottom" class="nav-badge hidden">0</span></a>
+    <a href="/explore"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+    <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+</nav>
 
 <!-- ============================================================
-     INCLUSION DU PANEL DE NOTIFICATIONS
-     ============================================================ -->
+TOAST CONTAINER
+============================================================ -->
+<div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+<!-- ============================================================
+INCLUSION DU PANEL DE NOTIFICATIONS
+============================================================ -->
 {% include 'notifications_panel.html' %}
 
 <!-- ============================================================
-     JAVASCRIPT - LOGIQUE COMPLÈTE
-     ============================================================ -->
+JAVASCRIPT - LOGIQUE COMPLÈTE
+============================================================ -->
 <script>
     // ============================================================
     // CONFIGURATION
@@ -948,11 +980,11 @@
         document.getElementById('sidebarOverlay').classList.toggle('open');
         setTimeout(reinitLucide, 100);
     }
+
     function closeSidebar() {
         document.getElementById('sidebar').classList.remove('open');
         document.getElementById('sidebarOverlay').classList.remove('open');
     }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
 
     // ============================================================
     // LUCIDE INIT
@@ -962,6 +994,38 @@
     }
     function initLucide() {
         if (window.lucide) lucide.createIcons();
+    }
+
+    // ============================================================
+    // SEARCH
+    // ============================================================
+    function performSearch() {
+        const query = document.getElementById('searchInput')?.value?.trim();
+        if (query && query.length >= 2) {
+            window.location.href = '/search_profile?q=' + encodeURIComponent(query);
+        } else if (query) {
+            showToast('Please enter at least 2 characters to search.', 'error');
+        }
+    }
+
+    // ============================================================
+    // TOAST
+    // ============================================================
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s';
+            setTimeout(() => toast.remove(), 300);
+        }, 4000);
+    }
+
+    function showError(message) {
+        showToast(message, 'error');
     }
 
     // ============================================================
@@ -1009,11 +1073,10 @@
     }
 
     // ============================================================
-    // AFFICHAGE DU PROFIL
+    // AFFICHAGE DU PROFIL - AVEC URLs BYTEA
     // ============================================================
     function renderProfile(profile) {
-        // ========== EN-TÊTE ==========
-        // Couverture
+        // ========== COUVERTURE ==========
         const coverEl = document.getElementById('cover-image');
         if (profile.cover_image_url) {
             coverEl.style.backgroundImage = `url('${profile.cover_image_url}')`;
@@ -1023,7 +1086,7 @@
             coverEl.classList.remove('has-cover');
         }
 
-        // Avatar
+        // ========== AVATAR ==========
         const avatarImg = document.getElementById('profile-avatar-img');
         const avatarPlaceholder = document.getElementById('profile-avatar-placeholder');
         if (profile.avatar_url) {
@@ -1036,10 +1099,10 @@
             avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
         }
 
-        // Nom
+        // ========== NOM ==========
         document.getElementById('profile-name').textContent = profile.name || 'User';
 
-        // VIP Badge
+        // ========== VIP BADGE ==========
         const vipBadge = document.getElementById('vip-badge-container');
         if (profile.is_vip) {
             vipBadge.style.display = 'inline';
@@ -1047,28 +1110,28 @@
             vipBadge.style.display = 'none';
         }
 
-        // Platform
+        // ========== PLATFORM ==========
         const platformName = document.getElementById('platform-name');
         const platformBadge = document.getElementById('platform-badge');
         if (profile.platform) {
             platformName.textContent = profile.platform.charAt(0).toUpperCase() + profile.platform.slice(1);
-            platformBadge.className = `platform-badge platform-${profile.platform} text-xs`;
+            platformBadge.className = `bg-gray-800 text-white text-[10px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1`;
         }
 
-        // Headline
+        // ========== HEADLINE ==========
         document.getElementById('profile-headline').textContent = profile.headline || profile.bio || 'No headline set';
 
-        // Location
+        // ========== LOCATION ==========
         document.getElementById('profile-location').querySelector('span').textContent = profile.location || 'Location not set';
 
-        // Connections
+        // ========== CONNECTIONS ==========
         document.getElementById('connections-count').textContent = profile.connections_count || 0;
 
-        // Présence
+        // ========== PRÉSENCE ==========
         const presenceDot = document.getElementById('presence-dot');
         const presenceText = document.getElementById('presence-text');
         const status = profile.presence_status || 'offline';
-        presenceDot.className = `presence-dot ${status}`;
+        presenceDot.className = `w-2 h-2 rounded-full inline-block ${status === 'online' ? 'bg-green-500' : status === 'away' ? 'bg-amber-400' : 'bg-gray-300'}`;
         presenceText.textContent = status.charAt(0).toUpperCase() + status.slice(1);
 
         // ========== ACTIONS ==========
@@ -1077,7 +1140,7 @@
         // ========== ABOUT ==========
         document.getElementById('profile-bio').textContent = profile.bio || 'No bio provided yet.';
 
-        // ========== EXPERIENCE ==========
+        // ========== EXPERIENCES ==========
         renderExperiences(profile.experiences || []);
 
         // ========== EDUCATION ==========
@@ -1086,7 +1149,7 @@
         // ========== PROJECTS ==========
         renderProjects(profile.projects || []);
 
-        // ========== RECOMMENDATIONS ==========
+        // ========== RECOMMANDATIONS ==========
         renderRecommendations(profile.recommendations || []);
 
         // ========== SKILLS ==========
@@ -1130,7 +1193,7 @@
                 if (profile.id) {
                     window.location.href = `/messages?user=${profile.id}`;
                 } else {
-                    alert('User ID not available');
+                    showToast('User ID not available', 'error');
                 }
             };
             actionsContainer.appendChild(msgBtn);
@@ -1170,7 +1233,6 @@
             
             if (data.success) {
                 showToast('Connection request sent successfully!', 'success');
-                // Recharger le profil
                 loadProfile(profileUserId);
             } else {
                 showToast('Error: ' + (data.error || 'Could not send connection request'), 'error');
@@ -1187,7 +1249,7 @@
     function renderExperiences(experiences) {
         const container = document.getElementById('experience-list');
         if (!experiences || experiences.length === 0) {
-            container.innerHTML = `<div class="empty-state">No experiences added yet.</div>`;
+            container.innerHTML = `<div class="text-sm text-gray-400">No experiences added yet.</div>`;
             return;
         }
 
@@ -1196,12 +1258,12 @@
             const dateRange = formatDateRange(exp.start_date, exp.end_date, exp.is_current);
             const logoContent = exp.company_logo_url 
                 ? `<img src="${exp.company_logo_url}" alt="${exp.company}">` 
-                : `<i data-lucide="building" class="w-5 h-5"></i>`;
+                : `<i data-lucide="building" class="w-4 h-4"></i>`;
             
             html += `
                 <div class="exp-item">
                     <div class="exp-logo">${logoContent}</div>
-                    <div class="exp-content">
+                    <div class="flex-1">
                         <div class="exp-title">${exp.title || 'Position'}</div>
                         <div class="exp-company">${exp.company || 'Company'} ${exp.is_current ? '· <span class="text-green-600 font-medium">Current</span>' : ''}</div>
                         <div class="exp-date">${dateRange}</div>
@@ -1221,7 +1283,7 @@
     function renderEducations(educations) {
         const container = document.getElementById('education-list');
         if (!educations || educations.length === 0) {
-            container.innerHTML = `<div class="empty-state">No education added yet.</div>`;
+            container.innerHTML = `<div class="text-sm text-gray-400">No education added yet.</div>`;
             return;
         }
 
@@ -1230,8 +1292,8 @@
             const dateRange = formatDateRange(edu.start_date, edu.end_date, edu.is_current);
             html += `
                 <div class="exp-item">
-                    <div class="exp-logo"><i data-lucide="graduation-cap" class="w-5 h-5"></i></div>
-                    <div class="exp-content">
+                    <div class="exp-logo"><i data-lucide="graduation-cap" class="w-4 h-4"></i></div>
+                    <div class="flex-1">
                         <div class="exp-title">${edu.degree || 'Degree'} ${edu.field_of_study ? `· ${edu.field_of_study}` : ''}</div>
                         <div class="exp-company">${edu.school || 'School'} ${edu.is_current ? '· <span class="text-green-600 font-medium">Current</span>' : ''}</div>
                         <div class="exp-date">${dateRange}</div>
@@ -1251,7 +1313,7 @@
     function renderProjects(projects) {
         const container = document.getElementById('projects-list');
         if (!projects || projects.length === 0) {
-            container.innerHTML = `<div class="empty-state">No generated projects yet.</div>`;
+            container.innerHTML = `<div class="text-sm text-gray-400">No generated projects yet.</div>`;
             return;
         }
 
@@ -1277,7 +1339,7 @@
     function renderRecommendations(recommendations) {
         const container = document.getElementById('recommendations-list');
         if (!recommendations || recommendations.length === 0) {
-            container.innerHTML = `<div class="empty-state">No recommendations yet.</div>`;
+            container.innerHTML = `<div class="text-sm text-gray-400">No recommendations yet.</div>`;
             return;
         }
 
@@ -1285,8 +1347,8 @@
         recommendations.forEach(rec => {
             const author = rec.from_user?.name || 'Unknown';
             html += `
-                <div class="rec-item">
-                    <span class="rec-author">${author}</span>
+                <div class="py-1.5 border-b border-gray-100 last:border-0 text-sm">
+                    <span class="font-medium">${author}</span>
                     <span class="text-gray-600">— “${rec.content}”</span>
                 </div>
             `;
@@ -1301,7 +1363,7 @@
     function renderSkills(skills) {
         const container = document.getElementById('skills-list');
         if (!skills || skills.length === 0) {
-            container.innerHTML = `<div class="empty-state">No skills added yet.</div>`;
+            container.innerHTML = `<div class="text-sm text-gray-400">No skills added yet.</div>`;
             return;
         }
 
@@ -1324,14 +1386,15 @@
     function renderPeopleAlsoViewed(people) {
         const container = document.getElementById('people-list');
         if (!people || people.length === 0) {
-            container.innerHTML = `<div class="empty-state">No suggestions available.</div>`;
+            container.innerHTML = `<div class="text-sm text-gray-400">No suggestions available.</div>`;
             return;
         }
 
         let html = '';
         people.forEach(person => {
-            const avatarContent = person.avatar_url 
-                ? `<img src="${person.avatar_url}" alt="${person.name}" class="w-10 h-10 rounded-full">`
+            const avatarUrl = person.id ? `/api/profile/avatar/${person.id}` : person.avatar_url;
+            const avatarContent = avatarUrl 
+                ? `<img src="${avatarUrl}" alt="${person.name}" class="w-10 h-10 rounded-full">`
                 : `<div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 font-bold text-sm">${(person.name || 'U')[0]}</div>`;
             
             html += `
@@ -1360,7 +1423,7 @@
         let html = '';
         if (mutualConnections > 0) {
             html += `
-                <div class="flex items-center gap-2 text-sm text-gray-600 mb-2">
+                <div class="flex items-center gap-2 text-sm text-gray-600 mb-1">
                     <i data-lucide="users" class="w-4 h-4 text-blue-600"></i>
                     <span>${mutualConnections} mutual connection${mutualConnections > 1 ? 's' : ''}</span>
                 </div>
@@ -1389,8 +1452,9 @@
         const avatarImg = document.getElementById('sidebar-avatar');
         const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
         
-        if (profile.avatar_url) {
-            avatarImg.src = profile.avatar_url;
+        const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : profile.avatar_url;
+        if (avatarUrl && profile.id) {
+            avatarImg.src = avatarUrl;
             avatarImg.style.display = 'block';
             avatarPlaceholder.style.display = 'none';
         } else {
@@ -1413,11 +1477,16 @@
             if (data.success) {
                 const count = data.count;
                 const navBadge = document.getElementById('nav-msg-badge');
+                const navBadgeBottom = document.getElementById('nav-msg-badge-bottom');
                 const sidebarBadge = document.getElementById('sidebar-msg-badge');
                 
                 if (navBadge) {
                     navBadge.textContent = count > 0 ? count : '0';
                     navBadge.classList.toggle('hidden', count === 0);
+                }
+                if (navBadgeBottom) {
+                    navBadgeBottom.textContent = count > 0 ? count : '0';
+                    navBadgeBottom.classList.toggle('hidden', count === 0);
                 }
                 if (sidebarBadge) {
                     sidebarBadge.textContent = count > 0 ? count : '0';
@@ -1430,31 +1499,9 @@
     }
 
     // ============================================================
-    // TOAST / ERROR
-    // ============================================================
-    function showToast(message, type = 'info') {
-        const colors = { success: '#22c55e', error: '#ef4444', info: '#3b82f6' };
-        const toast = document.createElement('div');
-        toast.className = `toast toast-${type}`;
-        toast.style.background = colors[type] || colors.info;
-        toast.textContent = message;
-        document.body.appendChild(toast);
-        setTimeout(() => {
-            toast.style.opacity = '0';
-            toast.style.transition = 'opacity 0.3s';
-            setTimeout(() => toast.remove(), 300);
-        }, 4000);
-    }
-
-    function showError(message) {
-        showToast(message, 'error');
-    }
-
-    // ============================================================
     // INITIALISATION
     // ============================================================
     window.addEventListener('DOMContentLoaded', () => {
-        // Récupérer l'ID depuis l'URL
         const pathParts = window.location.pathname.split('/');
         let userId = null;
         
@@ -1480,6 +1527,11 @@
         setTimeout(initLucide, 50);
     });
     observer.observe(document.body, { childList: true, subtree: true });
+
+    // Close sidebar on escape
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeSidebar();
+    });
 </script>
 
 </body>
