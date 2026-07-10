@@ -325,7 +325,7 @@
         }
 
         /* ============================================================
-           BOUTON + - DESCENDU À 110px
+           BOUTON + - VISIBLE UNIQUEMENT QUAND AUCUNE CONVERSATION EST OUVERTE
            ============================================================ */
         #newChatFab {
             position:fixed;
@@ -344,6 +344,8 @@
             cursor:pointer;
             transition:all 0.3s ease;
             border:none;
+            opacity:1;
+            transform:scale(1);
         }
         #newChatFab:hover {
             transform:scale(1.08);
@@ -356,6 +358,11 @@
         #newChatFab i {
             width:28px;
             height:28px;
+        }
+        #newChatFab.hidden {
+            opacity:0;
+            transform:scale(0.8);
+            pointer-events:none;
         }
 
         /* Responsive mobile */
@@ -448,7 +455,7 @@
         }
 
         /* ============================================================
-           TOP NAVBAR - IDENTIQUE À PROFILE.HTML
+           TOP NAVBAR
            ============================================================ */
         .top-navbar {
             background: rgba(255,255,255,0.9);
@@ -574,9 +581,110 @@
         }
         .nav-badge-icon .badge-dot.hidden { display: none; }
 
-        @media (max-width:640px) {
-            .top-navbar .nav-center {
-                max-width: 180px;
+        /* ============================================================
+           ZONE DE SAISIE EN BAS - CORRIGÉE
+           ============================================================ */
+        .chat-input-footer {
+            flex-shrink: 0;
+            background: white;
+            border-top: 1px solid rgba(0,0,0,0.08);
+            padding: 8px 12px 12px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
+            z-index: 10;
+            width: 100%;
+        }
+        .chat-input-footer .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f4f2ee;
+            border-radius: 30px;
+            padding: 4px 4px 4px 16px;
+            border: 1px solid #e5e7eb;
+            transition: all 0.2s;
+        }
+        .chat-input-footer .input-wrapper:focus-within {
+            border-color: #0a66c2;
+            box-shadow: 0 0 0 2px rgba(10,102,194,0.15);
+            background: white;
+        }
+        .chat-input-footer .input-wrapper input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 8px 0;
+            font-size: 14px;
+            outline: none;
+            min-width: 0;
+            color: #1f2937;
+        }
+        .chat-input-footer .input-wrapper input::placeholder {
+            color: #9ca3af;
+        }
+        .chat-input-footer .input-wrapper input:disabled {
+            opacity: 0.5;
+        }
+        .chat-input-footer .input-wrapper .attach-btn {
+            background: transparent;
+            border: none;
+            color: #6b7280;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .chat-input-footer .input-wrapper .attach-btn:hover {
+            background: rgba(0,0,0,0.05);
+            color: #374151;
+        }
+        .chat-input-footer .input-wrapper .send-btn {
+            background: #0a66c2;
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .chat-input-footer .input-wrapper .send-btn:hover:not(:disabled) {
+            background: #004182;
+            transform: scale(1.05);
+        }
+        .chat-input-footer .input-wrapper .send-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .chat-input-footer .input-wrapper .send-btn i {
+            width: 18px;
+            height: 18px;
+        }
+
+        @media (max-width:768px) {
+            .chat-input-footer {
+                padding: 6px 10px 10px;
+            }
+            .chat-input-footer .input-wrapper {
+                padding: 2px 2px 2px 12px;
+            }
+            .chat-input-footer .input-wrapper .send-btn {
+                width: 36px;
+                height: 36px;
+            }
+        }
+
+        @media (max-width:480px) {
+            .chat-input-footer .input-wrapper input {
+                font-size: 13px;
+                padding: 6px 0;
             }
         }
     </style>
@@ -715,23 +823,20 @@
     </div>
 
     <!-- ============================================================
-    TOP NAVBAR - IDENTIQUE À PROFILE.HTML
+    TOP NAVBAR
     ============================================================ -->
     <nav class="top-navbar" id="topNavbar">
-        <!-- Gauche : Flèche retour -->
         <div class="nav-left">
             <button onclick="history.back()" class="nav-back" aria-label="Back">
                 <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
         </div>
 
-        <!-- Centre : Barre de recherche (recherche conversations) -->
         <div class="nav-center">
             <i data-lucide="search" class="search-icon"></i>
             <input type="text" id="searchInput" placeholder="Search conversations..." />
         </div>
 
-        <!-- Droite : Messages + Notifications + Menu -->
         <div class="nav-right">
             <a href="/messages" class="nav-btn nav-badge-icon" title="Messages">
                 <i data-lucide="message-circle" class="w-5 h-5"></i>
@@ -756,11 +861,11 @@
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-    MAIN MESSAGING LAYOUT - SANS LA BARRE DE RECHERCHE DANS LE PANNEAU GAUCHE
+    MAIN MESSAGING LAYOUT
     ============================================================ -->
     <div class="flex h-[calc(100dvh-56px)] bg-[#f4f2ee] overflow-hidden">
 
-        <!-- LEFT PANEL: Conversations (sans la barre de recherche) -->
+        <!-- LEFT PANEL: Conversations -->
         <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all h-full" id="leftPanel">
             <div class="contact-scroll flex-1" id="contactList">
                 <div class="flex items-center justify-center h-full text-gray-400 text-sm">
@@ -808,22 +913,26 @@
                 </div>
             </div>
 
-            <!-- Input -->
-            <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0 z-10 shadow-md">
-                <input type="file" id="fileImport" class="hidden">
-                <button id="importBtn" class="text-gray-500 hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100" title="Attach a file">
-                    <i data-lucide="paperclip" class="w-5 h-5"></i>
-                </button>
-                <input type="text" id="messageInput" placeholder="Write a message..." class="flex-1 py-2 px-4 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm" disabled>
-                <button id="sendBtn" class="bg-[#0a66c2] text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-[#004182] transition shadow-sm flex-shrink-0" title="Send message" disabled>
-                    <i data-lucide="send" class="w-4 h-4"></i>
-                </button>
+            <!-- ============================================================
+            ZONE DE SAISIE EN BAS - CORRIGÉE ET BIEN INTÉGRÉE
+            ============================================================ -->
+            <div class="chat-input-footer" id="chatInputFooter">
+                <div class="input-wrapper">
+                    <button id="importBtn" class="attach-btn" title="Attach a file">
+                        <i data-lucide="paperclip" class="w-5 h-5"></i>
+                    </button>
+                    <input type="text" id="messageInput" placeholder="Write a message..." disabled />
+                    <button id="sendBtn" class="send-btn" title="Send message" disabled>
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <input type="file" id="fileImport" class="hidden" />
             </div>
         </div>
     </div>
 
     <!-- ============================================================
-    BOUTON + - DESCENDU À 110px
+    BOUTON + - SE CACHE QUAND UNE CONVERSATION EST OUVERTE
     ============================================================ -->
     <button id="newChatFab" onclick="openNewChatModal()" title="New Message">
         <i data-lucide="plus" class="w-7 h-7"></i>
@@ -908,6 +1017,7 @@
             const sidebarAvatarImg = document.getElementById('sidebar-avatar-img');
             const sidebarAvatarFallback = document.getElementById('sidebar-avatar-fallback');
             const topNavbar = document.getElementById('topNavbar');
+            const chatInputFooter = document.getElementById('chatInputFooter');
 
             // ============================================================
             // STATE
@@ -951,14 +1061,31 @@
             document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
 
             // ============================================================
-            // TOP NAVBAR VISIBILITY - Masque/affiche selon l'état de la conversation
+            // UI VISIBILITY FUNCTIONS
             // ============================================================
-            function updateTopNavbar(conversationOpen) {
+            function updateUIForConversation(conversationOpen) {
+                // Top navbar
                 if (conversationOpen) {
                     topNavbar.classList.add('hidden');
                 } else {
                     topNavbar.classList.remove('hidden');
                 }
+
+                // Bottom nav
+                if (conversationOpen) {
+                    bottomNav.classList.add('hidden');
+                } else {
+                    bottomNav.classList.remove('hidden');
+                }
+
+                // Bouton +
+                if (conversationOpen) {
+                    newChatFab.classList.add('hidden');
+                } else {
+                    newChatFab.classList.remove('hidden');
+                }
+
+                isChatOpen = conversationOpen;
             }
 
             // ============================================================
@@ -990,18 +1117,6 @@
 
             function loadChatAvatar(userId, name) {
                 loadAvatar(userId, chatAvatarImg, chatAvatarFallback, name);
-            }
-
-            // ============================================================
-            // BOTTOM NAV
-            // ============================================================
-            function updateBottomNav(chatOpen) {
-                isChatOpen = chatOpen;
-                if (chatOpen) {
-                    bottomNav.classList.add('hidden');
-                } else {
-                    bottomNav.classList.remove('hidden');
-                }
             }
 
             // ============================================================
@@ -1139,7 +1254,7 @@
             }
 
             // ============================================================
-            // SELECT CONVERSATION - CACHE LA TOP NAVBAR
+            // SELECT CONVERSATION
             // ============================================================
             async function selectConversation(uuid) {
                 if (uuid === currentConversationUuid) return;
@@ -1160,10 +1275,8 @@
 
                 renderConversationList(searchInput.value);
 
-                // Cacher la bottom nav
-                updateBottomNav(true);
-                // Cacher la top navbar (barre de recherche)
-                updateTopNavbar(true);
+                // Mettre à jour l'UI : masquer top navbar, bottom nav et bouton +
+                updateUIForConversation(true);
 
                 if (isMobile) {
                     leftPanel.classList.add('hide-mobile');
@@ -1569,7 +1682,7 @@
             }
 
             // ============================================================
-            // BACK BUTTON - AFFICHE LA TOP NAVBAR
+            // BACK BUTTON - RETOUR À LA LISTE
             // ============================================================
             function goBackToConversations() {
                 leftPanel.classList.remove('hide-mobile');
@@ -1592,9 +1705,9 @@
                     </div>
                 `;
                 setTimeout(initLucide, 50);
-                updateBottomNav(false);
-                // Afficher la top navbar (barre de recherche)
-                updateTopNavbar(false);
+                
+                // Afficher la top navbar, bottom nav et bouton +
+                updateUIForConversation(false);
                 renderConversationList(searchInput.value);
             }
 
@@ -1685,9 +1798,9 @@
                 chatAvatarFallback.textContent = '?';
 
                 await updateUnreadBadge();
-                updateBottomNav(false);
-                // Top navbar visible par défaut
-                updateTopNavbar(false);
+                
+                // UI par défaut : pas de conversation ouverte
+                updateUIForConversation(false);
 
                 setTimeout(initLucide, 100);
 
