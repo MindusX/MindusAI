@@ -365,7 +365,6 @@
             pointer-events:none;
         }
 
-        /* Responsive mobile */
         @media (max-width:768px) {
             #newChatFab {
                 bottom:100px;
@@ -377,25 +376,6 @@
                 width:24px;
                 height:24px;
             }
-            .left-panel {
-                width:100% !important;
-                max-width:100% !important;
-                flex:0 0 100% !important;
-                height:100%;
-            }
-            .right-panel {
-                display:none;
-                width:100% !important;
-                flex:0 0 100% !important;
-                max-width:100% !important;
-                height:100%;
-            }
-            .right-panel.active-mobile {
-                display:flex !important;
-                flex-direction:column;
-            }
-            .back-btn { display:inline-block !important; }
-            .left-panel.hide-mobile { display:none !important; }
             .sidebar { width:300px; right:-340px; padding:1.5rem 1rem; }
         }
 
@@ -412,8 +392,6 @@
             }
             .sidebar { width:280px; right:-300px; padding:1rem 0.75rem; }
         }
-
-        .back-btn { display:none; }
 
         /* ============================================================
            AVATAR IMAGE STYLES
@@ -448,10 +426,6 @@
         .avatar-container.small {
             width:40px;
             height:40px;
-        }
-        .avatar-container.large {
-            width:56px;
-            height:56px;
         }
 
         /* ============================================================
@@ -555,9 +529,6 @@
             height: 20px;
         }
 
-        /* ============================================================
-           BADGE DANS LA NAVBAR
-           ============================================================ */
         .nav-badge-icon {
             position: relative;
         }
@@ -582,7 +553,64 @@
         .nav-badge-icon .badge-dot.hidden { display: none; }
 
         /* ============================================================
-           ZONE DE SAISIE EN BAS - CORRIGÉE
+           MAIN LAYOUT - CORRIGÉ POUR QUE LA ZONE DE SAISIE SOIT EN BAS
+           ============================================================ */
+        .messages-main {
+            display: flex;
+            height: calc(100dvh - 56px);
+            background: #f4f2ee;
+            overflow: hidden;
+        }
+
+        /* LEFT PANEL */
+        .left-panel {
+            background: white;
+            border-right: 1px solid rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 35%;
+            flex-shrink: 0;
+            height: 100%;
+            transition: all 0.3s ease;
+        }
+        .left-panel .contact-scroll {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        /* RIGHT PANEL - CHAT */
+        .right-panel {
+            flex: 1;
+            background: #f4f2ee;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            height: 100%;
+        }
+
+        /* Chat header */
+        .chat-header {
+            flex-shrink: 0;
+            background: white;
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+
+        /* Messages container - prend tout l'espace disponible */
+        .msg-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            background: #f4f2ee;
+        }
+
+        /* ============================================================
+           ZONE DE SAISIE - CORRIGÉE POUR RESTER EN BAS
            ============================================================ */
         .chat-input-footer {
             flex-shrink: 0;
@@ -590,9 +618,8 @@
             border-top: 1px solid rgba(0,0,0,0.08);
             padding: 10px 16px 16px;
             box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
-            z-index: 10;
             width: 100%;
-            margin-top: auto;
+            margin-top: 0;
         }
         .chat-input-footer .input-wrapper {
             display: flex;
@@ -682,6 +709,19 @@
                 width: 38px;
                 height: 38px;
             }
+            .left-panel {
+                max-width: 100%;
+                width: 100%;
+            }
+            .right-panel {
+                display: none;
+            }
+            .right-panel.active-mobile {
+                display: flex !important;
+                flex-direction: column;
+            }
+            .left-panel.hide-mobile { display:none !important; }
+            .back-btn { display:inline-block !important; }
         }
 
         @media (max-width:480px) {
@@ -694,6 +734,9 @@
                 height: 36px;
             }
         }
+
+        .back-btn { display:none; }
+        .back-btn.show { display:inline-block !important; }
     </style>
 </head>
 <body>
@@ -765,28 +808,23 @@
                     <i data-lucide="user" class="w-5 h-5"></i>
                     <span>My Profile</span>
                 </a>
-
                 <a href="/profile/settings" class="sidebar-link">
                     <i data-lucide="settings" class="w-5 h-5"></i>
                     <span>Profile Settings</span>
                 </a>
-
                 <a href="/search_profile" class="sidebar-link">
                     <i data-lucide="search" class="w-5 h-5"></i>
                     <span>Search Profiles</span>
                 </a>
-
                 <a href="/messages" class="sidebar-link active-link">
                     <i data-lucide="message-circle" class="w-5 h-5"></i>
                     <span>Messages</span>
                     <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
                 </a>
-
                 <a href="/contact" class="sidebar-link">
                     <i data-lucide="mail" class="w-5 h-5"></i>
                     <span>Contact Support</span>
                 </a>
-
                 <a href="/admin" class="sidebar-link">
                     <i data-lucide="shield" class="w-5 h-5"></i>
                     <span>Admin Panel</span>
@@ -868,13 +906,13 @@
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-    MAIN MESSAGING LAYOUT
+    MAIN MESSAGING LAYOUT - STRUCTURE CORRIGÉE
     ============================================================ -->
-    <div class="flex h-[calc(100dvh-56px)] bg-[#f4f2ee] overflow-hidden">
+    <div class="messages-main">
 
         <!-- LEFT PANEL: Conversations -->
-        <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all h-full" id="leftPanel">
-            <div class="contact-scroll flex-1" id="contactList">
+        <div class="left-panel" id="leftPanel">
+            <div class="contact-scroll" id="contactList">
                 <div class="flex items-center justify-center h-full text-gray-400 text-sm">
                     <i data-lucide="loader-circle" class="w-4 h-4 mr-2 animate-spin"></i> Loading conversations...
                 </div>
@@ -882,9 +920,9 @@
         </div>
 
         <!-- RIGHT PANEL: Chat -->
-        <div class="right-panel flex-1 bg-[#f4f2ee] flex flex-col min-w-0 h-full" id="rightPanel">
+        <div class="right-panel" id="rightPanel">
             <!-- Chat Header -->
-            <div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200/80 flex-shrink-0 shadow-sm">
+            <div class="chat-header">
                 <div class="flex items-center gap-3 min-w-0">
                     <button id="backBtn" class="back-btn text-gray-600 hover:text-[#0a66c2] text-xl mr-1">
                         <i data-lucide="arrow-left" class="w-5 h-5"></i>
@@ -912,7 +950,7 @@
             </div>
 
             <!-- Messages -->
-            <div class="msg-scroll flex-1 p-4 space-y-3 bg-[#f4f2ee]" id="messageContainer">
+            <div class="msg-scroll" id="messageContainer">
                 <div class="text-center text-gray-400 text-sm py-10">
                     <i data-lucide="inbox" class="w-12 h-12 block mx-auto mb-3 text-gray-300"></i>
                     <p class="font-medium text-gray-600">No conversation selected</p>
@@ -939,7 +977,7 @@
     </div>
 
     <!-- ============================================================
-    BOUTON + - SE CACHE QUAND UNE CONVERSATION EST OUVERTE
+    BOUTON +
     ============================================================ -->
     <button id="newChatFab" onclick="openNewChatModal()" title="New Message">
         <i data-lucide="plus" class="w-7 h-7"></i>
@@ -1003,7 +1041,6 @@
             const chatStatusDot = document.getElementById('chatStatusDot');
             const chatAvatarImg = document.getElementById('chat-avatar-img');
             const chatAvatarFallback = document.getElementById('chat-avatar-fallback');
-            const chatAvatarWrapper = document.getElementById('chat-avatar-wrapper');
             const messageInput = document.getElementById('messageInput');
             const sendBtn = document.getElementById('sendBtn');
             const backBtn = document.getElementById('backBtn');
@@ -1024,7 +1061,6 @@
             const sidebarAvatarImg = document.getElementById('sidebar-avatar-img');
             const sidebarAvatarFallback = document.getElementById('sidebar-avatar-fallback');
             const topNavbar = document.getElementById('topNavbar');
-            const chatInputFooter = document.getElementById('chatInputFooter');
 
             // ============================================================
             // STATE
@@ -1071,27 +1107,17 @@
             // UI VISIBILITY FUNCTIONS
             // ============================================================
             function updateUIForConversation(conversationOpen) {
-                // Top navbar
                 if (conversationOpen) {
                     topNavbar.classList.add('hidden');
+                    bottomNav.classList.add('hidden');
+                    newChatFab.classList.add('hidden');
+                    document.querySelector('.back-btn').classList.add('show');
                 } else {
                     topNavbar.classList.remove('hidden');
-                }
-
-                // Bottom nav
-                if (conversationOpen) {
-                    bottomNav.classList.add('hidden');
-                } else {
                     bottomNav.classList.remove('hidden');
-                }
-
-                // Bouton +
-                if (conversationOpen) {
-                    newChatFab.classList.add('hidden');
-                } else {
                     newChatFab.classList.remove('hidden');
+                    document.querySelector('.back-btn').classList.remove('show');
                 }
-
                 isChatOpen = conversationOpen;
             }
 
@@ -1105,12 +1131,10 @@
                     fallbackElement.textContent = (name || 'U')[0].toUpperCase();
                     return;
                 }
-                
                 const avatarUrl = `/api/profile/avatar/${userId}`;
                 imgElement.src = avatarUrl;
                 imgElement.style.display = 'block';
                 fallbackElement.style.display = 'none';
-                
                 imgElement.onerror = function() {
                     imgElement.style.display = 'none';
                     fallbackElement.style.display = 'flex';
@@ -1282,7 +1306,6 @@
 
                 renderConversationList(searchInput.value);
 
-                // Mettre à jour l'UI : masquer top navbar, bottom nav et bouton +
                 updateUIForConversation(true);
 
                 if (isMobile) {
@@ -1294,7 +1317,6 @@
             function updateChatHeader(conv) {
                 const other = conv.other_user || { name: 'Unknown', username: 'unknown' };
                 chatName.textContent = other.name || 'Unknown';
-                
                 if (other && other.id) {
                     loadChatAvatar(other.id, other.name);
                 } else {
@@ -1302,7 +1324,6 @@
                     chatAvatarFallback.style.display = 'flex';
                     chatAvatarFallback.textContent = '?';
                 }
-
                 chatStatus.innerHTML = `<span class="status-dot status-online"></span> Online`;
                 chatStatusDot.className = 'status-dot status-online absolute bottom-0 right-0 ring-2 ring-white';
                 setTimeout(initLucide, 50);
@@ -1674,7 +1695,6 @@
                         const p = data.profile;
                         document.getElementById('sidebar-name').textContent = p.name || 'User';
                         document.getElementById('sidebar-email').textContent = p.email || 'No email configured';
-                        
                         if (p.id) {
                             loadSidebarAvatar(p.id, p.name);
                         } else {
@@ -1689,7 +1709,7 @@
             }
 
             // ============================================================
-            // BACK BUTTON - RETOUR À LA LISTE
+            // BACK BUTTON
             // ============================================================
             function goBackToConversations() {
                 leftPanel.classList.remove('hide-mobile');
@@ -1712,8 +1732,6 @@
                     </div>
                 `;
                 setTimeout(initLucide, 50);
-                
-                // Afficher la top navbar, bottom nav et bouton +
                 updateUIForConversation(false);
                 renderConversationList(searchInput.value);
             }
@@ -1805,8 +1823,6 @@
                 chatAvatarFallback.textContent = '?';
 
                 await updateUnreadBadge();
-                
-                // UI par défaut : pas de conversation ouverte
                 updateUIForConversation(false);
 
                 setTimeout(initLucide, 100);
