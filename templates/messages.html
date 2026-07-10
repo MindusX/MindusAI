@@ -12,12 +12,11 @@
     <style>
         /* ===== base ===== */
         * { margin:0; padding:0; box-sizing:border-box; }
-        body {
+        html, body {
             font-family: 'Inter', sans-serif;
             background: #f4f2ee;
-            min-height:100vh;
-            overflow:hidden;
-            height:100dvh;
+            height: 100%;
+            overflow: hidden;
         }
 
         /* ===== bottom nav ===== */
@@ -31,9 +30,10 @@
             border-top:1px solid rgba(0,0,0,0.06);
             display:flex;
             justify-content:space-around;
-            padding:6px 0 env(safe-area-inset-bottom,8px) 0;
+            padding:6px 0 6px 0;
             z-index:40;
             transition:transform 0.3s ease;
+            height: 60px;
         }
         .bottom-nav.hidden {
             transform:translateY(100%);
@@ -329,7 +329,7 @@
            ============================================================ */
         #newChatFab {
             position:fixed;
-            bottom:110px;
+            bottom:90px;
             right:24px;
             background:#0a66c2;
             color:white;
@@ -367,7 +367,7 @@
 
         @media (max-width:768px) {
             #newChatFab {
-                bottom:100px;
+                bottom:80px;
                 right:16px;
                 width:56px;
                 height:56px;
@@ -381,7 +381,7 @@
 
         @media (max-width:480px) {
             #newChatFab {
-                bottom:90px;
+                bottom:75px;
                 right:12px;
                 width:52px;
                 height:52px;
@@ -444,6 +444,7 @@
             top: 0;
             z-index: 30;
             transition: transform 0.3s ease, opacity 0.3s ease;
+            flex-shrink: 0;
         }
         .top-navbar.hidden {
             transform: translateY(-100%);
@@ -553,11 +554,11 @@
         .nav-badge-icon .badge-dot.hidden { display: none; }
 
         /* ============================================================
-           MAIN LAYOUT - CORRIGÉ POUR QUE LA ZONE DE SAISIE SOIT EN BAS
+           MAIN LAYOUT - CORRIGÉ
            ============================================================ */
         .messages-main {
             display: flex;
-            height: calc(100dvh - 56px);
+            height: calc(100dvh - 56px - 60px);
             background: #f4f2ee;
             overflow: hidden;
         }
@@ -587,6 +588,7 @@
             flex-direction: column;
             min-width: 0;
             height: 100%;
+            overflow: hidden;
         }
 
         /* Chat header */
@@ -607,16 +609,17 @@
             overflow-y: auto;
             padding: 16px;
             background: #f4f2ee;
+            min-height: 0;
         }
 
         /* ============================================================
-           ZONE DE SAISIE - CORRIGÉE POUR RESTER EN BAS
+           ZONE DE SAISIE - CORRIGÉE
            ============================================================ */
         .chat-input-footer {
             flex-shrink: 0;
             background: white;
             border-top: 1px solid rgba(0,0,0,0.08);
-            padding: 10px 16px 16px;
+            padding: 8px 16px 8px 16px;
             box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
             width: 100%;
             margin-top: 0;
@@ -699,8 +702,11 @@
         }
 
         @media (max-width:768px) {
+            .messages-main {
+                height: calc(100dvh - 56px - 60px);
+            }
             .chat-input-footer {
-                padding: 8px 12px 12px;
+                padding: 6px 12px 6px 12px;
             }
             .chat-input-footer .input-wrapper {
                 padding: 2px 2px 2px 12px;
@@ -725,6 +731,9 @@
         }
 
         @media (max-width:480px) {
+            .messages-main {
+                height: calc(100dvh - 56px - 55px);
+            }
             .chat-input-footer .input-wrapper input {
                 font-size: 14px;
                 padding: 8px 0;
@@ -733,10 +742,25 @@
                 width: 36px;
                 height: 36px;
             }
+            .bottom-nav {
+                height: 55px;
+                padding: 4px 0;
+            }
         }
 
         .back-btn { display:none; }
         .back-btn.show { display:inline-block !important; }
+
+        /* ===== MODE CONVERSATION OUVERTE - Ajustement hauteur ===== */
+        .conversation-open .messages-main {
+            height: calc(100dvh - 56px);
+        }
+
+        @media (max-width:768px) {
+            .conversation-open .messages-main {
+                height: calc(100dvh - 56px);
+            }
+        }
     </style>
 </head>
 <body>
@@ -906,9 +930,9 @@
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-    MAIN MESSAGING LAYOUT - STRUCTURE CORRIGÉE
+    MAIN MESSAGING LAYOUT
     ============================================================ -->
-    <div class="messages-main">
+    <div class="messages-main" id="messagesMain">
 
         <!-- LEFT PANEL: Conversations -->
         <div class="left-panel" id="leftPanel">
@@ -1061,6 +1085,7 @@
             const sidebarAvatarImg = document.getElementById('sidebar-avatar-img');
             const sidebarAvatarFallback = document.getElementById('sidebar-avatar-fallback');
             const topNavbar = document.getElementById('topNavbar');
+            const messagesMain = document.getElementById('messagesMain');
 
             // ============================================================
             // STATE
@@ -1112,11 +1137,21 @@
                     bottomNav.classList.add('hidden');
                     newChatFab.classList.add('hidden');
                     document.querySelector('.back-btn').classList.add('show');
+                    document.body.classList.add('conversation-open');
+                    // Ajuster la hauteur du conteneur principal
+                    messagesMain.style.height = 'calc(100dvh - 56px)';
                 } else {
                     topNavbar.classList.remove('hidden');
                     bottomNav.classList.remove('hidden');
                     newChatFab.classList.remove('hidden');
                     document.querySelector('.back-btn').classList.remove('show');
+                    document.body.classList.remove('conversation-open');
+                    // Remettre la hauteur avec la bottom nav
+                    messagesMain.style.height = 'calc(100dvh - 56px - 60px)';
+                    // Réinitialiser pour mobile
+                    if (isMobile) {
+                        messagesMain.style.height = 'calc(100dvh - 56px - 60px)';
+                    }
                 }
                 isChatOpen = conversationOpen;
             }
@@ -1795,6 +1830,15 @@
                 if (!isMobile) {
                     leftPanel.classList.remove('hide-mobile');
                     rightPanel.classList.remove('active-mobile');
+                }
+                // Recalculer la hauteur
+                if (isChatOpen) {
+                    messagesMain.style.height = 'calc(100dvh - 56px)';
+                } else {
+                    messagesMain.style.height = 'calc(100dvh - 56px - 60px)';
+                    if (isMobile) {
+                        messagesMain.style.height = 'calc(100dvh - 56px - 60px)';
+                    }
                 }
             });
 
