@@ -325,11 +325,11 @@
         }
 
         /* ============================================================
-           BOUTON + CORRIGÉ - OPTION 2 : Remonter plus haut
+           BOUTON + CORRIGÉ - DESCENDU À 130px
            ============================================================ */
         #newChatFab {
             position:fixed;
-            bottom:140px; /* Remonté de 90px à 140px pour dépasser la bottom nav */
+            bottom:130px;
             right:24px;
             background:#0a66c2;
             color:white;
@@ -361,7 +361,7 @@
         /* Responsive mobile */
         @media (max-width:768px) {
             #newChatFab {
-                bottom:130px;
+                bottom:120px;
                 right:16px;
                 width:56px;
                 height:56px;
@@ -394,7 +394,7 @@
 
         @media (max-width:480px) {
             #newChatFab {
-                bottom:120px;
+                bottom:110px;
                 right:12px;
                 width:52px;
                 height:52px;
@@ -407,6 +407,45 @@
         }
 
         .back-btn { display:none; }
+
+        /* ============================================================
+           AVATAR IMAGE STYLES - CORRIGÉ AVEC ROUTES API
+           ============================================================ */
+        .avatar-img {
+            width:100%;
+            height:100%;
+            object-fit:cover;
+            border-radius:50%;
+        }
+        .avatar-fallback {
+            width:100%;
+            height:100%;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            background:#e5e7eb;
+            color:#6b7280;
+            font-weight:600;
+            font-size:16px;
+            border-radius:50%;
+        }
+        .avatar-container {
+            width:48px;
+            height:48px;
+            border-radius:50%;
+            overflow:hidden;
+            flex-shrink:0;
+            background:#e5e7eb;
+            border:2px solid white;
+        }
+        .avatar-container.small {
+            width:40px;
+            height:40px;
+        }
+        .avatar-container.large {
+            width:56px;
+            height:56px;
+        }
     </style>
 </head>
 <body>
@@ -417,7 +456,7 @@
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
     <!-- ============================================================
-    SIDEBAR - IDENTIQUE À DASHBOARD
+    SIDEBAR - CORRIGÉE
     ============================================================ -->
     <div id="sidebar" class="sidebar">
         <div class="flex justify-between items-center mb-6 flex-shrink-0">
@@ -434,8 +473,10 @@
 
         <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
             <div class="flex-shrink-0">
-                <img id="sidebar-avatar" src="" alt="Avatar" class="w-10 h-10 rounded-full" style="display:none;">
-                <div id="sidebar-avatar-placeholder" class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 font-bold text-sm">U</div>
+                <div class="avatar-container small" id="sidebar-avatar-container">
+                    <img id="sidebar-avatar-img" src="" alt="Avatar" class="avatar-img" style="display:none;">
+                    <div id="sidebar-avatar-fallback" class="avatar-fallback">U</div>
+                </div>
             </div>
             <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
@@ -607,7 +648,10 @@
                         <i data-lucide="arrow-left" class="w-5 h-5"></i>
                     </button>
                     <div id="chatAvatarContainer" class="chat-avatar-clickable relative flex-shrink-0" onclick="openChatUserProfile()">
-                        <div class="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-white font-bold text-sm" id="chatAvatar">?</div>
+                        <div class="avatar-container" id="chat-avatar-wrapper">
+                            <img id="chat-avatar-img" src="" alt="Avatar" class="avatar-img" style="display:none;">
+                            <div id="chat-avatar-fallback" class="avatar-fallback">?</div>
+                        </div>
                         <span class="status-dot status-offline absolute bottom-0 right-0 ring-2 ring-white" id="chatStatusDot"></span>
                     </div>
                     <div class="min-w-0 cursor-pointer" onclick="openChatUserProfile()">
@@ -649,7 +693,7 @@
     </div>
 
     <!-- ============================================================
-    BOUTON + - Positionné plus haut (Option 2)
+    BOUTON + - Positionné à 130px
     ============================================================ -->
     <button id="newChatFab" onclick="openNewChatModal()" title="New Message">
         <i data-lucide="plus" class="w-7 h-7"></i>
@@ -711,8 +755,9 @@
             const chatName = document.getElementById('chatName');
             const chatStatus = document.getElementById('chatStatus');
             const chatStatusDot = document.getElementById('chatStatusDot');
-            const chatAvatar = document.getElementById('chatAvatar');
-            const chatAvatarContainer = document.getElementById('chatAvatarContainer');
+            const chatAvatarImg = document.getElementById('chat-avatar-img');
+            const chatAvatarFallback = document.getElementById('chat-avatar-fallback');
+            const chatAvatarWrapper = document.getElementById('chat-avatar-wrapper');
             const messageInput = document.getElementById('messageInput');
             const sendBtn = document.getElementById('sendBtn');
             const backBtn = document.getElementById('backBtn');
@@ -730,6 +775,8 @@
             const bottomNav = document.getElementById('bottomNav');
             const sidebarOverlay = document.getElementById('sidebarOverlay');
             const sidebar = document.getElementById('sidebar');
+            const sidebarAvatarImg = document.getElementById('sidebar-avatar-img');
+            const sidebarAvatarFallback = document.getElementById('sidebar-avatar-fallback');
 
             // ============================================================
             // STATE
@@ -762,6 +809,7 @@
             function toggleSidebar() {
                 sidebar.classList.toggle('open');
                 sidebarOverlay.classList.toggle('open');
+                // Recharger les icônes après l'ouverture
                 setTimeout(reinitLucide, 100);
             }
 
@@ -771,6 +819,38 @@
             }
 
             document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+            // ============================================================
+            // AVATAR LOADING - AVEC ROUTES API
+            // ============================================================
+            function loadAvatar(userId, imgElement, fallbackElement, name) {
+                if (!userId) {
+                    fallbackElement.style.display = 'flex';
+                    imgElement.style.display = 'none';
+                    fallbackElement.textContent = (name || 'U')[0].toUpperCase();
+                    return;
+                }
+                
+                const avatarUrl = `/api/profile/avatar/${userId}`;
+                imgElement.src = avatarUrl;
+                imgElement.style.display = 'block';
+                fallbackElement.style.display = 'none';
+                
+                // En cas d'erreur, afficher le fallback
+                imgElement.onerror = function() {
+                    imgElement.style.display = 'none';
+                    fallbackElement.style.display = 'flex';
+                    fallbackElement.textContent = (name || 'U')[0].toUpperCase();
+                };
+            }
+
+            function loadSidebarAvatar(userId, name) {
+                loadAvatar(userId, sidebarAvatarImg, sidebarAvatarFallback, name);
+            }
+
+            function loadChatAvatar(userId, name) {
+                loadAvatar(userId, chatAvatarImg, chatAvatarFallback, name);
+            }
 
             // ============================================================
             // BOTTOM NAV
@@ -867,13 +947,15 @@
                     const time = conv.last_message_at ? formatTime(conv.last_message_at) : '';
                     const unread = conv.unread_count || 0;
                     const statusClass = 'status-online';
+                    const avatarId = other?.id || null;
 
                     html += `
-                        <div class="contact-item ${isActive ? 'active' : ''}" data-uuid="${conv.uuid}">
+                        <div class="contact-item ${isActive ? 'active' : ''}" data-uuid="${conv.uuid}" data-userid="${avatarId}">
                             <div class="flex items-start gap-3">
                                 <div class="relative flex-shrink-0">
-                                    <div class="w-12 h-12 rounded-full bg-gray-300 flex items-center justify-center text-white font-semibold text-sm">
-                                        ${initials}
+                                    <div class="avatar-container" id="contact-avatar-${conv.uuid}">
+                                        <img src="" alt="${escapeHtml(other.name)}" class="avatar-img" style="display:none;" id="contact-avatar-img-${conv.uuid}">
+                                        <div class="avatar-fallback" id="contact-avatar-fallback-${conv.uuid}">${initials}</div>
                                     </div>
                                     <span class="status-dot ${statusClass} absolute bottom-0 right-0 ring-2 ring-white"></span>
                                 </div>
@@ -894,6 +976,18 @@
                 });
 
                 contactListEl.innerHTML = html;
+
+                // Charger les avatars pour chaque conversation
+                filtered.forEach(conv => {
+                    const other = conv.other_user;
+                    if (other && other.id) {
+                        const img = document.getElementById(`contact-avatar-img-${conv.uuid}`);
+                        const fallback = document.getElementById(`contact-avatar-fallback-${conv.uuid}`);
+                        if (img && fallback) {
+                            loadAvatar(other.id, img, fallback, other.name);
+                        }
+                    }
+                });
 
                 contactListEl.querySelectorAll('.contact-item').forEach(el => {
                     el.addEventListener('click', function() {
@@ -938,7 +1032,15 @@
             function updateChatHeader(conv) {
                 const other = conv.other_user || { name: 'Unknown', username: 'unknown' };
                 chatName.textContent = other.name || 'Unknown';
-                chatAvatar.textContent = getInitials(other.name);
+                
+                // Charger l'avatar du chat
+                if (other && other.id) {
+                    loadChatAvatar(other.id, other.name);
+                } else {
+                    chatAvatarImg.style.display = 'none';
+                    chatAvatarFallback.style.display = 'flex';
+                    chatAvatarFallback.textContent = '?';
+                }
 
                 chatStatus.innerHTML = `<span class="status-dot status-online"></span> Online`;
                 chatStatusDot.className = 'status-dot status-online absolute bottom-0 right-0 ring-2 ring-white';
@@ -1171,11 +1273,13 @@
                     const initials = getInitials(u.name || u.username);
                     const displayName = u.name || u.username || 'Unknown';
                     const email = u.email || '';
+                    const avatarId = u.id || null;
                     html += `
                         <div class="modal-user-item flex items-center justify-between p-4 hover:bg-gray-50 cursor-pointer" data-user='${JSON.stringify(u)}'>
                             <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-11 h-11 rounded-full bg-[#eef3f8] flex items-center justify-center text-[#0a66c2] font-semibold text-sm flex-shrink-0">
-                                    ${initials}
+                                <div class="avatar-container" id="modal-avatar-${u.id}">
+                                    <img src="" alt="${escapeHtml(displayName)}" class="avatar-img" style="display:none;" id="modal-avatar-img-${u.id}">
+                                    <div class="avatar-fallback" id="modal-avatar-fallback-${u.id}">${initials}</div>
                                 </div>
                                 <div class="min-w-0">
                                     <div class="text-sm font-semibold text-gray-900 truncate">${escapeHtml(displayName)}</div>
@@ -1190,6 +1294,17 @@
                 });
 
                 modalUserResults.innerHTML = html;
+
+                // Charger les avatars dans la modal
+                users.forEach(u => {
+                    if (u.id) {
+                        const img = document.getElementById(`modal-avatar-img-${u.id}`);
+                        const fallback = document.getElementById(`modal-avatar-fallback-${u.id}`);
+                        if (img && fallback) {
+                            loadAvatar(u.id, img, fallback, u.name);
+                        }
+                    }
+                });
 
                 modalUserResults.querySelectorAll('.modal-user-item').forEach(el => {
                     el.addEventListener('click', function(e) {
@@ -1290,16 +1405,14 @@
                         const p = data.profile;
                         document.getElementById('sidebar-name').textContent = p.name || 'User';
                         document.getElementById('sidebar-email').textContent = p.email || 'No email configured';
-                        const placeholder = document.getElementById('sidebar-avatar');
-                        if (p.avatar_url) {
-                            placeholder.style.backgroundImage = `url(${p.avatar_url})`;
-                            placeholder.style.backgroundSize = 'cover';
-                            placeholder.style.backgroundPosition = 'center';
-                            placeholder.textContent = '';
-                            placeholder.className = 'w-10 h-10 rounded-full bg-cover bg-center';
+                        
+                        // Charger l'avatar avec la route API
+                        if (p.id) {
+                            loadSidebarAvatar(p.id, p.name);
                         } else {
-                            placeholder.textContent = (p.name || 'U')[0].toUpperCase();
-                            placeholder.className = 'w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 font-bold text-sm';
+                            sidebarAvatarImg.style.display = 'none';
+                            sidebarAvatarFallback.style.display = 'flex';
+                            sidebarAvatarFallback.textContent = (p.name || 'U')[0].toUpperCase();
                         }
                     }
                 } catch (error) {
@@ -1328,7 +1441,9 @@
                 chatName.textContent = 'No conversation selected';
                 chatStatus.innerHTML = `<span class="status-dot status-offline"></span> Offline`;
                 chatStatusDot.className = 'status-dot status-offline absolute bottom-0 right-0 ring-2 ring-white';
-                chatAvatar.textContent = '?';
+                chatAvatarImg.style.display = 'none';
+                chatAvatarFallback.style.display = 'flex';
+                chatAvatarFallback.textContent = '?';
                 messageContainer.innerHTML = `
                     <div class="text-center text-gray-400 text-sm py-10">
                         <i data-lucide="inbox" class="w-12 h-12 block mx-auto mb-3 text-gray-300"></i>
@@ -1410,7 +1525,9 @@
                 chatName.textContent = 'No conversation selected';
                 chatStatus.innerHTML = `<span class="status-dot status-offline"></span> Offline`;
                 chatStatusDot.className = 'status-dot status-offline absolute bottom-0 right-0 ring-2 ring-white';
-                chatAvatar.textContent = '?';
+                chatAvatarImg.style.display = 'none';
+                chatAvatarFallback.style.display = 'flex';
+                chatAvatarFallback.textContent = '?';
 
                 await updateUnreadBadge();
                 updateBottomNav(false);
