@@ -462,6 +462,12 @@
             position: sticky;
             top: 0;
             z-index: 30;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .top-navbar.hidden {
+            transform: translateY(-100%);
+            opacity: 0;
+            pointer-events: none;
         }
         .top-navbar .nav-left {
             display: flex;
@@ -711,7 +717,7 @@
     <!-- ============================================================
     TOP NAVBAR - IDENTIQUE À PROFILE.HTML
     ============================================================ -->
-    <nav class="top-navbar">
+    <nav class="top-navbar" id="topNavbar">
         <!-- Gauche : Flèche retour -->
         <div class="nav-left">
             <button onclick="history.back()" class="nav-back" aria-label="Back">
@@ -750,19 +756,12 @@
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-    MAIN MESSAGING LAYOUT
+    MAIN MESSAGING LAYOUT - SANS LA BARRE DE RECHERCHE DANS LE PANNEAU GAUCHE
     ============================================================ -->
     <div class="flex h-[calc(100dvh-56px)] bg-[#f4f2ee] overflow-hidden">
 
-        <!-- LEFT PANEL: Conversations -->
+        <!-- LEFT PANEL: Conversations (sans la barre de recherche) -->
         <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all h-full" id="leftPanel">
-            <div class="p-3 border-b border-gray-200/60 flex-shrink-0 bg-white">
-                <div class="relative">
-                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4"></i>
-                    <input type="text" id="searchInputLeft" placeholder="Search conversations..." class="w-full pl-9 pr-3 py-2 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
-                </div>
-            </div>
-
             <div class="contact-scroll flex-1" id="contactList">
                 <div class="flex items-center justify-center h-full text-gray-400 text-sm">
                     <i data-lucide="loader-circle" class="w-4 h-4 mr-2 animate-spin"></i> Loading conversations...
@@ -895,7 +894,6 @@
             const leftPanel = document.getElementById('leftPanel');
             const rightPanel = document.getElementById('rightPanel');
             const searchInput = document.getElementById('searchInput');
-            const searchInputLeft = document.getElementById('searchInputLeft');
             const fileImport = document.getElementById('fileImport');
             const importBtn = document.getElementById('importBtn');
             const newChatFab = document.getElementById('newChatFab');
@@ -909,6 +907,7 @@
             const sidebar = document.getElementById('sidebar');
             const sidebarAvatarImg = document.getElementById('sidebar-avatar-img');
             const sidebarAvatarFallback = document.getElementById('sidebar-avatar-fallback');
+            const topNavbar = document.getElementById('topNavbar');
 
             // ============================================================
             // STATE
@@ -950,6 +949,17 @@
             }
 
             document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+            // ============================================================
+            // TOP NAVBAR VISIBILITY - Masque/affiche selon l'état de la conversation
+            // ============================================================
+            function updateTopNavbar(conversationOpen) {
+                if (conversationOpen) {
+                    topNavbar.classList.add('hidden');
+                } else {
+                    topNavbar.classList.remove('hidden');
+                }
+            }
 
             // ============================================================
             // AVATAR LOADING
@@ -1129,7 +1139,7 @@
             }
 
             // ============================================================
-            // SELECT CONVERSATION
+            // SELECT CONVERSATION - CACHE LA TOP NAVBAR
             // ============================================================
             async function selectConversation(uuid) {
                 if (uuid === currentConversationUuid) return;
@@ -1150,7 +1160,10 @@
 
                 renderConversationList(searchInput.value);
 
+                // Cacher la bottom nav
                 updateBottomNav(true);
+                // Cacher la top navbar (barre de recherche)
+                updateTopNavbar(true);
 
                 if (isMobile) {
                     leftPanel.classList.add('hide-mobile');
@@ -1522,15 +1535,10 @@
             }
 
             // ============================================================
-            // SEARCH INPUTS - SYNC
+            // SEARCH INPUT
             // ============================================================
-            if (searchInput && searchInputLeft) {
+            if (searchInput) {
                 searchInput.addEventListener('input', function(e) {
-                    searchInputLeft.value = this.value;
-                    renderConversationList(this.value);
-                });
-                searchInputLeft.addEventListener('input', function(e) {
-                    searchInput.value = this.value;
                     renderConversationList(this.value);
                 });
             }
@@ -1561,17 +1569,9 @@
             }
 
             // ============================================================
-            // EVENT LISTENERS
+            // BACK BUTTON - AFFICHE LA TOP NAVBAR
             // ============================================================
-            sendBtn.addEventListener('click', sendMessage);
-            messageInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    sendMessage();
-                }
-            });
-
-            backBtn.addEventListener('click', () => {
+            function goBackToConversations() {
                 leftPanel.classList.remove('hide-mobile');
                 rightPanel.classList.remove('active-mobile');
                 currentConversationUuid = null;
@@ -1593,7 +1593,23 @@
                 `;
                 setTimeout(initLucide, 50);
                 updateBottomNav(false);
+                // Afficher la top navbar (barre de recherche)
+                updateTopNavbar(false);
+                renderConversationList(searchInput.value);
+            }
+
+            // ============================================================
+            // EVENT LISTENERS
+            // ============================================================
+            sendBtn.addEventListener('click', sendMessage);
+            messageInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
             });
+
+            backBtn.addEventListener('click', goBackToConversations);
 
             modalSearchInput.addEventListener('input', function() {
                 const query = this.value.trim();
@@ -1631,6 +1647,9 @@
                 if (e.key === 'Escape' && newChatModal.classList.contains('open')) {
                     closeNewChatModal();
                 }
+                if (e.key === 'Escape' && currentConversationUuid) {
+                    goBackToConversations();
+                }
             });
 
             window.addEventListener('resize', function() {
@@ -1667,6 +1686,8 @@
 
                 await updateUnreadBadge();
                 updateBottomNav(false);
+                // Top navbar visible par défaut
+                updateTopNavbar(false);
 
                 setTimeout(initLucide, 100);
 
