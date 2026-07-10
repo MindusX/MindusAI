@@ -588,20 +588,22 @@
             flex-shrink: 0;
             background: white;
             border-top: 1px solid rgba(0,0,0,0.08);
-            padding: 8px 12px 12px;
+            padding: 10px 16px 16px;
             box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
             z-index: 10;
             width: 100%;
+            margin-top: auto;
         }
         .chat-input-footer .input-wrapper {
             display: flex;
             align-items: center;
             gap: 8px;
-            background: #f4f2ee;
+            background: #f0f2f5;
             border-radius: 30px;
             padding: 4px 4px 4px 16px;
             border: 1px solid #e5e7eb;
             transition: all 0.2s;
+            max-width: 100%;
         }
         .chat-input-footer .input-wrapper:focus-within {
             border-color: #0a66c2;
@@ -612,8 +614,8 @@
             flex: 1;
             border: none;
             background: transparent;
-            padding: 8px 0;
-            font-size: 14px;
+            padding: 10px 0;
+            font-size: 15px;
             outline: none;
             min-width: 0;
             color: #1f2937;
@@ -622,19 +624,20 @@
             color: #9ca3af;
         }
         .chat-input-footer .input-wrapper input:disabled {
-            opacity: 0.5;
+            opacity: 0.6;
         }
         .chat-input-footer .input-wrapper .attach-btn {
             background: transparent;
             border: none;
             color: #6b7280;
             cursor: pointer;
-            padding: 6px;
+            padding: 8px;
             border-radius: 50%;
             transition: all 0.2s;
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
         }
         .chat-input-footer .input-wrapper .attach-btn:hover {
             background: rgba(0,0,0,0.05);
@@ -644,8 +647,8 @@
             background: #0a66c2;
             border: none;
             color: white;
-            width: 40px;
-            height: 40px;
+            width: 42px;
+            height: 42px;
             border-radius: 50%;
             cursor: pointer;
             transition: all 0.2s;
@@ -670,21 +673,25 @@
 
         @media (max-width:768px) {
             .chat-input-footer {
-                padding: 6px 10px 10px;
+                padding: 8px 12px 12px;
             }
             .chat-input-footer .input-wrapper {
                 padding: 2px 2px 2px 12px;
             }
             .chat-input-footer .input-wrapper .send-btn {
-                width: 36px;
-                height: 36px;
+                width: 38px;
+                height: 38px;
             }
         }
 
         @media (max-width:480px) {
             .chat-input-footer .input-wrapper input {
-                font-size: 13px;
-                padding: 6px 0;
+                font-size: 14px;
+                padding: 8px 0;
+            }
+            .chat-input-footer .input-wrapper .send-btn {
+                width: 36px;
+                height: 36px;
             }
         }
     </style>
@@ -914,7 +921,7 @@
             </div>
 
             <!-- ============================================================
-            ZONE DE SAISIE EN BAS - CORRIGÉE ET BIEN INTÉGRÉE
+            ZONE DE SAISIE EN BAS - CORRIGÉE
             ============================================================ -->
             <div class="chat-input-footer" id="chatInputFooter">
                 <div class="input-wrapper">
