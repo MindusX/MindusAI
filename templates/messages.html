@@ -325,9 +325,51 @@
         }
 
         /* ============================================================
-           MOBILE RESPONSIVE
+           BOUTON + CORRIGÉ - OPTION 2 : Remonter plus haut
            ============================================================ */
+        #newChatFab {
+            position:fixed;
+            bottom:140px; /* Remonté de 90px à 140px pour dépasser la bottom nav */
+            right:24px;
+            background:#0a66c2;
+            color:white;
+            border-radius:50%;
+            width:60px;
+            height:60px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            box-shadow:0 4px 20px rgba(10,102,194,0.4);
+            z-index:30;
+            cursor:pointer;
+            transition:all 0.3s ease;
+            border:none;
+        }
+        #newChatFab:hover {
+            transform:scale(1.08);
+            box-shadow:0 6px 28px rgba(10,102,194,0.5);
+            background:#004182;
+        }
+        #newChatFab:active {
+            transform:scale(0.95);
+        }
+        #newChatFab i {
+            width:28px;
+            height:28px;
+        }
+
+        /* Responsive mobile */
         @media (max-width:768px) {
+            #newChatFab {
+                bottom:130px;
+                right:16px;
+                width:56px;
+                height:56px;
+            }
+            #newChatFab i {
+                width:24px;
+                height:24px;
+            }
             .left-panel {
                 width:100% !important;
                 max-width:100% !important;
@@ -348,24 +390,20 @@
             .back-btn { display:inline-block !important; }
             .left-panel.hide-mobile { display:none !important; }
             .sidebar { width:300px; right:-340px; padding:1.5rem 1rem; }
-            /* Ajuster le bouton + pour ne pas être caché par la bottom nav */
-            #newChatFab {
-                bottom:80px !important;
-            }
         }
 
         @media (max-width:480px) {
-            .sidebar { width:280px; right:-300px; padding:1rem 0.75rem; }
             #newChatFab {
-                bottom:80px !important;
-                width:56px !important;
-                height:56px !important;
+                bottom:120px;
+                right:12px;
+                width:52px;
+                height:52px;
             }
-        }
-
-        /* Ajuster le bouton + pour ne pas être caché par la bottom nav sur desktop aussi */
-        #newChatFab {
-            bottom:90px;
+            #newChatFab i {
+                width:20px;
+                height:20px;
+            }
+            .sidebar { width:280px; right:-300px; padding:1rem 0.75rem; }
         }
 
         .back-btn { display:none; }
@@ -379,7 +417,7 @@
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
     <!-- ============================================================
-    SIDEBAR - STYLE UNIFORMISÉ
+    SIDEBAR - IDENTIQUE À DASHBOARD
     ============================================================ -->
     <div id="sidebar" class="sidebar">
         <div class="flex justify-between items-center mb-6 flex-shrink-0">
@@ -396,7 +434,8 @@
 
         <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
             <div class="flex-shrink-0">
-                <div class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 font-bold text-sm" id="sidebar-avatar">U</div>
+                <img id="sidebar-avatar" src="" alt="Avatar" class="w-10 h-10 rounded-full" style="display:none;">
+                <div id="sidebar-avatar-placeholder" class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 font-bold text-sm">U</div>
             </div>
             <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
@@ -441,6 +480,11 @@
                 <a href="/profile/settings" class="sidebar-link">
                     <i data-lucide="settings" class="w-5 h-5"></i>
                     <span>Profile Settings</span>
+                </a>
+
+                <a href="/search_profile" class="sidebar-link">
+                    <i data-lucide="search" class="w-5 h-5"></i>
+                    <span>Search Profiles</span>
                 </a>
 
                 <a href="/messages" class="sidebar-link active-link">
@@ -497,7 +541,7 @@
     </div>
 
     <!-- ============================================================
-    TOP NAVBAR - Sans crédits
+    TOP NAVBAR
     ============================================================ -->
     <nav class="bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
         <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
@@ -552,10 +596,6 @@
                     <i data-lucide="loader-circle" class="w-4 h-4 mr-2 animate-spin"></i> Loading conversations...
                 </div>
             </div>
-
-            <button id="newChatFab" class="bg-[#0a66c2] text-white rounded-full w-12 h-12 flex items-center justify-center shadow-xl hover:bg-[#004182] hover:scale-105 active:scale-95 transition-all z-20" title="New Message">
-                <i data-lucide="plus" class="w-5 h-5"></i>
-            </button>
         </div>
 
         <!-- RIGHT PANEL: Chat -->
@@ -609,6 +649,13 @@
     </div>
 
     <!-- ============================================================
+    BOUTON + - Positionné plus haut (Option 2)
+    ============================================================ -->
+    <button id="newChatFab" onclick="openNewChatModal()" title="New Message">
+        <i data-lucide="plus" class="w-7 h-7"></i>
+    </button>
+
+    <!-- ============================================================
     NEW CHAT MODAL
     ============================================================ -->
     <div id="newChatModal">
@@ -640,7 +687,7 @@
     </div>
 
     <!-- ============================================================
-    BOTTOM NAVIGATION - Masqué quand une discussion est ouverte
+    BOTTOM NAVIGATION
     ============================================================ -->
     <nav class="bottom-nav" id="bottomNav">
         <a href="/dashboard"><i data-lucide="home" class="w-5 h-5"></i><span>Home</span></a>
@@ -650,7 +697,7 @@
     </nav>
 
     <!-- ============================================================
-    JAVASCRIPT
+    JAVASCRIPT - COMPLET AVEC CORRECTIONS
     ============================================================ -->
     <script>
         (function() {
@@ -880,7 +927,6 @@
 
                 renderConversationList(searchInput.value);
 
-                // Cacher la bottom nav quand une discussion est ouverte
                 updateBottomNav(true);
 
                 if (isMobile) {
@@ -1291,7 +1337,6 @@
                     </div>
                 `;
                 setTimeout(initLucide, 50);
-                // Afficher la bottom nav
                 updateBottomNav(false);
             });
 
@@ -1331,14 +1376,12 @@
                 }
             });
 
-            // Esc pour fermer la modal
             document.addEventListener('keydown', function(e) {
                 if (e.key === 'Escape' && newChatModal.classList.contains('open')) {
                     closeNewChatModal();
                 }
             });
 
-            // Redimensionnement
             window.addEventListener('resize', function() {
                 isMobile = window.innerWidth <= 768;
                 if (!isMobile) {
@@ -1354,7 +1397,6 @@
                 await loadSidebarUserInfo();
                 await loadConversations();
 
-                // Afficher l'état vide
                 messageContainer.innerHTML = `
                     <div class="text-center text-gray-400 text-sm py-10">
                         <i data-lucide="inbox" class="w-12 h-12 block mx-auto mb-3 text-gray-300"></i>
@@ -1370,20 +1412,14 @@
                 chatStatusDot.className = 'status-dot status-offline absolute bottom-0 right-0 ring-2 ring-white';
                 chatAvatar.textContent = '?';
 
-                // Mettre à jour le badge
                 await updateUnreadBadge();
-
-                // Bottom nav visible par défaut
                 updateBottomNav(false);
 
-                // Initialiser Lucide
                 setTimeout(initLucide, 100);
 
-                // Exposer pour debug
                 window.__dm = { conversations, messagesCache, loadConversations, selectConversation, loadMessages, sendMessage };
             }
 
-            // Démarrer
             init();
 
         })();
