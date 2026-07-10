@@ -358,7 +358,69 @@
             height:28px;
         }
 
-        /* Responsive mobile */
+        /* ============================================================
+           TOP NAVBAR - SUPPRIMÉE (remplacée par rien)
+           ============================================================ */
+        /* La navbar a été complètement supprimée */
+
+        /* ============================================================
+           MAIN LAYOUT - Pleine hauteur sans navbar
+           ============================================================ */
+        .main-container {
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           LEFT PANEL - avec sa propre barre de recherche
+           ============================================================ */
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: white;
+            border-right: 1px solid rgba(0,0,0,0.08);
+        }
+
+        /* Barre de recherche dans le panel gauche (la seule qui reste) */
+        .left-panel .search-bar {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            flex-shrink: 0;
+            background: white;
+        }
+        .left-panel .search-bar .search-input-wrapper {
+            position: relative;
+        }
+        .left-panel .search-bar .search-input-wrapper i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            width: 18px;
+            height: 18px;
+        }
+        .left-panel .search-bar .search-input-wrapper input {
+            width: 100%;
+            padding: 8px 16px 8px 38px;
+            background: #f3f4f6;
+            border-radius: 9999px;
+            border: none;
+            outline: none;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .left-panel .search-bar .search-input-wrapper input:focus {
+            background: white;
+            box-shadow: 0 0 0 2px rgba(10,102,194,0.2);
+        }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
         @media (max-width:768px) {
             #newChatFab {
                 bottom:100px;
@@ -448,102 +510,7 @@
         }
 
         /* ============================================================
-           TOP NAVBAR - IDENTIQUE À PROFILE.HTML
-           ============================================================ */
-        .top-navbar {
-            background: rgba(255,255,255,0.9);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-            padding: 0 16px;
-            height: 56px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            position: sticky;
-            top: 0;
-            z-index: 30;
-        }
-        .top-navbar .nav-left {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .top-navbar .nav-center {
-            flex: 1;
-            max-width: 320px;
-            margin: 0 12px;
-            position: relative;
-        }
-        .top-navbar .nav-center input {
-            width: 100%;
-            background: #f3f4f6;
-            border-radius: 9999px;
-            padding: 6px 16px 6px 36px;
-            font-size: 14px;
-            border: none;
-            outline: none;
-            transition: all 0.2s;
-        }
-        .top-navbar .nav-center input:focus {
-            background: white;
-            box-shadow: 0 0 0 2px rgba(10,102,194,0.2);
-        }
-        .top-navbar .nav-center .search-icon {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #9ca3af;
-            width: 18px;
-            height: 18px;
-        }
-        .top-navbar .nav-right {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-        .top-navbar .nav-btn {
-            padding: 6px;
-            border-radius: 9999px;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            color: #4b5563;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .top-navbar .nav-btn:hover {
-            background: rgba(0,0,0,0.05);
-            color: #1f2937;
-        }
-        .top-navbar .nav-btn i {
-            width: 20px;
-            height: 20px;
-        }
-        .top-navbar .nav-back {
-            padding: 6px;
-            border-radius: 9999px;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            color: #374151;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .top-navbar .nav-back:hover {
-            background: rgba(0,0,0,0.05);
-        }
-        .top-navbar .nav-back i {
-            width: 20px;
-            height: 20px;
-        }
-
-        /* ============================================================
-           BADGE DANS LA NAVBAR
+           BADGE DANS LE HEADER DU CHAT
            ============================================================ */
         .nav-badge-icon {
             position: relative;
@@ -567,12 +534,6 @@
             line-height: 1;
         }
         .nav-badge-icon .badge-dot.hidden { display: none; }
-
-        @media (max-width:640px) {
-            .top-navbar .nav-center {
-                max-width: 180px;
-            }
-        }
     </style>
 </head>
 <body>
@@ -709,122 +670,94 @@
     </div>
 
     <!-- ============================================================
-    TOP NAVBAR - IDENTIQUE À PROFILE.HTML
-    ============================================================ -->
-    <nav class="top-navbar">
-        <!-- Gauche : Flèche retour -->
-        <div class="nav-left">
-            <button onclick="history.back()" class="nav-back" aria-label="Back">
-                <i data-lucide="arrow-left" class="w-5 h-5"></i>
-            </button>
-        </div>
-
-        <!-- Centre : Barre de recherche (recherche conversations) -->
-        <div class="nav-center">
-            <i data-lucide="search" class="search-icon"></i>
-            <input type="text" id="searchInput" placeholder="Search conversations..." />
-        </div>
-
-        <!-- Droite : Messages + Notifications + Menu -->
-        <div class="nav-right">
-            <a href="/messages" class="nav-btn nav-badge-icon" title="Messages">
-                <i data-lucide="message-circle" class="w-5 h-5"></i>
-                <span id="nav-msg-badge" class="badge-dot hidden">0</span>
-            </a>
-
-            <button id="notification-bell" class="nav-btn nav-badge-icon" title="Notifications">
-                <i data-lucide="bell" class="w-5 h-5"></i>
-                <span id="notification-count" class="badge-dot hidden">0</span>
-            </button>
-
-            <button onclick="toggleSidebar()" class="nav-btn" aria-label="Menu">
-                <i data-lucide="menu" class="w-5 h-5"></i>
-            </button>
-        </div>
-    </nav>
-
-    <!-- ============================================================
     NOTIFICATIONS PANEL
     ============================================================ -->
     <div id="notifications-container"></div>
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-    MAIN MESSAGING LAYOUT
+    MAIN MESSAGING LAYOUT - Sans navbar
     ============================================================ -->
-    <div class="flex h-[calc(100dvh-56px)] bg-[#f4f2ee] overflow-hidden">
+    <div class="main-container">
 
-        <!-- LEFT PANEL: Conversations -->
-        <div class="left-panel bg-white border-r border-gray-200/80 flex flex-col w-full max-w-[35%] flex-shrink-0 transition-all h-full" id="leftPanel">
-            <div class="p-3 border-b border-gray-200/60 flex-shrink-0 bg-white">
-                <div class="relative">
-                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4"></i>
-                    <input type="text" id="searchInputLeft" placeholder="Search conversations..." class="w-full pl-9 pr-3 py-2 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm">
+        <div class="flex h-full bg-[#f4f2ee] overflow-hidden">
+
+            <!-- LEFT PANEL: Conversations (avec barre de recherche intégrée) -->
+            <div class="left-panel w-full max-w-[35%] flex-shrink-0 transition-all" id="leftPanel">
+                
+                <!-- Barre de recherche unique (dans le panel gauche) -->
+                <div class="search-bar">
+                    <div class="search-input-wrapper">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="searchInput" placeholder="Search conversations..." />
+                    </div>
+                </div>
+
+                <div class="contact-scroll flex-1" id="contactList">
+                    <div class="flex items-center justify-center h-full text-gray-400 text-sm">
+                        <i data-lucide="loader-circle" class="w-4 h-4 mr-2 animate-spin"></i> Loading conversations...
+                    </div>
                 </div>
             </div>
 
-            <div class="contact-scroll flex-1" id="contactList">
-                <div class="flex items-center justify-center h-full text-gray-400 text-sm">
-                    <i data-lucide="loader-circle" class="w-4 h-4 mr-2 animate-spin"></i> Loading conversations...
+            <!-- RIGHT PANEL: Chat -->
+            <div class="right-panel flex-1 bg-[#f4f2ee] flex flex-col min-w-0 h-full" id="rightPanel">
+                <!-- Chat Header -->
+                <div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200/80 flex-shrink-0 shadow-sm">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button id="backBtn" class="back-btn text-gray-600 hover:text-[#0a66c2] text-xl mr-1">
+                            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                        </button>
+                        <div id="chatAvatarContainer" class="chat-avatar-clickable relative flex-shrink-0" onclick="openChatUserProfile()">
+                            <div class="avatar-container" id="chat-avatar-wrapper">
+                                <img id="chat-avatar-img" src="" alt="Avatar" class="avatar-img" style="display:none;">
+                                <div id="chat-avatar-fallback" class="avatar-fallback">?</div>
+                            </div>
+                            <span class="status-dot status-offline absolute bottom-0 right-0 ring-2 ring-white" id="chatStatusDot"></span>
+                        </div>
+                        <div class="min-w-0 cursor-pointer" onclick="openChatUserProfile()">
+                            <div class="font-semibold text-gray-900 truncate" id="chatName">Select a conversation</div>
+                            <div class="text-xs text-gray-500 flex items-center gap-1.5" id="chatStatus">
+                                <span class="status-dot status-offline"></span> Offline
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4 text-gray-500 flex-shrink-0">
+                        <a href="/profile" class="hover:text-[#0a66c2] transition flex items-center justify-center" title="View Profile">
+                            <i data-lucide="user-circle" class="w-5 h-5 text-gray-600 hover:text-[#0a66c2]"></i>
+                        </a>
+                        <button onclick="toggleSidebar()" class="hover:text-[#0a66c2] transition p-1" title="Menu">
+                            <i data-lucide="menu" class="w-5 h-5"></i>
+                        </button>
+                    </div>
                 </div>
-            </div>
-        </div>
 
-        <!-- RIGHT PANEL: Chat -->
-        <div class="right-panel flex-1 bg-[#f4f2ee] flex flex-col min-w-0 h-full" id="rightPanel">
-            <!-- Chat Header -->
-            <div class="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200/80 flex-shrink-0 shadow-sm">
-                <div class="flex items-center gap-3 min-w-0">
-                    <button id="backBtn" class="back-btn text-gray-600 hover:text-[#0a66c2] text-xl mr-1">
-                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                <!-- Messages -->
+                <div class="msg-scroll flex-1 p-4 space-y-3 bg-[#f4f2ee]" id="messageContainer">
+                    <div class="text-center text-gray-400 text-sm py-10">
+                        <i data-lucide="inbox" class="w-12 h-12 block mx-auto mb-3 text-gray-300"></i>
+                        <p class="font-medium text-gray-600">No conversation selected</p>
+                        <p class="text-xs mt-1">Select a conversation from the list or start a new one</p>
+                    </div>
+                </div>
+
+                <!-- Input -->
+                <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0 z-10 shadow-md">
+                    <input type="file" id="fileImport" class="hidden">
+                    <button id="importBtn" class="text-gray-500 hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100" title="Attach a file">
+                        <i data-lucide="paperclip" class="w-5 h-5"></i>
                     </button>
-                    <div id="chatAvatarContainer" class="chat-avatar-clickable relative flex-shrink-0" onclick="openChatUserProfile()">
-                        <div class="avatar-container" id="chat-avatar-wrapper">
-                            <img id="chat-avatar-img" src="" alt="Avatar" class="avatar-img" style="display:none;">
-                            <div id="chat-avatar-fallback" class="avatar-fallback">?</div>
-                        </div>
-                        <span class="status-dot status-offline absolute bottom-0 right-0 ring-2 ring-white" id="chatStatusDot"></span>
-                    </div>
-                    <div class="min-w-0 cursor-pointer" onclick="openChatUserProfile()">
-                        <div class="font-semibold text-gray-900 truncate" id="chatName">Select a conversation</div>
-                        <div class="text-xs text-gray-500 flex items-center gap-1.5" id="chatStatus">
-                            <span class="status-dot status-offline"></span> Offline
-                        </div>
-                    </div>
+                    <input type="text" id="messageInput" placeholder="Write a message..." class="flex-1 py-2 px-4 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm" disabled>
+                    <button id="sendBtn" class="bg-[#0a66c2] text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-[#004182] transition shadow-sm flex-shrink-0" title="Send message" disabled>
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
                 </div>
-                <div class="flex items-center gap-4 text-gray-500 flex-shrink-0">
-                    <a href="/profile" class="hover:text-[#0a66c2] transition flex items-center justify-center" title="View Profile">
-                        <i data-lucide="user-circle" class="w-5 h-5 text-gray-600 hover:text-[#0a66c2]"></i>
-                    </a>
-                    <i data-lucide="more-horizontal" class="w-5 h-5 cursor-pointer hover:text-[#0a66c2] transition"></i>
-                </div>
-            </div>
-
-            <!-- Messages -->
-            <div class="msg-scroll flex-1 p-4 space-y-3 bg-[#f4f2ee]" id="messageContainer">
-                <div class="text-center text-gray-400 text-sm py-10">
-                    <i data-lucide="inbox" class="w-12 h-12 block mx-auto mb-3 text-gray-300"></i>
-                    <p class="font-medium text-gray-600">No conversation selected</p>
-                    <p class="text-xs mt-1">Select a conversation from the list or start a new one</p>
-                </div>
-            </div>
-
-            <!-- Input -->
-            <div class="flex items-center gap-2 p-3 bg-white border-t border-gray-200/80 flex-shrink-0 z-10 shadow-md">
-                <input type="file" id="fileImport" class="hidden">
-                <button id="importBtn" class="text-gray-500 hover:text-[#0a66c2] transition p-2 rounded-full hover:bg-gray-100" title="Attach a file">
-                    <i data-lucide="paperclip" class="w-5 h-5"></i>
-                </button>
-                <input type="text" id="messageInput" placeholder="Write a message..." class="flex-1 py-2 px-4 bg-[#f4f2ee] rounded-full border border-gray-200/60 focus:outline-none focus:border-[#0a66c2] focus:ring-1 focus:ring-[#0a66c2] text-sm" disabled>
-                <button id="sendBtn" class="bg-[#0a66c2] text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-[#004182] transition shadow-sm flex-shrink-0" title="Send message" disabled>
-                    <i data-lucide="send" class="w-4 h-4"></i>
-                </button>
             </div>
         </div>
     </div>
 
     <!-- ============================================================
-    BOUTON + - DESCENDU À 110px
+    BOUTON +
     ============================================================ -->
     <button id="newChatFab" onclick="openNewChatModal()" title="New Message">
         <i data-lucide="plus" class="w-7 h-7"></i>
@@ -895,7 +828,6 @@
             const leftPanel = document.getElementById('leftPanel');
             const rightPanel = document.getElementById('rightPanel');
             const searchInput = document.getElementById('searchInput');
-            const searchInputLeft = document.getElementById('searchInputLeft');
             const fileImport = document.getElementById('fileImport');
             const importBtn = document.getElementById('importBtn');
             const newChatFab = document.getElementById('newChatFab');
@@ -983,7 +915,7 @@
             }
 
             // ============================================================
-            // BOTTOM NAV
+            // BOTTOM NAV - gère l'affichage selon si une conversation est ouverte
             // ============================================================
             function updateBottomNav(chatOpen) {
                 isChatOpen = chatOpen;
@@ -1314,12 +1246,6 @@
                     const data = await apiFetch(`${getApiBase()}/unread-count`);
                     const count = data.count || 0;
 
-                    const navBadge = document.getElementById('nav-msg-badge');
-                    if (navBadge) {
-                        navBadge.textContent = count > 0 ? count : '0';
-                        navBadge.classList.toggle('hidden', count === 0);
-                    }
-
                     const sidebarBadge = document.getElementById('sidebar-msg-badge');
                     if (sidebarBadge) {
                         sidebarBadge.textContent = count > 0 ? count : '0';
@@ -1522,20 +1448,6 @@
             }
 
             // ============================================================
-            // SEARCH INPUTS - SYNC
-            // ============================================================
-            if (searchInput && searchInputLeft) {
-                searchInput.addEventListener('input', function(e) {
-                    searchInputLeft.value = this.value;
-                    renderConversationList(this.value);
-                });
-                searchInputLeft.addEventListener('input', function(e) {
-                    searchInput.value = this.value;
-                    renderConversationList(this.value);
-                });
-            }
-
-            // ============================================================
             // SIDEBAR USER INFO
             // ============================================================
             async function loadSidebarUserInfo() {
@@ -1593,6 +1505,11 @@
                 `;
                 setTimeout(initLucide, 50);
                 updateBottomNav(false);
+            });
+
+            // Recherche - une seule barre de recherche
+            searchInput.addEventListener('input', function(e) {
+                renderConversationList(this.value);
             });
 
             modalSearchInput.addEventListener('input', function() {
