@@ -371,6 +371,10 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
+            transition: height 0.3s ease;
+        }
+        .main-container.top-hidden {
+            height: 100dvh;
         }
 
         /* ============================================================
@@ -400,6 +404,22 @@
             align-items: center;
             justify-content: space-between;
             flex-shrink: 0;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        .top-nav.hidden-nav {
+            height: 0;
+            padding: 0 16px;
+            border-bottom: none;
+            opacity: 0;
+            pointer-events: none;
+            margin: 0;
+        }
+        .top-nav.hidden-nav .search-wrapper,
+        .top-nav.hidden-nav .nav-actions,
+        .top-nav.hidden-nav .back-btn-nav {
+            opacity: 0;
+            transform: scale(0.9);
         }
 
         /* Le conteneur de la recherche */
@@ -408,6 +428,7 @@
             max-width: 320px;
             margin: 0 12px;
             position: relative;
+            transition: all 0.3s ease;
         }
 
         /* L'icône de recherche à l'intérieur du champ */
@@ -449,6 +470,7 @@
             display: flex;
             align-items: center;
             gap: 4px;
+            transition: all 0.3s ease;
         }
         .top-nav .nav-actions button,
         .top-nav .nav-actions a {
@@ -518,6 +540,7 @@
 
         @media (max-width:480px) {
             .top-nav { padding: 0 8px; height: 50px; }
+            .top-nav.hidden-nav { height: 0; padding: 0 8px; }
             .top-nav .search-wrapper { max-width: 160px; margin: 0 6px; }
             .top-nav .search-wrapper input { font-size: 12px; padding: 4px 12px 4px 30px; }
             .top-nav .search-wrapper .search-icon { left: 10px; width: 14px; height: 14px; }
@@ -528,6 +551,7 @@
             .top-nav .nav-actions a i,
             .top-nav .back-btn-nav i { width: 18px; height: 18px; }
             .main-container { height: calc(100dvh - 50px); }
+            .main-container.top-hidden { height: 100dvh; }
         }
 
         @media (max-width:768px) {
@@ -562,6 +586,7 @@
             .left-panel.hide-mobile { display:none !important; }
             .sidebar { width:300px; right:-340px; padding:1.5rem 1rem; }
             .main-container { height: calc(100dvh - 50px); }
+            .main-container.top-hidden { height: 100dvh; }
         }
 
         @media (max-width:480px) {
@@ -810,7 +835,7 @@
     <!-- ============================================================
     MAIN MESSAGING LAYOUT
     ============================================================ -->
-    <div class="main-container">
+    <div class="main-container" id="mainContainer">
 
         <div class="flex h-full bg-[#f4f2ee] overflow-hidden">
 
@@ -971,6 +996,8 @@
             const sidebarAvatarFallback = document.getElementById('sidebar-avatar-fallback');
             const notificationBell = document.getElementById('notification-bell');
             const notificationCount = document.getElementById('notification-count');
+            const topNav = document.getElementById('topNav');
+            const mainContainer = document.getElementById('mainContainer');
 
             // ============================================================
             // STATE
@@ -1043,16 +1070,27 @@
             }
 
             // ============================================================
-            // BOTTOM NAV + FAB
+            // BOTTOM NAV + FAB + TOP NAV
             // ============================================================
-            function updateBottomNavAndFab(chatOpen) {
+            function updateNavigation(chatOpen) {
                 isChatOpen = chatOpen;
+                
+                // Bottom nav
                 if (chatOpen) {
                     bottomNav.classList.add('hidden');
                     newChatFab.classList.add('hidden-fab');
                 } else {
                     bottomNav.classList.remove('hidden');
                     newChatFab.classList.remove('hidden-fab');
+                }
+
+                // Top nav - cacher quand une conversation est ouverte
+                if (chatOpen) {
+                    topNav.classList.add('hidden-nav');
+                    mainContainer.classList.add('top-hidden');
+                } else {
+                    topNav.classList.remove('hidden-nav');
+                    mainContainer.classList.remove('top-hidden');
                 }
             }
 
@@ -1214,7 +1252,7 @@
 
                 renderConversationList();
 
-                updateBottomNavAndFab(true);
+                updateNavigation(true);
 
                 if (isMobile) {
                     leftPanel.classList.add('hide-mobile');
@@ -1659,7 +1697,7 @@
                     </div>
                 `;
                 setTimeout(initLucide, 50);
-                updateBottomNavAndFab(false);
+                updateNavigation(false);
             });
 
             // Global search - barre du haut (identique à profile)
@@ -1766,7 +1804,7 @@
                 chatAvatarFallback.textContent = '?';
 
                 await updateUnreadBadge();
-                updateBottomNavAndFab(false);
+                updateNavigation(false);
 
                 setTimeout(initLucide, 100);
 
