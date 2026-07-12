@@ -385,7 +385,7 @@
         }
 
         /* ============================================================
-           TOP NAVBAR - IDENTIQUE À CELLE DE PROFILE
+           TOP NAVBAR - IDENTIQUE À CELLE DE PROFILE AVEC L'ICÔNE À L'INTÉRIEUR
            ============================================================ */
         .top-nav {
             position: sticky;
@@ -401,13 +401,17 @@
             justify-content: space-between;
             flex-shrink: 0;
         }
+
+        /* Le conteneur de la recherche */
         .top-nav .search-wrapper {
             flex: 1;
             max-width: 320px;
             margin: 0 12px;
             position: relative;
         }
-        .top-nav .search-wrapper i {
+
+        /* L'icône de recherche à l'intérieur du champ */
+        .top-nav .search-wrapper .search-icon {
             position: absolute;
             left: 12px;
             top: 50%;
@@ -415,7 +419,10 @@
             color: #9ca3af;
             width: 16px;
             height: 16px;
+            pointer-events: none;
+            z-index: 1;
         }
+
         .top-nav .search-wrapper input {
             width: 100%;
             background: #f3f4f6;
@@ -425,11 +432,19 @@
             border: none;
             outline: none;
             transition: all 0.2s;
+            position: relative;
+            z-index: 0;
         }
         .top-nav .search-wrapper input:focus {
             background: white;
             box-shadow: 0 0 0 2px rgba(10,102,194,0.2);
         }
+
+        .top-nav .search-wrapper input::placeholder {
+            color: #9ca3af;
+            font-size: 14px;
+        }
+
         .top-nav .nav-actions {
             display: flex;
             align-items: center;
@@ -505,6 +520,7 @@
             .top-nav { padding: 0 8px; height: 50px; }
             .top-nav .search-wrapper { max-width: 160px; margin: 0 6px; }
             .top-nav .search-wrapper input { font-size: 12px; padding: 4px 12px 4px 30px; }
+            .top-nav .search-wrapper .search-icon { left: 10px; width: 14px; height: 14px; }
             .top-nav .nav-actions button,
             .top-nav .nav-actions a,
             .top-nav .back-btn-nav { width: 32px; height: 32px; }
@@ -769,7 +785,7 @@
         </button>
 
         <div class="search-wrapper">
-            <i data-lucide="search"></i>
+            <i data-lucide="search" class="search-icon"></i>
             <input type="text" id="globalSearchInput" placeholder="Search profiles..."
                    onkeydown="if(event.key==='Enter') performGlobalSearch()" />
         </div>
