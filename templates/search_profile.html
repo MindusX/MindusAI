@@ -548,18 +548,17 @@
     </div>
 
     <!-- ============================================================
-    TOP NAVBAR (sticky) - AVEC MENU, MESSAGES, NOTIFICATIONS
+    TOP NAVBAR (sticky) - AVEC FLÈCHE RETOUR À LA PLACE DU MENU
     ============================================================ -->
     <nav class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-black/5 px-4 h-14 flex items-center justify-between">
-        <button onclick="toggleSidebar()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Menu">
-            <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+        <button onclick="history.back()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Back">
+            <i data-lucide="arrow-left" class="w-5 h-5 text-gray-700"></i>
         </button>
 
         <div class="flex-1 max-w-xs mx-3 relative">
             <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
             <input type="text" id="searchInput" placeholder="Search profiles..."
-                   class="w-full bg-gray-100 rounded-full py-1.5 pl-9 pr-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition"
-                   onkeydown="if(event.key==='Enter') performSearch()" />
+                   class="w-full bg-gray-100 rounded-full py-1.5 pl-9 pr-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition" />
         </div>
 
         <div class="flex items-center space-x-2">
@@ -585,7 +584,7 @@
     <div id="notifications-container"></div>
 
     <!-- ============================================================
-    MAIN CONTENT - RECHERCHE (SANS FILTERS)
+    MAIN CONTENT - RECHERCHE
     ============================================================ -->
     <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
@@ -639,7 +638,7 @@
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-    JAVASCRIPT — AVEC CORRECTION DES AVATARS + SIDEBAR
+    JAVASCRIPT — RECHERCHE AUX 3 CARACTÈRES, PAS DE RECHERCHE AUTO
     ============================================================ -->
     <script>
         // ============================================================
@@ -650,6 +649,7 @@
         let totalResults = 0;
         let totalPages = 1;
         let currentResults = [];
+        let searchTimeout = null;
 
         // ============================================================
         // SIDEBAR FUNCTIONS
@@ -672,14 +672,17 @@
         function initLucide() { if (window.lucide) lucide.createIcons(); }
 
         // ============================================================
-        // SEARCH
+        // SEARCH — déclenchée après 3 caractères ou manuellement
         // ============================================================
         function performSearch() {
-            const query = document.getElementById('searchInput')?.value?.trim();
-            if (query) {
-                currentPage = 1;
-                executeSearch();
+            const query = document.getElementById('searchInput')?.value?.trim() || '';
+            if (query && query.length < 3) {
+                // Pas de recherche pour moins de 3 caractères
+                showToast('Please enter at least 3 characters to search.', 'info');
+                return;
             }
+            currentPage = 1;
+            executeSearch();
         }
 
         // ============================================================
@@ -687,6 +690,17 @@
         // ============================================================
         async function executeSearch() {
             const query = document.getElementById('searchInput')?.value?.trim() || '';
+
+            // Si la requête a moins de 3 caractères, on vide les résultats
+            if (query && query.length < 3) {
+                document.getElementById('loading-state').style.display = 'none';
+                document.getElementById('results-grid').style.display = 'none';
+                document.getElementById('empty-state').style.display = 'block';
+                document.getElementById('pagination-container').style.display = 'none';
+                document.getElementById('results-count').textContent = '0';
+                document.getElementById('results-query').textContent = '';
+                return;
+            }
 
             document.getElementById('loading-state').style.display = 'flex';
             document.getElementById('results-grid').style.display = 'none';
@@ -727,7 +741,7 @@
         }
 
         // ============================================================
-        // RENDER RESULTS - AVEC CORRECTION DES AVATARS
+        // RENDER RESULTS
         // ============================================================
         function renderResults(results) {
             const grid = document.getElementById('results-grid');
@@ -748,7 +762,6 @@
 
             let html = '';
             results.forEach(user => {
-                // ✅ CORRECTION: Forcer l'URL de l'avatar vers la route BYTEA
                 const avatarUrl = `/api/profile/avatar/${user.id}`;
                 const avatarContent = `<img src="${avatarUrl}" alt="${user.name}" class="result-avatar" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">`;
 
@@ -965,22 +978,81 @@
         }
 
         // ============================================================
-        // INIT
+        // INIT — PAS DE RECHERCHE AUTOMATIQUE, SEULEMENT SI ?q= EST PRÉSENT
         // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
             const urlParams = new URLSearchParams(window.location.search);
             const queryParam = urlParams.get('q');
-            if (queryParam) {
+            if (queryParam && queryParam.length >= 3) {
                 document.getElementById('searchInput').value = queryParam;
+                currentPage = 1;
+                executeSearch();
+            } else {
+                // Pas de recherche automatique — afficher l'état vide avec un message
+                document.getElementById('results-grid').style.display = 'none';
+                document.getElementById('empty-state').style.display = 'block';
+                document.getElementById('empty-state').querySelector('h3').textContent = 'Search for talent';
+                document.getElementById('empty-state').querySelector('p').textContent = 'Type at least 3 characters to start searching.';
+                document.getElementById('results-count').textContent = '0';
+                document.getElementById('results-query').textContent = '';
             }
 
-            currentPage = 1;
-            executeSearch();
             updateMessageBadge();
             loadSidebarUserInfo();
             setInterval(updateMessageBadge, 30000);
             setTimeout(initLucide, 100);
             setTimeout(initLucide, 300);
+
+            // ============================================================
+            // ÉCOUTEUR D'ÉVÉNEMENT POUR LA RECHERCHE AUX 3 CARACTÈRES
+            // ============================================================
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', function(e) {
+                const query = this.value.trim();
+                
+                // Vider les résultats si moins de 3 caractères
+                if (query.length < 3) {
+                    document.getElementById('results-grid').style.display = 'none';
+                    document.getElementById('empty-state').style.display = 'block';
+                    document.getElementById('empty-state').querySelector('h3').textContent = 'Search for talent';
+                    document.getElementById('empty-state').querySelector('p').textContent = 'Type at least 3 characters to start searching.';
+                    document.getElementById('pagination-container').style.display = 'none';
+                    document.getElementById('results-count').textContent = '0';
+                    document.getElementById('results-query').textContent = '';
+                    
+                    // Mettre à jour l'URL sans paramètre q
+                    const url = new URL(window.location);
+                    url.searchParams.delete('q');
+                    window.history.replaceState({}, '', url);
+                    return;
+                }
+
+                // Mettre à jour l'URL avec le paramètre q
+                const url = new URL(window.location);
+                url.searchParams.set('q', query);
+                window.history.replaceState({}, '', url);
+
+                // Debounce la recherche
+                if (searchTimeout) clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    currentPage = 1;
+                    executeSearch();
+                }, 300);
+            });
+
+            // Support de la touche Entrée
+            searchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    if (searchTimeout) clearTimeout(searchTimeout);
+                    const query = this.value.trim();
+                    if (query.length >= 3) {
+                        currentPage = 1;
+                        executeSearch();
+                    } else {
+                        showToast('Please enter at least 3 characters to search.', 'info');
+                    }
+                }
+            });
         });
 
         const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
