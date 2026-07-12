@@ -367,14 +367,14 @@
            MAIN LAYOUT - Pleine hauteur sans navbar
            ============================================================ */
         .main-container {
-            height: 100dvh;
+            height: calc(100dvh - 56px);
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
 
         /* ============================================================
-           LEFT PANEL - avec sa propre barre de recherche
+           LEFT PANEL - SANS barre de recherche (supprimée)
            ============================================================ */
         .left-panel {
             display: flex;
@@ -382,40 +382,6 @@
             height: 100%;
             background: white;
             border-right: 1px solid rgba(0,0,0,0.08);
-        }
-
-        /* Barre de recherche dans le panel gauche (la seule qui reste) */
-        .left-panel .search-bar {
-            padding: 12px 16px;
-            border-bottom: 1px solid rgba(0,0,0,0.06);
-            flex-shrink: 0;
-            background: white;
-        }
-        .left-panel .search-bar .search-input-wrapper {
-            position: relative;
-        }
-        .left-panel .search-bar .search-input-wrapper i {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #9ca3af;
-            width: 18px;
-            height: 18px;
-        }
-        .left-panel .search-bar .search-input-wrapper input {
-            width: 100%;
-            padding: 8px 16px 8px 38px;
-            background: #f3f4f6;
-            border-radius: 9999px;
-            border: none;
-            outline: none;
-            font-size: 14px;
-            transition: all 0.2s;
-        }
-        .left-panel .search-bar .search-input-wrapper input:focus {
-            background: white;
-            box-shadow: 0 0 0 2px rgba(10,102,194,0.2);
         }
 
         /* ============================================================
@@ -452,6 +418,9 @@
             .back-btn { display:inline-block !important; }
             .left-panel.hide-mobile { display:none !important; }
             .sidebar { width:300px; right:-340px; padding:1.5rem 1rem; }
+            .main-container {
+                height: calc(100dvh - 50px);
+            }
         }
 
         @media (max-width:480px) {
@@ -466,6 +435,9 @@
                 height:20px;
             }
             .sidebar { width:280px; right:-300px; padding:1rem 0.75rem; }
+            .main-container {
+                height: calc(100dvh - 50px);
+            }
         }
 
         .back-btn { display:none; }
@@ -663,6 +635,42 @@
             .top-nav .nav-actions a i,
             .top-nav .back-btn-nav i { width: 18px; height: 18px; }
         }
+
+        /* ============================================================
+           BARRE DE RECHERCHE DES CONVERSATIONS - INTÉGRÉE DANS LA LISTE
+           ============================================================ */
+        .conversation-search {
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            flex-shrink: 0;
+            background: white;
+        }
+        .conversation-search .search-input-wrapper {
+            position: relative;
+        }
+        .conversation-search .search-input-wrapper i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            width: 18px;
+            height: 18px;
+        }
+        .conversation-search .search-input-wrapper input {
+            width: 100%;
+            padding: 8px 16px 8px 38px;
+            background: #f3f4f6;
+            border-radius: 9999px;
+            border: none;
+            outline: none;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .conversation-search .search-input-wrapper input:focus {
+            background: white;
+            box-shadow: 0 0 0 2px rgba(10,102,194,0.2);
+        }
     </style>
 </head>
 <body>
@@ -805,7 +813,7 @@
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-    TOP NAVBAR - IDENTIQUE À CELLE DE PROFILE
+    TOP NAVBAR - UNIQUE BARRE HORIZONTALE (IDENTIQUE À PROFILE)
     ============================================================ -->
     <nav class="top-nav" id="topNav">
         <button class="back-btn-nav" onclick="history.back()" aria-label="Back">
@@ -842,13 +850,13 @@
 
         <div class="flex h-full bg-[#f4f2ee] overflow-hidden">
 
-            <!-- LEFT PANEL: Conversations (avec barre de recherche intégrée) -->
+            <!-- LEFT PANEL: Conversations -->
             <div class="left-panel w-full max-w-[35%] flex-shrink-0 transition-all" id="leftPanel">
                 
-                <!-- Barre de recherche unique (dans le panel gauche) -->
-                <div class="search-bar">
+                <!-- Barre de recherche des conversations (dans le panel, pas en barre horizontale) -->
+                <div class="conversation-search">
                     <div class="search-input-wrapper">
-                        <i data-lucide="search" class="search-icon"></i>
+                        <i data-lucide="search"></i>
                         <input type="text" id="searchInput" placeholder="Search conversations..." />
                     </div>
                 </div>
@@ -917,7 +925,7 @@
     </div>
 
     <!-- ============================================================
-    BOUTON + - avec classe hidden-fab pour le cacher
+    BOUTON +
     ============================================================ -->
     <button id="newChatFab" onclick="openNewChatModal()" title="New Message">
         <i data-lucide="plus" class="w-7 h-7"></i>
@@ -1078,7 +1086,7 @@
             }
 
             // ============================================================
-            // BOTTOM NAV + FAB - gère l'affichage selon si une conversation est ouverte
+            // BOTTOM NAV + FAB
             // ============================================================
             function updateBottomNavAndFab(chatOpen) {
                 isChatOpen = chatOpen;
@@ -1118,14 +1126,13 @@
             }
 
             // ============================================================
-            // GLOBAL SEARCH
+            // GLOBAL SEARCH (barre du haut)
             // ============================================================
             function performGlobalSearch() {
                 const query = globalSearchInput?.value?.trim();
                 if (query && query.length >= 2) {
                     window.location.href = '/search_profile?q=' + encodeURIComponent(query);
                 } else if (query) {
-                    // Show a toast or feedback
                     alert('Please enter at least 2 characters to search.');
                 }
             }
@@ -1657,7 +1664,7 @@
             }
 
             // ============================================================
-            // NOTIFICATION COUNT (pour la cloche)
+            // NOTIFICATION COUNT
             // ============================================================
             async function updateNotificationBadge() {
                 try {
@@ -1708,12 +1715,12 @@
                 updateBottomNavAndFab(false);
             });
 
-            // Recherche - une seule barre de recherche dans le panel gauche
+            // Recherche des conversations (dans le panel gauche)
             searchInput.addEventListener('input', function(e) {
                 renderConversationList(this.value);
             });
 
-            // Global search - barre en haut (identique à profile)
+            // Global search - barre du haut (identique à profile)
             globalSearchInput.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter') {
                     performGlobalSearch();
@@ -1769,8 +1776,6 @@
             // Notification bell click
             if (notificationBell) {
                 notificationBell.addEventListener('click', function() {
-                    // Ouvrir le panneau de notifications (à implémenter)
-                    // Pour l'instant, on redirige vers la page des notifications ou on affiche un toast
                     const container = document.getElementById('notifications-container');
                     if (container) {
                         container.innerHTML = `
