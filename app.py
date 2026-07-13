@@ -653,7 +653,9 @@ with app.app_context():
             'call_sessions',
             'user_profiles', 'user_skills', 'user_experiences',
             'user_educations', 'user_recommendations', 'user_connections',
-            'licenses'  # 🆕 NOUVEAU
+            'licenses',  # 🆕 NOUVEAU
+            'job_offers',  # 🆕🆕 NOUVEAU - Offres d'emploi
+            'job_applications'  # 🆕🆕 NOUVEAU - Candidatures
         ]
         
         for table in important_tables:
@@ -935,6 +937,94 @@ with app.app_context():
             db.session.rollback()
         
         # ============================================================
+        # 🆕🆕🆕🆕🆕🆕 NOUVELLES MIGRATIONS: Tables pour les offres d'emploi
+        # ============================================================
+        
+        # Migration: Créer la table job_offers
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'job_offers' not in tables:
+                logger.info("🔄 Migration: Création de la table 'job_offers'...")
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS job_offers (
+                        id SERIAL PRIMARY KEY,
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        title VARCHAR(255) NOT NULL,
+                        company_name VARCHAR(255) NOT NULL,
+                        company_logo_url TEXT,
+                        location VARCHAR(255) NOT NULL,
+                        work_model VARCHAR(50) NOT NULL DEFAULT 'On-site',
+                        job_type VARCHAR(50) NOT NULL DEFAULT 'Full-time',
+                        description TEXT NOT NULL,
+                        responsibilities JSONB,
+                        requirements JSONB,
+                        benefits JSONB,
+                        salary_min NUMERIC(10,2),
+                        salary_max NUMERIC(10,2),
+                        salary_currency VARCHAR(10) DEFAULT 'USD',
+                        salary_visible BOOLEAN DEFAULT TRUE,
+                        is_active BOOLEAN DEFAULT TRUE,
+                        is_premium BOOLEAN DEFAULT FALSE,
+                        views_count INTEGER DEFAULT 0,
+                        applications_count INTEGER DEFAULT 0,
+                        created_at TIMESTAMP DEFAULT NOW(),
+                        updated_at TIMESTAMP DEFAULT NOW(),
+                        expiry_date TIMESTAMP
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_job_title ON job_offers(title);
+                    CREATE INDEX IF NOT EXISTS idx_job_location ON job_offers(location);
+                    CREATE INDEX IF NOT EXISTS idx_job_company ON job_offers(company_name);
+                    CREATE INDEX IF NOT EXISTS idx_job_is_active ON job_offers(is_active);
+                    CREATE INDEX IF NOT EXISTS idx_job_created_at ON job_offers(created_at);
+                    CREATE INDEX IF NOT EXISTS idx_job_user ON job_offers(user_id);
+                """))
+                db.session.commit()
+                logger.info("✅ Table 'job_offers' créée avec succès")
+            else:
+                logger.info("✅ Table 'job_offers' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.warning(f"⚠️ Migration job_offers non nécessaire: {migrate_error}")
+            import traceback
+            traceback.print_exc()
+        
+        # Migration: Créer la table job_applications
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'job_applications' not in tables:
+                logger.info("🔄 Migration: Création de la table 'job_applications'...")
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS job_applications (
+                        id SERIAL PRIMARY KEY,
+                        job_offer_id INTEGER NOT NULL REFERENCES job_offers(id) ON DELETE CASCADE,
+                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                        cover_letter TEXT,
+                        status VARCHAR(50) DEFAULT 'pending',
+                        recruiter_notes TEXT,
+                        applied_at TIMESTAMP DEFAULT NOW(),
+                        updated_at TIMESTAMP DEFAULT NOW(),
+                        UNIQUE(user_id, job_offer_id)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_application_job ON job_applications(job_offer_id);
+                    CREATE INDEX IF NOT EXISTS idx_application_user ON job_applications(user_id);
+                    CREATE INDEX IF NOT EXISTS idx_application_status ON job_applications(status);
+                    CREATE INDEX IF NOT EXISTS idx_application_applied_at ON job_applications(applied_at);
+                """))
+                db.session.commit()
+                logger.info("✅ Table 'job_applications' créée avec succès")
+            else:
+                logger.info("✅ Table 'job_applications' déjà présente")
+                
+        except Exception as migrate_error:
+            logger.warning(f"⚠️ Migration job_applications non nécessaire: {migrate_error}")
+            import traceback
+            traceback.print_exc()
+        
+        # ============================================================
         # CHARGEMENT AUTOMATIQUE DES DÉPÔTS OFFICIELS AU DÉMARRAGE
         # ============================================================
         try:
@@ -1113,6 +1203,16 @@ def register_blueprints():
         logger.info("👤 Blueprint Profile enregistré (préfixe /api/profile)")
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Profile: {e}")
+    
+    # ============================================================
+    # 💼🆕 NOUVEAU BLUEPRINT: OFFRES D'EMPLOI
+    # ============================================================
+    try:
+        from jobs_routes import jobs_bp
+        app.register_blueprint(jobs_bp)
+        logger.info("💼 Blueprint Jobs enregistré (préfixe /api/jobs)")
+    except Exception as e:
+        logger.warning(f"⚠️ Erreur blueprint Jobs: {e}")
 
 # Initialiser les routes
 init_routes(app)
@@ -1163,6 +1263,8 @@ logger.info(f"🔗 User Connections: {'✅' if 'user_connections' in db.metadata
 logger.info(f"🖼️ Avatar Storage (BYTEA): {'✅' if 'avatar_data' in db.metadata.tables.get('users', {}).columns else '❌'}")
 logger.info(f"🖼️ Cover Storage (BYTEA): {'✅' if 'cover_data' in db.metadata.tables.get('user_profiles', {}).columns else '❌'}")
 logger.info(f"🎟️ Licenses (AppSumo/Trial): {'✅' if 'licenses' in db.metadata.tables else '❌'}")
+logger.info(f"💼 Job Offers: {'✅' if 'job_offers' in db.metadata.tables else '❌'}")
+logger.info(f"📝 Job Applications: {'✅' if 'job_applications' in db.metadata.tables else '❌'}")
 
 # ============================================================
 # CORRECTION: Vérification de la colonne preferred_generation_level
@@ -1310,6 +1412,29 @@ with app.app_context():
         logger.info(f"🎟️ Licenses Table: ❌ (non vérifié)")
         logger.warning(f"⚠️ Erreur vérification table licenses: {e}")
 
+# ============================================================
+# 🆕🆕🆕🆕🆕🆕 Vérification des tables d'offres d'emploi
+# ============================================================
+with app.app_context():
+    try:
+        inspector = inspect(db.engine)
+        tables = inspector.get_table_names()
+        has_job_offers = 'job_offers' in tables
+        has_job_applications = 'job_applications' in tables
+        
+        logger.info(f"💼 Job Offers: {'✅' if has_job_offers else '❌'}")
+        logger.info(f"📝 Job Applications: {'✅' if has_job_applications else '❌'}")
+        
+        if has_job_offers:
+            count = db.session.execute(text("SELECT COUNT(*) FROM job_offers")).scalar()
+            logger.info(f"   📊 {count} offres d'emploi existantes")
+        if has_job_applications:
+            count = db.session.execute(text("SELECT COUNT(*) FROM job_applications")).scalar()
+            logger.info(f"   📊 {count} candidatures existantes")
+    except Exception as e:
+        logger.info(f"💼 Job Offers: ❌ (non vérifié)")
+        logger.warning(f"⚠️ Erreur vérification tables jobs: {e}")
+
 logger.info("=" * 60)
 logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
 logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
@@ -1356,6 +1481,16 @@ logger.info("🖼️ Images stockées en base de données (BYTEA)")
 logger.info("   - Les avatars et couvertures sont persistants")
 logger.info("   - Plus de perte d'images au redémarrage")
 logger.info("   - Sauvegarde incluse dans les backups PostgreSQL")
+logger.info("💼 Job Board: Système d'offres d'emploi complet")
+logger.info("   - Création et gestion d'offres d'emploi")
+logger.info("   - Recherche avancée avec filtres")
+logger.info("   - Candidature aux offres")
+logger.info("   - Gestion des statuts de candidature")
+logger.info("   - Notifications pour recruteurs et candidats")
+logger.info("   - Dashboard recruteur avec statistiques")
+logger.info("   - Dashboard candidat avec suivi des candidatures")
+logger.info("   - Offres premium (admin)")
+logger.info("   - Analytics global (admin)")
 logger.info("=" * 60)
 
 if __name__ == '__main__':
