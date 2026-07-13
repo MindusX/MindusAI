@@ -17,6 +17,7 @@ AVEC TABLE GENERATION_TASK POUR LA GESTION DES GÉNÉRATIONS CONTINUES.
 🆕🆕🆕🆕 NOUVELLES COLONNES POUR LE STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
 ✅ CORRECTION: RELATION PROFILE UNIQUE (plus de conflit de mappers)
 🆕🆕🆕🆕🆕 NOUVELLE TABLE LICENSES POUR LA GESTION DES LICENCES APP SUMO
+🆕🆕🆕🆕🆕🆕 NOUVELLES TABLES POUR LE SYSTÈME D'OFFRES D'EMPLOI (JobOffer, JobApplication)
 """
 
 from flask_sqlalchemy import SQLAlchemy
@@ -141,9 +142,25 @@ class User(db.Model):
     )
     
     # ============================================================
+    # 🆕🆕🆕🆕🆕🆕 NOUVELLES RELATIONS POUR LES OFFRES D'EMPLOI
+    # ============================================================
+    # Offres d'emploi créées par l'utilisateur
+    job_offers = db.relationship(
+        'JobOffer',
+        backref='creator',
+        lazy='dynamic',
+        cascade='all, delete-orphan'
+    )
+    # Candidatures déposées par l'utilisateur
+    job_applications = db.relationship(
+        'JobApplication',
+        backref='candidate',
+        lazy='dynamic',
+        cascade='all, delete-orphan'
+    )
+    
+    # ============================================================
     # ✅ RELATIONS POUR LE PROFIL - CORRIGÉES (UNIQUEMENT ICI)
-    # La relation UserProfile est définie via la relation dans UserProfile
-    # avec backref 'profile' - plus de conflit !
     # ============================================================
     # ✅ La relation 'profile' est maintenant définie UNIQUEMENT via UserProfile.user (backref='profile')
     # ✅ Plus de conflit de mappers !
@@ -480,7 +497,7 @@ class ApiUsageLog(db.Model):
         return f'<ApiUsageLog provider={self.provider_name} success={self.success}>'
 
 
-# ==================== MODÈLE: NOTIFICATIONS (CORRIGÉ) ====================
+# ==================== MODÈLE: NOTIFICATIONS ====================
 
 class Notification(db.Model):
     """
@@ -494,7 +511,7 @@ class Notification(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     
-    # Type de notification: forge_success, forge_failed, new_contact_message, system, chat_message
+    # Type de notification: forge_success, forge_failed, new_contact_message, system, chat_message, job_application, job_status
     type = db.Column(db.String(50), nullable=False)
     
     title = db.Column(db.String(255), nullable=False)
@@ -1709,6 +1726,218 @@ class UserConnection(db.Model):
         return f'<UserConnection {self.user_id} <-> {self.connected_user_id} ({self.status})>'
 
 
+# ============================================================
+# 🆕🆕🆕🆕🆕🆕 NOUVELLES TABLES POUR LE SYSTÈME D'OFFRES D'EMPLOI
+# ============================================================
+
+class JobOffer(db.Model):
+    """
+    Table représentant une offre d'emploi.
+    """
+    __tablename__ = 'job_offers'
+    __table_args__ = (
+        db.Index('idx_job_title', 'title'),
+        db.Index('idx_job_location', 'location'),
+        db.Index('idx_job_company', 'company_name'),
+        db.Index('idx_job_is_active', 'is_active'),
+        db.Index('idx_job_created_at', 'created_at'),
+        db.Index('idx_job_user', 'user_id'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    
+    # 🆕 Créateur de l'offre (le recruteur)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    # 🆕 Informations Générales
+    title = db.Column(db.String(255), nullable=False)
+    company_name = db.Column(db.String(255), nullable=False)
+    company_logo_url = db.Column(db.Text, nullable=True)
+    location = db.Column(db.String(255), nullable=False)
+    
+    # 🆕 Type de contrat et modèle de travail
+    work_model = db.Column(db.String(50), nullable=False, default='On-site')  # On-site, Remote, Hybrid
+    job_type = db.Column(db.String(50), nullable=False, default='Full-time')  # Full-time, Part-time, Contract, Internship, Freelance
+    
+    # 🆕 Description et détails
+    description = db.Column(db.Text, nullable=False)
+    responsibilities = db.Column(db.JSON, nullable=True)  # Liste de chaînes de caractères
+    requirements = db.Column(db.JSON, nullable=True)     # Liste de chaînes de caractères
+    benefits = db.Column(db.JSON, nullable=True)         # Liste de chaînes de caractères
+    
+    # 🆕 Rémunération
+    salary_min = db.Column(db.Numeric(10, 2), nullable=True)
+    salary_max = db.Column(db.Numeric(10, 2), nullable=True)
+    salary_currency = db.Column(db.String(10), default='USD')
+    salary_visible = db.Column(db.Boolean, default=True)  # Si le salaire est affiché publiquement
+
+    # 🆕 Statistiques et statut
+    is_active = db.Column(db.Boolean, default=True)
+    is_premium = db.Column(db.Boolean, default=False)  # Pour les offres sponsorisées
+    views_count = db.Column(db.Integer, default=0)
+    applications_count = db.Column(db.Integer, default=0)
+
+    # 🆕 Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    expiry_date = db.Column(db.DateTime, nullable=True)  # Date d'expiration de l'offre
+
+    # 🆕 Relations
+    # Le créateur de l'offre est géré via backref 'job_offers' dans User
+    applications = db.relationship(
+        'JobApplication',
+        backref='job_offer',
+        lazy='dynamic',
+        cascade='all, delete-orphan'
+    )
+
+    def to_dict(self, current_user_id: int = None):
+        """Convertit l'offre en dictionnaire pour l'API."""
+        creator = User.query.get(self.user_id)
+        
+        # Compter les candidatures
+        applications_count = self.applications.count()
+        
+        # Vérifier si l'utilisateur courant a déjà postulé
+        has_applied = False
+        if current_user_id:
+            has_applied = self.applications.filter_by(user_id=current_user_id).first() is not None
+        
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'title': self.title,
+            'company_name': self.company_name,
+            'company_logo_url': self.company_logo_url,
+            'location': self.location,
+            'work_model': self.work_model,
+            'job_type': self.job_type,
+            'description': self.description,
+            'responsibilities': self.responsibilities or [],
+            'requirements': self.requirements or [],
+            'benefits': self.benefits or [],
+            'salary_min': str(self.salary_min) if self.salary_min is not None else None,
+            'salary_max': str(self.salary_max) if self.salary_max is not None else None,
+            'salary_currency': self.salary_currency,
+            'salary_visible': self.salary_visible,
+            'is_active': self.is_active,
+            'is_premium': self.is_premium,
+            'views_count': self.views_count,
+            'applications_count': applications_count,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'expiry_date': self.expiry_date.isoformat() if self.expiry_date else None,
+            'is_expired': self.expiry_date and datetime.utcnow() > self.expiry_date,
+            'is_owner': current_user_id == self.user_id if current_user_id else False,
+            'has_applied': has_applied,
+            'creator': {
+                'id': creator.id if creator else None,
+                'name': creator.name if creator else 'Unknown User',
+                'username': creator.username if creator else 'unknown',
+                'avatar_url': creator.avatar_url if creator else None
+            } if creator else None
+        }
+
+    def increment_views(self):
+        """Incrémente le compteur de vues."""
+        self.views_count += 1
+        db.session.commit()
+
+    def increment_applications(self):
+        """Incrémente le compteur de candidatures."""
+        self.applications_count += 1
+        db.session.commit()
+
+    def __repr__(self):
+        return f'<JobOffer {self.id}: {self.title} at {self.company_name}>'
+
+
+class JobApplication(db.Model):
+    """
+    Table représentant une candidature à une offre d'emploi.
+    """
+    __tablename__ = 'job_applications'
+    __table_args__ = (
+        db.Index('idx_application_job', 'job_offer_id'),
+        db.Index('idx_application_user', 'user_id'),
+        db.Index('idx_application_status', 'status'),
+        db.Index('idx_application_applied_at', 'applied_at'),
+        db.UniqueConstraint('user_id', 'job_offer_id', name='unique_user_job_application'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    
+    # 🆕 Offre et candidat
+    job_offer_id = db.Column(db.Integer, db.ForeignKey('job_offers.id', ondelete='CASCADE'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    # 🆕 Contenu de la candidature
+    cover_letter = db.Column(db.Text, nullable=True)
+    status = db.Column(db.String(50), default='pending')  # pending, reviewed, shortlisted, rejected, hired
+    
+    # 🆕 Notes du recruteur (privé)
+    recruiter_notes = db.Column(db.Text, nullable=True)
+
+    # 🆕 Timestamps
+    applied_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # 🆕 Relations
+    # Le candidat est géré via backref 'job_applications' dans User
+    # L'offre est gérée via backref 'applications' dans JobOffer
+
+    def to_dict(self, current_user_id: int = None):
+        """Convertit la candidature en dictionnaire pour l'API."""
+        candidate = User.query.get(self.user_id)
+        job_offer = JobOffer.query.get(self.job_offer_id)
+        
+        # Vérifier si l'utilisateur courant est le recruteur de l'offre
+        is_recruiter = current_user_id and job_offer and job_offer.user_id == current_user_id
+        
+        return {
+            'id': self.id,
+            'job_offer_id': self.job_offer_id,
+            'user_id': self.user_id,
+            'cover_letter': self.cover_letter,
+            'status': self.status,
+            'recruiter_notes': self.recruiter_notes if is_recruiter else None,  # Caché aux candidats
+            'applied_at': self.applied_at.isoformat() if self.applied_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+            'is_recruiter': is_recruiter,
+            'is_owner': current_user_id == self.user_id if current_user_id else False,
+            'candidate': {
+                'id': candidate.id if candidate else None,
+                'name': candidate.name if candidate else 'Unknown User',
+                'username': candidate.username if candidate else 'unknown',
+                'avatar_url': candidate.avatar_url if candidate else None,
+                'email': candidate.custom_email or candidate.email if candidate else None
+            } if candidate else None,
+            'job_offer': {
+                'id': job_offer.id if job_offer else None,
+                'title': job_offer.title if job_offer else 'Unknown Job',
+                'company_name': job_offer.company_name if job_offer else 'Unknown Company'
+            } if job_offer else None
+        }
+
+    def update_status(self, new_status: str, recruiter_notes: str = None) -> bool:
+        """Met à jour le statut de la candidature."""
+        allowed_statuses = ['pending', 'reviewed', 'shortlisted', 'rejected', 'hired']
+        if new_status not in allowed_statuses:
+            return False
+        
+        self.status = new_status
+        if recruiter_notes is not None:
+            self.recruiter_notes = recruiter_notes
+        self.updated_at = datetime.utcnow()
+        db.session.commit()
+        return True
+
+    def __repr__(self):
+        return f'<JobApplication {self.id}: user {self.user_id} -> job {self.job_offer_id} ({self.status})>'
+
+
 # ==================== MIGRATIONS AUTOMATIQUES ====================
 
 def run_migrations():
@@ -1744,6 +1973,76 @@ def run_migrations():
             logger.info("✅ Table 'licenses' créée avec succès")
         else:
             logger.info("✅ Table 'licenses' déjà présente")
+        
+        # ============================================================
+        # 🆕🆕🆕🆕🆕🆕 MIGRATION: Créer la table job_offers
+        # ============================================================
+        if 'job_offers' not in tables:
+            logger.info("🔄 Migration: Création de la table 'job_offers'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS job_offers (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    title VARCHAR(255) NOT NULL,
+                    company_name VARCHAR(255) NOT NULL,
+                    company_logo_url TEXT,
+                    location VARCHAR(255) NOT NULL,
+                    work_model VARCHAR(50) NOT NULL DEFAULT 'On-site',
+                    job_type VARCHAR(50) NOT NULL DEFAULT 'Full-time',
+                    description TEXT NOT NULL,
+                    responsibilities JSONB,
+                    requirements JSONB,
+                    benefits JSONB,
+                    salary_min NUMERIC(10,2),
+                    salary_max NUMERIC(10,2),
+                    salary_currency VARCHAR(10) DEFAULT 'USD',
+                    salary_visible BOOLEAN DEFAULT TRUE,
+                    is_active BOOLEAN DEFAULT TRUE,
+                    is_premium BOOLEAN DEFAULT FALSE,
+                    views_count INTEGER DEFAULT 0,
+                    applications_count INTEGER DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW(),
+                    expiry_date TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS idx_job_title ON job_offers(title);
+                CREATE INDEX IF NOT EXISTS idx_job_location ON job_offers(location);
+                CREATE INDEX IF NOT EXISTS idx_job_company ON job_offers(company_name);
+                CREATE INDEX IF NOT EXISTS idx_job_is_active ON job_offers(is_active);
+                CREATE INDEX IF NOT EXISTS idx_job_created_at ON job_offers(created_at);
+                CREATE INDEX IF NOT EXISTS idx_job_user ON job_offers(user_id);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'job_offers' créée avec succès")
+        else:
+            logger.info("✅ Table 'job_offers' déjà présente")
+        
+        # ============================================================
+        # 🆕🆕🆕🆕🆕🆕 MIGRATION: Créer la table job_applications
+        # ============================================================
+        if 'job_applications' not in tables:
+            logger.info("🔄 Migration: Création de la table 'job_applications'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS job_applications (
+                    id SERIAL PRIMARY KEY,
+                    job_offer_id INTEGER NOT NULL REFERENCES job_offers(id) ON DELETE CASCADE,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    cover_letter TEXT,
+                    status VARCHAR(50) DEFAULT 'pending',
+                    recruiter_notes TEXT,
+                    applied_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW(),
+                    UNIQUE(user_id, job_offer_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_application_job ON job_applications(job_offer_id);
+                CREATE INDEX IF NOT EXISTS idx_application_user ON job_applications(user_id);
+                CREATE INDEX IF NOT EXISTS idx_application_status ON job_applications(status);
+                CREATE INDEX IF NOT EXISTS idx_application_applied_at ON job_applications(applied_at);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'job_applications' créée avec succès")
+        else:
+            logger.info("✅ Table 'job_applications' déjà présente")
         
         # ============================================================
         # MIGRATION EXISTANTES (gardées)
