@@ -21,6 +21,7 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕🆕 NOUVEAU: ROUTES POUR LA MESSAGERIE DIRECTE (PAGES HTML)
 🆕🆕🆕 NOUVEAU: ROUTES POUR LE SYSTÈME DE PROFIL (PAGES HTML)
 🆕🆕🆕🆕 NOUVEAU: ROUTE ADMIN POUR INITIALISER LES PROFILS DES UTILISATEURS EXISTANTS
+🆕🆕🆕🆕🆕 NOUVEAU: ROUTES POUR LE SYSTÈME D'OFFRES D'EMPLOI (PAGES HTML)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -3546,3 +3547,161 @@ def init_routes(app):
             import traceback
             traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
+
+    # ============================================================
+    # 💼🆕🆕🆕🆕🆕 NOUVELLES ROUTES: PAGES HTML POUR LE SYSTÈME D'OFFRES D'EMPLOI
+    # ============================================================
+    
+    @app.route('/jobs')
+    def jobs_page():
+        """
+        Page de liste des offres d'emploi.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('jobs.html', user=user_info)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans jobs_page: {str(e)}")
+            return render_template('jobs.html', user={'name': 'Guest'})
+    
+    @app.route('/jobs/<int:job_id>')
+    def job_detail_page(job_id):
+        """
+        Page de détail d'une offre d'emploi.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('job_detail.html', user=user_info, job_id=job_id)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans job_detail_page: {str(e)}")
+            return redirect(url_for('jobs_page'))
+    
+    @app.route('/jobs/create')
+    @login_required
+    def job_create_page():
+        """
+        Page de création d'une offre d'emploi.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('job_create_update.html', user=user_info)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans job_create_page: {str(e)}")
+            return redirect(url_for('jobs_page'))
+    
+    @app.route('/jobs/<int:job_id>/edit')
+    @login_required
+    def job_edit_page(job_id):
+        """
+        Page de modification d'une offre d'emploi.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('job_create_update.html', user=user_info, job_id=job_id)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans job_edit_page: {str(e)}")
+            return redirect(url_for('jobs_page'))
+    
+    @app.route('/my-jobs')
+    @login_required
+    def my_jobs_page():
+        """
+        Dashboard du recruteur.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('my_jobs.html', user=user_info)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans my_jobs_page: {str(e)}")
+            return redirect(url_for('dashboard'))
+    
+    @app.route('/my-applications')
+    @login_required
+    def my_applications_page():
+        """
+        Dashboard du candidat.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('my_applications.html', user=user_info)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans my_applications_page: {str(e)}")
+            return redirect(url_for('dashboard'))
