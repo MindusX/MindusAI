@@ -44,6 +44,8 @@ COPY call_routes.py .
 COPY profile_routes.py .
 COPY profile_handlers.py .
 COPY license_handlers.py .
+COPY jobs_handlers.py .
+COPY jobs_routes.py .
 # ============================================================
 # SYSTÈME DE NOTIFICATIONS (NOUVEAU)
 # ============================================================
