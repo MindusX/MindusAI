@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" />
+    <title>Mindus Forge · Job Detail</title>
+    <meta name="description" content="View job details on Mindus Forge" />
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* ===== base ===== */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f4f6;
+            min-height:100vh;
+            overflow-x:hidden;
+            padding-bottom:76px;
+        }
+
+        /* ===== bottom nav ===== */
+        .bottom-nav {
+            position:fixed;
+            bottom:0;
+            left:0;
+            right:0;
+            background:rgba(255,255,255,0.92);
+            backdrop-filter:blur(10px);
+            border-top:1px solid rgba(0,0,0,0.06);
+            display:flex;
+            justify-content:space-around;
+            padding:6px 0 env(safe-area-inset-bottom,8px) 0;
+            z-index:40;
+        }
+        .bottom-nav a {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:2px;
+            font-size:10px;
+            font-weight:500;
+            color:#6b7280;
+            text-decoration:none;
+            padding:4px 8px;
+            border-radius:8px;
+            transition:0.2s;
+            position:relative;
+        }
+        .bottom-nav a.active { color:#0a66c2; }
+        .bottom-nav a i { width:22px; height:22px; }
+        .bottom-nav .nav-badge {
+            position:absolute;
+            top:0;
+            right:-2px;
+            background:#ef4444;
+            color:white;
+            font-size:9px;
+            font-weight:600;
+            min-width:16px;
+            height:16px;
+            border-radius:999px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:0 4px;
+            border:2px solid white;
+        }
+        .bottom-nav .nav-badge.hidden { display:none; }
+
+        /* ===== toast ===== */
+        .toast {
+            position:fixed;
+            bottom:90px;
+            left:50%;
+            transform:translateX(-50%);
+            padding:10px 24px;
+            border-radius:40px;
+            color:white;
+            font-weight:500;
+            font-size:14px;
+            box-shadow:0 8px 24px rgba(0,0,0,0.15);
+            z-index:999;
+            max-width:90%;
+            animation:slideUp 0.25s ease;
+        }
+        .toast-success { background:#22c55e; }
+        .toast-error   { background:#ef4444; }
+        .toast-info    { background:#3b82f6; }
+        @keyframes slideUp { from{opacity:0;transform:translateX(-50%) translateY(12px);} to{opacity:1;transform:translateX(-50%) translateY(0);} }
+
+        /* ===== job detail ===== */
+        .detail-card {
+            background:white;
+            border-radius:16px;
+            border:1px solid rgba(0,0,0,0.04);
+            transition:0.15s;
+        }
+        .detail-card:hover { border-color:rgba(0,0,0,0.08); }
+
+        .company-logo-large {
+            width:80px;
+            height:80px;
+            border-radius:12px;
+            background:#eef3f8;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-weight:700;
+            font-size:28px;
+            color:#0a66c2;
+            flex-shrink:0;
+            overflow:hidden;
+        }
+        .company-logo-large img {
+            width:100%;
+            height:100%;
+            object-fit:cover;
+        }
+
+        .job-tag {
+            display:inline-block;
+            padding:2px 12px;
+            border-radius:30px;
+            font-size:12px;
+            font-weight:500;
+            background:#eef3f8;
+            color:#2c3e50;
+        }
+        .job-tag.premium {
+            background:#fef3c7;
+            color:#92400e;
+        }
+        .job-tag.remote {
+            background:#dbeafe;
+            color:#1e40af;
+        }
+        .job-tag.hybrid {
+            background:#e6f7e6;
+            color:#0a7a0a;
+        }
+        .job-tag.onsite {
+            background:#fee2e2;
+            color:#991b1b;
+        }
+        .job-tag.full-time {
+            background:#e0e7ff;
+            color:#3730a3;
+        }
+        .job-tag.part-time {
+            background:#fef3c7;
+            color:#92400e;
+        }
+        .job-tag.contract {
+            background:#fce4ec;
+            color:#b71c1c;
+        }
+        .job-tag.internship {
+            background:#e8f5e9;
+            color:#1b5e20;
+        }
+        .job-tag.freelance {
+            background:#f3e5f5;
+            color:#6a1b9a;
+        }
+
+        .job-tag.status-active {
+            background:#e6f7e6;
+            color:#0a7a0a;
+        }
+        .job-tag.status-closed {
+            background:#fee2e2;
+            color:#991b1b;
+        }
+        .job-tag.status-expired {
+            background:#fef3c7;
+            color:#92400e;
+        }
+
+        .responsibility-item {
+            display:flex;
+            align-items:flex-start;
+            gap:0.5rem;
+            padding:0.3rem 0;
+            font-size:0.875rem;
+            color:#374151;
+        }
+        .responsibility-item i {
+            color:#0a66c2;
+            flex-shrink:0;
+            margin-top:2px;
+        }
+
+        /* ===== Sidebar ===== */
+        .sidebar {
+            position:fixed;
+            top:0;
+            right:-420px;
+            width:380px;
+            max-width:92vw;
+            height:100vh;
+            background:rgba(255,255,255,0.98);
+            backdrop-filter:blur(20px);
+            border-left:1px solid rgba(0,0,0,0.05);
+            box-shadow:-10px 0 30px rgba(0,0,0,0.1);
+            transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index:50;
+            padding:1.5rem 1.25rem;
+            overflow-y:auto;
+            display:flex;
+            flex-direction:column;
+        }
+        .sidebar.open { right:0; }
+        .sidebar-overlay {
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.3);
+            backdrop-filter:blur(4px);
+            z-index:40;
+            opacity:0;
+            visibility:hidden;
+            transition:all 0.3s ease;
+        }
+        .sidebar-overlay.open { opacity:1; visibility:visible; }
+
+        .hub-group {
+            margin-bottom:0.25rem;
+        }
+        .hub-header {
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            padding:0.6rem 0.75rem;
+            border-radius:0.75rem;
+            cursor:pointer;
+            transition:all 0.2s;
+            font-weight:600;
+            font-size:0.8125rem;
+            color:#1f2937;
+            user-select:none;
+        }
+        .hub-header:hover {
+            background:#f3f4f6;
+        }
+        .hub-header .hub-icon {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+        }
+        .hub-header .hub-icon i {
+            width:1.25rem;
+            height:1.25rem;
+            color:#6b7280;
+        }
+        .hub-header .hub-chevron {
+            transition:transform 0.25s ease;
+            color:#9ca3af;
+        }
+        .hub-header .hub-chevron.open {
+            transform:rotate(180deg);
+        }
+        .hub-body {
+            max-height:0;
+            overflow:hidden;
+            transition:max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hub-body.open {
+            max-height:800px;
+        }
+        .hub-body .hub-link {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.45rem 0.75rem 0.45rem 2.5rem;
+            border-radius:0.5rem;
+            transition:all 0.15s;
+            color:#4b5563;
+            text-decoration:none;
+            font-size:0.8125rem;
+            font-weight:400;
+        }
+        .hub-body .hub-link:hover {
+            background:#f3f4f6;
+            color:#0a66c2;
+        }
+        .hub-body .hub-link i {
+            width:1rem;
+            height:1rem;
+            color:#9ca3af;
+        }
+        .hub-body .hub-link.active-link {
+            background:#f3f4f6;
+            color:#0a66c2;
+            font-weight:500;
+        }
+
+        .sidebar-footer {
+            border-top:1px solid #e5e7eb;
+            padding-top:0.75rem;
+            margin-top:0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.6rem 0.75rem;
+            border-radius:0.75rem;
+            transition:all 0.2s;
+            color:#dc2626;
+            text-decoration:none;
+            font-weight:500;
+            font-size:0.875rem;
+        }
+        .sidebar-footer .sidebar-link:hover {
+            background:#fef2f2;
+            color:#b91c1c;
+        }
+        .sidebar-footer .sidebar-link i {
+            flex-shrink:0;
+            width:1.25rem;
+            height:1.25rem;
+        }
+
+        .sidebar-user {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.75rem;
+            background:#f8fafc;
+            border-radius:0.75rem;
+            margin-bottom:1rem;
+            flex-shrink:0;
+        }
+        .sidebar-user img {
+            width:40px;
+            height:40px;
+            border-radius:50%;
+            object-fit:cover;
+        }
+        .sidebar-user .placeholder-avatar {
+            width:40px;
+            height:40px;
+            border-radius:50%;
+            background:#d1d5db;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-weight:700;
+            font-size:16px;
+            color:#6b7280;
+        }
+        .sidebar-user .user-info {
+            flex:1;
+            min-width:0;
+        }
+        .sidebar-user .user-info .name {
+            font-weight:600;
+            font-size:0.875rem;
+            color:#111827;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+        .sidebar-user .user-info .email {
+            font-size:0.75rem;
+            color:#6b7280;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+
+        /* ===== Top navbar ===== */
+        .top-navbar {
+            position:sticky;
+            top:0;
+            z-index:30;
+            background:rgba(255,255,255,0.92);
+            backdrop-filter:blur(12px);
+            border-bottom:1px solid rgba(0,0,0,0.05);
+            padding:0 1rem;
+            height:56px;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+        }
+        .top-navbar .nav-left {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+        }
+        .top-navbar .nav-right {
+            display:flex;
+            align-items:center;
+            gap:0.5rem;
+        }
+        .top-navbar .nav-btn {
+            padding:0.4rem;
+            border-radius:9999px;
+            background:transparent;
+            border:none;
+            cursor:pointer;
+            color:#4b5563;
+            transition:all 0.2s;
+            position:relative;
+        }
+        .top-navbar .nav-btn:hover {
+            background:rgba(0,0,0,0.05);
+            color:#1f2937;
+        }
+        .top-navbar .nav-btn .badge {
+            position:absolute;
+            top:-4px;
+            right:-4px;
+            background:#ef4444;
+            color:white;
+            font-size:0.55rem;
+            font-weight:600;
+            padding:0.05rem 0.35rem;
+            border-radius:9999px;
+            border:2px solid white;
+            min-width:18px;
+            height:18px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            line-height:1;
+        }
+        .top-navbar .nav-btn .badge.hidden { display:none; }
+
+        /* ===== Similar jobs ===== */
+        .similar-job-item {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.6rem 0.75rem;
+            border-radius:0.75rem;
+            cursor:pointer;
+            transition:all 0.15s;
+            border:1px solid transparent;
+        }
+        .similar-job-item:hover {
+            background:#f8fafc;
+            border-color:#e5e7eb;
+        }
+        .similar-job-item .sj-logo {
+            width:32px;
+            height:32px;
+            border-radius:6px;
+            background:#eef3f8;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-weight:600;
+            font-size:12px;
+            color:#0a66c2;
+            flex-shrink:0;
+        }
+        .similar-job-item .sj-info {
+            flex:1;
+            min-width:0;
+        }
+        .similar-job-item .sj-info .sj-title {
+            font-weight:500;
+            font-size:0.8125rem;
+            color:#111827;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+        .similar-job-item .sj-info .sj-company {
+            font-size:0.75rem;
+            color:#6b7280;
+        }
+
+        /* ===== Responsive ===== */
+        @media (max-width:640px) {
+            .sidebar { width:320px; right:-340px; padding:1rem 0.75rem; }
+            .company-logo-large { width:60px; height:60px; font-size:20px; }
+        }
+        @media (max-width:480px) {
+            .bottom-nav a { font-size:9px; }
+            .bottom-nav a i { width:20px; height:20px; }
+            .sidebar { width:290px; right:-310px; padding:0.75rem 0.5rem; }
+            .top-navbar .search-container { max-width:100px; }
+            .top-navbar .search-container input { font-size:0.75rem; padding:0.25rem 0.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+    SIDEBAR OVERLAY
+    ============================================================ -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- ============================================================
+    SIDEBAR - AVEC HUBS ET MENUS DÉROULANTS
+    ============================================================ -->
+    <div id="sidebar" class="sidebar">
+        <div class="flex justify-between items-center mb-4 flex-shrink-0">
+            <div class="flex items-center">
+                <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+                    <span class="text-white font-bold text-sm">MF</span>
+                </div>
+                <span class="ml-3 font-semibold text-gray-900">Menu</span>
+            </div>
+            <button onclick="closeSidebar()" class="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
+                <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+            </button>
+        </div>
+
+        <div class="sidebar-user">
+            <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
+            <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
+            <div class="user-info">
+                <div class="name" id="sidebar-name">User</div>
+                <div class="email" id="sidebar-email">Loading...</div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto pb-4">
+            
+            <!-- HUB: Dashboard -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
+                </div>
+                <div class="hub-body open">
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                </div>
+            </div>
+
+            <!-- HUB: Profile -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
+                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
+                </div>
+            </div>
+
+            <!-- HUB: Jobs -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
+                </div>
+                <div class="hub-body open">
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
+                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
+                </div>
+            </div>
+
+            <!-- HUB: Messages -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
+                </div>
+                <div class="hub-body">
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                </div>
+            </div>
+
+            <!-- HUB: Settings -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                </div>
+            </div>
+
+            <!-- HUB: Support -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="sidebar-footer">
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    TOP NAVBAR
+    ============================================================ -->
+    <nav class="top-navbar">
+        <div class="nav-left">
+            <button onclick="toggleSidebar()" class="nav-btn" aria-label="Menu">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center">
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-6 w-auto">
+            </div>
+            <button onclick="history.back()" class="nav-btn hidden sm:flex" title="Back">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 max-w-xs mx-3 relative search-container">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+            <input type="text" id="searchInput" placeholder="Search jobs..."
+                   class="w-full bg-gray-100 rounded-full py-1.5 pl-9 pr-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition"
+                   onkeydown="if(event.key==='Enter') window.location.href='/jobs?q='+encodeURIComponent(this.value)" />
+        </div>
+
+        <div class="nav-right">
+            <a href="/messages" class="nav-btn" title="Messages">
+                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                <span id="nav-msg-badge" class="badge hidden">0</span>
+            </a>
+
+            <button id="notification-bell" class="nav-btn" data-notif-bell>
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span id="notification-count" class="badge hidden">0</span>
+            </button>
+
+            <a href="/jobs" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-3 py-1.5 rounded-full transition hidden sm:inline-flex items-center gap-1">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> All Jobs
+            </a>
+        </div>
+    </nav>
+
+    <!-- ============================================================
+    NOTIFICATIONS PANEL
+    ============================================================ -->
+    <div id="notifications-container"></div>
+
+    <!-- ============================================================
+    MAIN CONTENT
+    ============================================================ -->
+    <main class="max-w-6xl mx-auto px-4 py-5">
+
+        <!-- Loading state -->
+        <div id="loadingState" class="text-center py-16">
+            <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-gray-300 border-t-blue-600"></div>
+            <p class="text-gray-500 mt-3">Loading job details...</p>
+        </div>
+
+        <!-- Content (hidden initially) -->
+        <div id="jobContent" style="display:none;">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+                <!-- Colonne principale -->
+                <div class="lg:col-span-2 space-y-4">
+
+                    <!-- En-tête de l'offre -->
+                    <div class="detail-card p-6">
+                        <div class="flex flex-wrap items-start gap-4">
+                            <div class="company-logo-large" id="companyLogo">
+                                <span id="companyLogoText">C</span>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h1 id="jobTitle" class="text-2xl font-bold text-gray-900">Loading...</h1>
+                                    <span id="premiumBadge" class="job-tag premium hidden">⭐ Premium</span>
+                                </div>
+                                <p id="companyName" class="text-gray-600 text-base font-medium">Loading...</p>
+                                <div class="flex flex-wrap items-center gap-2 mt-2">
+                                    <span id="locationTag" class="job-tag">📍 Loading...</span>
+                                    <span id="workModelTag" class="job-tag">Loading...</span>
+                                    <span id="jobTypeTag" class="job-tag">Loading...</span>
+                                    <span id="statusTag" class="job-tag status-active">Active</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-3 mt-3 text-sm text-gray-500">
+                                    <span id="postedDate"><i data-lucide="calendar" class="w-4 h-4 inline mr-1"></i> Posted: Loading...</span>
+                                    <span id="viewsCount"><i data-lucide="eye" class="w-4 h-4 inline mr-1"></i> Loading...</span>
+                                    <span id="applicationsCount"><i data-lucide="users" class="w-4 h-4 inline mr-1"></i> Loading...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div id="actionButtons" class="flex flex-wrap gap-3 mt-5 pt-4 border-t border-gray-100">
+                            <button id="applyBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-full transition flex items-center gap-2" onclick="applyToJob()">
+                                <i data-lucide="send" class="w-4 h-4"></i> Apply Now
+                            </button>
+                            <button id="saveBtn" class="border border-gray-300 hover:border-gray-400 text-gray-700 font-medium px-6 py-2.5 rounded-full transition flex items-center gap-2" onclick="saveJob()">
+                                <i data-lucide="bookmark" class="w-4 h-4"></i> Save
+                            </button>
+                            <button id="shareBtn" class="border border-gray-300 hover:border-gray-400 text-gray-700 font-medium px-6 py-2.5 rounded-full transition flex items-center gap-2" onclick="shareJob()">
+                                <i data-lucide="share-2" class="w-4 h-4"></i> Share
+                            </button>
+                            <a id="editBtn" href="#" class="border border-blue-600 hover:bg-blue-50 text-blue-600 font-medium px-6 py-2.5 rounded-full transition flex items-center gap-2 hidden">
+                                <i data-lucide="pencil" class="w-4 h-4"></i> Edit Job
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="detail-card p-6">
+                        <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="align-left" class="w-5 h-5 text-blue-600"></i> Job Description
+                        </h2>
+                        <div id="jobDescription" class="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">Loading...</div>
+                    </div>
+
+                    <!-- Responsabilités -->
+                    <div id="responsibilitiesSection" class="detail-card p-6 hidden">
+                        <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="check-circle" class="w-5 h-5 text-blue-600"></i> Responsibilities
+                        </h2>
+                        <div id="responsibilitiesList" class="space-y-0.5"></div>
+                    </div>
+
+                    <!-- Exigences -->
+                    <div id="requirementsSection" class="detail-card p-6 hidden">
+                        <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="shield" class="w-5 h-5 text-blue-600"></i> Requirements
+                        </h2>
+                        <div id="requirementsList" class="space-y-0.5"></div>
+                    </div>
+
+                    <!-- Avantages -->
+                    <div id="benefitsSection" class="detail-card p-6 hidden">
+                        <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="gift" class="w-5 h-5 text-blue-600"></i> Benefits & Perks
+                        </h2>
+                        <div id="benefitsList" class="space-y-0.5"></div>
+                    </div>
+
+                    <!-- Salaire -->
+                    <div id="salarySection" class="detail-card p-6 hidden">
+                        <h2 class="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="coins" class="w-5 h-5 text-blue-600"></i> Compensation
+                        </h2>
+                        <div id="salaryInfo" class="text-gray-700 text-sm"></div>
+                    </div>
+
+                </div>
+
+                <!-- Colonne latérale -->
+                <div class="space-y-4">
+
+                    <!-- À propos de l'entreprise -->
+                    <div class="detail-card p-5">
+                        <h3 class="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="building" class="w-4 h-4 text-blue-600"></i> About the Company
+                        </h3>
+                        <div id="companyInfo">
+                            <p id="companyAbout" class="text-sm text-gray-600">Loading...</p>
+                        </div>
+                        <div id="companyCreator" class="mt-3 pt-3 border-t border-gray-100 flex items-center gap-3">
+                            <img id="creatorAvatar" src="" alt="Recruiter" class="w-8 h-8 rounded-full object-cover bg-gray-200" style="display:none;">
+                            <div id="creatorPlaceholder" class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-semibold text-sm">U</div>
+                            <div>
+                                <p id="creatorName" class="text-sm font-medium text-gray-900">Loading...</p>
+                                <p id="creatorRole" class="text-xs text-gray-500">Recruiter</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Postuler rapide -->
+                    <div class="detail-card p-5 bg-blue-50/30 border-blue-100/50">
+                        <h3 class="text-sm font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                            <i data-lucide="rocket" class="w-4 h-4 text-blue-600"></i> Quick Apply
+                        </h3>
+                        <p class="text-xs text-gray-600 mb-3">Apply with your Mindus Forge profile in one click.</p>
+                        <button id="quickApplyBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-full transition flex items-center justify-center gap-2" onclick="applyToJob()">
+                            <i data-lucide="send" class="w-4 h-4"></i> Apply with Profile
+                        </button>
+                    </div>
+
+                    <!-- Stats du recruteur -->
+                    <div class="detail-card p-4">
+                        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Recruiter Stats</h3>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Active jobs</span>
+                            <span id="recruiterJobsCount" class="font-semibold text-gray-900">-</span>
+                        </div>
+                        <div class="flex justify-between text-sm mt-1">
+                            <span class="text-gray-600">Total hires</span>
+                            <span id="recruiterHiresCount" class="font-semibold text-gray-900">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Offres similaires -->
+                    <div id="similarJobsSection" class="detail-card p-5 hidden">
+                        <h3 class="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                            <i data-lucide="briefcase" class="w-4 h-4 text-blue-600"></i> Similar Jobs
+                        </h3>
+                        <div id="similarJobsList" class="space-y-1"></div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ============================================================
+    BOTTOM NAVIGATION
+    ============================================================ -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
+        <a href="/search_profile"><i data-lucide="users"></i><span>Network</span></a>
+        <a href="/jobs" class="active"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+        <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+    </nav>
+
+    <!-- ============================================================
+    TOAST CONTAINER
+    ============================================================ -->
+    <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+    <!-- ============================================================
+    INCLUDE NOTIFICATIONS PANEL
+    ============================================================ -->
+    {% include 'notifications_panel.html' %}
+
+    <!-- ============================================================
+    MODAL DE CANDIDATURE
+    ============================================================ -->
+    <div id="applyModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center hidden" onclick="if(event.target===this) closeApplyModal()">
+        <div class="bg-white rounded-2xl max-w-lg w-full mx-4 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-900">Apply for this job</h3>
+                <button onclick="closeApplyModal()" class="p-1.5 hover:bg-gray-100 rounded-lg transition">
+                    <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+                </button>
+            </div>
+            <p id="applyJobTitle" class="text-sm text-gray-600 mb-4">Applying for: <strong>Loading...</strong></p>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Cover Letter</label>
+                <textarea id="coverLetter" rows="6" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none" placeholder="Write your cover letter here..."></textarea>
+                <p class="text-xs text-gray-400 mt-1">Optional but recommended to stand out.</p>
+            </div>
+
+            <div class="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 p-3 rounded-lg mb-4">
+                <i data-lucide="check-circle" class="w-4 h-4 text-green-500"></i>
+                <span>Your profile information will be shared with the recruiter.</span>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="submitApplication()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition">Submit Application</button>
+                <button onclick="closeApplyModal()" class="px-4 py-2.5 border border-gray-300 hover:bg-gray-50 rounded-xl transition text-gray-700 font-medium">Cancel</button>
+            </div>
+            <div id="applyLoader" class="hidden text-center py-4">
+                <div class="inline-block animate-spin rounded-full h-6 w-6 border-4 border-gray-300 border-t-blue-600"></div>
+                <p class="text-sm text-gray-500 mt-2">Submitting your application...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    JAVASCRIPT COMPLET
+    ============================================================ -->
+    <script>
+        // ============================================================
+        // CONFIGURATION
+        // ============================================================
+        let jobId = null;
+        let jobData = null;
+        let currentUserId = null;
+        let isOwner = false;
+        let hasApplied = false;
+
+        // ============================================================
+        // SIDEBAR FUNCTIONS
+        // ============================================================
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+            setTimeout(reinitLucide, 100);
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('open');
+        }
+
+        function toggleHub(header) {
+            const body = header.nextElementSibling;
+            const chevron = header.querySelector('.hub-chevron');
+            if (body) {
+                body.classList.toggle('open');
+                if (chevron) chevron.classList.toggle('open');
+            }
+        }
+
+        // ============================================================
+        // LUCIDE INIT
+        // ============================================================
+        function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
+        function initLucide() { if (window.lucide) lucide.createIcons(); }
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const typeClass = type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : 'toast-info';
+            toast.className = `toast ${typeClass}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ============================================================
+        // SIDEBAR USER INFO
+        // ============================================================
+        async function loadSidebarUser() {
+            try {
+                const response = await fetch('/api/profile/me');
+                const data = await response.json();
+                if (data.success && data.profile) {
+                    const profile = data.profile;
+                    currentUserId = profile.id;
+                    const avatarImg = document.getElementById('sidebar-avatar');
+                    const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
+                    const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : null;
+
+                    if (avatarUrl) {
+                        avatarImg.src = avatarUrl;
+                        avatarImg.style.display = 'block';
+                        avatarPlaceholder.style.display = 'none';
+                    } else {
+                        avatarImg.style.display = 'none';
+                        avatarPlaceholder.style.display = 'flex';
+                        avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+                    }
+
+                    document.getElementById('sidebar-name').textContent = profile.name || 'User';
+                    document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+                }
+            } catch (error) {
+                console.error('Error loading sidebar user:', error);
+            }
+        }
+
+        // ============================================================
+        // LOAD JOB DETAIL
+        // ============================================================
+        async function loadJobDetail() {
+            const pathParts = window.location.pathname.split('/');
+            jobId = parseInt(pathParts[pathParts.length - 1]);
+
+            if (!jobId || isNaN(jobId)) {
+                showToast('Invalid job ID', 'error');
+                document.getElementById('loadingState').innerHTML = `
+                    <div class="text-center py-16">
+                        <i data-lucide="alert-circle" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
+                        <h3 class="text-lg font-medium text-gray-700">Invalid Job ID</h3>
+                        <p class="text-gray-400 text-sm mt-1">The job you're looking for doesn't exist.</p>
+                        <a href="/jobs" class="mt-4 inline-block text-blue-600 hover:text-blue-700 font-medium">← Back to jobs</a>
+                    </div>
+                `;
+                setTimeout(initLucide, 100);
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/jobs/${jobId}`);
+                const data = await response.json();
+
+                if (data.success && data.job_offer) {
+                    jobData = data.job_offer;
+                    isOwner = jobData.is_owner || false;
+                    hasApplied = jobData.has_applied || false;
+                    renderJobDetail(jobData);
+                } else {
+                    document.getElementById('loadingState').innerHTML = `
+                        <div class="text-center py-16">
+                            <i data-lucide="alert-circle" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
+                            <h3 class="text-lg font-medium text-gray-700">Job Not Found</h3>
+                            <p class="text-gray-400 text-sm mt-1">${data.error || 'The job you\'re looking for doesn\'t exist.'}</p>
+                            <a href="/jobs" class="mt-4 inline-block text-blue-600 hover:text-blue-700 font-medium">← Back to jobs</a>
+                        </div>
+                    `;
+                    setTimeout(initLucide, 100);
+                }
+            } catch (error) {
+                console.error('Error loading job:', error);
+                document.getElementById('loadingState').innerHTML = `
+                    <div class="text-center py-16">
+                        <i data-lucide="wifi-off" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
+                        <h3 class="text-lg font-medium text-gray-700">Network Error</h3>
+                        <p class="text-gray-400 text-sm mt-1">Please check your connection and try again.</p>
+                        <button onclick="loadJobDetail()" class="mt-4 text-blue-600 hover:text-blue-700 font-medium">Retry</button>
+                    </div>
+                `;
+                setTimeout(initLucide, 100);
+            }
+        }
+
+        // ============================================================
+        // RENDER JOB DETAIL
+        // ============================================================
+        function renderJobDetail(job) {
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('jobContent').style.display = 'block';
+
+            // En-tête
+            const logoText = document.getElementById('companyLogoText');
+            logoText.textContent = (job.company_name || 'C')[0].toUpperCase();
+
+            document.getElementById('jobTitle').textContent = job.title || 'Untitled Position';
+            document.getElementById('companyName').textContent = job.company_name || 'Unknown Company';
+
+            // Badge Premium
+            const premiumBadge = document.getElementById('premiumBadge');
+            if (job.is_premium) {
+                premiumBadge.classList.remove('hidden');
+            } else {
+                premiumBadge.classList.add('hidden');
+            }
+
+            // Tags
+            const workModelClass = { 'Remote': 'remote', 'Hybrid': 'hybrid', 'On-site': 'onsite' }[job.work_model] || '';
+            const jobTypeClass = { 'Full-time': 'full-time', 'Part-time': 'part-time', 'Contract': 'contract', 'Internship': 'internship', 'Freelance': 'freelance' }[job.job_type] || '';
+
+            document.getElementById('locationTag').textContent = `📍 ${job.location || 'Location not specified'}`;
+            document.getElementById('workModelTag').textContent = job.work_model || 'Not specified';
+            document.getElementById('workModelTag').className = `job-tag ${workModelClass}`;
+            document.getElementById('jobTypeTag').textContent = job.job_type || 'Not specified';
+            document.getElementById('jobTypeTag').className = `job-tag ${jobTypeClass}`;
+
+            // Statut
+            const statusTag = document.getElementById('statusTag');
+            if (job.is_expired) {
+                statusTag.textContent = 'Expired';
+                statusTag.className = 'job-tag status-expired';
+            } else if (job.is_active) {
+                statusTag.textContent = 'Active';
+                statusTag.className = 'job-tag status-active';
+            } else {
+                statusTag.textContent = 'Closed';
+                statusTag.className = 'job-tag status-closed';
+            }
+
+            // Dates
+            document.getElementById('postedDate').innerHTML = `<i data-lucide="calendar" class="w-4 h-4 inline mr-1"></i> Posted: ${job.created_at ? new Date(job.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Recently'}`;
+            document.getElementById('viewsCount').innerHTML = `<i data-lucide="eye" class="w-4 h-4 inline mr-1"></i> ${job.views_count || 0} views`;
+            document.getElementById('applicationsCount').innerHTML = `<i data-lucide="users" class="w-4 h-4 inline mr-1"></i> ${job.applications_count || 0} applications`;
+
+            // Actions
+            const applyBtn = document.getElementById('applyBtn');
+            const quickApplyBtn = document.getElementById('quickApplyBtn');
+            const editBtn = document.getElementById('editBtn');
+
+            if (isOwner) {
+                applyBtn.style.display = 'none';
+                quickApplyBtn.style.display = 'none';
+                editBtn.classList.remove('hidden');
+                editBtn.href = `/jobs/${jobId}/edit`;
+            } else if (hasApplied) {
+                applyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Applied';
+                applyBtn.className = 'bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2.5 rounded-full transition flex items-center gap-2 cursor-default';
+                applyBtn.disabled = true;
+                quickApplyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Already Applied';
+                quickApplyBtn.className = 'w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 rounded-full transition flex items-center justify-center gap-2 cursor-default';
+                quickApplyBtn.disabled = true;
+            } else if (!job.is_active || job.is_expired) {
+                applyBtn.style.display = 'none';
+                quickApplyBtn.style.display = 'none';
+            }
+
+            // Description
+            document.getElementById('jobDescription').textContent = job.description || 'No description provided.';
+
+            // Responsabilités
+            if (job.responsibilities && job.responsibilities.length > 0) {
+                const section = document.getElementById('responsibilitiesSection');
+                section.classList.remove('hidden');
+                const list = document.getElementById('responsibilitiesList');
+                list.innerHTML = job.responsibilities.map(r => `
+                    <div class="responsibility-item">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        <span>${r}</span>
+                    </div>
+                `).join('');
+            }
+
+            // Exigences
+            if (job.requirements && job.requirements.length > 0) {
+                const section = document.getElementById('requirementsSection');
+                section.classList.remove('hidden');
+                const list = document.getElementById('requirementsList');
+                list.innerHTML = job.requirements.map(r => `
+                    <div class="responsibility-item">
+                        <i data-lucide="shield" class="w-4 h-4"></i>
+                        <span>${r}</span>
+                    </div>
+                `).join('');
+            }
+
+            // Avantages
+            if (job.benefits && job.benefits.length > 0) {
+                const section = document.getElementById('benefitsSection');
+                section.classList.remove('hidden');
+                const list = document.getElementById('benefitsList');
+                list.innerHTML = job.benefits.map(b => `
+                    <div class="responsibility-item">
+                        <i data-lucide="gift" class="w-4 h-4"></i>
+                        <span>${b}</span>
+                    </div>
+                `).join('');
+            }
+
+            // Salaire
+            if (job.salary_min || job.salary_max) {
+                const section = document.getElementById('salarySection');
+                section.classList.remove('hidden');
+                const currency = job.salary_currency || 'USD';
+                let salaryText = '';
+                if (job.salary_min && job.salary_max) {
+                    salaryText = `${job.salary_min} - ${job.salary_max} ${currency}`;
+                } else if (job.salary_min) {
+                    salaryText = `From ${job.salary_min} ${currency}`;
+                } else if (job.salary_max) {
+                    salaryText = `Up to ${job.salary_max} ${currency}`;
+                }
+                document.getElementById('salaryInfo').textContent = salaryText;
+            }
+
+            // Company info
+            if (job.creator) {
+                document.getElementById('companyAbout').textContent = `${job.company_name || 'The company'} is hiring on Mindus Forge.`;
+
+                const creatorAvatar = document.getElementById('creatorAvatar');
+                const creatorPlaceholder = document.getElementById('creatorPlaceholder');
+                const creatorName = document.getElementById('creatorName');
+
+                creatorName.textContent = job.creator.name || 'Recruiter';
+
+                if (job.creator.avatar_url) {
+                    creatorAvatar.src = job.creator.avatar_url;
+                    creatorAvatar.style.display = 'block';
+                    creatorPlaceholder.style.display = 'none';
+                } else {
+                    creatorAvatar.style.display = 'none';
+                    creatorPlaceholder.style.display = 'flex';
+                    creatorPlaceholder.textContent = (job.creator.name || 'U')[0].toUpperCase();
+                }
+            }
+
+            // Recruiter stats (simulés)
+            document.getElementById('recruiterJobsCount').textContent = '1';
+            document.getElementById('recruiterHiresCount').textContent = '0';
+
+            // Similar jobs
+            const similarSection = document.getElementById('similarJobsSection');
+            const similarList = document.getElementById('similarJobsList');
+            // Charger des offres similaires (simulé avec les 3 dernières offres)
+            loadSimilarJobs(job.id, job.title);
+
+            setTimeout(initLucide, 100);
+        }
+
+        // ============================================================
+        // LOAD SIMILAR JOBS
+        // ============================================================
+        async function loadSimilarJobs(jobId, jobTitle) {
+            try {
+                const response = await fetch(`/api/jobs?q=${encodeURIComponent(jobTitle)}&per_page=4`);
+                const data = await response.json();
+                const similarSection = document.getElementById('similarJobsSection');
+                const similarList = document.getElementById('similarJobsList');
+
+                if (data.success) {
+                    const jobs = (data.job_offers || []).filter(j => j.id !== jobId).slice(0, 3);
+                    if (jobs.length > 0) {
+                        similarSection.classList.remove('hidden');
+                        similarList.innerHTML = jobs.map(j => `
+                            <div class="similar-job-item" onclick="window.location.href='/jobs/${j.id}'">
+                                <div class="sj-logo">${(j.company_name || 'C')[0].toUpperCase()}</div>
+                                <div class="sj-info">
+                                    <div class="sj-title">${j.title}</div>
+                                    <div class="sj-company">${j.company_name} · ${j.location}</div>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading similar jobs:', error);
+            }
+        }
+
+        // ============================================================
+        // APPLY TO JOB
+        // ============================================================
+        function applyToJob() {
+            if (hasApplied) {
+                showToast('You have already applied to this job.', 'info');
+                return;
+            }
+            if (!currentUserId) {
+                showToast('Please login to apply.', 'error');
+                return;
+            }
+
+            document.getElementById('applyJobTitle').innerHTML = `Applying for: <strong>${jobData?.title || 'Job'}</strong>`;
+            document.getElementById('applyModal').classList.remove('hidden');
+            document.getElementById('coverLetter').value = '';
+            document.getElementById('applyLoader').classList.add('hidden');
+            setTimeout(initLucide, 100);
+        }
+
+        function closeApplyModal() {
+            document.getElementById('applyModal').classList.add('hidden');
+        }
+
+        async function submitApplication() {
+            const coverLetter = document.getElementById('coverLetter').value.trim();
+            const loader = document.getElementById('applyLoader');
+            const submitBtn = document.querySelector('#applyModal .flex.gap-3 button:first-child');
+
+            loader.classList.remove('hidden');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            try {
+                const response = await fetch(`/api/jobs/${jobId}/apply`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cover_letter: coverLetter })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('🎉 Application submitted successfully!', 'success');
+                    closeApplyModal();
+                    hasApplied = true;
+                    // Mettre à jour le bouton
+                    const applyBtn = document.getElementById('applyBtn');
+                    const quickApplyBtn = document.getElementById('quickApplyBtn');
+                    applyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Applied';
+                    applyBtn.className = 'bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2.5 rounded-full transition flex items-center gap-2 cursor-default';
+                    applyBtn.disabled = true;
+                    quickApplyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Already Applied';
+                    quickApplyBtn.className = 'w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2 rounded-full transition flex items-center justify-center gap-2 cursor-default';
+                    quickApplyBtn.disabled = true;
+                    // Mettre à jour le compteur
+                    document.getElementById('applicationsCount').innerHTML = `<i data-lucide="users" class="w-4 h-4 inline mr-1"></i> ${(jobData.applications_count || 0) + 1} applications`;
+                } else {
+                    showToast('Error: ' + (data.error || 'Failed to apply'), 'error');
+                }
+            } catch (error) {
+                showToast('Network error submitting application.', 'error');
+            } finally {
+                loader.classList.add('hidden');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Application';
+            }
+        }
+
+        // ============================================================
+        // SAVE JOB
+        // ============================================================
+        function saveJob() {
+            showToast('Job saved! (Coming soon)', 'info');
+        }
+
+        // ============================================================
+        // SHARE JOB
+        // ============================================================
+        function shareJob() {
+            if (navigator.share) {
+                navigator.share({
+                    title: document.getElementById('jobTitle').textContent,
+                    text: `Check out this job: ${document.getElementById('jobTitle').textContent} at ${document.getElementById('companyName').textContent}`,
+                    url: window.location.href
+                }).catch(() => {});
+            } else {
+                navigator.clipboard.writeText(window.location.href).then(() => {
+                    showToast('Link copied to clipboard!', 'success');
+                }).catch(() => {
+                    showToast('Share: ' + window.location.href, 'info');
+                });
+            }
+        }
+
+        // ============================================================
+        // MESSAGE BADGE UPDATE
+        // ============================================================
+        async function updateMessageBadge() {
+            try {
+                const response = await fetch('/api/messages/unread-count');
+                const data = await response.json();
+                if (data.success) {
+                    const count = data.count;
+                    const navBadge = document.getElementById('nav-msg-badge');
+                    const sidebarBadge = document.getElementById('sidebar-msg-badge');
+                    if (navBadge) {
+                        navBadge.textContent = count > 0 ? count : '0';
+                        navBadge.classList.toggle('hidden', count === 0);
+                    }
+                    if (sidebarBadge) {
+                        sidebarBadge.textContent = count > 0 ? count : '0';
+                        sidebarBadge.classList.toggle('hidden', count === 0);
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating message badge:', error);
+            }
+        }
+
+        // ============================================================
+        // NOTIFICATION BADGE UPDATE
+        // ============================================================
+        async function updateNotificationBadge() {
+            try {
+                const response = await fetch('/api/notifications/unread-count');
+                const data = await response.json();
+                if (data.success) {
+                    const count = data.count || 0;
+                    const badge = document.getElementById('notification-count');
+                    if (badge) {
+                        badge.textContent = count > 0 ? count : '0';
+                        badge.classList.toggle('hidden', count === 0);
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating notification badge:', error);
+            }
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSidebarUser();
+            loadJobDetail();
+            updateMessageBadge();
+            updateNotificationBadge();
+
+            setInterval(updateMessageBadge, 30000);
+            setInterval(updateNotificationBadge, 30000);
+
+            setTimeout(initLucide, 200);
+        });
+
+        // Mutation observer for Lucide
+        const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
+        observer.observe(document.body, { childList: true, subtree: true });
+
+        setTimeout(initLucide, 100);
+        setTimeout(initLucide, 300);
+
+        // Close sidebar on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeSidebar();
+                closeApplyModal();
+            }
+        });
+
+        // Close modal on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeApplyModal();
+        });
+    </script>
+
+</body>
+</html>
