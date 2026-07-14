@@ -693,7 +693,7 @@
         </div>
 
         <!-- Formulaire -->
-        <form id="jobForm" class="space-y-4" onsubmit="return handleSubmit(event)">
+        <form id="jobForm" class="space-y-4">
 
             <!-- Section 1: Informations de base -->
             <div class="form-card p-5">
@@ -882,7 +882,7 @@
 
             <!-- Actions -->
             <div class="flex flex-wrap gap-3 pt-2">
-                <button type="submit" id="submitBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-xl transition flex items-center gap-2">
+                <button type="button" id="submitBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-xl transition flex items-center gap-2">
                     <i data-lucide="send" class="w-4 h-4"></i>
                     <span id="submitBtnText">Publish Job</span>
                 </button>
@@ -930,7 +930,7 @@
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-    JAVASCRIPT COMPLET
+    JAVASCRIPT COMPLET AVEC CORRECTIONS
     ============================================================ -->
     <script>
         // ============================================================
@@ -1175,13 +1175,6 @@
                     document.getElementById('statusIndicator').classList.remove('hidden');
                     document.getElementById('statusText').textContent = job.is_active ? 'Published' : 'Draft';
                     document.getElementById('deleteContainer').classList.remove('hidden');
-                    
-                    // Afficher le toggle premium pour les admins (optionnel)
-                    const premiumToggle = document.getElementById('premiumToggleContainer');
-                    if (job.is_owner) {
-                        // Seuls les admins peuvent voir ce toggle, on le cache pour les utilisateurs normaux
-                        // premiumToggle.classList.remove('hidden');
-                    }
 
                     setTimeout(initLucide, 100);
                 } else {
@@ -1259,15 +1252,21 @@
         }
 
         // ============================================================
-        // FORM SUBMIT
+        // FORM SUBMIT - CORRIGÉ AVEC GESTION D'ÉVÉNEMENTS
         // ============================================================
-        async function handleSubmit(event) {
-            event.preventDefault();
+        async function submitJob() {
+            console.log('🔥 [SUBMIT] Début de la soumission du formulaire');
+            console.log('🔥 [SUBMIT] isEditMode:', isEditMode);
+            console.log('🔥 [SUBMIT] jobId:', jobId);
+            console.log('🔥 [SUBMIT] currentUserId:', currentUserId);
 
             if (!validateForm()) {
+                console.log('❌ [SUBMIT] Validation échouée');
                 showToast('Please fix the errors before submitting.', 'error');
                 return;
             }
+
+            console.log('✅ [SUBMIT] Validation réussie');
 
             const loader = document.getElementById('formLoader');
             const loaderText = document.getElementById('loaderText');
@@ -1275,6 +1274,7 @@
 
             loader.classList.remove('hidden');
             submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Processing...';
             loaderText.textContent = isEditMode ? 'Updating your job...' : 'Publishing your job...';
 
             const formData = {
@@ -1297,9 +1297,13 @@
                 is_premium: document.getElementById('isPremium').checked
             };
 
+            console.log('📦 [SUBMIT] FormData:', formData);
+
             try {
                 const url = isEditMode ? `/api/jobs/${jobId}` : '/api/jobs';
                 const method = isEditMode ? 'PUT' : 'POST';
+
+                console.log(`🌐 [SUBMIT] Envoi de la requête ${method} vers ${url}`);
 
                 const response = await fetch(url, {
                     method: method,
@@ -1307,27 +1311,33 @@
                     body: JSON.stringify(formData)
                 });
 
+                console.log('📥 [SUBMIT] Réponse reçue, status:', response.status);
+
                 const data = await response.json();
+                console.log('📥 [SUBMIT] Données:', data);
 
                 if (data.success) {
                     const job = data.job_offer || {};
                     const jobIdFromResponse = job.id || jobId;
+                    console.log('✅ [SUBMIT] Succès! Job ID:', jobIdFromResponse);
                     showToast(isEditMode ? '✅ Job updated successfully!' : '🎉 Job published successfully!', 'success');
                     
-                    // Rediriger vers la page de détail
                     setTimeout(() => {
                         window.location.href = `/jobs/${jobIdFromResponse}`;
                     }, 1000);
                 } else {
+                    console.error('❌ [SUBMIT] Erreur API:', data.error);
                     showToast('Error: ' + (data.error || 'Failed to save job'), 'error');
                     loader.classList.add('hidden');
                     submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> ' + (isEditMode ? 'Update Job' : 'Publish Job');
                 }
             } catch (error) {
-                console.error('Error submitting form:', error);
+                console.error('❌ [SUBMIT] Exception:', error);
                 showToast('Network error. Please try again.', 'error');
                 loader.classList.add('hidden');
                 submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> ' + (isEditMode ? 'Update Job' : 'Publish Job');
             }
         }
 
@@ -1413,6 +1423,8 @@
         // INIT
         // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
+            console.log('🔥 [DOM] Page chargée');
+            
             // Initialiser les tags
             setupTagInput('responsibilitiesInput', 'responsibilitiesContainer', 'responsibilitiesTags', responsibilities);
             setupTagInput('requirementsInput', 'requirementsContainer', 'requirementsTags', requirements);
@@ -1422,6 +1434,31 @@
             loadJobForEdit();
             updateMessageBadge();
             updateNotificationBadge();
+            
+            // 🔥 AJOUT: Écouteur d'événement sur le bouton submit
+            const submitBtn = document.getElementById('submitBtn');
+            if (submitBtn) {
+                console.log('🔥 [DOM] Bouton submit trouvé, ajout de l\'écouteur');
+                submitBtn.addEventListener('click', function(e) {
+                    console.log('🔥 [CLICK] Bouton Publish Job cliqué !');
+                    e.preventDefault();
+                    submitJob();
+                });
+            } else {
+                console.error('❌ [DOM] Bouton submit non trouvé !');
+            }
+
+            // 🔥 AJOUT: Écouteur sur le formulaire pour la touche Entrée
+            const form = document.getElementById('jobForm');
+            if (form) {
+                form.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+                        console.log('🔥 [KEYDOWN] Entrée pressée, soumission du formulaire');
+                        e.preventDefault();
+                        submitJob();
+                    }
+                });
+            }
             
             setInterval(updateMessageBadge, 30000);
             setInterval(updateNotificationBadge, 30000);
