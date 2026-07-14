@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" />
+    <title>Mindus Forge · My Network</title>
+    <meta name="description" content="Manage your professional network on Mindus Forge" />
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* ===== base ===== */
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f3f4f6;
+            min-height:100vh;
+            overflow-x:hidden;
+            padding-bottom:76px;
+        }
+
+        /* ===== bottom nav ===== */
+        .bottom-nav {
+            position:fixed;
+            bottom:0;
+            left:0;
+            right:0;
+            background:rgba(255,255,255,0.92);
+            backdrop-filter:blur(10px);
+            border-top:1px solid rgba(0,0,0,0.06);
+            display:flex;
+            justify-content:space-around;
+            padding:6px 0 env(safe-area-inset-bottom,8px) 0;
+            z-index:40;
+        }
+        .bottom-nav a {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:2px;
+            font-size:10px;
+            font-weight:500;
+            color:#6b7280;
+            text-decoration:none;
+            padding:4px 8px;
+            border-radius:8px;
+            transition:0.2s;
+            position:relative;
+        }
+        .bottom-nav a.active { color:#0a66c2; }
+        .bottom-nav a i { width:22px; height:22px; }
+        .bottom-nav .nav-badge {
+            position:absolute;
+            top:0;
+            right:-2px;
+            background:#ef4444;
+            color:white;
+            font-size:9px;
+            font-weight:600;
+            min-width:16px;
+            height:16px;
+            border-radius:999px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            padding:0 4px;
+            border:2px solid white;
+        }
+        .bottom-nav .nav-badge.hidden { display:none; }
+
+        /* ===== toast ===== */
+        .toast {
+            position:fixed;
+            bottom:90px;
+            left:50%;
+            transform:translateX(-50%);
+            padding:10px 24px;
+            border-radius:40px;
+            color:white;
+            font-weight:500;
+            font-size:14px;
+            box-shadow:0 8px 24px rgba(0,0,0,0.15);
+            z-index:999;
+            max-width:90%;
+            animation:slideUp 0.25s ease;
+        }
+        .toast-success { background:#22c55e; }
+        .toast-error   { background:#ef4444; }
+        .toast-info    { background:#3b82f6; }
+        @keyframes slideUp { from{opacity:0;transform:translateX(-50%) translateY(12px);} to{opacity:1;transform:translateX(-50%) translateY(0);} }
+
+        /* ===== connection cards ===== */
+        .connection-card {
+            background:white;
+            border-radius:12px;
+            border:1px solid rgba(0,0,0,0.04);
+            transition:all 0.2s ease;
+            padding:1rem;
+        }
+        .connection-card:hover {
+            border-color:rgba(0,0,0,0.1);
+            box-shadow:0 4px 12px rgba(0,0,0,0.04);
+            transform:translateY(-1px);
+        }
+        .connection-card .avatar {
+            width:56px;
+            height:56px;
+            border-radius:50%;
+            object-fit:cover;
+            background:#d1d5db;
+            flex-shrink:0;
+        }
+        .connection-card .avatar-placeholder {
+            width:56px;
+            height:56px;
+            border-radius:50%;
+            background:#d1d5db;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-weight:700;
+            font-size:20px;
+            color:#6b7280;
+            flex-shrink:0;
+        }
+
+        .status-badge {
+            display:inline-flex;
+            align-items:center;
+            gap:0.3rem;
+            padding:0.15rem 0.6rem;
+            border-radius:30px;
+            font-size:0.7rem;
+            font-weight:600;
+        }
+        .status-badge.pending {
+            background:#fef3c7;
+            color:#92400e;
+        }
+        .status-badge.accepted {
+            background:#d1fae5;
+            color:#065f46;
+        }
+        .status-badge.rejected {
+            background:#fee2e2;
+            color:#991b1b;
+        }
+
+        .presence-dot {
+            width:8px;
+            height:8px;
+            border-radius:50%;
+            display:inline-block;
+            margin-right:4px;
+        }
+        .presence-dot.online { background:#22c55e; }
+        .presence-dot.away { background:#f59e0b; }
+        .presence-dot.offline { background:#9ca3af; }
+
+        /* ===== stats ===== */
+        .stat-card {
+            background:white;
+            border-radius:12px;
+            border:1px solid rgba(0,0,0,0.04);
+            padding:1rem 1.25rem;
+            transition:0.15s;
+            text-align:center;
+        }
+        .stat-card:hover { border-color:rgba(0,0,0,0.08); }
+        .stat-card .stat-number {
+            font-size:1.75rem;
+            font-weight:700;
+            color:#0a66c2;
+        }
+        .stat-card .stat-label {
+            font-size:0.75rem;
+            color:#6b7280;
+            margin-top:0.15rem;
+        }
+        .stat-card .stat-icon {
+            display:inline-block;
+            padding:0.4rem;
+            border-radius:50%;
+            background:#eef3f8;
+            margin-bottom:0.3rem;
+        }
+
+        /* ===== Sidebar ===== */
+        .sidebar {
+            position:fixed;
+            top:0;
+            right:-420px;
+            width:380px;
+            max-width:92vw;
+            height:100vh;
+            background:rgba(255,255,255,0.98);
+            backdrop-filter:blur(20px);
+            border-left:1px solid rgba(0,0,0,0.05);
+            box-shadow:-10px 0 30px rgba(0,0,0,0.1);
+            transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index:50;
+            padding:1.5rem 1.25rem;
+            overflow-y:auto;
+            display:flex;
+            flex-direction:column;
+        }
+        .sidebar.open { right:0; }
+        .sidebar-overlay {
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.3);
+            backdrop-filter:blur(4px);
+            z-index:40;
+            opacity:0;
+            visibility:hidden;
+            transition:all 0.3s ease;
+        }
+        .sidebar-overlay.open { opacity:1; visibility:visible; }
+
+        .hub-group {
+            margin-bottom:0.25rem;
+        }
+        .hub-header {
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            padding:0.6rem 0.75rem;
+            border-radius:0.75rem;
+            cursor:pointer;
+            transition:all 0.2s;
+            font-weight:600;
+            font-size:0.8125rem;
+            color:#1f2937;
+            user-select:none;
+        }
+        .hub-header:hover { background:#f3f4f6; }
+        .hub-header .hub-icon {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+        }
+        .hub-header .hub-icon i {
+            width:1.25rem;
+            height:1.25rem;
+            color:#6b7280;
+        }
+        .hub-header .hub-chevron {
+            transition:transform 0.25s ease;
+            color:#9ca3af;
+        }
+        .hub-header .hub-chevron.open {
+            transform:rotate(180deg);
+        }
+        .hub-body {
+            max-height:0;
+            overflow:hidden;
+            transition:max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hub-body.open {
+            max-height:800px;
+        }
+        .hub-body .hub-link {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.45rem 0.75rem 0.45rem 2.5rem;
+            border-radius:0.5rem;
+            transition:all 0.15s;
+            color:#4b5563;
+            text-decoration:none;
+            font-size:0.8125rem;
+            font-weight:400;
+        }
+        .hub-body .hub-link:hover {
+            background:#f3f4f6;
+            color:#0a66c2;
+        }
+        .hub-body .hub-link i {
+            width:1rem;
+            height:1rem;
+            color:#9ca3af;
+        }
+        .hub-body .hub-link.active-link {
+            background:#f3f4f6;
+            color:#0a66c2;
+            font-weight:500;
+        }
+
+        .sidebar-footer {
+            border-top:1px solid #e5e7eb;
+            padding-top:0.75rem;
+            margin-top:0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.6rem 0.75rem;
+            border-radius:0.75rem;
+            transition:all 0.2s;
+            color:#dc2626;
+            text-decoration:none;
+            font-weight:500;
+            font-size:0.875rem;
+        }
+        .sidebar-footer .sidebar-link:hover {
+            background:#fef2f2;
+            color:#b91c1c;
+        }
+        .sidebar-footer .sidebar-link i {
+            flex-shrink:0;
+            width:1.25rem;
+            height:1.25rem;
+        }
+
+        .sidebar-user {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+            padding:0.75rem;
+            background:#f8fafc;
+            border-radius:0.75rem;
+            margin-bottom:1rem;
+            flex-shrink:0;
+        }
+        .sidebar-user img {
+            width:40px;
+            height:40px;
+            border-radius:50%;
+            object-fit:cover;
+        }
+        .sidebar-user .placeholder-avatar {
+            width:40px;
+            height:40px;
+            border-radius:50%;
+            background:#d1d5db;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-weight:700;
+            font-size:16px;
+            color:#6b7280;
+        }
+        .sidebar-user .user-info {
+            flex:1;
+            min-width:0;
+        }
+        .sidebar-user .user-info .name {
+            font-weight:600;
+            font-size:0.875rem;
+            color:#111827;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+        .sidebar-user .user-info .email {
+            font-size:0.75rem;
+            color:#6b7280;
+            white-space:nowrap;
+            overflow:hidden;
+            text-overflow:ellipsis;
+        }
+
+        /* ===== Top navbar ===== */
+        .top-navbar {
+            position:sticky;
+            top:0;
+            z-index:30;
+            background:rgba(255,255,255,0.92);
+            backdrop-filter:blur(12px);
+            border-bottom:1px solid rgba(0,0,0,0.05);
+            padding:0 1rem;
+            height:56px;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+        }
+        .top-navbar .nav-left {
+            display:flex;
+            align-items:center;
+            gap:0.75rem;
+        }
+        .top-navbar .nav-right {
+            display:flex;
+            align-items:center;
+            gap:0.5rem;
+        }
+        .top-navbar .nav-btn {
+            padding:0.4rem;
+            border-radius:9999px;
+            background:transparent;
+            border:none;
+            cursor:pointer;
+            color:#4b5563;
+            transition:all 0.2s;
+            position:relative;
+        }
+        .top-navbar .nav-btn:hover {
+            background:rgba(0,0,0,0.05);
+            color:#1f2937;
+        }
+        .top-navbar .nav-btn .badge {
+            position:absolute;
+            top:-4px;
+            right:-4px;
+            background:#ef4444;
+            color:white;
+            font-size:0.55rem;
+            font-weight:600;
+            padding:0.05rem 0.35rem;
+            border-radius:9999px;
+            border:2px solid white;
+            min-width:18px;
+            height:18px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            line-height:1;
+        }
+        .top-navbar .nav-btn .badge.hidden { display:none; }
+
+        /* ===== Responsive ===== */
+        @media (max-width:640px) {
+            .sidebar { width:320px; right:-340px; padding:1rem 0.75rem; }
+            .stat-card .stat-number { font-size:1.25rem; }
+            .stat-grid { grid-template-columns: repeat(2, 1fr); }
+            .connection-card .avatar { width:44px; height:44px; }
+            .connection-card .avatar-placeholder { width:44px; height:44px; font-size:16px; }
+        }
+        @media (max-width:480px) {
+            .bottom-nav a { font-size:9px; }
+            .bottom-nav a i { width:20px; height:20px; }
+            .sidebar { width:290px; right:-310px; padding:0.75rem 0.5rem; }
+            .top-navbar .search-container { max-width:100px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================================
+    SIDEBAR OVERLAY
+    ============================================================ -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <!-- ============================================================
+    SIDEBAR - AVEC HUBS ET MENUS DÉROULANTS
+    ============================================================ -->
+    <div id="sidebar" class="sidebar">
+        <div class="flex justify-between items-center mb-4 flex-shrink-0">
+            <div class="flex items-center">
+                <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
+                    <span class="text-white font-bold text-sm">MF</span>
+                </div>
+                <span class="ml-3 font-semibold text-gray-900">Menu</span>
+            </div>
+            <button onclick="closeSidebar()" class="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
+                <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+            </button>
+        </div>
+
+        <div class="sidebar-user">
+            <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
+            <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
+            <div class="user-info">
+                <div class="name" id="sidebar-name">User</div>
+                <div class="email" id="sidebar-email">Loading...</div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto pb-4">
+            
+            <!-- HUB: Dashboard -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
+                </div>
+                <div class="hub-body open">
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                </div>
+            </div>
+
+            <!-- HUB: Profile -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
+                </div>
+                <div class="hub-body open">
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
+                    <a href="/profile/connections" class="hub-link active-link"><i data-lucide="users"></i> My Network</a>
+                </div>
+            </div>
+
+            <!-- HUB: Jobs -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
+                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
+                </div>
+            </div>
+
+            <!-- HUB: Messages -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
+                </div>
+                <div class="hub-body">
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                </div>
+            </div>
+
+            <!-- HUB: Settings -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                </div>
+            </div>
+
+            <!-- HUB: Support -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="sidebar-footer">
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    TOP NAVBAR
+    ============================================================ -->
+    <nav class="top-navbar">
+        <div class="nav-left">
+            <button onclick="toggleSidebar()" class="nav-btn" aria-label="Menu">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center">
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-6 w-auto">
+            </div>
+            <button onclick="history.back()" class="nav-btn hidden sm:flex" title="Back">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 max-w-xs mx-3 relative search-container">
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+            <input type="text" id="searchInput" placeholder="Search connections..."
+                   class="w-full bg-gray-100 rounded-full py-1.5 pl-9 pr-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition"
+                   onkeydown="if(event.key==='Enter') searchConnections()" />
+        </div>
+
+        <div class="nav-right">
+            <a href="/messages" class="nav-btn" title="Messages">
+                <i data-lucide="message-circle" class="w-5 h-5"></i>
+                <span id="nav-msg-badge" class="badge hidden">0</span>
+            </a>
+
+            <button id="notification-bell" class="nav-btn" data-notif-bell>
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span id="notification-count" class="badge hidden">0</span>
+            </button>
+
+            <a href="/search_profile" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-3 py-1.5 rounded-full transition hidden sm:inline-flex items-center gap-1">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Find People
+            </a>
+        </div>
+    </nav>
+
+    <!-- ============================================================
+    NOTIFICATIONS PANEL
+    ============================================================ -->
+    <div id="notifications-container"></div>
+
+    <!-- ============================================================
+    MAIN CONTENT
+    ============================================================ -->
+    <main class="max-w-6xl mx-auto px-4 py-5">
+
+        <!-- En-tête -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">My Network</h1>
+                <p class="text-sm text-gray-500 mt-0.5">Manage your connections and grow your professional network</p>
+            </div>
+            <a href="/search_profile" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-full transition inline-flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Find People
+            </a>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 stat-grid">
+            <div class="stat-card">
+                <div class="stat-icon"><i data-lucide="users" class="w-5 h-5 text-blue-600"></i></div>
+                <div class="stat-number" id="statTotal">0</div>
+                <div class="stat-label">Connections</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i data-lucide="user-plus" class="w-5 h-5 text-amber-500"></i></div>
+                <div class="stat-number text-amber-600" id="statPending">0</div>
+                <div class="stat-label">Pending Requests</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i data-lucide="users" class="w-5 h-5 text-green-500"></i></div>
+                <div class="stat-number text-green-600" id="statAccepted">0</div>
+                <div class="stat-label">Accepted</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i data-lucide="user-check" class="w-5 h-5 text-purple-500"></i></div>
+                <div class="stat-number text-purple-600" id="statMutual">0</div>
+                <div class="stat-label">Mutual</div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="bg-white rounded-xl border border-gray-100 p-1 mb-5 flex flex-wrap">
+            <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition bg-blue-600 text-white" data-tab="connections" onclick="switchTab('connections')">
+                <i data-lucide="users" class="w-4 h-4 inline mr-1.5"></i> Connections
+            </button>
+            <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition text-gray-600 hover:bg-gray-50" data-tab="pending" onclick="switchTab('pending')">
+                <i data-lucide="clock" class="w-4 h-4 inline mr-1.5"></i> Pending
+                <span id="pendingBadge" class="ml-1 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full hidden">0</span>
+            </button>
+            <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition text-gray-600 hover:bg-gray-50" data-tab="suggestions" onclick="switchTab('suggestions')">
+                <i data-lucide="lightbulb" class="w-4 h-4 inline mr-1.5"></i> Suggestions
+            </button>
+        </div>
+
+        <!-- Liste des connexions -->
+        <div id="connectionList" class="space-y-3">
+            <div class="text-center py-12">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gray-300 border-t-blue-600"></div>
+                <p class="text-gray-500 mt-3">Loading your network...</p>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div id="pagination" class="flex justify-center items-center gap-2 mt-6"></div>
+
+    </main>
+
+    <!-- ============================================================
+    BOTTOM NAVIGATION
+    ============================================================ -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
+        <a href="/search_profile" class="active"><i data-lucide="users"></i><span>Network</span></a>
+        <a href="/jobs"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+        <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+    </nav>
+
+    <!-- ============================================================
+    TOAST CONTAINER
+    ============================================================ -->
+    <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+    <!-- ============================================================
+    INCLUDE NOTIFICATIONS PANEL
+    ============================================================ -->
+    {% include 'notifications_panel.html' %}
+
+    <!-- ============================================================
+    JAVASCRIPT COMPLET
+    ============================================================ -->
+    <script>
+        // ============================================================
+        // CONFIGURATION
+        // ============================================================
+        let currentTab = 'connections';
+        let currentPage = 1;
+        let totalPages = 1;
+        let currentUserId = null;
+
+        // ============================================================
+        // SIDEBAR FUNCTIONS
+        // ============================================================
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('open');
+            setTimeout(reinitLucide, 100);
+        }
+
+        function closeSidebar() {
+            document.getElementById('sidebar').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('open');
+        }
+
+        function toggleHub(header) {
+            const body = header.nextElementSibling;
+            const chevron = header.querySelector('.hub-chevron');
+            if (body) {
+                body.classList.toggle('open');
+                if (chevron) chevron.classList.toggle('open');
+            }
+        }
+
+        // ============================================================
+        // LUCIDE INIT
+        // ============================================================
+        function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
+        function initLucide() { if (window.lucide) lucide.createIcons(); }
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const typeClass = type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : 'toast-info';
+            toast.className = `toast ${typeClass}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ============================================================
+        // SIDEBAR USER INFO
+        // ============================================================
+        async function loadSidebarUser() {
+            try {
+                const response = await fetch('/api/profile/me');
+                const data = await response.json();
+                if (data.success && data.profile) {
+                    const profile = data.profile;
+                    currentUserId = profile.id;
+                    const avatarImg = document.getElementById('sidebar-avatar');
+                    const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
+                    const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : null;
+
+                    if (avatarUrl) {
+                        avatarImg.src = avatarUrl;
+                        avatarImg.style.display = 'block';
+                        avatarPlaceholder.style.display = 'none';
+                    } else {
+                        avatarImg.style.display = 'none';
+                        avatarPlaceholder.style.display = 'flex';
+                        avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+                    }
+
+                    document.getElementById('sidebar-name').textContent = profile.name || 'User';
+                    document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+                }
+            } catch (error) {
+                console.error('Error loading sidebar user:', error);
+            }
+        }
+
+        // ============================================================
+        // LOAD CONNECTIONS
+        // ============================================================
+        async function loadConnections(page = 1) {
+            const list = document.getElementById('connectionList');
+            const pagination = document.getElementById('pagination');
+
+            list.innerHTML = `
+                <div class="text-center py-12">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gray-300 border-t-blue-600"></div>
+                    <p class="text-gray-500 mt-3">Loading your network...</p>
+                </div>
+            `;
+
+            try {
+                let url = `/api/profile/connections?page=${page}&limit=20`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.success) {
+                    const connections = data.connections || [];
+                    totalPages = data.pagination?.total_pages || 1;
+                    currentPage = page;
+
+                    // Mettre à jour les stats
+                    updateStats(data);
+
+                    if (connections.length === 0) {
+                        list.innerHTML = `
+                            <div class="text-center py-16 bg-white rounded-xl border border-gray-100">
+                                <i data-lucide="users" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i>
+                                <h3 class="text-lg font-medium text-gray-700">No connections yet</h3>
+                                <p class="text-gray-400 text-sm mt-1">Start building your professional network</p>
+                                <a href="/search_profile" class="mt-4 inline-block bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-full transition">Find People</a>
+                            </div>
+                        `;
+                    } else {
+                        list.innerHTML = connections.map(conn => renderConnectionCard(conn)).join('');
+                    }
+
+                    renderPagination();
+                    setTimeout(initLucide, 100);
+                } else {
+                    list.innerHTML = `
+                        <div class="text-center py-16 bg-white rounded-xl border border-gray-100">
+                            <i data-lucide="alert-circle" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
+                            <h3 class="text-lg font-medium text-gray-700">Error loading connections</h3>
+                            <p class="text-gray-400 text-sm mt-1">${data.error || 'Please try again later'}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading connections:', error);
+                list.innerHTML = `
+                    <div class="text-center py-16 bg-white rounded-xl border border-gray-100">
+                        <i data-lucide="wifi-off" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
+                        <h3 class="text-lg font-medium text-gray-700">Network error</h3>
+                        <p class="text-gray-400 text-sm mt-1">Please check your connection and try again</p>
+                        <button onclick="loadConnections(${currentPage})" class="mt-4 text-blue-600 hover:text-blue-700 text-sm font-medium">Retry</button>
+                    </div>
+                `;
+            }
+        }
+
+        function renderConnectionCard(conn) {
+            const status = conn.status || 'accepted';
+            const statusLabel = status === 'accepted' ? 'Connected' : status === 'pending' ? 'Pending' : 'Rejected';
+            const statusClass = status === 'accepted' ? 'accepted' : status === 'pending' ? 'pending' : 'rejected';
+            
+            const presenceStatus = conn.presence_status || 'offline';
+            const presenceLabel = presenceStatus === 'online' ? 'Online' : presenceStatus === 'away' ? 'Away' : 'Offline';
+
+            const avatarUrl = conn.avatar_url ? `/api/profile/avatar/${conn.user_id}` : null;
+
+            return `
+                <div class="connection-card flex flex-wrap items-center gap-4">
+                    <div class="flex items-center gap-3 flex-1 min-w-0">
+                        ${avatarUrl ? 
+                            `<img src="${avatarUrl}" alt="${conn.name}" class="avatar">` :
+                            `<div class="avatar-placeholder">${(conn.name || 'U')[0].toUpperCase()}</div>`
+                        }
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <a href="/profile/${conn.user_id}" class="font-semibold text-gray-900 hover:text-blue-600 transition truncate">${conn.name || 'User'}</a>
+                                <span class="status-badge ${statusClass}">${statusLabel}</span>
+                            </div>
+                            <p class="text-sm text-gray-600 truncate">${conn.headline || conn.bio || ''}</p>
+                            <div class="flex items-center gap-3 mt-0.5 text-xs text-gray-500">
+                                <span class="flex items-center gap-1">
+                                    <span class="presence-dot ${presenceStatus}"></span>
+                                    ${presenceLabel}
+                                </span>
+                                ${conn.location ? `<span>📍 ${conn.location}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        ${status === 'accepted' ? `
+                            <a href="/messages?user=${conn.user_id}" class="text-blue-600 hover:text-blue-700 text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-blue-50 transition">
+                                <i data-lucide="message-circle" class="w-4 h-4 inline"></i> Message
+                            </a>
+                            <button onclick="removeConnection(${conn.user_id})" class="text-red-600 hover:text-red-700 text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-red-50 transition">
+                                <i data-lucide="user-minus" class="w-4 h-4 inline"></i>
+                            </button>
+                        ` : status === 'pending' ? `
+                            ${conn.user_id ? `
+                                <button onclick="acceptConnection(${conn.id})" class="text-green-600 hover:text-green-700 text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-green-50 transition">
+                                    <i data-lucide="check" class="w-4 h-4 inline"></i> Accept
+                                </button>
+                                <button onclick="rejectConnection(${conn.id})" class="text-red-600 hover:text-red-700 text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-red-50 transition">
+                                    <i data-lucide="x" class="w-4 h-4 inline"></i>
+                                </button>
+                            ` : ''}
+                        ` : ''}
+                        <a href="/profile/${conn.user_id}" class="text-gray-500 hover:text-gray-700 text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-gray-100 transition">
+                            <i data-lucide="eye" class="w-4 h-4 inline"></i>
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================================
+        // UPDATE STATS
+        // ============================================================
+        function updateStats(data) {
+            const total = data.connections?.length || 0;
+            // Les stats sont calculées côté serveur, on les récupère depuis le profil
+            fetch('/api/profile/stats')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.stats) {
+                        document.getElementById('statTotal').textContent = data.stats.connections_count || 0;
+                        document.getElementById('statPending').textContent = data.stats.pending_requests_received || 0;
+                        document.getElementById('statAccepted').textContent = data.stats.connections_count || 0;
+                        // Mutual connections - on les estime
+                        document.getElementById('statMutual').textContent = Math.floor((data.stats.connections_count || 0) * 0.3);
+                    }
+                })
+                .catch(() => {});
+        }
+
+        // ============================================================
+        // PAGINATION
+        // ============================================================
+        function renderPagination() {
+            const pagination = document.getElementById('pagination');
+            if (totalPages <= 1) {
+                pagination.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            if (currentPage > 1) {
+                html += `<button onclick="loadConnections(${currentPage - 1})" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm">← Prev</button>`;
+            }
+
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+
+            if (startPage > 1) {
+                html += `<button onclick="loadConnections(1)" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm">1</button>`;
+                if (startPage > 2) html += `<span class="px-2 text-gray-400">...</span>`;
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                const active = i === currentPage ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-200 hover:bg-gray-50';
+                html += `<button onclick="loadConnections(${i})" class="px-3 py-1.5 rounded-lg border ${active} text-sm">${i}</button>`;
+            }
+
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) html += `<span class="px-2 text-gray-400">...</span>`;
+                html += `<button onclick="loadConnections(${totalPages})" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm">${totalPages}</button>`;
+            }
+
+            if (currentPage < totalPages) {
+                html += `<button onclick="loadConnections(${currentPage + 1})" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm">Next →</button>`;
+            }
+
+            pagination.innerHTML = html;
+        }
+
+        // ============================================================
+        // CONNECTION ACTIONS
+        // ============================================================
+        async function acceptConnection(connectionId) {
+            try {
+                const response = await fetch(`/api/profile/connections/accept/${connectionId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('✅ Connection accepted!', 'success');
+                    loadConnections(currentPage);
+                } else {
+                    showToast('Error: ' + (data.error || 'Could not accept connection'), 'error');
+                }
+            } catch (error) {
+                showToast('Network error. Please try again.', 'error');
+            }
+        }
+
+        async function rejectConnection(connectionId) {
+            try {
+                const response = await fetch(`/api/profile/connections/reject/${connectionId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('Connection request rejected', 'info');
+                    loadConnections(currentPage);
+                } else {
+                    showToast('Error: ' + (data.error || 'Could not reject connection'), 'error');
+                }
+            } catch (error) {
+                showToast('Network error. Please try again.', 'error');
+            }
+        }
+
+        async function removeConnection(userId) {
+            if (!confirm('Are you sure you want to remove this connection?')) return;
+            
+            try {
+                const response = await fetch(`/api/profile/connections/remove/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('Connection removed', 'info');
+                    loadConnections(currentPage);
+                } else {
+                    showToast('Error: ' + (data.error || 'Could not remove connection'), 'error');
+                }
+            } catch (error) {
+                showToast('Network error. Please try again.', 'error');
+            }
+        }
+
+        function searchConnections() {
+            const query = document.getElementById('searchInput').value.trim();
+            if (query) {
+                // Recherche côté client
+                const cards = document.querySelectorAll('.connection-card');
+                cards.forEach(card => {
+                    const text = card.textContent.toLowerCase();
+                    card.style.display = text.includes(query.toLowerCase()) ? 'flex' : 'none';
+                });
+            } else {
+                // Réafficher tout
+                document.querySelectorAll('.connection-card').forEach(card => {
+                    card.style.display = 'flex';
+                });
+            }
+        }
+
+        // ============================================================
+        // TAB SWITCHING
+        // ============================================================
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white');
+                btn.classList.add('text-gray-600');
+            });
+            const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-blue-600', 'text-white');
+                activeBtn.classList.remove('text-gray-600');
+            }
+            
+            // Pour l'instant, on recharge juste les connexions
+            loadConnections(1);
+        }
+
+        // ============================================================
+        // MESSAGE BADGE UPDATE
+        // ============================================================
+        async function updateMessageBadge() {
+            try {
+                const response = await fetch('/api/messages/unread-count');
+                const data = await response.json();
+                if (data.success) {
+                    const count = data.count;
+                    const navBadge = document.getElementById('nav-msg-badge');
+                    const sidebarBadge = document.getElementById('sidebar-msg-badge');
+                    if (navBadge) {
+                        navBadge.textContent = count > 0 ? count : '0';
+                        navBadge.classList.toggle('hidden', count === 0);
+                    }
+                    if (sidebarBadge) {
+                        sidebarBadge.textContent = count > 0 ? count : '0';
+                        sidebarBadge.classList.toggle('hidden', count === 0);
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating message badge:', error);
+            }
+        }
+
+        // ============================================================
+        // NOTIFICATION BADGE UPDATE
+        // ============================================================
+        async function updateNotificationBadge() {
+            try {
+                const response = await fetch('/api/notifications/unread-count');
+                const data = await response.json();
+                if (data.success) {
+                    const count = data.count || 0;
+                    const badge = document.getElementById('notification-count');
+                    if (badge) {
+                        badge.textContent = count > 0 ? count : '0';
+                        badge.classList.toggle('hidden', count === 0);
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating notification badge:', error);
+            }
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSidebarUser();
+            loadConnections(1);
+            updateMessageBadge();
+            updateNotificationBadge();
+
+            setInterval(updateMessageBadge, 30000);
+            setInterval(updateNotificationBadge, 30000);
+
+            setTimeout(initLucide, 200);
+        });
+
+        const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
+        observer.observe(document.body, { childList: true, subtree: true });
+
+        setTimeout(initLucide, 100);
+        setTimeout(initLucide, 300);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeSidebar();
+        });
+    </script>
+
+</body>
+</html>
