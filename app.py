@@ -2,12 +2,55 @@ from flask import Flask
 from routes import init_routes
 import os
 import logging
+import sys
 from models import db
 import re
 from datetime import datetime
 
-logging.basicConfig(level=logging.INFO)
+# ============================================================
+# CONFIGURATION DE LOGGING AVANCÉE POUR RENDER
+# ============================================================
+
+# Niveau de logging: DEBUG pour voir absolument tout
+LOG_LEVEL = os.environ.get('LOG_LEVEL', 'DEBUG').upper()
+
+# Configuration du logging avec format détaillé
+logging.basicConfig(
+    level=getattr(logging, LOG_LEVEL, logging.DEBUG),
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    datefmt='%Y-%m-%d %H:%M:%S',
+    handlers=[
+        logging.StreamHandler(sys.stdout),
+        logging.StreamHandler(sys.stderr)
+    ]
+)
+
+# Logger principal
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.DEBUG)
+
+# Logger pour SQLAlchemy (afficher les requêtes SQL)
+logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
+logging.getLogger('sqlalchemy.engine.Engine').setLevel(logging.INFO)
+
+# Logger pour les routes jobs
+jobs_logger = logging.getLogger('jobs_routes')
+jobs_logger.setLevel(logging.DEBUG)
+
+# Logger pour les handlers jobs
+jobs_handler_logger = logging.getLogger('job_handlers')
+jobs_handler_logger.setLevel(logging.DEBUG)
+
+logger.info("=" * 80)
+logger.info(f"🚀 MINDUS FORGE - DÉMARRAGE AVEC LOGGING {LOG_LEVEL}")
+logger.info("=" * 80)
+logger.info(f"🔍 Niveau de logging: {LOG_LEVEL}")
+logger.info(f"📅 Heure de démarrage: {datetime.utcnow().isoformat()}")
+logger.info("=" * 80)
+
+# ============================================================
+# CRÉATION DE L'APPLICATION FLASK
+# ============================================================
 
 app = Flask(__name__)
 
@@ -34,7 +77,7 @@ app.config['STRIPE_WEBHOOK_SECRET'] = os.environ.get('STRIPE_WEBHOOK_SECRET')
 app.config['VIP_ACCESS_CODE'] = os.environ.get('VIP_ACCESS_CODE', 'MINDUS-VIP-2026-SECRET')
 
 # ============================================================
-# CONFIGURATION ADMIN ACCESS CODE (NOUVEAU)
+# CONFIGURATION ADMIN ACCESS CODE
 # ============================================================
 app.config['ADMIN_ACCESS_CODE'] = os.environ.get('ADMIN_ACCESS_CODE')
 if app.config['ADMIN_ACCESS_CODE']:
@@ -59,7 +102,9 @@ if not app.config.get('STRIPE_SECRET_KEY'):
 else:
     logger.info("✅ Clé API Stripe configurée")
 
-# Configuration PostgreSQL avec Neon - Version corrigée SSL
+# ============================================================
+# CONFIGURATION POSTGRESQL
+# ============================================================
 database_url = os.environ.get('DATABASE_URL')
 if database_url:
     if database_url.startswith('postgres://'):
@@ -90,6 +135,7 @@ if database_url:
         }
     }
     logger.info(f"✅ Configuration PostgreSQL OK")
+    logger.info(f"   📍 Database URL: {database_url[:50]}...")
 else:
     logger.error("❌ DATABASE_URL non trouvée dans les variables d'environnement")
 
@@ -113,7 +159,9 @@ app.config['OAUTH_REDIRECT_BASE'] = os.environ.get('OAUTH_REDIRECT_BASE', 'https
 app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'https://mindushub.onrender.com/dashboard')
 app.config['BASE_URL'] = os.environ.get('BASE_URL', 'https://mindushub.onrender.com')
 
-# Vérification de la configuration OAuth
+# ============================================================
+# VÉRIFICATION DE LA CONFIGURATION OAuth
+# ============================================================
 required_vars = ['SECRET_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 
                  'GITLAB_CLIENT_ID', 'GITLAB_CLIENT_SECRET',
                  'BITBUCKET_CLIENT_ID', 'BITBUCKET_CLIENT_SECRET']
@@ -156,7 +204,9 @@ if admin_code:
 else:
     logger.warning("⚠️ ADMIN_ACCESS_CODE non configuré - Interface admin inaccessible")
 
-# Initialisation de SQLAlchemy
+# ============================================================
+# INITIALISATION DE SQLALCHEMY ET MIGRATIONS
+# ============================================================
 db.init_app(app)
 
 # Création des tables au démarrage avec migration automatique
@@ -165,11 +215,13 @@ with app.app_context():
         from sqlalchemy import text
         from sqlalchemy import inspect
         
+        logger.info("🔄 Connexion à PostgreSQL...")
         with db.engine.connect() as conn:
             conn.execute(text("SELECT 1"))
             logger.info("✅ Connexion à PostgreSQL réussie !")
         
         # Créer toutes les tables si elles n'existent pas
+        logger.info("🔄 Création/vérification des tables PostgreSQL...")
         db.create_all()
         logger.info("✅ Tables PostgreSQL créées/vérifiées avec succès")
         
@@ -914,10 +966,8 @@ with app.app_context():
         # ⭐ NOUVELLE MIGRATION: Mettre à jour les crédits des utilisateurs existants
         # ============================================================
         try:
-            # Vérifier si la table subscriptions existe
             inspector = inspect(db.engine)
             if 'subscriptions' in inspector.get_table_names():
-                # Mettre à jour tous les utilisateurs free_tier qui ont 1 crédit
                 result = db.session.execute(text("""
                     UPDATE subscriptions 
                     SET forge_credits = 10, updated_at = NOW() 
@@ -939,6 +989,9 @@ with app.app_context():
         # ============================================================
         # 🆕🆕🆕🆕🆕🆕 NOUVELLES MIGRATIONS: Tables pour les offres d'emploi
         # ============================================================
+        logger.info("=" * 60)
+        logger.info("💼 MIGRATION DES TABLES D'OFFRES D'EMPLOI")
+        logger.info("=" * 60)
         
         # Migration: Créer la table job_offers
         try:
@@ -986,7 +1039,7 @@ with app.app_context():
                 logger.info("✅ Table 'job_offers' déjà présente")
                 
         except Exception as migrate_error:
-            logger.warning(f"⚠️ Migration job_offers non nécessaire: {migrate_error}")
+            logger.error(f"❌ Erreur migration job_offers: {migrate_error}")
             import traceback
             traceback.print_exc()
         
@@ -1020,9 +1073,13 @@ with app.app_context():
                 logger.info("✅ Table 'job_applications' déjà présente")
                 
         except Exception as migrate_error:
-            logger.warning(f"⚠️ Migration job_applications non nécessaire: {migrate_error}")
+            logger.error(f"❌ Erreur migration job_applications: {migrate_error}")
             import traceback
             traceback.print_exc()
+        
+        logger.info("=" * 60)
+        logger.info("✅ MIGRATIONS DES OFFRES D'EMPLOI TERMINÉES")
+        logger.info("=" * 60)
         
         # ============================================================
         # CHARGEMENT AUTOMATIQUE DES DÉPÔTS OFFICIELS AU DÉMARRAGE
@@ -1092,7 +1149,9 @@ with app.app_context():
             logger.warning(f"⚠️ Impossible de compter les dépôts Explore Hub: {e}")
         
     except Exception as e:
-        logger.warning(f"⚠️ Attention création tables: {str(e)}")
+        logger.error(f"❌ Erreur lors de la création des tables: {e}")
+        import traceback
+        traceback.print_exc()
 
 # ============================================================
 # THREAD DE NETTOYAGE DES APPELS EXPIRÉS
@@ -1112,16 +1171,22 @@ def start_call_cleanup():
                         logger.info(f"🧹 {cleaned} appels expirés nettoyés")
             except Exception as e:
                 logger.error(f"❌ Erreur nettoyage appels: {e}")
-            time.sleep(60)  # Vérifier toutes les minutes
+            time.sleep(60)
     
     thread = threading.Thread(target=cleanup_worker, daemon=True)
     thread.start()
     logger.info("🧹 Thread de nettoyage des appels démarré")
 
 
-# OPTIMISATION: Imports différés pour réduire le temps de démarrage
+# ============================================================
+# ENREGISTREMENT DES BLUEPRINTS
+# ============================================================
 def register_blueprints():
     """Enregistre les blueprints après initialisation"""
+    logger.info("=" * 60)
+    logger.info("📦 ENREGISTREMENT DES BLUEPRINTS")
+    logger.info("=" * 60)
+    
     from forge_routes import forge_bp
     app.register_blueprint(forge_bp)
     logger.info("🔧 Blueprint Forge enregistré (préfixe /forge)")
@@ -1154,9 +1219,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Admin: {e}")
     
-    # ============================================================
-    # BLUEPRINT: ADMIN API POUR LA GESTION DES PROVIDERS
-    # ============================================================
     try:
         from admin_api_routes import admin_api_bp
         app.register_blueprint(admin_api_bp)
@@ -1164,9 +1226,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Admin API: {e}")
     
-    # ============================================================
-    # NOUVEAU BLUEPRINT: NOTIFICATIONS
-    # ============================================================
     try:
         from notification_routes import notification_bp
         app.register_blueprint(notification_bp)
@@ -1174,9 +1233,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Notifications: {e}")
     
-    # ============================================================
-    # 🆕🆕 NOUVEAU BLUEPRINT: MESSAGERIE DIRECTE
-    # ============================================================
     try:
         from direct_messages_routes import dm_bp
         app.register_blueprint(dm_bp)
@@ -1184,9 +1240,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Direct Messages: {e}")
     
-    # ============================================================
-    # 🆕🆕🆕 NOUVEAU BLUEPRINT: APPELS AUDIO/VIDÉO
-    # ============================================================
     try:
         from call_routes import call_bp
         app.register_blueprint(call_bp)
@@ -1194,9 +1247,6 @@ def register_blueprints():
     except Exception as e:
         logger.warning(f"⚠️ Erreur blueprint Calls: {e}")
     
-    # ============================================================
-    # 🆕🆕🆕🆕 NOUVEAU BLUEPRINT: PROFIL
-    # ============================================================
     try:
         from profile_routes import profile_bp
         app.register_blueprint(profile_bp)
@@ -1205,17 +1255,36 @@ def register_blueprints():
         logger.warning(f"⚠️ Erreur blueprint Profile: {e}")
     
     # ============================================================
-    # 💼🆕 NOUVEAU BLUEPRINT: OFFRES D'EMPLOI
+    # 💼🆕 BLUEPRINT JOBS - AVEC LOG DE CONFIRMATION
     # ============================================================
     try:
         from jobs_routes import jobs_bp
         app.register_blueprint(jobs_bp)
-        logger.info("💼 Blueprint Jobs enregistré (préfixe /api/jobs)")
+        logger.info("=" * 40)
+        logger.info("💼✅ Blueprint Jobs ENREGISTRÉ AVEC SUCCÈS")
+        logger.info("📍 Préfixe: /api/jobs")
+        logger.info("=" * 40)
     except Exception as e:
-        logger.warning(f"⚠️ Erreur blueprint Jobs: {e}")
+        logger.error("=" * 40)
+        logger.error(f"❌ ERREUR CRITIQUE: Échec enregistrement blueprint Jobs")
+        logger.error(f"❌ Erreur: {e}")
+        logger.error("=" * 40)
+        import traceback
+        traceback.print_exc()
+
+    logger.info("=" * 60)
+    logger.info("✅ TOUS LES BLUEPRINTS ENREGISTRÉS")
+    logger.info("=" * 60)
+
+
+# ============================================================
+# INITIALISATION ET DÉMARRAGE
+# ============================================================
 
 # Initialiser les routes
 init_routes(app)
+
+# Enregistrer les blueprints
 register_blueprints()
 
 # Démarrer le nettoyage des appels expirés
@@ -1228,10 +1297,12 @@ try:
 except ImportError:
     logger.debug("ℹ️ Système de nommage non disponible")
 
-# Afficher la configuration finale
-logger.info("=" * 60)
-logger.info("🚀 MINDUS FORGE - DÉMARRAGE")
-logger.info("=" * 60)
+# ============================================================
+# AFFICHAGE DE LA CONFIGURATION FINALE
+# ============================================================
+logger.info("=" * 80)
+logger.info("🚀 MINDUS FORGE - DÉMARRAGE COMPLET")
+logger.info("=" * 80)
 logger.info(f"🐘 PostgreSQL: {'✅' if app.config.get('SQLALCHEMY_DATABASE_URI') else '❌'}")
 logger.info(f"🔐 OAuth GitHub: {'✅' if app.config['GITHUB_CLIENT_ID'] else '❌'}")
 if app.config['GITHUB_CLIENT_ID']:
@@ -1267,8 +1338,7 @@ logger.info(f"💼 Job Offers: {'✅' if 'job_offers' in db.metadata.tables else
 logger.info(f"📝 Job Applications: {'✅' if 'job_applications' in db.metadata.tables else '❌'}")
 
 # ============================================================
-# CORRECTION: Vérification de la colonne preferred_generation_level
-# AVEC CONTEXTE D'APPLICATION
+# VÉRIFICATION DE LA COLONNE preferred_generation_level
 # ============================================================
 with app.app_context():
     try:
@@ -1282,7 +1352,7 @@ with app.app_context():
         logger.warning(f"⚠️ Erreur vérification colonne generation_level: {e}")
 
 # ============================================================
-# Vérification de la colonne assigned_email dans vip_codes
+# VÉRIFICATION DE LA COLONNE assigned_email DANS vip_codes
 # ============================================================
 with app.app_context():
     try:
@@ -1300,84 +1370,37 @@ with app.app_context():
         logger.warning(f"⚠️ Erreur vérification colonne assigned_email: {e}")
 
 # ============================================================
-# 🆕 Vérification de la table generation_tasks
+# VÉRIFICATION DES TABLES
 # ============================================================
 with app.app_context():
     try:
         inspector = inspect(db.engine)
         tables = inspector.get_table_names()
+        
+        # Generation Tasks
         has_generation_tasks = 'generation_tasks' in tables
         logger.info(f"⏸️ Generation Tasks Table: {'✅' if has_generation_tasks else '❌'}")
         if has_generation_tasks:
             count = db.session.execute(text("SELECT COUNT(*) FROM generation_tasks")).scalar()
             logger.info(f"   📊 {count} tâches de génération existantes")
-    except Exception as e:
-        logger.info(f"⏸️ Generation Tasks Table: ❌ (non vérifié)")
-        logger.warning(f"⚠️ Erreur vérification table generation_tasks: {e}")
-
-# ============================================================
-# 🆕🆕 Vérification des tables de messagerie directe
-# ============================================================
-with app.app_context():
-    try:
-        inspector = inspect(db.engine)
-        tables = inspector.get_table_names()
+        
+        # Direct Messages
         has_direct_conversations = 'direct_conversations' in tables
         has_direct_messages = 'direct_messages' in tables
         logger.info(f"💬 Direct Conversations: {'✅' if has_direct_conversations else '❌'}")
         logger.info(f"💬 Direct Messages: {'✅' if has_direct_messages else '❌'}")
-        if has_direct_conversations:
-            count = db.session.execute(text("SELECT COUNT(*) FROM direct_conversations")).scalar()
-            logger.info(f"   📊 {count} conversations directes existantes")
-        if has_direct_messages:
-            count = db.session.execute(text("SELECT COUNT(*) FROM direct_messages")).scalar()
-            logger.info(f"   📊 {count} messages directs existants")
-    except Exception as e:
-        logger.info(f"💬 Direct Messages: ❌ (non vérifié)")
-        logger.warning(f"⚠️ Erreur vérification tables DM: {e}")
-
-# ============================================================
-# 🆕🆕🆕 Vérification des tables d'appels
-# ============================================================
-with app.app_context():
-    try:
-        inspector = inspect(db.engine)
-        tables = inspector.get_table_names()
+        
+        # Calls
         has_call_sessions = 'call_sessions' in tables
         logger.info(f"📞 Call Sessions: {'✅' if has_call_sessions else '❌'}")
-        if has_call_sessions:
-            count = db.session.execute(text("SELECT COUNT(*) FROM call_sessions")).scalar()
-            logger.info(f"   📊 {count} sessions d'appel existantes")
-    except Exception as e:
-        logger.info(f"📞 Call Sessions: ❌ (non vérifié)")
-        logger.warning(f"⚠️ Erreur vérification table call_sessions: {e}")
-
-# ============================================================
-# 🆕🆕🆕🆕 Vérification des tables de profil
-# ============================================================
-with app.app_context():
-    try:
-        inspector = inspect(db.engine)
-        tables = inspector.get_table_names()
+        
+        # Profile
         has_user_profiles = 'user_profiles' in tables
         has_user_skills = 'user_skills' in tables
         has_user_experiences = 'user_experiences' in tables
         has_user_educations = 'user_educations' in tables
         has_user_recommendations = 'user_recommendations' in tables
         has_user_connections = 'user_connections' in tables
-        
-        # Vérifier les colonnes BYTEA
-        if has_user_profiles:
-            columns = inspector.get_columns('user_profiles')
-            column_names = [col['name'] for col in columns]
-            has_cover_data = 'cover_data' in column_names
-            logger.info(f"🖼️ Cover Storage (BYTEA): {'✅' if has_cover_data else '❌'}")
-        
-        if has_user_profiles:
-            columns = inspector.get_columns('users')
-            column_names = [col['name'] for col in columns]
-            has_avatar_data = 'avatar_data' in column_names
-            logger.info(f"🖼️ Avatar Storage (BYTEA): {'✅' if has_avatar_data else '❌'}")
         
         logger.info(f"👤 User Profiles: {'✅' if has_user_profiles else '❌'}")
         logger.info(f"📋 User Skills: {'✅' if has_user_skills else '❌'}")
@@ -1386,42 +1409,13 @@ with app.app_context():
         logger.info(f"⭐ User Recommendations: {'✅' if has_user_recommendations else '❌'}")
         logger.info(f"🔗 User Connections: {'✅' if has_user_connections else '❌'}")
         
-        if has_user_profiles:
-            count = db.session.execute(text("SELECT COUNT(*) FROM user_profiles")).scalar()
-            logger.info(f"   📊 {count} profils utilisateur existants")
-        if has_user_connections:
-            count = db.session.execute(text("SELECT COUNT(*) FROM user_connections")).scalar()
-            logger.info(f"   📊 {count} connexions utilisateur existantes")
-    except Exception as e:
-        logger.info(f"👤 Profile System: ❌ (non vérifié)")
-        logger.warning(f"⚠️ Erreur vérification tables de profil: {e}")
-
-# ============================================================
-# 🆕🆕🆕🆕🆕 Vérification de la table licenses
-# ============================================================
-with app.app_context():
-    try:
-        inspector = inspect(db.engine)
-        tables = inspector.get_table_names()
+        # Licenses
         has_licenses = 'licenses' in tables
         logger.info(f"🎟️ Licenses Table: {'✅' if has_licenses else '❌'}")
-        if has_licenses:
-            count = db.session.execute(text("SELECT COUNT(*) FROM licenses")).scalar()
-            logger.info(f"   📊 {count} licences existantes")
-    except Exception as e:
-        logger.info(f"🎟️ Licenses Table: ❌ (non vérifié)")
-        logger.warning(f"⚠️ Erreur vérification table licenses: {e}")
-
-# ============================================================
-# 🆕🆕🆕🆕🆕🆕 Vérification des tables d'offres d'emploi
-# ============================================================
-with app.app_context():
-    try:
-        inspector = inspect(db.engine)
-        tables = inspector.get_table_names()
+        
+        # Jobs
         has_job_offers = 'job_offers' in tables
         has_job_applications = 'job_applications' in tables
-        
         logger.info(f"💼 Job Offers: {'✅' if has_job_offers else '❌'}")
         logger.info(f"📝 Job Applications: {'✅' if has_job_applications else '❌'}")
         
@@ -1431,56 +1425,16 @@ with app.app_context():
         if has_job_applications:
             count = db.session.execute(text("SELECT COUNT(*) FROM job_applications")).scalar()
             logger.info(f"   📊 {count} candidatures existantes")
+            
     except Exception as e:
-        logger.info(f"💼 Job Offers: ❌ (non vérifié)")
-        logger.warning(f"⚠️ Erreur vérification tables jobs: {e}")
+        logger.warning(f"⚠️ Erreur vérification tables: {e}")
 
-logger.info("=" * 60)
-logger.info("💡 Les utilisateurs peuvent maintenant créer leurs propres dépôts GitHub")
-logger.info("   avec leur token OAuth (scopes: repo, workflow, delete_repo)")
-logger.info("   ou avec leur Personal Access Token (PAT) configuré dans Paramètres")
-logger.info("👑 Les codes VIP permettent d'accéder aux plans exclusifs")
-logger.info("   - Les codes générés dans l'admin peuvent être assignés à un email spécifique")
-logger.info("   - Si un code est assigné, seul l'utilisateur avec cet email peut l'utiliser")
-logger.info("🎟️ Les licences (AppSumo/Trial) sont gérées via l'onglet Licences de l'admin")
-logger.info("   - Génération de 500 licences en un clic")
-logger.info("   - Export CSV au format AppSumo")
-logger.info("   - Les utilisateurs peuvent les activer depuis la page VIP")
-logger.info("   - Une licence = un utilisateur (sauf Super Admin)")
-logger.info("🔐 Admin Dashboard accessible via /admin avec code d'accès")
-logger.info("🌍 Explore Hub: Chargement automatique des dépôts GitHub populaires au premier démarrage")
-logger.info("🤖 API Providers: Gestion dynamique des clés API via /admin/api")
-logger.info("🔔 Notifications: Système de notifications complet avec polling toutes les 30s")
-logger.info("🎯 Generation Level: Les utilisateurs peuvent sauvegarder leur niveau préféré (Fast/Pro/Advanced)")
-logger.info("⏸️ Continue Generation: Les utilisateurs peuvent générer des réponses par chunks avec pause/reprise")
-logger.info("   - Bouton 'Continue' pour reprendre la génération")
-logger.info("   - Mode Auto-Continue pour les utilisateurs payants")
-logger.info("   - Persistance des tâches en pause même après fermeture du navigateur")
-logger.info("💬 Direct Messages: Les utilisateurs peuvent discuter entre eux en temps réel")
-logger.info("   - Recherche d'utilisateurs par nom ou email")
-logger.info("   - Conversations privées 1-à-1")
-logger.info("   - Notifications de nouveaux messages")
-logger.info("   - Historique complet des conversations")
-logger.info("   - Interface de messagerie comme LinkedIn")
-logger.info("📞 Appels Audio/Vidéo: Les utilisateurs peuvent s'appeler directement")
-logger.info("   - Appels audio (voix uniquement)")
-logger.info("   - Appels vidéo (visio)")
-logger.info("   - Signalisation WebRTC peer-to-peer")
-logger.info("   - Notifications d'appels entrants")
-logger.info("   - Historique des appels")
-logger.info("   - Nettoyage automatique des appels expirés")
-logger.info("👤 Profile System: Système de profils publics complet")
-logger.info("   - Profils publics avec photo de couverture et headline")
-logger.info("   - Compétences avec endorsements")
-logger.info("   - Expériences professionnelles")
-logger.info("   - Formations")
-logger.info("   - Recommandations")
-logger.info("   - Connexions réseau (comme LinkedIn)")
-logger.info("   - Recherche avancée de profils avec filtres")
-logger.info("🖼️ Images stockées en base de données (BYTEA)")
-logger.info("   - Les avatars et couvertures sont persistants")
-logger.info("   - Plus de perte d'images au redémarrage")
-logger.info("   - Sauvegarde incluse dans les backups PostgreSQL")
+# ============================================================
+# MESSAGE FINAL
+# ============================================================
+logger.info("=" * 80)
+logger.info("💡 INFORMATIONS IMPORTANTES")
+logger.info("=" * 80)
 logger.info("💼 Job Board: Système d'offres d'emploi complet")
 logger.info("   - Création et gestion d'offres d'emploi")
 logger.info("   - Recherche avancée avec filtres")
@@ -1491,7 +1445,12 @@ logger.info("   - Dashboard recruteur avec statistiques")
 logger.info("   - Dashboard candidat avec suivi des candidatures")
 logger.info("   - Offres premium (admin)")
 logger.info("   - Analytics global (admin)")
-logger.info("=" * 60)
+logger.info("=" * 80)
+logger.info("🔍 LOGGING ACTIF EN MODE DEBUG")
+logger.info("   - Toutes les requêtes SQL sont affichées")
+logger.info("   - Tous les appels API sont loggés")
+logger.info("   - Les erreurs sont affichées avec traceback complet")
+logger.info("=" * 80)
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=False)
