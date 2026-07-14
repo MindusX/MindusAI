@@ -817,6 +817,39 @@ def init_routes(app):
     def logout():
         session.clear()
         return redirect(url_for('index'))
+
+        # ============================================================
+    # 🆕 ROUTE POUR LA PAGE "MON RÉSEAU" (CONNECTIONS)
+    # ============================================================
+    @app.route('/profile/connections')
+    @login_required
+    def profile_connections_page():
+        """
+        Page affichant le réseau de l'utilisateur (connexions, demandes).
+        """
+        try:
+            user_id = session.get('user_id')
+            # Récupération des infos utilisateur pour le template
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            # Affiche le template que nous avons créé
+            return render_template('profile_connections.html', user=user_info)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans profile_connections_page: {str(e)}")
+            # En cas d'erreur, on redirige vers le dashboard
+            return redirect(url_for('dashboard'))
+
     
     # ==================== ROUTES PROTÉGÉES ====================
     
