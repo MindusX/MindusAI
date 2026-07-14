@@ -11,12 +11,14 @@ Fonctionnalités:
 - Notifications pour les recruteurs et candidats
 - Statistiques des offres
 - Gestion des offres premium
+VERSION AVEC LOGS DE DÉBOGAGE COMPLETS
 """
 
 import logging
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Any
 from sqlalchemy import or_, and_, func, desc, asc
+import traceback
 
 from models import db, User, JobOffer, JobApplication, Notification
 from notification_handlers import create_notification
@@ -31,6 +33,7 @@ logger = logging.getLogger(__name__)
 def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Crée une nouvelle offre d'emploi.
+    AVEC LOGS DE DÉBOGAGE COMPLETS.
     
     Args:
         user_id: ID du recruteur
@@ -39,44 +42,155 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
     Returns:
         Dictionnaire avec le résultat de l'opération
     """
+    logger.info("=" * 60)
+    logger.info("📝 [CREATE_JOB_OFFER] Début de la création")
+    logger.info("=" * 60)
+    
     try:
-        # Champs obligatoires
-        required_fields = ['title', 'company_name', 'location', 'description']
-        for field in required_fields:
-            if field not in data or not data[field]:
-                return {'success': False, 'error': f'Missing required field: {field}'}
+        # ÉTAPE 1: Vérifier l'utilisateur
+        logger.info(f"👤 [CREATE_JOB_OFFER] user_id: {user_id}")
+        logger.info(f"📦 [CREATE_JOB_OFFER] data reçues: {data}")
         
-        # Vérifier que l'utilisateur existe
         user = User.query.get(user_id)
         if not user:
+            logger.error(f"❌ [CREATE_JOB_OFFER] Utilisateur {user_id} non trouvé")
             return {'success': False, 'error': 'User not found'}
+        logger.info(f"✅ [CREATE_JOB_OFFER] Utilisateur trouvé: {user.name or user.username}")
         
-        # Créer l'offre
-        job_offer = JobOffer(
-            user_id=user_id,
-            title=data['title'].strip(),
-            company_name=data['company_name'].strip(),
-            company_logo_url=data.get('company_logo_url'),
-            location=data['location'].strip(),
-            work_model=data.get('work_model', 'On-site'),
-            job_type=data.get('job_type', 'Full-time'),
-            description=data['description'].strip(),
-            responsibilities=data.get('responsibilities', []),
-            requirements=data.get('requirements', []),
-            benefits=data.get('benefits', []),
-            salary_min=data.get('salary_min'),
-            salary_max=data.get('salary_max'),
-            salary_currency=data.get('salary_currency', 'USD'),
-            salary_visible=data.get('salary_visible', True),
-            is_active=data.get('is_active', True),
-            is_premium=data.get('is_premium', False),
-            expiry_date=data.get('expiry_date')
-        )
+        # ÉTAPE 2: Vérifier les champs obligatoires
+        required_fields = ['title', 'company_name', 'location', 'description']
+        missing_fields = []
+        for field in required_fields:
+            if field not in data or not data[field]:
+                missing_fields.append(field)
+                logger.warning(f"⚠️ [CREATE_JOB_OFFER] Champ manquant: {field}")
         
-        db.session.add(job_offer)
-        db.session.commit()
+        if missing_fields:
+            logger.error(f"❌ [CREATE_JOB_OFFER] Champs manquants: {missing_fields}")
+            return {'success': False, 'error': f'Missing required fields: {", ".join(missing_fields)}'}
+        logger.info("✅ [CREATE_JOB_OFFER] Tous les champs obligatoires sont présents")
         
-        logger.info(f"✅ Offre d'emploi créée par user {user_id}: {job_offer.title}")
+        # ÉTAPE 3: Nettoyer et préparer les données
+        try:
+            title = data['title'].strip()
+            company_name = data['company_name'].strip()
+            location = data['location'].strip()
+            description = data['description'].strip()
+            logger.info(f"📝 [CREATE_JOB_OFFER] Titre: {title}")
+            logger.info(f"🏢 [CREATE_JOB_OFFER] Entreprise: {company_name}")
+            logger.info(f"📍 [CREATE_JOB_OFFER] Lieu: {location}")
+        except Exception as e:
+            logger.error(f"❌ [CREATE_JOB_OFFER] Erreur nettoyage données: {e}")
+            return {'success': False, 'error': f'Data cleaning error: {str(e)}'}
+        
+        # ÉTAPE 4: Préparer les champs optionnels avec gestion des types
+        try:
+            responsibilities = data.get('responsibilities', [])
+            if not isinstance(responsibilities, list):
+                logger.warning(f"⚠️ [CREATE_JOB_OFFER] responsibilities n'est pas une liste, conversion")
+                responsibilities = []
+            
+            requirements = data.get('requirements', [])
+            if not isinstance(requirements, list):
+                logger.warning(f"⚠️ [CREATE_JOB_OFFER] requirements n'est pas une liste, conversion")
+                requirements = []
+            
+            benefits = data.get('benefits', [])
+            if not isinstance(benefits, list):
+                logger.warning(f"⚠️ [CREATE_JOB_OFFER] benefits n'est pas une liste, conversion")
+                benefits = []
+            
+            logger.info(f"📋 [CREATE_JOB_OFFER] responsibilities: {len(responsibilities)} items")
+            logger.info(f"📋 [CREATE_JOB_OFFER] requirements: {len(requirements)} items")
+            logger.info(f"📋 [CREATE_JOB_OFFER] benefits: {len(benefits)} items")
+            
+        except Exception as e:
+            logger.error(f"❌ [CREATE_JOB_OFFER] Erreur traitement listes: {e}")
+            responsibilities = []
+            requirements = []
+            benefits = []
+        
+        # ÉTAPE 5: Gérer les salaires
+        try:
+            salary_min = data.get('salary_min')
+            if salary_min is not None:
+                salary_min = float(salary_min)
+            
+            salary_max = data.get('salary_max')
+            if salary_max is not None:
+                salary_max = float(salary_max)
+            
+            salary_currency = data.get('salary_currency', 'USD')
+            salary_visible = data.get('salary_visible', True)
+            
+            logger.info(f"💰 [CREATE_JOB_OFFER] Salaire min: {salary_min}, max: {salary_max}, devise: {salary_currency}")
+            
+        except Exception as e:
+            logger.error(f"❌ [CREATE_JOB_OFFER] Erreur traitement salaire: {e}")
+            salary_min = None
+            salary_max = None
+            salary_currency = 'USD'
+            salary_visible = True
+        
+        # ÉTAPE 6: Gérer les dates
+        try:
+            expiry_date = data.get('expiry_date')
+            if expiry_date and isinstance(expiry_date, str):
+                from datetime import datetime
+                expiry_date = datetime.fromisoformat(expiry_date.replace('Z', '+00:00'))
+            logger.info(f"📅 [CREATE_JOB_OFFER] Date d'expiration: {expiry_date}")
+        except Exception as e:
+            logger.warning(f"⚠️ [CREATE_JOB_OFFER] Erreur parsing date: {e}")
+            expiry_date = None
+        
+        # ÉTAPE 7: Créer l'offre
+        try:
+            logger.info("🔄 [CREATE_JOB_OFFER] Création de l'objet JobOffer...")
+            
+            job_offer = JobOffer(
+                user_id=user_id,
+                title=title,
+                company_name=company_name,
+                company_logo_url=data.get('company_logo_url'),
+                location=location,
+                work_model=data.get('work_model', 'On-site'),
+                job_type=data.get('job_type', 'Full-time'),
+                description=description,
+                responsibilities=responsibilities,
+                requirements=requirements,
+                benefits=benefits,
+                salary_min=salary_min,
+                salary_max=salary_max,
+                salary_currency=salary_currency,
+                salary_visible=salary_visible,
+                is_active=data.get('is_active', True),
+                is_premium=data.get('is_premium', False),
+                expiry_date=expiry_date
+            )
+            
+            logger.info(f"✅ [CREATE_JOB_OFFER] Objet JobOffer créé: {job_offer}")
+            
+        except Exception as e:
+            logger.error(f"❌ [CREATE_JOB_OFFER] Erreur création objet: {e}")
+            traceback.print_exc()
+            return {'success': False, 'error': f'Object creation error: {str(e)}'}
+        
+        # ÉTAPE 8: Sauvegarder en base de données
+        try:
+            logger.info("💾 [CREATE_JOB_OFFER] Sauvegarde en base de données...")
+            db.session.add(job_offer)
+            db.session.commit()
+            logger.info(f"✅ [CREATE_JOB_OFFER] Offre sauvegardée avec ID: {job_offer.id}")
+            
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"❌ [CREATE_JOB_OFFER] Erreur sauvegarde DB: {e}")
+            traceback.print_exc()
+            return {'success': False, 'error': f'Database error: {str(e)}'}
+        
+        # ÉTAPE 9: Retourner le résultat
+        logger.info(f"✅ [CREATE_JOB_OFFER] Offre créée avec succès: {job_offer.title} (ID: {job_offer.id})")
+        logger.info("=" * 60)
         
         return {
             'success': True,
@@ -85,7 +199,10 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur create_job_offer: {e}")
+        logger.error("=" * 60)
+        logger.error(f"❌ [CREATE_JOB_OFFER] EXCEPTION GÉNÉRALE: {str(e)}")
+        logger.error("=" * 60)
+        traceback.print_exc()
         return {'success': False, 'error': str(e)}
 
 
@@ -271,6 +388,7 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
     """
     Met à jour une offre d'emploi.
     Seul le propriétaire peut modifier l'offre.
+    AVEC LOGS DE DÉBOGAGE.
     
     Args:
         job_id: ID de l'offre
@@ -280,11 +398,17 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
     Returns:
         Dictionnaire avec le résultat de l'opération
     """
+    logger.info(f"📝 [UPDATE_JOB_OFFER] user_id: {user_id}, job_id: {job_id}")
+    logger.info(f"📦 [UPDATE_JOB_OFFER] data: {data}")
+    
     try:
         # Récupérer l'offre
         job_offer = JobOffer.query.filter_by(id=job_id, user_id=user_id).first()
         if not job_offer:
+            logger.warning(f"⚠️ [UPDATE_JOB_OFFER] Offre non trouvée ou non autorisée")
             return {'success': False, 'error': 'Job offer not found or unauthorized'}
+        
+        logger.info(f"✅ [UPDATE_JOB_OFFER] Offre trouvée: {job_offer.title}")
         
         # Champs modifiables
         updatable_fields = [
@@ -296,14 +420,18 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
         ]
         
         # Mettre à jour les champs
+        updated_count = 0
         for field in updatable_fields:
             if field in data:
+                old_value = getattr(job_offer, field)
                 setattr(job_offer, field, data[field])
+                updated_count += 1
+                logger.info(f"🔄 [UPDATE_JOB_OFFER] {field}: {old_value} -> {data[field]}")
         
         job_offer.updated_at = datetime.utcnow()
         db.session.commit()
         
-        logger.info(f"✅ Offre d'emploi mise à jour par user {user_id}: {job_offer.title}")
+        logger.info(f"✅ Offre d'emploi mise à jour par user {user_id}: {job_offer.title} ({updated_count} champs)")
         
         return {
             'success': True,
@@ -313,6 +441,7 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
     except Exception as e:
         db.session.rollback()
         logger.error(f"❌ Erreur update_job_offer: {e}")
+        traceback.print_exc()
         return {'success': False, 'error': str(e)}
 
 
@@ -440,6 +569,7 @@ def get_job_offer_stats(user_id: int) -> Dict[str, Any]:
 def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) -> Dict[str, Any]:
     """
     Permet à un utilisateur de postuler à une offre d'emploi.
+    AVEC LOGS DE DÉBOGAGE.
     
     Args:
         user_id: ID du candidat
@@ -449,6 +579,8 @@ def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) 
     Returns:
         Dictionnaire avec le résultat de l'opération
     """
+    logger.info(f"📝 [APPLY_TO_JOB] user_id: {user_id}, job_id: {job_id}")
+    
     try:
         # Vérifier que l'offre existe et est active
         job_offer = JobOffer.query.get(job_id)
@@ -525,6 +657,7 @@ def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) 
     except Exception as e:
         db.session.rollback()
         logger.error(f"❌ Erreur apply_to_job: {e}")
+        traceback.print_exc()
         return {'success': False, 'error': str(e)}
 
 
