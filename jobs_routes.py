@@ -1,7 +1,7 @@
 """
 Routes API pour le système d'offres d'emploi de Mindus Forge.
 Blueprint Flask pour la gestion des offres d'emploi et des candidatures.
-VERSION COMPLÈTE AVEC TOUTES LES ROUTES NÉCESSAIRES.
+VERSION COMPLÈTE AVEC LOGS DE DÉBOGAGE POUR IDENTIFIER L'ERREUR SILENCIEUSE.
 
 Fonctionnalités:
 - Liste et recherche d'offres d'emploi avec filtres
@@ -17,6 +17,7 @@ Fonctionnalités:
 from flask import Blueprint, request, jsonify, session, current_app
 from datetime import datetime
 import logging
+import traceback
 from functools import wraps
 
 from handlers import login_required, is_authorized_admin
@@ -50,16 +51,25 @@ jobs_bp = Blueprint('jobs', __name__, url_prefix='/api/jobs')
 
 
 # ============================================================
-# DÉCORATEURS DE PROTECTION
+# DÉCORATEURS DE PROTECTION AVEC LOGS
 # ============================================================
 
 def require_recruiter(f):
-    """Décorateur vérifiant que l'utilisateur est un recruteur (a créé au moins une offre)."""
+    """
+    Décorateur vérifiant que l'utilisateur est un recruteur.
+    PERMET LA PREMIÈRE CRÉATION D'OFFRE.
+    AVEC LOGS DE DÉBOGAGE.
+    """
     @wraps(f)
     def decorated_function(*args, **kwargs):
         user_id = session.get('user_id')
         
+        logger.info(f"🔍 [require_recruiter] user_id: {user_id}")
+        logger.info(f"🔍 [require_recruiter] request.method: {request.method}")
+        logger.info(f"🔍 [require_recruiter] request.path: {request.path}")
+        
         if not user_id:
+            logger.warning(f"⚠️ [require_recruiter] User not authenticated")
             return jsonify({
                 'success': False,
                 'error': 'User not authenticated',
@@ -67,13 +77,29 @@ def require_recruiter(f):
             }), 401
         
         # Vérifier si l'utilisateur a créé au moins une offre
-        job_offers_count = JobOffer.query.filter_by(user_id=user_id).count()
+        try:
+            job_offers_count = JobOffer.query.filter_by(user_id=user_id).count()
+            logger.info(f"📊 [require_recruiter] job_offers_count: {job_offers_count}")
+        except Exception as e:
+            logger.error(f"❌ [require_recruiter] Erreur comptage offres: {e}")
+            job_offers_count = 0
         
+        # PERMETTRE LA PREMIÈRE CRÉATION
+        # Si c'est une requête POST et que l'utilisateur n'a pas d'offres, on laisse passer
+        if request.method == 'POST' and job_offers_count == 0:
+            logger.info(f"✅ [require_recruiter] Première création d'offre autorisée pour user {user_id}")
+            return f(*args, **kwargs)
+        
+        # Pour les autres cas, vérifier que l'utilisateur a des offres
         if job_offers_count == 0:
-            # L'utilisateur n'a pas encore créé d'offre, mais on le laisse passer
-            # car il peut créer sa première offre
-            pass
+            logger.warning(f"⚠️ [require_recruiter] user {user_id} n'a pas encore d'offres")
+            return jsonify({
+                'success': False,
+                'error': 'You need to create at least one job offer first',
+                'code': 'NO_OFFERS_YET'
+            }), 400
         
+        logger.info(f"✅ [require_recruiter] user {user_id} autorisé ({job_offers_count} offres)")
         return f(*args, **kwargs)
     return decorated_function
 
@@ -243,7 +269,6 @@ def get_jobs():
         
     except Exception as e:
         logger.error(f"❌ Erreur dans get_jobs: {str(e)}")
-        import traceback
         traceback.print_exc()
         return jsonify({
             'success': False,
@@ -282,7 +307,7 @@ def get_job(job_id):
 
 
 # ============================================================
-# ROUTES DE GESTION DES OFFRES (PROTÉGÉES)
+# ROUTES DE GESTION DES OFFRES (PROTÉGÉES) - AVEC LOGS DÉTAILLÉS
 # ============================================================
 
 @jobs_bp.route('', methods=['POST'])
@@ -292,6 +317,7 @@ def create_job():
     """
     Crée une nouvelle offre d'emploi.
     Nécessite une authentification.
+    AVEC LOGS DE DÉBOGAGE COMPLETS.
     
     Body:
         title: str (obligatoire)
@@ -312,28 +338,73 @@ def create_job():
         is_premium: bool (défaut: false)
         expiry_date: date (optionnel)
     """
+    logger.info("=" * 60)
+    logger.info("📝 [CREATE_JOB] Début de la création d'offre")
+    logger.info("=" * 60)
+    
     try:
+        # ÉTAPE 1: Récupérer l'ID utilisateur
         user_id = session.get('user_id')
+        logger.info(f"👤 [CREATE_JOB] user_id: {user_id}")
+        
+        if not user_id:
+            logger.error("❌ [CREATE_JOB] User not authenticated")
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        # ÉTAPE 2: Récupérer les données
         data = request.get_json()
+        logger.info(f"📦 [CREATE_JOB] Données reçues: {data}")
         
         if not data:
+            logger.error("❌ [CREATE_JOB] No data provided")
             return jsonify({
                 'success': False,
                 'error': 'No data provided'
             }), 400
         
+        # ÉTAPE 3: Vérifier les champs obligatoires
+        required_fields = ['title', 'company_name', 'location', 'description']
+        missing_fields = []
+        for field in required_fields:
+            if field not in data or not data[field]:
+                missing_fields.append(field)
+        
+        if missing_fields:
+            logger.error(f"❌ [CREATE_JOB] Champs manquants: {missing_fields}")
+            return jsonify({
+                'success': False,
+                'error': f'Missing required fields: {", ".join(missing_fields)}',
+                'missing_fields': missing_fields
+            }), 400
+        
+        logger.info(f"✅ [CREATE_JOB] Champs obligatoires valides")
+        
+        # ÉTAPE 4: Appeler la fonction de création
+        logger.info(f"🔄 [CREATE_JOB] Appel de create_job_offer()...")
         result = create_job_offer(user_id, data)
         
+        logger.info(f"📊 [CREATE_JOB] Résultat: {result}")
+        
         if result.get('success'):
+            logger.info(f"✅ [CREATE_JOB] Offre créée avec succès! ID: {result.get('job_offer', {}).get('id')}")
             return jsonify(result), 201
         else:
+            logger.error(f"❌ [CREATE_JOB] Échec de la création: {result.get('error')}")
             return jsonify(result), 400
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans create_job: {str(e)}")
+        logger.error("=" * 60)
+        logger.error(f"❌ [CREATE_JOB] EXCEPTION: {str(e)}")
+        logger.error("=" * 60)
+        traceback.print_exc()
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': str(e),
+            'type': type(e).__name__
         }), 500
 
 
@@ -352,6 +423,9 @@ def update_job(job_id):
         user_id = session.get('user_id')
         data = request.get_json()
         
+        logger.info(f"📝 [UPDATE_JOB] user_id: {user_id}, job_id: {job_id}")
+        logger.info(f"📦 [UPDATE_JOB] Données reçues: {data}")
+        
         if not data:
             return jsonify({
                 'success': False,
@@ -367,6 +441,7 @@ def update_job(job_id):
         
     except Exception as e:
         logger.error(f"❌ Erreur dans update_job: {str(e)}")
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'error': str(e)
@@ -383,6 +458,9 @@ def delete_job(job_id):
     """
     try:
         user_id = session.get('user_id')
+        
+        logger.info(f"🗑️ [DELETE_JOB] user_id: {user_id}, job_id: {job_id}")
+        
         result = delete_job_offer(job_id, user_id)
         
         if result.get('success'):
@@ -392,6 +470,7 @@ def delete_job(job_id):
         
     except Exception as e:
         logger.error(f"❌ Erreur dans delete_job: {str(e)}")
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'error': str(e)
@@ -526,6 +605,8 @@ def apply_to_job_route(job_id):
         data = request.get_json() or {}
         cover_letter = data.get('cover_letter', '').strip()
         
+        logger.info(f"📝 [APPLY] user_id: {user_id}, job_id: {job_id}")
+        
         result = apply_to_job(user_id, job_id, cover_letter)
         
         if result.get('success'):
@@ -535,6 +616,7 @@ def apply_to_job_route(job_id):
         
     except Exception as e:
         logger.error(f"❌ Erreur dans apply_to_job_route: {str(e)}")
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'error': str(e)
@@ -616,6 +698,7 @@ def update_application_status_route(application_id):
         
     except Exception as e:
         logger.error(f"❌ Erreur dans update_application_status_route: {str(e)}")
+        traceback.print_exc()
         return jsonify({
             'success': False,
             'error': str(e)
@@ -917,6 +1000,29 @@ def get_salary_currency_options_route():
             'success': False,
             'error': str(e)
         }), 500
+
+
+# ============================================================
+# GESTIONNAIRE D'ERREURS GLOBAL
+# ============================================================
+
+@jobs_bp.errorhandler(Exception)
+def handle_job_exception(e):
+    """
+    Gestionnaire d'erreurs global pour le blueprint jobs.
+    Capture toutes les exceptions non gérées et retourne une réponse JSON.
+    """
+    logger.error("=" * 60)
+    logger.error(f"❌ [JOBS ERROR HANDLER] Exception non gérée: {str(e)}")
+    logger.error("=" * 60)
+    traceback.print_exc()
+    
+    return jsonify({
+        'success': False,
+        'error': 'Internal server error',
+        'details': str(e),
+        'type': type(e).__name__
+    }), 500
 
 
 # ============================================================
