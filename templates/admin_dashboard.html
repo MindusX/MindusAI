@@ -75,6 +75,8 @@
     .status-pending { background: #fef3c7; color: #92400e; }
     .status-used { background: #dbeafe; color: #1e40af; }
     .status-unused { background: #dcfce7; color: #166534; }
+    .status-validated { background: #dcfce7; color: #166534; }
+    .status-rejected { background: #fee2e2; color: #991b1b; }
 
     .message-status {
       display: inline-flex; align-items: center;
@@ -509,6 +511,10 @@
       <i data-lucide="user-check" class="w-5 h-5"></i>
       <span>Profiles</span>
     </div>
+    <div onclick="switchTab('jobs'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-jobs-nav">
+      <i data-lucide="briefcase" class="w-5 h-5"></i>
+      <span>Jobs</span>
+    </div>
     <div onclick="switchTab('analytics'); closeSidebar();" class="nav-tab flex items-center space-x-3 p-3" id="tab-analytics-nav">
       <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
       <span>Analytics</span>
@@ -575,7 +581,7 @@
 <!-- ===== MAIN CONTENT ===== -->
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
   
-  <!-- ===== NAVIGATION TABS - Responsive: only Users, VIP Codes, Profiles, More visible on mobile ===== -->
+  <!-- ===== NAVIGATION TABS - Responsive: only Users, VIP Codes, Licences, Profiles, Jobs, More visible on mobile ===== -->
   <div class="nav-tabs-container">
     <button onclick="switchTab('users')" class="tab-btn tab-btn-mobile-visible active" id="tab-users-btn">
       <i data-lucide="users" class="w-4 h-4 inline mr-1"></i> Users
@@ -588,6 +594,9 @@
     </button>
     <button onclick="switchTab('profiles')" class="tab-btn tab-btn-mobile-visible" id="tab-profiles-btn">
       <i data-lucide="user-check" class="w-4 h-4 inline mr-1"></i> Profiles
+    </button>
+    <button onclick="switchTab('jobs')" class="tab-btn tab-btn-mobile-visible" id="tab-jobs-btn">
+      <i data-lucide="briefcase" class="w-4 h-4 inline mr-1"></i> Jobs
     </button>
     <button onclick="switchTab('analytics')" class="tab-btn" id="tab-analytics-btn">
       <i data-lucide="bar-chart-3" class="w-4 h-4 inline mr-1"></i> Analytics
@@ -750,7 +759,7 @@
   </div>
 
   <!-- ============================================================
-       🆕🆕🆕🆕🆕 TAB: LICENCES (AppSumo / Trial)
+       TAB: LICENCES (AppSumo / Trial)
        ============================================================ -->
   <div id="licenses-tab" class="tab-content animate-content" style="display: none;">
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
@@ -906,6 +915,88 @@
             <tr><td colspan="4" class="text-center py-4 text-gray-500">Loading...</td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       🆕🆕🆕 TAB: JOBS (ADMIN MANAGEMENT)
+       ============================================================ -->
+  <div id="jobs-tab" class="tab-content animate-content" style="display: none;">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+      <div>
+        <h2 class="text-xl font-semibold text-gray-900">💼 Job Management</h2>
+        <p class="text-sm text-gray-500 mt-1">Review and validate job offers submitted by users</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="createAutoJob()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Create Auto Job</span>
+        </button>
+        <button onclick="loadAdminJobs(currentJobsFilter)" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition flex items-center gap-1">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Total</p>
+        <p class="text-xl font-bold" id="jobTotal">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Pending</p>
+        <p class="text-xl font-bold text-amber-600" id="jobPending">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Validated</p>
+        <p class="text-xl font-bold text-green-600" id="jobValidated">0</p>
+      </div>
+      <div class="stat-card p-3 text-center">
+        <p class="text-xs text-gray-500">Rejected</p>
+        <p class="text-xl font-bold text-red-600" id="jobRejected">0</p>
+      </div>
+    </div>
+
+    <!-- Filter Buttons -->
+    <div class="flex flex-wrap gap-2 mb-4">
+      <button onclick="filterJobs('pending')" class="px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="jobFilterPending">Pending</button>
+      <button onclick="filterJobs('validated')" class="px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="jobFilterValidated">Validated</button>
+      <button onclick="filterJobs('rejected')" class="px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="jobFilterRejected">Rejected</button>
+      <button onclick="filterJobs('all')" class="px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="jobFilterAll">All</button>
+      <span class="text-xs text-gray-400 ml-auto self-center" id="jobFilterLabel">Showing pending jobs</span>
+    </div>
+
+    <!-- Jobs Table -->
+    <div class="admin-table">
+      <table class="w-full">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Company</th>
+            <th>User</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="jobsTableBody">
+          <tr><td colspan="6" class="text-center py-8 text-gray-500">
+            <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500"></i>
+            <p>Loading jobs...</p>
+          </td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
+      <span class="text-sm text-gray-500" id="jobsPaginationInfo">Showing 0-0 of 0</span>
+      <div class="flex gap-2">
+        <button onclick="prevJobsPage()" class="pagination-btn" id="jobsPrevBtn">Previous</button>
+        <button onclick="nextJobsPage()" class="pagination-btn" id="jobsNextBtn">Next</button>
       </div>
     </div>
   </div>
@@ -1270,7 +1361,7 @@
 </div>
 
 <!-- ============================================================
-     JAVASCRIPT
+     JAVASCRIPT - COMPLET AVEC GESTION DES JOBS
      ============================================================ -->
 <script>
   // ============================================================
@@ -1307,6 +1398,12 @@
   let licensesCurrentPage = 1;
   let licensesTotalPages = 1;
   let licensesCurrentFilter = 'all';
+
+  // 🆕 Jobs
+  let currentJobsPage = 1;
+  let currentJobsFilter = 'pending';
+  let totalJobsPages = 1;
+  let jobsStats = { total: 0, pending: 0, validated: 0, rejected: 0 };
 
   // Autocomplétion
   let userSuggestionsTimeout = null;
@@ -1378,6 +1475,7 @@
     if (tab === 'vip') loadVipCodes();
     if (tab === 'licenses') loadLicenses();
     if (tab === 'profiles') loadProfileStats();
+    if (tab === 'jobs') loadAdminJobs(currentJobsFilter);
     if (tab === 'analytics') loadStats();
     if (tab === 'apikeys') { loadApiProviders(); loadApiStats(); }
     if (tab === 'messages') { loadMessagesStats(); loadMessages(); }
@@ -1654,7 +1752,7 @@
   }
 
   // ============================================================
-  // 🆕🆕🆕🆕🆕 LICENCES MANAGEMENT
+  // LICENCES MANAGEMENT
   // ============================================================
   
   async function loadLicenses(page = 1, status = licensesCurrentFilter) {
@@ -1665,7 +1763,6 @@
       if (data.success) {
         renderLicensesTable(data.licenses);
         
-        // Update pagination
         const pag = data.pagination;
         licensesTotalPages = pag.pages || 1;
         document.getElementById('licensesPaginationInfo').innerHTML = 
@@ -1673,7 +1770,6 @@
         document.getElementById('licensesPrevBtn').disabled = !pag.has_prev;
         document.getElementById('licensesNextBtn').disabled = !pag.has_next;
         
-        // Update stats
         await loadLicensesStats();
       } else {
         document.getElementById('licensesTableBody').innerHTML = 
@@ -1793,7 +1889,6 @@
     licensesCurrentFilter = status;
     licensesCurrentPage = 1;
     
-    // Update filter buttons
     document.querySelectorAll('[id^="licFilter"]').forEach(btn => {
       btn.classList.remove('bg-gray-800', 'text-white');
       btn.classList.add('border', 'border-gray-300');
@@ -2002,6 +2097,263 @@
       btn.disabled = false;
       btnText.textContent = 'Create Missing Profiles';
       setTimeout(initLucide, 100);
+    }
+  }
+
+  // ============================================================
+  // 🆕🆕🆕 JOBS ADMIN MANAGEMENT
+  // ============================================================
+
+  async function loadAdminJobs(status = 'pending', page = 1) {
+    currentJobsFilter = status;
+    currentJobsPage = page;
+    
+    const tbody = document.getElementById('jobsTableBody');
+    tbody.innerHTML = `
+      <tr><td colspan="6" class="text-center py-8 text-gray-500">
+        <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500"></i>
+        <p>Loading jobs...</p>
+      </td></tr>
+    `;
+    
+    try {
+      const response = await fetch(`/admin/api/jobs?status=${status}&page=${page}&per_page=10`);
+      const data = await response.json();
+      
+      if (data.success) {
+        renderAdminJobs(data.jobs);
+        
+        // Update stats
+        await updateJobsStats();
+        
+        // Update pagination
+        const pag = data.pagination;
+        totalJobsPages = pag.total_pages || 1;
+        document.getElementById('jobsPaginationInfo').innerHTML = 
+          `Showing ${(pag.current_page-1)*pag.per_page+1}-${Math.min(pag.current_page*pag.per_page, pag.total)} of ${pag.total}`;
+        document.getElementById('jobsPrevBtn').disabled = !pag.has_prev;
+        document.getElementById('jobsNextBtn').disabled = !pag.has_next;
+        
+        // Update filter label
+        const statusLabels = {
+          'pending': 'Pending jobs',
+          'validated': 'Validated jobs',
+          'rejected': 'Rejected jobs',
+          'all': 'All jobs'
+        };
+        document.getElementById('jobFilterLabel').innerHTML = statusLabels[status] || 'Jobs';
+      } else {
+        tbody.innerHTML = `
+          <tr><td colspan="6" class="text-center py-8 text-red-500">
+            <i data-lucide="alert-circle" class="w-8 h-8 mx-auto mb-2 text-red-300"></i>
+            <p>Error loading jobs: ${data.error || 'Unknown error'}</p>
+          </td></tr>
+        `;
+      }
+    } catch(e) {
+      console.error('Error loading jobs:', e);
+      tbody.innerHTML = `
+        <tr><td colspan="6" class="text-center py-8 text-red-500">
+          <i data-lucide="alert-circle" class="w-8 h-8 mx-auto mb-2 text-red-300"></i>
+          <p>Network error loading jobs</p>
+        </td></tr>
+      `;
+    }
+    setTimeout(initLucide, 50);
+  }
+
+  function renderAdminJobs(jobs) {
+    const tbody = document.getElementById('jobsTableBody');
+    
+    if (!jobs || jobs.length === 0) {
+      tbody.innerHTML = `
+        <tr><td colspan="6" class="text-center py-8 text-gray-500">
+          <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 text-gray-300"></i>
+          <p>No jobs found</p>
+          <p class="text-xs text-gray-400">${currentJobsFilter === 'pending' ? 'No pending jobs to review.' : ''}</p>
+        </td></tr>
+      `;
+      return;
+    }
+    
+    tbody.innerHTML = jobs.map(job => `
+      <tr class="border-b hover:bg-gray-50">
+        <td class="font-medium text-sm max-w-xs truncate" title="${escapeHtml(job.title)}">${escapeHtml(job.title)}</td>
+        <td class="text-sm">${escapeHtml(job.company_name)}</td>
+        <td class="text-xs text-gray-600">${job.user_name ? escapeHtml(job.user_name) : (job.user_email ? escapeHtml(job.user_email) : 'Unknown')}</td>
+        <td><span class="status-badge ${job.admin_status === 'validated' ? 'status-validated' : job.admin_status === 'rejected' ? 'status-rejected' : 'status-pending'}">${escapeHtml(job.admin_status)}</span></td>
+        <td class="text-xs text-gray-500">${job.created_at ? new Date(job.created_at).toLocaleDateString() : '-'}</td>
+        <td>
+          <div class="flex gap-1 flex-wrap">
+            ${job.admin_status === 'pending' ? `
+              <button onclick="validateJob(${job.id})" class="btn-icon text-green-600 hover:bg-green-50" title="Validate"><i data-lucide="check-circle" class="w-4 h-4"></i></button>
+              <button onclick="rejectJob(${job.id})" class="btn-icon text-red-600 hover:bg-red-50" title="Reject"><i data-lucide="x-circle" class="w-4 h-4"></i></button>
+            ` : ''}
+            ${job.admin_status === 'validated' ? `
+              <button onclick="viewJobDetail(${job.id})" class="btn-icon text-blue-600 hover:bg-blue-50" title="View Details"><i data-lucide="eye" class="w-4 h-4"></i></button>
+              <button onclick="deleteJob(${job.id})" class="btn-icon text-red-500 hover:bg-red-50" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            ` : ''}
+            ${job.admin_status === 'rejected' ? `
+              <button onclick="viewJobDetail(${job.id})" class="btn-icon text-blue-600 hover:bg-blue-50" title="View Details"><i data-lucide="eye" class="w-4 h-4"></i></button>
+              <button onclick="validateJob(${job.id})" class="btn-icon text-green-600 hover:bg-green-50" title="Validate"><i data-lucide="check-circle" class="w-4 h-4"></i></button>
+              <button onclick="deleteJob(${job.id})" class="btn-icon text-red-500 hover:bg-red-50" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            ` : ''}
+            ${job.admin_status === 'pending' ? `
+              <button onclick="viewJobDetail(${job.id})" class="btn-icon text-blue-600 hover:bg-blue-50" title="View Details"><i data-lucide="eye" class="w-4 h-4"></i></button>
+            ` : ''}
+          </div>
+        </td>
+      </tr>
+    `).join('');
+    setTimeout(initLucide, 50);
+  }
+
+  async function updateJobsStats() {
+    try {
+      // Récupérer toutes les stats
+      const response = await fetch('/admin/api/jobs?status=all&per_page=1');
+      const data = await response.json();
+      
+      if (data.success) {
+        // Compter les stats via des appels séparés ou un endpoint dédié
+        // Pour simplifier, on va faire des appels séparés
+        const pendingRes = await fetch('/admin/api/jobs?status=pending&per_page=1');
+        const validatedRes = await fetch('/admin/api/jobs?status=validated&per_page=1');
+        const rejectedRes = await fetch('/admin/api/jobs?status=rejected&per_page=1');
+        
+        const pendingData = await pendingRes.json();
+        const validatedData = await validatedRes.json();
+        const rejectedData = await rejectedRes.json();
+        
+        const total = (pendingData.pagination?.total || 0) + (validatedData.pagination?.total || 0) + (rejectedData.pagination?.total || 0);
+        
+        document.getElementById('jobTotal').innerText = total || 0;
+        document.getElementById('jobPending').innerText = pendingData.pagination?.total || 0;
+        document.getElementById('jobValidated').innerText = validatedData.pagination?.total || 0;
+        document.getElementById('jobRejected').innerText = rejectedData.pagination?.total || 0;
+      }
+    } catch(e) {
+      console.error('Error updating jobs stats:', e);
+    }
+  }
+
+  function filterJobs(status) {
+    // Update filter buttons
+    document.querySelectorAll('[id^="jobFilter"]').forEach(btn => {
+      btn.classList.remove('bg-gray-800', 'text-white');
+      btn.classList.add('border', 'border-gray-300');
+    });
+    
+    const btnMap = {
+      'pending': 'jobFilterPending',
+      'validated': 'jobFilterValidated',
+      'rejected': 'jobFilterRejected',
+      'all': 'jobFilterAll'
+    };
+    const activeBtn = document.getElementById(btnMap[status]);
+    if (activeBtn) {
+      activeBtn.classList.remove('border', 'border-gray-300');
+      activeBtn.classList.add('bg-gray-800', 'text-white');
+    }
+    
+    loadAdminJobs(status, 1);
+  }
+
+  function prevJobsPage() {
+    if (currentJobsPage > 1) {
+      loadAdminJobs(currentJobsFilter, currentJobsPage - 1);
+    }
+  }
+
+  function nextJobsPage() {
+    if (currentJobsPage < totalJobsPages) {
+      loadAdminJobs(currentJobsFilter, currentJobsPage + 1);
+    }
+  }
+
+  async function validateJob(jobId) {
+    if (!confirm('Validate this job? It will become visible to users.')) return;
+    
+    try {
+      const response = await fetch(`/admin/api/jobs/${jobId}/validate`, { method: 'POST' });
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast('✅ Job validated successfully!');
+        loadAdminJobs(currentJobsFilter, currentJobsPage);
+        updateJobsStats();
+      } else {
+        showToast('❌ Error: ' + (data.error || 'Unknown error'), true);
+      }
+    } catch(e) {
+      showToast('Network error: ' + e.message, true);
+    }
+  }
+
+  async function rejectJob(jobId) {
+    if (!confirm('Reject this job?')) return;
+    
+    const reason = prompt('Reason for rejection (optional):');
+    
+    try {
+      const response = await fetch(`/admin/api/jobs/${jobId}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason || '' })
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast('❌ Job rejected.');
+        loadAdminJobs(currentJobsFilter, currentJobsPage);
+        updateJobsStats();
+      } else {
+        showToast('❌ Error: ' + (data.error || 'Unknown error'), true);
+      }
+    } catch(e) {
+      showToast('Network error: ' + e.message, true);
+    }
+  }
+
+  async function createAutoJob() {
+    if (!confirm('Create an automatic job for testing?')) return;
+    
+    try {
+      const response = await fetch('/admin/api/jobs/create-auto', { method: 'POST' });
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast('✅ Auto job created! (Pending review)');
+        loadAdminJobs(currentJobsFilter, currentJobsPage);
+        updateJobsStats();
+      } else {
+        showToast('❌ Error: ' + (data.error || 'Unknown error'), true);
+      }
+    } catch(e) {
+      showToast('Network error: ' + e.message, true);
+    }
+  }
+
+  function viewJobDetail(jobId) {
+    window.open(`/jobs/${jobId}`, '_blank');
+  }
+
+  async function deleteJob(jobId) {
+    if (!confirm('Delete this job permanently? This action cannot be undone.')) return;
+    
+    try {
+      const response = await fetch(`/admin/api/jobs/${jobId}`, { method: 'DELETE' });
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast('🗑️ Job deleted successfully.');
+        loadAdminJobs(currentJobsFilter, currentJobsPage);
+        updateJobsStats();
+      } else {
+        showToast('❌ Error: ' + (data.error || 'Unknown error'), true);
+      }
+    } catch(e) {
+      showToast('Network error: ' + e.message, true);
     }
   }
 
@@ -3124,10 +3476,15 @@
     updateNotifBadges();
     updateSecurityBadges();
     loadLicensesStats();
+    loadAdminJobs('pending');
     
     // Set default filter button
     document.getElementById('licFilterAll')?.classList.remove('border', 'border-gray-300');
     document.getElementById('licFilterAll')?.classList.add('bg-gray-800', 'text-white');
+    
+    // Set default jobs filter button
+    document.getElementById('jobFilterPending')?.classList.remove('border', 'border-gray-300');
+    document.getElementById('jobFilterPending')?.classList.add('bg-gray-800', 'text-white');
     
     setInterval(updateNotifBadges, 30000);
     setInterval(updateSecurityBadges, 30000);
