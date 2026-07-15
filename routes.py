@@ -24,6 +24,7 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕🆕🆕🆕🆕 NOUVEAU: ROUTES POUR LE SYSTÈME D'OFFRES D'EMPLOI (PAGES HTML)
 🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTES ADMIN POUR LA VALIDATION DES JOBS (ONGLET ADMIN)
 🆕🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTE ADMIN POUR CRÉATION AUTOMATIQUE DE JOBS
+🆕🆕🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTE POUR LA PAGE DES CANDIDATS (JOB APPLICANTS)
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -850,31 +851,6 @@ def init_routes(app):
             import traceback
             traceback.print_exc()
             return redirect(url_for('connect', error='server_error'))
-
-    @app.route('/job-applicants/<int:job_id>')
-@login_required
-def job_applicants_page(job_id):
-    """Page affichant tous les candidats pour une offre."""
-    try:
-        user_id = session.get('user_id')
-        user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
-        
-        user_info = {
-            'id': user_id,
-            'email': user_email,
-            'name': session.get('user_name'),
-            'platform': session.get('user_platform'),
-            'avatar': session.get('user_avatar'),
-            'username': session.get('username'),
-            'is_admin': is_admin_user(user_id) if user_id else False
-        }
-        
-        return render_template('job_applicants.html', user=user_info, job_id=job_id)
-        
-    except Exception as e:
-        logger.error(f"❌ Erreur dans job_applicants_page: {str(e)}")
-        return redirect(url_for('my_jobs_page'))
-
     
     @app.route('/auth/logout')
     def logout():
@@ -1767,8 +1743,7 @@ def job_applicants_page(job_id):
                 logger.info(f"🗑️ PAT Bitbucket supprimé pour user {user_id}")
                 return jsonify({'success': True, 'message': 'Token supprimé'})
             else:
-                return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500
-    
+                return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500    
     @app.route('/api/user/pat/test', methods=['POST'])
     @login_required
     def test_pat_token():
@@ -4129,3 +4104,49 @@ def job_applicants_page(job_id):
             import traceback
             traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
+
+    # ============================================================
+    # 🆕🆕🆕🆕🆕🆕🆕🆕 ROUTE POUR LA PAGE DES CANDIDATS (JOB APPLICANTS)
+    # ============================================================
+    
+    @app.route('/job-applicants/<int:job_id>')
+    @login_required
+    def job_applicants_page(job_id):
+        """
+        🆕 Page affichant tous les candidats pour une offre d'emploi.
+        Seul le recruteur peut voir cette page.
+        
+        Args:
+            job_id: ID de l'offre d'emploi
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            # Vérifier que l'offre existe et que l'utilisateur est le recruteur
+            job_offer = JobOffer.query.get(job_id)
+            if not job_offer:
+                logger.warning(f"❌ Offre {job_id} non trouvée")
+                return redirect(url_for('my_jobs_page'))
+            
+            if job_offer.user_id != user_id and not is_authorized_admin(user_id):
+                logger.warning(f"⛔ user {user_id} non autorisé pour l'offre {job_id}")
+                return redirect(url_for('my_jobs_page'))
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            return render_template('job_applicants.html', user=user_info, job_id=job_id)
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans job_applicants_page: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return redirect(url_for('my_jobs_page'))
