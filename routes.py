@@ -850,6 +850,31 @@ def init_routes(app):
             import traceback
             traceback.print_exc()
             return redirect(url_for('connect', error='server_error'))
+
+    @app.route('/job-applicants/<int:job_id>')
+@login_required
+def job_applicants_page(job_id):
+    """Page affichant tous les candidats pour une offre."""
+    try:
+        user_id = session.get('user_id')
+        user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+        
+        user_info = {
+            'id': user_id,
+            'email': user_email,
+            'name': session.get('user_name'),
+            'platform': session.get('user_platform'),
+            'avatar': session.get('user_avatar'),
+            'username': session.get('username'),
+            'is_admin': is_admin_user(user_id) if user_id else False
+        }
+        
+        return render_template('job_applicants.html', user=user_info, job_id=job_id)
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur dans job_applicants_page: {str(e)}")
+        return redirect(url_for('my_jobs_page'))
+
     
     @app.route('/auth/logout')
     def logout():
