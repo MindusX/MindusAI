@@ -52,7 +52,7 @@ jobs_bp = Blueprint('jobs', __name__, url_prefix='/api/jobs')
 
 
 # ============================================================
-# 🟢 DÉCORATEURS DE PROTECTION - REFACTORISÉS
+# 🟢 DÉCORATEURS DE PROTECTION - REFACTORISÉS AVEC CORRECTION
 # ============================================================
 
 def require_recruiter(f):
@@ -121,45 +121,61 @@ def require_recruiter(f):
     return decorated_function
 
 
+# ✅ CORRECTION MAJEURE : La structure du décorateur était incorrecte
 def require_job_owner(job_id_attr='job_id'):
-    """🟢 Décorateur vérifiant que l'utilisateur est le propriétaire de l'offre."""
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        user_id = session.get('user_id')
-        
-        if not user_id:
-            return jsonify({
-                'success': False,
-                'error': 'User not authenticated',
-                'code': 'AUTH_REQUIRED'
-            }), 401
-        
-        job_id = kwargs.get(job_id_attr)
-        if not job_id:
-            return jsonify({
-                'success': False,
-                'error': 'Job ID not provided',
-                'code': 'INVALID_REQUEST'
-            }), 400
-        
-        job_offer = JobOffer.query.get(job_id)
-        if not job_offer:
-            return jsonify({
-                'success': False,
-                'error': 'Job offer not found',
-                'code': 'NOT_FOUND'
-            }), 404
-        
-        if job_offer.user_id != user_id:
-            if not is_authorized_admin(user_id):
+    """
+    🟢 Décorateur vérifiant que l'utilisateur est le propriétaire de l'offre.
+    ✅ CORRIGÉ : La fonction interne reçoit bien 'f' comme argument.
+    """
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            user_id = session.get('user_id')
+            
+            if not user_id:
                 return jsonify({
                     'success': False,
-                    'error': 'Unauthorized to access this job offer',
-                    'code': 'UNAUTHORIZED'
-                }), 403
-        
-        return f(*args, **kwargs)
-    return decorated_function
+                    'error': 'User not authenticated',
+                    'code': 'AUTH_REQUIRED'
+                }), 401
+            
+            # Récupérer l'ID de l'offre depuis les arguments de la route
+            job_id = kwargs.get(job_id_attr)
+            
+            if not job_id:
+                # Essayer de récupérer depuis args
+                if len(args) > 0:
+                    job_id = args[0]
+            
+            if not job_id:
+                return jsonify({
+                    'success': False,
+                    'error': 'Job ID not provided',
+                    'code': 'INVALID_REQUEST'
+                }), 400
+            
+            # Vérifier que l'offre existe et appartient à l'utilisateur
+            job_offer = JobOffer.query.get(job_id)
+            
+            if not job_offer:
+                return jsonify({
+                    'success': False,
+                    'error': 'Job offer not found',
+                    'code': 'NOT_FOUND'
+                }), 404
+            
+            if job_offer.user_id != user_id:
+                # Vérifier si l'utilisateur est admin
+                if not is_authorized_admin(user_id):
+                    return jsonify({
+                        'success': False,
+                        'error': 'Unauthorized to access this job offer',
+                        'code': 'UNAUTHORIZED'
+                    }), 403
+            
+            return f(*args, **kwargs)
+        return decorated_function
+    return decorator
 
 
 def require_application_owner(f):
@@ -176,6 +192,10 @@ def require_application_owner(f):
             }), 401
         
         application_id = kwargs.get('application_id')
+        if not application_id:
+            if len(args) > 0:
+                application_id = args[0]
+        
         if not application_id:
             return jsonify({
                 'success': False,
@@ -364,7 +384,7 @@ def create_job():
 
 @jobs_bp.route('/<int:job_id>', methods=['PUT'])
 @login_required
-@require_job_owner
+@require_job_owner('job_id')
 def update_job(job_id):
     """Met à jour une offre d'emploi."""
     try:
@@ -392,7 +412,7 @@ def update_job(job_id):
 
 @jobs_bp.route('/<int:job_id>', methods=['DELETE'])
 @login_required
-@require_job_owner
+@require_job_owner('job_id')
 def delete_job(job_id):
     """Supprime (désactive) une offre d'emploi."""
     try:
@@ -468,7 +488,7 @@ def get_my_offers_stats():
 
 @jobs_bp.route('/<int:job_id>/applications', methods=['GET'])
 @login_required
-@require_job_owner
+@require_job_owner('job_id')
 def get_job_applications(job_id):
     """Récupère les candidatures pour une offre spécifique."""
     try:
