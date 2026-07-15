@@ -1,7 +1,7 @@
 """
 Routes API pour le système d'offres d'emploi de Mindus Forge.
+VERSION REFACTORISÉE AVEC LOGS PUISSANTS "PATOUD"
 Blueprint Flask pour la gestion des offres d'emploi et des candidatures.
-VERSION COMPLÈTE AVEC LOGS DE DÉBOGAGE POUR IDENTIFIER L'ERREUR SILENCIEUSE.
 
 Fonctionnalités:
 - Liste et recherche d'offres d'emploi avec filtres
@@ -18,6 +18,7 @@ from flask import Blueprint, request, jsonify, session, current_app
 from datetime import datetime
 import logging
 import traceback
+import json
 from functools import wraps
 
 from handlers import login_required, is_authorized_admin
@@ -51,61 +52,77 @@ jobs_bp = Blueprint('jobs', __name__, url_prefix='/api/jobs')
 
 
 # ============================================================
-# DÉCORATEURS DE PROTECTION AVEC LOGS
+# 🟢 DÉCORATEURS DE PROTECTION - REFACTORISÉS
 # ============================================================
 
 def require_recruiter(f):
     """
-    Décorateur vérifiant que l'utilisateur est un recruteur.
-    PERMET LA PREMIÈRE CRÉATION D'OFFRE.
-    AVEC LOGS DE DÉBOGAGE.
+    🟢 Décorateur vérifiant que l'utilisateur est un recruteur.
+    PERMET LA PREMIÈRE CRÉATION D'OFFRE MÊME SI AUCUNE OFFRE N'EXISTE.
+    AVEC LOGS PUISSANTS "PATOUD".
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
         user_id = session.get('user_id')
         
-        logger.info(f"🔍 [require_recruiter] user_id: {user_id}")
-        logger.info(f"🔍 [require_recruiter] request.method: {request.method}")
-        logger.info(f"🔍 [require_recruiter] request.path: {request.path}")
+        logger.info("🐾" * 30)
+        logger.info("🐾 [REQUIRE_RECRUITER] 🔍 VÉRIFICATION DES DROITS")
+        logger.info("🐾" * 30)
+        logger.info(f"🐾 [REQUIRE_RECRUITER] 👤 user_id: {user_id}")
+        logger.info(f"🐾 [REQUIRE_RECRUITER] 📡 request.method: {request.method}")
+        logger.info(f"🐾 [REQUIRE_RECRUITER] 📡 request.path: {request.path}")
         
         if not user_id:
-            logger.warning(f"⚠️ [require_recruiter] User not authenticated")
+            logger.warning("🐾 [REQUIRE_RECRUITER] ❌ UTILISATEUR NON AUTHENTIFIÉ")
             return jsonify({
                 'success': False,
                 'error': 'User not authenticated',
                 'code': 'AUTH_REQUIRED'
             }), 401
         
-        # Vérifier si l'utilisateur a créé au moins une offre
+        logger.info(f"🐾 [REQUIRE_RECRUITER] ✅ UTILISATEUR AUTHENTIFIÉ: {user_id}")
+        
+        # ============================================================
+        # VÉRIFIER SI L'UTILISATEUR A DÉJÀ DES OFFRES
+        # ============================================================
         try:
             job_offers_count = JobOffer.query.filter_by(user_id=user_id).count()
-            logger.info(f"📊 [require_recruiter] job_offers_count: {job_offers_count}")
+            logger.info(f"🐾 [REQUIRE_RECRUITER] 📊 job_offers_count: {job_offers_count}")
         except Exception as e:
-            logger.error(f"❌ [require_recruiter] Erreur comptage offres: {e}")
+            logger.error(f"🐾 [REQUIRE_RECRUITER] ❌ ERREUR COMPTAGE OFFRES: {e}")
             job_offers_count = 0
         
-        # PERMETTRE LA PREMIÈRE CRÉATION
-        # Si c'est une requête POST et que l'utilisateur n'a pas d'offres, on laisse passer
-        if request.method == 'POST' and job_offers_count == 0:
-            logger.info(f"✅ [require_recruiter] Première création d'offre autorisée pour user {user_id}")
-            return f(*args, **kwargs)
+        # ============================================================
+        # 🟢 PERMETTRE LA PREMIÈRE CRÉATION MÊME SI Aucune offre
+        # ============================================================
+        if request.method == 'POST':
+            logger.info(f"🐾 [REQUIRE_RECRUITER] 📝 REQUÊTE POST - CRÉATION D'OFFRE")
+            
+            if job_offers_count == 0:
+                logger.info(f"🐾 [REQUIRE_RECRUITER] 🟢 PREMIÈRE CRÉATION AUTORISÉE (0 offre existante)")
+                return f(*args, **kwargs)
+            else:
+                logger.info(f"🐾 [REQUIRE_RECRUITER] ✅ UTILISATEUR RECRUTEUR ({job_offers_count} offres)")
+                return f(*args, **kwargs)
         
-        # Pour les autres cas, vérifier que l'utilisateur a des offres
+        # ============================================================
+        # POUR LES AUTRES MÉTHODES (GET, PUT, DELETE)
+        # ============================================================
         if job_offers_count == 0:
-            logger.warning(f"⚠️ [require_recruiter] user {user_id} n'a pas encore d'offres")
+            logger.warning(f"🐾 [REQUIRE_RECRUITER] ⚠️ user {user_id} n'a pas d'offres (GET/PUT/DELETE)")
             return jsonify({
                 'success': False,
                 'error': 'You need to create at least one job offer first',
                 'code': 'NO_OFFERS_YET'
             }), 400
         
-        logger.info(f"✅ [require_recruiter] user {user_id} autorisé ({job_offers_count} offres)")
+        logger.info(f"🐾 [REQUIRE_RECRUITER] ✅ user {user_id} autorisé ({job_offers_count} offres)")
         return f(*args, **kwargs)
     return decorated_function
 
 
 def require_job_owner(job_id_attr='job_id'):
-    """Décorateur vérifiant que l'utilisateur est le propriétaire de l'offre."""
+    """🟢 Décorateur vérifiant que l'utilisateur est le propriétaire de l'offre."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         user_id = session.get('user_id')
@@ -117,9 +134,7 @@ def require_job_owner(job_id_attr='job_id'):
                 'code': 'AUTH_REQUIRED'
             }), 401
         
-        # Récupérer l'ID de l'offre depuis les arguments de la route
         job_id = kwargs.get(job_id_attr)
-        
         if not job_id:
             return jsonify({
                 'success': False,
@@ -127,9 +142,7 @@ def require_job_owner(job_id_attr='job_id'):
                 'code': 'INVALID_REQUEST'
             }), 400
         
-        # Vérifier que l'offre existe et appartient à l'utilisateur
         job_offer = JobOffer.query.get(job_id)
-        
         if not job_offer:
             return jsonify({
                 'success': False,
@@ -138,7 +151,6 @@ def require_job_owner(job_id_attr='job_id'):
             }), 404
         
         if job_offer.user_id != user_id:
-            # Vérifier si l'utilisateur est admin
             if not is_authorized_admin(user_id):
                 return jsonify({
                     'success': False,
@@ -151,7 +163,7 @@ def require_job_owner(job_id_attr='job_id'):
 
 
 def require_application_owner(f):
-    """Décorateur vérifiant que l'utilisateur est le propriétaire de la candidature."""
+    """🟢 Décorateur vérifiant que l'utilisateur est le propriétaire de la candidature."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         user_id = session.get('user_id')
@@ -164,7 +176,6 @@ def require_application_owner(f):
             }), 401
         
         application_id = kwargs.get('application_id')
-        
         if not application_id:
             return jsonify({
                 'success': False,
@@ -174,7 +185,6 @@ def require_application_owner(f):
         
         from models import JobApplication
         application = JobApplication.query.get(application_id)
-        
         if not application:
             return jsonify({
                 'success': False,
@@ -182,9 +192,7 @@ def require_application_owner(f):
                 'code': 'NOT_FOUND'
             }), 404
         
-        # Vérifier si l'utilisateur est le candidat ou le recruteur de l'offre
         is_candidate = application.user_id == user_id
-        
         job_offer = JobOffer.query.get(application.job_offer_id)
         is_recruiter = job_offer and job_offer.user_id == user_id
         is_admin = is_authorized_admin(user_id)
@@ -201,31 +209,13 @@ def require_application_owner(f):
 
 
 # ============================================================
-# ROUTES PUBLIQUES (ACCÈS SANS AUTHENTIFICATION)
+# 🟢 ROUTES PUBLIQUES
 # ============================================================
 
 @jobs_bp.route('', methods=['GET'])
 def get_jobs():
-    """
-    Récupère la liste des offres d'emploi avec recherche et filtres.
-    Accessible sans authentification (offres publiques).
-    
-    Query params:
-        q: Terme de recherche (titre, description, entreprise)
-        location: Filtre par localisation
-        work_model: Filtre par modèle de travail (On-site, Remote, Hybrid)
-        job_type: Filtre par type de contrat (Full-time, Part-time, Contract, etc.)
-        company_name: Filtre par nom d'entreprise
-        salary_min: Salaire minimum
-        salary_max: Salaire maximum
-        is_active: Filtrer par statut actif (défaut: true)
-        is_premium: Filtrer par offre premium (true/false)
-        user_id: Filtrer par utilisateur (pour les offres d'un recruteur)
-        page: Numéro de page (défaut: 1)
-        per_page: Nombre de résultats par page (défaut: 20)
-    """
+    """Récupère la liste des offres d'emploi avec recherche et filtres."""
     try:
-        # Récupérer les paramètres de la requête
         query = request.args.get('q', '').strip()
         location = request.args.get('location', '').strip()
         work_model = request.args.get('work_model', '').strip()
@@ -239,13 +229,11 @@ def get_jobs():
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 20, type=int)
         
-        # Limiter le nombre de résultats par page
         per_page = min(per_page, 50)
-        
-        # Récupérer l'ID de l'utilisateur connecté (si authentifié)
         current_user_id = session.get('user_id')
         
-        # Appeler la fonction de recherche
+        logger.info(f"🐾 [GET_JOBS] 📋 Recherche: q={query}, location={location}, work_model={work_model}")
+        
         result = get_all_job_offers(
             query=query if query else None,
             location=location if location else None,
@@ -268,46 +256,30 @@ def get_jobs():
             return jsonify(result), 500
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_jobs: {str(e)}")
+        logger.error(f"🐾 [GET_JOBS] ❌ Erreur: {str(e)}")
         traceback.print_exc()
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/<int:job_id>', methods=['GET'])
 def get_job(job_id):
-    """
-    Récupère les détails d'une offre d'emploi.
-    Accessible sans authentification.
-    Incrémente le compteur de vues.
-    """
+    """Récupère les détails d'une offre d'emploi."""
     try:
         current_user_id = session.get('user_id')
         job_offer = get_job_offer(job_id, current_user_id)
         
         if not job_offer:
-            return jsonify({
-                'success': False,
-                'error': 'Job offer not found'
-            }), 404
+            return jsonify({'success': False, 'error': 'Job offer not found'}), 404
         
-        return jsonify({
-            'success': True,
-            'job_offer': job_offer
-        }), 200
+        return jsonify({'success': True, 'job_offer': job_offer}), 200
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_job: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_JOB] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 # ============================================================
-# ROUTES DE GESTION DES OFFRES (PROTÉGÉES) - AVEC LOGS DÉTAILLÉS
+# 🟢 ROUTES DE GESTION DES OFFRES (PROTÉGÉES)
 # ============================================================
 
 @jobs_bp.route('', methods=['POST'])
@@ -315,91 +287,73 @@ def get_job(job_id):
 @require_recruiter
 def create_job():
     """
-    Crée une nouvelle offre d'emploi.
-    Nécessite une authentification.
-    AVEC LOGS DE DÉBOGAGE COMPLETS.
-    
-    Body:
-        title: str (obligatoire)
-        company_name: str (obligatoire)
-        company_logo_url: str (optionnel)
-        location: str (obligatoire)
-        work_model: str (On-site, Remote, Hybrid) (défaut: On-site)
-        job_type: str (Full-time, Part-time, Contract, etc.) (défaut: Full-time)
-        description: str (obligatoire)
-        responsibilities: list (optionnel)
-        requirements: list (optionnel)
-        benefits: list (optionnel)
-        salary_min: float (optionnel)
-        salary_max: float (optionnel)
-        salary_currency: str (défaut: USD)
-        salary_visible: bool (défaut: true)
-        is_active: bool (défaut: true)
-        is_premium: bool (défaut: false)
-        expiry_date: date (optionnel)
+    🟢 Crée une nouvelle offre d'emploi.
+    PERMET LA PREMIÈRE CRÉATION MÊME SI AUCUNE OFFRE N'EXISTE.
+    AVEC LOGS PUISSANTS "PATOUD".
     """
-    logger.info("=" * 60)
-    logger.info("📝 [CREATE_JOB] Début de la création d'offre")
-    logger.info("=" * 60)
+    logger.info("🐾" * 40)
+    logger.info("🐾 [CREATE_JOB] 🚀 DÉBUT DE LA CRÉATION D'OFFRE")
+    logger.info("🐾" * 40)
     
     try:
-        # ÉTAPE 1: Récupérer l'ID utilisateur
         user_id = session.get('user_id')
-        logger.info(f"👤 [CREATE_JOB] user_id: {user_id}")
+        logger.info(f"🐾 [CREATE_JOB] 👤 user_id: {user_id}")
         
         if not user_id:
-            logger.error("❌ [CREATE_JOB] User not authenticated")
+            logger.error("🐾 [CREATE_JOB] ❌ User not authenticated")
             return jsonify({
                 'success': False,
                 'error': 'User not authenticated',
                 'code': 'AUTH_REQUIRED'
             }), 401
         
-        # ÉTAPE 2: Récupérer les données
         data = request.get_json()
-        logger.info(f"📦 [CREATE_JOB] Données reçues: {data}")
+        logger.info(f"🐾 [CREATE_JOB] 📦 DONNÉES REÇUES: {json.dumps(data, indent=2, default=str)}")
         
         if not data:
-            logger.error("❌ [CREATE_JOB] No data provided")
-            return jsonify({
-                'success': False,
-                'error': 'No data provided'
-            }), 400
+            logger.error("🐾 [CREATE_JOB] ❌ No data provided")
+            return jsonify({'success': False, 'error': 'No data provided'}), 400
         
-        # ÉTAPE 3: Vérifier les champs obligatoires
+        # ============================================================
+        # VÉRIFICATION DES CHAMPS OBLIGATOIRES
+        # ============================================================
         required_fields = ['title', 'company_name', 'location', 'description']
         missing_fields = []
         for field in required_fields:
             if field not in data or not data[field]:
                 missing_fields.append(field)
+                logger.warning(f"🐾 [CREATE_JOB] ⚠️ Champ manquant: {field}")
         
         if missing_fields:
-            logger.error(f"❌ [CREATE_JOB] Champs manquants: {missing_fields}")
+            logger.error(f"🐾 [CREATE_JOB] ❌ Champs manquants: {missing_fields}")
             return jsonify({
                 'success': False,
                 'error': f'Missing required fields: {", ".join(missing_fields)}',
                 'missing_fields': missing_fields
             }), 400
         
-        logger.info(f"✅ [CREATE_JOB] Champs obligatoires valides")
+        logger.info(f"🐾 [CREATE_JOB] ✅ Tous les champs obligatoires sont présents")
         
-        # ÉTAPE 4: Appeler la fonction de création
-        logger.info(f"🔄 [CREATE_JOB] Appel de create_job_offer()...")
+        # ============================================================
+        # APPEL À LA FONCTION DE CRÉATION
+        # ============================================================
+        logger.info(f"🐾 [CREATE_JOB] 🔄 Appel de create_job_offer()...")
         result = create_job_offer(user_id, data)
         
-        logger.info(f"📊 [CREATE_JOB] Résultat: {result}")
+        logger.info(f"🐾 [CREATE_JOB] 📊 Résultat: {result}")
         
         if result.get('success'):
-            logger.info(f"✅ [CREATE_JOB] Offre créée avec succès! ID: {result.get('job_offer', {}).get('id')}")
+            job_offer = result.get('job_offer', {})
+            logger.info(f"🐾 [CREATE_JOB] 🎉 SUCCÈS! Offre créée avec ID: {job_offer.get('id')}")
             return jsonify(result), 201
         else:
-            logger.error(f"❌ [CREATE_JOB] Échec de la création: {result.get('error')}")
+            logger.error(f"🐾 [CREATE_JOB] ❌ Échec: {result.get('error')}")
             return jsonify(result), 400
         
     except Exception as e:
-        logger.error("=" * 60)
-        logger.error(f"❌ [CREATE_JOB] EXCEPTION: {str(e)}")
-        logger.error("=" * 60)
+        logger.error("🐾" * 40)
+        logger.error(f"🐾 [CREATE_JOB] ❌ EXCEPTION: {str(e)}")
+        logger.error("🐾" * 40)
         traceback.print_exc()
         return jsonify({
             'success': False,
@@ -412,25 +366,16 @@ def create_job():
 @login_required
 @require_job_owner
 def update_job(job_id):
-    """
-    Met à jour une offre d'emploi.
-    Seul le propriétaire ou un admin peut modifier.
-    
-    Body:
-        Mêmes champs que la création (tous optionnels)
-    """
+    """Met à jour une offre d'emploi."""
     try:
         user_id = session.get('user_id')
         data = request.get_json()
         
-        logger.info(f"📝 [UPDATE_JOB] user_id: {user_id}, job_id: {job_id}")
-        logger.info(f"📦 [UPDATE_JOB] Données reçues: {data}")
+        logger.info(f"🐾 [UPDATE_JOB] 📝 user_id: {user_id}, job_id: {job_id}")
+        logger.info(f"🐾 [UPDATE_JOB] 📦 Données: {data}")
         
         if not data:
-            return jsonify({
-                'success': False,
-                'error': 'No data provided'
-            }), 400
+            return jsonify({'success': False, 'error': 'No data provided'}), 400
         
         result = update_job_offer(job_id, user_id, data)
         
@@ -440,26 +385,20 @@ def update_job(job_id):
             return jsonify(result), 400
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans update_job: {str(e)}")
+        logger.error(f"🐾 [UPDATE_JOB] ❌ Erreur: {str(e)}")
         traceback.print_exc()
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/<int:job_id>', methods=['DELETE'])
 @login_required
 @require_job_owner
 def delete_job(job_id):
-    """
-    Supprime (désactive) une offre d'emploi.
-    Seul le propriétaire ou un admin peut supprimer.
-    """
+    """Supprime (désactive) une offre d'emploi."""
     try:
         user_id = session.get('user_id')
         
-        logger.info(f"🗑️ [DELETE_JOB] user_id: {user_id}, job_id: {job_id}")
+        logger.info(f"🐾 [DELETE_JOB] 🗑️ user_id: {user_id}, job_id: {job_id}")
         
         result = delete_job_offer(job_id, user_id)
         
@@ -469,36 +408,25 @@ def delete_job(job_id):
             return jsonify(result), 400
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans delete_job: {str(e)}")
+        logger.error(f"🐾 [DELETE_JOB] ❌ Erreur: {str(e)}")
         traceback.print_exc()
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 # ============================================================
-# ROUTES POUR LE DASHBOARD DU RECRUTEUR
+# 🟢 ROUTES POUR LE DASHBOARD DU RECRUTEUR
 # ============================================================
 
 @jobs_bp.route('/my-offers', methods=['GET'])
 @login_required
 def get_my_offers():
-    """
-    Récupère les offres d'emploi du recruteur connecté.
-    
-    Query params:
-        is_active: Filtrer par statut actif (true/false)
-        page: Numéro de page (défaut: 1)
-        per_page: Nombre de résultats par page (défaut: 20)
-    """
+    """Récupère les offres d'emploi du recruteur connecté."""
     try:
         user_id = session.get('user_id')
         is_active = request.args.get('is_active')
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 20, type=int)
         
-        # Convertir is_active en booléen ou None
         if is_active is not None:
             is_active = is_active.lower() == 'true'
         
@@ -516,19 +444,14 @@ def get_my_offers():
             return jsonify(result), 500
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_my_offers: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_MY_OFFERS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/my-offers/stats', methods=['GET'])
 @login_required
 def get_my_offers_stats():
-    """
-    Récupère les statistiques des offres du recruteur connecté.
-    """
+    """Récupère les statistiques des offres du recruteur connecté."""
     try:
         user_id = session.get('user_id')
         result = get_job_offer_stats(user_id)
@@ -539,26 +462,15 @@ def get_my_offers_stats():
             return jsonify(result), 500
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_my_offers_stats: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_MY_OFFERS_STATS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/<int:job_id>/applications', methods=['GET'])
 @login_required
 @require_job_owner
 def get_job_applications(job_id):
-    """
-    Récupère les candidatures pour une offre spécifique.
-    Seul le recruteur peut voir les candidatures.
-    
-    Query params:
-        status: Filtrer par statut (pending, reviewed, shortlisted, rejected, hired)
-        page: Numéro de page (défaut: 1)
-        per_page: Nombre de résultats par page (défaut: 20)
-    """
+    """Récupère les candidatures pour une offre spécifique."""
     try:
         user_id = session.get('user_id')
         status = request.args.get('status', '').strip()
@@ -568,7 +480,6 @@ def get_job_applications(job_id):
         result = get_applications_for_job(job_id, user_id, page, per_page)
         
         if result.get('success'):
-            # Filtrer par statut si demandé
             if status:
                 applications = result.get('applications', [])
                 filtered_apps = [app for app in applications if app.get('status') == status]
@@ -580,32 +491,24 @@ def get_job_applications(job_id):
             return jsonify(result), 404
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_job_applications: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_JOB_APPLICATIONS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 # ============================================================
-# ROUTES DE GESTION DES CANDIDATURES
+# 🟢 ROUTES DE GESTION DES CANDIDATURES
 # ============================================================
 
 @jobs_bp.route('/<int:job_id>/apply', methods=['POST'])
 @login_required
 def apply_to_job_route(job_id):
-    """
-    Postule à une offre d'emploi.
-    
-    Body:
-        cover_letter: str (optionnel)
-    """
+    """Postule à une offre d'emploi."""
     try:
         user_id = session.get('user_id')
         data = request.get_json() or {}
         cover_letter = data.get('cover_letter', '').strip()
         
-        logger.info(f"📝 [APPLY] user_id: {user_id}, job_id: {job_id}")
+        logger.info(f"🐾 [APPLY] 📝 user_id: {user_id}, job_id: {job_id}")
         
         result = apply_to_job(user_id, job_id, cover_letter)
         
@@ -615,22 +518,16 @@ def apply_to_job_route(job_id):
             return jsonify(result), 400
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans apply_to_job_route: {str(e)}")
+        logger.error(f"🐾 [APPLY] ❌ Erreur: {str(e)}")
         traceback.print_exc()
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/applications/<int:application_id>', methods=['GET'])
 @login_required
 @require_application_owner
 def get_application_route(application_id):
-    """
-    Récupère les détails d'une candidature.
-    Le recruteur ou le candidat peuvent voir.
-    """
+    """Récupère les détails d'une candidature."""
     try:
         user_id = session.get('user_id')
         result = get_application(application_id, user_id)
@@ -641,53 +538,33 @@ def get_application_route(application_id):
             return jsonify(result), 404
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_application_route: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_APPLICATION_ROUTE] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/applications/<int:application_id>/status', methods=['PUT'])
 @login_required
 @require_application_owner
 def update_application_status_route(application_id):
-    """
-    Met à jour le statut d'une candidature.
-    Seul le recruteur peut modifier le statut.
-    
-    Body:
-        status: str (obligatoire) - pending, reviewed, shortlisted, rejected, hired
-        recruiter_notes: str (optionnel)
-    """
+    """Met à jour le statut d'une candidature."""
     try:
         user_id = session.get('user_id')
         data = request.get_json()
         
         if not data or 'status' not in data:
-            return jsonify({
-                'success': False,
-                'error': 'Status is required'
-            }), 400
+            return jsonify({'success': False, 'error': 'Status is required'}), 400
         
         status = data['status'].strip()
         recruiter_notes = data.get('recruiter_notes', '').strip()
         
-        # Vérifier que l'utilisateur est le recruteur de l'offre
         from models import JobApplication, JobOffer
         application = JobApplication.query.get(application_id)
         if not application:
-            return jsonify({
-                'success': False,
-                'error': 'Application not found'
-            }), 404
+            return jsonify({'success': False, 'error': 'Application not found'}), 404
         
         job_offer = JobOffer.query.get(application.job_offer_id)
         if not job_offer or job_offer.user_id != user_id:
-            return jsonify({
-                'success': False,
-                'error': 'Unauthorized to update this application'
-            }), 403
+            return jsonify({'success': False, 'error': 'Unauthorized to update this application'}), 403
         
         result = update_application_status(application_id, user_id, status, recruiter_notes)
         
@@ -697,21 +574,16 @@ def update_application_status_route(application_id):
             return jsonify(result), 400
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans update_application_status_route: {str(e)}")
+        logger.error(f"🐾 [UPDATE_APPLICATION_STATUS_ROUTE] ❌ Erreur: {str(e)}")
         traceback.print_exc()
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/applications/<int:application_id>/withdraw', methods=['POST'])
 @login_required
 @require_application_owner
 def withdraw_application_route(application_id):
-    """
-    Permet à un candidat de retirer sa candidature.
-    """
+    """Permet à un candidat de retirer sa candidature."""
     try:
         user_id = session.get('user_id')
         result = withdraw_application(application_id, user_id)
@@ -722,28 +594,18 @@ def withdraw_application_route(application_id):
             return jsonify(result), 400
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans withdraw_application_route: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [WITHDRAW_APPLICATION_ROUTE] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 # ============================================================
-# ROUTES POUR LE DASHBOARD DU CANDIDAT
+# 🟢 ROUTES POUR LE DASHBOARD DU CANDIDAT
 # ============================================================
 
 @jobs_bp.route('/my-applications', methods=['GET'])
 @login_required
 def get_my_applications():
-    """
-    Récupère les candidatures de l'utilisateur connecté.
-    
-    Query params:
-        status: Filtrer par statut (pending, reviewed, shortlisted, rejected, hired)
-        page: Numéro de page (défaut: 1)
-        per_page: Nombre de résultats par page (défaut: 20)
-    """
+    """Récupère les candidatures de l'utilisateur connecté."""
     try:
         user_id = session.get('user_id')
         status = request.args.get('status', '').strip()
@@ -753,7 +615,6 @@ def get_my_applications():
         result = get_user_applications(user_id, page, per_page)
         
         if result.get('success'):
-            # Filtrer par statut si demandé
             if status:
                 applications = result.get('applications', [])
                 filtered_apps = [app for app in applications if app.get('status') == status]
@@ -765,19 +626,14 @@ def get_my_applications():
             return jsonify(result), 500
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_my_applications: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_MY_APPLICATIONS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/my-applications/stats', methods=['GET'])
 @login_required
 def get_my_applications_stats():
-    """
-    Récupère les statistiques des candidatures de l'utilisateur connecté.
-    """
+    """Récupère les statistiques des candidatures de l'utilisateur connecté."""
     try:
         user_id = session.get('user_id')
         
@@ -791,7 +647,6 @@ def get_my_applications_stats():
                 status=status
             ).count()
         
-        # Compter les offres actives vs inactives
         from models import JobOffer
         active_applications = JobApplication.query.join(
             JobOffer,
@@ -814,31 +669,23 @@ def get_my_applications_stats():
         }), 200
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_my_applications_stats: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_MY_APPLICATIONS_STATS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 # ============================================================
-# ROUTES ADMINISTRATIVES
+# 🟢 ROUTES ADMINISTRATIVES
 # ============================================================
 
 @jobs_bp.route('/admin/applications', methods=['GET'])
 @login_required
 def admin_get_applications():
-    """
-    Récupère toutes les candidatures (admin uniquement).
-    """
+    """Récupère toutes les candidatures (admin uniquement)."""
     try:
         user_id = session.get('user_id')
         
         if not is_authorized_admin(user_id):
-            return jsonify({
-                'success': False,
-                'error': 'Unauthorized - Admin access required'
-            }), 403
+            return jsonify({'success': False, 'error': 'Unauthorized - Admin access required'}), 403
         
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 20, type=int)
@@ -851,27 +698,19 @@ def admin_get_applications():
             return jsonify(result), 500
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans admin_get_applications: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [ADMIN_GET_APPLICATIONS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/admin/offers/<int:job_id>/premium', methods=['POST'])
 @login_required
 def admin_toggle_premium(job_id):
-    """
-    Active ou désactive le statut premium d'une offre (admin uniquement).
-    """
+    """Active ou désactive le statut premium d'une offre (admin uniquement)."""
     try:
         user_id = session.get('user_id')
         
         if not is_authorized_admin(user_id):
-            return jsonify({
-                'success': False,
-                'error': 'Unauthorized - Admin access required'
-            }), 403
+            return jsonify({'success': False, 'error': 'Unauthorized - Admin access required'}), 403
         
         result = toggle_job_offer_premium(job_id, user_id)
         
@@ -881,27 +720,19 @@ def admin_toggle_premium(job_id):
             return jsonify(result), 404
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans admin_toggle_premium: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [ADMIN_TOGGLE_PREMIUM] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/admin/analytics', methods=['GET'])
 @login_required
 def admin_get_analytics():
-    """
-    Récupère les statistiques globales des offres d'emploi (admin uniquement).
-    """
+    """Récupère les statistiques globales des offres d'emploi (admin uniquement)."""
     try:
         user_id = session.get('user_id')
         
         if not is_authorized_admin(user_id):
-            return jsonify({
-                'success': False,
-                'error': 'Unauthorized - Admin access required'
-            }), 403
+            return jsonify({'success': False, 'error': 'Unauthorized - Admin access required'}), 403
         
         result = get_job_offer_analytics(user_id)
         
@@ -911,110 +742,64 @@ def admin_get_analytics():
             return jsonify(result), 500
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans admin_get_analytics: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [ADMIN_GET_ANALYTICS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 # ============================================================
-# ROUTES DE CONFIGURATION (OPTIONS POUR LE FRONTEND)
+# 🟢 ROUTES DE CONFIGURATION (OPTIONS POUR LE FRONTEND)
 # ============================================================
 
 @jobs_bp.route('/options/work-models', methods=['GET'])
 def get_work_model_options_route():
-    """
-    Récupère les options de modèle de travail pour le frontend.
-    """
     try:
         options = get_work_model_options()
-        return jsonify({
-            'success': True,
-            'options': options
-        }), 200
-        
+        return jsonify({'success': True, 'options': options}), 200
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_work_model_options_route: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_WORK_MODEL_OPTIONS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/options/job-types', methods=['GET'])
 def get_job_type_options_route():
-    """
-    Récupère les options de type de contrat pour le frontend.
-    """
     try:
         options = get_job_type_options()
-        return jsonify({
-            'success': True,
-            'options': options
-        }), 200
-        
+        return jsonify({'success': True, 'options': options}), 200
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_job_type_options_route: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_JOB_TYPE_OPTIONS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/options/application-statuses', methods=['GET'])
 def get_application_status_options_route():
-    """
-    Récupère les options de statut de candidature pour le frontend.
-    """
     try:
         options = get_application_status_options()
-        return jsonify({
-            'success': True,
-            'options': options
-        }), 200
-        
+        return jsonify({'success': True, 'options': options}), 200
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_application_status_options_route: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_APPLICATION_STATUS_OPTIONS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @jobs_bp.route('/options/salary-currencies', methods=['GET'])
 def get_salary_currency_options_route():
-    """
-    Récupère les options de devise pour le frontend.
-    """
     try:
         options = get_salary_currency_options()
-        return jsonify({
-            'success': True,
-            'options': options
-        }), 200
-        
+        return jsonify({'success': True, 'options': options}), 200
     except Exception as e:
-        logger.error(f"❌ Erreur dans get_salary_currency_options_route: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        logger.error(f"🐾 [GET_SALARY_CURRENCY_OPTIONS] ❌ Erreur: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 # ============================================================
-# GESTIONNAIRE D'ERREURS GLOBAL
+# 🟢 GESTIONNAIRE D'ERREURS GLOBAL
 # ============================================================
 
 @jobs_bp.errorhandler(Exception)
 def handle_job_exception(e):
-    """
-    Gestionnaire d'erreurs global pour le blueprint jobs.
-    Capture toutes les exceptions non gérées et retourne une réponse JSON.
-    """
-    logger.error("=" * 60)
-    logger.error(f"❌ [JOBS ERROR HANDLER] Exception non gérée: {str(e)}")
-    logger.error("=" * 60)
+    """🟢 Gestionnaire d'erreurs global pour le blueprint jobs."""
+    logger.error("🐾" * 40)
+    logger.error(f"🐾 [JOBS ERROR HANDLER] ❌ EXCEPTION NON GÉRÉE: {str(e)}")
+    logger.error("🐾" * 40)
     traceback.print_exc()
     
     return jsonify({
@@ -1026,21 +811,19 @@ def handle_job_exception(e):
 
 
 # ============================================================
-# ROUTE DE TEST
+# 🟢 ROUTE DE TEST
 # ============================================================
 
 @jobs_bp.route('/test', methods=['GET'])
 def test_jobs():
-    """
-    Route de test pour vérifier que le blueprint est bien enregistré.
-    """
+    """🟢 Route de test pour vérifier que le blueprint est bien enregistré."""
     return jsonify({
         'success': True,
-        'message': 'Jobs API is working!',
+        'message': '🐾 Jobs API is working! Patou style! 🐾',
         'endpoints': {
             'GET /api/jobs': 'List job offers',
             'GET /api/jobs/<id>': 'Get job offer details',
-            'POST /api/jobs': 'Create job offer',
+            'POST /api/jobs': 'Create job offer (first creation allowed)',
             'PUT /api/jobs/<id>': 'Update job offer',
             'DELETE /api/jobs/<id>': 'Delete job offer',
             'GET /api/jobs/my-offers': 'Get my job offers',
