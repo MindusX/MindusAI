@@ -22,6 +22,8 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕🆕🆕 NOUVEAU: ROUTES POUR LE SYSTÈME DE PROFIL (PAGES HTML)
 🆕🆕🆕🆕 NOUVEAU: ROUTE ADMIN POUR INITIALISER LES PROFILS DES UTILISATEURS EXISTANTS
 🆕🆕🆕🆕🆕 NOUVEAU: ROUTES POUR LE SYSTÈME D'OFFRES D'EMPLOI (PAGES HTML)
+🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTES ADMIN POUR LA VALIDATION DES JOBS (ONGLET ADMIN)
+🆕🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTE ADMIN POUR CRÉATION AUTOMATIQUE DE JOBS
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -75,7 +77,7 @@ from settings_handlers import (
 )
 
 # Importer les modèles PostgreSQL
-from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken, ContactMessage, GenerationTask, UserProfile, UserSkill, UserExperience, UserEducation, UserRecommendation, UserConnection
+from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken, ContactMessage, GenerationTask, UserProfile, UserSkill, UserExperience, UserEducation, UserRecommendation, UserConnection, JobOffer, JobApplication
 
 # Importer les handlers de notifications
 from notification_handlers import (
@@ -101,6 +103,32 @@ from generation_handlers import (
     get_task_status,
     cancel_generation_task,
     delete_generation_task
+)
+
+# ============================================================
+# 🆕🆕🆕 IMPORTER LE BLUEPRINT JOBS ET LES HANDLERS ADMIN
+# ============================================================
+from jobs_routes import jobs_bp
+from job_handlers import (
+    create_job_offer,
+    get_job_offer,
+    get_all_job_offers,
+    update_job_offer,
+    delete_job_offer,
+    get_job_offer_stats,
+    apply_to_job,
+    get_application,
+    get_applications_for_job,
+    get_user_applications,
+    update_application_status,
+    withdraw_application,
+    get_all_applications_admin,
+    toggle_job_offer_premium,
+    get_job_offer_analytics,
+    get_work_model_options,
+    get_job_type_options,
+    get_application_status_options,
+    get_salary_currency_options
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -432,6 +460,16 @@ def extract_test_name(code: str) -> str:
 
 def init_routes(app):
     """Initialise toutes les routes de l'application"""
+    
+    # ============================================================
+    # 🆕🆕🆕 ENREGISTRER LE BLUEPRINT JOBS
+    # ============================================================
+    try:
+        app.register_blueprint(jobs_bp)
+        logger.info("🐾 [INIT_ROUTES] ✅ Blueprint 'jobs_bp' enregistré avec succès")
+    except Exception as e:
+        logger.error(f"🐾 [INIT_ROUTES] ❌ Erreur lors de l'enregistrement du blueprint 'jobs_bp': {e}")
+        raise
     
     # Initialisation des moteurs
     deepseek_api_key = app.config.get('DEEPSEEK_API_KEY')
@@ -2603,8 +2641,7 @@ def init_routes(app):
                 return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
             
             # ============================================================
-            # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION
-            # ============================================================
+            # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION            # ============================================================
             user_id = session.get('user_id')
             effective_level = get_effective_generation_level(user_id, requested_level)
             if effective_level != requested_level:
@@ -3738,3 +3775,332 @@ def init_routes(app):
         except Exception as e:
             logger.error(f"❌ Erreur dans my_applications_page: {str(e)}")
             return redirect(url_for('dashboard'))
+
+    # ============================================================
+    # 🆕🆕🆕🆕🆕🆕 ROUTES ADMIN POUR LA GESTION DES JOBS (ONGLET ADMIN)
+    # ============================================================
+    
+    @app.route('/admin/api/jobs', methods=['GET'])
+    @login_required
+    def admin_get_jobs():
+        """
+        🆕 Route admin pour récupérer tous les jobs avec leur statut de validation.
+        Utilisé par l'onglet "Jobs" dans l'Admin Dashboard.
+        
+        Query params:
+            status: pending, validated, rejected, all (défaut: pending)
+            page: Numéro de page (défaut: 1)
+            per_page: Nombre de résultats par page (défaut: 20)
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            # Vérifier les droits admin
+            if not is_authorized_admin(user_id):
+                return jsonify({
+                    'success': False,
+                    'error': 'Unauthorized - Admin access required'
+                }), 403
+            
+            status_filter = request.args.get('status', 'pending')
+            page = request.args.get('page', 1, type=int)
+            per_page = request.args.get('per_page', 20, type=int)
+            
+            # Construire la requête
+            query = JobOffer.query
+            
+            # Filtrer par statut admin
+            if status_filter == 'pending':
+                query = query.filter_by(admin_status='pending')
+            elif status_filter == 'validated':
+                query = query.filter_by(admin_status='validated')
+            elif status_filter == 'rejected':
+                query = query.filter_by(admin_status='rejected')
+            # 'all' = pas de filtre
+            
+            # Pagination
+            total = query.count()
+            offset = (page - 1) * per_page
+            jobs = query.order_by(JobOffer.created_at.desc()).offset(offset).limit(per_page).all()
+            
+            # Formater les résultats
+            results = []
+            for job in jobs:
+                creator = User.query.get(job.user_id)
+                results.append({
+                    'id': job.id,
+                    'title': job.title,
+                    'company_name': job.company_name,
+                    'location': job.location,
+                    'admin_status': job.admin_status or 'pending',
+                    'user_id': job.user_id,
+                    'user_email': creator.custom_email or creator.email if creator else None,
+                    'user_name': creator.name if creator else None,
+                    'created_at': job.created_at.isoformat() if job.created_at else None,
+                    'is_active': job.is_active,
+                    'is_premium': job.is_premium,
+                    'description': job.description[:200] + '...' if job.description and len(job.description) > 200 else job.description,
+                    'validation_notes': job.validation_notes,
+                    'validated_at': job.validated_at.isoformat() if job.validated_at else None,
+                    'validated_by': job.validated_by
+                })
+            
+            total_pages = (total + per_page - 1) // per_page if total > 0 else 1
+            
+            return jsonify({
+                'success': True,
+                'jobs': results,
+                'pagination': {
+                    'current_page': page,
+                    'per_page': per_page,
+                    'total': total,
+                    'total_pages': total_pages,
+                    'has_next': page < total_pages,
+                    'has_prev': page > 1
+                }
+            }), 200
+            
+        except Exception as e:
+            logger.error(f"🐾 [ADMIN_GET_JOBS] ❌ Erreur: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/admin/api/jobs/<int:job_id>/validate', methods=['POST'])
+    @login_required
+    def admin_validate_job(job_id):
+        """
+        🆕 Route admin pour valider un job soumis par un utilisateur.
+        Une fois validé, le job devient visible dans les recherches publiques.
+        
+        Args:
+            job_id: ID du job à valider
+        """
+        try:
+            admin_id = session.get('user_id')
+            
+            # Vérifier les droits admin
+            if not is_authorized_admin(admin_id):
+                return jsonify({
+                    'success': False,
+                    'error': 'Unauthorized - Admin access required'
+                }), 403
+            
+            # Récupérer le job
+            job = JobOffer.query.get(job_id)
+            if not job:
+                return jsonify({'success': False, 'error': 'Job not found'}), 404
+            
+            # Vérifier que le job n'est pas déjà validé
+            if job.admin_status == 'validated':
+                return jsonify({'success': False, 'error': 'Job already validated'}), 400
+            
+            # Valider le job
+            job.admin_status = 'validated'
+            job.validated_at = datetime.utcnow()
+            job.validated_by = admin_id
+            job.is_active = True  # Activer automatiquement
+            db.session.commit()
+            
+            logger.info(f"🐾 [ADMIN_VALIDATE_JOB] ✅ Job {job_id} validé par admin {admin_id}")
+            
+            # Créer une notification pour le créateur du job
+            try:
+                admin_user = User.query.get(admin_id)
+                creator = User.query.get(job.user_id)
+                if creator:
+                    create_notification(
+                        user_id=creator.id,
+                        notification_type='job_validated',
+                        title='✅ Votre offre d\'emploi a été validée',
+                        message=f'Votre offre "{job.title}" a été validée par un administrateur et est maintenant visible publiquement.',
+                        link=f'/jobs/{job.id}',
+                        extra_data={
+                            'job_id': job.id,
+                            'job_title': job.title,
+                            'validated_by': admin_user.name if admin_user else 'Admin'
+                        }
+                    )
+                    logger.info(f"🔔 Notification envoyée à {creator.id} pour validation du job {job_id}")
+            except Exception as notif_error:
+                logger.warning(f"⚠️ Erreur création notification validation: {notif_error}")
+            
+            return jsonify({
+                'success': True,
+                'message': 'Job validated successfully',
+                'job_id': job.id,
+                'admin_status': job.admin_status
+            }), 200
+            
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"🐾 [ADMIN_VALIDATE_JOB] ❌ Erreur: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/admin/api/jobs/<int:job_id>/reject', methods=['POST'])
+    @login_required
+    def admin_reject_job(job_id):
+        """
+        🆕 Route admin pour rejeter un job soumis par un utilisateur.
+        Le job reste visible pour l'utilisateur mais n'est pas publié.
+        
+        Args:
+            job_id: ID du job à rejeter
+        """
+        try:
+            admin_id = session.get('user_id')
+            
+            # Vérifier les droits admin
+            if not is_authorized_admin(admin_id):
+                return jsonify({
+                    'success': False,
+                    'error': 'Unauthorized - Admin access required'
+                }), 403
+            
+            # Récupérer le job
+            job = JobOffer.query.get(job_id)
+            if not job:
+                return jsonify({'success': False, 'error': 'Job not found'}), 404
+            
+            # Vérifier que le job n'est pas déjà rejeté
+            if job.admin_status == 'rejected':
+                return jsonify({'success': False, 'error': 'Job already rejected'}), 400
+            
+            # Rejeter le job
+            data = request.get_json() or {}
+            reason = data.get('reason', '')
+            
+            job.admin_status = 'rejected'
+            job.is_active = False  # Désactiver automatiquement
+            job.validation_notes = reason
+            db.session.commit()
+            
+            logger.info(f"🐾 [ADMIN_REJECT_JOB] ❌ Job {job_id} rejeté par admin {admin_id} (raison: {reason[:50] if reason else 'aucune'})")
+            
+            # Créer une notification pour le créateur du job
+            try:
+                admin_user = User.query.get(admin_id)
+                creator = User.query.get(job.user_id)
+                if creator:
+                    message = f'Votre offre "{job.title}" a été rejetée.'
+                    if reason:
+                        message += f' Raison: {reason}'
+                    else:
+                        message += ' Veuillez contacter le support pour plus d\'informations.'
+                    
+                    create_notification(
+                        user_id=creator.id,
+                        notification_type='job_rejected',
+                        title='❌ Votre offre d\'emploi a été rejetée',
+                        message=message,
+                        link=f'/jobs/{job.id}',
+                        extra_data={
+                            'job_id': job.id,
+                            'job_title': job.title,
+                            'rejected_by': admin_user.name if admin_user else 'Admin',
+                            'reason': reason
+                        }
+                    )
+                    logger.info(f"🔔 Notification envoyée à {creator.id} pour rejet du job {job_id}")
+            except Exception as notif_error:
+                logger.warning(f"⚠️ Erreur création notification rejet: {notif_error}")
+            
+            return jsonify({
+                'success': True,
+                'message': 'Job rejected',
+                'job_id': job.id,
+                'admin_status': job.admin_status
+            }), 200
+            
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"🐾 [ADMIN_REJECT_JOB] ❌ Erreur: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return jsonify({'success': False, 'error': str(e)}), 500
+    
+    @app.route('/admin/api/jobs/create-auto', methods=['POST'])
+    @login_required
+    def admin_create_auto_job():
+        """
+        🆕 Route admin pour créer un job automatiquement (pour test).
+        Crée un job avec des données par défaut et le marque comme 'pending'.
+        """
+        try:
+            admin_id = session.get('user_id')
+            
+            # Vérifier les droits admin
+            if not is_authorized_admin(admin_id):
+                return jsonify({
+                    'success': False,
+                    'error': 'Unauthorized - Admin access required'
+                }), 403
+            
+            # Données par défaut
+            default_data = {
+                'title': f'Auto Job {datetime.utcnow().strftime("%Y-%m-%d %H:%M")}',
+                'company_name': 'Mindus Forge Auto',
+                'company_logo_url': 'https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png',
+                'location': 'Remote - Auto Generated',
+                'work_model': 'Remote',
+                'job_type': 'Full-time',
+                'description': 'Ce job a été généré automatiquement par l\'admin pour test.',
+                'responsibilities': [
+                    'Tester le système de validation admin',
+                    'Vérifier le flux de création',
+                    'Assurer le bon fonctionnement'
+                ],
+                'requirements': [
+                    'Être un testeur',
+                    'Avoir un compte Mindus Forge',
+                    'Expérience avec les tests automatisés'
+                ],
+                'benefits': [
+                    'Travailler depuis n\'importe où',
+                    'Horaires flexibles',
+                    'Participation à l\'amélioration du système'
+                ],
+                'salary_min': 50000,
+                'salary_max': 80000,
+                'salary_currency': 'USD',
+                'salary_visible': True,
+                'is_active': False,  # Désactivé tant que non validé
+                'is_premium': False
+            }
+            
+            # Créer le job avec l'admin comme créateur
+            result = create_job_offer(admin_id, default_data)
+            
+            if result.get('success'):
+                job = result.get('job_offer', {})
+                job_id = job.get('id')
+                
+                # Mettre à jour le statut admin à 'pending'
+                job_obj = JobOffer.query.get(job_id)
+                if job_obj:
+                    job_obj.admin_status = 'pending'
+                    db.session.commit()
+                
+                logger.info(f"🐾 [ADMIN_CREATE_AUTO_JOB] ✅ Job auto créé: {job_id} par admin {admin_id}")
+                
+                return jsonify({
+                    'success': True,
+                    'message': 'Auto job created successfully',
+                    'job_id': job_id,
+                    'job_offer': job,
+                    'admin_status': 'pending'
+                }), 201
+            else:
+                return jsonify({
+                    'success': False,
+                    'error': result.get('error', 'Failed to create job')
+                }), 400
+            
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"🐾 [ADMIN_CREATE_AUTO_JOB] ❌ Erreur: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return jsonify({'success': False, 'error': str(e)}), 500
