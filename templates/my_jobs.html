@@ -505,7 +505,6 @@
                     <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
                     <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
                     <a href="/my-jobs" class="hub-link active-link"><i data-lucide="building"></i> My Job Offers</a>
-                    <a href="/job-applicants" class="hub-link"><i data-lucide="users"></i> Candidats</a>
                     <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
                 </div>
             </div>
@@ -903,7 +902,6 @@
                 ? `${job.salary_min} - ${job.salary_max} ${job.salary_currency || 'USD'}`
                 : 'Salary not specified';
 
-            // Vérifier si l'utilisateur a postulé (pour le recruteur c'est son offre donc pas d'application)
             const applicationsCount = job.applications_count || 0;
 
             return `
