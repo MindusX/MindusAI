@@ -10,6 +10,8 @@ Fonctionnalités:
 - Candidature aux offres
 - Gestion des candidatures (liste, statut, retrait)
 - Dashboard du recruteur et du candidat
+- 🆕 Récupération des candidats pour une offre
+- 🆕 Envoi de messages aux candidats
 - Statistiques et analytics (admin)
 - Options de filtrage pour le frontend
 """
@@ -43,7 +45,8 @@ from job_handlers import (
     get_application_status_options,
     get_salary_currency_options
 )
-from models import db, JobOffer, User
+from models import db, JobOffer, User, JobApplication, DirectMessage, DirectConversation
+from notification_handlers import create_direct_message_notification
 
 logger = logging.getLogger(__name__)
 
@@ -516,7 +519,285 @@ def get_job_applications(job_id):
 
 
 # ============================================================
-# 🟢 ROUTES DE GESTION DES CANDIDATURES
+# 🆕🆕🆕 ROUTES POUR LES CANDIDATS ET LA MESSAGERIE
+# ============================================================
+
+@jobs_bp.route('/<int:job_id>/applicants', methods=['GET'])
+@login_required
+def get_job_applicants(job_id):
+    """
+    🆕 Récupère tous les candidats pour une offre d'emploi.
+    Seul le recruteur peut voir les candidats.
+    AVEC LOGS PUISSANTS "PATOUD".
+    
+    Returns:
+        Liste des candidats avec leurs informations et statuts
+    """
+    logger.info("🐾" * 40)
+    logger.info("🐾 [GET_JOB_APPLICANTS] 🚀 RÉCUPÉRATION DES CANDIDATS")
+    logger.info("🐾" * 40)
+    
+    try:
+        user_id = session.get('user_id')
+        logger.info(f"🐾 [GET_JOB_APPLICANTS] 👤 user_id: {user_id}")
+        logger.info(f"🐾 [GET_JOB_APPLICANTS] 📋 job_id: {job_id}")
+        
+        if not user_id:
+            logger.warning("🐾 [GET_JOB_APPLICANTS] ❌ User not authenticated")
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        # Vérifier que l'offre existe
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            logger.warning(f"🐾 [GET_JOB_APPLICANTS] ❌ Offre {job_id} non trouvée")
+            return jsonify({
+                'success': False,
+                'error': 'Job offer not found'
+            }), 404
+        
+        # Vérifier que l'utilisateur est le recruteur
+        if job_offer.user_id != user_id and not is_authorized_admin(user_id):
+            logger.warning(f"🐾 [GET_JOB_APPLICANTS] ⛔ user {user_id} non autorisé pour l'offre {job_id}")
+            return jsonify({
+                'success': False,
+                'error': 'Unauthorized to view applicants for this job'
+            }), 403
+        
+        # Récupérer les candidatures avec les infos utilisateur
+        applications = JobApplication.query.filter_by(job_offer_id=job_id).all()
+        logger.info(f"🐾 [GET_JOB_APPLICANTS] 📊 {len(applications)} candidature(s) trouvée(s)")
+        
+        applicants_data = []
+        for app in applications:
+            candidate = User.query.get(app.user_id)
+            if candidate:
+                applicant_info = {
+                    'id': app.id,
+                    'user_id': candidate.id,
+                    'name': candidate.name or candidate.username or 'Unknown',
+                    'email': candidate.custom_email or candidate.email or 'No email',
+                    'avatar_url': candidate.avatar_url,
+                    'status': app.status,
+                    'cover_letter': app.cover_letter,
+                    'applied_at': app.applied_at.isoformat() if app.applied_at else None,
+                    'recruiter_notes': app.recruiter_notes if job_offer.user_id == user_id else None
+                }
+                applicants_data.append(applicant_info)
+                logger.info(f"🐾 [GET_JOB_APPLICANTS]   👤 {applicant_info['name']} - {applicant_info['status']}")
+        
+        logger.info(f"🐾 [GET_JOB_APPLICANTS] ✅ {len(applicants_data)} candidat(s) retourné(s)")
+        
+        return jsonify({
+            'success': True,
+            'applicants': applicants_data,
+            'count': len(applicants_data),
+            'job_id': job_id,
+            'job_title': job_offer.title
+        }), 200
+        
+    except Exception as e:
+        logger.error("🐾" * 40)
+        logger.error(f"🐾 [GET_JOB_APPLICANTS] ❌ EXCEPTION: {str(e)}")
+        logger.error("🐾" * 40)
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/applicant/<int:applicant_id>/message', methods=['POST'])
+@login_required
+def send_message_to_applicant(applicant_id):
+    """
+    🆕 Envoie un message à un candidat.
+    Seul le recruteur peut envoyer un message.
+    AVEC LOGS PUISSANTS "PATOUD".
+    
+    Body:
+        job_id: int (obligatoire)
+        subject: str (optionnel)
+        message: str (obligatoire)
+    
+    Returns:
+        JSON avec le résultat de l'envoi
+    """
+    logger.info("🐾" * 40)
+    logger.info("🐾 [SEND_MESSAGE_TO_APPLICANT] 🚀 ENVOI DE MESSAGE")
+    logger.info("🐾" * 40)
+    
+    try:
+        recruiter_id = session.get('user_id')
+        logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 👤 recruiter_id: {recruiter_id}")
+        logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 🎯 applicant_id: {applicant_id}")
+        
+        if not recruiter_id:
+            logger.warning("🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ User not authenticated")
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        data = request.get_json()
+        logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 📦 DONNÉES REÇUES: {json.dumps(data, indent=2, default=str)}")
+        
+        if not data:
+            logger.error("🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ No data provided")
+            return jsonify({'success': False, 'error': 'No data provided'}), 400
+        
+        # Vérifier les champs obligatoires
+        if 'message' not in data or not data['message']:
+            logger.error("🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ Message manquant")
+            return jsonify({'success': False, 'error': 'Message is required'}), 400
+        
+        if 'job_id' not in data or not data['job_id']:
+            logger.error("🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ job_id manquant")
+            return jsonify({'success': False, 'error': 'job_id is required'}), 400
+        
+        job_id = data['job_id']
+        subject = data.get('subject', 'Re: Job Application')
+        message_content = data['message'].strip()
+        
+        logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 📋 job_id: {job_id}")
+        logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 📋 sujet: {subject}")
+        logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 📋 message: {message_content[:100]}...")
+        
+        # Vérifier que le candidat existe
+        candidate = User.query.get(applicant_id)
+        if not candidate:
+            logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ Candidat {applicant_id} non trouvé")
+            return jsonify({
+                'success': False,
+                'error': 'Candidate not found'
+            }), 404
+        
+        # Vérifier que l'offre existe
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ Offre {job_id} non trouvée")
+            return jsonify({
+                'success': False,
+                'error': 'Job offer not found'
+            }), 404
+        
+        # Vérifier que l'utilisateur est le recruteur de l'offre
+        if job_offer.user_id != recruiter_id and not is_authorized_admin(recruiter_id):
+            logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ⛔ user {recruiter_id} non autorisé pour l'offre {job_id}")
+            return jsonify({
+                'success': False,
+                'error': 'Unauthorized - You are not the recruiter for this job'
+            }), 403
+        
+        # Vérifier que le candidat a bien postulé à cette offre
+        application = JobApplication.query.filter_by(
+            user_id=applicant_id,
+            job_offer_id=job_id
+        ).first()
+        
+        if not application:
+            logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ Le candidat {applicant_id} n'a pas postulé à l'offre {job_id}")
+            return jsonify({
+                'success': False,
+                'error': 'This candidate has not applied to this job'
+            }), 400
+        
+        # ============================================================
+        # CRÉER OU RÉCUPÉRER LA CONVERSATION DIRECTE
+        # ============================================================
+        logger.info("🐾 [SEND_MESSAGE_TO_APPLICANT] 🔍 RECHERCHE DE CONVERSATION EXISTANTE...")
+        
+        # Chercher une conversation existante entre les deux participants
+        conversation = DirectConversation.query.filter(
+            (
+                (DirectConversation.participant1_id == recruiter_id) & 
+                (DirectConversation.participant2_id == applicant_id)
+            ) | (
+                (DirectConversation.participant1_id == applicant_id) & 
+                (DirectConversation.participant2_id == recruiter_id)
+            )
+        ).first()
+        
+        if not conversation:
+            logger.info("🐾 [SEND_MESSAGE_TO_APPLICANT] 🆕 CRÉATION D'UNE NOUVELLE CONVERSATION")
+            conversation = DirectConversation(
+                participant1_id=recruiter_id,
+                participant2_id=applicant_id,
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow()
+            )
+            db.session.add(conversation)
+            db.session.flush()
+            logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ✅ Conversation créée avec ID: {conversation.id}")
+        else:
+            logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ✅ Conversation existante trouvée (ID: {conversation.id})")
+        
+        # Créer le message
+        direct_message = DirectMessage(
+            conversation_id=conversation.id,
+            sender_id=recruiter_id,
+            content=message_content,
+            created_at=datetime.utcnow()
+        )
+        db.session.add(direct_message)
+        
+        # Mettre à jour la conversation
+        conversation.last_message_preview = message_content[:255]
+        conversation.last_message_at = datetime.utcnow()
+        conversation.updated_at = datetime.utcnow()
+        
+        # Marquer comme non lu pour le candidat
+        if conversation.participant1_id == applicant_id:
+            conversation.participant1_last_read_at = None
+        else:
+            conversation.participant2_last_read_at = None
+        
+        db.session.commit()
+        
+        logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ✅ Message envoyé (ID: {direct_message.id})")
+        
+        # ============================================================
+        # CRÉER UNE NOTIFICATION POUR LE CANDIDAT
+        # ============================================================
+        try:
+            recruiter = User.query.get(recruiter_id)
+            recruiter_name = recruiter.name or recruiter.username or 'Recruiter'
+            
+            notification = create_direct_message_notification(
+                user_id=applicant_id,
+                conversation_uuid=conversation.conversation_uuid,
+                sender_id=recruiter_id,
+                sender_name=recruiter_name,
+                message_preview=message_content[:100]
+            )
+            logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 🔔 Notification envoyée au candidat {applicant_id}")
+        except Exception as notif_error:
+            logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ⚠️ Erreur notification: {notif_error}")
+        
+        logger.info("🐾" * 40)
+        logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 🎉 SUCCÈS! Message envoyé à {candidate.name}")
+        logger.info("🐾" * 40)
+        
+        return jsonify({
+            'success': True,
+            'message': 'Message sent successfully',
+            'conversation_uuid': conversation.conversation_uuid,
+            'message_id': direct_message.id,
+            'redirect_url': f'/messages/{conversation.conversation_uuid}'
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error("🐾" * 40)
+        logger.error(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ EXCEPTION: {str(e)}")
+        logger.error("🐾" * 40)
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🟢 ROUTES DE GESTION DES CANDIDATURES (EXISTANTES)
 # ============================================================
 
 @jobs_bp.route('/<int:job_id>/apply', methods=['POST'])
@@ -850,6 +1131,8 @@ def test_jobs():
             'GET /api/jobs/my-offers/stats': 'Get my offers stats',
             'POST /api/jobs/<id>/apply': 'Apply to job',
             'GET /api/jobs/<id>/applications': 'Get job applications',
+            '🆕 GET /api/jobs/<id>/applicants': 'Get applicants for a job',
+            '🆕 POST /api/jobs/applicant/<id>/message': 'Send message to applicant',
             'GET /api/jobs/my-applications': 'Get my applications',
             'GET /api/jobs/my-applications/stats': 'Get my applications stats',
             'GET /api/jobs/applications/<id>': 'Get application details',
