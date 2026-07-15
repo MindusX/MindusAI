@@ -1,5 +1,6 @@
 """
 Job Handlers - Gestion des offres d'emploi et candidatures pour Mindus Forge
+VERSION REFACTORISÉE AVEC LOGS PUISSANTS "PATOUD"
 Gère la logique métier des offres d'emploi, des candidatures,
 des notifications et des statistiques.
 
@@ -11,7 +12,6 @@ Fonctionnalités:
 - Notifications pour les recruteurs et candidats
 - Statistiques des offres
 - Gestion des offres premium
-VERSION AVEC LOGS DE DÉBOGAGE COMPLETS
 """
 
 import logging
@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Any
 from sqlalchemy import or_, and_, func, desc, asc
 import traceback
+import json
 
 from models import db, User, JobOffer, JobApplication, Notification
 from notification_handlers import create_notification
@@ -27,13 +28,13 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# FONCTIONS DE GESTION DES OFFRES D'EMPLOI
+# 🟢 FONCTIONS DE GESTION DES OFFRES D'EMPLOI
 # ============================================================
 
 def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Crée une nouvelle offre d'emploi.
-    AVEC LOGS DE DÉBOGAGE COMPLETS.
+    🟢 Crée une nouvelle offre d'emploi.
+    AVEC LOGS PUISSANTS "PATOUD" POUR TRACER CHAQUE ÉTAPE.
     
     Args:
         user_id: ID du recruteur
@@ -42,111 +43,169 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
     Returns:
         Dictionnaire avec le résultat de l'opération
     """
-    logger.info("=" * 60)
-    logger.info("📝 [CREATE_JOB_OFFER] Début de la création")
-    logger.info("=" * 60)
+    logger.info("🐾" * 30)
+    logger.info("🐾 [CREATE_JOB_OFFER] 🚀 DÉBUT DE LA CRÉATION")
+    logger.info("🐾" * 30)
     
     try:
+        # ============================================================
         # ÉTAPE 1: Vérifier l'utilisateur
-        logger.info(f"👤 [CREATE_JOB_OFFER] user_id: {user_id}")
-        logger.info(f"📦 [CREATE_JOB_OFFER] data reçues: {data}")
+        # ============================================================
+        logger.info(f"🐾 [CREATE_JOB_OFFER] 👤 VÉRIFICATION UTILISATEUR - user_id: {user_id}")
+        logger.info(f"🐾 [CREATE_JOB_OFFER] 📦 DONNÉES REÇUES: {json.dumps(data, indent=2, default=str)}")
         
         user = User.query.get(user_id)
         if not user:
-            logger.error(f"❌ [CREATE_JOB_OFFER] Utilisateur {user_id} non trouvé")
+            logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ UTILISATEUR {user_id} NON TROUVÉ")
             return {'success': False, 'error': 'User not found'}
-        logger.info(f"✅ [CREATE_JOB_OFFER] Utilisateur trouvé: {user.name or user.username}")
         
+        logger.info(f"🐾 [CREATE_JOB_OFFER] ✅ UTILISATEUR TROUVÉ: {user.name or user.username} (ID: {user.id})")
+        logger.info(f"🐾 [CREATE_JOB_OFFER] 📧 EMAIL: {user.custom_email or user.email}")
+        
+        # ============================================================
         # ÉTAPE 2: Vérifier les champs obligatoires
+        # ============================================================
         required_fields = ['title', 'company_name', 'location', 'description']
         missing_fields = []
+        
+        logger.info("🐾 [CREATE_JOB_OFFER] 🔍 VÉRIFICATION DES CHAMPS OBLIGATOIRES...")
+        
         for field in required_fields:
-            if field not in data or not data[field]:
+            value = data.get(field)
+            if not value or str(value).strip() == '':
                 missing_fields.append(field)
-                logger.warning(f"⚠️ [CREATE_JOB_OFFER] Champ manquant: {field}")
+                logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ CHAMP MANQUANT: {field}")
+            else:
+                logger.info(f"🐾 [CREATE_JOB_OFFER] ✅ CHAMP PRÉSENT: {field} = {str(value)[:50]}...")
         
         if missing_fields:
-            logger.error(f"❌ [CREATE_JOB_OFFER] Champs manquants: {missing_fields}")
+            logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ CHAMPS MANQUANTS: {missing_fields}")
             return {'success': False, 'error': f'Missing required fields: {", ".join(missing_fields)}'}
-        logger.info("✅ [CREATE_JOB_OFFER] Tous les champs obligatoires sont présents")
         
+        logger.info("🐾 [CREATE_JOB_OFFER] ✅ TOUS LES CHAMPS OBLIGATOIRES SONT PRÉSENTS")
+        
+        # ============================================================
         # ÉTAPE 3: Nettoyer et préparer les données
+        # ============================================================
+        logger.info("🐾 [CREATE_JOB_OFFER] 🧹 NETTOYAGE DES DONNÉES...")
+        
         try:
-            title = data['title'].strip()
-            company_name = data['company_name'].strip()
-            location = data['location'].strip()
-            description = data['description'].strip()
-            logger.info(f"📝 [CREATE_JOB_OFFER] Titre: {title}")
-            logger.info(f"🏢 [CREATE_JOB_OFFER] Entreprise: {company_name}")
-            logger.info(f"📍 [CREATE_JOB_OFFER] Lieu: {location}")
+            title = str(data.get('title', '')).strip()
+            company_name = str(data.get('company_name', '')).strip()
+            location = str(data.get('location', '')).strip()
+            description = str(data.get('description', '')).strip()
+            
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📝 TITRE: {title}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🏢 ENTREPRISE: {company_name}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📍 LIEU: {location}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📝 DESCRIPTION: {description[:100]}... ({len(description)} caractères)")
+            
         except Exception as e:
-            logger.error(f"❌ [CREATE_JOB_OFFER] Erreur nettoyage données: {e}")
+            logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR NETTOYAGE DONNÉES: {e}")
+            traceback.print_exc()
             return {'success': False, 'error': f'Data cleaning error: {str(e)}'}
         
-        # ÉTAPE 4: Préparer les champs optionnels avec gestion des types
+        # ============================================================
+        # ÉTAPE 4: Préparer les champs optionnels
+        # ============================================================
+        logger.info("🐾 [CREATE_JOB_OFFER] 📋 TRAITEMENT DES CHAMPS OPTIONNELS...")
+        
         try:
             responsibilities = data.get('responsibilities', [])
             if not isinstance(responsibilities, list):
-                logger.warning(f"⚠️ [CREATE_JOB_OFFER] responsibilities n'est pas une liste, conversion")
+                logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ responsibilities n'est pas une liste, conversion...")
                 responsibilities = []
             
             requirements = data.get('requirements', [])
             if not isinstance(requirements, list):
-                logger.warning(f"⚠️ [CREATE_JOB_OFFER] requirements n'est pas une liste, conversion")
+                logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ requirements n'est pas une liste, conversion...")
                 requirements = []
             
             benefits = data.get('benefits', [])
             if not isinstance(benefits, list):
-                logger.warning(f"⚠️ [CREATE_JOB_OFFER] benefits n'est pas une liste, conversion")
+                logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ benefits n'est pas une liste, conversion...")
                 benefits = []
             
-            logger.info(f"📋 [CREATE_JOB_OFFER] responsibilities: {len(responsibilities)} items")
-            logger.info(f"📋 [CREATE_JOB_OFFER] requirements: {len(requirements)} items")
-            logger.info(f"📋 [CREATE_JOB_OFFER] benefits: {len(benefits)} items")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 responsibilities: {len(responsibilities)} items")
+            if responsibilities:
+                for i, resp in enumerate(responsibilities):
+                    logger.info(f"🐾 [CREATE_JOB_OFFER]    📌 resp {i+1}: {resp[:50]}...")
+            
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 requirements: {len(requirements)} items")
+            if requirements:
+                for i, req in enumerate(requirements):
+                    logger.info(f"🐾 [CREATE_JOB_OFFER]    📌 req {i+1}: {req[:50]}...")
+            
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 benefits: {len(benefits)} items")
+            if benefits:
+                for i, ben in enumerate(benefits):
+                    logger.info(f"🐾 [CREATE_JOB_OFFER]    📌 ben {i+1}: {ben[:50]}...")
             
         except Exception as e:
-            logger.error(f"❌ [CREATE_JOB_OFFER] Erreur traitement listes: {e}")
+            logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR TRAITEMENT LISTES: {e}")
+            traceback.print_exc()
             responsibilities = []
             requirements = []
             benefits = []
         
+        # ============================================================
         # ÉTAPE 5: Gérer les salaires
+        # ============================================================
+        logger.info("🐾 [CREATE_JOB_OFFER] 💰 TRAITEMENT DES SALAIRES...")
+        
         try:
             salary_min = data.get('salary_min')
             if salary_min is not None:
                 salary_min = float(salary_min)
+                logger.info(f"🐾 [CREATE_JOB_OFFER] 💰 Salaire min: {salary_min}")
             
             salary_max = data.get('salary_max')
             if salary_max is not None:
                 salary_max = float(salary_max)
+                logger.info(f"🐾 [CREATE_JOB_OFFER] 💰 Salaire max: {salary_max}")
             
             salary_currency = data.get('salary_currency', 'USD')
             salary_visible = data.get('salary_visible', True)
             
-            logger.info(f"💰 [CREATE_JOB_OFFER] Salaire min: {salary_min}, max: {salary_max}, devise: {salary_currency}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 💰 Devise: {salary_currency}, Visible: {salary_visible}")
             
         except Exception as e:
-            logger.error(f"❌ [CREATE_JOB_OFFER] Erreur traitement salaire: {e}")
+            logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR TRAITEMENT SALAIRE: {e}")
+            traceback.print_exc()
             salary_min = None
             salary_max = None
             salary_currency = 'USD'
             salary_visible = True
         
+        # ============================================================
         # ÉTAPE 6: Gérer les dates
+        # ============================================================
+        logger.info("🐾 [CREATE_JOB_OFFER] 📅 TRAITEMENT DES DATES...")
+        
         try:
             expiry_date = data.get('expiry_date')
-            if expiry_date and isinstance(expiry_date, str):
-                from datetime import datetime
-                expiry_date = datetime.fromisoformat(expiry_date.replace('Z', '+00:00'))
-            logger.info(f"📅 [CREATE_JOB_OFFER] Date d'expiration: {expiry_date}")
+            if expiry_date:
+                if isinstance(expiry_date, str):
+                    # Essayer plusieurs formats
+                    try:
+                        from dateutil import parser
+                        expiry_date = parser.parse(expiry_date)
+                    except:
+                        # Fallback sur le format ISO
+                        expiry_date = datetime.fromisoformat(expiry_date.replace('Z', '+00:00'))
+                logger.info(f"🐾 [CREATE_JOB_OFFER] 📅 Date d'expiration: {expiry_date}")
+            else:
+                logger.info("🐾 [CREATE_JOB_OFFER] 📅 Pas de date d'expiration")
         except Exception as e:
-            logger.warning(f"⚠️ [CREATE_JOB_OFFER] Erreur parsing date: {e}")
+            logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ Erreur parsing date: {e}")
             expiry_date = None
         
+        # ============================================================
         # ÉTAPE 7: Créer l'offre
+        # ============================================================
+        logger.info("🐾 [CREATE_JOB_OFFER] 🏗️ CRÉATION DE L'OBJET JOB OFFER...")
+        
         try:
-            logger.info("🔄 [CREATE_JOB_OFFER] Création de l'objet JobOffer...")
-            
             job_offer = JobOffer(
                 user_id=user_id,
                 title=title,
@@ -165,72 +224,94 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
                 salary_visible=salary_visible,
                 is_active=data.get('is_active', True),
                 is_premium=data.get('is_premium', False),
-                expiry_date=expiry_date
+                expiry_date=expiry_date,
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow()
             )
             
-            logger.info(f"✅ [CREATE_JOB_OFFER] Objet JobOffer créé: {job_offer}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] ✅ OBJET JOB OFFER CRÉÉ: {job_offer}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    📝 Titre: {job_offer.title}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    🏢 Entreprise: {job_offer.company_name}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    📍 Lieu: {job_offer.location}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    📋 Work Model: {job_offer.work_model}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    📋 Job Type: {job_offer.job_type}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    💰 Salary min: {job_offer.salary_min}, max: {job_offer.salary_max}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    🟢 Actif: {job_offer.is_active}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    💎 Premium: {job_offer.is_premium}")
             
         except Exception as e:
-            logger.error(f"❌ [CREATE_JOB_OFFER] Erreur création objet: {e}")
+            logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR CRÉATION OBJET: {e}")
             traceback.print_exc()
             return {'success': False, 'error': f'Object creation error: {str(e)}'}
         
+        # ============================================================
         # ÉTAPE 8: Sauvegarder en base de données
+        # ============================================================
+        logger.info("🐾 [CREATE_JOB_OFFER] 💾 SAUVEGARDE EN BASE DE DONNÉES...")
+        
         try:
-            logger.info("💾 [CREATE_JOB_OFFER] Sauvegarde en base de données...")
             db.session.add(job_offer)
             db.session.commit()
-            logger.info(f"✅ [CREATE_JOB_OFFER] Offre sauvegardée avec ID: {job_offer.id}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] ✅ OFFRE SAUVEGARDÉE AVEC ID: {job_offer.id}")
             
         except Exception as e:
             db.session.rollback()
-            logger.error(f"❌ [CREATE_JOB_OFFER] Erreur sauvegarde DB: {e}")
+            logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR SAUVEGARDE DB: {e}")
             traceback.print_exc()
             return {'success': False, 'error': f'Database error: {str(e)}'}
         
-        # ÉTAPE 9: Retourner le résultat
-        logger.info(f"✅ [CREATE_JOB_OFFER] Offre créée avec succès: {job_offer.title} (ID: {job_offer.id})")
-        logger.info("=" * 60)
+        # ============================================================
+        # ÉTAPE 9: Créer une notification pour l'utilisateur
+        # ============================================================
+        try:
+            create_notification(
+                user_id=user_id,
+                notification_type='job_created',
+                title='📝 Offre d\'emploi créée',
+                message=f'Votre offre "{job_offer.title}" a été créée avec succès.',
+                link=f'/jobs/{job_offer.id}',
+                extra_data={'job_id': job_offer.id, 'job_title': job_offer.title}
+            )
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🔔 Notification envoyée à l'utilisateur {user_id}")
+        except Exception as notif_error:
+            logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ Erreur création notification: {notif_error}")
+        
+        # ============================================================
+        # ÉTAPE 10: Retourner le résultat
+        # ============================================================
+        logger.info("🐾" * 30)
+        logger.info(f"🐾 [CREATE_JOB_OFFER] 🎉 SUCCÈS! Offre créée: {job_offer.title} (ID: {job_offer.id})")
+        logger.info("🐾" * 30)
         
         return {
             'success': True,
+            'message': 'Job offer created successfully',
             'job_offer': job_offer.to_dict(user_id)
         }
         
     except Exception as e:
         db.session.rollback()
-        logger.error("=" * 60)
-        logger.error(f"❌ [CREATE_JOB_OFFER] EXCEPTION GÉNÉRALE: {str(e)}")
-        logger.error("=" * 60)
+        logger.error("🐾" * 30)
+        logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ EXCEPTION GÉNÉRALE: {str(e)}")
+        logger.error("🐾" * 30)
         traceback.print_exc()
         return {'success': False, 'error': str(e)}
 
 
 def get_job_offer(job_id: int, current_user_id: Optional[int] = None) -> Optional[Dict[str, Any]]:
-    """
-    Récupère les détails d'une offre d'emploi.
-    Incrémente le compteur de vues si l'utilisateur n'est pas le propriétaire.
-    
-    Args:
-        job_id: ID de l'offre
-        current_user_id: ID de l'utilisateur connecté (optionnel)
-    
-    Returns:
-        Dictionnaire des détails de l'offre ou None
-    """
+    """Récupère les détails d'une offre d'emploi."""
     try:
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             return None
         
-        # Incrémenter les vues si l'utilisateur n'est pas le propriétaire
         if current_user_id and current_user_id != job_offer.user_id:
             job_offer.increment_views()
         
         return job_offer.to_dict(current_user_id)
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_job_offer: {e}")
+        logger.error(f"🐾 [GET_JOB_OFFER] ❌ Erreur: {e}")
         return None
 
 
@@ -249,39 +330,14 @@ def get_all_job_offers(
     per_page: int = 20,
     current_user_id: Optional[int] = None
 ) -> Dict[str, Any]:
-    """
-    Recherche avancée d'offres d'emploi avec multiples filtres.
-    
-    Args:
-        query: Terme de recherche (titre, description, entreprise)
-        location: Filtre par localisation
-        work_model: Filtre par modèle de travail (On-site, Remote, Hybrid)
-        job_type: Filtre par type de contrat (Full-time, Part-time, Contract, etc.)
-        company_name: Filtre par nom d'entreprise
-        salary_min: Salaire minimum
-        salary_max: Salaire maximum
-        is_active: Filtrer par statut actif/inactif
-        is_premium: Filtrer par offre premium
-        user_id: Filtrer par utilisateur (pour les offres d'un recruteur)
-        page: Numéro de page
-        per_page: Nombre de résultats par page
-        current_user_id: ID de l'utilisateur connecté
-    
-    Returns:
-        Dictionnaire avec les résultats et pagination
-    """
+    """Recherche avancée d'offres d'emploi avec multiples filtres."""
     try:
-        # Requête de base
         query_obj = JobOffer.query
         
-        # Filtrer par statut actif (par défaut: uniquement les actives)
         if is_active is not None:
             query_obj = query_obj.filter_by(is_active=is_active)
         
-        # Si is_active est False, on peut voir toutes les offres (pour l'admin)
-        # Sinon, on ne montre que les offres actives
         if is_active:
-            # Exclure les offres expirées
             query_obj = query_obj.filter(
                 or_(
                     JobOffer.expiry_date.is_(None),
@@ -289,7 +345,6 @@ def get_all_job_offers(
                 )
             )
         
-        # Recherche textuelle
         if query:
             search_term = f"%{query.strip()}%"
             query_obj = query_obj.filter(
@@ -301,7 +356,6 @@ def get_all_job_offers(
                 )
             )
         
-        # Filtres
         if location:
             query_obj = query_obj.filter(JobOffer.location.ilike(f"%{location.strip()}%"))
         
@@ -336,19 +390,15 @@ def get_all_job_offers(
         if user_id:
             query_obj = query_obj.filter_by(user_id=user_id)
         
-        # Pagination
         total = query_obj.count()
         offset = (page - 1) * per_page
         
         job_offers = query_obj.order_by(
-            desc(JobOffer.is_premium),  # Offres premium en premier
+            desc(JobOffer.is_premium),
             desc(JobOffer.created_at)
         ).offset(offset).limit(per_page).all()
         
-        # Formater les résultats
-        results = []
-        for offer in job_offers:
-            results.append(offer.to_dict(current_user_id))
+        results = [offer.to_dict(current_user_id) for offer in job_offers]
         
         total_pages = (total + per_page - 1) // per_page if total > 0 else 1
         
@@ -378,39 +428,24 @@ def get_all_job_offers(
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_all_job_offers: {e}")
-        import traceback
+        logger.error(f"🐾 [GET_ALL_JOB_OFFERS] ❌ Erreur: {e}")
         traceback.print_exc()
         return {'success': False, 'error': str(e), 'job_offers': []}
 
 
 def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Met à jour une offre d'emploi.
-    Seul le propriétaire peut modifier l'offre.
-    AVEC LOGS DE DÉBOGAGE.
-    
-    Args:
-        job_id: ID de l'offre
-        user_id: ID de l'utilisateur (propriétaire)
-        data: Dictionnaire des données à mettre à jour
-    
-    Returns:
-        Dictionnaire avec le résultat de l'opération
-    """
-    logger.info(f"📝 [UPDATE_JOB_OFFER] user_id: {user_id}, job_id: {job_id}")
-    logger.info(f"📦 [UPDATE_JOB_OFFER] data: {data}")
+    """Met à jour une offre d'emploi."""
+    logger.info(f"🐾 [UPDATE_JOB_OFFER] 📝 Début - user_id: {user_id}, job_id: {job_id}")
+    logger.info(f"🐾 [UPDATE_JOB_OFFER] 📦 Données: {data}")
     
     try:
-        # Récupérer l'offre
         job_offer = JobOffer.query.filter_by(id=job_id, user_id=user_id).first()
         if not job_offer:
-            logger.warning(f"⚠️ [UPDATE_JOB_OFFER] Offre non trouvée ou non autorisée")
+            logger.warning(f"🐾 [UPDATE_JOB_OFFER] ⚠️ Offre non trouvée ou non autorisée")
             return {'success': False, 'error': 'Job offer not found or unauthorized'}
         
-        logger.info(f"✅ [UPDATE_JOB_OFFER] Offre trouvée: {job_offer.title}")
+        logger.info(f"🐾 [UPDATE_JOB_OFFER] ✅ Offre trouvée: {job_offer.title}")
         
-        # Champs modifiables
         updatable_fields = [
             'title', 'company_name', 'company_logo_url', 'location',
             'work_model', 'job_type', 'description',
@@ -419,19 +454,18 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
             'is_active', 'is_premium', 'expiry_date'
         ]
         
-        # Mettre à jour les champs
         updated_count = 0
         for field in updatable_fields:
             if field in data:
                 old_value = getattr(job_offer, field)
                 setattr(job_offer, field, data[field])
                 updated_count += 1
-                logger.info(f"🔄 [UPDATE_JOB_OFFER] {field}: {old_value} -> {data[field]}")
+                logger.info(f"🐾 [UPDATE_JOB_OFFER] 🔄 {field}: {old_value} -> {data[field]}")
         
         job_offer.updated_at = datetime.utcnow()
         db.session.commit()
         
-        logger.info(f"✅ Offre d'emploi mise à jour par user {user_id}: {job_offer.title} ({updated_count} champs)")
+        logger.info(f"🐾 [UPDATE_JOB_OFFER] ✅ Offre mise à jour: {job_offer.title} ({updated_count} champs)")
         
         return {
             'success': True,
@@ -440,102 +474,58 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur update_job_offer: {e}")
+        logger.error(f"🐾 [UPDATE_JOB_OFFER] ❌ Erreur: {e}")
         traceback.print_exc()
         return {'success': False, 'error': str(e)}
 
 
 def delete_job_offer(job_id: int, user_id: int) -> Dict[str, Any]:
-    """
-    Supprime une offre d'emploi (soft delete en la désactivant).
-    Seul le propriétaire ou un admin peut supprimer l'offre.
-    
-    Args:
-        job_id: ID de l'offre
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        Dictionnaire avec le résultat de l'opération
-    """
+    """Supprime (désactive) une offre d'emploi."""
     try:
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             return {'success': False, 'error': 'Job offer not found'}
         
-        # Vérifier les droits (propriétaire ou admin)
         is_admin = user_id and User.query.get(user_id) and User.query.get(user_id).is_admin
         
         if job_offer.user_id != user_id and not is_admin:
             return {'success': False, 'error': 'Unauthorized to delete this job offer'}
         
-        # Soft delete: désactiver l'offre
         job_offer.is_active = False
         job_offer.updated_at = datetime.utcnow()
         db.session.commit()
         
-        logger.info(f"🗑️ Offre d'emploi désactivée par user {user_id}: {job_offer.title}")
+        logger.info(f"🐾 [DELETE_JOB_OFFER] 🗑️ Offre désactivée: {job_offer.title}")
         
         return {'success': True, 'message': 'Job offer deleted successfully'}
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur delete_job_offer: {e}")
+        logger.error(f"🐾 [DELETE_JOB_OFFER] ❌ Erreur: {e}")
         return {'success': False, 'error': str(e)}
 
 
 def get_job_offer_stats(user_id: int) -> Dict[str, Any]:
-    """
-    Récupère les statistiques des offres d'emploi d'un utilisateur.
-    
-    Args:
-        user_id: ID du recruteur
-    
-    Returns:
-        Dictionnaire avec les statistiques
-    """
+    """Récupère les statistiques des offres d'emploi d'un utilisateur."""
     try:
-        # Toutes les offres
         total_offers = JobOffer.query.filter_by(user_id=user_id).count()
         active_offers = JobOffer.query.filter_by(user_id=user_id, is_active=True).count()
         inactive_offers = JobOffer.query.filter_by(user_id=user_id, is_active=False).count()
         premium_offers = JobOffer.query.filter_by(user_id=user_id, is_premium=True).count()
         
-        # Statistiques des candidatures
-        from sqlalchemy import func
-        
-        # Récupérer les IDs des offres
         offer_ids = db.session.query(JobOffer.id).filter_by(user_id=user_id).subquery()
         
         total_applications = JobApplication.query.filter(
             JobApplication.job_offer_id.in_(offer_ids)
         ).count()
         
-        pending_applications = JobApplication.query.filter(
-            JobApplication.job_offer_id.in_(offer_ids),
-            JobApplication.status == 'pending'
-        ).count()
+        status_counts = {}
+        for status in ['pending', 'reviewed', 'shortlisted', 'rejected', 'hired']:
+            status_counts[status] = JobApplication.query.filter(
+                JobApplication.job_offer_id.in_(offer_ids),
+                JobApplication.status == status
+            ).count()
         
-        reviewed_applications = JobApplication.query.filter(
-            JobApplication.job_offer_id.in_(offer_ids),
-            JobApplication.status == 'reviewed'
-        ).count()
-        
-        shortlisted_applications = JobApplication.query.filter(
-            JobApplication.job_offer_id.in_(offer_ids),
-            JobApplication.status == 'shortlisted'
-        ).count()
-        
-        rejected_applications = JobApplication.query.filter(
-            JobApplication.job_offer_id.in_(offer_ids),
-            JobApplication.status == 'rejected'
-        ).count()
-        
-        hired_applications = JobApplication.query.filter(
-            JobApplication.job_offer_id.in_(offer_ids),
-            JobApplication.status == 'hired'
-        ).count()
-        
-        # Total des vues
         total_views = db.session.query(func.sum(JobOffer.views_count)).filter_by(user_id=user_id).scalar() or 0
         
         return {
@@ -546,43 +536,25 @@ def get_job_offer_stats(user_id: int) -> Dict[str, Any]:
                 'inactive_offers': inactive_offers,
                 'premium_offers': premium_offers,
                 'total_applications': total_applications,
-                'applications_by_status': {
-                    'pending': pending_applications,
-                    'reviewed': reviewed_applications,
-                    'shortlisted': shortlisted_applications,
-                    'rejected': rejected_applications,
-                    'hired': hired_applications
-                },
+                'applications_by_status': status_counts,
                 'total_views': total_views
             }
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_job_offer_stats: {e}")
+        logger.error(f"🐾 [GET_JOB_OFFER_STATS] ❌ Erreur: {e}")
         return {'success': False, 'error': str(e)}
 
 
 # ============================================================
-# FONCTIONS DE GESTION DES CANDIDATURES
+# 🟢 FONCTIONS DE GESTION DES CANDIDATURES
 # ============================================================
 
 def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) -> Dict[str, Any]:
-    """
-    Permet à un utilisateur de postuler à une offre d'emploi.
-    AVEC LOGS DE DÉBOGAGE.
-    
-    Args:
-        user_id: ID du candidat
-        job_id: ID de l'offre
-        cover_letter: Lettre de motivation (optionnelle)
-    
-    Returns:
-        Dictionnaire avec le résultat de l'opération
-    """
-    logger.info(f"📝 [APPLY_TO_JOB] user_id: {user_id}, job_id: {job_id}")
+    """Permet à un utilisateur de postuler à une offre d'emploi."""
+    logger.info(f"🐾 [APPLY_TO_JOB] 📝 user_id: {user_id}, job_id: {job_id}")
     
     try:
-        # Vérifier que l'offre existe et est active
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             return {'success': False, 'error': 'Job offer not found'}
@@ -590,15 +562,12 @@ def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) 
         if not job_offer.is_active:
             return {'success': False, 'error': 'This job offer is no longer active'}
         
-        # Vérifier que l'offre n'est pas expirée
         if job_offer.expiry_date and job_offer.expiry_date < datetime.utcnow():
             return {'success': False, 'error': 'This job offer has expired'}
         
-        # Vérifier que l'utilisateur ne postule pas à sa propre offre
         if job_offer.user_id == user_id:
             return {'success': False, 'error': 'You cannot apply to your own job offer'}
         
-        # Vérifier si l'utilisateur a déjà postulé
         existing_application = JobApplication.query.filter_by(
             user_id=user_id,
             job_offer_id=job_id
@@ -607,7 +576,6 @@ def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) 
         if existing_application:
             return {'success': False, 'error': 'You have already applied to this job'}
         
-        # Créer la candidature
         application = JobApplication(
             user_id=user_id,
             job_offer_id=job_id,
@@ -617,17 +585,11 @@ def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) 
         )
         
         db.session.add(application)
-        
-        # Incrémenter le compteur de candidatures de l'offre
         job_offer.increment_applications()
-        
         db.session.commit()
         
-        logger.info(f"📝 Candidature déposée par user {user_id} pour l'offre {job_id}")
+        logger.info(f"🐾 [APPLY_TO_JOB] ✅ Candidature déposée: {application.id}")
         
-        # ============================================================
-        # CRÉER UNE NOTIFICATION POUR LE RECRUTEUR
-        # ============================================================
         try:
             candidate = User.query.get(user_id)
             create_notification(
@@ -644,9 +606,8 @@ def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) 
                     'application_id': application.id
                 }
             )
-            logger.info(f"🔔 Notification envoyée au recruteur {job_offer.user_id}")
         except Exception as notif_error:
-            logger.warning(f"⚠️ Erreur création notification candidature: {notif_error}")
+            logger.warning(f"🐾 [APPLY_TO_JOB] ⚠️ Erreur notification: {notif_error}")
         
         return {
             'success': True,
@@ -656,29 +617,18 @@ def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) 
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur apply_to_job: {e}")
+        logger.error(f"🐾 [APPLY_TO_JOB] ❌ Erreur: {e}")
         traceback.print_exc()
         return {'success': False, 'error': str(e)}
 
 
 def get_application(application_id: int, user_id: int) -> Dict[str, Any]:
-    """
-    Récupère les détails d'une candidature.
-    Le recruteur peut voir tous les détails, le candidat uniquement ses propres candidatures.
-    
-    Args:
-        application_id: ID de la candidature
-        user_id: ID de l'utilisateur connecté
-    
-    Returns:
-        Dictionnaire avec les détails de la candidature
-    """
+    """Récupère les détails d'une candidature."""
     try:
         application = JobApplication.query.get(application_id)
         if not application:
             return {'success': False, 'error': 'Application not found'}
         
-        # Vérifier les droits
         job_offer = JobOffer.query.get(application.job_offer_id)
         is_recruiter = job_offer and job_offer.user_id == user_id
         is_candidate = application.user_id == user_id
@@ -692,34 +642,20 @@ def get_application(application_id: int, user_id: int) -> Dict[str, Any]:
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_application: {e}")
+        logger.error(f"🐾 [GET_APPLICATION] ❌ Erreur: {e}")
         return {'success': False, 'error': str(e)}
 
 
 def get_applications_for_job(job_id: int, user_id: int, page: int = 1, per_page: int = 20) -> Dict[str, Any]:
-    """
-    Récupère toutes les candidatures pour une offre d'emploi.
-    Seul le recruteur peut voir les candidatures.
-    
-    Args:
-        job_id: ID de l'offre
-        user_id: ID de l'utilisateur connecté
-        page: Numéro de page
-        per_page: Nombre de résultats par page
-    
-    Returns:
-        Dictionnaire avec les résultats et pagination
-    """
+    """Récupère toutes les candidatures pour une offre d'emploi."""
     try:
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             return {'success': False, 'error': 'Job offer not found'}
         
-        # Vérifier que l'utilisateur est le recruteur
         if job_offer.user_id != user_id:
             return {'success': False, 'error': 'Unauthorized to view applications'}
         
-        # Récupérer les candidatures
         query = JobApplication.query.filter_by(job_offer_id=job_id)
         total = query.count()
         offset = (page - 1) * per_page
@@ -732,7 +668,6 @@ def get_applications_for_job(job_id: int, user_id: int, page: int = 1, per_page:
         
         total_pages = (total + per_page - 1) // per_page if total > 0 else 1
         
-        # Statistiques des statuts
         status_counts = {}
         for status in ['pending', 'reviewed', 'shortlisted', 'rejected', 'hired']:
             status_counts[status] = JobApplication.query.filter_by(
@@ -755,22 +690,12 @@ def get_applications_for_job(job_id: int, user_id: int, page: int = 1, per_page:
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_applications_for_job: {e}")
+        logger.error(f"🐾 [GET_APPLICATIONS_FOR_JOB] ❌ Erreur: {e}")
         return {'success': False, 'error': str(e)}
 
 
 def get_user_applications(user_id: int, page: int = 1, per_page: int = 20) -> Dict[str, Any]:
-    """
-    Récupère toutes les candidatures d'un utilisateur.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        page: Numéro de page
-        per_page: Nombre de résultats par page
-    
-    Returns:
-        Dictionnaire avec les résultats et pagination
-    """
+    """Récupère toutes les candidatures d'un utilisateur."""
     try:
         query = JobApplication.query.filter_by(user_id=user_id)
         total = query.count()
@@ -784,7 +709,6 @@ def get_user_applications(user_id: int, page: int = 1, per_page: int = 20) -> Di
         
         total_pages = (total + per_page - 1) // per_page if total > 0 else 1
         
-        # Statistiques des statuts
         status_counts = {}
         for status in ['pending', 'reviewed', 'shortlisted', 'rejected', 'hired']:
             status_counts[status] = JobApplication.query.filter_by(
@@ -807,7 +731,7 @@ def get_user_applications(user_id: int, page: int = 1, per_page: int = 20) -> Di
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_user_applications: {e}")
+        logger.error(f"🐾 [GET_USER_APPLICATIONS] ❌ Erreur: {e}")
         return {'success': False, 'error': str(e)}
 
 
@@ -817,45 +741,25 @@ def update_application_status(
     new_status: str,
     recruiter_notes: Optional[str] = None
 ) -> Dict[str, Any]:
-    """
-    Met à jour le statut d'une candidature.
-    Seul le recruteur peut modifier le statut.
-    
-    Args:
-        application_id: ID de la candidature
-        user_id: ID de l'utilisateur (recruteur)
-        new_status: Nouveau statut (pending, reviewed, shortlisted, rejected, hired)
-        recruiter_notes: Notes du recruteur (optionnelles)
-    
-    Returns:
-        Dictionnaire avec le résultat de l'opération
-    """
+    """Met à jour le statut d'une candidature."""
     try:
         application = JobApplication.query.get(application_id)
         if not application:
             return {'success': False, 'error': 'Application not found'}
         
-        # Vérifier que l'utilisateur est le recruteur
         job_offer = JobOffer.query.get(application.job_offer_id)
         if not job_offer or job_offer.user_id != user_id:
             return {'success': False, 'error': 'Unauthorized to update this application'}
         
-        # Valider le statut
         allowed_statuses = ['pending', 'reviewed', 'shortlisted', 'rejected', 'hired']
         if new_status not in allowed_statuses:
             return {'success': False, 'error': f'Invalid status. Must be one of: {", ".join(allowed_statuses)}'}
         
-        # Sauvegarder l'ancien statut pour la notification
         old_status = application.status
-        
-        # Mettre à jour
         application.update_status(new_status, recruiter_notes)
         
-        logger.info(f"🔄 Statut de candidature {application_id} mis à jour: {old_status} -> {new_status}")
+        logger.info(f"🐾 [UPDATE_APPLICATION_STATUS] 🔄 {application_id}: {old_status} -> {new_status}")
         
-        # ============================================================
-        # CRÉER UNE NOTIFICATION POUR LE CANDIDAT
-        # ============================================================
         try:
             status_messages = {
                 'reviewed': '📋 Votre candidature est en cours d\'examen',
@@ -880,9 +784,8 @@ def update_application_status(
                         'new_status': new_status
                     }
                 )
-                logger.info(f"🔔 Notification envoyée au candidat {application.user_id}")
         except Exception as notif_error:
-            logger.warning(f"⚠️ Erreur création notification statut: {notif_error}")
+            logger.warning(f"🐾 [UPDATE_APPLICATION_STATUS] ⚠️ Erreur notification: {notif_error}")
         
         return {
             'success': True,
@@ -891,73 +794,48 @@ def update_application_status(
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur update_application_status: {e}")
+        logger.error(f"🐾 [UPDATE_APPLICATION_STATUS] ❌ Erreur: {e}")
         return {'success': False, 'error': str(e)}
 
 
 def withdraw_application(application_id: int, user_id: int) -> Dict[str, Any]:
-    """
-    Permet à un candidat de retirer sa candidature.
-    
-    Args:
-        application_id: ID de la candidature
-        user_id: ID de l'utilisateur (candidat)
-    
-    Returns:
-        Dictionnaire avec le résultat de l'opération
-    """
+    """Permet à un candidat de retirer sa candidature."""
     try:
         application = JobApplication.query.get(application_id)
         if not application:
             return {'success': False, 'error': 'Application not found'}
         
-        # Vérifier que l'utilisateur est le candidat
         if application.user_id != user_id:
             return {'success': False, 'error': 'Unauthorized to withdraw this application'}
         
-        # Vérifier que la candidature est en attente
         if application.status != 'pending':
             return {'success': False, 'error': 'Cannot withdraw a reviewed application'}
         
-        # Supprimer la candidature
         db.session.delete(application)
         
-        # Décrémenter le compteur de candidatures de l'offre
         job_offer = JobOffer.query.get(application.job_offer_id)
         if job_offer and job_offer.applications_count > 0:
             job_offer.applications_count -= 1
         
         db.session.commit()
         
-        logger.info(f"🗑️ Candidature {application_id} retirée par user {user_id}")
+        logger.info(f"🐾 [WITHDRAW_APPLICATION] 🗑️ Candidature {application_id} retirée")
         
         return {'success': True, 'message': 'Application withdrawn successfully'}
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur withdraw_application: {e}")
+        logger.error(f"🐾 [WITHDRAW_APPLICATION] ❌ Erreur: {e}")
         return {'success': False, 'error': str(e)}
 
 
 # ============================================================
-# FONCTIONS ADMINISTRATIVES
+# 🟢 FONCTIONS ADMINISTRATIVES
 # ============================================================
 
 def get_all_applications_admin(admin_user_id: int, page: int = 1, per_page: int = 20) -> Dict[str, Any]:
-    """
-    Récupère toutes les candidatures pour l'admin.
-    Seul un administrateur peut accéder à cette fonction.
-    
-    Args:
-        admin_user_id: ID de l'admin
-        page: Numéro de page
-        per_page: Nombre de résultats par page
-    
-    Returns:
-        Dictionnaire avec les résultats et pagination
-    """
+    """Récupère toutes les candidatures pour l'admin."""
     try:
-        # Vérifier que l'utilisateur est admin
         user = User.query.get(admin_user_id)
         if not user or not user.is_admin:
             return {'success': False, 'error': 'Unauthorized'}
@@ -988,24 +866,13 @@ def get_all_applications_admin(admin_user_id: int, page: int = 1, per_page: int 
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_all_applications_admin: {e}")
+        logger.error(f"🐾 [GET_ALL_APPLICATIONS_ADMIN] ❌ Erreur: {e}")
         return {'success': False, 'error': str(e)}
 
 
 def toggle_job_offer_premium(job_id: int, admin_user_id: int) -> Dict[str, Any]:
-    """
-    Active ou désactive le statut premium d'une offre.
-    Seul un administrateur peut modifier ce statut.
-    
-    Args:
-        job_id: ID de l'offre
-        admin_user_id: ID de l'admin
-    
-    Returns:
-        Dictionnaire avec le résultat de l'opération
-    """
+    """Active ou désactive le statut premium d'une offre."""
     try:
-        # Vérifier que l'utilisateur est admin
         user = User.query.get(admin_user_id)
         if not user or not user.is_admin:
             return {'success': False, 'error': 'Unauthorized'}
@@ -1019,7 +886,7 @@ def toggle_job_offer_premium(job_id: int, admin_user_id: int) -> Dict[str, Any]:
         db.session.commit()
         
         status = "activé" if job_offer.is_premium else "désactivé"
-        logger.info(f"👑 Statut premium {status} pour l'offre {job_id} par admin {admin_user_id}")
+        logger.info(f"🐾 [TOGGLE_JOB_OFFER_PREMIUM] 👑 Premium {status}: {job_id}")
         
         return {
             'success': True,
@@ -1029,27 +896,17 @@ def toggle_job_offer_premium(job_id: int, admin_user_id: int) -> Dict[str, Any]:
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur toggle_job_offer_premium: {e}")
+        logger.error(f"🐾 [TOGGLE_JOB_OFFER_PREMIUM] ❌ Erreur: {e}")
         return {'success': False, 'error': str(e)}
 
 
 def get_job_offer_analytics(admin_user_id: int) -> Dict[str, Any]:
-    """
-    Récupère les statistiques globales des offres d'emploi pour l'admin.
-    
-    Args:
-        admin_user_id: ID de l'admin
-    
-    Returns:
-        Dictionnaire avec les statistiques globales
-    """
+    """Récupère les statistiques globales des offres d'emploi pour l'admin."""
     try:
-        # Vérifier que l'utilisateur est admin
         user = User.query.get(admin_user_id)
         if not user or not user.is_admin:
             return {'success': False, 'error': 'Unauthorized'}
         
-        # Statistiques des offres
         total_offers = JobOffer.query.count()
         active_offers = JobOffer.query.filter_by(is_active=True).count()
         inactive_offers = JobOffer.query.filter_by(is_active=False).count()
@@ -1059,14 +916,12 @@ def get_job_offer_analytics(admin_user_id: int) -> Dict[str, Any]:
             JobOffer.is_active == True
         ).count()
         
-        # Statistiques des candidatures
         total_applications = JobApplication.query.count()
         
         applications_by_status = {}
         for status in ['pending', 'reviewed', 'shortlisted', 'rejected', 'hired']:
             applications_by_status[status] = JobApplication.query.filter_by(status=status).count()
         
-        # Top 5 des recruteurs
         top_recruiters = db.session.query(
             JobOffer.user_id,
             User.name,
@@ -1075,13 +930,11 @@ def get_job_offer_analytics(admin_user_id: int) -> Dict[str, Any]:
             JobOffer.user_id, User.name
         ).order_by(desc('offers_count')).limit(5).all()
         
-        # Top 5 des entreprises
         top_companies = db.session.query(
             JobOffer.company_name,
             func.count(JobOffer.id).label('offers_count')
         ).group_by(JobOffer.company_name).order_by(desc('offers_count')).limit(5).all()
         
-        # Total des vues
         total_views = db.session.query(func.sum(JobOffer.views_count)).scalar() or 0
         
         return {
@@ -1116,16 +969,15 @@ def get_job_offer_analytics(admin_user_id: int) -> Dict[str, Any]:
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_job_offer_analytics: {e}")
+        logger.error(f"🐾 [GET_JOB_OFFER_ANALYTICS] ❌ Erreur: {e}")
         return {'success': False, 'error': str(e)}
 
 
 # ============================================================
-# FONCTIONS UTILITAIRES
+# 🟢 FONCTIONS UTILITAIRES
 # ============================================================
 
 def get_work_model_options() -> List[Dict[str, str]]:
-    """Retourne les options de modèle de travail pour le frontend."""
     return [
         {'value': 'On-site', 'label': 'On-site'},
         {'value': 'Remote', 'label': 'Remote'},
@@ -1134,7 +986,6 @@ def get_work_model_options() -> List[Dict[str, str]]:
 
 
 def get_job_type_options() -> List[Dict[str, str]]:
-    """Retourne les options de type de contrat pour le frontend."""
     return [
         {'value': 'Full-time', 'label': 'Full-time'},
         {'value': 'Part-time', 'label': 'Part-time'},
@@ -1145,7 +996,6 @@ def get_job_type_options() -> List[Dict[str, str]]:
 
 
 def get_application_status_options() -> List[Dict[str, str]]:
-    """Retourne les options de statut de candidature pour le frontend."""
     return [
         {'value': 'pending', 'label': 'Pending', 'color': '#f59e0b'},
         {'value': 'reviewed', 'label': 'Reviewed', 'color': '#3b82f6'},
@@ -1156,7 +1006,6 @@ def get_application_status_options() -> List[Dict[str, str]]:
 
 
 def get_salary_currency_options() -> List[Dict[str, str]]:
-    """Retourne les options de devise pour le frontend."""
     return [
         {'value': 'USD', 'label': '$ USD'},
         {'value': 'EUR', 'label': '€ EUR'},
