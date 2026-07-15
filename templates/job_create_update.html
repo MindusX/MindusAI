@@ -161,6 +161,112 @@
         }
         .form-error.visible { display:block; }
 
+        /* ===== Company Autocomplete ===== */
+        .company-autocomplete-container {
+            position:relative;
+        }
+        .company-autocomplete-container .form-input {
+            padding-right:2.5rem;
+        }
+        .company-autocomplete-container .clear-btn {
+            position:absolute;
+            right:0.75rem;
+            top:50%;
+            transform:translateY(-50%);
+            background:none;
+            border:none;
+            color:#9ca3af;
+            cursor:pointer;
+            font-size:1.25rem;
+            padding:0 0.25rem;
+            display:none;
+        }
+        .company-autocomplete-container .clear-btn.visible {
+            display:block;
+        }
+        .company-autocomplete-container .clear-btn:hover {
+            color:#ef4444;
+        }
+        .company-suggestions {
+            position:absolute;
+            top:100%;
+            left:0;
+            right:0;
+            background:white;
+            border:1px solid #d1d5db;
+            border-top:none;
+            border-radius:0 0 0.5rem 0.5rem;
+            max-height:200px;
+            overflow-y:auto;
+            z-index:50;
+            display:none;
+            box-shadow:0 4px 12px rgba(0,0,0,0.1);
+        }
+        .company-suggestions.show {
+            display:block;
+        }
+        .company-suggestions .suggestion-item {
+            padding:0.5rem 0.75rem;
+            cursor:pointer;
+            transition:background 0.15s;
+            font-size:0.875rem;
+            color:#1f2937;
+            display:flex;
+            align-items:center;
+            gap:0.5rem;
+            border-bottom:1px solid #f3f4f6;
+        }
+        .company-suggestions .suggestion-item:hover {
+            background:#f3f4f6;
+        }
+        .company-suggestions .suggestion-item .company-icon {
+            width:24px;
+            height:24px;
+            border-radius:4px;
+            background:#e5e7eb;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:10px;
+            font-weight:600;
+            color:#6b7280;
+            flex-shrink:0;
+        }
+        .company-suggestions .suggestion-item .company-name {
+            font-weight:500;
+        }
+        .company-suggestions .suggestion-item .company-industry {
+            font-size:0.7rem;
+            color:#6b7280;
+            margin-left:auto;
+        }
+        .company-suggestions .no-results {
+            padding:0.75rem;
+            text-align:center;
+            color:#9ca3af;
+            font-size:0.875rem;
+        }
+        .company-suggestions .loading-suggestions {
+            padding:0.75rem;
+            text-align:center;
+            color:#6b7280;
+            font-size:0.875rem;
+        }
+        .company-suggestions .loading-suggestions .spinner {
+            display:inline-block;
+            width:16px;
+            height:16px;
+            border:2px solid #e5e7eb;
+            border-top-color:#3b82f6;
+            border-radius:50%;
+            animation:spin 0.8s linear infinite;
+            margin-right:0.5rem;
+            vertical-align:middle;
+        }
+        @keyframes spin {
+            to { transform:rotate(360deg); }
+        }
+
         .tag-input-container {
             display:flex;
             flex-wrap:wrap;
@@ -494,6 +600,8 @@
             .bottom-nav a i { width:20px; height:20px; }
             .sidebar { width:290px; right:-310px; padding:0.75rem 0.5rem; }
             .top-navbar .search-container { max-width:100px; }
+            .company-suggestions .suggestion-item { font-size:0.8rem; padding:0.4rem 0.6rem; }
+            .company-suggestions .suggestion-item .company-industry { display:none; }
         }
     </style>
 </head>
@@ -713,8 +821,13 @@
                         <label class="form-label" for="companyName">
                             Company Name <span class="required">*</span>
                         </label>
-                        <input type="text" id="companyName" class="form-input" placeholder="e.g. Mindus Forge" required />
+                        <div class="company-autocomplete-container">
+                            <input type="text" id="companyName" class="form-input" placeholder="Start typing company name..." required autocomplete="off" />
+                            <button type="button" id="clearCompanyBtn" class="clear-btn" title="Clear">✕</button>
+                            <div id="companySuggestions" class="company-suggestions"></div>
+                        </div>
                         <div class="form-error" id="companyNameError">Company name is required</div>
+                        <p class="form-help text-xs text-gray-400 mt-1">Start typing to see suggestions from our database</p>
                     </div>
                 </div>
 
@@ -930,9 +1043,116 @@
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-    JAVASCRIPT COMPLET AVEC CORRECTIONS
+    JAVASCRIPT COMPLET AVEC AUTOCOMPLÉTION ENTREPRISES
     ============================================================ -->
     <script>
+        // ============================================================
+        // LISTE DES ENTREPRISES DU MONDE (TOP 500+)
+        // ============================================================
+        const COMPANIES = [
+            // Tech / IT
+            'Google', 'Alphabet', 'Microsoft', 'Apple', 'Amazon', 'Meta', 'Facebook', 'Netflix',
+            'Tesla', 'SpaceX', 'OpenAI', 'Anthropic', 'DeepMind', 'Nvidia', 'AMD', 'Intel',
+            'IBM', 'Oracle', 'Salesforce', 'SAP', 'Adobe', 'Cisco', 'Dell', 'HP', 'Hewlett Packard',
+            'Accenture', 'Infosys', 'TCS', 'Wipro', 'Capgemini', 'DXC Technology', 'Cognizant',
+            'Twitter', 'X', 'Snap', 'Pinterest', 'Reddit', 'Discord', 'Slack', 'Zoom', 'Teams',
+            'Spotify', 'Airbnb', 'Uber', 'Lyft', 'DoorDash', 'Instacart', 'Stripe', 'Square', 'Block',
+            'PayPal', 'Venmo', 'Coinbase', 'Binance', 'Ripple', 'Chainlink', 'Ethereum',
+            'GitHub', 'GitLab', 'Bitbucket', 'Atlassian', 'Jira', 'Confluence', 'Trello',
+            'MongoDB', 'Elastic', 'Snowflake', 'Datadog', 'Splunk', 'New Relic', 'Dynatrace',
+            'Palantir', 'Snowflake', 'Databricks', 'Confluent', 'Kafka', 'Redis', 'Neo4j',
+            'Docker', 'Kubernetes', 'Hashicorp', 'Terraform', 'Vault', 'Nomad', 'Consul',
+            'Cloudflare', 'Fastly', 'Akamai', 'Netlify', 'Vercel', 'Heroku', 'DigitalOcean',
+            'Rackspace', 'Linode', 'OVHcloud', 'Scaleway', 'Hetzner',
+            
+            // Énergie / Industriels
+            'TotalEnergies', 'Shell', 'BP', 'ExxonMobil', 'Chevron', 'ConocoPhillips',
+            'Gazprom', 'Rosneft', 'Saudi Aramco', 'Petrobras', 'Petronas', 'Equinor',
+            'Engie', 'EDF', 'Enel', 'Iberdrola', 'Duke Energy', 'National Grid',
+            'Siemens', 'General Electric', 'Schneider Electric', 'ABB', 'Emerson', 'Rockwell',
+            'Caterpillar', 'Deere', 'CNH Industrial', 'Komatsu', 'Volvo', 'Scania',
+            'Tesla', 'Rivian', 'Lucid', 'Nio', 'Xpeng', 'BYD', 'Hyundai', 'Kia',
+            'Toyota', 'Honda', 'Nissan', 'Mitsubishi', 'Subaru', 'Mazda', 'Suzuki',
+            'Ford', 'GM', 'Stellantis', 'BMW', 'Mercedes', 'Audi', 'Porsche', 'Volkswagen',
+            
+            // Finance / Banques
+            'JPMorgan Chase', 'Bank of America', 'Wells Fargo', 'Citigroup', 'Goldman Sachs',
+            'Morgan Stanley', 'HSBC', 'Barclays', 'Deutsche Bank', 'UBS', 'Credit Suisse',
+            'BNP Paribas', 'Societe Generale', 'Crédit Agricole', 'Natixis', 'Saxo Bank',
+            'Standard Chartered', 'RBC', 'TD Bank', 'Scotiabank', 'BMO', 'CIBC',
+            'BlackRock', 'Vanguard', 'State Street', 'Fidelity', 'PIMCO', 'Amundi',
+            'Mastercard', 'Visa', 'American Express', 'Discover', 'Capital One',
+            
+            // Télécoms
+            'AT&T', 'Verizon', 'T-Mobile', 'Sprint', 'Orange', 'Vodafone', 'Telefonica',
+            'Deutsche Telekom', 'BT Group', 'NTT', 'SoftBank', 'KDDI', 'China Mobile',
+            'Reliance Jio', 'Airtel', 'Etisalat', 'du', 'Zain', 'Ooredoo',
+            'Comcast', 'Charter Communications', 'Cox Communications', 'Rogers', 'Telus',
+            
+            // Santé / Pharma
+            'Pfizer', 'Moderna', 'BioNTech', 'Johnson & Johnson', 'Merck', 'Novartis',
+            'Roche', 'GSK', 'Sanofi', 'AstraZeneca', 'Bayer', 'Bristol Myers Squibb',
+            'Eli Lilly', 'AbbVie', 'Amgen', 'Gilead', 'Regeneron', 'Vertex',
+            'UnitedHealth', 'CVS Health', 'Cigna', 'Humana', 'Kaiser Permanente',
+            'Mayo Clinic', 'Cleveland Clinic', 'Johns Hopkins', 'HCA Healthcare',
+            
+            // Retail / E-commerce
+            'Walmart', 'Target', 'Costco', 'Kroger', 'Home Depot', 'Lowe\'s',
+            'Amazon', 'Alibaba', 'JD.com', 'Pinduoduo', 'MercadoLibre', 'Shopify',
+            'Carrefour', 'Tesco', 'Sainsbury\'s', 'Asda', 'Aldi', 'Lidl',
+            'IKEA', 'Wayfair', 'Etsy', 'Zalando', 'ASOS', 'Boohoo',
+            'LVMH', 'Kering', 'Richemont', 'Hermès', 'Chanel', 'Dior',
+            'Nike', 'Adidas', 'Puma', 'Under Armour', 'Lululemon',
+            
+            // Média / Divertissement
+            'Disney', 'Warner Bros', 'Paramount', 'Sony', 'NBCUniversal', 'ViacomCBS',
+            'BBC', 'CNN', 'Fox News', 'Sky', 'Comcast', 'Charter', 'Liberty Media',
+            'Netflix', 'Amazon Studios', 'Apple TV+', 'HBO', 'Hulu', 'Peacock',
+            'Spotify', 'Apple Music', 'Amazon Music', 'Tencent Music', 'SoundCloud',
+            'Activision Blizzard', 'Electronic Arts', 'Take-Two', 'Ubisoft', 'Nintendo',
+            'Sony Interactive', 'Microsoft Gaming', 'Valve', 'Epic Games', 'Steam',
+            
+            // Alimentation / Boissons
+            'Nestlé', 'PepsiCo', 'Coca-Cola', 'Kraft Heinz', 'Mondelez', 'Mars',
+            'Unilever', 'Procter & Gamble', 'Danone', 'Lactalis', 'Fonterra',
+            'Tyson Foods', 'Cargill', 'Archer Daniels Midland', 'JBS',
+            'Anheuser-Busch', 'Heineken', 'Carlsberg', 'Diageo', 'Pernod Ricard',
+            'Starbucks', 'McDonald\'s', 'KFC', 'Pizza Hut', 'Domino\'s', 'Subway',
+            
+            // Aéronautique / Transport
+            'Boeing', 'Airbus', 'Embraer', 'Bombardier', 'Lockheed Martin',
+            'Northrop Grumman', 'Raytheon', 'United Technologies', 'Honeywell',
+            'Delta', 'American Airlines', 'United Airlines', 'Lufthansa', 'Air France',
+            'British Airways', 'Qantas', 'Emirates', 'Etihad', 'Qatar Airways',
+            'Singapore Airlines', 'Cathay Pacific', 'Air New Zealand',
+            'FedEx', 'UPS', 'DHL', 'La Poste', 'Royal Mail', 'USPS',
+            
+            // Consulting / Services
+            'McKinsey', 'BCG', 'Bain & Company', 'Deloitte', 'PwC', 'EY', 'KPMG',
+            'BDO', 'Grant Thornton', 'RSM', 'Mazars', 'Baker Tilly', 'Crowe',
+            'IBM Consulting', 'Accenture Strategy', 'Capgemini Invent',
+            
+            // Immobilier / Construction
+            'Brookfield', 'Blackstone', 'CBRE', 'JLL', 'Colliers', 'Savills',
+            'Vinci', 'Bouygues', 'Eiffage', 'Skanska', 'Balfour Beatty',
+            'Lendlease', 'Mirvac', 'Stockland', 'Frasers', 'Lendlease',
+            
+            // Automobile (supplément)
+            'Bosch', 'Continental', 'ZF', 'Valeo', 'Denso', 'Aisin', 'Hella',
+            
+            // Éducation / Recherche
+            'Coursera', 'Udemy', 'Udacity', 'edX', 'Khan Academy', 'Duolingo',
+            'Pearson', 'McGraw-Hill', 'Cengage', 'Wiley', 'Elsevier',
+            
+            // Autres
+            '3M', 'Johnson Controls', 'Carrier', 'Trane', 'Ingersoll Rand',
+            'Michelin', 'Bridgestone', 'Goodyear', 'Continental Tires',
+            'Samsung', 'LG', 'Sony', 'Panasonic', 'Toshiba', 'Sharp',
+            'Xiaomi', 'Huawei', 'Lenovo', 'Acer', 'Asus', 'MSI',
+            'Canon', 'Nikon', 'Fujifilm', 'Ricoh', 'Xerox',
+            'Oracle', 'SAP', 'Workday', 'ServiceNow', 'UiPath'
+        ];
+
         // ============================================================
         // CONFIGURATION
         // ============================================================
@@ -944,6 +1164,10 @@
         let responsibilities = [];
         let requirements = [];
         let benefits = [];
+
+        // Company autocomplete
+        let selectedCompany = '';
+        let companySuggestionsTimeout = null;
 
         // ============================================================
         // SIDEBAR FUNCTIONS
@@ -1024,6 +1248,204 @@
         }
 
         // ============================================================
+        // 🆕 COMPANY AUTOCOMPLETE
+        // ============================================================
+        function initCompanyAutocomplete() {
+            const input = document.getElementById('companyName');
+            const suggestionsContainer = document.getElementById('companySuggestions');
+            const clearBtn = document.getElementById('clearCompanyBtn');
+
+            // Filtrer les entreprises en fonction de la saisie
+            function filterCompanies(query) {
+                if (!query || query.length < 1) return [];
+                const lowerQuery = query.toLowerCase();
+                return COMPANIES
+                    .filter(company => company.toLowerCase().includes(lowerQuery))
+                    .slice(0, 15); // Limiter à 15 résultats
+            }
+
+            // Afficher les suggestions
+            function showSuggestions(suggestions, query) {
+                suggestionsContainer.innerHTML = '';
+                suggestionsContainer.classList.add('show');
+
+                if (suggestions.length === 0) {
+                    suggestionsContainer.innerHTML = `
+                        <div class="no-results">
+                            <span>No company found. Press Enter to use "<strong>${escapeHtml(query)}</strong>"</span>
+                        </div>
+                    `;
+                    return;
+                }
+
+                suggestions.forEach(company => {
+                    const item = document.createElement('div');
+                    item.className = 'suggestion-item';
+                    
+                    // Mettre en évidence la partie correspondante
+                    const lowerQuery = query.toLowerCase();
+                    const index = company.toLowerCase().indexOf(lowerQuery);
+                    let displayName = company;
+                    if (index !== -1) {
+                        const before = company.substring(0, index);
+                        const match = company.substring(index, index + query.length);
+                        const after = company.substring(index + query.length);
+                        displayName = `${before}<strong>${match}</strong>${after}`;
+                    }
+
+                    // Première lettre pour l'icône
+                    const initial = company.charAt(0).toUpperCase();
+                    
+                    item.innerHTML = `
+                        <span class="company-icon">${initial}</span>
+                        <span class="company-name">${displayName}</span>
+                        <span class="company-industry">🏢</span>
+                    `;
+                    
+                    item.addEventListener('click', function() {
+                        selectCompany(company);
+                    });
+                    
+                    // Navigation au clavier
+                    item.setAttribute('data-value', company);
+                    suggestionsContainer.appendChild(item);
+                });
+            }
+
+            // Sélectionner une entreprise
+            function selectCompany(company) {
+                input.value = company;
+                selectedCompany = company;
+                suggestionsContainer.classList.remove('show');
+                clearBtn.classList.add('visible');
+                input.classList.remove('error');
+                document.getElementById('companyNameError').classList.remove('visible');
+                
+                // Déclencher l'événement change pour la validation
+                const event = new Event('change', { bubbles: true });
+                input.dispatchEvent(event);
+            }
+
+            // Gérer la saisie
+            input.addEventListener('input', function(e) {
+                const query = this.value.trim();
+                
+                // Afficher le bouton clear si il y a du texte
+                if (query.length > 0) {
+                    clearBtn.classList.add('visible');
+                } else {
+                    clearBtn.classList.remove('visible');
+                    suggestionsContainer.classList.remove('show');
+                    return;
+                }
+
+                // Vider le timeout précédent
+                clearTimeout(companySuggestionsTimeout);
+
+                // Si le texte correspond exactement à une entreprise sélectionnée
+                if (COMPANIES.includes(query)) {
+                    selectedCompany = query;
+                    suggestionsContainer.classList.remove('show');
+                    return;
+                }
+
+                // Rechercher les suggestions
+                companySuggestionsTimeout = setTimeout(() => {
+                    const suggestions = filterCompanies(query);
+                    showSuggestions(suggestions, query);
+                }, 150);
+            });
+
+            // Gérer la touche Entrée
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const query = this.value.trim();
+                    
+                    if (query.length > 0) {
+                        // Vérifier si une suggestion est sélectionnée via la souris
+                        const selectedSuggestion = suggestionsContainer.querySelector('.suggestion-item:hover');
+                        if (selectedSuggestion) {
+                            selectCompany(selectedSuggestion.getAttribute('data-value'));
+                            return;
+                        }
+                        
+                        // Sinon, utiliser le texte saisi
+                        selectCompany(query);
+                    }
+                }
+
+                // Navigation au clavier
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const items = suggestionsContainer.querySelectorAll('.suggestion-item');
+                    if (items.length === 0) return;
+                    
+                    let currentIndex = -1;
+                    items.forEach((item, index) => {
+                        if (item.classList.contains('hover')) {
+                            currentIndex = index;
+                            item.classList.remove('hover');
+                        }
+                    });
+                    
+                    let newIndex = e.key === 'ArrowDown' ? currentIndex + 1 : currentIndex - 1;
+                    if (newIndex < 0) newIndex = items.length - 1;
+                    if (newIndex >= items.length) newIndex = 0;
+                    
+                    items[newIndex].classList.add('hover');
+                    items[newIndex].scrollIntoView({ block: 'nearest' });
+                }
+
+                if (e.key === 'Escape') {
+                    suggestionsContainer.classList.remove('show');
+                }
+            });
+
+            // Gérer la perte de focus
+            input.addEventListener('blur', function(e) {
+                setTimeout(() => {
+                    suggestionsContainer.classList.remove('show');
+                }, 200);
+            });
+
+            // Gérer le focus
+            input.addEventListener('focus', function(e) {
+                const query = this.value.trim();
+                if (query.length > 0 && !COMPANIES.includes(query)) {
+                    const suggestions = filterCompanies(query);
+                    if (suggestions.length > 0) {
+                        showSuggestions(suggestions, query);
+                    }
+                }
+            });
+
+            // Effacer le champ
+            clearBtn.addEventListener('click', function() {
+                input.value = '';
+                selectedCompany = '';
+                suggestionsContainer.classList.remove('show');
+                clearBtn.classList.remove('visible');
+                input.focus();
+            });
+
+            // Fermer les suggestions en cliquant ailleurs
+            document.addEventListener('click', function(e) {
+                const container = document.querySelector('.company-autocomplete-container');
+                if (container && !container.contains(e.target)) {
+                    suggestionsContainer.classList.remove('show');
+                }
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ============================================================
         // TAG INPUT FUNCTIONS
         // ============================================================
         function setupTagInput(inputId, containerId, tagsId, storage) {
@@ -1034,11 +1456,10 @@
             function renderTags() {
                 tagsContainer.innerHTML = storage.map((tag, index) => `
                     <span class="tag-item">
-                        ${tag}
+                        ${escapeHtml(tag)}
                         <span class="tag-remove" onclick="removeTag(${index}, '${storage === responsibilities ? 'responsibilities' : storage === requirements ? 'requirements' : 'benefits'}')">×</span>
                     </span>
                 `).join('');
-                // Mettre à jour la hauteur du container
                 container.style.minHeight = storage.length > 0 ? '48px' : '48px';
             }
 
@@ -1050,13 +1471,11 @@
                         storage.push(value);
                         this.value = '';
                         renderTags();
-                        // Focus reste sur l'input
                         this.focus();
                     }
                 }
             });
 
-            // Permettre la suppression avec Backspace quand l'input est vide
             input.addEventListener('keydown', function(e) {
                 if (e.key === 'Backspace' && this.value === '' && storage.length > 0) {
                     storage.pop();
@@ -1085,7 +1504,7 @@
                 const container = document.getElementById('responsibilitiesTags');
                 container.innerHTML = responsibilities.map((tag, index) => `
                     <span class="tag-item">
-                        ${tag}
+                        ${escapeHtml(tag)}
                         <span class="tag-remove" onclick="removeTag(${index}, 'responsibilities')">×</span>
                     </span>
                 `).join('');
@@ -1093,7 +1512,7 @@
                 const container = document.getElementById('requirementsTags');
                 container.innerHTML = requirements.map((tag, index) => `
                     <span class="tag-item">
-                        ${tag}
+                        ${escapeHtml(tag)}
                         <span class="tag-remove" onclick="removeTag(${index}, 'requirements')">×</span>
                     </span>
                 `).join('');
@@ -1101,7 +1520,7 @@
                 const container = document.getElementById('benefitsTags');
                 container.innerHTML = benefits.map((tag, index) => `
                     <span class="tag-item">
-                        ${tag}
+                        ${escapeHtml(tag)}
                         <span class="tag-remove" onclick="removeTag(${index}, 'benefits')">×</span>
                     </span>
                 `).join('');
@@ -1131,16 +1550,21 @@
                 if (data.success && data.job_offer) {
                     const job = data.job_offer;
                     
-                    // Vérifier que l'utilisateur est le propriétaire
                     if (!job.is_owner) {
                         showToast('You are not authorized to edit this job.', 'error');
                         window.location.href = '/jobs';
                         return;
                     }
 
-                    // Remplir le formulaire
                     document.getElementById('jobTitle').value = job.title || '';
                     document.getElementById('companyName').value = job.company_name || '';
+                    selectedCompany = job.company_name || '';
+                    
+                    // Afficher le bouton clear si une entreprise est sélectionnée
+                    if (selectedCompany) {
+                        document.getElementById('clearCompanyBtn').classList.add('visible');
+                    }
+                    
                     document.getElementById('companyLogo').value = job.company_logo_url || '';
                     document.getElementById('location').value = job.location || '';
                     document.getElementById('workModel').value = job.work_model || 'On-site';
@@ -1168,7 +1592,6 @@
                     document.getElementById('isPremium').checked = job.is_premium || false;
                     updatePremiumLabel();
 
-                    // Mettre à jour l'interface
                     document.getElementById('pageTitle').textContent = 'Edit Job';
                     document.getElementById('pageSubtitle').textContent = 'Update your job listing details';
                     document.getElementById('submitBtnText').textContent = 'Update Job';
@@ -1252,7 +1675,7 @@
         }
 
         // ============================================================
-        // FORM SUBMIT - CORRIGÉ AVEC GESTION D'ÉVÉNEMENTS
+        // FORM SUBMIT
         // ============================================================
         async function submitJob() {
             console.log('🔥 [SUBMIT] Début de la soumission du formulaire');
@@ -1322,9 +1745,14 @@
                     console.log('✅ [SUBMIT] Succès! Job ID:', jobIdFromResponse);
                     showToast(isEditMode ? '✅ Job updated successfully!' : '🎉 Job published successfully!', 'success');
                     
+                    // Notification que le job est en attente de validation
+                    if (!isEditMode) {
+                        showToast('⏳ Your job is pending admin review. You will be notified when it\'s published.', 'info');
+                    }
+                    
                     setTimeout(() => {
                         window.location.href = `/jobs/${jobIdFromResponse}`;
-                    }, 1000);
+                    }, 1500);
                 } else {
                     console.error('❌ [SUBMIT] Erreur API:', data.error);
                     showToast('Error: ' + (data.error || 'Failed to save job'), 'error');
@@ -1425,6 +1853,9 @@
         window.addEventListener('DOMContentLoaded', () => {
             console.log('🔥 [DOM] Page chargée');
             
+            // Initialiser l'autocomplétion des entreprises
+            initCompanyAutocomplete();
+            
             // Initialiser les tags
             setupTagInput('responsibilitiesInput', 'responsibilitiesContainer', 'responsibilitiesTags', responsibilities);
             setupTagInput('requirementsInput', 'requirementsContainer', 'requirementsTags', requirements);
@@ -1435,7 +1866,7 @@
             updateMessageBadge();
             updateNotificationBadge();
             
-            // 🔥 AJOUT: Écouteur d'événement sur le bouton submit
+            // Écouteur d'événement sur le bouton submit
             const submitBtn = document.getElementById('submitBtn');
             if (submitBtn) {
                 console.log('🔥 [DOM] Bouton submit trouvé, ajout de l\'écouteur');
@@ -1448,11 +1879,11 @@
                 console.error('❌ [DOM] Bouton submit non trouvé !');
             }
 
-            // 🔥 AJOUT: Écouteur sur le formulaire pour la touche Entrée
+            // Écouteur sur le formulaire pour la touche Entrée
             const form = document.getElementById('jobForm');
             if (form) {
                 form.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+                    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.id !== 'companyName') {
                         console.log('🔥 [KEYDOWN] Entrée pressée, soumission du formulaire');
                         e.preventDefault();
                         submitJob();
