@@ -27,7 +27,7 @@
   }
 
   /* ============================================================
-     BACKGROUND ANIMATION - ABSTRACT WOOD BRANCHES
+     BACKGROUND ANIMATION
   ============================================================ */
   #branchCanvas {
     position: fixed;
@@ -76,7 +76,7 @@
   main, footer, nav { position: relative; z-index: 1; }
 
   /* ============================================================
-     SECTION CLAIRE (fond blanc cassé style Neon)
+     SECTION CLAIRE (fond blanc cassé)
   ============================================================ */
   .section-light {
     background: var(--bg-light-section);
@@ -105,10 +105,9 @@
   }
 
   .section-light .section-badge i {
-    color: #ff5f56;
+    color: #ffffff;
   }
 
-  /* Cards en version claire */
   .section-light .premium-card,
   .section-light .bento-item,
   .section-light .pillar-card {
@@ -141,7 +140,13 @@
   }
 
   .section-light .bento-icon {
-    border-color: transparent !important;
+    background: #111111 !important;
+    border: none !important;
+    color: #ffffff !important;
+  }
+
+  .section-light .bento-icon i {
+    color: #ffffff !important;
   }
 
   /* ============================================================
@@ -377,19 +382,24 @@
     color: var(--text-secondary);
   }
 
-  /* Titres en blanc seulement */
   h1, h2, h3, h4 { color: #ffffff; }
-  .text-gradient-modern {
-    background: linear-gradient(135deg, #ffffff 0%, #888888 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+
+  /* ============================================================
+     HERO TYPING ANIMATION
+  ============================================================ */
+  .typing-cursor {
+    display: inline-block;
+    width: 4px;
+    height: 0.9em;
+    background: #ffffff;
+    margin-left: 6px;
+    vertical-align: baseline;
+    animation: cursorBlink 0.8s step-end infinite;
   }
-  .section-light .text-gradient-modern {
-    background: linear-gradient(135deg, #111111 0%, #555555 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+
+  @keyframes cursorBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
   }
 
   /* ============================================================
@@ -457,11 +467,6 @@
     font-family: 'Roboto Mono', monospace;
     border: 1px solid rgba(255, 255, 255, 0.06);
     box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.7);
-  }
-
-  .section-light .terminal-box {
-    background: #0d0d0d;
-    border-color: rgba(0, 0, 0, 0.1);
   }
 
   .terminal-header {
@@ -554,6 +559,19 @@
   .pillar-card h3 { color: #ffffff !important; }
   .pillar-card p { color: var(--text-secondary) !important; }
 
+  .pillar-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+    background: #1a1a1a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+  }
+
   /* ============================================================
      WORKFLOW STEPS
   ============================================================ */
@@ -588,6 +606,7 @@
     background: #111111;
     border: none;
   }
+  .section-light .step-number i { color: #ffffff; }
 
   /* ============================================================
      FAQ
@@ -616,7 +635,7 @@
   }
 
   /* ============================================================
-     EXPLORE CARD - DARK with square corners
+     EXPLORE CARD - CARRÉE
   ============================================================ */
   .explore-card {
     background: linear-gradient(135deg, #0d1425 0%, #131a2e 100%);
@@ -656,7 +675,7 @@
   }
 
   .code-prompt {
-    color: #38bdf8;
+    color: #ffffff;
     margin-right: 12px;
     font-weight: 600;
   }
@@ -935,7 +954,9 @@
 
 <main class="pt-20 pb-0 relative z-10 w-full overflow-x-hidden">
   
-  <!-- HERO -->
+  <!-- ============================================================
+       HERO avec TYPING ANIMATION
+  ============================================================ -->
   <section id="hero" class="max-w-7xl mx-auto px-4 md:px-6 min-h-[90vh] flex items-center py-12 md:py-16">
     <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center w-full">
       <div class="animate-enter w-full reveal">
@@ -946,7 +967,9 @@
         
         <h1 class="font-black text-left text-white" style="font-size: clamp(3rem, 9vw, 5.5rem); line-height: 0.9; letter-spacing: -3px; margin-bottom: 24px;">
           Forge your<br>
-          <span class="text-gradient-modern block mt-2">code, limitless</span>
+          <span class="block mt-2">
+            <span class="text-white">code, </span><span id="typed-word" class="text-gray-500"></span><span class="typing-cursor"></span>
+          </span>
         </h1>
         
         <p class="text-lg md:text-xl text-gray-400 mt-6 leading-relaxed max-w-2xl">
@@ -1008,7 +1031,9 @@
     </div>
   </section>
 
-  <!-- EXPLORE CARD - CARRÉE (bordure carrée) -->
+  <!-- ============================================================
+       EXPLORE CARD - CARRÉE
+  ============================================================ -->
   <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-20 reveal">
     <div class="explore-card p-8 md:p-12 text-center w-full relative">
       <div class="relative z-10">
@@ -1051,8 +1076,10 @@
     </div>
   </section>
 
-  <!-- SECTION CLAIRE 1 - DESIGNED FOR EXPERTS -->
-  <section class="section-light py-20 md:py-28 reveal" style="border-radius: 0;">
+  <!-- ============================================================
+       SECTION CLAIRE 1 - DESIGNED FOR EXPERTS
+  ============================================================ -->
+  <section class="section-light py-20 md:py-28 reveal">
     <div class="max-w-7xl mx-auto px-4 md:px-6">
       <div class="section-header">
         <div class="section-badge">
@@ -1065,8 +1092,8 @@
 
       <div class="bento-grid">
         <div class="bento-item bento-large">
-          <div class="bento-icon" style="background: #111111; border: none;">
-            <i data-lucide="brain" class="w-6 h-6 text-white"></i>
+          <div class="bento-icon">
+            <i data-lucide="brain" class="w-6 h-6"></i>
           </div>
           <h3>Contextual Intelligence</h3>
           <p>Mindus Forge analyzes your entire file structure for 100% consistent suggestions and deep code understanding. Every generated line respects your architecture, your naming conventions, and your project's DNA.</p>
@@ -1077,8 +1104,8 @@
         </div>
 
         <div class="bento-item bento-tall">
-          <div class="bento-icon" style="background: #111111; border: none;">
-            <i data-lucide="globe" class="w-6 h-6 text-white"></i>
+          <div class="bento-icon">
+            <i data-lucide="globe" class="w-6 h-6"></i>
           </div>
           <h3>99.9% Uptime</h3>
           <p>Globally distributed cloud infrastructure ensuring maximum availability for your critical tasks.</p>
@@ -1091,16 +1118,16 @@
         </div>
 
         <div class="bento-item bento-1-3">
-          <div class="bento-icon" style="background: #111111; border: none;">
-            <i data-lucide="zap" class="w-5 h-5 text-white"></i>
+          <div class="bento-icon">
+            <i data-lucide="zap" class="w-5 h-5"></i>
           </div>
           <h3>Edge Latency</h3>
           <p>AI response in under 200ms with our optimized edge network.</p>
         </div>
 
         <div class="bento-item bento-1-3">
-          <div class="bento-icon" style="background: #111111; border: none;">
-            <i data-lucide="trending-up" class="w-5 h-5 text-white"></i>
+          <div class="bento-icon">
+            <i data-lucide="trending-up" class="w-5 h-5"></i>
           </div>
           <h3>Ready to scale</h3>
           <p>Enterprise solutions with dedicated infrastructure and priority support.</p>
@@ -1130,7 +1157,7 @@
     </div>
   </section>
 
-  <!-- TERMINAL (DARK) -->
+  <!-- TERMINAL -->
   <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 reveal">
     <div class="terminal-box">
       <div class="terminal-header">
@@ -1149,202 +1176,9 @@
     </div>
   </section>
 
-  <!-- SECTION CLAIRE 2 - AUTONOMOUS INTELLIGENCE -->
-  <section class="section-light py-20 md:py-28 reveal">
-    <div class="max-w-7xl mx-auto px-4 md:px-6">
-      <div class="section-header">
-        <div class="section-badge">
-          <i data-lucide="bot"></i>
-          <span>ENGINE_v2.0</span>
-        </div>
-        <h2 class="section-heading">Autonomous <br>Intelligence</h2>
-        <p class="section-description">The engine that thinks, analyzes, and generates like a senior engineer</p>
-      </div>
-      
-      <div class="bento-grid">
-        <div class="bento-item bento-large">
-          <div class="bento-icon" style="background: #111111; border: none;">
-            <i data-lucide="code-2" class="w-6 h-6 text-white"></i>
-          </div>
-          <h3>Auto-Generation</h3>
-          <p>Semantic analysis of your repositories to generate code that respects your style and conventions. The AI reads your existing codebase, understands the architecture, and generates production-ready modules in the right place.</p>
-          <div class="ai-loader mt-6" style="background: rgba(0,0,0,0.05);"><div class="ai-loader-bar" style="background: linear-gradient(90deg, transparent, #111, transparent);"></div></div>
-          <div class="flex items-center justify-between mt-2 text-xs text-gray-500">
-            <span>Analyzing patterns...</span>
-            <span class="font-mono">98% accuracy</span>
-          </div>
-        </div>
-        
-        <div class="bento-item bento-tall">
-          <div class="bento-icon" style="background: #111111; border: none;">
-            <i data-lucide="wifi-off" class="w-6 h-6 text-white"></i>
-          </div>
-          <h3>Offline Resilience</h3>
-          <p>Keep forging. Our local engine takes over when connection drops. Zero interruption, zero data loss.</p>
-          <div class="mt-auto pt-6 flex items-center gap-2 text-xs">
-            <span class="w-2 h-2 bg-red-500 rounded-full"></span>
-            <span class="text-gray-500 font-mono">Local mode ready</span>
-          </div>
-        </div>
-
-        <div class="bento-item bento-1-2">
-          <div class="bento-icon" style="background: #111111; border: none;">
-            <i data-lucide="git-branch" class="w-5 h-5 text-white"></i>
-          </div>
-          <h3>Smart Git Integration</h3>
-          <p>Automatic commits, branch creation, and PR generation directly from Forge.</p>
-        </div>
-
-        <div class="bento-item bento-1-2">
-          <div class="bento-icon" style="background: #111111; border: none;">
-            <i data-lucide="layers" class="w-5 h-5 text-white"></i>
-          </div>
-          <h3>Multi-Language</h3>
-          <p>JavaScript, Python, Go, Rust, Java, PHP, Ruby, C# and more.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SECTION SOMBRE - ARMORED FORGE -->
-  <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
-    <div class="section-header">
-      <div class="section-badge">
-        <i data-lucide="shield"></i>
-        <span>SECURITY_PROTOCOL</span>
-      </div>
-      <h2 class="section-heading">Armored <br>Forge</h2>
-      <p class="section-description">Your code, your data, your control</p>
-    </div>
-    
-    <div class="bento-grid">
-      <div class="bento-item bento-1-2">
-        <div class="bento-icon">
-          <i data-lucide="lock" class="w-5 h-5 text-white"></i>
-        </div>
-        <h3>End-to-End Encryption</h3>
-        <p>Your repositories are encrypted before leaving your local environment. AES-256 standard. No one else sees your code.</p>
-        <div class="command-block mt-4">
-          <span class="command-prompt">$</span> verify <span class="command-flag">--encryption</span> <span class="command-value">aes-256</span>
-        </div>
-      </div>
-
-      <div class="bento-item bento-1-2">
-        <div class="bento-icon">
-          <i data-lucide="scan" class="w-5 h-5 text-white"></i>
-        </div>
-        <h3>AI Security Audit</h3>
-        <p>AI scans potential vulnerabilities in generated projects in real-time before any commit reaches production.</p>
-        <div class="command-block mt-4">
-          <span class="command-prompt">$</span> auth <span class="command-flag">--multi-layer</span>
-        </div>
-      </div>
-
-      <div class="bento-item bento-wide" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;">
-        <div style="flex: 1; min-width: 240px;">
-          <div class="flex items-center gap-2 mb-3">
-            <span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>
-            <span class="text-xs font-mono text-gray-400">SOC2 · GDPR · ISO 27001</span>
-          </div>
-          <h3 style="margin-bottom: 6px;">Enterprise-grade compliance</h3>
-          <p>All data encrypted at rest and in transit. Full audit logs. Zero-knowledge architecture.</p>
-        </div>
-        <div class="flex gap-3">
-          <a href="#faq" class="btn-outline px-5 py-2.5 rounded-xl text-sm">Security details</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SECTION CLAIRE 3 - RAW SPEED -->
-  <section class="section-light py-20 md:py-28 reveal">
-    <div class="max-w-7xl mx-auto px-4 md:px-6">
-      <div class="section-header">
-        <div class="section-badge">
-          <i data-lucide="gauge"></i>
-          <span>PERFORMANCE_METRICS</span>
-        </div>
-        <h2 class="section-heading">Raw <br>Speed</h2>
-        <p class="section-description">Numbers that speak for themselves</p>
-      </div>
-      
-      <div class="bento-grid">
-        <div class="bento-item bento-1-3 text-center" style="align-items: center; justify-content: center;">
-          <div class="text-5xl font-black text-black stat-number" data-count="200" data-suffix="ms">200ms</div>
-          <div class="text-xs text-gray-500 uppercase tracking-wider mt-3 font-mono">Average response time</div>
-        </div>
-
-        <div class="bento-item bento-1-3 text-center" style="align-items: center; justify-content: center;">
-          <div class="text-5xl font-black text-black stat-number" data-count="99.9" data-suffix="%">99.9%</div>
-          <div class="text-xs text-gray-500 uppercase tracking-wider mt-3 font-mono">Infrastructure Uptime</div>
-        </div>
-
-        <div class="bento-item bento-1-3 text-center" style="align-items: center; justify-content: center;">
-          <div class="text-5xl font-black text-black stat-number" data-count="10" data-suffix="x">10x</div>
-          <div class="text-xs text-gray-500 uppercase tracking-wider mt-3 font-mono">Workflow acceleration</div>
-        </div>
-
-        <div class="bento-item bento-wide" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;">
-          <div style="flex: 1; min-width: 240px;">
-            <h3 style="margin-bottom: 6px;">From idea to production in seconds</h3>
-            <p>Complete project generation, tests, and Git push in a single workflow.</p>
-          </div>
-          <a href="/connect" class="btn-primary px-5 py-2.5 rounded-xl text-sm inline-flex items-center gap-2">
-            Try it now
-            <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SECTION SOMBRE - 4 PILLARS -->
-  <section id="features" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
-    <div class="section-header">
-      <div class="section-badge">
-        <i data-lucide="crown"></i>
-        <span>UNIQUE_ARCHITECTURE</span>
-      </div>
-      <h2 class="section-heading">The <span class="text-gradient-modern">4 Pillars</span> of Forge</h2>
-      <p class="section-description">An architecture built for autonomy and resilience</p>
-    </div>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      <div class="pillar-card">
-        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-6" style="background: #1a1a1a; border: 1px solid rgba(255,255,255,0.1);">
-          <i data-lucide="bot" class="w-7 h-7 text-white"></i>
-        </div>
-        <h3 class="text-xl font-bold mb-3">Autonomous Agent</h3>
-        <p class="leading-relaxed">Generates, tests, and fixes without human supervision. Complete architecture and unit tests included.</p>
-      </div>
-      
-      <div class="pillar-card">
-        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-6" style="background: #1a1a1a; border: 1px solid rgba(255,255,255,0.1);">
-          <i data-lucide="sparkles" class="w-7 h-7 text-white"></i>
-        </div>
-        <h3 class="text-xl font-bold mb-3">Prompt Enhancer</h3>
-        <p class="leading-relaxed">Amplifies your requests with contextual AI. Turn vague ideas into precise technical specs.</p>
-      </div>
-      
-      <div class="pillar-card">
-        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-6" style="background: #1a1a1a; border: 1px solid rgba(255,255,255,0.1);">
-          <i data-lucide="git-branch" class="w-7 h-7 text-white"></i>
-        </div>
-        <h3 class="text-xl font-bold mb-3">Git Sync</h3>
-        <p class="leading-relaxed">Automatic push to existing or new repositories. Dedicated branch creation and automated PRs.</p>
-      </div>
-      
-      <div class="pillar-card">
-        <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-6" style="background: #1a1a1a; border: 1px solid rgba(255,255,255,0.1);">
-          <i data-lucide="refresh-cw" class="w-7 h-7 text-white"></i>
-        </div>
-        <h3 class="text-xl font-bold mb-3">Resume Button</h3>
-        <p class="leading-relaxed">Pick up exactly where you left off. Complete history and restore points.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- SECTION CLAIRE 4 - HOW IT WORKS -->
+  <!-- ============================================================
+       SECTION CLAIRE 2 - HOW IT WORKS
+  ============================================================ -->
   <section id="how_it_works" class="section-light py-20 md:py-28 reveal">
     <div class="max-w-7xl mx-auto px-4 md:px-6">
       <div class="section-header">
@@ -1400,7 +1234,109 @@
     </div>
   </section>
 
-  <!-- SECTION SOMBRE - AI MODELS -->
+  <!-- ============================================================
+       SECTION SOMBRE - ARMORED FORGE
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="shield"></i>
+        <span>SECURITY_PROTOCOL</span>
+      </div>
+      <h2 class="section-heading">Armored <br>Forge</h2>
+      <p class="section-description">Your code, your data, your control</p>
+    </div>
+    
+    <div class="bento-grid">
+      <div class="bento-item bento-1-2">
+        <div class="bento-icon">
+          <i data-lucide="lock" class="w-5 h-5 text-white"></i>
+        </div>
+        <h3>End-to-End Encryption</h3>
+        <p>Your repositories are encrypted before leaving your local environment. AES-256 standard. No one else sees your code.</p>
+        <div class="command-block mt-4">
+          <span class="command-prompt">$</span> verify <span class="command-flag">--encryption</span> <span class="command-value">aes-256</span>
+        </div>
+      </div>
+
+      <div class="bento-item bento-1-2">
+        <div class="bento-icon">
+          <i data-lucide="scan" class="w-5 h-5 text-white"></i>
+        </div>
+        <h3>AI Security Audit</h3>
+        <p>AI scans potential vulnerabilities in generated projects in real-time before any commit reaches production.</p>
+        <div class="command-block mt-4">
+          <span class="command-prompt">$</span> auth <span class="command-flag">--multi-layer</span>
+        </div>
+      </div>
+
+      <div class="bento-item bento-wide" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 240px;">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>
+            <span class="text-xs font-mono text-gray-400">SOC2 · GDPR · ISO 27001</span>
+          </div>
+          <h3 style="margin-bottom: 6px;">Enterprise-grade compliance</h3>
+          <p>All data encrypted at rest and in transit. Full audit logs. Zero-knowledge architecture.</p>
+        </div>
+        <div class="flex gap-3">
+          <a href="#faq" class="btn-outline px-5 py-2.5 rounded-xl text-sm">Security details</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION SOMBRE - 4 PILLARS
+  ============================================================ -->
+  <section id="features" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="crown"></i>
+        <span>UNIQUE_ARCHITECTURE</span>
+      </div>
+      <h2 class="section-heading">The <span class="text-gray-400">4 Pillars</span> of Forge</h2>
+      <p class="section-description">An architecture built for autonomy and resilience</p>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <i data-lucide="bot" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-3">Autonomous Agent</h3>
+        <p class="leading-relaxed">Generates, tests, and fixes without human supervision. Complete architecture and unit tests included.</p>
+      </div>
+      
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <i data-lucide="sparkles" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-3">Prompt Enhancer</h3>
+        <p class="leading-relaxed">Amplifies your requests with contextual AI. Turn vague ideas into precise technical specs.</p>
+      </div>
+      
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <i data-lucide="git-branch" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-3">Git Sync</h3>
+        <p class="leading-relaxed">Automatic push to existing or new repositories. Dedicated branch creation and automated PRs.</p>
+      </div>
+      
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <i data-lucide="refresh-cw" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-xl font-bold mb-3">Resume Button</h3>
+        <p class="leading-relaxed">Pick up exactly where you left off. Complete history and restore points.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION SOMBRE - AI MODELS
+  ============================================================ -->
   <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
     <div class="section-header">
       <div class="section-badge">
@@ -1477,34 +1413,34 @@
     </div>
   </section>
 
-  <!-- SECTION CLAIRE 5 - RESILIENCE -->
-  <section id="resilience" class="section-light py-20 md:py-28 reveal">
-    <div class="max-w-7xl mx-auto px-4 md:px-6">
-      <div class="rounded-3xl p-8 md:p-12" style="background: #ffffff; border: 1px solid rgba(0,0,0,0.08);">
-        <div class="flex flex-col lg:flex-row items-center justify-between gap-10">
-          <div class="max-w-xl">
-            <div class="flex items-center space-x-2 text-black font-bold mb-4">
-              <i data-lucide="shield" class="w-5 h-5"></i> 
-              <span class="text-xs uppercase tracking-widest font-mono">Active Resilience</span>
-            </div>
-            <h2 class="text-3xl md:text-4xl font-bold mb-4 text-black" style="letter-spacing: -1px;">Instant backup, even offline</h2>
-            <p class="text-gray-600 text-lg">Disconnected? Forge switches to local mode and syncs as soon as the network returns. Zero data loss.</p>
+  <!-- ============================================================
+       SECTION SOMBRE - RESILIENCE
+  ============================================================ -->
+  <section id="resilience" class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
+    <div class="bento-item bento-wide" style="padding: 40px;">
+      <div class="flex flex-col lg:flex-row items-center justify-between gap-10 w-full">
+        <div class="max-w-xl">
+          <div class="flex items-center space-x-2 text-white font-bold mb-4">
+            <i data-lucide="shield" class="w-5 h-5"></i> 
+            <span class="text-xs uppercase tracking-widest font-mono">Active Resilience</span>
           </div>
-          <div class="p-6 rounded-2xl w-full lg:w-80" style="background: #f9f9f9; border: 1px solid rgba(0,0,0,0.08);">
-            <div class="flex justify-between items-center mb-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Status</div>
-            <div class="space-y-3">
-              <div class="flex justify-between text-sm">
-                <span class="text-gray-600 truncate font-mono text-xs">auth-module/index.js</span> 
-                <span class="text-emerald-600 text-xs">✓ Backed up</span>
-              </div>
-              <div class="flex justify-between text-sm">
-                <span class="text-gray-600 truncate font-mono text-xs">auth-module/tests.js</span> 
-                <span class="text-amber-600 text-xs">● Pending</span>
-              </div>
-              <div class="flex justify-between text-sm">
-                <span class="text-gray-600 truncate font-mono text-xs">api/endpoints.py</span> 
-                <span class="text-emerald-600 text-xs">✓ Backed up</span>
-              </div>
+          <h2 class="text-3xl md:text-4xl font-bold mb-4 text-white" style="letter-spacing: -1px;">Instant backup, even offline</h2>
+          <p class="text-gray-400 text-lg">Disconnected? Forge switches to local mode and syncs as soon as the network returns. Zero data loss.</p>
+        </div>
+        <div class="p-6 rounded-2xl w-full lg:w-80" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);">
+          <div class="flex justify-between items-center mb-4 text-xs font-bold text-gray-500 uppercase tracking-wider">Status</div>
+          <div class="space-y-3">
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-400 truncate font-mono text-xs">auth-module/index.js</span> 
+              <span class="text-emerald-400 text-xs">✓ Backed up</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-400 truncate font-mono text-xs">auth-module/tests.js</span> 
+              <span class="text-amber-400 text-xs">● Pending</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-gray-400 truncate font-mono text-xs">api/endpoints.py</span> 
+              <span class="text-emerald-400 text-xs">✓ Backed up</span>
             </div>
           </div>
         </div>
@@ -1512,14 +1448,16 @@
     </div>
   </section>
 
-  <!-- FAQ (DARK) -->
+  <!-- ============================================================
+       FAQ
+  ============================================================ -->
   <section id="faq" class="max-w-4xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
     <div class="section-header">
       <div class="section-badge">
         <i data-lucide="help-circle"></i>
         <span>FREQUENTLY_ASKED_QUESTIONS</span>
       </div>
-      <h2 class="section-heading">Technical <span class="text-gradient-modern">Questions</span></h2>
+      <h2 class="section-heading">Technical <span class="text-gray-400">Questions</span></h2>
       <p class="section-description">Everything you need to know</p>
     </div>
     
@@ -1586,12 +1524,14 @@
     </div>
   </section>
 
-  <!-- FINAL CTA (DARK) -->
+  <!-- ============================================================
+       FINAL CTA
+  ============================================================ -->
   <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-28 reveal">
-    <div class="p-10 md:p-16 text-center relative overflow-hidden" style="background: #111111; border: 1px solid rgba(255,255,255,0.08); border-radius: 0;">
+    <div class="p-10 md:p-16 text-center relative overflow-hidden" style="background: #111111; border: 1px solid rgba(255,255,255,0.08);">
       <div class="relative z-10">
         <h2 class="text-4xl md:text-6xl font-black text-white mb-6" style="letter-spacing: -2px;">
-          Ready to <span class="text-gradient-modern">forge</span>?
+          Ready to <span class="text-gray-400">forge</span>?
         </h2>
         <p class="text-gray-400 text-lg max-w-2xl mx-auto mb-10">
           Start generating production-ready code in seconds. No credit card required. Cancel anytime.
@@ -1690,6 +1630,55 @@
 </footer>
 
 <script>
+// ============================================================
+// TYPING ANIMATION FOR HERO TITLE
+// ============================================================
+(function() {
+  const words = ['limitless', 'autonomous', 'resilient', 'infinite', 'unstoppable'];
+  const typedEl = document.getElementById('typed-word');
+  if (!typedEl) return;
+  
+  let wordIndex = 0;
+  let charIndex = 0;
+  let isDeleting = false;
+  let typingSpeed = 80;
+  let deletingSpeed = 40;
+  let pauseAfterComplete = 1200;
+  let pauseAfterDelete = 300;
+  
+  function type() {
+    const currentWord = words[wordIndex];
+    
+    if (isDeleting) {
+      // Deleting
+      charIndex--;
+      typedEl.textContent = currentWord.substring(0, charIndex);
+      
+      if (charIndex === 0) {
+        isDeleting = false;
+        wordIndex = (wordIndex + 1) % words.length;
+        setTimeout(type, pauseAfterDelete);
+      } else {
+        setTimeout(type, deletingSpeed);
+      }
+    } else {
+      // Typing
+      charIndex++;
+      typedEl.textContent = currentWord.substring(0, charIndex);
+      
+      if (charIndex === currentWord.length) {
+        isDeleting = true;
+        setTimeout(type, pauseAfterComplete);
+      } else {
+        setTimeout(type, typingSpeed);
+      }
+    }
+  }
+  
+  // Start after a short delay
+  setTimeout(type, 800);
+})();
+
 // ============================================================
 // ABSTRACT WOOD BRANCHES
 // ============================================================
