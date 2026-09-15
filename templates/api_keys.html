@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
     <title>API Keys · Mindus Forge</title>
     <meta name="description" content="Manage your API keys for Mindus Forge">
@@ -13,779 +13,662 @@
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 
     <style>
-        /* ===== base ===== */
-        * { margin:0; padding:0; box-sizing:border-box; }
+        /* ============================================================
+           BASE (identique à mindus_forge.html / dashboard.html)
+        ============================================================ */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
             font-family: 'Inter', sans-serif;
             background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-            min-height:100vh;
-            overflow-x:hidden;
-            padding-bottom:76px; /* bottom nav */
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
         }
 
         body::before {
             content: "";
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            opacity: 0.35;
-            pointer-events: none;
-            z-index: 0;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0.35; pointer-events: none; z-index: 0;
             background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
         }
 
         body::after {
             content: "";
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 0;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
             background-image: 
-                linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+                linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
             background-size: 40px 40px;
         }
 
-        main, nav, footer { position: relative; z-index: 1; }
-
-        /* ===== bottom nav ===== */
-        .bottom-nav {
-            position:fixed;
-            bottom:0;
-            left:0;
-            right:0;
-            background:rgba(255,255,255,0.92);
-            backdrop-filter:blur(10px);
-            border-top:1px solid rgba(0,0,0,0.06);
-            display:flex;
-            justify-content:space-around;
-            padding:6px 0 env(safe-area-inset-bottom,8px) 0;
-            z-index:40;
-        }
-        .bottom-nav a {
-            display:flex;
-            flex-direction:column;
-            align-items:center;
-            gap:2px;
-            font-size:10px;
-            font-weight:500;
-            color:#6b7280;
-            text-decoration:none;
-            padding:4px 8px;
-            border-radius:8px;
-            transition:0.2s;
-            position:relative;
-        }
-        .bottom-nav a.active { color:#0a66c2; }
-        .bottom-nav a i { width:22px; height:22px; }
-        .bottom-nav .nav-badge {
-            position:absolute;
-            top:0;
-            right:-2px;
-            background:#ef4444;
-            color:white;
-            font-size:9px;
-            font-weight:600;
-            min-width:16px;
-            height:16px;
-            border-radius:999px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            padding:0 4px;
-            border:2px solid white;
-        }
-        .bottom-nav .nav-badge.hidden { display:none; }
-
-        /* ===== Sidebar - Uniform style ===== */
-        .sidebar {
-            position:fixed;
-            top:0;
-            right:-400px;
-            width:350px;
-            height:100vh;
-            background:rgba(255,255,255,0.98);
-            backdrop-filter:blur(20px);
-            border-left:1px solid rgba(0,0,0,0.05);
-            box-shadow:-10px 0 30px rgba(0,0,0,0.1);
-            transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            z-index:50;
-            padding:2rem 1.5rem;
-            overflow-y:auto;
-            display:flex;
-            flex-direction:column;
-        }
-        .sidebar.open { right:0; }
-        .sidebar-overlay {
-            position:fixed;
-            top:0;
-            left:0;
-            width:100%;
-            height:100%;
-            background:rgba(0,0,0,0.3);
-            backdrop-filter:blur(4px);
-            z-index:40;
-            opacity:0;
-            visibility:hidden;
-            transition:all 0.3s ease;
-        }
-        .sidebar-overlay.open { opacity:1; visibility:visible; }
-
-        .sidebar-link {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            padding:0.75rem 1rem;
-            border-radius:0.75rem;
-            transition:all 0.2s;
-            color:#374151;
-            text-decoration:none;
-            font-weight:500;
-            font-size:0.875rem;
-        }
-        .sidebar-link:hover {
-            background:#f3f4f6;
-        }
-        .sidebar-link i {
-            flex-shrink:0;
-            width:1.25rem;
-            height:1.25rem;
-        }
-        .sidebar-link.active-link {
-            background:#f3f4f6;
-            color:#0a66c2;
-            font-weight:600;
+        .sidebar, main, header, .credit-popup, .modal-overlay {
+            position: relative;
+            z-index: 1;
         }
 
-        .sidebar-divider {
-            height:1px;
-            background:linear-gradient(to right, transparent, #e5e7eb, transparent);
-            margin:0.75rem 0;
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+
+        /* ============================================================
+           SIDEBAR TRANSITION (identique à mindus_forge.html)
+        ============================================================ */
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
         }
 
-        .sidebar-footer {
-            border-top:1px solid #e5e7eb;
-            padding-top:0.75rem;
-            margin-top:0.5rem;
+        /* ============================================================
+           SIDEBAR HUBS (aligné sur dashboard)
+        ============================================================ */
+        .hub-group { margin-bottom: 0.25rem; }
+        .hub-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.6rem 0.75rem; border-radius: 0.75rem;
+            cursor: pointer; transition: all 0.2s;
+            font-weight: 600; font-size: 0.8125rem; color: #1f2937;
+            user-select: none;
         }
+        .hub-header:hover { background: #f3f4f6; }
+        .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #6b7280; }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #9ca3af; }
+        .hub-header .hub-chevron.open { transform: rotate(180deg); }
+        .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hub-body.open { max-height: 800px; }
+        .hub-body .hub-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.45rem 0.75rem 0.45rem 2.5rem; border-radius: 0.5rem;
+            transition: all 0.15s; color: #4b5563; text-decoration: none;
+            font-size: 0.8125rem; font-weight: 400;
+        }
+        .hub-body .hub-link:hover { background: #f3f4f6; color: #0a66c2; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
+        .hub-body .hub-link.active-link { background: #f3f4f6; color: #0a66c2; font-weight: 500; }
+
+        /* ============================================================
+           SIDEBAR FOOTER
+        ============================================================ */
+        .sidebar-footer { border-top: 1px solid #e5e7eb; padding-top: 0.75rem; margin-top: 0.5rem; }
         .sidebar-footer .sidebar-link {
-            color:#dc2626;
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.6rem 0.75rem; border-radius: 0.75rem;
+            transition: all 0.2s; color: #dc2626; text-decoration: none;
+            font-weight: 500; font-size: 0.875rem;
         }
-        .sidebar-footer .sidebar-link:hover {
-            background:#fef2f2;
-            color:#b91c1c;
+        .sidebar-footer .sidebar-link:hover { background: #fef2f2; color: #b91c1c; }
+        .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+
+        /* ============================================================
+           SIDEBAR USER
+        ============================================================ */
+        .sidebar-user {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem; background: #f8fafc;
+            border-radius: 0.75rem; margin-bottom: 1rem; flex-shrink: 0;
+        }
+        .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .sidebar-user .placeholder-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #d1d5db; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 16px; color: #6b7280;
+        }
+        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-info .name {
+            font-weight: 600; font-size: 0.875rem; color: #111827;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sidebar-user .user-info .email {
+            font-size: 0.75rem; color: #6b7280;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
-        /* ===== Credits display in navbar ===== */
-        .credits-nav-item {
-            display:flex;
-            align-items:center;
-            gap:0.5rem;
-            background:rgba(0,0,0,0.05);
-            padding:0.5rem 1rem;
-            border-radius:40px;
-            cursor:pointer;
-            transition:all 0.2s;
-            margin-right:0.5rem;
-        }
-        .credits-nav-item:hover {
-            background:rgba(0,0,0,0.1);
-            transform:translateY(-1px);
-        }
-        .credits-nav-amount { font-weight:700; font-size:0.9rem; color:#1e293b; }
-        .credits-nav-label { font-size:0.7rem; color:#64748b; }
-        .vip-dot {
-            width:8px;
-            height:8px;
-            background:#f59e0b;
-            border-radius:50%;
-            display:inline-block;
-            margin-left:4px;
-        }
-
-        /* ===== Credit popup ===== */
+        /* ============================================================
+           CREDIT POPUP
+        ============================================================ */
         .credit-popup {
-            position:absolute;
-            top:60px;
-            right:80px;
-            background:white;
-            border-radius:20px;
-            box-shadow:0 20px 35px -10px rgba(0,0,0,0.2);
-            width:280px;
-            z-index:200;
-            opacity:0;
-            visibility:hidden;
-            transition:opacity 0.2s ease, visibility 0.2s ease;
-            border:1px solid rgba(0,0,0,0.08);
+            position: absolute; top: 60px; right: 80px;
+            background: white; border-radius: 20px;
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
+            width: 280px; z-index: 200;
+            opacity: 0; visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+            border: 1px solid rgba(0, 0, 0, 0.08);
         }
-        .credit-popup.show {
-            opacity:1;
-            visibility:visible;
-        }
+        .credit-popup.show { opacity: 1; visibility: visible; }
         .credit-popup-header {
-            padding:1rem;
-            background:linear-gradient(135deg, #1e293b, #0f172a);
-            border-radius:20px 20px 0 0;
-            color:white;
+            padding: 1rem;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 20px 20px 0 0; color: white;
         }
-        .credit-amount-large { font-size:2rem; font-weight:800; }
+        .credit-amount-large { font-size: 2rem; font-weight: 800; }
         .credit-plan-badge {
-            display:inline-block;
-            background:rgba(255,255,255,0.2);
-            border-radius:40px;
-            padding:0.2rem 0.7rem;
-            font-size:0.7rem;
-            margin-top:0.5rem;
+            display: inline-block; background: rgba(255, 255, 255, 0.2);
+            border-radius: 40px; padding: 0.2rem 0.7rem;
+            font-size: 0.7rem; margin-top: 0.5rem;
         }
         .upgrade-message {
-            background:#fef3c7;
-            padding:0.75rem;
-            margin:0.75rem;
-            border-radius:12px;
-            font-size:0.75rem;
-            color:#92400e;
+            background: #fef3c7; padding: 0.75rem;
+            margin: 0.75rem; border-radius: 12px;
+            font-size: 0.75rem; color: #92400e;
         }
         .popup-action-btn {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            width:100%;
-            padding:0.75rem 1rem;
-            background:transparent;
-            border:none;
-            border-radius:12px;
-            font-size:0.875rem;
-            font-weight:500;
-            cursor:pointer;
-            transition:background 0.2s;
-            color:#1e293b;
-            text-align:left;
+            display: flex; align-items: center; gap: 0.75rem;
+            width: 100%; padding: 0.75rem 1rem;
+            background: transparent; border: none; border-radius: 12px;
+            font-size: 0.875rem; font-weight: 500; cursor: pointer;
+            transition: background 0.2s; color: #1e293b; text-align: left;
         }
-        .popup-action-btn:hover { background:#f1f5f9; }
-        .popup-divider {
-            height:1px;
-            background:#e2e8f0;
-            margin:0.5rem 1rem;
+        .popup-action-btn:hover { background: #f1f5f9; }
+        .popup-divider { height: 1px; background: #e2e8f0; margin: 0.5rem 1rem; }
+
+        /* ============================================================
+           CREDITS NAV ITEM
+        ============================================================ */
+        .credits-nav-item {
+            display: flex; align-items: center; gap: 0.5rem;
+            background: rgba(0, 0, 0, 0.05);
+            padding: 0.5rem 1rem; border-radius: 40px;
+            cursor: pointer; transition: all 0.2s; margin-right: 0.5rem;
+        }
+        .credits-nav-item:hover { background: rgba(0, 0, 0, 0.1); transform: translateY(-1px); }
+        .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: #1e293b; }
+        .credits-nav-label { font-size: 0.7rem; color: #64748b; }
+        .vip-dot {
+            width: 8px; height: 8px; background: #f59e0b;
+            border-radius: 50%; display: inline-block; margin-left: 4px;
         }
 
-        /* ===== Notification & Messages badges ===== */
+        /* ============================================================
+           NOTIFICATIONS & MESSAGES BADGES
+        ============================================================ */
         .notification-badge {
-            position:absolute;
-            top:-5px;
-            right:-5px;
-            background:#ef4444;
-            color:white;
-            font-size:0.6rem;
-            font-weight:600;
-            padding:0.1rem 0.3rem;
-            border-radius:9999px;
-            border:2px solid white;
-            min-width:18px;
-            height:18px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            line-height:1;
+            position: absolute; top: -5px; right: -5px;
+            background: #ef4444; color: white;
+            font-size: 0.6rem; font-weight: 600;
+            padding: 0.1rem 0.3rem; border-radius: 9999px;
+            border: 2px solid white; min-width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center; line-height: 1;
         }
-        .notification-badge.hidden { display:none; }
+        .notification-badge.hidden { display: none; }
 
-        .notif-bell-btn {
-            position:relative;
-            padding:0.5rem;
-            border-radius:9999px;
-            transition:all 0.2s;
-            background:transparent;
-            border:none;
-            cursor:pointer;
-            color:#4b5563;
+        .notif-bell-btn, .messages-btn {
+            position: relative; padding: 0.5rem; border-radius: 9999px;
+            transition: all 0.2s; background: transparent; border: none;
+            cursor: pointer; color: #4b5563;
         }
-        .notif-bell-btn:hover {
-            background:rgba(0,0,0,0.05);
-            color:#1f2937;
-        }
-
-        .messages-btn {
-            position:relative;
-            padding:0.5rem;
-            border-radius:9999px;
-            transition:all 0.2s;
-            background:transparent;
-            border:none;
-            cursor:pointer;
-            color:#4b5563;
-        }
-        .messages-btn:hover {
-            background:rgba(0,0,0,0.05);
-            color:#1f2937;
+        .notif-bell-btn:hover, .messages-btn:hover {
+            background: rgba(0, 0, 0, 0.05); color: #1f2937;
         }
         .messages-btn .message-badge {
-            position:absolute;
-            top:-5px;
-            right:-5px;
-            background:#ef4444;
-            color:white;
-            font-size:0.6rem;
-            font-weight:600;
-            padding:0.1rem 0.3rem;
-            border-radius:9999px;
-            border:2px solid white;
-            min-width:18px;
-            height:18px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            line-height:1;
+            position: absolute; top: -5px; right: -5px;
+            background: #ef4444; color: white;
+            font-size: 0.6rem; font-weight: 600;
+            padding: 0.1rem 0.3rem; border-radius: 9999px;
+            border: 2px solid white; min-width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center; line-height: 1;
         }
-        .messages-btn .message-badge.hidden { display:none; }
+        .messages-btn .message-badge.hidden { display: none; }
 
-        /* ===== Cards ===== */
-        .settings-card {
-            background:rgba(255,255,255,0.85);
-            backdrop-filter:blur(12px);
-            border:1px solid rgba(0,0,0,0.06);
-            border-radius:16px;
-            transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            margin-bottom:24px;
-        }
-        .settings-card:hover {
-            background:rgba(255,255,255,0.95);
-            border-color:rgba(0,0,0,0.1);
-            transform:translateY(-2px);
-        }
-
+        /* ============================================================
+           CARDS - AVEC BORDURES CARRÉES
+        ============================================================ */
         .stat-card {
-            background:rgba(255,255,255,0.85);
-            backdrop-filter:blur(12px);
-            border:1px solid rgba(0,0,0,0.06);
-            border-radius:16px;
-            transition:all 0.3s ease;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
         }
         .stat-card:hover {
-            background:rgba(255,255,255,0.95);
-            border-color:rgba(0,0,0,0.12);
-            transform:translateY(-2px);
+            background: rgba(255, 255, 255, 1);
+            border-color: rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.12);
+        }
+
+        .settings-card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+        }
+        .settings-card:hover {
+            background: rgba(255, 255, 255, 1);
+            border-color: rgba(0, 0, 0, 0.15);
+            box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.12);
         }
 
         .api-key-item {
-            background:rgba(248,250,252,0.8);
-            border-radius:16px;
-            padding:1.25rem;
-            margin-bottom:1rem;
-            transition:all 0.2s ease;
-            border:1px solid rgba(0,0,0,0.06);
-            display:flex;
-            justify-content:space-between;
-            align-items:center;
-            flex-wrap:wrap;
-            gap:1rem;
+            background: rgba(248, 250, 252, 0.8);
+            border-radius: 0;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
         }
         .api-key-item:hover {
-            border-color:rgba(0,0,0,0.15);
-            background:rgba(255,255,255,0.95);
-            box-shadow:0 4px 12px rgba(0,0,0,0.05);
+            border-color: rgba(0, 0, 0, 0.15);
+            background: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
         }
 
+        /* ============================================================
+           BADGES
+        ============================================================ */
         .status-badge {
-            display:inline-flex;
-            align-items:center;
-            gap:4px;
-            padding:4px 12px;
-            border-radius:20px;
-            font-size:0.75rem;
-            font-weight:500;
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 12px; border-radius: 20px;
+            font-size: 0.75rem; font-weight: 500;
         }
-        .status-active {
-            background:#d1fae5;
-            color:#065f46;
-        }
-        .status-expired {
-            background:#fee2e2;
-            color:#991b1b;
-        }
+        .status-active { background: #d1fae5; color: #065f46; }
+        .status-expired { background: #fee2e2; color: #991b1b; }
 
         .scope-badge {
-            display:inline-flex;
-            align-items:center;
-            gap:4px;
-            padding:4px 12px;
-            border-radius:20px;
-            font-size:0.7rem;
-            font-weight:500;
-            background:#e0e7ff;
-            color:#3730a3;
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 12px; border-radius: 20px;
+            font-size: 0.7rem; font-weight: 500;
+            background: #e0e7ff; color: #3730a3;
         }
 
         .section-badge {
-            display:inline-flex;
-            align-items:center;
-            background-color:#000000;
-            color:white;
-            font-family:'Roboto Mono', monospace;
-            text-transform:uppercase;
-            font-size:11px;
-            letter-spacing:1px;
-            padding:6px 12px;
-            border-radius:4px;
-            margin-bottom:20px;
+            display: inline-flex; align-items: center;
+            background-color: #000000; color: white;
+            font-family: 'Roboto Mono', monospace;
+            text-transform: uppercase; font-size: 11px;
+            letter-spacing: 1px; padding: 6px 12px;
+            border-radius: 4px; margin-bottom: 20px;
         }
-        .section-badge i { margin-right:8px; width:14px; height:14px; }
+        .section-badge i { margin-right: 8px; width: 14px; height: 14px; color: white; }
 
         .section-heading {
-            font-weight:900;
-            text-transform:uppercase;
-            font-size:clamp(32px, 6vw, 48px);
-            line-height:0.95;
-            color:#000000;
-            margin-top:0;
-            margin-bottom:20px;
-            letter-spacing:-1px;
+            font-weight: 900; text-transform: uppercase;
+            font-size: clamp(32px, 6vw, 48px);
+            line-height: 0.95; color: #000000;
+            margin-top: 0; margin-bottom: 20px;
+            letter-spacing: -1px;
         }
         .section-description {
-            font-size:16px;
-            line-height:1.6;
-            max-width:600px;
-            margin:0 auto;
-            color:#666;
+            font-size: 16px; line-height: 1.6;
+            max-width: 600px; margin: 0 auto; color: #666;
         }
-        .section-header {
-            text-align:center;
-            margin-bottom:60px;
-        }
+        .section-header { text-align: center; margin-bottom: 60px; }
 
         .text-gradient-modern {
-            background:linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
-            -webkit-background-clip:text;
-            -webkit-text-fill-color:transparent;
-            background-clip:text;
+            background: linear-gradient(135deg, #000000 0%, #333333 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
         }
 
+        /* ============================================================
+           BOUTONS - TOUS EN NOIR
+        ============================================================ */
         .btn-primary {
-            background:black;
-            color:white;
-            border:none;
-            transition:all 0.3s;
-            border-radius:14px;
+            background: #000000;
+            color: white;
+            border: none;
+            transition: all 0.3s;
+            border-radius: 12px;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
         }
         .btn-primary:hover {
-            background:#1a1a1a;
-            transform:translateY(-2px);
+            background: #1e293b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
         }
 
         .btn-secondary {
-            background:white;
-            border:1px solid #e2e8f0;
-            color:#1e293b;
-            transition:all 0.3s;
-            border-radius:14px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+            transition: all 0.3s;
+            border-radius: 12px;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
         }
         .btn-secondary:hover {
-            background:#f8fafc;
-            border-color:black;
-            color:black;
-            transform:translateY(-2px);
+            background: #f8fafc;
+            border-color: #000000;
+            color: #000000;
+            transform: translateY(-2px);
         }
 
         .btn-danger {
-            background:#dc2626;
-            color:white;
-            transition:all 0.2s;
-            border-radius:14px;
+            background: #000000;
+            color: white;
+            transition: all 0.2s;
+            border-radius: 12px;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
         }
         .btn-danger:hover {
-            background:#b91c1c;
-            transform:translateY(-2px);
+            background: #1e293b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
         }
 
+        /* Boutons avec couleurs forcées en noir */
+        button[class*="bg-blue-"], button[class*="bg-green-"], button[class*="bg-amber-"], 
+        button[class*="bg-red-"], button[class*="bg-purple-"], button[class*="bg-emerald-"] {
+            background: #000000 !important;
+            color: white !important;
+            border-radius: 12px !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2) !important;
+        }
+        button[class*="bg-blue-"]:hover, button[class*="bg-green-"]:hover, button[class*="bg-amber-"]:hover,
+        button[class*="bg-red-"]:hover, button[class*="bg-purple-"]:hover, button[class*="bg-emerald-"]:hover {
+            background: #1e293b !important;
+            transform: translateY(-1px);
+        }
+
+        /* ============================================================
+           LOADING SPINNER
+        ============================================================ */
         .loading-spinner {
-            width:40px;
-            height:40px;
-            border:3px solid #e2e8f0;
-            border-top-color:black;
-            border-radius:50%;
-            animation:spin 0.8s linear infinite;
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e2e8f0;
+            border-top-color: black;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
         }
-        @keyframes spin {
-            to { transform:rotate(360deg); }
-        }
+        @keyframes spin { to { transform: rotate(360deg); } }
 
+        /* ============================================================
+           TOAST
+        ============================================================ */
         .toast-notification {
-            position:fixed;
-            bottom:24px;
-            right:24px;
-            background:#1e293b;
-            color:white;
-            padding:12px 20px;
-            border-radius:12px;
-            font-size:14px;
-            font-weight:500;
-            z-index:100;
-            opacity:0;
-            transition:opacity 0.3s ease, transform 0.3s ease;
-            pointer-events:none;
-            transform:translateY(10px);
-            box-shadow:0 10px 25px -5px rgba(0,0,0,0.1);
-            display:flex;
-            align-items:center;
-            gap:8px;
+            position: fixed; bottom: 24px; right: 24px;
+            background: #1e293b; color: white;
+            padding: 12px 20px; border-radius: 12px;
+            font-size: 14px; font-weight: 500;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            pointer-events: none;
+            transform: translateY(10px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            display: flex; align-items: center; gap: 8px;
         }
-        .toast-notification.show {
-            opacity:1;
-            transform:translateY(0);
-        }
-        .toast-notification.success { background:#10b981; }
-        .toast-notification.error { background:#ef4444; }
-        .toast-notification.info { background:#3b82f6; }
+        .toast-notification.show { opacity: 1; transform: translateY(0); }
+        .toast-notification.success { background: #10b981; }
+        .toast-notification.error { background: #ef4444; }
+        .toast-notification.info { background: #3b82f6; }
 
+        /* ============================================================
+           KEY DISPLAY
+        ============================================================ */
         .key-display-container {
-            background:#0f172a;
-            border-radius:16px;
-            padding:1rem;
-            position:relative;
+            background: #0f172a;
+            border-radius: 0;
+            padding: 1rem;
+            position: relative;
         }
         .key-display {
-            background:transparent;
-            color:#38bdf8;
-            font-family:'Roboto Mono', monospace;
-            font-size:0.75rem;
-            word-break:break-all;
-            line-height:1.5;
-            padding-right:40px;
+            background: transparent;
+            color: #38bdf8;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.75rem;
+            word-break: break-all;
+            line-height: 1.5;
+            padding-right: 40px;
         }
         .copy-key-btn {
-            position:absolute;
-            top:12px;
-            right:12px;
-            background:rgba(255,255,255,0.1);
-            border:none;
-            padding:8px;
-            border-radius:10px;
-            cursor:pointer;
-            transition:all 0.2s;
-            color:#94a3b8;
+            position: absolute; top: 12px; right: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none; padding: 8px;
+            border-radius: 10px; cursor: pointer;
+            transition: all 0.2s; color: #94a3b8;
         }
-        .copy-key-btn:hover {
-            background:rgba(255,255,255,0.2);
-            color:white;
-        }
-        .copy-key-btn.copied {
-            background:#10b981;
-            color:white;
-        }
+        .copy-key-btn:hover { background: rgba(255, 255, 255, 0.2); color: white; }
+        .copy-key-btn.copied { background: #10b981; color: white; }
 
+        /* ============================================================
+           MODALS
+        ============================================================ */
         .modal-overlay {
-            position:fixed;
-            top:0;
-            left:0;
-            width:100%;
-            height:100%;
-            background:rgba(0,0,0,0.5);
-            backdrop-filter:blur(4px);
-            display:none;
-            align-items:center;
-            justify-content:center;
-            z-index:1000;
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 1000;
         }
-        .modal-overlay.show {
-            display:flex;
-            animation:fadeIn 0.2s ease;
-        }
+        .modal-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
         .modal-container {
-            background:white;
-            border-radius:20px;
-            max-width:550px;
-            width:90%;
-            padding:1.75rem;
-            box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);
-            animation:slideUp 0.3s ease;
+            background: white;
+            border-radius: 0;
+            max-width: 550px; width: 90%;
+            padding: 1.75rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            animation: slideUp 0.3s ease;
         }
-        @keyframes fadeIn {
-            from { opacity:0; }
-            to { opacity:1; }
-        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes slideUp {
-            from { transform:translateY(20px); opacity:0; }
-            to { transform:translateY(0); opacity:1; }
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
         }
         .modal-header {
-            display:flex;
-            justify-content:space-between;
-            align-items:center;
-            margin-bottom:1rem;
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 1rem;
         }
         .modal-header h3 {
-            font-size:1.35rem;
-            font-weight:700;
-            color:#0f172a;
+            font-size: 1.35rem; font-weight: 700; color: #0f172a;
         }
         .modal-close {
-            background:none;
-            border:none;
-            cursor:pointer;
-            color:#9ca3af;
+            background: none; border: none;
+            cursor: pointer; color: #9ca3af;
         }
-        .modal-close:hover { color:#374151; }
+        .modal-close:hover { color: #374151; }
 
-        /* ===== Responsive ===== */
-        @media (max-width:640px) {
-            .sidebar { width:300px; right:-340px; padding:1.5rem 1rem; }
-            .credits-nav-item span:not(.credits-nav-amount) { display:none; }
-            .credit-popup { right:10px; width:260px; }
-            .bottom-nav a { font-size:9px; }
-            .bottom-nav a i { width:20px; height:20px; }
-            .settings-card { padding:20px; }
-            .btn-primary, .btn-secondary, .btn-danger { width:100%; justify-content:center; }
-            .api-key-item { flex-direction:column; align-items:flex-start; }
+        /* ============================================================
+           BOTTOM NAV (mobile uniquement)
+        ============================================================ */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(0, 0, 0, 0.06);
+            display: flex; justify-content: space-around;
+            padding: 6px 0 env(safe-area-inset-bottom, 8px) 0;
+            z-index: 40;
         }
-        @media (max-width:480px) {
-            .sidebar { width:280px; right:-300px; padding:1rem 0.75rem; }
+        .bottom-nav a {
+            display: flex; flex-direction: column; align-items: center;
+            gap: 2px; font-size: 10px; font-weight: 500;
+            color: #6b7280; text-decoration: none;
+            padding: 4px 8px; border-radius: 8px;
+            transition: 0.2s; position: relative;
+        }
+        .bottom-nav a.active { color: #0a66c2; }
+        .bottom-nav a i { width: 22px; height: 22px; }
+        .bottom-nav .nav-badge {
+            position: absolute; top: 0; right: -2px;
+            background: #ef4444; color: white;
+            font-size: 9px; font-weight: 600;
+            min-width: 16px; height: 16px;
+            border-radius: 999px;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0 4px; border: 2px solid white;
+        }
+        .bottom-nav .nav-badge.hidden { display: none; }
+
+        /* ============================================================
+           RESPONSIVE
+        ============================================================ */
+        @media (max-width: 640px) {
+            .credit-popup { right: 10px; width: 260px; }
+            .bottom-nav a { font-size: 9px; }
+            .bottom-nav a i { width: 20px; height: 20px; }
+            .btn-primary, .btn-secondary, .btn-danger { width: 100%; justify-content: center; }
+            .api-key-item { flex-direction: column; align-items: flex-start; }
         }
     </style>
 </head>
-<body>
+<body class="h-dvh flex overflow-hidden">
 
     <!-- ============================================================
-    SIDEBAR OVERLAY
+         OVERLAY MOBILE UNIQUEMENT (flou)
     ============================================================ -->
-    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
-
-    <!-- ============================================================
-    SIDEBAR - STYLE UNIFORMISÉ
-    ============================================================ -->
-    <div id="sidebar" class="sidebar">
-        <div class="flex justify-between items-center mb-6 flex-shrink-0">
-            <div class="flex items-center">
-                <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-                    <span class="text-white font-bold text-sm">MF</span>
-                </div>
-                <span class="ml-3 font-semibold text-gray-900">Menu</span>
-            </div>
-            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
-            </button>
-        </div>
-
-        <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
-            <div class="flex-shrink-0">
-                <div class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600 font-bold text-sm" id="sidebar-avatar">U</div>
-            </div>
-            <div class="flex-1 min-w-0">
-                <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
-                <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
-            </div>
-        </div>
-
-        <div class="sidebar-content flex-1 overflow-y-auto pb-4">
-            <div class="space-y-1">
-                <a href="/dashboard" class="sidebar-link">
-                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-                    <span>Dashboard</span>
-                </a>
-                <a href="/mindus_forge" class="sidebar-link">
-                    <i data-lucide="hammer" class="w-5 h-5"></i>
-                    <span>Mindus Forge</span>
-                </a>
-                <a href="/all_project" class="sidebar-link">
-                    <i data-lucide="folder" class="w-5 h-5"></i>
-                    <span>My Projects</span>
-                </a>
-                <a href="/explore" class="sidebar-link">
-                    <i data-lucide="compass" class="w-5 h-5"></i>
-                    <span>Explore Hub</span>
-                </a>
-                <a href="/credits" class="sidebar-link">
-                    <i data-lucide="coins" class="w-5 h-5"></i>
-                    <span>Credits</span>
-                </a>
-                <a href="/vip" class="sidebar-link">
-                    <i data-lucide="crown" class="w-5 h-5"></i>
-                    <span>VIP Access</span>
-                </a>
-
-                <div class="sidebar-divider"></div>
-
-                <a href="/profile" class="sidebar-link">
-                    <i data-lucide="user" class="w-5 h-5"></i>
-                    <span>My Profile</span>
-                </a>
-
-                <a href="/profile/settings" class="sidebar-link">
-                    <i data-lucide="settings" class="w-5 h-5"></i>
-                    <span>Profile Settings</span>
-                </a>
-
-                <a href="/messages" class="sidebar-link" id="sidebar-messages-link">
-                    <i data-lucide="message-circle" class="w-5 h-5"></i>
-                    <span>Messages</span>
-                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
-                </a>
-
-                <a href="/contact" class="sidebar-link">
-                    <i data-lucide="mail" class="w-5 h-5"></i>
-                    <span>Contact Support</span>
-                </a>
-
-                <a href="/admin" class="sidebar-link">
-                    <i data-lucide="shield" class="w-5 h-5"></i>
-                    <span>Admin Panel</span>
-                </a>
-
-                <div class="sidebar-divider"></div>
-
-                <a href="/parametre" class="sidebar-link">
-                    <i data-lucide="settings" class="w-5 h-5"></i>
-                    <span>Settings</span>
-                </a>
-                <a href="/api-keys" class="sidebar-link active-link">
-                    <i data-lucide="key" class="w-5 h-5"></i>
-                    <span>API Keys</span>
-                </a>
-                <a href="/token-documentation" class="sidebar-link">
-                    <i data-lucide="book-open" class="w-5 h-5"></i>
-                    <span>Token Guide</span>
-                </a>
-                <a href="/documentation" class="sidebar-link">
-                    <i data-lucide="book-open" class="w-5 h-5"></i>
-                    <span>Documentation</span>
-                </a>
-                <a href="/about" class="sidebar-link">
-                    <i data-lucide="info" class="w-5 h-5"></i>
-                    <span>About</span>
-                </a>
-                <a href="/pricing" class="sidebar-link">
-                    <i data-lucide="credit-card" class="w-5 h-5"></i>
-                    <span>Pricing</span>
-                </a>
-            </div>
-        </div>
-
-        <div class="sidebar-footer">
-            <a href="/auth/logout" class="sidebar-link">
-                <i data-lucide="log-out" class="w-5 h-5"></i>
-                <span>Logout</span>
-            </a>
-        </div>
+    <div id="sidebarOverlayMobile" onclick="closeSidebar()" 
+         class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300" 
+         style="display: none;">
     </div>
 
     <!-- ============================================================
-    TOP NAVBAR
+         SIDEBAR GAUCHE (identique au dashboard)
     ============================================================ -->
-    <nav class="relative bg-white/70 backdrop-blur-md border-b border-black/5 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-14">
-                <div class="flex items-center">
-                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
+    <aside 
+        id="sidebar"
+        class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
+    >
+        <!-- En-tête du sidebar -->
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
+            <div class="flex items-center gap-2">
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
+                <span class="font-bold text-gray-900 text-xl">Menu</span>
+            </div>
+            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 lg:hidden">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Informations utilisateur -->
+        <div class="px-4 mb-4 min-w-[320px]">
+            <div class="sidebar-user">
+                <div id="sidebar-avatar" class="placeholder-avatar">U</div>
+                <div class="user-info">
+                    <div class="name" id="sidebar-name">User</div>
+                    <div class="email" id="sidebar-email">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenu du sidebar avec hubs -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
+            
+            <!-- HUB: Dashboard -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
+                </div>
+                <div class="hub-body open">
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                </div>
+            </div>
+
+            <!-- HUB: Profile -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
+                </div>
+            </div>
+
+            <!-- HUB: Messages -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
+                </div>
+                <div class="hub-body">
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                </div>
+            </div>
+
+            <!-- HUB: Settings -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
+                    <a href="/api-keys" class="hub-link active-link"><i data-lucide="key"></i> API Keys</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                </div>
+            </div>
+
+            <!-- HUB: Support -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Pied de page du sidebar -->
+        <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- ============================================================
+         MAIN CONTENT
+    ============================================================ -->
+    <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+
+        <!-- TOP NAVBAR (identique au dashboard) -->
+        <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
+            <div class="flex items-center justify-between px-4 md:px-6 py-3">
+                <!-- Left: Menu + Logo -->
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Toggle sidebar">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
                 </div>
 
-                <div class="flex items-center space-x-3">
+                <!-- Right: Credits + Search + Messages + Notifications -->
+                <div class="flex items-center space-x-2">
                     <!-- CREDITS DISPLAY -->
                     <div class="credits-nav-item" id="credits-nav-trigger">
-                        <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
-                        <div>
+                        <i data-lucide="coins" class="w-4 h-4 text-black"></i>
+                        <div class="hidden sm:block">
                             <span class="credits-nav-amount" id="nav-credits-amount">--</span>
                             <span class="credits-nav-label"> credits</span>
                         </div>
@@ -808,346 +691,370 @@
                         <i data-lucide="bell" class="w-5 h-5"></i>
                         <span id="notification-count" class="notification-badge hidden">0</span>
                     </button>
+                </div>
+            </div>
+        </header>
 
-                    <!-- Menu -->
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                        <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
+        <!-- CREDIT POPUP -->
+        <div id="credit-popup" class="credit-popup">
+            <div class="credit-popup-header">
+                <div class="flex justify-between items-center">
+                    <span class="text-sm font-medium">Your Credits</span>
+                    <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
+                        <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
-            </div>
-        </div>
-    </nav>
-
-    <!-- CREDIT POPUP -->
-    <div id="credit-popup" class="credit-popup">
-        <div class="credit-popup-header">
-            <div class="flex justify-between items-center">
-                <span class="text-sm font-medium">Your Credits</span>
-                <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
-            <div>
-                <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
-            </div>
-        </div>
-        <div class="p-3">
-            <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
-                <div class="flex items-start gap-2">
-                    <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
-                    <div>
-                        <strong>Upgrade for more features</strong><br>
-                        <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
-                    </div>
+                <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
+                <div>
+                    <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
                 </div>
             </div>
+            <div class="p-3">
+                <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
+                    <div class="flex items-start gap-2">
+                        <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
+                        <div>
+                            <strong>Upgrade for more features</strong><br>
+                            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                        </div>
+                    </div>
+                </div>
 
-            <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
-                <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
-                <span>Credits Management</span>
-            </button>
-            <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
-                <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
-                <span>View Pricing Plans</span>
-            </button>
-            <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
-                <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
-                <span>VIP Access</span>
-            </button>
-            <div class="popup-divider"></div>
-            <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
-                <i data-lucide="chevron-down" class="w-5 h-5"></i>
-                <span>Close</span>
-            </button>
+                <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
+                    <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+                    <span>Credits Management</span>
+                </button>
+                <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
+                    <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+                    <span>View Pricing Plans</span>
+                </button>
+                <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
+                    <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+                    <span>VIP Access</span>
+                </button>
+                <div class="popup-divider"></div>
+                <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
+                    <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                    <span>Close</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- NOTIFICATIONS PANEL -->
+        <div id="notifications-container"></div>
+        {% include 'notifications_panel.html' %}
+
+        <!-- ============================================================
+             SCROLLABLE CONTENT
+        ============================================================ -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8">
+
+                <!-- Section Header -->
+                <div class="section-header">
+                    <div class="section-badge">
+                        <i data-lucide="key"></i>
+                        <span>API_ACCESS_MANAGEMENT</span>
+                    </div>
+                    <h1 class="section-heading">API <span class="text-gradient-modern">Keys</span></h1>
+                    <p class="section-description">Manage your API keys for secure programmatic access to the Mindus Forge platform</p>
+                </div>
+
+                <!-- Quick Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="stat-card p-5">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
+                                <i data-lucide="key" class="w-6 h-6 text-white"></i>
+                            </div>
+                            <div>
+                                <p class="text-3xl font-bold text-gray-900" id="totalKeysCount">0</p>
+                                <p class="text-sm text-gray-500">Total API Keys</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card p-5">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
+                                <i data-lucide="check-circle" class="w-6 h-6 text-white"></i>
+                            </div>
+                            <div>
+                                <p class="text-3xl font-bold text-gray-900" id="activeKeysCount">0</p>
+                                <p class="text-sm text-gray-500">Active Keys</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stat-card p-5">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
+                                <i data-lucide="calendar" class="w-6 h-6 text-white"></i>
+                            </div>
+                            <div>
+                                <p class="text-3xl font-bold text-gray-900" id="lastCreated">-</p>
+                                <p class="text-sm text-gray-500">Last Created</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Keys Section -->
+                <div class="settings-card p-6 md:p-8">
+                    <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                                <i data-lucide="key" class="w-5 h-5 text-gray-700"></i>
+                                Your API Keys
+                            </h2>
+                            <p class="text-sm text-gray-500 mt-1">Manage and monitor your API access tokens</p>
+                        </div>
+                        <button onclick="openCreateKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Create New Key
+                        </button>
+                    </div>
+
+                    <div id="api-keys-list" class="space-y-3">
+                        <div class="text-center text-gray-500 py-12 flex flex-col items-center gap-4">
+                            <div class="loading-spinner"></div>
+                            <span>Loading your API keys...</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 p-5 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200">
+                        <div class="flex gap-3">
+                            <i data-lucide="shield-check" class="w-5 h-5 text-black flex-shrink-0"></i>
+                            <div class="text-sm text-gray-700">
+                                <strong class="font-semibold">Security Best Practices:</strong>
+                                <ul class="mt-2 space-y-1 text-gray-600">
+                                    <li>• Store your API keys securely, they will not be shown again</li>
+                                    <li>• Rotate your keys regularly for better security</li>
+                                    <li>• Use different keys for different environments (dev, staging, prod)</li>
+                                    <li>• Revoke unused keys immediately</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Back to Dashboard Link -->
+                <div class="text-center mt-8">
+                    <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             BOTTOM NAVIGATION (mobile uniquement)
+        ============================================================ -->
+        <nav class="bottom-nav lg:hidden" id="bottomNav">
+            <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
+            <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+            <a href="/jobs"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+            <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+        </nav>
+    </main>
+
+    <!-- ============================================================
+         CREATE KEY MODAL
+    ============================================================ -->
+    <div id="createKeyModal" class="modal-overlay">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3>Create New API Key</h3>
+                <button onclick="closeCreateKeyModal()" class="modal-close">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
+                    <input type="text" id="keyName" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                           placeholder="e.g., Production Server, CI/CD Pipeline, Development">
+                    <p class="text-xs text-gray-400 mt-1">Give your key a descriptive name to identify its purpose</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Permissions (Scopes)</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+                            <input type="radio" name="scope" value="read" checked class="w-4 h-4 text-black">
+                            <div class="flex-1">
+                                <span class="font-medium text-gray-900">Read Only</span>
+                                <p class="text-xs text-gray-500">Can only read resources, cannot modify or create</p>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+                            <input type="radio" name="scope" value="read,write" class="w-4 h-4 text-black">
+                            <div class="flex-1">
+                                <span class="font-medium text-gray-900">Read & Write</span>
+                                <p class="text-xs text-gray-500">Can read and modify resources</p>
+                            </div>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
+                            <input type="radio" name="scope" value="read,write,admin" class="w-4 h-4 text-black">
+                            <div class="flex-1">
+                                <span class="font-medium text-gray-900">Admin</span>
+                                <p class="text-xs text-gray-500">Full access including managing other keys</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button onclick="closeCreateKeyModal()" class="px-5 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors font-medium">Cancel</button>
+                    <button onclick="createApiKey()" class="btn-primary px-5 py-2.5 rounded-xl font-medium">Create Key</button>
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- ============================================================
-    NOTIFICATIONS PANEL
+         NEW KEY DISPLAY MODAL
     ============================================================ -->
-    <div id="notifications-container"></div>
-    {% include 'notifications_panel.html' %}
-
-    <!-- ============================================================
-    MAIN CONTENT
-    ============================================================ -->
-    <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12">
-
-        <!-- Section Header -->
-        <div class="section-header">
-            <div class="section-badge">
-                <i data-lucide="key"></i>
-                <span>API_ACCESS_MANAGEMENT</span>
-            </div>
-            <h1 class="section-heading">API <span class="text-gradient-modern">Keys</span></h1>
-            <p class="section-description">Manage your API keys for secure programmatic access to the Mindus Forge platform</p>
-        </div>
-
-        <!-- Quick Stats Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div class="stat-card p-5">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
-                        <i data-lucide="key" class="w-6 h-6 text-white"></i>
+    <div id="newKeyModal" class="modal-overlay">
+        <div class="modal-container">
+            <div class="modal-header">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-black rounded-full flex items-center justify-center">
+                        <i data-lucide="check" class="w-4 h-4 text-white"></i>
                     </div>
-                    <div>
-                        <p class="text-3xl font-bold text-gray-900" id="totalKeysCount">0</p>
-                        <p class="text-sm text-gray-500">Total API Keys</p>
-                    </div>
+                    <h3>API Key Created Successfully</h3>
                 </div>
-            </div>
-            <div class="stat-card p-5">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 bg-emerald-500 rounded-xl flex items-center justify-center">
-                        <i data-lucide="check-circle" class="w-6 h-6 text-white"></i>
-                    </div>
-                    <div>
-                        <p class="text-3xl font-bold text-gray-900" id="activeKeysCount">0</p>
-                        <p class="text-sm text-gray-500">Active Keys</p>
-                    </div>
-                </div>
-            </div>
-            <div class="stat-card p-5">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 bg-purple-500 rounded-xl flex items-center justify-center">
-                        <i data-lucide="calendar" class="w-6 h-6 text-white"></i>
-                    </div>
-                    <div>
-                        <p class="text-3xl font-bold text-gray-900" id="lastCreated">-</p>
-                        <p class="text-sm text-gray-500">Last Created</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- API Keys Section -->
-        <div class="settings-card p-6 md:p-8">
-            <div class="flex justify-between items-center mb-6 flex-wrap gap-4">
-                <div>
-                    <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
-                        <i data-lucide="key" class="w-5 h-5 text-gray-700"></i>
-                        Your API Keys
-                    </h2>
-                    <p class="text-sm text-gray-500 mt-1">Manage and monitor your API access tokens</p>
-                </div>
-                <button onclick="openCreateKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2">
-                    <i data-lucide="plus" class="w-4 h-4"></i>
-                    Create New Key
+                <button onclick="closeNewKeyModal()" class="modal-close">
+                    <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-
-            <div id="api-keys-list" class="space-y-3">
-                <div class="text-center text-gray-500 py-12 flex flex-col items-center gap-4">
-                    <div class="loading-spinner"></div>
-                    <span>Loading your API keys...</span>
-                </div>
-            </div>
-
-            <div class="mt-8 p-5 bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl border border-gray-200">
-                <div class="flex gap-3">
-                    <i data-lucide="shield-check" class="w-5 h-5 text-black flex-shrink-0"></i>
-                    <div class="text-sm text-gray-700">
-                        <strong class="font-semibold">Security Best Practices:</strong>
-                        <ul class="mt-2 space-y-1 text-gray-600">
-                            <li>• Store your API keys securely, they will not be shown again</li>
-                            <li>• Rotate your keys regularly for better security</li>
-                            <li>• Use different keys for different environments (dev, staging, prod)</li>
-                            <li>• Revoke unused keys immediately</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Create Key Modal -->
-        <div id="createKeyModal" class="modal-overlay">
-            <div class="modal-container">
-                <div class="modal-header">
-                    <h3>Create New API Key</h3>
-                    <button onclick="closeCreateKeyModal()" class="modal-close">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
-                </div>
-                <div class="space-y-5">
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
-                        <input type="text" id="keyName" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent transition-all"
-                               placeholder="e.g., Production Server, CI/CD Pipeline, Development">
-                        <p class="text-xs text-gray-400 mt-1">Give your key a descriptive name to identify its purpose</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Permissions (Scopes)</label>
-                        <div class="space-y-2">
-                            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
-                                <input type="radio" name="scope" value="read" checked class="w-4 h-4 text-black">
-                                <div class="flex-1">
-                                    <span class="font-medium text-gray-900">Read Only</span>
-                                    <p class="text-xs text-gray-500">Can only read resources, cannot modify or create</p>
-                                </div>
-                            </label>
-                            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
-                                <input type="radio" name="scope" value="read,write" class="w-4 h-4 text-black">
-                                <div class="flex-1">
-                                    <span class="font-medium text-gray-900">Read & Write</span>
-                                    <p class="text-xs text-gray-500">Can read and modify resources</p>
-                                </div>
-                            </label>
-                            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition">
-                                <input type="radio" name="scope" value="read,write,admin" class="w-4 h-4 text-black">
-                                <div class="flex-1">
-                                    <span class="font-medium text-gray-900">Admin</span>
-                                    <p class="text-xs text-gray-500">Full access including managing other keys</p>
-                                </div>
-                            </label>
+            <div class="space-y-5">
+                <div class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-lg">
+                    <div class="flex gap-3">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 flex-shrink-0"></i>
+                        <div class="text-sm text-amber-800">
+                            <strong>Important:</strong> This key will only be shown once. Copy it now and store it in a secure location.
                         </div>
                     </div>
-                    <div class="flex justify-end gap-3 pt-4">
-                        <button onclick="closeCreateKeyModal()" class="px-5 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors font-medium">Cancel</button>
-                        <button onclick="createApiKey()" class="btn-primary px-5 py-2.5 rounded-xl font-medium">Create Key</button>
-                    </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- New Key Display Modal -->
-        <div id="newKeyModal" class="modal-overlay">
-            <div class="modal-container">
-                <div class="modal-header">
-                    <div class="flex items-center gap-2">
-                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                            <i data-lucide="check" class="w-4 h-4 text-green-600"></i>
-                        </div>
-                        <h3>API Key Created Successfully</h3>
-                    </div>
-                    <button onclick="closeNewKeyModal()" class="modal-close">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
+                    <p id="newKeyName" class="text-gray-900 font-medium bg-gray-50 px-4 py-2 rounded-lg"></p>
                 </div>
-                <div class="space-y-5">
-                    <div class="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-lg">
-                        <div class="flex gap-3">
-                            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 flex-shrink-0"></i>
-                            <div class="text-sm text-amber-800">
-                                <strong>Important:</strong> This key will only be shown once. Copy it now and store it in a secure location.
-                            </div>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Key Name</label>
-                        <p id="newKeyName" class="text-gray-900 font-medium bg-gray-50 px-4 py-2 rounded-lg"></p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">API Key</label>
-                        <div class="key-display-container">
-                            <code id="newKeyValue" class="key-display block font-mono text-xs"></code>
-                            <button onclick="copyNewKey()" id="copyNewKeyBtn" class="copy-key-btn" title="Copy to clipboard">
-                                <i data-lucide="copy" class="w-4 h-4"></i>
-                            </button>
-                        </div>
-                        <p class="text-xs text-gray-500 mt-2 flex items-center gap-1">
-                            <i data-lucide="info" class="w-3 h-3"></i>
-                            Use this key in your API requests as a Bearer token
-                        </p>
-                    </div>
-                    <div class="bg-gray-900 rounded-xl p-4">
-                        <p class="text-xs font-mono text-gray-400 mb-2">Example usage:</p>
-                        <code class="text-xs font-mono text-gray-300 block">
-                            curl -X GET https://api.mindusforge.com/v1/me \<br>
-                            &nbsp;&nbsp;-H "Authorization: Bearer YOUR_API_KEY"
-                        </code>
-                    </div>
-                    <div class="flex justify-end">
-                        <button onclick="closeNewKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-medium flex items-center gap-2">
-                            <i data-lucide="check" class="w-4 h-4"></i>
-                            I've Saved It
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">API Key</label>
+                    <div class="key-display-container">
+                        <code id="newKeyValue" class="key-display block font-mono text-xs"></code>
+                        <button onclick="copyNewKey()" id="copyNewKeyBtn" class="copy-key-btn" title="Copy to clipboard">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
                         </button>
                     </div>
+                    <p class="text-xs text-gray-500 mt-2 flex items-center gap-1">
+                        <i data-lucide="info" class="w-3 h-3"></i>
+                        Use this key in your API requests as a Bearer token
+                    </p>
                 </div>
-            </div>
-        </div>
-
-        <!-- Delete Confirmation Modal -->
-        <div id="deleteKeyModal" class="modal-overlay">
-            <div class="modal-container">
-                <div class="modal-header">
-                    <div class="flex items-center gap-2">
-                        <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
-                            <i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i>
-                        </div>
-                        <h3>Delete API Key</h3>
-                    </div>
-                    <button onclick="closeDeleteKeyModal()" class="modal-close">
-                        <i data-lucide="x" class="w-5 h-5"></i>
+                <div class="bg-gray-900 rounded-xl p-4">
+                    <p class="text-xs font-mono text-gray-400 mb-2">Example usage:</p>
+                    <code class="text-xs font-mono text-gray-300 block">
+                        curl -X GET https://api.mindusforge.com/v1/me \<br>
+                        &nbsp;&nbsp;-H "Authorization: Bearer YOUR_API_KEY"
+                    </code>
+                </div>
+                <div class="flex justify-end">
+                    <button onclick="closeNewKeyModal()" class="btn-primary px-5 py-2.5 rounded-xl font-medium flex items-center gap-2">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        I've Saved It
                     </button>
                 </div>
-                <div class="space-y-4">
-                    <p class="text-gray-600">Are you sure you want to delete the key <strong id="deleteKeyName" class="text-gray-900"></strong>?</p>
-                    <div class="bg-red-50 rounded-lg p-3">
-                        <p class="text-sm text-red-700 flex items-center gap-2">
-                            <i data-lucide="alert-circle" class="w-4 h-4"></i>
-                            This action cannot be undone. Any applications using this key will immediately lose access.
-                        </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         DELETE CONFIRMATION MODAL
+    ============================================================ -->
+    <div id="deleteKeyModal" class="modal-overlay">
+        <div class="modal-container">
+            <div class="modal-header">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-black rounded-full flex items-center justify-center">
+                        <i data-lucide="trash-2" class="w-4 h-4 text-white"></i>
                     </div>
-                    <div class="flex justify-end gap-3 pt-2">
-                        <button onclick="closeDeleteKeyModal()" class="px-5 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors font-medium">Cancel</button>
-                        <button onclick="confirmDeleteKey()" class="btn-danger px-5 py-2.5 rounded-xl font-medium">Delete Key</button>
-                    </div>
+                    <h3>Delete API Key</h3>
+                </div>
+                <button onclick="closeDeleteKeyModal()" class="modal-close">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <p class="text-gray-600">Are you sure you want to delete the key <strong id="deleteKeyName" class="text-gray-900"></strong>?</p>
+                <div class="bg-red-50 rounded-lg p-3">
+                    <p class="text-sm text-red-700 flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                        This action cannot be undone. Any applications using this key will immediately lose access.
+                    </p>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button onclick="closeDeleteKeyModal()" class="px-5 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors font-medium">Cancel</button>
+                    <button onclick="confirmDeleteKey()" class="btn-danger px-5 py-2.5 rounded-xl font-medium">Delete Key</button>
                 </div>
             </div>
         </div>
-
-        <!-- Back to Dashboard Link -->
-        <div class="text-center mt-8">
-            <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                Back to Dashboard
-            </a>
-        </div>
-    </main>
-
-    <!-- ============================================================
-    BOTTOM NAVIGATION
-    ============================================================ -->
-    <nav class="bottom-nav" id="bottomNav">
-        <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
-        <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
-        <a href="/explore"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-        <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
-    </nav>
-
-    <!-- ============================================================
-    FOOTER - UNIQUEMENT © 2026 Mindus Forge. All rights reserved.
-    ============================================================ -->
-    <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-8 py-4">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center">
-                <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
-            </div>
-        </div>
-    </footer>
+    </div>
 
     <div id="toast" class="toast-notification"></div>
 
     <!-- ============================================================
-    JAVASCRIPT
+         JAVASCRIPT
     ============================================================ -->
     <script>
         let currentDeleteKeyId = null;
         let newKeyData = null;
         let currentPlanType = 'free_tier';
         let isVip = false;
+        let sidebarOpen = false;
 
         // ========== SIDEBAR FUNCTIONS ==========
         function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('open');
-            document.getElementById('sidebarOverlay').classList.toggle('open');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlayMobile');
+            
+            sidebarOpen = !sidebarOpen;
+
+            if (sidebarOpen) {
+                sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                sidebar.classList.add('w-80', 'translate-x-0');
+                if (window.innerWidth < 1024 && overlay) {
+                    overlay.style.display = 'block';
+                }
+            } else {
+                sidebar.classList.remove('w-80', 'translate-x-0');
+                sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                if (overlay) {
+                    overlay.style.display = 'none';
+                }
+            }
+            
             setTimeout(reinitLucide, 100);
         }
 
         function closeSidebar() {
-            document.getElementById('sidebar').classList.remove('open');
-            document.getElementById('sidebarOverlay').classList.remove('open');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlayMobile');
+            
+            sidebarOpen = false;
+            sidebar.classList.remove('w-80', 'translate-x-0');
+            sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+            if (overlay) {
+                overlay.style.display = 'none';
+            }
+        }
+
+        function toggleHub(header) {
+            const body = header.nextElementSibling;
+            const chevron = header.querySelector('.hub-chevron');
+            if (body) {
+                body.classList.toggle('open');
+                if (chevron) chevron.classList.toggle('open');
+            }
         }
 
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
@@ -1329,7 +1236,7 @@
                                     </div>
                                 </div>
                                 <button onclick="openDeleteKeyModal(${key.id}, '${escapeHtml(key.name)}')" 
-                                        class="text-red-500 hover:text-red-700 transition-colors p-2 rounded-lg hover:bg-red-50 flex-shrink-0"
+                                        class="text-black hover:text-gray-700 transition-colors p-2 rounded-lg hover:bg-gray-100 flex-shrink-0"
                                         title="Delete key">
                                     <i data-lucide="trash-2" class="w-5 h-5"></i>
                                 </button>
