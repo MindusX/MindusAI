@@ -55,15 +55,12 @@
   .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
 
   /* ============================================================
-     SIDEBAR TRANSITION
+     SIDEBAR
   ============================================================ */
   .sidebar-transition {
     transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
   }
 
-  /* ============================================================
-     SIDEBAR HUBS
-  ============================================================ */
   .hub-group { margin-bottom: 0.25rem; }
   .hub-header {
     display: flex; align-items: center; justify-content: space-between;
@@ -89,9 +86,6 @@
   .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
   .hub-body .hub-link.active-link { background: #f3f4f6; color: #0a66c2; font-weight: 500; }
 
-  /* ============================================================
-     SIDEBAR FOOTER
-  ============================================================ */
   .sidebar-footer { border-top: 1px solid #e5e7eb; padding-top: 0.75rem; margin-top: 0.5rem; }
   .sidebar-footer .sidebar-link {
     display: flex; align-items: center; gap: 0.75rem;
@@ -102,9 +96,6 @@
   .sidebar-footer .sidebar-link:hover { background: #fef2f2; color: #b91c1c; }
   .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
-  /* ============================================================
-     SIDEBAR USER
-  ============================================================ */
   .sidebar-user {
     display: flex; align-items: center; gap: 0.75rem;
     padding: 0.75rem; background: #f8fafc;
@@ -166,7 +157,7 @@
   .popup-divider { height: 1px; background: #e2e8f0; margin: 0.5rem 1rem; }
 
   /* ============================================================
-     NOTIFICATIONS & MESSAGES BADGES
+     BADGES
   ============================================================ */
   .notification-badge {
     position: absolute; top: -5px; right: -5px;
@@ -263,7 +254,7 @@
   .notif-delete-all-btn:hover { background: #fee2e2; color: #dc2626; }
 
   /* ============================================================
-     GLASS CARD - BORDURE CARRÉE
+     GLASS CARD
   ============================================================ */
   .glass-card {
     background: rgba(255, 255, 255, 0.98);
@@ -274,7 +265,7 @@
   }
 
   /* ============================================================
-     PLAN CARD - BORDURE CARRÉE
+     PLAN CARD
   ============================================================ */
   .plan-card {
     transition: all 0.3s ease;
@@ -299,7 +290,7 @@
   }
 
   /* ============================================================
-     ACCESS TOGGLE BUTTONS
+     ACCESS TOGGLE
   ============================================================ */
   .access-toggle-btn {
     transition: all 0.3s ease;
@@ -308,12 +299,7 @@
     cursor: pointer;
     font-family: 'Inter', sans-serif;
   }
-  .access-toggle-btn.active-vip {
-    background: #000000;
-    color: white;
-    border-color: #000000;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
-  }
+  .access-toggle-btn.active-vip,
   .access-toggle-btn.active-license {
     background: #000000;
     color: white;
@@ -374,7 +360,6 @@
     transform: none;
   }
 
-  /* Force all blue/green/amber/red buttons to black */
   button[class*="bg-gradient"], button[class*="bg-amber-"], button[class*="bg-emerald-"],
   button[class*="bg-green-"], button[class*="bg-blue-"], button[class*="bg-orange-"] {
     background: #000000 !important;
@@ -402,7 +387,7 @@
   .toast.show { opacity: 1; }
 
   /* ============================================================
-     BOTTOM NAV (mobile uniquement)
+     BOTTOM NAV
   ============================================================ */
   .bottom-nav {
     position: fixed; bottom: 0; left: 0; right: 0;
@@ -448,7 +433,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* ============================================================
-     PLAN ICONS
+     PLAN ICON
   ============================================================ */
   .plan-icon-circle {
     width: 48px;
@@ -464,6 +449,18 @@
   .plan-icon-circle i { width: 24px; height: 24px; }
 
   /* ============================================================
+     PLAN FEATURE HIGHLIGHT
+  ============================================================ */
+  .feature-highlight {
+    background: #f8f9fa;
+    border-left: 3px solid #000;
+    padding: 8px 10px;
+    margin: 8px 0;
+    font-size: 12px;
+    color: #1e293b;
+  }
+
+  /* ============================================================
      RESPONSIVE
   ============================================================ */
   @media (max-width: 768px) {
@@ -475,22 +472,19 @@
 </head>
 <body class="h-dvh flex overflow-hidden">
 
-<!-- ============================================================
-     OVERLAY MOBILE UNIQUEMENT
-============================================================ -->
+<!-- OVERLAY MOBILE -->
 <div id="sidebarOverlayMobile" onclick="closeSidebar()" 
      class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300" 
      style="display: none;">
 </div>
 
 <!-- ============================================================
-     SIDEBAR GAUCHE (identique au dashboard)
+     SIDEBAR
 ============================================================ -->
 <aside 
     id="sidebar"
     class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
 >
-    <!-- En-tête -->
     <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
         <div class="flex items-center gap-2">
             <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
@@ -501,7 +495,6 @@
         </button>
     </div>
 
-    <!-- User info -->
     <div class="px-4 mb-4 min-w-[320px]">
         <div class="sidebar-user">
             <div id="sidebar-avatar" class="placeholder-avatar">U</div>
@@ -512,10 +505,8 @@
         </div>
     </div>
 
-    <!-- Hubs -->
     <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
         
-        <!-- HUB: Dashboard -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
@@ -531,7 +522,6 @@
             </div>
         </div>
 
-        <!-- HUB: Profile -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
@@ -545,7 +535,6 @@
             </div>
         </div>
 
-        <!-- HUB: Messages -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
@@ -558,7 +547,6 @@
             </div>
         </div>
 
-        <!-- HUB: Settings -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
@@ -573,7 +561,6 @@
             </div>
         </div>
 
-        <!-- HUB: Support -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
@@ -589,7 +576,6 @@
 
     </div>
 
-    <!-- Footer -->
     <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
         <a href="/auth/logout" class="sidebar-link">
             <i data-lucide="log-out"></i>
@@ -603,18 +589,16 @@
 ============================================================ -->
 <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-    <!-- TOP NAVBAR -->
     <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
         <div class="flex items-center justify-between px-4 md:px-6 py-3">
             <div class="flex items-center gap-2">
-                <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Toggle sidebar">
+                <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
             </div>
 
             <div class="flex items-center space-x-2">
-                <!-- CREDITS -->
                 <div class="credits-nav-item" id="credits-nav-trigger" style="display:flex;align-items:center;gap:0.5rem;background:rgba(0,0,0,0.05);padding:0.5rem 1rem;border-radius:40px;cursor:pointer;transition:all 0.2s;margin-right:0.5rem;">
                     <i data-lucide="coins" class="w-4 h-4 text-black"></i>
                     <div class="hidden sm:block">
@@ -624,18 +608,15 @@
                     <span id="nav-vip-indicator" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;"></span>
                 </div>
 
-                <!-- Search -->
-                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-gray-100 rounded-full transition-colors" title="Search">
+                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
                     <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
                 </button>
 
-                <!-- Messages -->
-                <a href="/messages" class="messages-btn" title="Messages">
+                <a href="/messages" class="messages-btn">
                     <i data-lucide="message-circle" class="w-5 h-5"></i>
                     <span id="nav-msg-badge" class="notification-badge hidden">0</span>
                 </a>
 
-                <!-- Notifications -->
                 <button id="notif-bell-btn" class="notif-bell-btn">
                     <i data-lucide="bell" class="w-5 h-5"></i>
                     <span id="notification-count" class="notification-badge hidden">0</span>
@@ -644,7 +625,6 @@
         </div>
     </header>
 
-    <!-- CREDIT POPUP -->
     <div id="credit-popup" class="credit-popup">
         <div class="credit-popup-header">
             <div class="flex justify-between items-center">
@@ -688,7 +668,6 @@
         </div>
     </div>
 
-    <!-- NOTIFICATIONS PANEL -->
     <div id="notifications-panel" class="notifications-panel">
         <div class="notifications-overlay" id="notif-overlay"></div>
         <div class="notifications-drawer">
@@ -721,7 +700,7 @@
          SCROLLABLE CONTENT
     ============================================================ -->
     <div class="flex-1 overflow-y-auto custom-scrollbar">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8">
 
             <!-- Header -->
             <div class="text-center mb-8">
@@ -737,9 +716,7 @@
                 <div class="w-24 h-1 bg-black mx-auto mt-6"></div>
             </div>
 
-            <!-- ============================================================
-                 ACCESS TYPE SELECTOR
-            ============================================================ -->
+            <!-- TOGGLE -->
             <div id="access-selector" class="flex flex-col sm:flex-row justify-center gap-3 mb-8">
                 <button id="vip-toggle-btn" 
                         class="access-toggle-btn active-vip px-8 py-3 font-semibold text-sm flex items-center justify-center gap-2 transition-all duration-300">
@@ -754,11 +731,10 @@
             </div>
 
             <!-- ============================================================
-                 SECTION VIP
+                 VIP SECTION
             ============================================================ -->
             <div id="vip-access-content" class="access-content active">
                 
-                <!-- INFO BANNER -->
                 <div class="glass-card p-4 mb-6" style="border-left: 4px solid #000000;">
                     <div class="flex items-start gap-3">
                         <i data-lucide="alert-triangle" class="w-6 h-6 text-black flex-shrink-0 mt-0.5"></i>
@@ -769,7 +745,6 @@
                     </div>
                 </div>
 
-                <!-- INPUT SECTION -->
                 <div id="vip-input-section" class="glass-card p-6 md:p-8 mb-8">
                     <div class="flex flex-col items-center">
                         <div class="plan-icon-circle mb-4">
@@ -792,7 +767,6 @@
                     </div>
                 </div>
 
-                <!-- PLANS SECTION (hidden initially) -->
                 <div id="vip-plans-section" style="display: none;">
                     <div class="text-center mb-6">
                         <div class="inline-flex items-center gap-2 bg-black text-white px-4 py-2 mb-3" style="border-radius: 0;">
@@ -805,7 +779,7 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                         
-                        <!-- VIP Solo -->
+                        <!-- VIP SOLO -->
                         <div class="plan-card vip-plan-card" data-plan="vip_solo">
                             <div class="flex justify-between items-start mb-4">
                                 <div>
@@ -822,18 +796,19 @@
                             </div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> 500 Forge credits/month</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat with AI</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Priority support</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> 10 active repositories</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Advanced AI models</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>API access</strong> — Free tier</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>API access</strong> — Free tier (1k calls/day)</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Chat API</strong> — Integrate our AI into your systems</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Post up to 2 job offers/month</strong></li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Browse & connect with talents</strong></li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Browse talents & send 5 messages/month</strong></li>
                             </ul>
                             <button class="btn-primary w-full py-2.5 vip-select-plan-btn" data-plan="vip_solo" disabled>Select Plan</button>
                         </div>
 
-                        <!-- VIP Pro (Popular) -->
+                        <!-- VIP PRO -->
                         <div class="plan-card vip-plan-card" data-plan="vip_pro" style="border: 2px solid #000000; position: relative;">
                             <div style="position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #000000; color: white; font-size: 10px; font-weight: 700; padding: 4px 12px; letter-spacing: 1px; text-transform: uppercase;">
                                 MOST POPULAR
@@ -853,20 +828,22 @@
                             </div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> 2,000 Forge credits/month</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat with AI</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> 24/7 priority support</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited repositories</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Advanced AI + Custom models</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Team collaboration</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>API access</strong> — 10k calls/day</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Chat API</strong> — Full streaming support</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Webhooks & function calling</strong></li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Post up to 20 job offers/month</strong></li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Priority talent matching</strong></li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Direct messaging with talents</strong></li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Unlimited direct messages with talents</strong></li>
                             </ul>
                             <button class="btn-primary w-full py-2.5 vip-select-plan-btn" data-plan="vip_pro" disabled>Select Plan</button>
                         </div>
 
-                        <!-- VIP Enterprise -->
+                        <!-- VIP ENTERPRISE -->
                         <div class="plan-card vip-plan-card" data-plan="vip_enterprise">
                             <div class="flex justify-between items-start mb-4">
                                 <div>
@@ -883,16 +860,19 @@
                             </div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> 10,000 Forge credits/month</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat with AI</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Dedicated support</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited repositories</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Custom AI training</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> SSO & SAML</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> SLA guarantee</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>API access</strong> — Unlimited</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>API access</strong> — Unlimited calls</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Chat API</strong> — Full + dedicated models</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Custom model fine-tuning</strong></li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Dedicated API endpoints & SLA</strong></li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Unlimited job offers</strong></li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Dedicated recruiter dashboard</strong></li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>ATS integration</strong></li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>ATS integration + bulk hiring</strong></li>
                             </ul>
                             <button class="btn-primary w-full py-2.5 vip-select-plan-btn" data-plan="vip_enterprise" disabled>Select Plan</button>
                         </div>
@@ -908,7 +888,7 @@
             </div>
 
             <!-- ============================================================
-                 SECTION LICENSE
+                 LICENSE SECTION
             ============================================================ -->
             <div id="license-access-content" class="access-content">
                 
@@ -956,7 +936,7 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                         
-                        <!-- License Solo -->
+                        <!-- LICENSE SOLO -->
                         <div class="plan-card license-plan-card" data-plan="vip_solo">
                             <div class="flex justify-between items-start mb-4">
                                 <div>
@@ -973,17 +953,18 @@
                             </div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> 500 Forge credits/month</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat with AI</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Priority support</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> 10 active repositories</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Advanced AI models</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>API access</strong> — Free tier</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>API access</strong> — Free tier (1k calls/day)</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Chat API</strong> — Integrate our AI into your systems</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Post up to 2 job offers/month</strong></li>
                             </ul>
                             <button class="btn-primary w-full py-2.5 license-select-plan-btn" data-plan="vip_solo" disabled>Select Plan</button>
                         </div>
 
-                        <!-- License Pro -->
+                        <!-- LICENSE PRO -->
                         <div class="plan-card license-plan-card" data-plan="vip_pro" style="border: 2px solid #000000; position: relative;">
                             <div style="position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #000000; color: white; font-size: 10px; font-weight: 700; padding: 4px 12px; letter-spacing: 1px; text-transform: uppercase;">
                                 MOST POPULAR
@@ -1003,19 +984,21 @@
                             </div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> 2,000 Forge credits/month</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat with AI</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> 24/7 priority support</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited repositories</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Advanced AI + Custom models</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Team collaboration</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>API access</strong> — 10k calls/day</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Chat API</strong> — Full streaming support</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Webhooks & function calling</strong></li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Post up to 20 job offers/month</strong></li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Priority talent matching</strong></li>
                             </ul>
                             <button class="btn-primary w-full py-2.5 license-select-plan-btn" data-plan="vip_pro" disabled>Select Plan</button>
                         </div>
 
-                        <!-- License Enterprise -->
+                        <!-- LICENSE ENTERPRISE -->
                         <div class="plan-card license-plan-card" data-plan="vip_enterprise">
                             <div class="flex justify-between items-start mb-4">
                                 <div>
@@ -1032,15 +1015,17 @@
                             </div>
                             <ul class="space-y-2 mb-6 text-sm flex-1">
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> 10,000 Forge credits/month</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited chat with AI</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Dedicated support</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Unlimited repositories</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> Custom AI training</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> SSO & SAML</li>
                                 <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> SLA guarantee</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>API access</strong> — Unlimited</li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Unlimited job offers</strong></li>
-                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Dedicated recruiter dashboard</strong></li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>API access</strong> — Unlimited calls</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Chat API</strong> — Full + dedicated models</li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Custom model fine-tuning</strong></li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Dedicated API endpoints & SLA</strong></li>
+                                <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4 text-black"></i> <strong>Unlimited job offers + bulk hiring</strong></li>
                             </ul>
                             <button class="btn-primary w-full py-2.5 license-select-plan-btn" data-plan="vip_enterprise" disabled>Select Plan</button>
                         </div>
@@ -1055,6 +1040,91 @@
                 </div>
             </div>
 
+            <!-- API DOCUMENTATION INFO SECTION -->
+            <div class="glass-card p-6 md:p-8 mt-12">
+                <div class="flex items-start gap-4 mb-6">
+                    <div class="plan-icon-circle flex-shrink-0">
+                        <i data-lucide="code-2"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">Integrate Our AI Into Your Systems</h3>
+                        <p class="text-gray-600 text-sm leading-relaxed">
+                            The Mindus Forge API lets you embed our powerful code generation and chat models 
+                            directly into your applications, bots, chat platforms, IDE extensions, and more. 
+                            A single API key gives you full access to our inference infrastructure.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-6 mt-6">
+                    <div class="p-5 bg-gray-50 border border-gray-200" style="border-radius: 0;">
+                        <div class="flex items-center gap-2 mb-3">
+                            <i data-lucide="message-square" class="w-5 h-5 text-black"></i>
+                            <h4 class="font-bold text-gray-900">Chat API</h4>
+                        </div>
+                        <p class="text-sm text-gray-600 leading-relaxed">
+                            Send conversation requests to our model and stream responses back in real-time. 
+                            Perfect for chatbots, assistants, and customer support systems.
+                        </p>
+                        <div class="mt-3 p-3 bg-black text-xs font-mono text-gray-300" style="border-radius: 0;">
+                            POST /api/v1/chat/completions
+                        </div>
+                    </div>
+
+                    <div class="p-5 bg-gray-50 border border-gray-200" style="border-radius: 0;">
+                        <div class="flex items-center gap-2 mb-3">
+                            <i data-lucide="zap" class="w-5 h-5 text-black"></i>
+                            <h4 class="font-bold text-gray-900">Streaming Support</h4>
+                        </div>
+                        <p class="text-sm text-gray-600 leading-relaxed">
+                            Server-Sent Events (SSE) and WebSocket for real-time token streaming.
+                            Build responsive UIs that feel instant.
+                        </p>
+                        <div class="mt-3 p-3 bg-black text-xs font-mono text-gray-300" style="border-radius: 0;">
+                            stream: true
+                        </div>
+                    </div>
+
+                    <div class="p-5 bg-gray-50 border border-gray-200" style="border-radius: 0;">
+                        <div class="flex items-center gap-2 mb-3">
+                            <i data-lucide="git-branch" class="w-5 h-5 text-black"></i>
+                            <h4 class="font-bold text-gray-900">Code Generation API</h4>
+                        </div>
+                        <p class="text-sm text-gray-600 leading-relaxed">
+                            Generate complete modules, refactor code, or analyze repositories 
+                            programmatically. Full context awareness included.
+                        </p>
+                        <div class="mt-3 p-3 bg-black text-xs font-mono text-gray-300" style="border-radius: 0;">
+                            POST /api/v1/code/generate
+                        </div>
+                    </div>
+
+                    <div class="p-5 bg-gray-50 border border-gray-200" style="border-radius: 0;">
+                        <div class="flex items-center gap-2 mb-3">
+                            <i data-lucide="webhook" class="w-5 h-5 text-black"></i>
+                            <h4 class="font-bold text-gray-900">Webhooks & Functions</h4>
+                        </div>
+                        <p class="text-sm text-gray-600 leading-relaxed">
+                            Receive callbacks when generations complete, or let the AI call your functions
+                            (available on VIP Pro and above).
+                        </p>
+                        <div class="mt-3 p-3 bg-black text-xs font-mono text-gray-300" style="border-radius: 0;">
+                            function_calling: true
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 p-4 bg-black text-white flex items-start gap-3" style="border-radius: 0;">
+                    <i data-lucide="info" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                    <p class="text-sm leading-relaxed">
+                        <strong>API keys are available on all VIP plans.</strong> Generate them from your
+                        <a href="/api-keys" class="underline hover:no-underline">API Keys dashboard</a>.
+                        Free tier (1,000 calls/day) is included with VIP Solo. Higher tiers unlock
+                        streaming, webhooks, function calling, and custom models.
+                    </p>
+                </div>
+            </div>
+
             <!-- Back link -->
             <div class="text-center mt-8">
                 <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
@@ -1066,7 +1136,6 @@
         </div>
     </div>
 
-    <!-- BOTTOM NAV (mobile uniquement) -->
     <nav class="bottom-nav lg:hidden" id="bottomNav">
         <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
         <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
@@ -1078,9 +1147,6 @@
 
 <div id="toast" class="toast"></div>
 
-<!-- ============================================================
-     JAVASCRIPT
-============================================================ -->
 <script>
 // ============================================================
 // GLOBAL STATE
@@ -1307,16 +1373,8 @@ function renderPanelNotifications(notifications) {
     setTimeout(initLucide, 50);
 }
 
-function handleNotifClick(id) {
-    closeNotifPanel();
-}
-
-function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
+function handleNotifClick(id) { closeNotifPanel(); }
+function escapeHtml(text) { if (!text) return ''; const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
 
 async function deleteAllNotifs() {
     if (!confirm('Delete all notifications?')) return;
@@ -1380,19 +1438,10 @@ document.getElementById('vip-verify-btn').addEventListener('click', async () => 
         if (data.success) {
             vipCode = code;
             statusDiv.innerHTML = '<span style="color:#10b981;font-weight:600;">✓ VIP code verified! Select your plan below.</span>';
-            
-            // ✅ CACHER LA SECTION INPUT + TOGGLE
             document.getElementById('vip-input-section').style.display = 'none';
             document.getElementById('access-selector').style.display = 'none';
-            
-            // Afficher les plans
             document.getElementById('vip-plans-section').style.display = 'block';
-            
-            // Activer les boutons Select Plan
-            document.querySelectorAll('.vip-select-plan-btn').forEach(btn => {
-                btn.disabled = false;
-            });
-            
+            document.querySelectorAll('.vip-select-plan-btn').forEach(btn => { btn.disabled = false; });
             showToast('✅ VIP code verified successfully!');
             document.getElementById('vip-plans-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
         } else {
@@ -1493,18 +1542,10 @@ document.getElementById('license-verify-btn').addEventListener('click', async ()
         
         licenseCode = code;
         statusDiv.innerHTML = '<span style="color:#10b981;font-weight:600;">✓ License verified! Select your plan below.</span>';
-        
-        // ✅ CACHER LA SECTION INPUT + TOGGLE
         document.getElementById('license-input-section').style.display = 'none';
         document.getElementById('access-selector').style.display = 'none';
-        
-        // Afficher les plans
         document.getElementById('license-plans-section').style.display = 'block';
-        
-        document.querySelectorAll('.license-select-plan-btn').forEach(btn => {
-            btn.disabled = false;
-        });
-        
+        document.querySelectorAll('.license-select-plan-btn').forEach(btn => { btn.disabled = false; });
         showToast('✅ License verified successfully!');
         document.getElementById('license-plans-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (error) {
