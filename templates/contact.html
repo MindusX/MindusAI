@@ -2,1957 +2,1371 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Mindus Forge | Contact & Support</title>
   <meta name="description" content="Contact Mindus Forge support team. Get help, report issues, or inquire about our AI code generation platform.">
   
-  <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <!-- Axios -->
   <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
   
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+  :root {
+    --accent-blue: #2979FF;
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+  }
 
-    html, body {
-      max-width: 100%;
-      overflow-x: hidden;
-      min-height: 100vh;
-    }
+  /* ============================================================
+     BACKGROUND ANIMATION
+  ============================================================ */
+  #branchCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.35;
+  }
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-      min-height: 100vh;
-      width: 100%;
-      overflow-x: hidden;
-      position: relative;
-    }
+  /* ============================================================
+     RESET & BASE
+  ============================================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.35;
-      pointer-events: none;
-      z-index: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    }
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    position: relative;
+    scroll-behavior: smooth;
+  }
 
-    body::after {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-      background-image: 
-        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-    }
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-primary);
+    width: 100%;
+    overflow-x: hidden;
+    min-height: 100vh;
+    background: var(--bg-dark);
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
 
-    .content-wrapper {
-      position: relative;
-      z-index: 1;
-    }
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
 
-    main, nav, footer {
-      position: relative;
-      z-index: 1;
-    }
+  main, footer, nav { position: relative; z-index: 1; }
 
-    /* Sidebar styles */
-    .sidebar {
-      position: fixed;
-      top: 0;
-      right: -400px;
-      width: 350px;
-      height: 100vh;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(20px);
-      border-left: 1px solid rgba(0, 0, 0, 0.05);
-      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
-      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 50;
-      padding: 2rem 1.5rem;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-    }
+  /* ============================================================
+     NAVBAR
+  ============================================================ */
+  nav {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: background 0.3s ease, backdrop-filter 0.3s ease;
+  }
+  
+  nav.scrolled {
+    background: rgba(10, 10, 10, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
 
-    .sidebar.open { right: 0; }
-    
-    .sidebar-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.3);
-      backdrop-filter: blur(4px);
-      z-index: 40;
-      opacity: 0;
-      visibility: hidden;
-      transition: all 0.3s ease;
-    }
-    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+  .nav-link {
+    color: #a1a1a1;
+    transition: color 0.2s ease;
+    font-weight: 500;
+    font-size: 14px;
+    position: relative;
+    padding: 6px 0;
+  }
+  .nav-link:hover { color: #ffffff; }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0;
+    height: 1px;
+    background: #ffffff;
+    transition: width 0.3s ease;
+  }
+  .nav-link:hover::after { width: 100%; }
 
-    /* Sidebar scrollable content */
-    .sidebar-content {
-      flex: 1;
-      overflow-y: auto;
-      padding-bottom: 1rem;
-    }
+  .nav-contact-link {
+    color: #10b981 !important;
+    font-weight: 600 !important;
+  }
+  .nav-contact-link:hover { color: #34d399 !important; }
 
-    /* Sidebar footer for logout */
-    .sidebar-footer {
-      flex-shrink: 0;
-      padding-top: 1rem;
-      border-top: 1px solid #e5e7eb;
-      margin-top: 0.5rem;
-    }
+  /* ============================================================
+     MEGA MENU
+  ============================================================ */
+  .mega-menu-wrapper { position: relative; }
 
-    /* Sidebar links */
-    .sidebar-link {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.75rem 1rem;
-      border-radius: 0.75rem;
-      transition: all 0.2s;
-      color: #374151;
-      text-decoration: none;
-    }
-    .sidebar-link:hover {
-      background: #f3f4f6;
-    }
-    .sidebar-link i {
-      flex-shrink: 0;
-      width: 1.25rem;
-      height: 1.25rem;
-    }
-    .sidebar-link.active {
-      background: #f3f4f6;
-      color: #111827;
-    }
+  .mega-menu {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    width: min(720px, 90vw);
+    background: rgba(17, 17, 17, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    z-index: 60;
+    pointer-events: none;
+  }
 
-    /* Admin link style */
-    .admin-link {
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      color: white !important;
-      margin-top: 0.5rem;
-      margin-bottom: 0.5rem;
-      border-radius: 12px;
-    }
-    .admin-link:hover {
-      background: linear-gradient(135deg, #334155, #1e293b);
-      transform: translateX(4px);
-    }
-    .admin-link i {
-      color: #f59e0b;
-    }
+  .mega-menu.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
 
-    /* Contact link style */
-    .contact-link {
-      background: linear-gradient(135deg, #059669, #047857);
-      color: white !important;
-      margin-top: 0.5rem;
-      margin-bottom: 0.5rem;
-      border-radius: 12px;
-    }
-    .contact-link:hover {
-      background: linear-gradient(135deg, #10b981, #059669);
-      transform: translateX(4px);
-    }
-    .contact-link i {
-      color: #a7f3d0;
-    }
+  .mega-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
 
-    .sidebar-divider {
-      height: 1px;
-      background: linear-gradient(to right, transparent, #e5e7eb, transparent);
-      margin: 0.75rem 0;
-    }
+  .mega-menu-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
 
-    nav.main-nav {
-      background: rgba(255, 255, 255, 0.7) !important;
-      backdrop-filter: blur(10px) !important;
-      -webkit-backdrop-filter: blur(10px) !important;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
+  .mega-menu-item:hover { background: rgba(255, 255, 255, 0.04); }
 
-    #mobile-menu {
-      background: rgba(255, 255, 255, 0.95) !important;
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
+  .mega-menu-item .menu-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #ffffff;
+  }
 
-    /* Credits display in navbar */
-    .credits-nav-item {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      background: rgba(0, 0, 0, 0.05);
-      padding: 0.5rem 1rem;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: all 0.2s;
-      margin-right: 0.5rem;
-    }
-    .credits-nav-item:hover {
-      background: rgba(0, 0, 0, 0.1);
-      transform: translateY(-1px);
-    }
-    .credits-nav-amount {
-      font-weight: 700;
-      font-size: 0.9rem;
-      color: #1e293b;
-    }
-    .credits-nav-label {
-      font-size: 0.7rem;
-      color: #64748b;
-    }
-    .vip-dot {
-      width: 8px;
-      height: 8px;
-      background: #f59e0b;
-      border-radius: 50%;
-      display: inline-block;
-      margin-left: 4px;
-    }
+  .mega-menu-item .menu-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #ffffff;
+    margin-bottom: 2px;
+  }
 
-    /* Credit popup card */
-    .credit-popup {
-      position: absolute;
-      top: 60px;
-      right: 80px;
-      background: white;
-      border-radius: 20px;
-      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
-      width: 280px;
-      z-index: 200;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-    }
-    .credit-popup.show {
-      opacity: 1;
-      visibility: visible;
-    }
-    .credit-popup-header {
-      padding: 1rem;
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      border-radius: 20px 20px 0 0;
-      color: white;
-    }
-    .credit-amount-large {
-      font-size: 2rem;
-      font-weight: 800;
-    }
-    .credit-plan-badge {
-      display: inline-block;
-      background: rgba(255,255,255,0.2);
-      border-radius: 40px;
-      padding: 0.2rem 0.7rem;
-      font-size: 0.7rem;
-      margin-top: 0.5rem;
-    }
-    .upgrade-message {
-      background: #fef3c7;
-      padding: 0.75rem;
-      margin: 0.75rem;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      color: #92400e;
-    }
-    .popup-action-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      width: 100%;
-      padding: 0.75rem 1rem;
-      background: transparent;
-      border: none;
-      border-radius: 12px;
-      font-size: 0.875rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.2s;
-      color: #1e293b;
-      text-align: left;
-    }
-    .popup-action-btn:hover {
-      background: #f1f5f9;
-    }
-    .popup-divider {
-      height: 1px;
-      background: #e2e8f0;
-      margin: 0.5rem 1rem;
-    }
+  .mega-menu-item .menu-desc {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.4;
+  }
 
-    /* Contact Cards - Enterprise Level */
-    .contact-card {
-      background: white;
-      border: 1px solid rgba(0, 0, 0, 0.06);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      border-radius: 24px;
-      position: relative;
-      overflow: hidden;
-    }
-    
-    .contact-card::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: linear-gradient(135deg, #2563eb, #7c3aed, #0891b2);
-      opacity: 0;
-      transition: opacity 0.4s ease;
-    }
-    
-    .contact-card:hover::before {
-      opacity: 1;
-    }
-    
-    .contact-card:hover {
-      border-color: rgba(37, 99, 235, 0.2);
-      box-shadow: 0 20px 40px rgba(37, 99, 235, 0.08);
-      transform: translateY(-4px);
-    }
+  /* ============================================================
+     CONTAINERS
+  ============================================================ */
+  .max-w-7xl {
+    max-width: 1280px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
 
-    .info-icon {
-      width: 56px;
-      height: 56px;
-      background: linear-gradient(135deg, #eff6ff, #dbeafe);
-      border-radius: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.3s ease;
-    }
-    
-    .contact-card:hover .info-icon {
-      background: linear-gradient(135deg, #2563eb, #4f46e5);
-    }
-    
-    .contact-card:hover .info-icon i {
-      color: white !important;
-    }
+  /* ============================================================
+     BUTTONS
+  ============================================================ */
+  .btn-primary {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-primary:hover {
+    background: #e5e5e5;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.1);
+  }
 
-    .form-input {
-      width: 100%;
-      padding: 0.875rem 1rem;
-      border: 2px solid #eef2f6;
-      border-radius: 16px;
-      font-size: 0.875rem;
-      transition: all 0.3s ease;
-      background: white;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .form-input:focus {
-      outline: none;
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.08);
-    }
-    
-    .form-input:hover {
-      border-color: #cbd5e1;
-    }
-    
-    .form-textarea {
-      width: 100%;
-      padding: 0.875rem 1rem;
-      border: 2px solid #eef2f6;
-      border-radius: 16px;
-      font-size: 0.875rem;
-      transition: all 0.3s ease;
-      background: white;
-      resize: vertical;
-      font-family: 'Inter', sans-serif;
-      min-height: 120px;
-    }
-    
-    .form-textarea:focus {
-      outline: none;
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.08);
-    }
-    
-    .form-textarea:hover {
-      border-color: #cbd5e1;
-    }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    transition: all 0.3s ease;
+    font-weight: 500;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-outline:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+  }
 
-    .btn-submit {
-      background: linear-gradient(135deg, #2563eb, #4f46e5);
-      color: white;
-      border: none;
-      padding: 1rem 1.5rem;
-      border-radius: 16px;
-      font-weight: 600;
-      font-size: 1rem;
-      transition: all 0.3s ease;
-      cursor: pointer;
-      width: 100%;
-      position: relative;
-      overflow: hidden;
-    }
-    
-    .btn-submit::after {
-      content: '';
-      position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: linear-gradient(45deg, transparent, rgba(255,255,255,0.05), transparent);
-      transform: rotate(45deg) translateX(-100%);
-      transition: transform 0.6s ease;
-    }
-    
-    .btn-submit:hover::after {
-      transform: rotate(45deg) translateX(100%);
-    }
-    
-    .btn-submit:hover {
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
-      transform: translateY(-2px);
-      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.35);
-    }
-    
-    .btn-submit:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-      transform: none !important;
-      box-shadow: none !important;
-    }
+  /* ============================================================
+     TYPOGRAPHY
+  ============================================================ */
+  h1, h2, h3, h4 { color: #ffffff; }
 
-    .section-badge {
-      display: inline-flex;
-      align-items: center;
-      background-color: #000000;
-      color: white;
-      font-family: 'Roboto Mono', monospace;
-      text-transform: uppercase;
-      font-size: 11px;
-      letter-spacing: 1px;
-      padding: 6px 14px;
-      border-radius: 6px;
-      margin-bottom: 20px;
-    }
+  .section-badge {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    color: #a1a1a1;
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-weight: 500;
+  }
+  .section-badge i {
+    margin-right: 8px;
+    width: 13px;
+    height: 13px;
+    color: #ffffff;
+  }
 
-    .section-badge i {
-      margin-right: 8px;
-      width: 14px;
-      height: 14px;
-    }
+  .section-heading {
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 0.95;
+    color: #ffffff;
+    margin-top: 0;
+    margin-bottom: 20px;
+    letter-spacing: -2px;
+  }
 
-    .section-heading {
-      font-family: 'Impact', 'Inter Tight', 'Helvetica Neue', sans-serif;
-      font-weight: 900;
-      text-transform: uppercase;
-      font-size: clamp(36px, 6vw, 52px);
-      line-height: 0.95;
-      color: #000000;
-      margin-top: 0;
-      margin-bottom: 20px;
-      letter-spacing: -1.5px;
-    }
+  .section-description {
+    font-size: 17px;
+    line-height: 1.7;
+    max-width: 620px;
+    margin: 0 auto;
+    color: var(--text-secondary);
+  }
 
-    .section-description {
-      font-size: 17px;
-      line-height: 1.7;
-      max-width: 600px;
-      margin: 0 auto;
-      color: #64748b;
-    }
+  .section-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
 
-    .section-header {
-      text-align: center;
-      margin-bottom: 60px;
-    }
+  .text-gradient-modern {
+    background: linear-gradient(135deg, #ffffff 0%, #888888 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
 
-    .text-gradient-modern {
-      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
+  /* ============================================================
+     CONTACT CARDS - BORDURE CARRÉE
+  ============================================================ */
+  .contact-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    padding: 28px;
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    position: relative;
+    overflow: hidden;
+  }
 
-    .logo-img {
-      height: 40px;
-      width: auto;
-      display: block;
-    }
+  .contact-card:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: var(--bg-card-hover);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  }
 
-    .toast-message {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 1000;
-      animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      background: #1e293b;
-      color: white;
-      padding: 14px 24px;
-      border-radius: 16px;
-      font-size: 14px;
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.2);
-      max-width: 420px;
-      backdrop-filter: blur(10px);
-    }
-    
-    .toast-message.success { background: linear-gradient(135deg, #059669, #047857); }
-    .toast-message.error { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+  .info-icon {
+    width: 56px;
+    height: 56px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    color: #ffffff;
+  }
 
-    @keyframes slideIn {
-      from { transform: translateX(100%) scale(0.9); opacity: 0; }
-      to { transform: translateX(0) scale(1); opacity: 1; }
-    }
+  .contact-card:hover .info-icon {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+  }
 
-    .footer-dark {
-      background: #0a0a0a;
-      border-top: 1px solid #1a1a1a;
-    }
-    
-    .footer-dark a {
-      transition: color 0.2s ease;
-    }
-    
-    .footer-dark a:hover {
-      color: #3b82f6 !important;
-    }
+  .contact-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 8px;
+  }
 
-    @keyframes fadeSlide {
-      0% { opacity: 0; transform: translateY(20px); }
-      100% { opacity: 1; transform: translateY(0); }
-    }
-    .animate-content {
-      animation: fadeSlide 0.6s ease-out;
-    }
+  .contact-card p {
+    font-size: 13px;
+    color: #a0a0a0;
+    line-height: 1.6;
+  }
 
-    .stat-number {
-      font-size: 2.5rem;
-      font-weight: 800;
-      background: linear-gradient(135deg, #2563eb, #7c3aed);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
+  /* ============================================================
+     FORM STYLES
+  ============================================================ */
+  .form-input {
+    width: 100%;
+    padding: 14px 16px;
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    font-size: 14px;
+    color: #ffffff;
+    transition: all 0.3s ease;
+    font-family: 'Inter', sans-serif;
+  }
+  
+  .form-input:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05);
+  }
 
-    /* ============================================================
-       STYLES DES NOTIFICATIONS (intégrées)
-       ============================================================ */
-    .notifications-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.3);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      z-index: 999;
-      opacity: 0;
-      visibility: hidden;
-      transition: all 0.3s ease;
-    }
-    
-    .notifications-overlay.active {
-      opacity: 1;
-      visibility: visible;
-    }
+  .form-input::placeholder {
+    color: #666;
+  }
+  
+  .form-textarea {
+    width: 100%;
+    padding: 14px 16px;
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    font-size: 14px;
+    color: #ffffff;
+    transition: all 0.3s ease;
+    resize: vertical;
+    font-family: 'Inter', sans-serif;
+    min-height: 140px;
+  }
+  
+  .form-textarea:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05);
+  }
 
-    .notifications-drawer {
-      position: fixed;
-      top: 0;
-      right: -420px;
-      width: 400px;
-      max-width: 90vw;
-      height: 100vh;
-      background: rgba(255, 255, 255, 0.98);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-left: 1px solid rgba(0, 0, 0, 0.08);
-      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
-      z-index: 1000;
-      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      display: flex;
-      flex-direction: column;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .notifications-panel.active .notifications-drawer {
-      right: 0;
-    }
+  .form-textarea::placeholder {
+    color: #666;
+  }
 
-    .notifications-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 1.25rem 1.5rem;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-      flex-shrink: 0;
-      background: white;
-    }
-    
-    .notifications-title {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-    
-    .notifications-title h3 {
-      font-size: 1.125rem;
-      font-weight: 700;
-      color: #0f172a;
-      margin: 0;
-    }
-    
-    .notif-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 22px;
-      height: 22px;
-      padding: 0 6px;
-      background: #ef4444;
-      color: white;
-      font-size: 0.7rem;
-      font-weight: 600;
-      border-radius: 9999px;
-      line-height: 1;
-    }
-    
-    .notifications-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    
-    .notif-action-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.4rem 0.8rem;
-      border: none;
-      background: transparent;
-      color: #64748b;
-      font-size: 0.75rem;
-      font-weight: 500;
-      cursor: pointer;
-      border-radius: 8px;
-      transition: all 0.2s;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .notif-action-btn:hover {
-      background: #f1f5f9;
-      color: #1e293b;
-    }
-    
-    .notif-close-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 36px;
-      height: 36px;
-      border: none;
-      background: transparent;
-      color: #64748b;
-      cursor: pointer;
-      border-radius: 8px;
-      transition: all 0.2s;
-    }
-    
-    .notif-close-btn:hover {
-      background: #f1f5f9;
-      color: #1e293b;
-    }
+  .btn-submit {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    padding: 16px 24px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    width: 100%;
+    font-family: 'Inter', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 20px rgba(255, 255, 255, 0.1);
+  }
+  
+  .btn-submit:hover {
+    background: #e5e5e5;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.2);
+  }
+  
+  .btn-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+  }
 
-    .notifications-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 0.5rem 0;
-    }
-    
-    .notifications-list::-webkit-scrollbar {
-      width: 4px;
-    }
-    .notifications-list::-webkit-scrollbar-thumb {
-      background: #d1d5db;
-      border-radius: 10px;
-    }
+  /* ============================================================
+     FAQ CARDS
+  ============================================================ */
+  .faq-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 0;
+    padding: 24px;
+    transition: all 0.3s ease;
+  }
 
-    .notif-item {
-      display: flex;
-      gap: 0.75rem;
-      padding: 0.75rem 1.5rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      border-left: 3px solid transparent;
-      position: relative;
-    }
-    
-    .notif-item:hover {
-      background: #f8fafc;
-    }
-    
-    .notif-item.unread {
-      background: #f0f9ff;
-      border-left-color: #3b82f6;
-    }
-    
-    .notif-item.unread:hover {
-      background: #e0f2fe;
-    }
-    
-    .notif-icon {
-      flex-shrink: 0;
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-top: 2px;
-    }
-    
-    .notif-icon.success { background: #d1fae5; color: #059669; }
-    .notif-icon.error { background: #fee2e2; color: #dc2626; }
-    .notif-icon.info { background: #dbeafe; color: #2563eb; }
-    .notif-icon.warning { background: #fef3c7; color: #d97706; }
-    .notif-icon.system { background: #f1f5f9; color: #475569; }
-    
-    .notif-content {
-      flex: 1;
-      min-width: 0;
-    }
-    
-    .notif-title {
-      font-weight: 600;
-      color: #0f172a;
-      font-size: 0.875rem;
-      margin-bottom: 2px;
-    }
-    
-    .notif-message {
-      color: #475569;
-      font-size: 0.8125rem;
-      line-height: 1.4;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    
-    .notif-time {
-      color: #94a3b8;
-      font-size: 0.7rem;
-      margin-top: 4px;
-    }
-    
-    .notif-actions {
-      display: flex;
-      gap: 0.25rem;
-      flex-shrink: 0;
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-    
-    .notif-item:hover .notif-actions {
-      opacity: 1;
-    }
-    
-    .notif-action-icon {
-      width: 28px;
-      height: 28px;
-      border: none;
-      background: transparent;
-      color: #94a3b8;
-      cursor: pointer;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s;
-    }
-    
-    .notif-action-icon:hover {
-      background: #f1f5f9;
-      color: #1e293b;
-    }
-    
-    .notif-action-icon.delete:hover {
-      background: #fee2e2;
-      color: #dc2626;
-    }
-    
-    .notif-action-icon.read:hover {
-      background: #d1fae5;
-      color: #059669;
-    }
+  .faq-card:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: var(--bg-card-hover);
+    transform: translateY(-2px);
+  }
 
-    .notif-empty {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 3rem 1.5rem;
-      color: #94a3b8;
-      text-align: center;
-    }
-    
-    .notif-empty i {
-      width: 48px;
-      height: 48px;
-      margin-bottom: 1rem;
-      color: #cbd5e1;
-    }
+  .faq-card h3 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #ffffff;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
 
-    .notif-loading {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 3rem 1.5rem;
-      color: #94a3b8;
-    }
-    
-    .notif-loading .loading-spinner {
-      width: 32px;
-      height: 32px;
-      border: 3px solid #e2e8f0;
-      border-top-color: #3b82f6;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin-bottom: 0.75rem;
-    }
-    
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+  .faq-card h3 i {
+    color: #ffffff;
+    flex-shrink: 0;
+    margin-top: 2px;
+    width: 16px;
+    height: 16px;
+  }
 
-    .notifications-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.75rem 1.5rem;
-      border-top: 1px solid rgba(0, 0, 0, 0.06);
-      flex-shrink: 0;
-      background: white;
-    }
-    
-    .notif-load-more-btn.hidden {
-      display: none;
-    }
-    
-    .notif-delete-all-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.4rem 0.8rem;
-      border: none;
-      background: transparent;
-      color: #94a3b8;
-      font-size: 0.7rem;
-      font-weight: 500;
-      cursor: pointer;
-      border-radius: 8px;
-      transition: all 0.2s;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .notif-delete-all-btn:hover {
-      background: #fee2e2;
-      color: #dc2626;
-    }
+  .faq-card p {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+    padding-left: 26px;
+  }
 
-    .notif-load-more-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.4rem 1rem;
-      border: none;
-      background: transparent;
-      color: #3b82f6;
-      font-size: 0.75rem;
-      font-weight: 500;
-      cursor: pointer;
-      border-radius: 8px;
-      transition: all 0.2s;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .notif-load-more-btn:hover {
-      background: #eff6ff;
-    }
+  /* ============================================================
+     CTA SECTION
+  ============================================================ */
+  .cta-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    padding: 60px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
 
-    .notif-bell-btn {
-      position: relative;
-      padding: 0.5rem;
-      border-radius: 9999px;
-      transition: all 0.2s;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      color: #4b5563;
-    }
+  .cta-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
 
-    .notif-bell-btn:hover {
-      background: rgba(0, 0, 0, 0.05);
-      color: #1f293b;
-    }
+  /* ============================================================
+     STATS
+  ============================================================ */
+  .stat-number {
+    font-size: 2.5rem;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: -2px;
+    line-height: 1;
+  }
 
-    .notification-badge {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      background: #ef4444;
-      color: white;
-      font-size: 0.6rem;
-      font-weight: 600;
-      padding: 0.1rem 0.3rem;
-      border-radius: 9999px;
-      border: 2px solid white;
-      min-width: 18px;
-      height: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-    }
+  /* ============================================================
+     TOAST
+  ============================================================ */
+  .toast-message {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 14px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+    max-width: 420px;
+  }
+  
+  .toast-message.success { background: #10b981; color: white; }
+  .toast-message.error { background: #ef4444; color: white; }
 
-    .notification-badge.hidden {
-      display: none;
-    }
+  @keyframes slideIn {
+    from { transform: translateX(100%) scale(0.9); opacity: 0; }
+    to { transform: translateX(0) scale(1); opacity: 1; }
+  }
 
-    @media (max-width: 768px) {
-      .contact-card { padding: 20px; }
-      .section-heading { font-size: 28px; }
-      .sidebar {
-        width: 300px;
-        right: -340px;
-        padding: 1.5rem 1rem;
-      }
-      .credits-nav-item span:not(.credits-nav-amount) {
-        display: none;
-      }
-      .credit-popup {
-        right: 10px;
-        width: 260px;
-      }
-      .notifications-drawer {
-        width: 100%;
-        max-width: 100%;
-        right: -100%;
-      }
-      .notifications-panel.active .notifications-drawer {
-        right: 0;
-      }
-      .notifications-header { padding: 1rem 1rem; }
-      .notif-item { padding: 0.75rem 1rem; }
-      .notifications-footer { padding: 0.75rem 1rem; }
-      .notif-action-btn span { display: none; }
-    }
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+  .footer-dark {
+    background: #050505;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
 
-    @media (max-width: 480px) {
-      .sidebar {
-        width: 280px;
-        right: -300px;
-        padding: 1rem 0.75rem;
-      }
-    }
+  .footer-dark a { transition: color 0.2s ease; }
+  .footer-dark h4 { color: #ffffff; }
+
+  /* ============================================================
+     MOBILE MENU
+  ============================================================ */
+  #mobile-menu {
+    background: rgba(17, 17, 17, 0.98) !important;
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  #mobile-menu a { color: #a1a1a1 !important; }
+  #mobile-menu a:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+  }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
+    .max-w-7xl { padding-left: 20px; padding-right: 20px; }
+    .mega-menu-grid { grid-template-columns: 1fr; }
+    .stat-number { font-size: 2rem; }
+  }
+
+  @media (max-width: 480px) {
+    .max-w-7xl { padding-left: 16px; padding-right: 16px; }
+  }
+
+  /* ============================================================
+     LOADING SPINNER
+  ============================================================ */
+  .loading-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(0, 0, 0, 0.2);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
-<body>
+<body class="antialiased min-h-screen w-full">
 
-<div class="content-wrapper">
-  
-  <!-- Sidebar Overlay -->
-  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<canvas id="branchCanvas"></canvas>
 
-  <!-- ==================== SIDEBAR ==================== -->
-  <div id="sidebar" class="sidebar">
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-6 flex-shrink-0">
-      <div class="flex items-center">
-        <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-          <span class="text-white font-bold text-sm">MF</span>
+<!-- ============================================================
+     NAVIGATION
+============================================================ -->
+<nav class="fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300" id="mainNav" style="padding: 10px 0;">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full">
+    
+    <a href="/" class="flex items-center space-x-2.5 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
+      <span class="font-bold text-lg tracking-tight text-white whitespace-nowrap">Mindus Forge</span>
+    </a>
+
+    <div class="hidden lg:flex items-center space-x-8">
+      <div class="mega-menu-wrapper" data-menu="forge">
+        <a href="/#features" class="nav-link inline-flex items-center">
+          Forge <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="forge">
+          <div class="mega-menu-grid">
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="bot" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Autonomous Agent</div><div class="menu-desc">Generates, tests, fixes without supervision</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Prompt Enhancer</div><div class="menu-desc">Turn vague ideas into precise specs</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="git-branch" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Git Sync</div><div class="menu-desc">Automatic push and PR creation</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Resume Button</div><div class="menu-desc">Pick up exactly where you left off</div></div>
+            </a>
+          </div>
         </div>
-        <span class="ml-3 font-semibold text-gray-900">Menu</span>
       </div>
-      <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+
+      <div class="mega-menu-wrapper" data-menu="solutions">
+        <a href="/#how_it_works" class="nav-link inline-flex items-center">
+          Solutions <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="solutions">
+          <div class="mega-menu-grid">
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code-2" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">For Developers</div><div class="menu-desc">Ship code 10x faster with AI</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="users" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">For Teams</div><div class="menu-desc">Collaborative AI code generation</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="building" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">For Enterprise</div><div class="menu-desc">Dedicated infrastructure & support</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="briefcase" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Case Studies</div><div class="menu-desc">See how teams use Mindus Forge</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="mega-menu-wrapper" data-menu="resources">
+        <a href="/#faq" class="nav-link inline-flex items-center">
+          Resources <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="resources">
+          <div class="mega-menu-grid">
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="book-open" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Documentation</div><div class="menu-desc">Complete API & guides reference</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">API Reference</div><div class="menu-desc">REST endpoints & SDKs</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="newspaper" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Blog</div><div class="menu-desc">Latest updates and tutorials</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="message-circle" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Community</div><div class="menu-desc">Join 10k+ developers</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/explore" class="nav-link">Explore</a>
+      <a href="/pricing" class="nav-link">Pricing</a>
+      <a href="/about" class="nav-link">About</a>
+      <a href="/contact" class="nav-contact-link">Contact</a>
+    </div>
+
+    <div class="flex items-center space-x-3 flex-shrink-0">
+      <div class="credits-nav-item" id="credits-nav-trigger" style="display:flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.05);padding:0.5rem 1rem;border-radius:40px;cursor:pointer;transition:all 0.2s;border:1px solid rgba(255,255,255,0.08);">
+        <i data-lucide="coins" class="w-4 h-4 text-white"></i>
+        <div class="hidden sm:block">
+          <span class="credits-nav-amount" id="nav-credits-amount" style="font-weight:700;font-size:0.9rem;color:#ffffff;">--</span>
+          <span class="credits-nav-label" style="font-size:0.7rem;color:#888888;"> credits</span>
+        </div>
+        <span id="nav-vip-indicator" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;"></span>
+      </div>
+
+      <button id="notif-bell-btn" style="position:relative;padding:0.5rem;border-radius:9999px;background:transparent;border:none;cursor:pointer;color:#a1a1a1;">
+        <i data-lucide="bell" class="w-5 h-5"></i>
+        <span id="notification-count" class="notification-badge hidden" style="position:absolute;top:-5px;right:-5px;background:#ef4444;color:white;font-size:0.6rem;font-weight:600;padding:0.1rem 0.3rem;border-radius:9999px;border:2px solid #0a0a0a;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;line-height:1;">0</span>
+      </button>
+
+      <a href="/connect" class="hidden md:inline-flex items-center space-x-2 btn-outline px-4 py-2 rounded-xl text-sm">
+        <i data-lucide="github" class="w-4 h-4"></i>
+        <span>Sign in</span>
+      </a>
+
+      <button id="mobile-menu-btn" class="lg:hidden text-white focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
       </button>
     </div>
+  </div>
 
-    <!-- User Info -->
-    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
-      <div class="flex-shrink-0">
-        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold" id="sidebar-avatar">U</div>
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
-        <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
-      </div>
-    </div>
-
-    <!-- ==================== SIDEBAR CONTENT (SCROLLABLE) ==================== -->
-    <div class="sidebar-content">
-      <div class="space-y-1">
-        <a href="/dashboard" class="sidebar-link">
-          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Dashboard</span>
-        </a>
-        <a href="/mindus_forge" class="sidebar-link">
-          <i data-lucide="hammer" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Mindus Forge</span>
-        </a>
-        <a href="/all_project" class="sidebar-link">
-          <i data-lucide="folder" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">My Projects</span>
-        </a>
-        <a href="/explore" class="sidebar-link">
-          <i data-lucide="compass" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Explore Hub</span>
-        </a>
-        <a href="/credits" class="sidebar-link">
-          <i data-lucide="coins" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Credits</span>
-        </a>
-        <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
-          <i data-lucide="crown" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">VIP Access</span>
-        </a>
-        
-        <!-- Divider -->
-        <div class="sidebar-divider"></div>
-
-        <!-- Contact Support -->
-        <a href="/contact" class="contact-link sidebar-link active">
-          <i data-lucide="mail" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Contact Support</span>
-          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
-        </a>
-        
-        <!-- Admin Panel -->
-        <a href="/admin" class="admin-link sidebar-link">
-          <i data-lucide="shield" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Admin Panel</span>
-          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
-        </a>
-        
-        <!-- Divider -->
-        <div class="sidebar-divider"></div>
-
-        <a href="/parametre" class="sidebar-link">
-          <i data-lucide="settings" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Settings</span>
-        </a>
-        <a href="/api-keys" class="sidebar-link">
-          <i data-lucide="key" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">API Keys</span>
-        </a>
-        <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
-          <i data-lucide="book-open" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Token Guide</span>
-        </a>
-        <a href="/documentation" class="sidebar-link">
-          <i data-lucide="book-open" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Documentation</span>
-        </a>
-        <a href="/about" class="sidebar-link">
-          <i data-lucide="info" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">About</span>
-        </a>
-        <a href="/pricing" class="sidebar-link">
-          <i data-lucide="credit-card" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Pricing</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- ==================== SIDEBAR FOOTER (LOGOUT) ==================== -->
-    <div class="sidebar-footer">
-      <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
-        <i data-lucide="log-out" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Logout</span>
+  <div id="mobile-menu" class="hidden lg:hidden mt-4 mx-4 p-4 rounded-2xl shadow-2xl">
+    <div class="flex flex-col space-y-1">
+      <a href="/" class="py-3 px-3 rounded-lg text-white">Home</a>
+      <a href="/#features" class="py-3 px-3 rounded-lg">Forge</a>
+      <a href="/#how_it_works" class="py-3 px-3 rounded-lg">How it works</a>
+      <a href="/#faq" class="py-3 px-3 rounded-lg">FAQ</a>
+      <a href="/explore" class="py-3 px-3 rounded-lg">Explore Hub</a>
+      <a href="/pricing" class="py-3 px-3 rounded-lg">Pricing</a>
+      <a href="/about" class="py-3 px-3 rounded-lg">About</a>
+      <a href="/contact" class="py-3 px-3 rounded-lg text-emerald-400">Contact Support</a>
+      <a href="/connect" class="flex items-center justify-center space-x-2 btn-primary px-4 py-3 rounded-xl mt-3">
+        <i data-lucide="github" class="w-5 h-5"></i>
+        <span>Sign in</span>
       </a>
     </div>
   </div>
+</nav>
 
-  <!-- ==================== NAVBAR ==================== -->
-  <nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
-    <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
-        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
-        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
-          Mindus Forge
-        </span>
-      </div>
-
-      <div class="hidden md:flex items-center space-x-10">
-        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
-        <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
-        <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-        <a href="/explore" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Explore</a>
-        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
-        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
-        <a href="/contact" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Contact</a>
-      </div>
-
-      <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-        <!-- CREDITS DISPLAY IN NAVBAR -->
-        <div class="credits-nav-item" id="credits-nav-trigger">
-          <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
-          <div>
-            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-            <span class="credits-nav-label"> credits</span>
-          </div>
-          <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
-        </div>
-
-        <!-- ============================================================
-             BOUTON DE NOTIFICATION AVEC BADGE
-             ============================================================ -->
-        <button id="notif-bell-btn" class="notif-bell-btn" data-notif-bell>
-          <i data-lucide="bell" class="w-5 h-5"></i>
-          <span id="notification-count" class="notification-badge hidden">0</span>
-        </button>
-
-        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
-          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
-        </button>
-      </div>
+<!-- CREDIT POPUP -->
+<div id="credit-popup" style="position:fixed;top:70px;right:80px;background:#111111;border-radius:16px;box-shadow:0 20px 35px -10px rgba(0,0,0,0.7);width:280px;z-index:200;opacity:0;visibility:hidden;transition:opacity 0.2s ease, visibility 0.2s ease;border:1px solid rgba(255,255,255,0.08);">
+  <div style="padding:1rem;background:#1a1a1a;border-radius:16px 16px 0 0;color:white;border-bottom:1px solid rgba(255,255,255,0.06);">
+    <div class="flex justify-between items-center">
+      <span class="text-sm font-medium">Your Credits</span>
+      <button onclick="closeCreditPopup()" style="color:rgba(255,255,255,0.5);background:none;border:none;cursor:pointer;">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
     </div>
-
-    <div id="mobile-menu" class="hidden md:hidden mt-2 mx-4 p-4 rounded-xl shadow-lg">
-      <div class="flex flex-col space-y-2">
-        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
-        <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
-        <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
-        <a href="/explore" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Explore</a>
-        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
-        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
-        <a href="/contact" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-blue-600 font-medium bg-blue-50/50">Contact Support</a>
-        <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
-        <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
-          <i data-lucide="log-out" class="w-5 h-5"></i>
-          <span>Logout</span>
-        </a>
-      </div>
-    </div>
-  </nav>
-
-  <!-- CREDIT POPUP CARD -->
-  <div id="credit-popup" class="credit-popup">
-    <div class="credit-popup-header">
-      <div class="flex justify-between items-center">
-        <span class="text-sm font-medium">Your Credits</span>
-        <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
-      <div>
-        <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
-      </div>
-    </div>
-    <div class="p-3">
-      <div id="upgrade-message-container" class="upgrade-message" style="display: none;">
-        <div class="flex items-start gap-2">
-          <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
-          <div>
-            <strong>Upgrade for more features</strong><br>
-            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
-          </div>
-        </div>
-      </div>
-      
-      <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
-        <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
-        <span>Credits Management</span>
-      </button>
-      <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
-        <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
-        <span>View Pricing Plans</span>
-      </button>
-      <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
-        <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
-        <span>VIP Access</span>
-      </button>
-      <div class="popup-divider"></div>
-      <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
-        <i data-lucide="chevron-down" class="w-5 h-5"></i>
-        <span>Close</span>
-      </button>
+    <div style="font-size:2rem;font-weight:800;margin-top:0.5rem;" id="popup-credits-amount">0</div>
+    <div>
+      <span style="display:inline-block;background:rgba(255,255,255,0.1);border-radius:40px;padding:0.2rem 0.7rem;font-size:0.7rem;margin-top:0.5rem;" id="popup-plan-badge">Free Plan</span>
     </div>
   </div>
-
-  <!-- ============================================================
-       PANEL DE NOTIFICATIONS
-       ============================================================ -->
-  <div id="notifications-panel" class="notifications-panel">
-    <div class="notifications-overlay" id="notif-overlay"></div>
-    <div class="notifications-drawer">
-      <div class="notifications-header">
-        <div class="notifications-title">
-          <i data-lucide="bell" class="w-5 h-5"></i>
-          <h3>Notifications</h3>
-          <span id="notif-badge-header" class="notif-badge">0</span>
-        </div>
-        <div class="notifications-actions">
-          <button id="mark-all-read-btn" class="notif-action-btn">
-            <i data-lucide="check-double" class="w-4 h-4"></i>
-            <span>Marquer tout lu</span>
-          </button>
-          <button id="close-notif-panel-btn" class="notif-close-btn">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
-        </div>
-      </div>
-
-      <div id="notif-list" class="notifications-list">
-        <div class="notif-loading">
-          <div class="loading-spinner"></div>
-          <p>Chargement des notifications...</p>
-        </div>
-      </div>
-
-      <div class="notifications-footer">
-        <button id="load-more-notif-btn" class="notif-load-more-btn hidden">
-          <i data-lucide="chevron-down" class="w-4 h-4"></i>
-          Voir plus
-        </button>
-        <button id="delete-all-notif-btn" class="notif-delete-all-btn">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-          Supprimer toutes
-        </button>
-      </div>
-    </div>
+  <div style="padding:0.75rem;">
+    <button onclick="closeCreditPopup(); window.location.href='/credits'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;">
+      <i data-lucide="coins" class="w-5 h-5" style="color:#888;"></i>
+      <span>Credits Management</span>
+    </button>
+    <button onclick="closeCreditPopup(); window.location.href='/pricing'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;">
+      <i data-lucide="credit-card" class="w-5 h-5" style="color:#888;"></i>
+      <span>View Pricing Plans</span>
+    </button>
+    <button onclick="closeCreditPopup(); window.location.href='/vip'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;font-family:'Inter',sans-serif;">
+      <i data-lucide="crown" class="w-5 h-5" style="color:#f59e0b;"></i>
+      <span>VIP Access</span>
+    </button>
+    <div style="height:1px;background:rgba(255,255,255,0.06);margin:0.5rem 1rem;"></div>
+    <button onclick="closeCreditPopup()" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#666;text-align:left;font-family:'Inter',sans-serif;">
+      <i data-lucide="chevron-down" class="w-5 h-5"></i>
+      <span>Close</span>
+    </button>
   </div>
-
-  <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="pt-28 pb-20 relative w-full overflow-x-hidden">
-    
-    <!-- Header Section -->
-    <section class="max-w-4xl mx-auto px-4 md:px-6 text-center mb-12 animate-content">
-      <div class="section-badge">
-        <i data-lucide="mail"></i>
-        <span>GET_IN_TOUCH</span>
-      </div>
-      <h1 class="section-heading">Contact <span class="text-gradient-modern">Support</span></h1>
-      <p class="section-description">
-        Have a question, feedback, or need assistance? Our team is here to help you 24/7.
-      </p>
-      <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 mx-auto mt-8 rounded-full"></div>
-    </section>
-
-    <!-- Stats Row -->
-    <div class="max-w-6xl mx-auto px-4 md:px-6 mb-12">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-        <div class="text-center">
-          <p class="stat-number">99.9%</p>
-          <p class="text-sm text-gray-500 font-medium">Uptime SLA</p>
-        </div>
-        <div class="text-center">
-          <p class="stat-number">&lt;30m</p>
-          <p class="text-sm text-gray-500 font-medium">Response Time</p>
-        </div>
-        <div class="text-center">
-          <p class="stat-number">24/7</p>
-          <p class="text-sm text-gray-500 font-medium">Support Available</p>
-        </div>
-        <div class="text-center">
-          <p class="stat-number">100+</p>
-          <p class="text-sm text-gray-500 font-medium">Countries Served</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Main Contact Grid -->
-    <div class="max-w-6xl mx-auto px-4 md:px-6">
-      <div class="grid lg:grid-cols-3 gap-8">
-        
-        <!-- Contact Info Cards -->
-        <div class="space-y-6">
-          <!-- Email Card -->
-          <div class="contact-card p-6 text-center">
-            <div class="info-icon mx-auto mb-4">
-              <i data-lucide="mail" class="w-6 h-6 text-blue-600"></i>
-            </div>
-            <h3 class="font-bold text-gray-900 mb-2">Email Us</h3>
-            <p class="text-sm text-gray-600 mb-3">For general inquiries and support</p>
-            <a href="mailto:parisienthis@gmail.com" class="text-blue-600 font-mono text-sm hover:underline break-all font-medium">parisienthis@gmail.com</a>
-            <p class="text-xs text-gray-400 mt-3 flex items-center justify-center gap-1">
-              <span class="w-2 h-2 bg-green-500 rounded-full inline-block"></span>
-              Response within 24 hours
-            </p>
-          </div>
-
-          <!-- Phone Card -->
-          <div class="contact-card p-6 text-center">
-            <div class="info-icon mx-auto mb-4">
-              <i data-lucide="phone" class="w-6 h-6 text-blue-600"></i>
-            </div>
-            <h3 class="font-bold text-gray-900 mb-2">Call Us</h3>
-            <p class="text-sm text-gray-600 mb-3">Mon-Fri, 9am - 6pm (EST)</p>
-            <a href="tel:+5092031628" class="text-blue-600 font-mono text-lg font-bold hover:underline">+509 203 1628</a>
-            <p class="text-xs text-gray-400 mt-3 flex items-center justify-center gap-1">
-              <span class="w-2 h-2 bg-emerald-500 rounded-full inline-block"></span>
-              Emergency support available 24/7
-            </p>
-          </div>
-
-          <!-- Office Card -->
-          <div class="contact-card p-6 text-center">
-            <div class="info-icon mx-auto mb-4">
-              <i data-lucide="map-pin" class="w-6 h-6 text-blue-600"></i>
-            </div>
-            <h3 class="font-bold text-gray-900 mb-2">Headquarters</h3>
-            <p class="text-sm text-gray-600 mb-1 font-medium">Mindus SAS</p>
-            <p class="text-sm text-gray-600">15 rue de la République</p>
-            <p class="text-sm text-gray-600">69001 Lyon, France</p>
-          </div>
-
-          <!-- Live Chat Card -->
-          <div class="contact-card p-6 text-center border-emerald-200 bg-gradient-to-br from-emerald-50/50 to-white">
-            <div class="info-icon mx-auto mb-4" style="background: linear-gradient(135deg, #d1fae5, #a7f3d0);">
-              <i data-lucide="message-circle" class="w-6 h-6 text-emerald-600"></i>
-            </div>
-            <h3 class="font-bold text-gray-900 mb-2">Live Chat</h3>
-            <p class="text-sm text-gray-600 mb-3">Chat with our support team</p>
-            <button onclick="showToast('Live chat will be available soon! 🚀', 'success')" class="bg-emerald-600 text-white px-6 py-2 rounded-xl font-medium hover:bg-emerald-700 transition w-full">
-              <i data-lucide="message-circle" class="w-4 h-4 inline mr-2"></i>
-              Start Chat
-            </button>
-            <p class="text-xs text-gray-400 mt-3">Available 24/7 for Enterprise customers</p>
-          </div>
-        </div>
-
-        <!-- Contact Form Column -->
-        <div class="lg:col-span-2">
-          <div class="contact-card p-8">
-            <h2 class="text-2xl font-bold text-gray-900 mb-2">Send us a message</h2>
-            <p class="text-gray-500 text-sm mb-6">Fill out the form below and we'll get back to you as soon as possible.</p>
-            
-            <form id="contactForm" method="POST">
-              <div class="grid md:grid-cols-2 gap-5 mb-5">
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">Full Name <span class="text-red-500">*</span></label>
-                  <input type="text" name="name" id="name" required class="form-input" placeholder="John Doe">
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-2">Email Address <span class="text-red-500">*</span></label>
-                  <input type="email" name="email" id="email" required class="form-input" placeholder="john@example.com">
-                </div>
-              </div>
-              
-              <div class="mb-5">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Subject <span class="text-red-500">*</span></label>
-                <input type="text" name="subject" id="subject" required class="form-input" placeholder="How can we help you?">
-              </div>
-              
-              <div class="mb-5">
-                <label class="block text-sm font-medium text-gray-700 mb-2">Message <span class="text-red-500">*</span></label>
-                <textarea name="message" id="message" rows="5" required class="form-textarea" placeholder="Please describe your question or issue in detail..."></textarea>
-              </div>
-              
-              <div class="flex items-center gap-3 mb-5">
-                <input type="checkbox" id="priority" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                <label for="priority" class="text-sm text-gray-600">Mark as urgent (Enterprise customers only)</label>
-              </div>
-              
-              <button type="submit" id="submitBtn" class="btn-submit">
-                <span id="btnText">Send Message</span>
-                <span id="btnSpinner" class="hidden">
-                  <svg class="animate-spin h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Sending...
-                </span>
-              </button>
-              
-              <p class="text-xs text-gray-400 text-center mt-4">
-                <i data-lucide="shield" class="w-3 h-3 inline mr-1"></i>
-                Your information is encrypted and never shared with third parties.
-              </p>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- FAQ Preview Section -->
-      <div class="mt-16">
-        <div class="text-center mb-10">
-          <div class="section-badge inline-flex">
-            <i data-lucide="help-circle"></i>
-            <span>COMMON_QUESTIONS</span>
-          </div>
-          <h2 class="text-3xl font-bold text-gray-900">Frequently Asked <span class="text-gradient-modern">Questions</span></h2>
-        </div>
-        
-        <div class="grid md:grid-cols-2 gap-6">
-          <div class="contact-card p-6">
-            <div class="flex items-start gap-4">
-              <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                <i data-lucide="message-circle" class="w-5 h-5 text-blue-500"></i>
-              </div>
-              <div>
-                <h3 class="font-semibold text-gray-900 mb-2">How do I get started with Mindus Forge?</h3>
-                <p class="text-sm text-gray-600">Simply sign in with your GitHub, GitLab, or Bitbucket account. Once connected, you can start generating code immediately with our AI assistant.</p>
-              </div>
-            </div>
-          </div>
-          
-          <div class="contact-card p-6">
-            <div class="flex items-start gap-4">
-              <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                <i data-lucide="message-circle" class="w-5 h-5 text-blue-500"></i>
-              </div>
-              <div>
-                <h3 class="font-semibold text-gray-900 mb-2">What payment methods do you accept?</h3>
-                <p class="text-sm text-gray-600">We accept all major credit cards (Visa, Mastercard, Amex), Apple Pay, Google Pay, and wire transfers for Enterprise plans.</p>
-              </div>
-            </div>
-          </div>
-          
-          <div class="contact-card p-6">
-            <div class="flex items-start gap-4">
-              <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                <i data-lucide="message-circle" class="w-5 h-5 text-blue-500"></i>
-              </div>
-              <div>
-                <h3 class="font-semibold text-gray-900 mb-2">Is there a free trial?</h3>
-                <p class="text-sm text-gray-600">Yes! New users receive 10 free credits to test our platform. No credit card required for the initial trial.</p>
-              </div>
-            </div>
-          </div>
-          
-          <div class="contact-card p-6">
-            <div class="flex items-start gap-4">
-              <div class="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                <i data-lucide="message-circle" class="w-5 h-5 text-blue-500"></i>
-              </div>
-              <div>
-                <h3 class="font-semibold text-gray-900 mb-2">Can I cancel my subscription anytime?</h3>
-                <p class="text-sm text-gray-600">Absolutely. You can cancel your subscription from your account settings at any time with no questions asked.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Support Hours Banner -->
-      <div class="mt-12 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-8 text-center text-white relative overflow-hidden">
-        <div class="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32"></div>
-        <div class="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full -ml-24 -mb-24"></div>
-        <div class="relative z-10">
-          <i data-lucide="clock" class="w-12 h-12 mx-auto mb-3 opacity-90"></i>
-          <h3 class="text-2xl font-bold mb-2">24/7 Enterprise Support</h3>
-          <p class="text-blue-100 max-w-2xl mx-auto text-sm leading-relaxed">
-            Enterprise customers get priority support with dedicated account managers and guaranteed response times under 30 minutes.
-          </p>
-          <a href="/pricing" class="inline-block mt-5 bg-white text-blue-600 px-8 py-3 rounded-xl font-semibold hover:bg-gray-100 transition shadow-lg">
-            View Enterprise Plans
-          </a>
-        </div>
-      </div>
-
-      <!-- Back to Home Link -->
-      <div class="text-center mt-12">
-        <a href="/" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
-          <i data-lucide="arrow-left" class="w-4 h-4"></i>
-          Back to Home
-        </a>
-      </div>
-    </div>
-
-  </main>
-
-  <!-- ==================== FOOTER ==================== -->
-  <footer class="footer-dark">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
-        <div class="lg:col-span-2">
-          <div class="flex items-center space-x-3 mb-6">
-            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-10 w-auto">
-            <span class="font-bold text-xl bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
-              Mindus Forge
-            </span>
-          </div>
-          <p class="text-slate-400 text-sm leading-relaxed mb-6 max-w-md">
-            The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
-          </p>
-          <div class="flex space-x-4">
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
-              <i data-lucide="github" class="w-5 h-5"></i>
-            </a>
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
-              <i data-lucide="twitter" class="w-5 h-5"></i>
-            </a>
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
-              <i data-lucide="linkedin" class="w-5 h-5"></i>
-            </a>
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
-              <i data-lucide="youtube" class="w-5 h-5"></i>
-            </a>
-          </div>
-        </div>
-        
-        <div>
-          <h4 class="text-white font-semibold text-base mb-4">Platform</h4>
-          <ul class="space-y-3">
-            <li><a href="/" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Home</a></li>
-            <li><a href="/explore" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Explore Hub</a></li>
-            <li><a href="/pricing" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Pricing</a></li>
-            <li><a href="/about" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">About</a></li>
-          </ul>
-        </div>
-        
-        <div>
-          <h4 class="text-white font-semibold text-base mb-4">Product</h4>
-          <ul class="space-y-3">
-            <li><a href="/dashboard" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Dashboard</a></li>
-            <li><a href="/all_project" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">All Projects</a></li>
-            <li><a href="/parametre" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Settings</a></li>
-            <li><a href="/credits" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Credits</a></li>
-          </ul>
-        </div>
-        
-        <div>
-          <h4 class="text-white font-semibold text-base mb-4">Legal</h4>
-          <ul class="space-y-3">
-            <li><a href="/privacy" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Privacy Policy</a></li>
-            <li><a href="/terme" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Terms of Service</a></li>
-            <li><a href="/notice" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Legal Notice</a></li>
-          </ul>
-        </div>
-      </div>
-      
-      <div class="pt-8 border-t border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
-        <p class="text-slate-500 text-sm">© 2026 Mindus Forge. All rights reserved.</p>
-        <div class="flex space-x-6">
-          <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Privacy</a>
-          <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Terms</a>
-          <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Legal</a>
-        </div>
-      </div>
-    </div>
-  </footer>
 </div>
 
 <!-- ============================================================
-     JAVASCRIPT - NOTIFICATIONS + LOGIQUE EXISTANTE
-     ============================================================ -->
-<script>
-  let notifPanelOpen = false;
-  let notifList = [];
+     MAIN
+============================================================ -->
+<main class="pt-32 pb-0 relative z-10 w-full overflow-x-hidden">
 
-  // Initialize Lucide icons
-  function initLucide() {
-    if (window.lucide) {
-      lucide.createIcons();
-    }
-  }
+  <!-- HERO SECTION -->
+  <section class="max-w-4xl mx-auto px-4 md:px-6 py-12 md:py-16 text-center">
+    <div class="section-badge">
+      <i data-lucide="mail"></i>
+      <span>GET_IN_TOUCH</span>
+    </div>
+    <h1 class="section-heading">Contact <span class="text-gradient-modern">Support</span></h1>
+    <p class="section-description">
+      Have a question, feedback, or need assistance? Our team is here to help you 24/7. 
+      Whether you're a solo developer or a large enterprise, we've got you covered.
+    </p>
+    <div class="w-24 h-1 bg-white mx-auto mt-8"></div>
+  </section>
 
-  // Sidebar functions
-  function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('open');
-    document.getElementById('sidebarOverlay').classList.toggle('open');
-  }
-  function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('open');
-    document.getElementById('sidebarOverlay').classList.remove('open');
-  }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
-
-  // Credit popup functions
-  function openCreditPopup() {
-    document.getElementById('credit-popup').classList.add('show');
-  }
-  function closeCreditPopup() {
-    document.getElementById('credit-popup').classList.remove('show');
-  }
-  
-  document.addEventListener('click', function(event) {
-    const popup = document.getElementById('credit-popup');
-    const trigger = document.getElementById('credits-nav-trigger');
-    if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
-      closeCreditPopup();
-    }
-  });
-
-  // ==================== CREDITS FUNCTIONS ====================
-  async function loadCredits() {
-    try {
-      const response = await fetch('/payments/credits');
-      const data = await response.json();
-      
-      if (data.success) {
-        const navCreditsAmount = document.getElementById('nav-credits-amount');
-        const navVipIndicator = document.getElementById('nav-vip-indicator');
-        
-        if (navCreditsAmount) navCreditsAmount.textContent = data.forge_credits;
-        
-        const popupCreditsAmount = document.getElementById('popup-credits-amount');
-        if (popupCreditsAmount) popupCreditsAmount.textContent = data.forge_credits;
-        
-        const popupPlanBadge = document.getElementById('popup-plan-badge');
-        if (popupPlanBadge) {
-          if (data.is_vip) {
-            popupPlanBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
-            popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
-            if (navVipIndicator) navVipIndicator.style.display = 'inline-block';
-          } else {
-            popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
-            popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
-            if (navVipIndicator) navVipIndicator.style.display = 'none';
-          }
-        }
-        
-        const upgradeMessageContainer = document.getElementById('upgrade-message-container');
-        if (upgradeMessageContainer) {
-          if (data.plan_type === 'free_tier' || (data.forge_credits <= 5 && !data.is_vip)) {
-            upgradeMessageContainer.style.display = 'block';
-          } else {
-            upgradeMessageContainer.style.display = 'none';
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Error loading credits:', error);
-    }
-  }
-  
-  let creditsInterval = null;
-  function startCreditsRefresh() {
-    if (creditsInterval) clearInterval(creditsInterval);
-    creditsInterval = setInterval(() => { loadCredits(); }, 30000);
-  }
-
-  // ==================== NOTIFICATIONS FUNCTIONS ====================
-  
-  async function updateNotifBadges() {
-    try {
-      const response = await fetch('/api/notifications/unread-count');
-      const data = await response.json();
-      if (data.success) {
-        const count = data.count;
-        const navBadge = document.getElementById('notification-count');
-        if (navBadge) {
-          navBadge.textContent = count > 0 ? count : '0';
-          navBadge.classList.toggle('hidden', count === 0);
-        }
-        const headerBadge = document.getElementById('notif-badge-header');
-        if (headerBadge) {
-          headerBadge.textContent = count > 0 ? count : '0';
-        }
-      }
-    } catch(e) { console.error('Error updating badges:', e); }
-  }
-
-  function openNotifPanel() {
-    document.getElementById('notifications-panel').classList.add('active');
-    document.getElementById('notif-overlay').classList.add('active');
-    notifPanelOpen = true;
-    document.body.style.overflow = 'hidden';
-    loadPanelNotifications();
-  }
-
-  function closeNotifPanel() {
-    document.getElementById('notifications-panel').classList.remove('active');
-    document.getElementById('notif-overlay').classList.remove('active');
-    notifPanelOpen = false;
-    document.body.style.overflow = '';
-  }
-
-  async function loadPanelNotifications() {
-    const list = document.getElementById('notif-list');
-    list.innerHTML = `
-      <div class="notif-loading">
-        <div class="loading-spinner"></div>
-        <p>Chargement des notifications...</p>
+  <!-- STATS ROW -->
+  <section class="max-w-6xl mx-auto px-4 md:px-6 mb-16">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+      <div class="text-center p-5" style="background:var(--bg-card);border:1px solid rgba(255,255,255,0.08);">
+        <p class="stat-number">99.9%</p>
+        <p class="text-sm text-gray-500 font-medium mt-2">Uptime SLA</p>
       </div>
-    `;
-    
-    try {
-      const response = await fetch('/api/notifications?limit=20');
-      const data = await response.json();
+      <div class="text-center p-5" style="background:var(--bg-card);border:1px solid rgba(255,255,255,0.08);">
+        <p class="stat-number">&lt;30m</p>
+        <p class="text-sm text-gray-500 font-medium mt-2">Response Time</p>
+      </div>
+      <div class="text-center p-5" style="background:var(--bg-card);border:1px solid rgba(255,255,255,0.08);">
+        <p class="stat-number">24/7</p>
+        <p class="text-sm text-gray-500 font-medium mt-2">Support Available</p>
+      </div>
+      <div class="text-center p-5" style="background:var(--bg-card);border:1px solid rgba(255,255,255,0.08);">
+        <p class="stat-number">100+</p>
+        <p class="text-sm text-gray-500 font-medium mt-2">Countries Served</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       CONTACT INFO + FORM
+  ============================================================ -->
+  <section class="max-w-6xl mx-auto px-4 md:px-6 mb-20">
+    <div class="grid lg:grid-cols-3 gap-8">
       
-      if (data.success) {
-        renderPanelNotifications(data.notifications);
-        document.getElementById('notif-badge-header').textContent = data.notifications.filter(n => !n.is_read).length || '0';
-      } else {
-        list.innerHTML = `
-          <div class="notif-empty">
-            <i data-lucide="alert-circle" class="w-12 h-12 text-red-400"></i>
-            <p class="text-red-500">${data.error || 'Erreur de chargement'}</p>
+      <!-- Contact Info Column -->
+      <div class="space-y-6">
+        
+        <!-- Email Card -->
+        <div class="contact-card text-center">
+          <div class="info-icon mx-auto mb-4">
+            <i data-lucide="mail" class="w-6 h-6"></i>
           </div>
-        `;
-      }
-    } catch(e) {
-      list.innerHTML = `
-        <div class="notif-empty">
-          <i data-lucide="alert-circle" class="w-12 h-12 text-red-400"></i>
-          <p class="text-red-500">Erreur réseau</p>
+          <h3>Email Us</h3>
+          <p class="mb-3">For general inquiries and support</p>
+          <a href="mailto:parisienthis@gmail.com" style="color:#ffffff;font-family:'Roboto Mono',monospace;font-size:13px;font-weight:600;" class="break-all hover:underline">
+            parisienthis@gmail.com
+          </a>
+          <p style="font-size:11px;color:#888;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px;">
+            <span style="width:6px;height:6px;background:#10b981;border-radius:50%;display:inline-block;"></span>
+            Response within 24 hours
+          </p>
         </div>
-      `;
-    }
-    setTimeout(initLucide, 50);
-  }
 
-  function renderPanelNotifications(notifications) {
-    const list = document.getElementById('notif-list');
-    
-    if (!notifications || notifications.length === 0) {
-      list.innerHTML = `
-        <div class="notif-empty">
-          <i data-lucide="bell-off" class="w-12 h-12"></i>
-          <p>Aucune notification</p>
-          <p class="sub">Vous serez informé des événements importants ici.</p>
+        <!-- Phone Card -->
+        <div class="contact-card text-center">
+          <div class="info-icon mx-auto mb-4">
+            <i data-lucide="phone" class="w-6 h-6"></i>
+          </div>
+          <h3>Call Us</h3>
+          <p class="mb-3">Mon-Fri, 9am - 6pm (EST)</p>
+          <div class="space-y-2">
+            <a href="tel:+8092031628" style="color:#ffffff;font-family:'Roboto Mono',monospace;font-size:15px;font-weight:700;display:block;" class="hover:underline">
+              +809 203 1628
+            </a>
+            <a href="tel:+33699378077" style="color:#ffffff;font-family:'Roboto Mono',monospace;font-size:15px;font-weight:700;display:block;" class="hover:underline">
+              +33 6 99 37 80 77
+            </a>
+          </div>
+          <p style="font-size:11px;color:#888;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px;">
+            <span style="width:6px;height:6px;background:#10b981;border-radius:50%;display:inline-block;"></span>
+            Emergency support 24/7
+          </p>
         </div>
-      `;
-      return;
-    }
-    
-    list.innerHTML = notifications.map(notif => `
-      <div class="notif-item ${!notif.is_read ? 'unread' : ''}" onclick="handlePanelNotifClick(${notif.id})">
-        <div class="notif-icon ${getNotifIconType(notif.type)}">
-          <i data-lucide="${getNotifIconName(notif.type)}" class="w-5 h-5"></i>
+
+        <!-- Office Card -->
+        <div class="contact-card text-center">
+          <div class="info-icon mx-auto mb-4">
+            <i data-lucide="map-pin" class="w-6 h-6"></i>
+          </div>
+          <h3>Headquarters</h3>
+          <p style="font-weight:600;color:#ffffff;margin-bottom:4px;">Mindus SAS</p>
+          <p>15 rue de la République</p>
+          <p>69001 Lyon, France</p>
         </div>
-        <div class="notif-content">
-          <div class="notif-title">${escapeHtml(notif.title)}</div>
-          <div class="notif-message">${escapeHtml(notif.message)}</div>
-          <div class="notif-time">${notif.time_ago || 'Récemment'}</div>
-        </div>
-        <div class="notif-actions">
-          ${!notif.is_read ? `
-            <button onclick="event.stopPropagation(); markPanelNotifRead(${notif.id})" class="notif-action-icon read" title="Marquer comme lue">
-              <i data-lucide="check-circle" class="w-4 h-4"></i>
-            </button>
-          ` : ''}
-          <button onclick="event.stopPropagation(); deletePanelNotif(${notif.id})" class="notif-action-icon delete" title="Supprimer">
-            <i data-lucide="x" class="w-4 h-4"></i>
+
+        <!-- Live Chat Card -->
+        <div class="contact-card text-center">
+          <div class="info-icon mx-auto mb-4">
+            <i data-lucide="message-circle" class="w-6 h-6"></i>
+          </div>
+          <h3>Live Chat</h3>
+          <p class="mb-4">Chat with our support team</p>
+          <button onclick="showToast('Live chat will be available soon! 🚀', 'success')" style="background:#ffffff;color:#000000;padding:10px 20px;border-radius:12px;font-weight:600;width:100%;border:none;cursor:pointer;font-family:'Inter',sans-serif;">
+            <i data-lucide="message-circle" class="w-4 h-4" style="display:inline;vertical-align:middle;margin-right:6px;"></i>
+            Start Chat
           </button>
+          <p style="font-size:11px;color:#888;margin-top:12px;">Available 24/7 for Enterprise customers</p>
         </div>
       </div>
-    `).join('');
-    setTimeout(initLucide, 50);
-  }
 
-  function getNotifIconType(type) {
-    const types = {
-      'forge_success': 'success',
-      'forge_failed': 'error',
-      'new_contact_message': 'info',
-      'system': 'system',
-      'chat_message': 'info'
-    };
-    return types[type] || 'system';
-  }
+      <!-- Contact Form Column -->
+      <div class="lg:col-span-2">
+        <div class="contact-card" style="padding:40px;">
+          <h2 style="font-size:24px;font-weight:800;color:#ffffff;margin-bottom:8px;letter-spacing:-0.5px;">Send us a message</h2>
+          <p style="color:#888;font-size:14px;margin-bottom:28px;">Fill out the form below and we'll get back to you as soon as possible.</p>
+          
+          <form id="contactForm" method="POST">
+            <div class="grid md:grid-cols-2 gap-5 mb-5">
+              <div>
+                <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;">Full Name <span style="color:#ef4444;">*</span></label>
+                <input type="text" name="name" id="name" required class="form-input" placeholder="John Doe">
+              </div>
+              <div>
+                <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;">Email Address <span style="color:#ef4444;">*</span></label>
+                <input type="email" name="email" id="email" required class="form-input" placeholder="john@example.com">
+              </div>
+            </div>
+            
+            <div class="mb-5">
+              <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;">Subject <span style="color:#ef4444;">*</span></label>
+              <input type="text" name="subject" id="subject" required class="form-input" placeholder="How can we help you?">
+            </div>
+            
+            <div class="mb-5">
+              <label style="display:block;font-size:13px;font-weight:600;color:#c0c0c0;margin-bottom:8px;">Message <span style="color:#ef4444;">*</span></label>
+              <textarea name="message" id="message" rows="6" required class="form-textarea" placeholder="Please describe your question or issue in detail..."></textarea>
+            </div>
+            
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+              <input type="checkbox" id="priority" style="width:16px;height:16px;accent-color:#ffffff;">
+              <label for="priority" style="font-size:13px;color:#a0a0a0;cursor:pointer;">Mark as urgent (Enterprise customers only)</label>
+            </div>
+            
+            <button type="submit" id="submitBtn" class="btn-submit">
+              <span id="btnText">
+                <i data-lucide="send" class="w-4 h-4" style="display:inline;vertical-align:middle;margin-right:6px;"></i>
+                Send Message
+              </span>
+              <span id="btnSpinner" class="hidden" style="display:flex;align-items:center;gap:8px;justify-content:center;">
+                <div class="loading-spinner"></div>
+                Sending...
+              </span>
+            </button>
+            
+            <p style="font-size:11px;color:#666;text-align:center;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:6px;">
+              <i data-lucide="shield" style="width:12px;height:12px;"></i>
+              Your information is encrypted and never shared with third parties.
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  function getNotifIconName(type) {
-    const icons = {
-      'forge_success': 'check-circle',
-      'forge_failed': 'alert-circle',
-      'new_contact_message': 'mail',
-      'system': 'bell',
-      'chat_message': 'message-circle'
-    };
-    return icons[type] || 'bell';
-  }
+  <!-- ============================================================
+       SUPPORT CHANNELS SECTION
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="headphones"></i>
+        <span>SUPPORT_CHANNELS</span>
+      </div>
+      <h2 class="section-heading">Multiple ways <span class="text-gradient-modern">to reach us</span></h2>
+      <p class="section-description">Pick the channel that works best for your needs</p>
+    </div>
 
-  function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="contact-card">
+        <div class="info-icon mb-5">
+          <i data-lucide="zap" class="w-6 h-6"></i>
+        </div>
+        <h3>Standard Support</h3>
+        <p style="margin-bottom:16px;">For general questions and technical issues. Response within 24 hours.</p>
+        <div style="padding:10px 12px;background:rgba(255,255,255,0.03);border-left:2px solid #ffffff;font-size:12px;font-family:'Roboto Mono',monospace;color:#a0a0a0;">
+          Available on all plans
+        </div>
+      </div>
 
-  async function handlePanelNotifClick(id) {
-    const notif = notifList.find(n => n.id === id);
-    if (notif && !notif.is_read) {
-      await markPanelNotifRead(id);
-    }
-    closeNotifPanel();
-    if (notif && notif.link) {
-      window.location.href = notif.link;
-    }
-  }
+      <div class="contact-card">
+        <div class="info-icon mb-5">
+          <i data-lucide="crown" class="w-6 h-6"></i>
+        </div>
+        <h3>Priority Support</h3>
+        <p style="margin-bottom:16px;">Get responses under 4 hours with dedicated support engineers.</p>
+        <div style="padding:10px 12px;background:rgba(255,255,255,0.03);border-left:2px solid #ffffff;font-size:12px;font-family:'Roboto Mono',monospace;color:#a0a0a0;">
+          Available on VIP Pro & Enterprise
+        </div>
+      </div>
 
-  async function markPanelNotifRead(id) {
-    try {
-      const response = await fetch(`/api/notifications/${id}/read`, { method: 'PUT' });
-      const data = await response.json();
-      if (data.success) {
-        await loadPanelNotifications();
-        updateNotifBadges();
-      }
-    } catch(e) { console.error(e); }
-  }
+      <div class="contact-card">
+        <div class="info-icon mb-5">
+          <i data-lucide="building" class="w-6 h-6"></i>
+        </div>
+        <h3>Dedicated Success</h3>
+        <p style="margin-bottom:16px;">Dedicated account manager, SLA guarantees, custom onboarding.</p>
+        <div style="padding:10px 12px;background:rgba(255,255,255,0.03);border-left:2px solid #ffffff;font-size:12px;font-family:'Roboto Mono',monospace;color:#a0a0a0;">
+          Enterprise only
+        </div>
+      </div>
+    </div>
+  </section>
 
-  async function deletePanelNotif(id) {
-    if (!confirm('Supprimer cette notification ?')) return;
-    try {
-      const response = await fetch(`/api/notifications/${id}`, { method: 'DELETE' });
-      const data = await response.json();
-      if (data.success) {
-        await loadPanelNotifications();
-        updateNotifBadges();
-      }
-    } catch(e) { console.error(e); }
-  }
+  <!-- ============================================================
+       OFFICE LOCATIONS SECTION
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="globe"></i>
+        <span>GLOBAL_PRESENCE</span>
+      </div>
+      <h2 class="section-heading">Where we <span class="text-gradient-modern">operate</span></h2>
+      <p class="section-description">Teams distributed across 3 continents, serving customers worldwide</p>
+    </div>
 
-  async function markAllPanelNotifRead() {
-    try {
-      const response = await fetch('/api/notifications/read-all', { method: 'PUT' });
-      const data = await response.json();
-      if (data.success) {
-        await loadPanelNotifications();
-        updateNotifBadges();
-        showToast('Toutes les notifications marquées comme lues');
-      }
-    } catch(e) { console.error(e); }
-  }
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="contact-card">
+        <div class="flex items-center gap-3 mb-4">
+          <div style="width:36px;height:36px;background:#ffffff;color:#000000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;border-radius:8px;">FR</div>
+          <div>
+            <h3 style="margin:0;">Lyon, France</h3>
+            <p style="font-size:11px;color:#888;font-family:'Roboto Mono',monospace;">HEADQUARTERS</p>
+          </div>
+        </div>
+        <p>15 rue de la République<br>69001 Lyon<br>European operations & compliance</p>
+      </div>
 
-  async function deleteAllPanelNotif() {
-    if (!confirm('Supprimer toutes les notifications ? Cette action est irréversible.')) return;
-    try {
-      const response = await fetch('/api/notifications/delete-all', { method: 'DELETE' });
-      const data = await response.json();
-      if (data.success) {
-        await loadPanelNotifications();
-        updateNotifBadges();
-        showToast('Toutes les notifications supprimées');
-      }
-    } catch(e) { console.error(e); }
-  }
+      <div class="contact-card">
+        <div class="flex items-center gap-3 mb-4">
+          <div style="width:36px;height:36px;background:#ffffff;color:#000000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;border-radius:8px;">HT</div>
+          <div>
+            <h3 style="margin:0;">Port-au-Prince, Haïti</h3>
+            <p style="font-size:11px;color:#888;font-family:'Roboto Mono',monospace;">ENGINEERING</p>
+          </div>
+        </div>
+        <p>Development & AI research hub<br>24/7 technical operations<br>Customer success team</p>
+      </div>
 
-  // ==================== TOAST FUNCTIONS ====================
-  function showToast(message, type = 'success') {
-    const existingToast = document.querySelector('.toast-message');
-    if (existingToast) existingToast.remove();
+      <div class="contact-card">
+        <div class="flex items-center gap-3 mb-4">
+          <div style="width:36px;height:36px;background:#ffffff;color:#000000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;border-radius:8px;">US</div>
+          <div>
+            <h3 style="margin:0;">Remote, USA</h3>
+            <p style="font-size:11px;color:#888;font-family:'Roboto Mono',monospace;">SALES</p>
+          </div>
+        </div>
+        <p>Enterprise sales team<br>North American customers<br>Partnerships & integrations</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       FAQ SECTION
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="help-circle"></i>
+        <span>COMMON_QUESTIONS</span>
+      </div>
+      <h2 class="section-heading">Frequently asked <span class="text-gradient-modern">questions</span></h2>
+      <p class="section-description">Quick answers to help you get started</p>
+    </div>
     
-    const toast = document.createElement('div');
-    toast.className = `toast-message ${type}`;
-    toast.innerHTML = `
-      <i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}" class="w-5 h-5"></i>
-      <span>${message}</span>
-    `;
-    document.body.appendChild(toast);
-    setTimeout(() => { lucide.createIcons(); }, 10);
-    setTimeout(() => { toast.remove(); }, 5000);
-  }
+    <div class="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>How do I get started with Mindus Forge?</span></h3>
+        <p>Simply sign in with your GitHub, GitLab, or Bitbucket account. Once connected, you can start generating code immediately with our AI assistant — no credit card required for the initial trial.</p>
+      </div>
 
-  // ==================== FORM HANDLING ====================
-  const form = document.getElementById('contactForm');
-  const submitBtn = document.getElementById('submitBtn');
-  const btnText = document.getElementById('btnText');
-  const btnSpinner = document.getElementById('btnSpinner');
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>What payment methods do you accept?</span></h3>
+        <p>We accept all major credit cards (Visa, Mastercard, Amex), Apple Pay, Google Pay, and wire transfers for Enterprise plans. All payments are processed securely via Stripe.</p>
+      </div>
+
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>Is there a free trial?</span></h3>
+        <p>Yes! New users receive 50 free generations to test our platform. No credit card required for the initial trial. You can explore all core features without commitment.</p>
+      </div>
+
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>Can I cancel my subscription anytime?</span></h3>
+        <p>Absolutely. You can cancel your subscription from your account settings at any time. Your plan remains active until the end of the billing period — no cancellation fees.</p>
+      </div>
+
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>How does the API work and what does it include?</span></h3>
+        <p>Every plan includes API access with different rate limits. The Chat API lets you integrate our AI directly into your apps, bots, and chat systems. Available endpoints include chat completions, streaming, and code generation.</p>
+      </div>
+
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>Do you offer discounts for education or non-profits?</span></h3>
+        <p>Yes, we offer special pricing for students, educators, and registered non-profit organizations. Contact us at parisienthis@gmail.com with proof of eligibility to receive a discount code.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       FINAL CTA
+  ============================================================ -->
+  <section class="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-24">
+    <div class="cta-card">
+      <div style="position:relative;z-index:1;">
+        <h2 style="font-size:clamp(28px,4vw,48px);font-weight:900;color:#ffffff;margin-bottom:20px;letter-spacing:-2px;line-height:1;">
+          Still need <span class="text-gradient-modern">help</span>?
+        </h2>
+        <p style="font-size:18px;color:#a0a0a0;margin-bottom:32px;max-width:600px;margin-left:auto;margin-right:auto;">
+          Our team is available around the clock. Reach out through any channel and we'll respond as fast as possible.
+        </p>
+        <div class="flex flex-col sm:flex-row justify-center gap-4">
+          <a href="mailto:parisienthis@gmail.com" class="btn-primary px-8 py-4 inline-flex items-center justify-center gap-2">
+            <i data-lucide="mail" class="w-5 h-5"></i>
+            Email Support
+          </a>
+          <a href="/pricing" class="btn-outline px-8 py-4 inline-flex items-center justify-center gap-2">
+            <i data-lucide="credit-card" class="w-5 h-5"></i>
+            View Pricing
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer class="footer-dark">
+  <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+      
+      <div class="lg:col-span-2">
+        <div class="flex items-center space-x-3 mb-6">
+          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-9 w-auto">
+          <span class="font-bold text-xl text-white">Mindus Forge</span>
+        </div>
+        <p class="text-gray-500 text-sm leading-relaxed mb-6 max-w-md">
+          The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
+        </p>
+        <div class="flex space-x-4">
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="github" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="twitter" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="linkedin" class="w-5 h-5"></i>
+          </a>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">Platform</h4>
+        <ul class="space-y-3">
+          <li><a href="/" class="text-gray-500 hover:text-white text-sm">Home</a></li>
+          <li><a href="/explore" class="text-gray-500 hover:text-white text-sm">Explore Hub</a></li>
+          <li><a href="/pricing" class="text-gray-500 hover:text-white text-sm">Pricing</a></li>
+          <li><a href="/about" class="text-gray-500 hover:text-white text-sm">About</a></li>
+          <li><a href="/mindus_forge" class="text-gray-500 hover:text-white text-sm">Mindus Forge</a></li>
+          <li><a href="/contact" class="text-emerald-400 hover:text-emerald-300 text-sm">Contact Support</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">Product</h4>
+        <ul class="space-y-3">
+          <li><a href="/dashboard" class="text-gray-500 hover:text-white text-sm">Dashboard</a></li>
+          <li><a href="/all_project" class="text-gray-500 hover:text-white text-sm">All Projects</a></li>
+          <li><a href="/credits" class="text-gray-500 hover:text-white text-sm">Credits</a></li>
+          <li><a href="/parametre" class="text-gray-500 hover:text-white text-sm">Settings</a></li>
+          <li><a href="/api-keys" class="text-gray-500 hover:text-white text-sm">API Keys</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">Legal</h4>
+        <ul class="space-y-3">
+          <li><a href="/privacy" class="text-gray-500 hover:text-white text-sm">Privacy Policy</a></li>
+          <li><a href="/terme" class="text-gray-500 hover:text-white text-sm">Terms of Service</a></li>
+          <li><a href="/notice" class="text-gray-500 hover:text-white text-sm">Legal Notice</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+      <p class="text-gray-600 text-sm">© 2026 Mindus Forge. All rights reserved.</p>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+          <span class="text-emerald-400 font-mono">All systems operational</span>
+        </div>
+        <div class="flex space-x-5">
+          <a href="/privacy" class="text-gray-600 hover:text-white text-xs">Privacy</a>
+          <a href="/terme" class="text-gray-600 hover:text-white text-xs">Terms</a>
+          <a href="/notice" class="text-gray-600 hover:text-white text-xs">Legal</a>
+          <a href="/explore" class="text-gray-600 hover:text-white text-xs">Explore</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ============================================================
+// ABSTRACT WOOD BRANCHES ANIMATION
+// ============================================================
+(function() {
+  const canvas = document.getElementById('branchCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
   
-  if (form) {
-    form.addEventListener('submit', async function(e) {
-      e.preventDefault();
-      
-      const name = document.getElementById('name').value.trim();
-      const email = document.getElementById('email').value.trim();
-      const subject = document.getElementById('subject').value.trim();
-      const message = document.getElementById('message').value.trim();
-      
-      if (!name || !email || !subject || !message) {
-        showToast('Please fill in all required fields', 'error');
-        return;
-      }
-      
-      if (!email.includes('@') || !email.includes('.')) {
-        showToast('Please enter a valid email address', 'error');
-        return;
-      }
-      
-      btnText.classList.add('hidden');
-      btnSpinner.classList.remove('hidden');
-      submitBtn.disabled = true;
-      
-      try {
-        const response = await fetch('/api/contact/submit', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({
-            name: name,
-            email: email,
-            subject: subject,
-            message: message
-          })
-        });
-        
-        const data = await response.json();
-        
-        if (data.success) {
-          showToast(data.message || '✓ Message sent successfully! We\'ll respond within 24 hours.', 'success');
-          form.reset();
-        } else {
-          showToast(data.error || 'Failed to send message. Please try again.', 'error');
-        }
-      } catch (error) {
-        console.error('Form submission error:', error);
-        showToast('Network error. Please check your connection and try again.', 'error');
-      } finally {
-        btnText.classList.remove('hidden');
-        btnSpinner.classList.add('hidden');
-        submitBtn.disabled = false;
-      }
-    });
+  let width, height;
+  let branches = [];
+  let particles = [];
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
   }
 
-  // ==================== LOAD USER INFO ====================
-  async function loadUserInfo() {
-    try {
-      const response = await fetch('/api/session-status');
-      const data = await response.json();
-      if (data.logged_in && data.user) {
-        const userName = data.user.name || 'User';
-        const userEmail = data.user.email || '';
-        document.getElementById('sidebar-name').innerText = userName;
-        document.getElementById('sidebar-email').innerText = userEmail || 'Email not set';
-        document.getElementById('sidebar-avatar').innerHTML = userName.charAt(0).toUpperCase();
+  class Branch {
+    constructor(x, y, angle, length, width, depth, life) {
+      this.x = x; this.y = y; this.angle = angle; this.length = length;
+      this.width = width; this.depth = depth; this.life = life;
+      this.grown = 0;
+      this.growthSpeed = 0.003 + Math.random() * 0.004;
+      this.children = [];
+      this.sway = Math.random() * Math.PI * 2;
+      this.swaySpeed = 0.0005 + Math.random() * 0.001;
+    }
+
+    update() {
+      if (this.grown < 1) { this.grown += this.growthSpeed; if (this.grown > 1) this.grown = 1; }
+      this.sway += this.swaySpeed;
+      if (this.grown > 0.5 && this.children.length === 0 && this.depth > 0) {
+        const childCount = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < childCount; i++) {
+          const spread = (Math.random() - 0.5) * 1.2;
+          const newAngle = this.angle + spread;
+          const newLength = this.length * (0.6 + Math.random() * 0.3);
+          const newWidth = this.width * 0.55;
+          const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+          const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+          this.children.push(new Branch(endX, endY, newAngle, newLength, newWidth, this.depth - 1, this.life * 0.85));
+        }
       }
-    } catch (error) {
-      console.error('Error loading user info:', error);
+      for (const c of this.children) c.update();
+    }
+
+    draw(ctx) {
+      const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+      const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+      const swayX = Math.sin(this.sway) * 2 * this.depth;
+      const swayY = Math.cos(this.sway) * 2 * this.depth;
+      const alpha = Math.max(0, this.life) * 0.5;
+      
+      ctx.beginPath();
+      ctx.moveTo(this.x + swayX, this.y + swayY);
+      const midX = (this.x + endX) / 2 + Math.sin(this.sway + this.depth) * 8;
+      const midY = (this.y + endY) / 2 + Math.cos(this.sway + this.depth) * 8;
+      ctx.quadraticCurveTo(midX + swayX, midY + swayY, endX + swayX, endY + swayY);
+      
+      const gradient = ctx.createLinearGradient(this.x, this.y, endX, endY);
+      gradient.addColorStop(0, `rgba(120, 100, 80, ${alpha * 0.6})`);
+      gradient.addColorStop(1, `rgba(255, 255, 255, ${alpha * 0.3})`);
+      
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = Math.max(0.5, this.width * this.grown);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      
+      if (this.grown >= 1 && this.depth === 0) {
+        ctx.beginPath();
+        ctx.arc(endX + swayX, endY + swayY, 1.5 + Math.random(), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.6})`;
+        ctx.fill();
+      }
+      for (const c of this.children) c.draw(ctx);
     }
   }
 
-  // ==================== MOBILE MENU ====================
+  class Particle {
+    constructor() { this.reset(); this.y = Math.random() * height; }
+    reset() {
+      this.x = Math.random() * width;
+      this.y = height + 10;
+      this.size = 0.5 + Math.random() * 2;
+      this.speed = 0.2 + Math.random() * 0.5;
+      this.opacity = 0.1 + Math.random() * 0.4;
+      this.wobble = Math.random() * Math.PI * 2;
+      this.wobbleSpeed = 0.01 + Math.random() * 0.02;
+    }
+    update() {
+      this.y -= this.speed;
+      this.wobble += this.wobbleSpeed;
+      this.x += Math.sin(this.wobble) * 0.3;
+      if (this.y < -10) this.reset();
+    }
+    draw(ctx) {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+      ctx.fill();
+    }
+  }
+
+  function initBranches() {
+    branches = [];
+    const rootX = width * 0.08;
+    const rootY = height * 1.05;
+    for (let i = 0; i < 3; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+      branches.push(new Branch(rootX + (Math.random() - 0.5) * 100, rootY, angle, 180 + Math.random() * 100, 8 + Math.random() * 4, 5, 1));
+    }
+    const rootX2 = width * 0.92;
+    for (let i = 0; i < 2; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6 + Math.PI * 0.15;
+      branches.push(new Branch(rootX2 + (Math.random() - 0.5) * 100, rootY, angle, 150 + Math.random() * 100, 6 + Math.random() * 4, 4, 1));
+    }
+  }
+
+  function initParticles() {
+    particles = [];
+    for (let i = 0; i < 40; i++) particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, width, height);
+    for (const b of branches) { b.update(); b.draw(ctx); }
+    for (const p of particles) { p.update(); p.draw(ctx); }
+    requestAnimationFrame(animate);
+  }
+
+  resize();
+  initBranches();
+  initParticles();
+  animate();
+
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(() => { resize(); initBranches(); initParticles(); }, 300);
+  });
+})();
+
+// ============================================================
+// NAVBAR & MEGA MENU
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+  if (window.lucide) lucide.createIcons();
+  
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  });
+  
+  const megaWrappers = document.querySelectorAll('.mega-menu-wrapper');
+  let closeTimer = null;
+  
+  megaWrappers.forEach(wrapper => {
+    const menuName = wrapper.getAttribute('data-menu');
+    const menu = document.querySelector(`[data-menu-content="${menuName}"]`);
+    if (!menu) return;
+    
+    function openMenu() {
+      clearTimeout(closeTimer);
+      document.querySelectorAll('.mega-menu.open').forEach(m => { if (m !== menu) m.classList.remove('open'); });
+      menu.classList.add('open');
+    }
+    function scheduleClose() {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => menu.classList.remove('open'), 200);
+    }
+    
+    wrapper.addEventListener('mouseenter', openMenu);
+    wrapper.addEventListener('mouseleave', scheduleClose);
+    menu.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+    menu.addEventListener('mouseleave', scheduleClose);
+  });
+  
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
   const menuIcon = document.getElementById('menu-icon');
@@ -1968,65 +1382,187 @@
         if (window.lucide) lucide.createIcons();
       }
     });
-    
-    document.addEventListener('click', function(event) {
-      if (mobileMenu && !mobileMenu.classList.contains('hidden') && 
-          !menuBtn.contains(event.target) && !mobileMenu.contains(event.target)) {
-        mobileMenu.classList.add('hidden');
-        if (menuIcon) {
-          menuIcon.setAttribute('data-lucide', 'menu');
-          if (window.lucide) lucide.createIcons();
+  }
+});
+
+// ============================================================
+// CREDIT POPUP
+// ============================================================
+function openCreditPopup() {
+  const popup = document.getElementById('credit-popup');
+  if (popup) {
+    popup.style.opacity = '1';
+    popup.style.visibility = 'visible';
+  }
+  setTimeout(initLucide, 50);
+}
+
+function closeCreditPopup() {
+  const popup = document.getElementById('credit-popup');
+  if (popup) {
+    popup.style.opacity = '0';
+    popup.style.visibility = 'hidden';
+  }
+}
+
+document.addEventListener('click', function(event) {
+  const popup = document.getElementById('credit-popup');
+  const trigger = document.getElementById('credits-nav-trigger');
+  if (popup && popup.style.visibility === 'visible' && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+    closeCreditPopup();
+  }
+});
+
+document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  openCreditPopup();
+});
+
+// ============================================================
+// CREDITS
+// ============================================================
+async function loadCredits() {
+  try {
+    const response = await fetch('/payments/credits');
+    const data = await response.json();
+    if (data.success) {
+      const navCreditsAmount = document.getElementById('nav-credits-amount');
+      const navVipIndicator = document.getElementById('nav-vip-indicator');
+      if (navCreditsAmount) navCreditsAmount.textContent = data.forge_credits;
+      const popupCreditsAmount = document.getElementById('popup-credits-amount');
+      if (popupCreditsAmount) popupCreditsAmount.textContent = data.forge_credits;
+      const popupPlanBadge = document.getElementById('popup-plan-badge');
+      if (popupPlanBadge) {
+        if (data.is_vip) {
+          popupPlanBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
+          popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
+          if (navVipIndicator) navVipIndicator.style.display = 'inline-block';
+        } else {
+          popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
+          popupPlanBadge.style.background = 'rgba(255,255,255,0.1)';
+          if (navVipIndicator) navVipIndicator.style.display = 'none';
         }
       }
-    });
-  }
+    }
+  } catch (error) { console.error('Error loading credits:', error); }
+}
 
-  // ==================== EVENT LISTENERS ====================
-  document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openCreditPopup();
-  });
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+async function updateNotifBadges() {
+  try {
+    const response = await fetch('/api/notifications/unread-count');
+    const data = await response.json();
+    if (data.success) {
+      const count = data.count;
+      const navBadge = document.getElementById('notification-count');
+      if (navBadge) {
+        navBadge.textContent = count > 0 ? count : '0';
+        navBadge.classList.toggle('hidden', count === 0);
+      }
+    }
+  } catch(e) { console.error(e); }
+}
 
-  document.getElementById('notif-bell-btn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (notifPanelOpen) {
-      closeNotifPanel();
-    } else {
-      openNotifPanel();
+document.getElementById('notif-bell-btn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  showToast('Notifications panel coming soon', 'success');
+});
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(message, type = 'success') {
+  const existingToast = document.querySelector('.toast-message');
+  if (existingToast) existingToast.remove();
+  
+  const toast = document.createElement('div');
+  toast.className = `toast-message ${type}`;
+  toast.innerHTML = `
+    <i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}" class="w-5 h-5"></i>
+    <span>${message}</span>
+  `;
+  document.body.appendChild(toast);
+  setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 10);
+  setTimeout(() => { toast.remove(); }, 5000);
+}
+
+// ============================================================
+// FORM HANDLING
+// ============================================================
+const form = document.getElementById('contactForm');
+const submitBtn = document.getElementById('submitBtn');
+const btnText = document.getElementById('btnText');
+const btnSpinner = document.getElementById('btnSpinner');
+
+if (form) {
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const subject = document.getElementById('subject').value.trim();
+    const message = document.getElementById('message').value.trim();
+    
+    if (!name || !email || !subject || !message) {
+      showToast('Please fill in all required fields', 'error');
+      return;
+    }
+    
+    if (!email.includes('@') || !email.includes('.')) {
+      showToast('Please enter a valid email address', 'error');
+      return;
+    }
+    
+    btnText.classList.add('hidden');
+    btnSpinner.classList.remove('hidden');
+    submitBtn.disabled = true;
+    
+    try {
+      const response = await fetch('/api/contact/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ name, email, subject, message })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast(data.message || '✓ Message sent successfully! We\'ll respond within 24 hours.', 'success');
+        form.reset();
+      } else {
+        showToast(data.error || 'Failed to send message. Please try again.', 'error');
+      }
+    } catch (error) {
+      console.error('Form submission error:', error);
+      showToast('Network error. Please check your connection and try again.', 'error');
+    } finally {
+      btnText.classList.remove('hidden');
+      btnSpinner.classList.add('hidden');
+      submitBtn.disabled = false;
     }
   });
+}
 
-  document.getElementById('close-notif-panel-btn')?.addEventListener('click', closeNotifPanel);
-  document.getElementById('notif-overlay')?.addEventListener('click', closeNotifPanel);
-  document.getElementById('mark-all-read-btn')?.addEventListener('click', markAllPanelNotifRead);
-  document.getElementById('delete-all-notif-btn')?.addEventListener('click', deleteAllPanelNotif);
+function initLucide() { if (window.lucide) lucide.createIcons(); }
 
-  // ==================== REINIT LUCIDE ====================
-  function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
+// ============================================================
+// INITIALIZATION
+// ============================================================
+window.addEventListener('load', () => {
+  initLucide();
+  loadCredits();
+  updateNotifBadges();
+  setInterval(loadCredits, 30000);
+  setInterval(updateNotifBadges, 30000);
+});
 
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      if (mutation.attributeName === 'class') {
-        const popup = document.getElementById('credit-popup');
-        if (popup && popup.classList.contains('show')) reinitLucide();
-      }
-    });
-  });
-  const popupElement = document.getElementById('credit-popup');
-  if (popupElement) observer.observe(popupElement, { attributes: true });
-
-  // ==================== INITIALIZATION ====================
-  window.addEventListener('load', () => {
-    initLucide();
-    loadUserInfo();
-    loadCredits();
-    startCreditsRefresh();
-    updateNotifBadges();
-    
-    setInterval(updateNotifBadges, 30000);
-  });
-  setTimeout(initLucide, 100);
-  setTimeout(initLucide, 300);
+setTimeout(initLucide, 100);
+setTimeout(initLucide, 300);
 </script>
 
 </body>
