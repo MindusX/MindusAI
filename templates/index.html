@@ -76,7 +76,7 @@
   main, footer, nav { position: relative; z-index: 1; }
 
   /* ============================================================
-     SECTION CLAIRE (fond blanc cassé)
+     SECTION CLAIRE
   ============================================================ */
   .section-light {
     background: var(--bg-light-section);
@@ -93,8 +93,7 @@
   }
 
   .section-light p,
-  .section-light .section-description,
-  .section-light .body-text {
+  .section-light .section-description {
     color: #555555 !important;
   }
 
@@ -104,11 +103,8 @@
     border: none;
   }
 
-  .section-light .section-badge i {
-    color: #ffffff;
-  }
+  .section-light .section-badge i { color: #ffffff; }
 
-  .section-light .premium-card,
   .section-light .bento-item,
   .section-light .pillar-card {
     background: #ffffff;
@@ -116,28 +112,19 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   }
 
-  .section-light .premium-card:hover,
   .section-light .bento-item:hover,
   .section-light .pillar-card:hover {
     border-color: rgba(0, 0, 0, 0.15);
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
   }
 
-  .section-light .premium-card h3,
   .section-light .bento-item h3,
-  .section-light .pillar-card h3 {
-    color: #111111 !important;
-  }
+  .section-light .pillar-card h3 { color: #111111 !important; }
 
-  .section-light .premium-card p,
   .section-light .bento-item p,
-  .section-light .pillar-card p {
-    color: #666666 !important;
-  }
+  .section-light .pillar-card p { color: #666666 !important; }
 
-  .section-light .stat-number {
-    color: #111111 !important;
-  }
+  .section-light .stat-number { color: #111111 !important; }
 
   .section-light .bento-icon {
     background: #111111 !important;
@@ -145,9 +132,7 @@
     color: #ffffff !important;
   }
 
-  .section-light .bento-icon i {
-    color: #ffffff !important;
-  }
+  .section-light .bento-icon i { color: #ffffff !important; }
 
   /* ============================================================
      NAVBAR
@@ -653,6 +638,112 @@
   }
 
   /* ============================================================
+     SHOWCASE SECTION - IMAGES
+  ============================================================ */
+  .showcase-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+  }
+
+  .showcase-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 60%, rgba(0, 0, 0, 0.6) 100%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .showcase-card:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-6px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  }
+
+  .showcase-image {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    background: #0d0d0d;
+  }
+
+  .showcase-card:hover .showcase-image {
+    transform: scale(1.03);
+  }
+
+  .showcase-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 24px;
+    z-index: 2;
+  }
+
+  .showcase-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #ffffff;
+    margin-bottom: 10px;
+  }
+
+  .showcase-tag .dot-live {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.85); }
+  }
+
+  .showcase-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 4px;
+    letter-spacing: -0.3px;
+  }
+
+  .showcase-desc {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.7);
+    line-height: 1.5;
+  }
+
+  .showcase-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  @media (min-width: 768px) {
+    .showcase-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* ============================================================
      CODE BLOCK PREMIUM
   ============================================================ */
   .code-block-premium {
@@ -740,6 +831,9 @@
     .section-heading { letter-spacing: -1px; }
     .max-w-7xl { padding-left: 20px; padding-right: 20px; }
     .mega-menu-grid { grid-template-columns: 1fr; }
+    .showcase-overlay { padding: 16px; }
+    .showcase-title { font-size: 17px; }
+    .showcase-desc { font-size: 12px; }
   }
 
   @media (max-width: 480px) {
@@ -1028,6 +1122,69 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       🆕 SHOWCASE 1 - SEE FORGE IN ACTION (AI code generation)
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24 reveal">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="sparkles"></i>
+        <span>LIVE_PREVIEW</span>
+      </div>
+      <h2 class="section-heading">See Forge <span class="text-gray-400">in action</span></h2>
+      <p class="section-description">Real-time AI code generation — watch your project take shape instantly</p>
+    </div>
+
+    <div class="showcase-grid">
+      <!-- Image 1: gitforge-image.png (AI generates code in real-time) -->
+      <div class="showcase-card">
+        <img 
+          src="https://i.postimg.cc/GtyyGQxV/gitforge-image.png" 
+          alt="Mindus Forge AI generating code in real-time"
+          class="showcase-image"
+          loading="lazy">
+        <div class="showcase-overlay">
+          <div class="showcase-tag">
+            <span class="dot-live"></span>
+            <span>Real-time · Generating</span>
+          </div>
+          <h3 class="showcase-title">AI Code Generation</h3>
+          <p class="showcase-desc">Watch Mindus Forge generate production-ready code live — files, tests and documentation in seconds.</p>
+        </div>
+      </div>
+
+      <!-- Image 2: mindushub.jpg (Community Hub) -->
+      <div class="showcase-card">
+        <img 
+          src="https://i.postimg.cc/qR918HRr/mindushub.jpg" 
+          alt="Mindus Forge Community Hub - explore shared projects"
+          class="showcase-image"
+          loading="lazy">
+        <div class="showcase-overlay">
+          <div class="showcase-tag">
+            <i data-lucide="users" class="w-3 h-3"></i>
+            <span>Community Hub</span>
+          </div>
+          <h3 class="showcase-title">Explore & Share Projects</h3>
+          <p class="showcase-desc">Discover thousands of repositories shared by the Mindus Forge community. Get inspired, fork, and build.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA row under images -->
+    <div class="flex flex-col sm:flex-row gap-4 justify-center mt-10">
+      <a href="/mindus_forge" class="btn-primary px-6 py-3 rounded-xl inline-flex items-center justify-center gap-2">
+        <i data-lucide="play" class="w-4 h-4"></i>
+        Try Live Demo
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+      <a href="/explore" class="btn-outline px-6 py-3 rounded-xl inline-flex items-center justify-center gap-2">
+        <i data-lucide="compass" class="w-4 h-4"></i>
+        Explore Hub
+      </a>
     </div>
   </section>
 
@@ -1650,7 +1807,6 @@
     const currentWord = words[wordIndex];
     
     if (isDeleting) {
-      // Deleting
       charIndex--;
       typedEl.textContent = currentWord.substring(0, charIndex);
       
@@ -1662,7 +1818,6 @@
         setTimeout(type, deletingSpeed);
       }
     } else {
-      // Typing
       charIndex++;
       typedEl.textContent = currentWord.substring(0, charIndex);
       
@@ -1675,7 +1830,6 @@
     }
   }
   
-  // Start after a short delay
   setTimeout(type, 800);
 })();
 
