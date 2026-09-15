@@ -2,1872 +2,1271 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Mindus Forge | Pricing & Plans</title>
   <meta name="description" content="Transparent pricing for Mindus Forge. Choose your plan and start building with AI.">
   
-  <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Stripe JS -->
   <script src="https://js.stripe.com/v3/"></script>
-  
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <!-- Axios for API calls -->
   <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
   
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+  :root {
+    --accent-blue: #2979FF;
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+  }
 
-    html, body {
-      max-width: 100%;
-      overflow-x: hidden;
-      min-height: 100vh;
-    }
+  /* ============================================================
+     BACKGROUND ANIMATION
+  ============================================================ */
+  #branchCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.35;
+  }
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-      min-height: 100vh;
-      width: 100%;
-      overflow-x: hidden;
-      position: relative;
-    }
+  /* ============================================================
+     RESET & BASE
+  ============================================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.35;
-      pointer-events: none;
-      z-index: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    }
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    position: relative;
+    scroll-behavior: smooth;
+  }
 
-    body::after {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-      background-image: 
-        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-    }
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-primary);
+    width: 100%;
+    overflow-x: hidden;
+    min-height: 100vh;
+    background: var(--bg-dark);
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
 
-    .content-wrapper {
-      position: relative;
-      z-index: 1;
-    }
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
 
-    main, nav, footer {
-      position: relative;
-      z-index: 1;
-    }
+  main, footer, nav { position: relative; z-index: 1; }
 
-    /* Sidebar styles */
-    .sidebar {
-      position: fixed;
-      top: 0;
-      right: -400px;
-      width: 350px;
-      height: 100vh;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(20px);
-      border-left: 1px solid rgba(0, 0, 0, 0.05);
-      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
-      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 50;
-      padding: 2rem 1.5rem;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-    }
+  /* ============================================================
+     NAVBAR
+  ============================================================ */
+  nav {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: background 0.3s ease, backdrop-filter 0.3s ease;
+  }
+  
+  nav.scrolled {
+    background: rgba(10, 10, 10, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
 
-    .sidebar.open { right: 0; }
-    
-    .sidebar-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.3);
-      backdrop-filter: blur(4px);
-      z-index: 40;
-      opacity: 0;
-      visibility: hidden;
-      transition: all 0.3s ease;
-    }
-    .sidebar-overlay.open { opacity: 1; visibility: visible; }
+  .nav-link {
+    color: #a1a1a1;
+    transition: color 0.2s ease;
+    font-weight: 500;
+    font-size: 14px;
+    position: relative;
+    padding: 6px 0;
+  }
+  .nav-link:hover { color: #ffffff; }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0;
+    height: 1px;
+    background: #ffffff;
+    transition: width 0.3s ease;
+  }
+  .nav-link:hover::after { width: 100%; }
 
-    /* Sidebar scrollable content */
-    .sidebar-content {
-      flex: 1;
-      overflow-y: auto;
-      padding-bottom: 1rem;
-    }
+  .nav-contact-link {
+    color: #10b981 !important;
+    font-weight: 600 !important;
+  }
+  .nav-contact-link:hover { color: #34d399 !important; }
 
-    /* Sidebar footer for logout */
-    .sidebar-footer {
-      flex-shrink: 0;
-      padding-top: 1rem;
-      border-top: 1px solid #e5e7eb;
-      margin-top: 0.5rem;
-    }
+  /* ============================================================
+     MEGA MENU
+  ============================================================ */
+  .mega-menu-wrapper { position: relative; }
 
-    /* Sidebar links */
-    .sidebar-link {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.75rem 1rem;
-      border-radius: 0.75rem;
-      transition: all 0.2s;
-      color: #374151;
-      text-decoration: none;
-    }
-    .sidebar-link:hover {
-      background: #f3f4f6;
-    }
-    .sidebar-link i {
-      flex-shrink: 0;
-      width: 1.25rem;
-      height: 1.25rem;
-    }
-    .sidebar-link.active {
-      background: #f3f4f6;
-      color: #111827;
-    }
+  .mega-menu {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    width: min(720px, 90vw);
+    background: rgba(17, 17, 17, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    z-index: 60;
+    pointer-events: none;
+  }
 
-    /* Admin link style */
-    .admin-link {
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      color: white !important;
-      margin-top: 0.5rem;
-      margin-bottom: 0.5rem;
-      border-radius: 12px;
-    }
-    .admin-link:hover {
-      background: linear-gradient(135deg, #334155, #1e293b);
-      transform: translateX(4px);
-    }
-    .admin-link i {
-      color: #f59e0b;
-    }
+  .mega-menu.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
 
-    /* Contact link style */
-    .contact-link {
-      background: linear-gradient(135deg, #059669, #047857);
-      color: white !important;
-      margin-top: 0.5rem;
-      margin-bottom: 0.5rem;
-      border-radius: 12px;
-    }
-    .contact-link:hover {
-      background: linear-gradient(135deg, #10b981, #059669);
-      transform: translateX(4px);
-    }
-    .contact-link i {
-      color: #a7f3d0;
-    }
+  .mega-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
 
-    .sidebar-divider {
-      height: 1px;
-      background: linear-gradient(to right, transparent, #e5e7eb, transparent);
-      margin: 0.75rem 0;
-    }
+  .mega-menu-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
 
-    /* Navigation */
-    nav.main-nav {
-      background: rgba(255, 255, 255, 0.7) !important;
-      backdrop-filter: blur(10px) !important;
-      -webkit-backdrop-filter: blur(10px) !important;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
+  .mega-menu-item:hover { background: rgba(255, 255, 255, 0.04); }
 
-    #mobile-menu {
-      background: rgba(255, 255, 255, 0.95) !important;
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
+  .mega-menu-item .menu-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #ffffff;
+  }
 
-    /* Credits display in navbar */
-    .credits-nav-item {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      background: rgba(0, 0, 0, 0.05);
-      padding: 0.5rem 1rem;
-      border-radius: 40px;
-      cursor: pointer;
-      transition: all 0.2s;
-      margin-right: 0.5rem;
-    }
-    .credits-nav-item:hover {
-      background: rgba(0, 0, 0, 0.1);
-      transform: translateY(-1px);
-    }
-    .credits-nav-amount {
-      font-weight: 700;
-      font-size: 0.9rem;
-      color: #1e293b;
-    }
-    .credits-nav-label {
-      font-size: 0.7rem;
-      color: #64748b;
-    }
-    .vip-dot {
-      width: 8px;
-      height: 8px;
-      background: #f59e0b;
-      border-radius: 50%;
-      display: inline-block;
-      margin-left: 4px;
-    }
+  .mega-menu-item .menu-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #ffffff;
+    margin-bottom: 2px;
+  }
 
-    /* Credit popup card */
-    .credit-popup {
-      position: absolute;
-      top: 60px;
-      right: 80px;
-      background: white;
-      border-radius: 20px;
-      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
-      width: 280px;
-      z-index: 200;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-    }
-    .credit-popup.show {
-      opacity: 1;
-      visibility: visible;
-    }
-    .credit-popup-header {
-      padding: 1rem;
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      border-radius: 20px 20px 0 0;
-      color: white;
-    }
-    .credit-amount-large {
-      font-size: 2rem;
-      font-weight: 800;
-    }
-    .credit-plan-badge {
-      display: inline-block;
-      background: rgba(255,255,255,0.2);
-      border-radius: 40px;
-      padding: 0.2rem 0.7rem;
-      font-size: 0.7rem;
-      margin-top: 0.5rem;
-    }
-    .upgrade-message {
-      background: #fef3c7;
-      padding: 0.75rem;
-      margin: 0.75rem;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      color: #92400e;
-    }
-    .popup-action-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      width: 100%;
-      padding: 0.75rem 1rem;
-      background: transparent;
-      border: none;
-      border-radius: 12px;
-      font-size: 0.875rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.2s;
-      color: #1e293b;
-      text-align: left;
-    }
-    .popup-action-btn:hover {
-      background: #f1f5f9;
-    }
-    .popup-divider {
-      height: 1px;
-      background: #e2e8f0;
-      margin: 0.5rem 1rem;
-    }
+  .mega-menu-item .menu-desc {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.4;
+  }
 
-    .card-corporate {
-      background: white;
-      border: 1px solid #eef2f6;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      border-radius: 16px;
-    }
-    
-    .card-corporate:hover {
-      border: 1px solid #3b82f6;
-      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.08);
-      transform: translateY(-4px);
-    }
-    
-    .btn-primary {
-      background: linear-gradient(135deg, #2563eb, #4f46e5);
-      color: white;
-      border: none;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
-      transition: all 0.3s;
-      cursor: pointer;
-      border-radius: 14px;
-    }
-    
-    .btn-primary:hover {
-      background: linear-gradient(135deg, #3b82f6, #6366f1);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
-      transform: translateY(-2px);
-    }
-    
-    .btn-secondary {
-      background: white;
-      border: 1px solid #e2e8f0;
-      color: #1e293b;
-      transition: all 0.3s;
-      cursor: pointer;
-      border-radius: 14px;
-    }
-    
-    .btn-secondary:hover {
-      background: #f8fafc;
-      border-color: #3b82f6;
-      color: #2563eb;
-      transform: translateY(-2px);
-    }
+  /* ============================================================
+     CONTAINERS
+  ============================================================ */
+  .max-w-7xl {
+    max-width: 1280px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
 
-    .logo-img {
-      height: 40px;
-      width: auto;
-      display: block;
-    }
+  /* ============================================================
+     BUTTONS
+  ============================================================ */
+  .btn-primary {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .btn-primary:hover {
+    background: #e5e5e5;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.1);
+  }
 
-    /* ============================================================
-       STYLES DES NOTIFICATIONS (intégrées)
-       ============================================================ */
-    .notifications-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.3);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      z-index: 999;
-      opacity: 0;
-      visibility: hidden;
-      transition: all 0.3s ease;
-    }
-    
-    .notifications-overlay.active {
-      opacity: 1;
-      visibility: visible;
-    }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    transition: all 0.3s ease;
+    font-weight: 500;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .btn-outline:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+  }
 
-    .notifications-drawer {
-      position: fixed;
-      top: 0;
-      right: -420px;
-      width: 400px;
-      max-width: 90vw;
-      height: 100vh;
-      background: rgba(255, 255, 255, 0.98);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-left: 1px solid rgba(0, 0, 0, 0.08);
-      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
-      z-index: 1000;
-      transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      display: flex;
-      flex-direction: column;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .notifications-panel.active .notifications-drawer {
-      right: 0;
-    }
+  .btn-dark {
+    background: #1a1a1a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .btn-dark:hover {
+    background: #222222;
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+  }
 
-    .notifications-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 1.25rem 1.5rem;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-      flex-shrink: 0;
-      background: white;
-    }
-    
-    .notifications-title {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-    
-    .notifications-title h3 {
-      font-size: 1.125rem;
-      font-weight: 700;
-      color: #0f172a;
-      margin: 0;
-    }
-    
-    .notif-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 22px;
-      height: 22px;
-      padding: 0 6px;
-      background: #ef4444;
-      color: white;
-      font-size: 0.7rem;
-      font-weight: 600;
-      border-radius: 9999px;
-      line-height: 1;
-    }
-    
-    .notifications-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    
-    .notif-action-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.4rem 0.8rem;
-      border: none;
-      background: transparent;
-      color: #64748b;
-      font-size: 0.75rem;
-      font-weight: 500;
-      cursor: pointer;
-      border-radius: 8px;
-      transition: all 0.2s;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .notif-action-btn:hover {
-      background: #f1f5f9;
-      color: #1e293b;
-    }
-    
-    .notif-close-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 36px;
-      height: 36px;
-      border: none;
-      background: transparent;
-      color: #64748b;
-      cursor: pointer;
-      border-radius: 8px;
-      transition: all 0.2s;
-    }
-    
-    .notif-close-btn:hover {
-      background: #f1f5f9;
-      color: #1e293b;
-    }
+  /* ============================================================
+     TYPOGRAPHY
+  ============================================================ */
+  h1, h2, h3, h4 { color: #ffffff; }
 
-    .notifications-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 0.5rem 0;
-    }
-    
-    .notifications-list::-webkit-scrollbar {
-      width: 4px;
-    }
-    .notifications-list::-webkit-scrollbar-thumb {
-      background: #d1d5db;
-      border-radius: 10px;
-    }
+  .section-badge {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    color: #a1a1a1;
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-weight: 500;
+  }
+  .section-badge i {
+    margin-right: 8px;
+    width: 13px;
+    height: 13px;
+    color: #ffffff;
+  }
 
-    .notif-item {
-      display: flex;
-      gap: 0.75rem;
-      padding: 0.75rem 1.5rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      border-left: 3px solid transparent;
-      position: relative;
-    }
-    
-    .notif-item:hover {
-      background: #f8fafc;
-    }
-    
-    .notif-item.unread {
-      background: #f0f9ff;
-      border-left-color: #3b82f6;
-    }
-    
-    .notif-item.unread:hover {
-      background: #e0f2fe;
-    }
-    
-    .notif-icon {
-      flex-shrink: 0;
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-top: 2px;
-    }
-    
-    .notif-icon.success { background: #d1fae5; color: #059669; }
-    .notif-icon.error { background: #fee2e2; color: #dc2626; }
-    .notif-icon.info { background: #dbeafe; color: #2563eb; }
-    .notif-icon.warning { background: #fef3c7; color: #d97706; }
-    .notif-icon.system { background: #f1f5f9; color: #475569; }
-    
-    .notif-content {
-      flex: 1;
-      min-width: 0;
-    }
-    
-    .notif-title {
-      font-weight: 600;
-      color: #0f172a;
-      font-size: 0.875rem;
-      margin-bottom: 2px;
-    }
-    
-    .notif-message {
-      color: #475569;
-      font-size: 0.8125rem;
-      line-height: 1.4;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    
-    .notif-time {
-      color: #94a3b8;
-      font-size: 0.7rem;
-      margin-top: 4px;
-    }
-    
-    .notif-actions {
-      display: flex;
-      gap: 0.25rem;
-      flex-shrink: 0;
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-    
-    .notif-item:hover .notif-actions {
-      opacity: 1;
-    }
-    
-    .notif-action-icon {
-      width: 28px;
-      height: 28px;
-      border: none;
-      background: transparent;
-      color: #94a3b8;
-      cursor: pointer;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s;
-    }
-    
-    .notif-action-icon:hover {
-      background: #f1f5f9;
-      color: #1e293b;
-    }
-    
-    .notif-action-icon.delete:hover {
-      background: #fee2e2;
-      color: #dc2626;
-    }
-    
-    .notif-action-icon.read:hover {
-      background: #d1fae5;
-      color: #059669;
-    }
+  .section-heading {
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 0.95;
+    color: #ffffff;
+    margin-top: 0;
+    margin-bottom: 20px;
+    letter-spacing: -2px;
+  }
 
-    .notif-empty {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 3rem 1.5rem;
-      color: #94a3b8;
-      text-align: center;
-    }
-    
-    .notif-empty i {
-      width: 48px;
-      height: 48px;
-      margin-bottom: 1rem;
-      color: #cbd5e1;
-    }
+  .section-description {
+    font-size: 17px;
+    line-height: 1.6;
+    max-width: 620px;
+    margin: 0 auto;
+    color: var(--text-secondary);
+  }
 
-    .notif-loading {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 3rem 1.5rem;
-      color: #94a3b8;
-    }
-    
-    .notif-loading .loading-spinner {
-      width: 32px;
-      height: 32px;
-      border: 3px solid #e2e8f0;
-      border-top-color: #3b82f6;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      margin-bottom: 0.75rem;
-    }
-    
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+  .section-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
 
-    .notifications-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.75rem 1.5rem;
-      border-top: 1px solid rgba(0, 0, 0, 0.06);
-      flex-shrink: 0;
-      background: white;
-    }
-    
-    .notif-load-more-btn.hidden {
-      display: none;
-    }
-    
-    .notif-delete-all-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.4rem 0.8rem;
-      border: none;
-      background: transparent;
-      color: #94a3b8;
-      font-size: 0.7rem;
-      font-weight: 500;
-      cursor: pointer;
-      border-radius: 8px;
-      transition: all 0.2s;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .notif-delete-all-btn:hover {
-      background: #fee2e2;
-      color: #dc2626;
-    }
+  .text-gradient-modern {
+    background: linear-gradient(135deg, #ffffff 0%, #888888 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
 
-    .notif-load-more-btn {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.4rem 1rem;
-      border: none;
-      background: transparent;
-      color: #3b82f6;
-      font-size: 0.75rem;
-      font-weight: 500;
-      cursor: pointer;
-      border-radius: 8px;
-      transition: all 0.2s;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .notif-load-more-btn:hover {
-      background: #eff6ff;
-    }
+  /* ============================================================
+     PRICING CARDS - BORDURE CARRÉE
+  ============================================================ */
+  .pricing-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    padding: 32px 28px;
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
 
-    .notif-bell-btn {
-      position: relative;
-      padding: 0.5rem;
-      border-radius: 9999px;
-      transition: all 0.2s;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      color: #4b5563;
-    }
+  .pricing-card:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-6px);
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.6);
+    background: var(--bg-card-hover);
+  }
 
-    .notif-bell-btn:hover {
-      background: rgba(0, 0, 0, 0.05);
-      color: #1f293b;
-    }
+  .pricing-card.popular {
+    border: 2px solid rgba(255, 255, 255, 0.3);
+  }
 
-    .notification-badge {
-      position: absolute;
-      top: -5px;
-      right: -5px;
-      background: #ef4444;
-      color: white;
-      font-size: 0.6rem;
-      font-weight: 600;
-      padding: 0.1rem 0.3rem;
-      border-radius: 9999px;
-      border: 2px solid white;
-      min-width: 18px;
-      height: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-    }
+  .pricing-badge {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #ffffff;
+    color: #000000;
+    padding: 6px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
 
-    .notification-badge.hidden {
-      display: none;
-    }
+  .pricing-plan-name {
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
 
-    .footer-link {
-      color: #64748b;
-      transition: color 0.2s ease;
-      font-size: 0.875rem;
-    }
-    .footer-link:hover { color: #2563eb; }
+  .pricing-price {
+    font-size: 42px;
+    font-weight: 900;
+    color: #ffffff;
+    margin-bottom: 6px;
+    letter-spacing: -2px;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
 
-    .loading-spinner {
-      display: inline-block;
-      width: 20px;
-      height: 20px;
-      border: 2px solid rgba(255,255,255,0.3);
-      border-radius: 50%;
-      border-top-color: white;
-      animation: spin 0.8s linear infinite;
-    }
+  .pricing-price-period {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    letter-spacing: 0;
+  }
 
-    .section-badge {
-      display: inline-flex;
-      align-items: center;
-      background-color: #000000;
-      color: white;
-      font-family: 'Roboto Mono', monospace;
-      text-transform: uppercase;
-      font-size: 11px;
-      letter-spacing: 1px;
-      padding: 6px 12px;
-      border-radius: 4px;
-      margin-bottom: 20px;
-    }
+  .pricing-desc {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+    min-height: 40px;
+  }
 
-    .section-badge i {
-      margin-right: 8px;
-      width: 14px;
-      height: 14px;
-    }
+  .pricing-features {
+    list-style: none;
+    margin-bottom: 28px;
+    flex: 1;
+  }
 
-    .section-heading {
-      font-family: 'Impact', 'Inter Tight', 'Helvetica Neue', sans-serif;
-      font-weight: 900;
-      text-transform: uppercase;
-      font-size: clamp(32px, 6vw, 48px);
-      line-height: 0.95;
-      color: #000000;
-      margin-top: 0;
-      margin-bottom: 20px;
-      letter-spacing: -1px;
-    }
+  .pricing-features li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: 14px;
+    color: #c0c0c0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  }
 
-    .text-gradient-modern {
-      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
+  .pricing-features li:last-child { border-bottom: none; }
 
-    .section-description {
-      font-size: 16px;
-      line-height: 1.6;
-      max-width: 600px;
-      margin: 0 auto;
-      color: #666;
-    }
+  .pricing-features li i {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-top: 3px;
+    color: #ffffff;
+  }
 
-    .section-header {
-      text-align: center;
-      margin-bottom: 60px;
-    }
+  /* ============================================================
+     FAQ CARDS - BORDURE CARRÉE
+  ============================================================ */
+  .faq-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 0;
+    padding: 24px;
+    transition: all 0.3s ease;
+  }
 
-    .animate-enter {
-      animation: fadeInUp 0.6s ease-out;
-    }
-    
-    @keyframes fadeInUp {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
+  .faq-card:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: var(--bg-card-hover);
+    transform: translateY(-2px);
+  }
 
-    .toast-message {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 1000;
-      animation: slideIn 0.3s ease-out;
-      padding: 14px 24px;
-      border-radius: 16px;
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.2);
-    }
+  .faq-card h3 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: #ffffff;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
 
-    .toast-message.success { background: linear-gradient(135deg, #059669, #047857); color: white; }
-    .toast-message.error { background: linear-gradient(135deg, #dc2626, #b91c1c); color: white; }
+  .faq-card h3 i {
+    color: #ffffff;
+    flex-shrink: 0;
+    margin-top: 2px;
+    width: 16px;
+    height: 16px;
+  }
 
-    @keyframes slideIn {
-      from { transform: translateX(100%); opacity: 0; }
-      to { transform: translateX(0); opacity: 1; }
-    }
+  .faq-card p {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+    padding-left: 26px;
+  }
 
-    @media (max-width: 768px) {
-      .pricing-grid {
-        display: flex;
-        flex-direction: column;
-        gap: 1.5rem;
-      }
-      .faq-grid {
-        grid-template-columns: 1fr !important;
-      }
-      .btn-primary, .btn-secondary {
-        width: 100%;
-        justify-content: center;
-      }
-      .sidebar {
-        width: 300px;
-        right: -340px;
-        padding: 1.5rem 1rem;
-      }
-      .credits-nav-item span:not(.credits-nav-amount) {
-        display: none;
-      }
-      .credit-popup {
-        right: 10px;
-        width: 260px;
-      }
-      .notifications-drawer {
-        width: 100%;
-        max-width: 100%;
-        right: -100%;
-      }
-      .notifications-panel.active .notifications-drawer {
-        right: 0;
-      }
-      .notifications-header { padding: 1rem 1rem; }
-      .notif-item { padding: 0.75rem 1rem; }
-      .notifications-footer { padding: 0.75rem 1rem; }
-      .notif-action-btn span { display: none; }
-    }
+  /* ============================================================
+     LEGAL SECTION
+  ============================================================ */
+  .legal-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    padding: 40px;
+  }
 
-    @media (max-width: 480px) {
-      .sidebar {
-        width: 280px;
-        right: -300px;
-        padding: 1rem 0.75rem;
-      }
-    }
+  .legal-card h2 {
+    font-size: 24px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    letter-spacing: -0.5px;
+  }
+
+  .legal-card h2 i {
+    color: #ffffff;
+    width: 24px;
+    height: 24px;
+  }
+
+  .legal-card p {
+    color: #a0a0a0;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 14px;
+  }
+
+  .legal-card p strong {
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  /* ============================================================
+     CTA SECTION
+  ============================================================ */
+  .cta-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0;
+    padding: 60px 40px;
+    text-align: center;
+  }
+
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+  .footer-dark {
+    background: #050505;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .footer-dark a { transition: color 0.2s ease; }
+  .footer-dark h4 { color: #ffffff; }
+
+  /* ============================================================
+     MOBILE MENU
+  ============================================================ */
+  #mobile-menu {
+    background: rgba(17, 17, 17, 0.98) !important;
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  #mobile-menu a { color: #a1a1a1 !important; }
+  #mobile-menu a:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+  }
+
+  /* ============================================================
+     TOAST
+  ============================================================ */
+  .toast-message {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    animation: slideIn 0.3s ease-out;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+    font-size: 14px;
+  }
+
+  .toast-message.success { background: #10b981; color: white; }
+  .toast-message.error { background: #ef4444; color: white; }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* ============================================================
+     LOADING SPINNER
+  ============================================================ */
+  .loading-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
+    .max-w-7xl { padding-left: 20px; padding-right: 20px; }
+    .mega-menu-grid { grid-template-columns: 1fr; }
+    .pricing-price { font-size: 36px; }
+    .legal-card { padding: 28px 24px; }
+    .cta-card { padding: 40px 24px; }
+  }
+
+  @media (max-width: 480px) {
+    .max-w-7xl { padding-left: 16px; padding-right: 16px; }
+  }
   </style>
 </head>
-<body>
+<body class="antialiased min-h-screen w-full">
 
-<div class="content-wrapper">
-  
-  <!-- Sidebar Overlay -->
-  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+<!-- BACKGROUND ANIMATION -->
+<canvas id="branchCanvas"></canvas>
 
-  <!-- ==================== SIDEBAR ==================== -->
-  <div id="sidebar" class="sidebar">
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-6 flex-shrink-0">
-      <div class="flex items-center">
-        <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-          <span class="text-white font-bold text-sm">MF</span>
-        </div>
-        <span class="ml-3 font-semibold text-gray-900">Menu</span>
-      </div>
-      <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-        <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
-      </button>
-    </div>
-
-    <!-- User Info -->
-    <div class="flex items-center space-x-3 mb-6 p-3 bg-gray-50 rounded-lg flex-shrink-0">
-      <div class="flex-shrink-0">
-        <div class="w-10 h-10 bg-black rounded-full flex items-center justify-center text-white font-bold" id="sidebar-avatar">U</div>
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-medium text-gray-900 truncate" id="sidebar-name">User</p>
-        <p class="text-xs text-gray-500 truncate" id="sidebar-email">Loading...</p>
-      </div>
-    </div>
-
-    <!-- ==================== SIDEBAR CONTENT (SCROLLABLE) ==================== -->
-    <div class="sidebar-content">
-      <div class="space-y-1">
-        <a href="/dashboard" class="sidebar-link">
-          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Dashboard</span>
-        </a>
-        <a href="/mindus_forge" class="sidebar-link">
-          <i data-lucide="hammer" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Mindus Forge</span>
-        </a>
-        <a href="/all_project" class="sidebar-link">
-          <i data-lucide="folder" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">My Projects</span>
-        </a>
-        <a href="/explore" class="sidebar-link">
-          <i data-lucide="compass" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Explore Hub</span>
-        </a>
-        <a href="/credits" class="sidebar-link">
-          <i data-lucide="coins" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Credits</span>
-        </a>
-        <a href="/vip" class="sidebar-link text-amber-600 hover:bg-amber-50">
-          <i data-lucide="crown" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">VIP Access</span>
-        </a>
-        
-        <!-- Divider -->
-        <div class="sidebar-divider"></div>
-
-        <!-- Contact Support -->
-        <a href="/contact" class="contact-link sidebar-link">
-          <i data-lucide="mail" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Contact Support</span>
-          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">24/7</span>
-        </a>
-        
-        <!-- Admin Panel -->
-        <a href="/admin" class="admin-link sidebar-link">
-          <i data-lucide="shield" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Admin Panel</span>
-          <span class="ml-auto text-xs bg-white/20 px-2 py-0.5 rounded-full">GET ACCESS</span>
-        </a>
-        
-        <!-- Divider -->
-        <div class="sidebar-divider"></div>
-
-        <a href="/parametre" class="sidebar-link">
-          <i data-lucide="settings" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Settings</span>
-        </a>
-        <a href="/api-keys" class="sidebar-link">
-          <i data-lucide="key" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">API Keys</span>
-        </a>
-        <a href="/token-documentation" class="sidebar-link text-blue-600 hover:bg-blue-50">
-          <i data-lucide="book-open" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Token Guide</span>
-        </a>
-        <a href="/documentation" class="sidebar-link">
-          <i data-lucide="book-open" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Documentation</span>
-        </a>
-        <a href="/about" class="sidebar-link">
-          <i data-lucide="info" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">About</span>
-        </a>
-        <a href="/pricing" class="sidebar-link active">
-          <i data-lucide="credit-card" class="w-5 h-5"></i>
-          <span class="text-sm font-medium">Pricing</span>
-        </a>
-      </div>
-    </div>
-
-    <!-- ==================== SIDEBAR FOOTER (LOGOUT) ==================== -->
-    <div class="sidebar-footer">
-      <a href="/auth/logout" class="flex items-center gap-3 p-3 text-red-600 hover:bg-red-50 rounded-lg transition-colors w-full">
-        <i data-lucide="log-out" class="w-5 h-5"></i>
-        <span class="text-sm font-medium">Logout</span>
-      </a>
-    </div>
-  </div>
-
-  <!-- ==================== NAVBAR ==================== -->
-  <nav class="main-nav fixed top-0 left-0 right-0 z-40 py-3 w-full">
-    <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
-        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
-        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
-          Mindus Forge
-        </span>
-      </div>
-
-      <div class="hidden md:flex items-center space-x-10">
-        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
-        <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
-        <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-        <a href="/explore" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Explore</a>
-        <a href="/credits" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Credits</a>
-        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium border-b-2 border-blue-600 pb-1">Pricing</a>
-        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
-      </div>
-
-      <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-        <!-- CREDITS DISPLAY IN NAVBAR -->
-        <div class="credits-nav-item" id="credits-nav-trigger">
-          <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
-          <div>
-            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-            <span class="credits-nav-label"> credits</span>
-          </div>
-          <span id="nav-vip-indicator" class="vip-dot" style="display: none;"></span>
-        </div>
-
-        <!-- ============================================================
-             BOUTON DE NOTIFICATION AVEC BADGE
-             ============================================================ -->
-        <button id="notif-bell-btn" class="notif-bell-btn" data-notif-bell>
-          <i data-lucide="bell" class="w-5 h-5"></i>
-          <span id="notification-count" class="notification-badge hidden">0</span>
-        </button>
-
-        <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
-          <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
-        </button>
-      </div>
-    </div>
-
-    <div id="mobile-menu" class="hidden md:hidden mt-2 mx-4 p-4 rounded-xl shadow-lg">
-      <div class="flex flex-col space-y-2">
-        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
-        <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
-        <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
-        <a href="/explore" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Explore</a>
-        <a href="/credits" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Credits</a>
-        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700 font-medium text-blue-600">Pricing</a>
-        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
-        <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
-        <a href="/contact" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-emerald-600 font-medium">Contact Support</a>
-        <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
-          <i data-lucide="log-out" class="w-5 h-5"></i>
-          <span>Logout</span>
-        </a>
-      </div>
-    </div>
-  </nav>
-
-  <!-- CREDIT POPUP CARD -->
-  <div id="credit-popup" class="credit-popup">
-    <div class="credit-popup-header">
-      <div class="flex justify-between items-center">
-        <span class="text-sm font-medium">Your Credits</span>
-        <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
-      <div>
-        <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
-      </div>
-    </div>
-    <div class="p-3">
-      <div id="upgrade-message-container" class="upgrade-message" style="display: none;">
-        <div class="flex items-start gap-2">
-          <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
-          <div>
-            <strong>Upgrade for more features</strong><br>
-            <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
-          </div>
-        </div>
-      </div>
-      
-      <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
-        <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
-        <span>Credits Management</span>
-      </button>
-      <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
-        <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
-        <span>View Pricing Plans</span>
-      </button>
-      <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
-        <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
-        <span>VIP Access</span>
-      </button>
-      <div class="popup-divider"></div>
-      <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
-        <i data-lucide="chevron-down" class="w-5 h-5"></i>
-        <span>Close</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ============================================================
-       PANEL DE NOTIFICATIONS
-       ============================================================ -->
-  <div id="notifications-panel" class="notifications-panel">
-    <div class="notifications-overlay" id="notif-overlay"></div>
-    <div class="notifications-drawer">
-      <div class="notifications-header">
-        <div class="notifications-title">
-          <i data-lucide="bell" class="w-5 h-5"></i>
-          <h3>Notifications</h3>
-          <span id="notif-badge-header" class="notif-badge">0</span>
-        </div>
-        <div class="notifications-actions">
-          <button id="mark-all-read-btn" class="notif-action-btn">
-            <i data-lucide="check-double" class="w-4 h-4"></i>
-            <span>Marquer tout lu</span>
-          </button>
-          <button id="close-notif-panel-btn" class="notif-close-btn">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
-        </div>
-      </div>
-
-      <div id="notif-list" class="notifications-list">
-        <div class="notif-loading">
-          <div class="loading-spinner"></div>
-          <p>Chargement des notifications...</p>
-        </div>
-      </div>
-
-      <div class="notifications-footer">
-        <button id="load-more-notif-btn" class="notif-load-more-btn hidden">
-          <i data-lucide="chevron-down" class="w-4 h-4"></i>
-          Voir plus
-        </button>
-        <button id="delete-all-notif-btn" class="notif-delete-all-btn">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-          Supprimer toutes
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="pt-28 pb-12 relative z-10 w-full overflow-x-hidden">
+<!-- ============================================================
+     NAVIGATION - IDENTIQUE À INDEX
+============================================================ -->
+<nav class="fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300" id="mainNav" style="padding: 10px 0;">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full">
     
-    <!-- Section Hero -->
-    <section class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20 animate-enter">
-      <div class="section-header">
-        <div class="section-badge">
-          <i data-lucide="scale"></i>
-          <span>TRANSPARENT_PRICING</span>
-        </div>
-        <h2 class="section-heading">Choose your <span class="text-gradient-modern">forge</span></h2>
-        <p class="section-description">No hidden fees. No commitment. Pay only for what you need.</p>
-      </div>
-    </section>
+    <a href="/" class="flex items-center space-x-2.5 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
+      <span class="font-bold text-lg tracking-tight text-white whitespace-nowrap">Mindus Forge</span>
+    </a>
 
-    <!-- Pricing Cards -->
-    <section class="max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-16">
-      <div class="grid lg:grid-cols-4 gap-6 pricing-grid">
-        
-        <!-- Plan Indie -->
-        <div class="card-corporate rounded-2xl p-6 hover:shadow-xl transition-all duration-300 group w-full relative">
-          <h3 class="text-2xl font-bold mb-2 text-slate-900">Indie</h3>
-          <div class="text-3xl font-black mb-4">
-            €29
-            <span class="text-base font-normal text-slate-500 ml-1">/month</span>
-          </div>
-          <p class="text-slate-500 text-sm mb-6">For freelancers and personal projects</p>
-          <ul class="space-y-3 mb-8">
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">100 generations/month</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Basic Git Sync</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Community support</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">1 active repository</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">7-day history</span></li>
-          </ul>
-          <button onclick="initiateCheckout('solo_web')" class="w-full py-3 rounded-xl font-semibold transition-all btn-secondary subscribe-btn" data-plan="solo_web">
-            Subscribe
-          </button>
-        </div>
-
-        <!-- Plan Startup (Popular) -->
-        <div class="card-corporate rounded-2xl p-6 hover:shadow-xl transition-all duration-300 group w-full relative border-2 border-blue-300">
-          <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-1.5 rounded-full text-sm font-semibold text-white shadow-lg whitespace-nowrap">
-            <i data-lucide="crown" class="w-3 h-3 inline mr-1"></i> Popular
-          </div>
-          <h3 class="text-2xl font-bold mb-2 text-slate-900">Startup</h3>
-          <div class="text-3xl font-black mb-4">
-            €79
-            <span class="text-base font-normal text-slate-500 ml-1">/month</span>
-          </div>
-          <p class="text-slate-500 text-sm mb-6">For growing teams</p>
-          <ul class="space-y-3 mb-8">
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">500 generations/month</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Gemini Prompt Enhancer</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Advanced Git Sync</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Priority support</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">5 active repositories</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">30-day history</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Usage metrics</span></li>
-          </ul>
-          <button onclick="initiateCheckout('pro_web')" class="w-full py-3 rounded-xl font-semibold transition-all btn-primary shadow-md subscribe-btn" data-plan="pro_web">
-            Subscribe
-          </button>
-        </div>
-
-        <!-- Plan Scale -->
-        <div class="card-corporate rounded-2xl p-6 hover:shadow-xl transition-all duration-300 group w-full relative">
-          <h3 class="text-2xl font-bold mb-2 text-slate-900">Scale</h3>
-          <div class="text-3xl font-black mb-4">
-            €199
-            <span class="text-base font-normal text-slate-500 ml-1">/month</span>
-          </div>
-          <p class="text-slate-500 text-sm mb-6">For scale-ups and SMEs</p>
-          <ul class="space-y-3 mb-8">
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">2000 generations/month</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Unlimited repositories</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Advanced resilience</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Dedicated API</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">SSO</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">90-day history</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Custom code analysis</span></li>
-          </ul>
-          <button onclick="initiateCheckout('api_dev')" class="w-full py-3 rounded-xl font-semibold transition-all btn-secondary subscribe-btn" data-plan="api_dev">
-            Subscribe
-          </button>
-        </div>
-
-        <!-- Plan Enterprise -->
-        <div class="card-corporate rounded-2xl p-6 hover:shadow-xl transition-all duration-300 group w-full relative">
-          <h3 class="text-2xl font-bold mb-2 text-slate-900">Enterprise</h3>
-          <div class="text-3xl font-black mb-4">
-            Custom
-          </div>
-          <p class="text-slate-500 text-sm mb-6">For large enterprises</p>
-          <ul class="space-y-3 mb-8">
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Unlimited generations</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">On-premise deployment</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">99.9% SLA</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">24/7 dedicated support</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Team training</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Security audit</span></li>
-            <li class="flex items-start space-x-2"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-500 flex-shrink-0 mt-0.5"></i><span class="text-slate-600 text-sm">Custom integration</span></li>
-          </ul>
-          <button onclick="contactSales()" class="w-full py-3 rounded-xl font-semibold transition-all btn-secondary">
-            Contact sales
-          </button>
-        </div>
-      </div>
-      
-      <div class="flex justify-center mt-12">
-        <div class="bg-blue-50 border border-blue-200 rounded-full px-6 py-3 inline-flex items-center text-sm text-slate-700">
-          <i data-lucide="shield" class="w-4 h-4 mr-2 text-blue-500"></i>
-          Secure payment via Stripe · VAT applicable · Invoice provided
-        </div>
-      </div>
-    </section>
-
-    <!-- FAQ Section -->
-    <section class="max-w-7xl mx-auto px-4 md:px-6 py-20 md:py-32">
-      <div class="section-header">
-        <div class="section-badge">
-          <i data-lucide="help-circle"></i>
-          <span>FREQUENTLY_ASKED_QUESTIONS</span>
-        </div>
-        <h2 class="section-heading">Pricing <span class="text-gradient-modern">clarified</span></h2>
-        <p class="section-description">Everything you need to know before subscribing</p>
-      </div>
-      
-      <div class="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto faq-grid">
-        <div class="card-corporate rounded-xl p-6 border border-slate-200">
-          <h3 class="text-lg font-semibold mb-2 text-slate-900 flex items-start">
-            <i data-lucide="circle-help" class="w-5 h-5 text-blue-500 mr-2 flex-shrink-0 mt-0.5"></i>
-            <span>How are generations billed?</span>
-          </h3>
-          <p class="text-slate-600 text-sm leading-relaxed pl-7">A generation corresponds to a complete session where Forge analyzes your context and produces code. Small iterative fixes within the same session don't count as a new generation. Unused generations are not carried over.</p>
-        </div>
-        <div class="card-corporate rounded-xl p-6 border border-slate-200">
-          <h3 class="text-lg font-semibold mb-2 text-slate-900 flex items-start">
-            <i data-lucide="circle-help" class="w-5 h-5 text-blue-500 mr-2 flex-shrink-0 mt-0.5"></i>
-            <span>Can I change plans at any time?</span>
-          </h3>
-          <p class="text-slate-600 text-sm leading-relaxed pl-7">Yes, upgrades are instant (prorated). Downgrades take effect at the end of the cycle. You keep all your data and history.</p>
-        </div>
-        <div class="card-corporate rounded-xl p-6 border border-slate-200">
-          <h3 class="text-lg font-semibold mb-2 text-slate-900 flex items-start">
-            <i data-lucide="circle-help" class="w-5 h-5 text-blue-500 mr-2 flex-shrink-0 mt-0.5"></i>
-            <span>How does the Enterprise plan work?</span>
-          </h3>
-          <p class="text-slate-600 text-sm leading-relaxed pl-7">The Enterprise plan is fully customizable: volume, seats, on-premise, SLA, technical onboarding, integration with your internal tools. Contact us for a quote.</p>
-        </div>
-        <div class="card-corporate rounded-xl p-6 border border-slate-200">
-          <h3 class="text-lg font-semibold mb-2 text-slate-900 flex items-start">
-            <i data-lucide="circle-help" class="w-5 h-5 text-blue-500 mr-2 flex-shrink-0 mt-0.5"></i>
-            <span>VAT and billing?</span>
-          </h3>
-          <p class="text-slate-600 text-sm leading-relaxed pl-7">We charge VAT as applicable by country. You receive a detailed invoice by email. All our prices are shown exclusive of tax (excl. VAT).</p>
-        </div>
-        <div class="card-corporate rounded-xl p-6 border border-slate-200">
-          <h3 class="text-lg font-semibold mb-2 text-slate-900 flex items-start">
-            <i data-lucide="circle-help" class="w-5 h-5 text-blue-500 mr-2 flex-shrink-0 mt-0.5"></i>
-            <span>What payment methods are accepted?</span>
-          </h3>
-          <p class="text-slate-600 text-sm leading-relaxed pl-7">Credit card (Visa, Mastercard, Amex), Apple Pay, Google Pay, and wire transfer for Enterprise contracts. Annual option (2 months free) available upon request.</p>
-        </div>
-        <div class="card-corporate rounded-xl p-6 border border-slate-200">
-          <h3 class="text-lg font-semibold mb-2 text-slate-900 flex items-start">
-            <i data-lucide="circle-help" class="w-5 h-5 text-blue-500 mr-2 flex-shrink-0 mt-0.5"></i>
-            <span>Is there a free trial?</span>
-          </h3>
-          <p class="text-slate-600 text-sm leading-relaxed pl-7">Yes, we offer 50 discovery generations with no commitment, no credit card required. Simply create an account.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Legal Information Section -->
-    <section class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-20">
-      <div class="rounded-3xl p-8 md:p-12 bg-white border border-slate-200">
-        <h2 class="text-2xl md:text-3xl font-bold mb-6 flex items-center">
-          <i data-lucide="file-text" class="w-7 h-7 text-emerald-500 mr-3"></i>
-          Legal information and terms
-        </h2>
-        
-        <div class="prose prose-slate max-w-none text-slate-600 space-y-4">
-          <p><span class="font-semibold text-slate-900">1. Cancellation terms.</span> You can cancel at any time from your customer area. Cancellation takes effect at the end of the billed period. No partial refunds. In case of non-payment, access is suspended after 10 days.</p>
-          <p><span class="font-semibold text-slate-900">2. Responsible use.</span> Generations are limited per plan to ensure quality of service. Abnormal usage may result in temporary limitation.</p>
-          <p><span class="font-semibold text-slate-900">3. Data and privacy.</span> Mindus Forge never permanently stores your code. In-memory analysis, only metadata is retained. GDPR compliant.</p>
-          <p><span class="font-semibold text-slate-900">4. Warranty and SLA.</span> Paid plans: 99.5% availability (excluding maintenance). Enterprise: contractual SLA. AI may generate code that requires human review.</p>
-          <p><span class="font-semibold text-slate-900">5. Intellectual property.</span> You are the sole owner of the generated code. We claim no rights.</p>
-          
-          <div class="bg-blue-50/50 p-6 rounded-xl mt-8 border-l-4 border-blue-500">
-            <p class="italic text-slate-700">"We believe in ethical pricing: you pay for the value you create, not for hot air. Forge with confidence."</p>
-            <p class="mt-2 text-sm text-slate-500">— The Mindus Team</p>
+    <div class="hidden lg:flex items-center space-x-8">
+      <div class="mega-menu-wrapper" data-menu="forge">
+        <a href="/#features" class="nav-link inline-flex items-center">
+          Forge <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="forge">
+          <div class="mega-menu-grid">
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="bot" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Autonomous Agent</div><div class="menu-desc">Generates, tests, fixes without supervision</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Prompt Enhancer</div><div class="menu-desc">Turn vague ideas into precise specs</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="git-branch" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Git Sync</div><div class="menu-desc">Automatic push and PR creation</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Resume Button</div><div class="menu-desc">Pick up exactly where you left off</div></div>
+            </a>
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- Final CTA -->
-    <section class="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
-      <div class="bg-white border border-slate-200 p-8 md:p-16 rounded-3xl text-center w-full">
-        <h2 class="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-slate-900">
-          Ready to <span class="text-gradient-modern">forge</span> your future?
-        </h2>
-        <p class="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto">
-          Join the teams already using Mindus Forge to accelerate their development.
-        </p>
-        <div class="flex flex-col sm:flex-row justify-center gap-4 w-full">
-          <a href="/connect" class="btn-primary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center shadow-lg w-full sm:w-auto">
-            <i data-lucide="zap" class="w-5 h-5 mr-2 flex-shrink-0"></i>
-            Start for free
-          </a>
-          <button onclick="contactSales()" class="btn-secondary px-8 md:px-10 py-4 rounded-xl font-semibold text-base md:text-lg inline-flex items-center justify-center w-full sm:w-auto">
-            <i data-lucide="calendar" class="w-5 h-5 mr-2 flex-shrink-0"></i>
-            Schedule a demo
-          </button>
+      <div class="mega-menu-wrapper" data-menu="solutions">
+        <a href="/#how_it_works" class="nav-link inline-flex items-center">
+          Solutions <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="solutions">
+          <div class="mega-menu-grid">
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code-2" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">For Developers</div><div class="menu-desc">Ship code 10x faster with AI</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="users" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">For Teams</div><div class="menu-desc">Collaborative AI code generation</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="building" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">For Enterprise</div><div class="menu-desc">Dedicated infrastructure & support</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="briefcase" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Case Studies</div><div class="menu-desc">See how teams use Mindus Forge</div></div>
+            </a>
+          </div>
         </div>
-        <p class="text-sm text-slate-500 mt-8 flex items-center justify-center">
-          <i data-lucide="shield" class="w-4 h-4 mr-2 flex-shrink-0"></i>
-          No commitment, cancel anytime
-        </p>
       </div>
-    </section>
 
-    <!-- Back to Dashboard Link -->
-    <div class="text-center mt-8">
-      <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i>
-        Back to Dashboard
+      <div class="mega-menu-wrapper" data-menu="resources">
+        <a href="/#faq" class="nav-link inline-flex items-center">
+          Resources <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="resources">
+          <div class="mega-menu-grid">
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="book-open" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Documentation</div><div class="menu-desc">Complete API & guides reference</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">API Reference</div><div class="menu-desc">REST endpoints & SDKs</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="newspaper" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Blog</div><div class="menu-desc">Latest updates and tutorials</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="message-circle" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Community</div><div class="menu-desc">Join 10k+ developers</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/explore" class="nav-link">Explore</a>
+      <a href="/pricing" class="nav-link" style="color:#ffffff;">Pricing</a>
+      <a href="/about" class="nav-link">About</a>
+      <a href="/contact" class="nav-contact-link">Contact</a>
+    </div>
+
+    <div class="flex items-center space-x-3 flex-shrink-0">
+      <!-- CREDITS DISPLAY IN NAVBAR -->
+      <div class="credits-nav-item" id="credits-nav-trigger" style="display:flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.05);padding:0.5rem 1rem;border-radius:40px;cursor:pointer;transition:all 0.2s;border:1px solid rgba(255,255,255,0.08);">
+        <i data-lucide="coins" class="w-4 h-4 text-white"></i>
+        <div class="hidden sm:block">
+          <span class="credits-nav-amount" id="nav-credits-amount" style="font-weight:700;font-size:0.9rem;color:#ffffff;">--</span>
+          <span class="credits-nav-label" style="font-size:0.7rem;color:#888888;"> credits</span>
+        </div>
+        <span id="nav-vip-indicator" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;"></span>
+      </div>
+
+      <button id="notif-bell-btn" class="notif-bell-btn" style="position:relative;padding:0.5rem;border-radius:9999px;background:transparent;border:none;cursor:pointer;color:#a1a1a1;">
+        <i data-lucide="bell" class="w-5 h-5"></i>
+        <span id="notification-count" class="notification-badge hidden" style="position:absolute;top:-5px;right:-5px;background:#ef4444;color:white;font-size:0.6rem;font-weight:600;padding:0.1rem 0.3rem;border-radius:9999px;border:2px solid #0a0a0a;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;line-height:1;">0</span>
+      </button>
+
+      <a href="/connect" class="hidden md:inline-flex items-center space-x-2 btn-outline px-4 py-2 rounded-xl text-sm">
+        <i data-lucide="github" class="w-4 h-4"></i>
+        <span>Sign in</span>
+      </a>
+
+      <button id="mobile-menu-btn" class="lg:hidden text-white focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden lg:hidden mt-4 mx-4 p-4 rounded-2xl shadow-2xl">
+    <div class="flex flex-col space-y-1">
+      <a href="/" class="py-3 px-3 rounded-lg text-white">Home</a>
+      <a href="/#features" class="py-3 px-3 rounded-lg">Forge</a>
+      <a href="/#how_it_works" class="py-3 px-3 rounded-lg">How it works</a>
+      <a href="/#faq" class="py-3 px-3 rounded-lg">FAQ</a>
+      <a href="/explore" class="py-3 px-3 rounded-lg">Explore Hub</a>
+      <a href="/pricing" class="py-3 px-3 rounded-lg">Pricing</a>
+      <a href="/about" class="py-3 px-3 rounded-lg">About</a>
+      <a href="/contact" class="py-3 px-3 rounded-lg text-emerald-400">Contact Support</a>
+      <a href="/connect" class="flex items-center justify-center space-x-2 btn-primary px-4 py-3 rounded-xl mt-3">
+        <i data-lucide="github" class="w-5 h-5"></i>
+        <span>Sign in</span>
       </a>
     </div>
+  </div>
+</nav>
 
-  </main>
+<!-- CREDIT POPUP -->
+<div id="credit-popup" class="credit-popup" style="position:fixed;top:70px;right:80px;background:#111111;border-radius:16px;box-shadow:0 20px 35px -10px rgba(0,0,0,0.7);width:280px;z-index:200;opacity:0;visibility:hidden;transition:opacity 0.2s ease, visibility 0.2s ease;border:1px solid rgba(255,255,255,0.08);">
+  <div style="padding:1rem;background:#1a1a1a;border-radius:16px 16px 0 0;color:white;border-bottom:1px solid rgba(255,255,255,0.06);">
+    <div class="flex justify-between items-center">
+      <span class="text-sm font-medium">Your Credits</span>
+      <button onclick="closeCreditPopup()" style="color:rgba(255,255,255,0.5);background:none;border:none;cursor:pointer;">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div style="font-size:2rem;font-weight:800;margin-top:0.5rem;" id="popup-credits-amount">0</div>
+    <div>
+      <span style="display:inline-block;background:rgba(255,255,255,0.1);border-radius:40px;padding:0.2rem 0.7rem;font-size:0.7rem;margin-top:0.5rem;" id="popup-plan-badge">Free Plan</span>
+    </div>
+  </div>
+  <div style="padding:0.75rem;">
+    <button onclick="closeCreditPopup(); window.location.href='/credits'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;">
+      <i data-lucide="coins" class="w-5 h-5" style="color:#888;"></i>
+      <span>Credits Management</span>
+    </button>
+    <button onclick="closeCreditPopup(); window.location.href='/pricing'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;">
+      <i data-lucide="credit-card" class="w-5 h-5" style="color:#888;"></i>
+      <span>View Pricing Plans</span>
+    </button>
+    <button onclick="closeCreditPopup(); window.location.href='/vip'" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#ededed;text-align:left;">
+      <i data-lucide="crown" class="w-5 h-5" style="color:#f59e0b;"></i>
+      <span>VIP Access</span>
+    </button>
+    <div style="height:1px;background:rgba(255,255,255,0.06);margin:0.5rem 1rem;"></div>
+    <button onclick="closeCreditPopup()" style="display:flex;align-items:center;gap:0.75rem;width:100%;padding:0.75rem 1rem;background:transparent;border:none;border-radius:12px;font-size:0.875rem;font-weight:500;cursor:pointer;color:#666;text-align:left;">
+      <i data-lucide="chevron-down" class="w-5 h-5"></i>
+      <span>Close</span>
+    </button>
+  </div>
+</div>
 
-  <!-- ==================== FOOTER ==================== -->
-  <footer class="relative z-10 bg-white/80 backdrop-blur-md border-t border-black/5 mt-12 py-4">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-2 text-xs">
-        <a href="/all_project" class="footer-link">All Projects</a>
-        <span class="text-gray-300">•</span>
-        <a href="/explore" class="footer-link">Explore Hub</a>
-        <span class="text-gray-300">•</span>
-        <a href="/parametre" class="footer-link">Settings</a>
-        <span class="text-gray-300">•</span>
-        <a href="/credits" class="footer-link">Credits</a>
-        <span class="text-gray-300">•</span>
-        <a href="/api-keys" class="footer-link">API Keys</a>
-        <span class="text-gray-300">•</span>
-        <a href="/documentation" class="footer-link">Documentation</a>
-        <span class="text-gray-300">•</span>
-        <a href="/mindus_forge" class="footer-link">Mindus Forge AI</a>
-        <span class="text-gray-300">•</span>
-        <a href="/about" class="footer-link">About</a>
-        <span class="text-gray-300">•</span>
-        <a href="/pricing" class="footer-link">Pricing</a>
-        <span class="text-gray-300">•</span>
-        <a href="/contact" class="footer-link text-emerald-600 hover:text-emerald-700">Contact</a>
-        <span class="text-gray-300">•</span>
-        <a href="/auth/logout" class="footer-link text-red-500 hover:text-red-600">Logout</a>
+<!-- NOTIFICATIONS PANEL (simplifié) -->
+<div id="notifications-panel" class="notifications-panel">
+  <div class="notifications-overlay" id="notif-overlay" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);z-index:999;opacity:0;visibility:hidden;transition:all 0.3s ease;"></div>
+  <div class="notifications-drawer" style="position:fixed;top:0;right:-420px;width:400px;max-width:90vw;height:100vh;background:rgba(17,17,17,0.98);backdrop-filter:blur(20px);border-left:1px solid rgba(255,255,255,0.08);box-shadow:-10px 0 30px rgba(0,0,0,0.5);z-index:1000;transition:right 0.3s cubic-bezier(0.4,0,0.2,1);display:flex;flex-direction:column;font-family:'Inter',sans-serif;">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,0.08);flex-shrink:0;background:#111;">
+      <div style="display:flex;align-items:center;gap:0.75rem;">
+        <i data-lucide="bell" class="w-5 h-5 text-white"></i>
+        <h3 style="font-size:1.125rem;font-weight:700;color:#ffffff;margin:0;">Notifications</h3>
+        <span id="notif-badge-header" style="display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;background:#ef4444;color:white;font-size:0.7rem;font-weight:600;border-radius:9999px;line-height:1;">0</span>
       </div>
-      <div class="text-center mt-3">
-        <p class="text-2xs text-gray-400">© 2026 Mindus Forge. All rights reserved.</p>
+      <button id="close-notif-panel-btn" style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:none;background:transparent;color:#888;cursor:pointer;border-radius:8px;transition:all 0.2s;">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div id="notif-list" style="flex:1;overflow-y:auto;padding:0.5rem 0;background:#111;">
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 1.5rem;color:#888;text-align:center;">
+        <div class="loading-spinner" style="width:32px;height:32px;border-width:3px;margin-bottom:0.75rem;border-top-color:#ffffff;"></div>
+        <p>Loading notifications...</p>
       </div>
     </div>
-  </footer>
+  </div>
 </div>
 
 <!-- ============================================================
-     JAVASCRIPT - NOTIFICATIONS + LOGIQUE EXISTANTE
-     ============================================================ -->
+     MAIN CONTENT
+============================================================ -->
+<main class="pt-32 pb-0 relative z-10 w-full overflow-x-hidden">
+
+  <!-- SECTION HEADER -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-16">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="scale"></i>
+        <span>TRANSPARENT_PRICING</span>
+      </div>
+      <h2 class="section-heading">Choose your <span class="text-gradient-modern">forge</span></h2>
+      <p class="section-description">No hidden fees. No commitment. Pay only for what you need.</p>
+    </div>
+  </section>
+
+  <!-- PRICING CARDS -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 pb-16 md:pb-20">
+    <div class="grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 gap-6">
+      
+      <!-- Plan Indie -->
+      <div class="pricing-card">
+        <h3 class="pricing-plan-name">Indie</h3>
+        <div class="pricing-price">
+          €29<span class="pricing-price-period">/month</span>
+        </div>
+        <p class="pricing-desc">For freelancers and personal projects</p>
+        <ul class="pricing-features">
+          <li><i data-lucide="check"></i><span>100 generations/month</span></li>
+          <li><i data-lucide="check"></i><span>Basic Git Sync</span></li>
+          <li><i data-lucide="check"></i><span>Community support</span></li>
+          <li><i data-lucide="check"></i><span>1 active repository</span></li>
+          <li><i data-lucide="check"></i><span>7-day history</span></li>
+        </ul>
+        <button onclick="initiateCheckout('solo_web')" class="btn-dark w-full py-3 subscribe-btn" data-plan="solo_web">
+          Subscribe
+        </button>
+      </div>
+
+      <!-- Plan Startup (Popular) -->
+      <div class="pricing-card popular">
+        <div class="pricing-badge">
+          <i data-lucide="crown" class="w-3 h-3"></i>
+          Popular
+        </div>
+        <h3 class="pricing-plan-name">Startup</h3>
+        <div class="pricing-price">
+          €79<span class="pricing-price-period">/month</span>
+        </div>
+        <p class="pricing-desc">For growing teams</p>
+        <ul class="pricing-features">
+          <li><i data-lucide="check"></i><span>500 generations/month</span></li>
+          <li><i data-lucide="check"></i><span>Gemini Prompt Enhancer</span></li>
+          <li><i data-lucide="check"></i><span>Advanced Git Sync</span></li>
+          <li><i data-lucide="check"></i><span>Priority support</span></li>
+          <li><i data-lucide="check"></i><span>5 active repositories</span></li>
+          <li><i data-lucide="check"></i><span>30-day history</span></li>
+          <li><i data-lucide="check"></i><span>Usage metrics</span></li>
+        </ul>
+        <button onclick="initiateCheckout('pro_web')" class="btn-primary w-full py-3 subscribe-btn" data-plan="pro_web">
+          Subscribe
+        </button>
+      </div>
+
+      <!-- Plan Scale -->
+      <div class="pricing-card">
+        <h3 class="pricing-plan-name">Scale</h3>
+        <div class="pricing-price">
+          €199<span class="pricing-price-period">/month</span>
+        </div>
+        <p class="pricing-desc">For scale-ups and SMEs</p>
+        <ul class="pricing-features">
+          <li><i data-lucide="check"></i><span>2000 generations/month</span></li>
+          <li><i data-lucide="check"></i><span>Unlimited repositories</span></li>
+          <li><i data-lucide="check"></i><span>Advanced resilience</span></li>
+          <li><i data-lucide="check"></i><span>Dedicated API</span></li>
+          <li><i data-lucide="check"></i><span>SSO</span></li>
+          <li><i data-lucide="check"></i><span>90-day history</span></li>
+          <li><i data-lucide="check"></i><span>Custom code analysis</span></li>
+        </ul>
+        <button onclick="initiateCheckout('api_dev')" class="btn-dark w-full py-3 subscribe-btn" data-plan="api_dev">
+          Subscribe
+        </button>
+      </div>
+
+      <!-- Plan Enterprise -->
+      <div class="pricing-card">
+        <h3 class="pricing-plan-name">Enterprise</h3>
+        <div class="pricing-price" style="font-size: 36px;">
+          Custom
+        </div>
+        <p class="pricing-desc">For large enterprises</p>
+        <ul class="pricing-features">
+          <li><i data-lucide="check"></i><span>Unlimited generations</span></li>
+          <li><i data-lucide="check"></i><span>On-premise deployment</span></li>
+          <li><i data-lucide="check"></i><span>99.9% SLA</span></li>
+          <li><i data-lucide="check"></i><span>24/7 dedicated support</span></li>
+          <li><i data-lucide="check"></i><span>Team training</span></li>
+          <li><i data-lucide="check"></i><span>Security audit</span></li>
+          <li><i data-lucide="check"></i><span>Custom integration</span></li>
+        </ul>
+        <button onclick="contactSales()" class="btn-outline w-full py-3">
+          Contact sales
+        </button>
+      </div>
+
+    </div>
+    
+    <div class="flex justify-center mt-12">
+      <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 100px; padding: 12px 24px; display: inline-flex; align-items: center; font-size: 14px; color: #a0a0a0;">
+        <i data-lucide="shield" class="w-4 h-4 mr-2 text-white"></i>
+        Secure payment via Stripe · VAT applicable · Invoice provided
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ SECTION -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="help-circle"></i>
+        <span>FREQUENTLY_ASKED_QUESTIONS</span>
+      </div>
+      <h2 class="section-heading">Pricing <span class="text-gradient-modern">clarified</span></h2>
+      <p class="section-description">Everything you need to know before subscribing</p>
+    </div>
+    
+    <div class="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>How are generations billed?</span></h3>
+        <p>A generation corresponds to a complete session where Forge analyzes your context and produces code. Small iterative fixes within the same session don't count as a new generation. Unused generations are not carried over.</p>
+      </div>
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>Can I change plans at any time?</span></h3>
+        <p>Yes, upgrades are instant (prorated). Downgrades take effect at the end of the cycle. You keep all your data and history.</p>
+      </div>
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>How does the Enterprise plan work?</span></h3>
+        <p>The Enterprise plan is fully customizable: volume, seats, on-premise, SLA, technical onboarding, integration with your internal tools. Contact us for a quote.</p>
+      </div>
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>VAT and billing?</span></h3>
+        <p>We charge VAT as applicable by country. You receive a detailed invoice by email. All our prices are shown exclusive of tax (excl. VAT).</p>
+      </div>
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>What payment methods are accepted?</span></h3>
+        <p>Credit card (Visa, Mastercard, Amex), Apple Pay, Google Pay, and wire transfer for Enterprise contracts. Annual option (2 months free) available upon request.</p>
+      </div>
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>Is there a free trial?</span></h3>
+        <p>Yes, we offer 50 discovery generations with no commitment, no credit card required. Simply create an account.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEGAL SECTION -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-12 md:py-16">
+    <div class="legal-card">
+      <h2>
+        <i data-lucide="file-text"></i>
+        Legal information and terms
+      </h2>
+      
+      <p><strong>1. Cancellation terms.</strong> You can cancel at any time from your customer area. Cancellation takes effect at the end of the billed period. No partial refunds. In case of non-payment, access is suspended after 10 days.</p>
+      <p><strong>2. Responsible use.</strong> Generations are limited per plan to ensure quality of service. Abnormal usage may result in temporary limitation.</p>
+      <p><strong>3. Data and privacy.</strong> Mindus Forge never permanently stores your code. In-memory analysis, only metadata is retained. GDPR compliant.</p>
+      <p><strong>4. Warranty and SLA.</strong> Paid plans: 99.5% availability (excluding maintenance). Enterprise: contractual SLA. AI may generate code that requires human review.</p>
+      <p><strong>5. Intellectual property.</strong> You are the sole owner of the generated code. We claim no rights.</p>
+      
+      <div style="background: rgba(255,255,255,0.04); padding: 20px; border-left: 3px solid #ffffff; margin-top: 24px;">
+        <p style="font-style: italic; color: #c0c0c0; margin-bottom: 6px;">"We believe in ethical pricing: you pay for the value you create, not for hot air. Forge with confidence."</p>
+        <p style="font-size: 12px; color: #666; margin: 0;">— The Mindus Team</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-20">
+    <div class="cta-card">
+      <h2 style="font-size: clamp(28px, 4vw, 48px); font-weight: 900; color: #ffffff; margin-bottom: 20px; letter-spacing: -2px; line-height: 1;">
+        Ready to <span class="text-gradient-modern">forge</span> your future?
+      </h2>
+      <p style="font-size: 18px; color: #a0a0a0; margin-bottom: 32px; max-width: 600px; margin-left: auto; margin-right: auto;">
+        Join the teams already using Mindus Forge to accelerate their development.
+      </p>
+      <div class="flex flex-col sm:flex-row justify-center gap-4">
+        <a href="/connect" class="btn-primary px-8 py-4 inline-flex items-center justify-center gap-2">
+          <i data-lucide="zap" class="w-5 h-5"></i>
+          Start for free
+        </a>
+        <button onclick="contactSales()" class="btn-outline px-8 py-4 inline-flex items-center justify-center gap-2">
+          <i data-lucide="calendar" class="w-5 h-5"></i>
+          Schedule a demo
+        </button>
+      </div>
+      <p style="font-size: 13px; color: #666; margin-top: 24px; display: flex; align-items: center; justify-content: center;">
+        <i data-lucide="shield" class="w-4 h-4 mr-2"></i>
+        No commitment, cancel anytime
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================================================
+     FOOTER - IDENTIQUE À INDEX
+============================================================ -->
+<footer class="footer-dark">
+  <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+      
+      <div class="lg:col-span-2">
+        <div class="flex items-center space-x-3 mb-6">
+          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-9 w-auto">
+          <span class="font-bold text-xl text-white">Mindus Forge</span>
+        </div>
+        <p class="text-gray-500 text-sm leading-relaxed mb-6 max-w-md">
+          The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
+        </p>
+        <div class="flex space-x-4">
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="github" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="twitter" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="linkedin" class="w-5 h-5"></i>
+          </a>
+        </div>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">Platform</h4>
+        <ul class="space-y-3">
+          <li><a href="/" class="text-gray-500 hover:text-white text-sm">Home</a></li>
+          <li><a href="/explore" class="text-gray-500 hover:text-white text-sm">Explore Hub</a></li>
+          <li><a href="/pricing" class="text-gray-500 hover:text-white text-sm">Pricing</a></li>
+          <li><a href="/about" class="text-gray-500 hover:text-white text-sm">About</a></li>
+          <li><a href="/mindus_forge" class="text-gray-500 hover:text-white text-sm">Mindus Forge</a></li>
+          <li><a href="/contact" class="text-emerald-400 hover:text-emerald-300 text-sm">Contact Support</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">Product</h4>
+        <ul class="space-y-3">
+          <li><a href="/dashboard" class="text-gray-500 hover:text-white text-sm">Dashboard</a></li>
+          <li><a href="/all_project" class="text-gray-500 hover:text-white text-sm">All Projects</a></li>
+          <li><a href="/credits" class="text-gray-500 hover:text-white text-sm">Credits</a></li>
+          <li><a href="/parametre" class="text-gray-500 hover:text-white text-sm">Settings</a></li>
+          <li><a href="/api-keys" class="text-gray-500 hover:text-white text-sm">API Keys</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">Legal</h4>
+        <ul class="space-y-3">
+          <li><a href="/privacy" class="text-gray-500 hover:text-white text-sm">Privacy Policy</a></li>
+          <li><a href="/terme" class="text-gray-500 hover:text-white text-sm">Terms of Service</a></li>
+          <li><a href="/notice" class="text-gray-500 hover:text-white text-sm">Legal Notice</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+      <p class="text-gray-600 text-sm">© 2026 Mindus Forge. All rights reserved.</p>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+          <span class="text-emerald-400 font-mono">All systems operational</span>
+        </div>
+        <div class="flex space-x-5">
+          <a href="/privacy" class="text-gray-600 hover:text-white text-xs">Privacy</a>
+          <a href="/terme" class="text-gray-600 hover:text-white text-xs">Terms</a>
+          <a href="/notice" class="text-gray-600 hover:text-white text-xs">Legal</a>
+          <a href="/explore" class="text-gray-600 hover:text-white text-xs">Explore</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
 <script>
-  // Stripe configuration
-  const STRIPE_PUBLISHABLE_KEY = 'pk_test_51TeRX7RygkxeYj3GVqnHcNfgq9apLnQ77wKHsj4A8AdcdYXDf40653BZW6KC9aLDfRSHTe5om9wuQPpWag6REBik00ZFTvTaGH';
-  
-  let stripe = null;
-  let currentPlanType = 'free_tier';
-  let isVip = false;
-  let notifList = [];
-  let notifOffset = 0;
-  let notifHasMore = false;
-  let notifPanelOpen = false;
+// ============================================================
+// STRIPE
+// ============================================================
+const STRIPE_PUBLISHABLE_KEY = 'pk_test_51TeRX7RygkxeYj3GVqnHcNfgq9apLnQ77wKHsj4A8AdcdYXDf40653BZW6KC9aLDfRSHTe5om9wuQPpWag6REBik00ZFTvTaGH';
+let stripe = null;
+let currentPlanType = 'free_tier';
+let isVip = false;
+let notifPanelOpen = false;
 
-  // ========== SIDEBAR FUNCTIONS ==========
-  function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('open');
-    document.getElementById('sidebarOverlay').classList.toggle('open');
-  }
-  function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('open');
-    document.getElementById('sidebarOverlay').classList.remove('open');
-  }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
-
-  // ========== CREDIT POPUP FUNCTIONS ==========
-  function openCreditPopup() {
-    document.getElementById('credit-popup').classList.add('show');
-  }
-  function closeCreditPopup() {
-    document.getElementById('credit-popup').classList.remove('show');
-  }
+// ============================================================
+// ABSTRACT WOOD BRANCHES
+// ============================================================
+(function() {
+  const canvas = document.getElementById('branchCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
   
-  document.addEventListener('click', function(event) {
-    const popup = document.getElementById('credit-popup');
-    const trigger = document.getElementById('credits-nav-trigger');
-    if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
-      closeCreditPopup();
+  let width, height;
+  let branches = [];
+  let particles = [];
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+
+  class Branch {
+    constructor(x, y, angle, length, width, depth, life) {
+      this.x = x; this.y = y; this.angle = angle; this.length = length;
+      this.width = width; this.depth = depth; this.life = life;
+      this.grown = 0;
+      this.growthSpeed = 0.003 + Math.random() * 0.004;
+      this.children = [];
+      this.sway = Math.random() * Math.PI * 2;
+      this.swaySpeed = 0.0005 + Math.random() * 0.001;
     }
+
+    update() {
+      if (this.grown < 1) { this.grown += this.growthSpeed; if (this.grown > 1) this.grown = 1; }
+      this.sway += this.swaySpeed;
+      if (this.grown > 0.5 && this.children.length === 0 && this.depth > 0) {
+        const childCount = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < childCount; i++) {
+          const spread = (Math.random() - 0.5) * 1.2;
+          const newAngle = this.angle + spread;
+          const newLength = this.length * (0.6 + Math.random() * 0.3);
+          const newWidth = this.width * 0.55;
+          const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+          const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+          this.children.push(new Branch(endX, endY, newAngle, newLength, newWidth, this.depth - 1, this.life * 0.85));
+        }
+      }
+      for (const c of this.children) c.update();
+    }
+
+    draw(ctx) {
+      const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+      const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+      const swayX = Math.sin(this.sway) * 2 * this.depth;
+      const swayY = Math.cos(this.sway) * 2 * this.depth;
+      const alpha = Math.max(0, this.life) * 0.5;
+      
+      ctx.beginPath();
+      ctx.moveTo(this.x + swayX, this.y + swayY);
+      const midX = (this.x + endX) / 2 + Math.sin(this.sway + this.depth) * 8;
+      const midY = (this.y + endY) / 2 + Math.cos(this.sway + this.depth) * 8;
+      ctx.quadraticCurveTo(midX + swayX, midY + swayY, endX + swayX, endY + swayY);
+      
+      const gradient = ctx.createLinearGradient(this.x, this.y, endX, endY);
+      gradient.addColorStop(0, `rgba(120, 100, 80, ${alpha * 0.6})`);
+      gradient.addColorStop(1, `rgba(255, 255, 255, ${alpha * 0.3})`);
+      
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = Math.max(0.5, this.width * this.grown);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      
+      if (this.grown >= 1 && this.depth === 0) {
+        ctx.beginPath();
+        ctx.arc(endX + swayX, endY + swayY, 1.5 + Math.random(), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.6})`;
+        ctx.fill();
+      }
+      for (const c of this.children) c.draw(ctx);
+    }
+  }
+
+  class Particle {
+    constructor() { this.reset(); this.y = Math.random() * height; }
+    reset() {
+      this.x = Math.random() * width;
+      this.y = height + 10;
+      this.size = 0.5 + Math.random() * 2;
+      this.speed = 0.2 + Math.random() * 0.5;
+      this.opacity = 0.1 + Math.random() * 0.4;
+      this.wobble = Math.random() * Math.PI * 2;
+      this.wobbleSpeed = 0.01 + Math.random() * 0.02;
+    }
+    update() {
+      this.y -= this.speed;
+      this.wobble += this.wobbleSpeed;
+      this.x += Math.sin(this.wobble) * 0.3;
+      if (this.y < -10) this.reset();
+    }
+    draw(ctx) {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+      ctx.fill();
+    }
+  }
+
+  function initBranches() {
+    branches = [];
+    const rootX = width * 0.08;
+    const rootY = height * 1.05;
+    for (let i = 0; i < 3; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+      branches.push(new Branch(rootX + (Math.random() - 0.5) * 100, rootY, angle, 180 + Math.random() * 100, 8 + Math.random() * 4, 5, 1));
+    }
+    const rootX2 = width * 0.92;
+    for (let i = 0; i < 2; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6 + Math.PI * 0.15;
+      branches.push(new Branch(rootX2 + (Math.random() - 0.5) * 100, rootY, angle, 150 + Math.random() * 100, 6 + Math.random() * 4, 4, 1));
+    }
+  }
+
+  function initParticles() {
+    particles = [];
+    for (let i = 0; i < 40; i++) particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, width, height);
+    for (const b of branches) { b.update(); b.draw(ctx); }
+    for (const p of particles) { p.update(); p.draw(ctx); }
+    requestAnimationFrame(animate);
+  }
+
+  resize();
+  initBranches();
+  initParticles();
+  animate();
+
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(() => { resize(); initBranches(); initParticles(); }, 300);
   });
+})();
 
-  // ==================== CREDITS FUNCTIONS ====================
-  async function loadCredits() {
-    try {
-      const response = await fetch('/payments/credits');
-      const data = await response.json();
-      
-      if (data.success) {
-        const navCreditsAmount = document.getElementById('nav-credits-amount');
-        const navVipIndicator = document.getElementById('nav-vip-indicator');
-        
-        if (navCreditsAmount) navCreditsAmount.textContent = data.forge_credits;
-        
-        const popupCreditsAmount = document.getElementById('popup-credits-amount');
-        if (popupCreditsAmount) popupCreditsAmount.textContent = data.forge_credits;
-        
-        const popupPlanBadge = document.getElementById('popup-plan-badge');
-        if (popupPlanBadge) {
-          if (data.is_vip) {
-            popupPlanBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
-            popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
-            if (navVipIndicator) navVipIndicator.style.display = 'inline-block';
-            isVip = true;
-          } else {
-            popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
-            popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
-            if (navVipIndicator) navVipIndicator.style.display = 'none';
-            isVip = false;
-          }
-        }
-        
-        currentPlanType = data.plan_type || 'free_tier';
-        
-        const upgradeMessageContainer = document.getElementById('upgrade-message-container');
-        if (upgradeMessageContainer) {
-          if (currentPlanType === 'free_tier' || (data.forge_credits <= 5 && !isVip)) {
-            upgradeMessageContainer.style.display = 'block';
-          } else {
-            upgradeMessageContainer.style.display = 'none';
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Error loading credits:', error);
-    }
-  }
+// ============================================================
+// NAVBAR & MEGA MENU
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+  if (window.lucide) lucide.createIcons();
   
-  let creditsInterval = null;
-  function startCreditsRefresh() {
-    if (creditsInterval) clearInterval(creditsInterval);
-    creditsInterval = setInterval(() => { loadCredits(); }, 30000);
-  }
-
-  // ==================== NOTIFICATIONS FUNCTIONS ====================
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  });
   
-  async function updateNotifBadges() {
-    try {
-      const response = await fetch('/api/notifications/unread-count');
-      const data = await response.json();
-      if (data.success) {
-        const count = data.count;
-        const navBadge = document.getElementById('notification-count');
-        if (navBadge) {
-          navBadge.textContent = count > 0 ? count : '0';
-          navBadge.classList.toggle('hidden', count === 0);
-        }
-        const headerBadge = document.getElementById('notif-badge-header');
-        if (headerBadge) {
-          headerBadge.textContent = count > 0 ? count : '0';
-        }
-      }
-    } catch(e) { console.error('Error updating badges:', e); }
-  }
-
-  function openNotifPanel() {
-    document.getElementById('notifications-panel').classList.add('active');
-    document.getElementById('notif-overlay').classList.add('active');
-    notifPanelOpen = true;
-    document.body.style.overflow = 'hidden';
-    loadPanelNotifications();
-  }
-
-  function closeNotifPanel() {
-    document.getElementById('notifications-panel').classList.remove('active');
-    document.getElementById('notif-overlay').classList.remove('active');
-    notifPanelOpen = false;
-    document.body.style.overflow = '';
-  }
-
-  async function loadPanelNotifications() {
-    const list = document.getElementById('notif-list');
-    list.innerHTML = `
-      <div class="notif-loading">
-        <div class="loading-spinner"></div>
-        <p>Chargement des notifications...</p>
-      </div>
-    `;
+  // MEGA MENU
+  const megaWrappers = document.querySelectorAll('.mega-menu-wrapper');
+  let closeTimer = null;
+  
+  megaWrappers.forEach(wrapper => {
+    const menuName = wrapper.getAttribute('data-menu');
+    const menu = document.querySelector(`[data-menu-content="${menuName}"]`);
+    if (!menu) return;
     
-    try {
-      const response = await fetch('/api/notifications?limit=20');
-      const data = await response.json();
-      
-      if (data.success) {
-        renderPanelNotifications(data.notifications);
-        document.getElementById('notif-badge-header').textContent = data.notifications.filter(n => !n.is_read).length || '0';
-      } else {
-        list.innerHTML = `
-          <div class="notif-empty">
-            <i data-lucide="alert-circle" class="w-12 h-12 text-red-400"></i>
-            <p class="text-red-500">${data.error || 'Erreur de chargement'}</p>
-          </div>
-        `;
-      }
-    } catch(e) {
-      list.innerHTML = `
-        <div class="notif-empty">
-          <i data-lucide="alert-circle" class="w-12 h-12 text-red-400"></i>
-          <p class="text-red-500">Erreur réseau</p>
-        </div>
-      `;
+    function openMenu() {
+      clearTimeout(closeTimer);
+      document.querySelectorAll('.mega-menu.open').forEach(m => { if (m !== menu) m.classList.remove('open'); });
+      menu.classList.add('open');
     }
-    setTimeout(initLucide, 50);
-  }
-
-  function renderPanelNotifications(notifications) {
-    const list = document.getElementById('notif-list');
-    
-    if (!notifications || notifications.length === 0) {
-      list.innerHTML = `
-        <div class="notif-empty">
-          <i data-lucide="bell-off" class="w-12 h-12"></i>
-          <p>Aucune notification</p>
-          <p class="sub">Vous serez informé des événements importants ici.</p>
-        </div>
-      `;
-      return;
+    function scheduleClose() {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => menu.classList.remove('open'), 200);
     }
     
-    list.innerHTML = notifications.map(notif => `
-      <div class="notif-item ${!notif.is_read ? 'unread' : ''}" onclick="handlePanelNotifClick(${notif.id})">
-        <div class="notif-icon ${getNotifIconType(notif.type)}">
-          <i data-lucide="${getNotifIconName(notif.type)}" class="w-5 h-5"></i>
-        </div>
-        <div class="notif-content">
-          <div class="notif-title">${escapeHtml(notif.title)}</div>
-          <div class="notif-message">${escapeHtml(notif.message)}</div>
-          <div class="notif-time">${notif.time_ago || 'Récemment'}</div>
-        </div>
-        <div class="notif-actions">
-          ${!notif.is_read ? `
-            <button onclick="event.stopPropagation(); markPanelNotifRead(${notif.id})" class="notif-action-icon read" title="Marquer comme lue">
-              <i data-lucide="check-circle" class="w-4 h-4"></i>
-            </button>
-          ` : ''}
-          <button onclick="event.stopPropagation(); deletePanelNotif(${notif.id})" class="notif-action-icon delete" title="Supprimer">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-    `).join('');
-    setTimeout(initLucide, 50);
-  }
-
-  function getNotifIconType(type) {
-    const types = {
-      'forge_success': 'success',
-      'forge_failed': 'error',
-      'new_contact_message': 'info',
-      'system': 'system',
-      'chat_message': 'info'
-    };
-    return types[type] || 'system';
-  }
-
-  function getNotifIconName(type) {
-    const icons = {
-      'forge_success': 'check-circle',
-      'forge_failed': 'alert-circle',
-      'new_contact_message': 'mail',
-      'system': 'bell',
-      'chat_message': 'message-circle'
-    };
-    return icons[type] || 'bell';
-  }
-
-  async function handlePanelNotifClick(id) {
-    const notif = notifList.find(n => n.id === id);
-    if (notif && !notif.is_read) {
-      await markPanelNotifRead(id);
-    }
-    closeNotifPanel();
-    if (notif && notif.link) {
-      window.location.href = notif.link;
-    }
-  }
-
-  async function markPanelNotifRead(id) {
-    try {
-      const response = await fetch(`/api/notifications/${id}/read`, { method: 'PUT' });
-      const data = await response.json();
-      if (data.success) {
-        await loadPanelNotifications();
-        updateNotifBadges();
-      }
-    } catch(e) { console.error(e); }
-  }
-
-  async function deletePanelNotif(id) {
-    if (!confirm('Supprimer cette notification ?')) return;
-    try {
-      const response = await fetch(`/api/notifications/${id}`, { method: 'DELETE' });
-      const data = await response.json();
-      if (data.success) {
-        await loadPanelNotifications();
-        updateNotifBadges();
-      }
-    } catch(e) { console.error(e); }
-  }
-
-  async function markAllPanelNotifRead() {
-    try {
-      const response = await fetch('/api/notifications/read-all', { method: 'PUT' });
-      const data = await response.json();
-      if (data.success) {
-        await loadPanelNotifications();
-        updateNotifBadges();
-        showToast('Toutes les notifications marquées comme lues');
-      }
-    } catch(e) { console.error(e); }
-  }
-
-  async function deleteAllPanelNotif() {
-    if (!confirm('Supprimer toutes les notifications ? Cette action est irréversible.')) return;
-    try {
-      const response = await fetch('/api/notifications/delete-all', { method: 'DELETE' });
-      const data = await response.json();
-      if (data.success) {
-        await loadPanelNotifications();
-        updateNotifBadges();
-        showToast('Toutes les notifications supprimées');
-      }
-    } catch(e) { console.error(e); }
-  }
-
-  function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  // ==================== STRIPE FUNCTIONS ====================
+    wrapper.addEventListener('mouseenter', openMenu);
+    wrapper.addEventListener('mouseleave', scheduleClose);
+    menu.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+    menu.addEventListener('mouseleave', scheduleClose);
+  });
   
-  function initStripe() {
-    if (STRIPE_PUBLISHABLE_KEY && STRIPE_PUBLISHABLE_KEY !== 'pk_test_placeholder') {
-      stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
-      console.log('Stripe initialized successfully');
-    } else {
-      console.warn('Stripe publishable key not configured');
-    }
-  }
-  
-  function initLucide() {
-    if (window.lucide) {
-      lucide.createIcons();
-    }
-  }
-  
-  async function loadUserInfo() {
-    try {
-      const response = await fetch('/api/session-status');
-      const data = await response.json();
-      if (data.logged_in && data.user) {
-        const userName = data.user.name || 'User';
-        const userEmail = data.user.email || '';
-        document.getElementById('sidebar-name').innerText = userName;
-        document.getElementById('sidebar-email').innerText = userEmail || 'Email not set';
-        document.getElementById('sidebar-avatar').innerHTML = userName.charAt(0).toUpperCase();
-      }
-    } catch (error) {
-      console.error('Error loading user info:', error);
-    }
-  }
-  
-  async function checkAuth() {
-    try {
-      const response = await axios.get('/api/session-status');
-      if (response.data.logged_in) {
-        // User is logged in
-      }
-    } catch (error) {
-      console.error('Auth check failed:', error);
-    }
-  }
-  
-  function showToast(message, type = 'error') {
-    const existingToast = document.querySelector('.toast-message');
-    if (existingToast) existingToast.remove();
-    
-    const toast = document.createElement('div');
-    toast.className = `toast-message ${type === 'error' ? 'error' : 'success'}`;
-    toast.innerHTML = `
-      <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-5 h-5"></i>
-      <span>${message}</span>
-    `;
-    document.body.appendChild(toast);
-    setTimeout(() => { lucide.createIcons(); }, 10);
-    setTimeout(() => { toast.remove(); }, 5000);
-  }
-  
-  async function initiateCheckout(planType) {
-    const buttons = document.querySelectorAll('.subscribe-btn');
-    buttons.forEach(btn => {
-      if (btn.getAttribute('data-plan') === planType) {
-        btn.disabled = true;
-        btn.innerHTML = '<span class="loading-spinner"></span> Processing...';
-      }
-    });
-    
-    try {
-      const sessionResponse = await axios.get('/api/session-status');
-      
-      if (!sessionResponse.data.logged_in) {
-        sessionStorage.setItem('selected_plan', planType);
-        sessionStorage.setItem('redirect_after_login', window.location.pathname);
-        window.location.href = '/connect';
-        return;
-      }
-      
-      const response = await axios.post('/payments/checkout', {
-        plan_type: planType,
-        success_url: window.location.origin + '/dashboard?payment_success=true&plan=' + planType,
-        cancel_url: window.location.origin + '/pricing?payment_canceled=true'
-      });
-      
-      if (response.data.success && response.data.url) {
-        window.location.href = response.data.url;
-      } else {
-        throw new Error(response.data.error || 'Failed to create checkout session');
-      }
-      
-    } catch (error) {
-      console.error('Checkout error:', error);
-      let errorMessage = 'Unable to process payment. Please try again later.';
-      
-      if (error.response && error.response.data) {
-        errorMessage = error.response.data.error || errorMessage;
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-      
-      showToast(errorMessage, 'error');
-      
-      const buttons = document.querySelectorAll('.subscribe-btn');
-      buttons.forEach(btn => {
-        if (btn.getAttribute('data-plan') === planType) {
-          btn.disabled = false;
-          btn.innerHTML = 'Subscribe';
-        }
-      });
-    }
-  }
-  
-  function contactSales() {
-    window.location.href = 'mailto:sales@mindusforge.dev?subject=Enterprise%20Plan%20Inquiry';
-  }
-  
-  function checkPendingPlan() {
-    const selectedPlan = sessionStorage.getItem('selected_plan');
-    if (selectedPlan) {
-      sessionStorage.removeItem('selected_plan');
-      initiateCheckout(selectedPlan);
-    }
-  }
-  
-  function checkPaymentStatus() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const paymentCanceled = urlParams.get('payment_canceled');
-    
-    if (paymentCanceled === 'true') {
-      showToast('Payment was canceled. You can try again anytime.', 'error');
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-  }
-  
-  // Mobile menu toggle
+  // MOBILE MENU
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
   const menuIcon = document.getElementById('menu-icon');
@@ -1884,52 +1283,275 @@
       }
     });
   }
+});
 
-  // Event listener for credits nav trigger
-  document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openCreditPopup();
-  });
+// ============================================================
+// CREDIT POPUP
+// ============================================================
+function openCreditPopup() {
+  const popup = document.getElementById('credit-popup');
+  if (popup) {
+    popup.style.opacity = '1';
+    popup.style.visibility = 'visible';
+  }
+  setTimeout(initLucide, 50);
+}
 
-  // ============================================================
-  // EVENT LISTENERS NOTIFICATIONS
-  // ============================================================
-  
-  document.getElementById('notif-bell-btn')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (notifPanelOpen) {
-      closeNotifPanel();
+function closeCreditPopup() {
+  const popup = document.getElementById('credit-popup');
+  if (popup) {
+    popup.style.opacity = '0';
+    popup.style.visibility = 'hidden';
+  }
+}
+
+document.addEventListener('click', function(event) {
+  const popup = document.getElementById('credit-popup');
+  const trigger = document.getElementById('credits-nav-trigger');
+  if (popup && popup.style.visibility === 'visible' && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+    closeCreditPopup();
+  }
+});
+
+document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  openCreditPopup();
+});
+
+// ============================================================
+// CREDITS
+// ============================================================
+async function loadCredits() {
+  try {
+    const response = await fetch('/payments/credits');
+    const data = await response.json();
+    if (data.success) {
+      const navCreditsAmount = document.getElementById('nav-credits-amount');
+      const navVipIndicator = document.getElementById('nav-vip-indicator');
+      if (navCreditsAmount) navCreditsAmount.textContent = data.forge_credits;
+      const popupCreditsAmount = document.getElementById('popup-credits-amount');
+      if (popupCreditsAmount) popupCreditsAmount.textContent = data.forge_credits;
+      const popupPlanBadge = document.getElementById('popup-plan-badge');
+      if (popupPlanBadge) {
+        if (data.is_vip) {
+          popupPlanBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
+          popupPlanBadge.style.background = 'rgba(245, 158, 11, 0.3)';
+          if (navVipIndicator) navVipIndicator.style.display = 'inline-block';
+          isVip = true;
+        } else {
+          popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
+          popupPlanBadge.style.background = 'rgba(255,255,255,0.1)';
+          if (navVipIndicator) navVipIndicator.style.display = 'none';
+          isVip = false;
+        }
+      }
+      currentPlanType = data.plan_type || 'free_tier';
+    }
+  } catch (error) { console.error('Error loading credits:', error); }
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+async function updateNotifBadges() {
+  try {
+    const response = await fetch('/api/notifications/unread-count');
+    const data = await response.json();
+    if (data.success) {
+      const count = data.count;
+      const navBadge = document.getElementById('notification-count');
+      if (navBadge) {
+        navBadge.textContent = count > 0 ? count : '0';
+        navBadge.classList.toggle('hidden', count === 0);
+      }
+      const headerBadge = document.getElementById('notif-badge-header');
+      if (headerBadge) headerBadge.textContent = count > 0 ? count : '0';
+    }
+  } catch(e) { console.error(e); }
+}
+
+function openNotifPanel() {
+  document.getElementById('notifications-panel').classList.add('active');
+  const overlay = document.getElementById('notif-overlay');
+  if (overlay) { overlay.style.opacity = '1'; overlay.style.visibility = 'visible'; }
+  const drawer = document.querySelector('.notifications-drawer');
+  if (drawer) drawer.style.right = '0';
+  notifPanelOpen = true;
+  document.body.style.overflow = 'hidden';
+  loadPanelNotifications();
+}
+
+function closeNotifPanel() {
+  document.getElementById('notifications-panel').classList.remove('active');
+  const overlay = document.getElementById('notif-overlay');
+  if (overlay) { overlay.style.opacity = '0'; overlay.style.visibility = 'hidden'; }
+  const drawer = document.querySelector('.notifications-drawer');
+  if (drawer) drawer.style.right = '-420px';
+  notifPanelOpen = false;
+  document.body.style.overflow = '';
+}
+
+async function loadPanelNotifications() {
+  const list = document.getElementById('notif-list');
+  list.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 1.5rem;color:#888;">
+      <div class="loading-spinner" style="width:32px;height:32px;border-width:3px;margin-bottom:0.75rem;border-top-color:#fff;"></div>
+      <p>Loading notifications...</p>
+    </div>
+  `;
+  try {
+    const response = await fetch('/api/notifications?limit=20');
+    const data = await response.json();
+    if (data.success) {
+      renderPanelNotifications(data.notifications);
+      const headerBadge = document.getElementById('notif-badge-header');
+      if (headerBadge) headerBadge.textContent = data.notifications.filter(n => !n.is_read).length || '0';
     } else {
-      openNotifPanel();
+      list.innerHTML = `<div style="padding:3rem;text-align:center;color:#ef4444;">Error loading notifications</div>`;
+    }
+  } catch(e) {
+    list.innerHTML = `<div style="padding:3rem;text-align:center;color:#ef4444;">Network error</div>`;
+  }
+  setTimeout(initLucide, 50);
+}
+
+function renderPanelNotifications(notifications) {
+  const list = document.getElementById('notif-list');
+  if (!notifications || notifications.length === 0) {
+    list.innerHTML = `
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 1.5rem;color:#888;text-align:center;">
+        <i data-lucide="bell-off" style="width:48px;height:48px;margin-bottom:1rem;color:#555;"></i>
+        <p>No notifications</p>
+      </div>
+    `;
+    return;
+  }
+  list.innerHTML = notifications.map(notif => `
+    <div style="display:flex;gap:0.75rem;padding:0.75rem 1.5rem;cursor:pointer;border-left:3px solid ${!notif.is_read ? '#ffffff' : 'transparent'};background:${!notif.is_read ? 'rgba(255,255,255,0.03)' : 'transparent'};" onclick="handlePanelNotifClick(${notif.id})">
+      <div style="flex-shrink:0;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.05);color:#fff;">
+        <i data-lucide="bell" style="width:20px;height:20px;"></i>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:600;color:#fff;font-size:0.875rem;margin-bottom:2px;">${escapeHtml(notif.title)}</div>
+        <div style="color:#a0a0a0;font-size:0.8125rem;line-height:1.4;">${escapeHtml(notif.message)}</div>
+        <div style="color:#666;font-size:0.7rem;margin-top:4px;">${notif.time_ago || 'Recently'}</div>
+      </div>
+    </div>
+  `).join('');
+  setTimeout(initLucide, 50);
+}
+
+function handlePanelNotifClick(id) { closeNotifPanel(); }
+function escapeHtml(text) { if (!text) return ''; const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+document.getElementById('notif-bell-btn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (notifPanelOpen) closeNotifPanel();
+  else openNotifPanel();
+});
+document.getElementById('close-notif-panel-btn')?.addEventListener('click', closeNotifPanel);
+document.getElementById('notif-overlay')?.addEventListener('click', closeNotifPanel);
+
+// ============================================================
+// STRIPE / CHECKOUT
+// ============================================================
+function initStripe() {
+  if (STRIPE_PUBLISHABLE_KEY && STRIPE_PUBLISHABLE_KEY !== 'pk_test_placeholder') {
+    stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
+    console.log('Stripe initialized');
+  }
+}
+
+function initLucide() { if (window.lucide) lucide.createIcons(); }
+
+function showToast(message, type = 'error') {
+  const existingToast = document.querySelector('.toast-message');
+  if (existingToast) existingToast.remove();
+  const toast = document.createElement('div');
+  toast.className = `toast-message ${type === 'error' ? 'error' : 'success'}`;
+  toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-5 h-5"></i><span>${message}</span>`;
+  document.body.appendChild(toast);
+  setTimeout(() => { lucide.createIcons(); }, 10);
+  setTimeout(() => { toast.remove(); }, 5000);
+}
+
+async function initiateCheckout(planType) {
+  const buttons = document.querySelectorAll('.subscribe-btn');
+  buttons.forEach(btn => {
+    if (btn.getAttribute('data-plan') === planType) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading-spinner"></span> Processing...';
     }
   });
-
-  document.getElementById('close-notif-panel-btn')?.addEventListener('click', closeNotifPanel);
-  document.getElementById('notif-overlay')?.addEventListener('click', closeNotifPanel);
-  document.getElementById('mark-all-read-btn')?.addEventListener('click', markAllPanelNotifRead);
-  document.getElementById('delete-all-notif-btn')?.addEventListener('click', deleteAllPanelNotif);
-
-  // ============================================================
-  // INITIALIZATION
-  // ============================================================
   
-  window.addEventListener('load', () => {
-    initStripe();
-    loadUserInfo();
-    checkAuth();
-    checkPendingPlan();
-    checkPaymentStatus();
-    loadCredits();
-    startCreditsRefresh();
-    updateNotifBadges();
-    initLucide();
-    
-    setInterval(updateNotifBadges, 30000);
-  });
-  
-  setTimeout(initLucide, 100);
-  setTimeout(initLucide, 200);
-  setTimeout(initLucide, 300);
+  try {
+    const sessionResponse = await axios.get('/api/session-status');
+    if (!sessionResponse.data.logged_in) {
+      sessionStorage.setItem('selected_plan', planType);
+      sessionStorage.setItem('redirect_after_login', window.location.pathname);
+      window.location.href = '/connect';
+      return;
+    }
+    const response = await axios.post('/payments/checkout', {
+      plan_type: planType,
+      success_url: window.location.origin + '/dashboard?payment_success=true&plan=' + planType,
+      cancel_url: window.location.origin + '/pricing?payment_canceled=true'
+    });
+    if (response.data.success && response.data.url) {
+      window.location.href = response.data.url;
+    } else {
+      throw new Error(response.data.error || 'Failed to create checkout session');
+    }
+  } catch (error) {
+    let errorMessage = 'Unable to process payment. Please try again later.';
+    if (error.response && error.response.data) errorMessage = error.response.data.error || errorMessage;
+    else if (error.message) errorMessage = error.message;
+    showToast(errorMessage, 'error');
+    buttons.forEach(btn => {
+      if (btn.getAttribute('data-plan') === planType) {
+        btn.disabled = false;
+        btn.innerHTML = 'Subscribe';
+      }
+    });
+  }
+}
+
+function contactSales() {
+  window.location.href = 'mailto:sales@mindusforge.dev?subject=Enterprise%20Plan%20Inquiry';
+}
+
+function checkPendingPlan() {
+  const selectedPlan = sessionStorage.getItem('selected_plan');
+  if (selectedPlan) {
+    sessionStorage.removeItem('selected_plan');
+    initiateCheckout(selectedPlan);
+  }
+}
+
+function checkPaymentStatus() {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('payment_canceled') === 'true') {
+    showToast('Payment was canceled. You can try again anytime.', 'error');
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+}
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+window.addEventListener('load', () => {
+  initStripe();
+  checkPendingPlan();
+  checkPaymentStatus();
+  loadCredits();
+  updateNotifBadges();
+  initLucide();
+  setInterval(loadCredits, 30000);
+  setInterval(updateNotifBadges, 30000);
+});
+
+setTimeout(initLucide, 100);
+setTimeout(initLucide, 300);
 </script>
 
 </body>
