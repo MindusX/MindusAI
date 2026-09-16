@@ -126,133 +126,318 @@
         }
 
         /* ============================================================
-           HERO SEARCH - GROSSE BARRE DE RECHERCHE
+           GOOGLE-STYLE SEARCH HERO
         ============================================================ */
-        .search-hero {
-            background: linear-gradient(135deg, #ffffff 0%, #fafafa 100%);
-            border: 1px solid rgba(0, 0, 0, 0.06);
-            border-radius: 24px;
-            padding: 40px 32px;
-            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.1);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .search-hero::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -20%;
-            width: 400px;
-            height: 400px;
-            background: radial-gradient(circle, rgba(10, 102, 194, 0.06) 0%, transparent 70%);
-            pointer-events: none;
-        }
-
-        .search-hero::after {
-            content: '';
-            position: absolute;
-            bottom: -50%;
-            left: -20%;
-            width: 400px;
-            height: 400px;
-            background: radial-gradient(circle, rgba(139, 92, 246, 0.05) 0%, transparent 70%);
-            pointer-events: none;
+        .search-hero-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 20px 40px;
+            min-height: 200px;
         }
 
         .search-hero-title {
-            font-size: 32px;
+            font-size: 42px;
             font-weight: 800;
             color: #0f172a;
-            letter-spacing: -1px;
+            letter-spacing: -1.5px;
             margin-bottom: 8px;
-            position: relative;
-            z-index: 1;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .search-hero-title.compact {
+            font-size: 24px;
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
         }
 
         .search-hero-subtitle {
             font-size: 15px;
             color: #64748b;
-            margin-bottom: 28px;
-            position: relative;
-            z-index: 1;
+            margin-bottom: 32px;
+            text-align: center;
+            transition: all 0.3s ease;
         }
 
-        .search-hero-input-wrap {
-            position: relative;
-            z-index: 1;
-            max-width: 720px;
-            margin: 0 auto;
+        .search-hero-subtitle.hidden {
+            opacity: 0;
+            height: 0;
+            margin: 0;
+            overflow: hidden;
         }
 
-        .search-hero-input {
+        /* Search box + suggestions */
+        .search-box-container {
             width: 100%;
-            padding: 20px 24px 20px 68px;
+            max-width: 720px;
+            position: relative;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .search-box-container.focused {
+            max-width: 800px;
+        }
+
+        .search-box-wrapper {
+            display: flex;
+            align-items: center;
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 999px;
+            padding: 4px 6px 4px 22px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            height: 60px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .search-box-container.focused .search-box-wrapper {
+            border-color: #0a66c2;
+            box-shadow: 0 12px 32px rgba(10, 102, 194, 0.15), 0 0 0 4px rgba(10, 102, 194, 0.08);
+        }
+
+        .search-box-container.suggestions-open .search-box-wrapper {
+            border-radius: 24px 24px 0 0;
+            border-bottom-color: transparent;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .search-box-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
             font-size: 17px;
             font-weight: 500;
             color: #0f172a;
-            background: #ffffff;
-            border: 2px solid #e2e8f0;
-            border-radius: 20px;
-            outline: none;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
             font-family: 'Inter', sans-serif;
+            padding: 0 12px;
+            height: 100%;
         }
 
-        .search-hero-input::placeholder {
+        .search-box-input::placeholder {
             color: #94a3b8;
             font-weight: 400;
         }
 
-        .search-hero-input:focus {
-            border-color: #0a66c2;
-            box-shadow: 0 12px 32px rgba(10, 102, 194, 0.15), 0 0 0 4px rgba(10, 102, 194, 0.08);
-            transform: translateY(-1px);
+        .search-box-icon {
+            color: #94a3b8;
+            flex-shrink: 0;
+            transition: color 0.2s ease;
         }
 
-        .search-hero-icon {
-            position: absolute;
-            left: 26px;
-            top: 50%;
-            transform: translateY(-50%);
+        .search-box-container.focused .search-box-icon {
             color: #0a66c2;
-            pointer-events: none;
-            transition: all 0.3s ease;
         }
 
-        .search-hero-input:focus ~ .search-hero-icon {
-            color: #0a66c2;
-            transform: translateY(-50%) scale(1.1);
-        }
-
-        .search-hero-clear {
-            position: absolute;
-            right: 18px;
-            top: 50%;
-            transform: translateY(-50%);
+        .search-box-clear {
             background: #f1f5f9;
             border: none;
             border-radius: 50%;
-            width: 32px;
-            height: 32px;
+            width: 28px;
+            height: 28px;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
             color: #64748b;
             transition: all 0.2s;
+            flex-shrink: 0;
+            margin-right: 6px;
         }
 
-        .search-hero-clear:hover {
+        .search-box-clear:hover {
             background: #e2e8f0;
             color: #0f172a;
         }
 
-        .search-hero-clear.hidden { display: none; }
+        .search-box-clear.hidden { display: none; }
+
+        .search-box-submit {
+            background: #0a66c2;
+            border: none;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(10, 102, 194, 0.3);
+        }
+
+        .search-box-submit:hover:not(:disabled) {
+            background: #004182;
+            transform: scale(1.05);
+            box-shadow: 0 4px 16px rgba(10, 102, 194, 0.4);
+        }
+
+        .search-box-submit:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Suggestions dropdown */
+        .suggestions-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 2px solid #0a66c2;
+            border-top: none;
+            border-radius: 0 0 24px 24px;
+            max-height: 480px;
+            overflow-y: auto;
+            display: none;
+            z-index: 9;
+            box-shadow: 0 20px 40px rgba(10, 102, 194, 0.15);
+            padding: 8px;
+        }
+
+        .suggestions-dropdown.open {
+            display: block;
+            animation: fadeInSuggestions 0.2s ease;
+        }
+
+        @keyframes fadeInSuggestions {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .suggestions-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .suggestion-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+            color: #1e293b;
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .suggestion-item:hover,
+        .suggestion-item.active {
+            background: #eff6ff;
+            color: #0a66c2;
+        }
+
+        .suggestion-item .suggestion-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: #64748b;
+            transition: all 0.15s ease;
+        }
+
+        .suggestion-item:hover .suggestion-icon,
+        .suggestion-item.active .suggestion-icon {
+            background: #0a66c2;
+            color: #ffffff;
+        }
+
+        .suggestion-item .suggestion-text {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .suggestion-item .suggestion-label {
+            font-weight: 600;
+            color: inherit;
+        }
+
+        .suggestion-item .suggestion-label strong {
+            color: #0a66c2;
+            font-weight: 700;
+        }
+
+        .suggestion-item .suggestion-category {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .suggestion-item .suggestion-arrow {
+            color: #cbd5e1;
+            flex-shrink: 0;
+            transition: all 0.15s ease;
+        }
+
+        .suggestion-item:hover .suggestion-arrow,
+        .suggestion-item.active .suggestion-arrow {
+            color: #0a66c2;
+            transform: translateX(2px);
+        }
+
+        .suggestions-header {
+            padding: 12px 16px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #f1f5f9;
+            margin-bottom: 4px;
+        }
+
+        /* Search action buttons */
+        .search-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .search-action-btn {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 22px;
+            border-radius: 100px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-action-btn:hover {
+            background: #ffffff;
+            border-color: #0a66c2;
+            color: #0a66c2;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(10, 102, 194, 0.1);
+        }
 
         /* ============================================================
-           RESULT CARDS
+           RESULTS
         ============================================================ */
         .result-card {
             background: white;
@@ -345,10 +530,7 @@
             font-family: 'Inter', sans-serif;
         }
         .btn-connect:hover:not(:disabled) { background: #004182; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(10, 102, 194, 0.3); }
-        .btn-connect.connected {
-            background: #e8f0fe;
-            color: #0a66c2;
-        }
+        .btn-connect.connected { background: #e8f0fe; color: #0a66c2; }
         .btn-connect.connected:hover { background: #d0dff0; }
         .btn-connect:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
@@ -406,14 +588,15 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 80px 20px;
+            padding: 60px 20px;
             flex-direction: column;
             gap: 16px;
             color: #6b7a8a;
         }
+
         .empty-state {
             text-align: center;
-            padding: 80px 20px;
+            padding: 60px 20px;
             color: #6b7a8a;
         }
         .empty-state .empty-icon {
@@ -452,58 +635,40 @@
         @keyframes slideUp { from { opacity: 0; transform: translateX(-50%) translateY(12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 
         /* ============================================================
-           NOTIFICATION BADGES
+           NOTIFICATIONS
         ============================================================ */
         .notification-badge {
             position: absolute;
-            top: -5px;
-            right: -5px;
-            background: #ef4444;
-            color: white;
-            font-size: 0.6rem;
-            font-weight: 600;
+            top: -5px; right: -5px;
+            background: #ef4444; color: white;
+            font-size: 0.6rem; font-weight: 600;
             padding: 0.1rem 0.3rem;
             border-radius: 9999px;
             border: 2px solid white;
-            min-width: 18px;
-            height: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            min-width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center;
             line-height: 1;
         }
         .notification-badge.hidden { display: none; }
 
         .notif-bell-btn, .messages-btn {
-            position: relative;
-            padding: 0.5rem;
-            border-radius: 9999px;
-            transition: all 0.2s;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            color: #4b5563;
+            position: relative; padding: 0.5rem;
+            border-radius: 9999px; transition: all 0.2s;
+            background: transparent; border: none;
+            cursor: pointer; color: #4b5563;
         }
         .notif-bell-btn:hover, .messages-btn:hover {
-            background: rgba(0, 0, 0, 0.05);
-            color: #1f2937;
+            background: rgba(0, 0, 0, 0.05); color: #1f2937;
         }
         .messages-btn .message-badge {
-            position: absolute;
-            top: -5px;
-            right: -5px;
-            background: #ef4444;
-            color: white;
-            font-size: 0.6rem;
-            font-weight: 600;
+            position: absolute; top: -5px; right: -5px;
+            background: #ef4444; color: white;
+            font-size: 0.6rem; font-weight: 600;
             padding: 0.1rem 0.3rem;
             border-radius: 9999px;
             border: 2px solid white;
-            min-width: 18px;
-            height: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            min-width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center;
             line-height: 1;
         }
         .messages-btn .message-badge.hidden { display: none; }
@@ -512,16 +677,11 @@
            CREDIT POPUP
         ============================================================ */
         .credit-popup {
-            position: absolute;
-            top: 60px;
-            right: 80px;
-            background: white;
-            border-radius: 20px;
+            position: absolute; top: 60px; right: 80px;
+            background: white; border-radius: 20px;
             box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
-            width: 280px;
-            z-index: 200;
-            opacity: 0;
-            visibility: hidden;
+            width: 280px; z-index: 200;
+            opacity: 0; visibility: hidden;
             transition: opacity 0.2s ease, visibility 0.2s ease;
             border: 1px solid rgba(0, 0, 0, 0.08);
         }
@@ -542,73 +702,48 @@
             margin-top: 0.5rem;
         }
         .popup-action-btn {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            width: 100%;
-            padding: 0.75rem 1rem;
-            background: transparent;
-            border: none;
+            display: flex; align-items: center; gap: 0.75rem;
+            width: 100%; padding: 0.75rem 1rem;
+            background: transparent; border: none;
             border-radius: 12px;
-            font-size: 0.875rem;
-            font-weight: 500;
+            font-size: 0.875rem; font-weight: 500;
             cursor: pointer;
             transition: background 0.2s;
-            color: #1e293b;
-            text-align: left;
+            color: #1e293b; text-align: left;
             font-family: 'Inter', sans-serif;
         }
         .popup-action-btn:hover { background: #f1f5f9; }
         .popup-divider { height: 1px; background: #e2e8f0; margin: 0.5rem 1rem; }
 
         /* ============================================================
-           BOTTOM NAV (mobile uniquement)
+           BOTTOM NAV
         ============================================================ */
         .bottom-nav {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
+            position: fixed; bottom: 0; left: 0; right: 0;
             background: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(10px);
             border-top: 1px solid rgba(0, 0, 0, 0.06);
-            display: flex;
-            justify-content: space-around;
+            display: flex; justify-content: space-around;
             padding: 6px 0 env(safe-area-inset-bottom, 8px) 0;
             z-index: 40;
         }
         .bottom-nav a {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 2px;
-            font-size: 10px;
-            font-weight: 500;
-            color: #6b7280;
-            text-decoration: none;
-            padding: 4px 8px;
-            border-radius: 8px;
-            transition: 0.2s;
-            position: relative;
+            display: flex; flex-direction: column; align-items: center;
+            gap: 2px; font-size: 10px; font-weight: 500;
+            color: #6b7280; text-decoration: none;
+            padding: 4px 8px; border-radius: 8px;
+            transition: 0.2s; position: relative;
         }
         .bottom-nav a.active { color: #0a66c2; }
         .bottom-nav a i { width: 22px; height: 22px; }
         .bottom-nav .nav-badge {
-            position: absolute;
-            top: 0;
-            right: -2px;
-            background: #ef4444;
-            color: white;
-            font-size: 9px;
-            font-weight: 600;
-            min-width: 16px;
-            height: 16px;
+            position: absolute; top: 0; right: -2px;
+            background: #ef4444; color: white;
+            font-size: 9px; font-weight: 600;
+            min-width: 16px; height: 16px;
             border-radius: 999px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 4px;
-            border: 2px solid white;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0 4px; border: 2px solid white;
         }
         .bottom-nav .nav-badge.hidden { display: none; }
 
@@ -616,25 +751,29 @@
            RESPONSIVE
         ============================================================ */
         @media (max-width: 768px) {
-            .search-hero { padding: 32px 20px; }
-            .search-hero-title { font-size: 26px; }
-            .search-hero-subtitle { font-size: 14px; }
-            .search-hero-input { padding: 18px 20px 18px 56px; font-size: 16px; }
-            .search-hero-icon { left: 20px; }
+            .search-hero-title { font-size: 32px; }
+            .search-hero-title.compact { font-size: 20px; }
+            .search-box-wrapper { height: 54px; padding: 4px 5px 4px 18px; }
+            .search-box-input { font-size: 16px; padding: 0 8px; }
+            .search-box-submit { width: 44px; height: 44px; }
             .result-card { padding: 16px 18px; flex-direction: column; align-items: flex-start; }
             .result-avatar, .result-avatar-placeholder { width: 56px; height: 56px; font-size: 20px; }
             .result-actions { margin-left: 0; width: 100%; }
             .result-actions .btn-connect, .result-actions .btn-message { flex: 1; justify-content: center; }
+            .suggestion-item { padding: 10px 12px; font-size: 14px; }
+            .suggestion-item .suggestion-icon { width: 32px; height: 32px; }
         }
 
         @media (max-width: 480px) {
             .bottom-nav a { font-size: 9px; }
             .bottom-nav a i { width: 20px; height: 20px; }
-            .search-hero { padding: 24px 16px; border-radius: 20px; }
-            .search-hero-title { font-size: 22px; letter-spacing: -0.5px; }
-            .search-hero-input { padding: 16px 16px 16px 50px; font-size: 15px; border-radius: 16px; }
-            .search-hero-icon { left: 16px; }
+            .search-hero-title { font-size: 26px; letter-spacing: -1px; }
+            .search-hero-title.compact { font-size: 18px; }
+            .search-box-wrapper { height: 50px; padding: 4px 5px 4px 16px; }
+            .search-box-input { font-size: 15px; }
+            .search-box-submit { width: 40px; height: 40px; }
             .result-card { padding: 14px; border-radius: 16px; }
+            .suggestions-dropdown { max-height: 380px; }
         }
     </style>
 </head>
@@ -677,7 +816,6 @@
 
         <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
             
-            <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
@@ -693,7 +831,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Profile -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
@@ -708,7 +845,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Jobs -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
@@ -722,7 +858,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Messages -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
@@ -735,7 +870,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Settings -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
@@ -750,7 +884,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Support -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
@@ -779,10 +912,9 @@
     ============================================================ -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- TOP NAVBAR - SIMPLIFIÉ (plus de barre de recherche ici) -->
+        <!-- TOP NAVBAR -->
         <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3 gap-3">
-                <!-- Left side: Menu + Logo + Back -->
                 <div class="flex items-center gap-2 flex-shrink-0">
                     <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Toggle sidebar">
                         <i data-lucide="menu" class="w-5 h-5"></i>
@@ -793,7 +925,6 @@
                     </button>
                 </div>
 
-                <!-- Right side: Credits + Messages + Notifications -->
                 <div class="flex items-center gap-2 flex-shrink-0">
                     <div class="credits-nav-item" id="credits-nav-trigger" style="display:flex;align-items:center;gap:0.5rem;background:rgba(0,0,0,0.05);padding:0.5rem 1rem;border-radius:40px;cursor:pointer;transition:all 0.2s;">
                         <i data-lucide="coins" class="w-4 h-4 text-black"></i>
@@ -860,43 +991,62 @@
                 <div class="max-w-5xl mx-auto">
 
                     <!-- ==========================================================
-                    HERO SEARCH - GRANDE BARRE DE RECHERCHE PRO
+                    GOOGLE-STYLE SEARCH HERO
                     ========================================================== -->
-                    <div class="search-hero mb-8">
-                        <div style="text-align:center;position:relative;z-index:1;">
-                            <h1 class="search-hero-title">Find Talent on Mindus Forge</h1>
-                            <p class="search-hero-subtitle">Search across thousands of developers, designers, and creators</p>
+                    <div class="search-hero-wrapper" id="searchHeroWrapper">
+                        <h1 class="search-hero-title" id="searchHeroTitle">Search Profiles</h1>
+                        <p class="search-hero-subtitle" id="searchHeroSubtitle">Find developers, designers, and creators on Mindus Forge</p>
+
+                        <div class="search-box-container" id="searchBoxContainer">
+                            <div class="search-box-wrapper">
+                                <i data-lucide="search" class="search-box-icon" id="searchBoxIcon" style="width:22px;height:22px;"></i>
+                                <input 
+                                    type="text" 
+                                    id="searchInput" 
+                                    class="search-box-input"
+                                    placeholder="Type to search..."
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                />
+                                <button id="searchClearBtn" class="search-box-clear hidden" onclick="clearSearch()" title="Clear search">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button id="searchSubmitBtn" class="search-box-submit" onclick="submitSearch()" title="Search">
+                                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+
+                            <!-- Suggestions dropdown -->
+                            <div class="suggestions-dropdown" id="suggestionsDropdown">
+                                <div class="suggestions-header" id="suggestionsHeader">Suggestions</div>
+                                <ul class="suggestions-list" id="suggestionsList"></ul>
+                            </div>
                         </div>
 
-                        <div class="search-hero-input-wrap">
-                            <i data-lucide="search" class="search-hero-icon" style="width:24px;height:24px;"></i>
-                            <input 
-                                type="text" 
-                                id="searchInput" 
-                                class="search-hero-input"
-                                placeholder="Search by name, skill, company, or location..."
-                                autocomplete="off"
-                                autofocus
-                            />
-                            <button id="searchClearBtn" class="search-hero-clear hidden" onclick="clearSearch()" title="Clear search">
-                                <i data-lucide="x" class="w-4 h-4"></i>
+                        <!-- Quick actions -->
+                        <div class="search-actions" id="searchActions">
+                            <button onclick="applyQuickFilter('developer')" class="search-action-btn">
+                                <i data-lucide="code-2" class="w-4 h-4"></i> Developer
                             </button>
-                        </div>
-
-                        <!-- Quick filters -->
-                        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:24px;position:relative;z-index:1;">
-                            <button onclick="applyQuickFilter('developer')" class="quick-filter">Developer</button>
-                            <button onclick="applyQuickFilter('designer')" class="quick-filter">Designer</button>
-                            <button onclick="applyQuickFilter('python')" class="quick-filter">Python</button>
-                            <button onclick="applyQuickFilter('react')" class="quick-filter">React</button>
-                            <button onclick="applyQuickFilter('remote')" class="quick-filter">Remote</button>
+                            <button onclick="applyQuickFilter('designer')" class="search-action-btn">
+                                <i data-lucide="palette" class="w-4 h-4"></i> Designer
+                            </button>
+                            <button onclick="applyQuickFilter('python')" class="search-action-btn">
+                                <i data-lucide="terminal" class="w-4 h-4"></i> Python
+                            </button>
+                            <button onclick="applyQuickFilter('react')" class="search-action-btn">
+                                <i data-lucide="atom" class="w-4 h-4"></i> React
+                            </button>
+                            <button onclick="applyQuickFilter('remote')" class="search-action-btn">
+                                <i data-lucide="globe" class="w-4 h-4"></i> Remote
+                            </button>
                         </div>
                     </div>
 
                     <!-- ==========================================================
                     RESULTS HEADER
                     ========================================================== -->
-                    <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+                    <div class="flex justify-between items-center mb-4 flex-wrap gap-2" id="resultsHeader" style="display:none;">
                         <h2 id="results-title" class="text-lg font-bold text-gray-900">
                             <span id="results-count">0</span> results
                             <span id="results-query" class="text-sm font-normal text-gray-500"></span>
@@ -932,7 +1082,7 @@
         </div>
 
         <!-- ============================================================
-             BOTTOM NAVIGATION (mobile uniquement)
+             BOTTOM NAV
         ============================================================ -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
             <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
@@ -944,33 +1094,6 @@
     </main>
 
     <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
-
-    <!-- ============================================================
-         STYLE POUR QUICK FILTERS
-    ============================================================ -->
-    <style>
-        .quick-filter {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            color: #475569;
-            font-size: 13px;
-            font-weight: 500;
-            padding: 8px 18px;
-            border-radius: 100px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-family: 'Inter', sans-serif;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-        }
-
-        .quick-filter:hover {
-            background: #0a66c2;
-            color: #ffffff;
-            border-color: #0a66c2;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(10, 102, 194, 0.2);
-        }
-    </style>
 
     <!-- ============================================================
          JAVASCRIPT
@@ -985,8 +1108,93 @@
         let totalPages = 1;
         let currentResults = [];
         let searchTimeout = null;
-        let isInitialLoad = true;
         let sidebarOpen = false;
+        let activeSuggestionIndex = -1;
+        let currentSuggestions = [];
+        let hasSearchBeenSubmitted = false;
+
+        // ============================================================
+        // SUGGESTIONS DATABASE (dans le code, comme demandé)
+        // ============================================================
+        const SUGGESTIONS_DB = [
+            // Developers
+            { label: 'Full Stack Developer', category: 'Role', icon: 'code-2', keywords: ['fullstack', 'full', 'stack', 'developer', 'dev'] },
+            { label: 'Frontend Developer', category: 'Role', icon: 'layout', keywords: ['frontend', 'front', 'react', 'vue', 'angular'] },
+            { label: 'Backend Developer', category: 'Role', icon: 'server', keywords: ['backend', 'back', 'api', 'node', 'django'] },
+            { label: 'Mobile Developer', category: 'Role', icon: 'smartphone', keywords: ['mobile', 'ios', 'android', 'flutter'] },
+            { label: 'DevOps Engineer', category: 'Role', icon: 'git-branch', keywords: ['devops', 'docker', 'kubernetes', 'ci'] },
+            { label: 'Data Scientist', category: 'Role', icon: 'bar-chart-3', keywords: ['data', 'scientist', 'ml', 'ai'] },
+            { label: 'Machine Learning Engineer', category: 'Role', icon: 'brain', keywords: ['machine', 'learning', 'ml', 'ai', 'tensorflow'] },
+            { label: 'Blockchain Developer', category: 'Role', icon: 'link', keywords: ['blockchain', 'web3', 'solidity', 'crypto'] },
+            { label: 'Game Developer', category: 'Role', icon: 'gamepad-2', keywords: ['game', 'unity', 'unreal', 'gamedev'] },
+            { label: 'QA Engineer', category: 'Role', icon: 'shield-check', keywords: ['qa', 'quality', 'tester', 'testing'] },
+            
+            // Designers
+            { label: 'UI Designer', category: 'Design', icon: 'palette', keywords: ['ui', 'designer', 'interface'] },
+            { label: 'UX Designer', category: 'Design', icon: 'users', keywords: ['ux', 'designer', 'experience'] },
+            { label: 'Product Designer', category: 'Design', icon: 'package', keywords: ['product', 'designer'] },
+            { label: 'Graphic Designer', category: 'Design', icon: 'image', keywords: ['graphic', 'designer', 'visual'] },
+            
+            // Technologies
+            { label: 'Python Developer', category: 'Skill', icon: 'terminal', keywords: ['python', 'django', 'flask', 'py'] },
+            { label: 'JavaScript Developer', category: 'Skill', icon: 'code', keywords: ['javascript', 'js', 'node', 'es6'] },
+            { label: 'TypeScript Developer', category: 'Skill', icon: 'file-code', keywords: ['typescript', 'ts'] },
+            { label: 'React Developer', category: 'Skill', icon: 'atom', keywords: ['react', 'reactjs', 'jsx'] },
+            { label: 'Vue.js Developer', category: 'Skill', icon: 'layers', keywords: ['vue', 'vuejs', 'nuxt'] },
+            { label: 'Angular Developer', category: 'Skill', icon: 'hexagon', keywords: ['angular', 'ng'] },
+            { label: 'Node.js Developer', category: 'Skill', icon: 'server', keywords: ['node', 'nodejs', 'express'] },
+            { label: 'Java Developer', category: 'Skill', icon: 'coffee', keywords: ['java', 'spring', 'jvm'] },
+            { label: 'Go Developer', category: 'Skill', icon: 'zap', keywords: ['go', 'golang'] },
+            { label: 'Rust Developer', category: 'Skill', icon: 'shield', keywords: ['rust', 'cargo'] },
+            { label: 'PHP Developer', category: 'Skill', icon: 'code-2', keywords: ['php', 'laravel', 'symfony'] },
+            { label: 'Ruby Developer', category: 'Skill', icon: 'gem', keywords: ['ruby', 'rails'] },
+            { label: 'C++ Developer', category: 'Skill', icon: 'cpu', keywords: ['c++', 'cpp', 'cplusplus'] },
+            { label: 'C# Developer', category: 'Skill', icon: 'hash', keywords: ['c#', 'csharp', 'dotnet', '.net'] },
+            { label: 'Swift Developer', category: 'Skill', icon: 'smartphone', keywords: ['swift', 'ios'] },
+            { label: 'Kotlin Developer', category: 'Skill', icon: 'smartphone', keywords: ['kotlin', 'android'] },
+            
+            // Frameworks
+            { label: 'Django Developer', category: 'Framework', icon: 'server', keywords: ['django', 'python'] },
+            { label: 'Flask Developer', category: 'Framework', icon: 'flask-conical', keywords: ['flask', 'python'] },
+            { label: 'Next.js Developer', category: 'Framework', icon: 'arrow-right', keywords: ['next', 'nextjs'] },
+            { label: 'Spring Boot Developer', category: 'Framework', icon: 'coffee', keywords: ['spring', 'springboot', 'java'] },
+            { label: 'Laravel Developer', category: 'Framework', icon: 'code-2', keywords: ['laravel', 'php'] },
+            
+            // Cloud & Tools
+            { label: 'AWS Engineer', category: 'Cloud', icon: 'cloud', keywords: ['aws', 'amazon', 'cloud'] },
+            { label: 'Azure Engineer', category: 'Cloud', icon: 'cloud', keywords: ['azure', 'microsoft', 'cloud'] },
+            { label: 'Google Cloud Engineer', category: 'Cloud', icon: 'cloud', keywords: ['gcp', 'google', 'cloud'] },
+            { label: 'Docker Engineer', category: 'DevOps', icon: 'box', keywords: ['docker', 'container'] },
+            { label: 'Kubernetes Engineer', category: 'DevOps', icon: 'box', keywords: ['kubernetes', 'k8s'] },
+            
+            // Data & AI
+            { label: 'Data Analyst', category: 'Data', icon: 'bar-chart', keywords: ['data', 'analyst', 'analytics'] },
+            { label: 'Data Engineer', category: 'Data', icon: 'database', keywords: ['data', 'engineer', 'etl'] },
+            { label: 'AI Engineer', category: 'AI', icon: 'brain', keywords: ['ai', 'artificial', 'intelligence'] },
+            { label: 'NLP Engineer', category: 'AI', icon: 'message-square', keywords: ['nlp', 'language', 'natural'] },
+            { label: 'Computer Vision Engineer', category: 'AI', icon: 'eye', keywords: ['vision', 'cv', 'image'] },
+            
+            // Other
+            { label: 'Product Manager', category: 'Role', icon: 'briefcase', keywords: ['product', 'manager', 'pm'] },
+            { label: 'Project Manager', category: 'Role', icon: 'clipboard-list', keywords: ['project', 'manager', 'pm'] },
+            { label: 'Tech Lead', category: 'Role', icon: 'crown', keywords: ['lead', 'tech', 'leader'] },
+            { label: 'CTO', category: 'Role', icon: 'crown', keywords: ['cto', 'chief', 'technology'] },
+            { label: 'Scrum Master', category: 'Role', icon: 'users', keywords: ['scrum', 'agile', 'master'] },
+            { label: 'Remote Worker', category: 'Location', icon: 'globe', keywords: ['remote', 'anywhere', 'worldwide'] },
+            { label: 'Freelancer', category: 'Status', icon: 'briefcase', keywords: ['freelance', 'freelancer', 'independent'] },
+            
+            // Locations
+            { label: 'Paris, France', category: 'Location', icon: 'map-pin', keywords: ['paris', 'france', 'fr'] },
+            { label: 'Lyon, France', category: 'Location', icon: 'map-pin', keywords: ['lyon', 'france', 'fr'] },
+            { label: 'Port-au-Prince, Haiti', category: 'Location', icon: 'map-pin', keywords: ['haiti', 'port', 'prince', 'ht'] },
+            { label: 'San Francisco, USA', category: 'Location', icon: 'map-pin', keywords: ['san', 'francisco', 'usa', 'sf'] },
+            { label: 'New York, USA', category: 'Location', icon: 'map-pin', keywords: ['new', 'york', 'usa', 'ny'] },
+            { label: 'London, UK', category: 'Location', icon: 'map-pin', keywords: ['london', 'uk', 'england'] },
+            { label: 'Berlin, Germany', category: 'Location', icon: 'map-pin', keywords: ['berlin', 'germany', 'de'] },
+            { label: 'Tokyo, Japan', category: 'Location', icon: 'map-pin', keywords: ['tokyo', 'japan', 'jp'] },
+            { label: 'Toronto, Canada', category: 'Location', icon: 'map-pin', keywords: ['toronto', 'canada', 'ca'] },
+            { label: 'Dubai, UAE', category: 'Location', icon: 'map-pin', keywords: ['dubai', 'uae', 'emirates'] },
+        ];
 
         // ============================================================
         // SIDEBAR
@@ -1025,11 +1233,6 @@
             }
         }
 
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
-
-        // ============================================================
-        // LUCIDE
-        // ============================================================
         function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
         function initLucide() { if (window.lucide) lucide.createIcons(); }
 
@@ -1098,13 +1301,160 @@
         }
 
         // ============================================================
-        // QUICK FILTERS
+        // SUGGESTIONS ENGINE
         // ============================================================
+        function getSuggestions(query) {
+            if (!query || query.trim().length === 0) return [];
+            
+            const q = query.toLowerCase().trim();
+            const matches = [];
+            
+            SUGGESTIONS_DB.forEach(item => {
+                const labelLower = item.label.toLowerCase();
+                const categoryLower = item.category.toLowerCase();
+                
+                // Score: 
+                // - Label starts with query: highest
+                // - Label contains query: high
+                // - Keyword starts with query: medium
+                // - Keyword contains query: low
+                let score = 0;
+                
+                if (labelLower.startsWith(q)) score = 100;
+                else if (labelLower.includes(q)) score = 80;
+                else if (item.keywords.some(k => k.startsWith(q))) score = 60;
+                else if (item.keywords.some(k => k.includes(q))) score = 40;
+                else if (categoryLower.includes(q)) score = 20;
+                
+                if (score > 0) {
+                    matches.push({ ...item, score });
+                }
+            });
+            
+            // Sort by score desc
+            matches.sort((a, b) => b.score - a.score);
+            
+            // Return top 10-15
+            return matches.slice(0, 12);
+        }
+
+        function renderSuggestions(query) {
+            const dropdown = document.getElementById('suggestionsDropdown');
+            const list = document.getElementById('suggestionsList');
+            const header = document.getElementById('suggestionsHeader');
+            const container = document.getElementById('searchBoxContainer');
+            
+            currentSuggestions = getSuggestions(query);
+            activeSuggestionIndex = -1;
+            
+            if (currentSuggestions.length === 0) {
+                dropdown.classList.remove('open');
+                container.classList.remove('suggestions-open');
+                return;
+            }
+            
+            header.textContent = `Suggestions for "${query}"`;
+            
+            let html = '';
+            currentSuggestions.forEach((sug, idx) => {
+                // Highlight matching part
+                const labelLower = sug.label.toLowerCase();
+                const q = query.toLowerCase().trim();
+                const matchIdx = labelLower.indexOf(q);
+                let displayLabel = sug.label;
+                if (matchIdx >= 0) {
+                    const before = sug.label.substring(0, matchIdx);
+                    const match = sug.label.substring(matchIdx, matchIdx + q.length);
+                    const after = sug.label.substring(matchIdx + q.length);
+                    displayLabel = `${before}<strong>${match}</strong>${after}`;
+                }
+                
+                html += `
+                    <li class="suggestion-item" data-index="${idx}" onclick="selectSuggestion(${idx})">
+                        <div class="suggestion-icon">
+                            <i data-lucide="${sug.icon}" class="w-4 h-4"></i>
+                        </div>
+                        <div class="suggestion-text">
+                            <div class="suggestion-label">${displayLabel}</div>
+                            <div class="suggestion-category">${sug.category}</div>
+                        </div>
+                        <i data-lucide="arrow-up-right" class="suggestion-arrow w-4 h-4"></i>
+                    </li>
+                `;
+            });
+            
+            list.innerHTML = html;
+            dropdown.classList.add('open');
+            container.classList.add('suggestions-open');
+            setTimeout(initLucide, 50);
+        }
+
+        function selectSuggestion(index) {
+            if (index < 0 || index >= currentSuggestions.length) return;
+            const suggestion = currentSuggestions[index];
+            
+            const input = document.getElementById('searchInput');
+            input.value = suggestion.label;
+            
+            // Close dropdown
+            closeSuggestions();
+            
+            // Trigger search immediately
+            currentPage = 1;
+            hasSearchBeenSubmitted = true;
+            executeSearch();
+        }
+
+        function closeSuggestions() {
+            document.getElementById('suggestionsDropdown').classList.remove('open');
+            document.getElementById('searchBoxContainer').classList.remove('suggestions-open');
+            activeSuggestionIndex = -1;
+        }
+
+        function updateActiveSuggestion(direction) {
+            const items = document.querySelectorAll('.suggestion-item');
+            if (items.length === 0) return;
+            
+            // Remove old active
+            items.forEach(item => item.classList.remove('active'));
+            
+            // Update index
+            activeSuggestionIndex += direction;
+            
+            if (activeSuggestionIndex < 0) activeSuggestionIndex = items.length - 1;
+            if (activeSuggestionIndex >= items.length) activeSuggestionIndex = 0;
+            
+            // Add new active
+            items[activeSuggestionIndex].classList.add('active');
+            items[activeSuggestionIndex].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+
+        // ============================================================
+        // SEARCH ACTIONS
+        // ============================================================
+        function submitSearch() {
+            const input = document.getElementById('searchInput');
+            const query = input.value.trim();
+            
+            if (!query) {
+                showToast('Please type something to search', 'error');
+                input.focus();
+                return;
+            }
+            
+            closeSuggestions();
+            currentPage = 1;
+            hasSearchBeenSubmitted = true;
+            executeSearch();
+        }
+
         function applyQuickFilter(value) {
             const input = document.getElementById('searchInput');
             input.value = value;
             document.getElementById('searchClearBtn').classList.remove('hidden');
+            closeSuggestions();
             currentPage = 1;
+            hasSearchBeenSubmitted = true;
             executeSearch();
         }
 
@@ -1112,9 +1462,28 @@
             const input = document.getElementById('searchInput');
             input.value = '';
             document.getElementById('searchClearBtn').classList.add('hidden');
+            closeSuggestions();
             currentPage = 1;
-            executeSearch();
+            hasSearchBeenSubmitted = false;
+            
+            // Reset UI to hero state
+            resetToHero();
             input.focus();
+        }
+
+        function resetToHero() {
+            // Hide results
+            document.getElementById('results-grid').style.display = 'none';
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('loading-state').style.display = 'none';
+            document.getElementById('pagination-container').style.display = 'none';
+            document.getElementById('resultsHeader').style.display = 'none';
+            
+            // Reset hero
+            document.getElementById('searchHeroTitle').classList.remove('compact');
+            document.getElementById('searchHeroSubtitle').classList.remove('hidden');
+            document.getElementById('searchActions').style.display = 'flex';
+            document.getElementById('searchBoxContainer').classList.remove('focused');
         }
 
         // ============================================================
@@ -1123,7 +1492,7 @@
         async function executeSearch() {
             const query = document.getElementById('searchInput')?.value?.trim() || '';
             
-            // Show/hide clear button
+            // Update clear button
             const clearBtn = document.getElementById('searchClearBtn');
             if (query) clearBtn.classList.remove('hidden');
             else clearBtn.classList.add('hidden');
@@ -1139,6 +1508,15 @@
             const loading = document.getElementById('loading-state');
             const pagination = document.getElementById('pagination-container');
             const status = document.getElementById('search-status');
+            const resultsHeader = document.getElementById('resultsHeader');
+
+            // Update hero: compact + hide subtitle + hide actions
+            document.getElementById('searchHeroTitle').classList.add('compact');
+            document.getElementById('searchHeroSubtitle').classList.add('hidden');
+            document.getElementById('searchActions').style.display = 'none';
+
+            // Show results header
+            resultsHeader.style.display = 'flex';
 
             grid.style.display = 'none';
             empty.style.display = 'none';
@@ -1171,13 +1549,8 @@
                         grid.style.display = 'none';
                         empty.style.display = 'block';
                         pagination.style.display = 'none';
-                        if (query) {
-                            document.querySelector('#empty-state h3').textContent = 'No results found';
-                            document.getElementById('empty-message').textContent = `No profiles match "${query}". Try different keywords.`;
-                        } else {
-                            document.querySelector('#empty-state h3').textContent = 'No profiles available';
-                            document.getElementById('empty-message').textContent = 'Connect with more people to see them here.';
-                        }
+                        document.querySelector('#empty-state h3').textContent = 'No profiles found';
+                        document.getElementById('empty-message').textContent = query ? `No profiles match "${query}". Try different keywords.` : 'Type something to search.';
                     } else {
                         grid.style.display = 'flex';
                         empty.style.display = 'none';
@@ -1414,6 +1787,37 @@
         });
 
         // ============================================================
+        // KEYBOARD NAVIGATION FOR SUGGESTIONS
+        // ============================================================
+        function handleSearchKeydown(e) {
+            const dropdown = document.getElementById('suggestionsDropdown');
+            const isOpen = dropdown.classList.contains('open');
+            
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (isOpen) {
+                    updateActiveSuggestion(1);
+                } else {
+                    // Re-open suggestions if closed
+                    const query = document.getElementById('searchInput').value.trim();
+                    if (query) renderSuggestions(query);
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (isOpen) updateActiveSuggestion(-1);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (isOpen && activeSuggestionIndex >= 0) {
+                    selectSuggestion(activeSuggestionIndex);
+                } else {
+                    submitSearch();
+                }
+            } else if (e.key === 'Escape') {
+                closeSuggestions();
+            }
+        }
+
+        // ============================================================
         // INIT
         // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
@@ -1423,10 +1827,13 @@
             if (queryParam) {
                 document.getElementById('searchInput').value = queryParam;
                 document.getElementById('searchClearBtn').classList.remove('hidden');
+                currentPage = 1;
+                hasSearchBeenSubmitted = true;
+                executeSearch();
+            } else {
+                // Show hero state, no results yet
+                resetToHero();
             }
-            
-            currentPage = 1;
-            executeSearch();
 
             loadSidebarUserInfo();
             loadCredits();
@@ -1441,32 +1848,54 @@
             setTimeout(initLucide, 300);
 
             // ============================================================
-            // INSTANT SEARCH (LIVE) - Déclenché à chaque frappe
+            // SEARCH INPUT EVENTS
             // ============================================================
             const searchInput = document.getElementById('searchInput');
-            
+            const searchBoxContainer = document.getElementById('searchBoxContainer');
+
             searchInput.addEventListener('input', function() {
-                // Debounce léger de 150ms pour ne pas spammer l'API
-                clearTimeout(searchTimeout);
-                searchTimeout = setTimeout(() => {
-                    currentPage = 1;
-                    executeSearch();
-                }, 150);
+                const query = this.value.trim();
+                
+                // Show/hide clear button
+                const clearBtn = document.getElementById('searchClearBtn');
+                if (query) clearBtn.classList.remove('hidden');
+                else clearBtn.classList.add('hidden');
+                
+                // Reset search state if empty
+                if (!query) {
+                    resetToHero();
+                    closeSuggestions();
+                    return;
+                }
+                
+                // Render suggestions immediately on first char
+                renderSuggestions(query);
             });
 
-            searchInput.addEventListener('keydown', function(e) {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    clearTimeout(searchTimeout);
-                    currentPage = 1;
-                    executeSearch();
-                }
-                if (e.key === 'Escape') {
-                    clearSearch();
+            searchInput.addEventListener('focus', function() {
+                searchBoxContainer.classList.add('focused');
+            });
+
+            searchInput.addEventListener('blur', function(e) {
+                searchBoxContainer.classList.remove('focused');
+                // Delay closing suggestions to allow click on suggestion
+                setTimeout(() => {
+                    if (!searchBoxContainer.contains(document.activeElement)) {
+                        closeSuggestions();
+                    }
+                }, 200);
+            });
+
+            searchInput.addEventListener('keydown', handleSearchKeydown);
+
+            // Close suggestions on outside click
+            document.addEventListener('click', function(e) {
+                if (!searchBoxContainer.contains(e.target)) {
+                    closeSuggestions();
                 }
             });
 
-            // Focus automatique
+            // Auto-focus
             setTimeout(() => {
                 searchInput.focus();
             }, 300);
