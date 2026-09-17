@@ -41,23 +41,15 @@
     --border: rgba(255, 255, 255, 0.08);
   }
 
-  /* ============================================================
-     BACKGROUND ANIMATION
-  ============================================================ */
   #branchCanvas {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
     pointer-events: none;
     z-index: 0;
     opacity: 0.3;
   }
 
-  /* ============================================================
-     BASE
-  ============================================================ */
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   html, body {
@@ -86,9 +78,6 @@
 
   main, footer, nav { position: relative; z-index: 1; }
 
-  /* ============================================================
-     SCROLLBARS
-  ============================================================ */
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
@@ -96,9 +85,6 @@
   .custom-scrollbar::-webkit-scrollbar { width: 4px; }
   .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); }
 
-  /* ============================================================
-     NAVBAR
-  ============================================================ */
   nav.top-nav {
     background: transparent;
     backdrop-filter: none;
@@ -120,9 +106,6 @@
   }
   .nav-link:hover, .nav-link.active { color: #ffffff; }
 
-  /* ============================================================
-     MEGA MENU
-  ============================================================ */
   .mega-menu-wrapper { position: relative; }
   .mega-menu {
     position: fixed;
@@ -166,9 +149,6 @@
   }
   .mega-menu-item .menu-desc { font-size: 12px; color: #888; line-height: 1.4; }
 
-  /* ============================================================
-     DOCUMENTATION LAYOUT
-  ============================================================ */
   .doc-layout {
     display: grid;
     grid-template-columns: 280px 1fr 220px;
@@ -188,9 +168,6 @@
     .doc-sidebar { display: none; }
   }
 
-  /* ============================================================
-     SIDEBAR MULTI-NIVEAUX
-  ============================================================ */
   .doc-sidebar {
     position: sticky;
     top: 80px;
@@ -201,10 +178,7 @@
     padding-right: 24px;
   }
 
-  .sidebar-search {
-    position: relative;
-    margin-bottom: 20px;
-  }
+  .sidebar-search { position: relative; margin-bottom: 20px; }
   .sidebar-search input {
     width: 100%;
     padding: 10px 12px 10px 38px;
@@ -216,10 +190,7 @@
     font-family: 'Inter', sans-serif;
   }
   .sidebar-search input::placeholder { color: #666; }
-  .sidebar-search input:focus {
-    outline: none;
-    border-color: rgba(255, 255, 255, 0.3);
-  }
+  .sidebar-search input:focus { outline: none; border-color: rgba(255, 255, 255, 0.3); }
   .sidebar-search i {
     position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
     width: 16px; height: 16px; color: #666;
@@ -294,9 +265,6 @@
   .badge-put { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
   .badge-delete { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
 
-  /* ============================================================
-     DOC CONTENT
-  ============================================================ */
   .doc-content {
     padding: 24px 0;
     min-width: 0;
@@ -377,9 +345,6 @@
     border: 1px solid var(--border);
   }
 
-  /* ============================================================
-     CALLOUTS
-  ============================================================ */
   .callout {
     padding: 16px 20px;
     border-radius: 0;
@@ -401,9 +366,6 @@
   .callout p { margin: 0; color: #d0d0d0; font-size: 14px; line-height: 1.7; }
   .callout strong { color: #ffffff; }
 
-  /* ============================================================
-     ENDPOINT HEADER
-  ============================================================ */
   .endpoint-header {
     display: flex;
     align-items: center;
@@ -453,9 +415,6 @@
     transform: translateY(-1px);
   }
 
-  /* ============================================================
-     CODE BLOCKS WITH TABS
-  ============================================================ */
   .code-block-wrapper {
     margin: 20px 0;
     background: #0d0d0d;
@@ -537,9 +496,6 @@
   .CodeMirror-gutters { background: #0a0a0a !important; border-right: 1px solid var(--border) !important; }
   .CodeMirror-linenumber { color: #444 !important; }
 
-  /* ============================================================
-     PLAYGROUND
-  ============================================================ */
   .playground {
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -653,17 +609,11 @@
     transform: none;
   }
 
-  /* ============================================================
-     METHOD COLORS
-  ============================================================ */
   .method-get { color: #10b981; }
   .method-post { color: #3b82f6; }
   .method-put { color: #f59e0b; }
   .method-delete { color: #ef4444; }
 
-  /* ============================================================
-     TABLE
-  ============================================================ */
   .doc-content table {
     width: 100%;
     border-collapse: collapse;
@@ -691,9 +641,6 @@
   .doc-content tr:last-child td { border-bottom: none; }
   .doc-content tr:hover { background: rgba(255, 255, 255, 0.02); }
 
-  /* ============================================================
-     TOC RIGHT
-  ============================================================ */
   .doc-toc-right {
     position: sticky;
     top: 80px;
@@ -726,9 +673,6 @@
     font-weight: 500;
   }
 
-  /* ============================================================
-     QUICK START CARDS
-  ============================================================ */
   .quick-start-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -777,9 +721,6 @@
     line-height: 1.5;
   }
 
-  /* ============================================================
-     SIDEBAR MOBILE
-  ============================================================ */
   .mobile-sidebar-toggle {
     display: none;
   }
@@ -818,9 +759,6 @@
     }
   }
 
-  /* ============================================================
-     FOOTER
-  ============================================================ */
   .footer-dark {
     background: #050505;
     border-top: 1px solid var(--border);
@@ -828,9 +766,6 @@
   .footer-dark a { transition: color 0.2s ease; }
   .footer-dark h4 { color: #ffffff; }
 
-  /* ============================================================
-     MOBILE MENU NAV
-  ============================================================ */
   #mobile-menu {
     background: rgba(17, 17, 17, 0.98) !important;
     backdrop-filter: blur(20px);
@@ -842,9 +777,6 @@
     color: #ffffff !important;
   }
 
-  /* ============================================================
-     VERSION SELECTOR
-  ============================================================ */
   .version-selector {
     display: inline-flex;
     align-items: center;
@@ -872,9 +804,6 @@
     font-size: 10px;
   }
 
-  /* ============================================================
-     CHANGELOG
-  ============================================================ */
   .changelog-item {
     padding: 20px 0;
     border-bottom: 1px solid var(--border);
@@ -907,12 +836,7 @@
   .changelog-tag.added { background: rgba(16, 185, 129, 0.15); color: #10b981; }
   .changelog-tag.fixed { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
   .changelog-tag.changed { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-  .changelog-tag.removed { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
-  .changelog-tag.security { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; }
 
-  /* ============================================================
-     BREADCRUMB
-  ============================================================ */
   .breadcrumb {
     display: flex;
     align-items: center;
@@ -927,9 +851,6 @@
   .breadcrumb .separator { color: #444; }
   .breadcrumb .current { color: #ffffff; }
 
-  /* ============================================================
-     RESPONSIVE
-  ============================================================ */
   @media (max-width: 768px) {
     .doc-content h1 { font-size: 32px; }
     .doc-content h2 { font-size: 22px; }
@@ -951,9 +872,6 @@
 
 <canvas id="branchCanvas"></canvas>
 
-<!-- ============================================================
-     NAVBAR
-============================================================ -->
 <nav class="top-nav fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300" id="mainNav" style="padding: 10px 0;">
   <div style="max-width: 1600px; margin: 0 auto; padding: 0 24px;" class="flex justify-between items-center w-full">
     
@@ -1053,12 +971,8 @@
   </div>
 </nav>
 
-<!-- ============================================================
-     MAIN
-============================================================ -->
 <main class="pt-24 pb-0 relative z-10 w-full overflow-x-hidden">
 
-  <!-- TOP HEADER -->
   <div style="max-width: 1600px; margin: 0 auto; padding: 32px 24px 0;" class="text-center">
     <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs font-mono uppercase tracking-widest text-gray-400 mb-6 border border-white/10">
       <i data-lucide="code-2" class="w-3 h-3"></i>
@@ -1073,14 +987,8 @@
     </p>
   </div>
 
-  <!-- ============================================================
-       LAYOUT
-  ============================================================ -->
   <div class="doc-layout pt-12 pb-16">
 
-    <!-- ============================================================
-         SIDEBAR MULTI-NIVEAUX
-    ============================================================ -->
     <aside class="doc-sidebar custom-scrollbar" id="docSidebar">
       
       <div class="sidebar-search">
@@ -1109,7 +1017,7 @@
         </div>
         <div class="sidebar-section-body">
           <a href="#api-keys-mgmt" class="sidebar-link">API Keys <span class="badge-method badge-get">GET</span></a>
-          <a href="#endpoint-forge" class="sidebar-link">Forge (Generate) <span class="badge-method badge-post">POST</span></a>
+          <a href="#endpoint-forge" class="sidebar-link">Forge <span class="badge-method badge-post">POST</span></a>
           <a href="#endpoint-chat" class="sidebar-link">Chat <span class="badge-method badge-post">POST</span></a>
           <a href="#endpoint-repos" class="sidebar-link">Repositories <span class="badge-method badge-get">GET</span></a>
           <a href="#endpoint-webhooks" class="sidebar-link">Webhooks</a>
@@ -1181,9 +1089,6 @@
 
     </aside>
 
-    <!-- ============================================================
-         MAIN CONTENT
-    ============================================================ -->
     <div class="doc-content">
 
       <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">
@@ -1199,7 +1104,6 @@
         <span class="current">Getting Started</span>
       </div>
 
-      <!-- INTRODUCTION -->
       <section id="introduction">
         <h1>Introduction</h1>
         <p>
@@ -1240,7 +1144,6 @@
         </div>
       </section>
 
-      <!-- QUICK START -->
       <section id="quick-start">
         <h2>Quick Start in 5 Minutes</h2>
         <p>Follow these steps to make your first API call:</p>
@@ -1349,7 +1252,6 @@ func main() {
         </div>
       </section>
 
-      <!-- AUTHENTICATION -->
       <section id="authentication">
         <h2>Authentication</h2>
         <p>
@@ -1422,13 +1324,11 @@ console.log(data);</textarea>
         </div>
       </section>
 
-      <!-- API REFERENCE -->
       <section id="api-reference">
         <h2>API Reference</h2>
         <p>Complete reference for every endpoint available in the Mindus Forge API.</p>
       </section>
 
-      <!-- API KEYS -->
       <section id="api-keys-mgmt">
         <h3>API Keys Management</h3>
 
@@ -1501,12 +1401,11 @@ console.log(await response.json());</textarea>
 
         <div class="endpoint-header">
           <span class="endpoint-method delete">DELETE</span>
-          <span class="endpoint-path">/api/user/api-keys/{key_id}</span>
+          <span class="endpoint-path">/api/user/api-keys/KEY_ID</span>
           <span class="endpoint-url">Revoke a specific key</span>
         </div>
       </section>
 
-      <!-- FORGE -->
       <section id="endpoint-forge">
         <h3>Forge — Code Generation</h3>
         <p>The Forge endpoint is the core of Mindus Forge. It generates code using AI and optionally pushes it to your Git repository.</p>
@@ -1571,7 +1470,6 @@ console.log(await response.json());</textarea>
         </div>
       </section>
 
-      <!-- CHAT -->
       <section id="endpoint-chat">
         <h3>Chat — Interactive AI</h3>
         <p>Interactive conversations with the AI assistant for code review, debugging, and learning.</p>
@@ -1594,7 +1492,7 @@ console.log(await response.json());</textarea>
 
         <div class="endpoint-header">
           <span class="endpoint-method get">GET</span>
-          <span class="endpoint-path">/api/gemini/chat/history/{id}</span>
+          <span class="endpoint-path">/api/gemini/chat/history/ID</span>
           <span class="endpoint-url">Get conversation history</span>
         </div>
 
@@ -1605,7 +1503,6 @@ console.log(await response.json());</textarea>
         </div>
       </section>
 
-      <!-- REPOSITORIES -->
       <section id="endpoint-repos">
         <h3>Repositories</h3>
 
@@ -1617,7 +1514,7 @@ console.log(await response.json());</textarea>
 
         <div class="endpoint-header">
           <span class="endpoint-method get">GET</span>
-          <span class="endpoint-path">/api/forge/repositories/{id}/structure</span>
+          <span class="endpoint-path">/api/forge/repositories/ID/structure</span>
           <span class="endpoint-url">Get repository file tree</span>
         </div>
 
@@ -1628,7 +1525,6 @@ console.log(await response.json());</textarea>
         </div>
       </section>
 
-      <!-- WEBHOOKS -->
       <section id="endpoint-webhooks">
         <h3>Webhooks</h3>
         <p>Receive real-time notifications when events happen in your account.</p>
@@ -1652,7 +1548,6 @@ console.log(await response.json());</textarea>
         </div>
       </section>
 
-      <!-- PLAYGROUND -->
       <section id="playground">
         <h2>API Playground</h2>
         <p>Test any endpoint directly from your browser. Use your real API key (or a sandbox key) to make live requests.</p>
@@ -1681,7 +1576,7 @@ console.log(await response.json());</textarea>
                 <span>Request Body</span>
                 <span style="color:#666;">JSON</span>
               </div>
-              <textarea id="playgroundBody" class="playground-input" placeholder='{"name": "My key", "scopes": "read,write"}'></textarea>
+              <textarea id="playgroundBody" class="playground-input" placeholder='Enter JSON request body'></textarea>
               <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
                 <input type="password" id="playgroundApiKey" placeholder="Your API key (sk-...)" 
                        style="background:#0a0a0a;border:1px solid var(--border);color:#fff;padding:8px 12px;border-radius:8px;font-family:'Roboto Mono',monospace;font-size:12px;flex:1;min-width:200px;">
@@ -1705,7 +1600,6 @@ console.log(await response.json());</textarea>
         </div>
       </section>
 
-      <!-- GUIDES -->
       <section id="guides">
         <h2>Guides</h2>
         <p>Step-by-step tutorials to help you build real applications with Mindus Forge.</p>
@@ -1739,11 +1633,6 @@ bot.run("DISCORD_BOT_TOKEN")</textarea>
         <h3 id="guide-cicd">CI/CD Integration</h3>
         <p>Automatically generate boilerplate code when new features are requested in your issue tracker.</p>
 
-        <div class="callout callout-info">
-          <i data-lucide="info"></i>
-          <p><strong>Note:</strong> In the GitHub Actions YAML below, <code class="inline-code">${{ secrets.NAME }}</code> is GitHub's own syntax — not Jinja. Make sure this file is rendered as static HTML or wrapped in <code class="inline-code">{% raw %}</code> when using Flask templates.</p>
-        </div>
-
         <div class="code-block-wrapper">
           <button class="copy-code-btn" onclick="copyCode(this)">
             <i data-lucide="copy" class="w-3 h-3"></i> Copy
@@ -1761,31 +1650,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Generate code with Mindus Forge
         env:
-          MINDUS_API_KEY: $SECRETS_MINDUS_API_KEY
-          ISSUE_TITLE: $ISSUE_TITLE
-          REPO_OWNER: $REPO_OWNER
-          REPO_NAME: $REPO_NAME
-          ISSUE_NUMBER: $ISSUE_NUMBER
+          MINDUS_API_KEY: REPLACE_WITH_YOUR_API_KEY
         run: |
           curl -X POST https://api.mindusforge.com/api/forge/execute \
             -H "Authorization: Bearer $MINDUS_API_KEY" \
             -H "Content-Type: application/json" \
-            -d "{
-              \"prompt\": \"$ISSUE_TITLE\",
-              \"platform\": \"github\",
-              \"repository\": {
-                \"owner\": \"$REPO_OWNER\",
-                \"repo\": \"$REPO_NAME\"
-              },
-              \"branch\": \"auto-forge/$ISSUE_NUMBER\"
-            }"</textarea>
+            -d "{\"prompt\": \"Add a new feature\", \"platform\": \"github\"}"</textarea>
+        </div>
+
+        <div class="callout callout-info">
+          <i data-lucide="info"></i>
+          <p><strong>Tip:</strong> For GitHub Actions, store secrets in your repository settings and reference them using the <code class="inline-code">secrets</code> context. You can safely use the <code class="inline-code">$MINDUS_API_KEY</code> variable in your shell commands.</p>
         </div>
       </section>
 
-      <!-- SDKS -->
       <section id="sdks">
         <h2>SDKs & Libraries</h2>
         <p>Official client libraries to speed up your integration.</p>
@@ -1855,7 +1736,6 @@ print(result.files_count, "files generated")</textarea>
         </div>
       </section>
 
-      <!-- ERRORS -->
       <section id="errors">
         <h2>Error Handling</h2>
         <p>The API uses standard HTTP status codes to indicate success or failure.</p>
@@ -1892,7 +1772,6 @@ print(result.files_count, "files generated")</textarea>
         </div>
       </section>
 
-      <!-- RATE LIMITS -->
       <section id="rate-limits">
         <h2>Rate Limits</h2>
         <p>Rate limits are enforced per API key to ensure fair usage.</p>
@@ -1914,7 +1793,6 @@ print(result.files_count, "files generated")</textarea>
         </div>
       </section>
 
-      <!-- FAQ -->
       <section id="faq">
         <h2>Frequently Asked Questions</h2>
 
@@ -1931,7 +1809,6 @@ print(result.files_count, "files generated")</textarea>
         <p>Create a new key, update your applications, then delete the old one. You can have multiple active keys at once for zero-downtime rotation.</p>
       </section>
 
-      <!-- CHANGELOG -->
       <section id="changelog">
         <h2>Changelog</h2>
         <p>Track API changes across versions.</p>
@@ -1963,7 +1840,6 @@ print(result.files_count, "files generated")</textarea>
         </div>
       </section>
 
-      <!-- SUPPORT -->
       <section id="support">
         <h2>Support & Resources</h2>
         <p>We're here to help. Here are your options:</p>
@@ -1989,7 +1865,6 @@ print(result.files_count, "files generated")</textarea>
 
     </div>
 
-    <!-- TOC RIGHT -->
     <aside class="doc-toc-right custom-scrollbar">
       <div class="toc-title">On this page</div>
       <div id="tocContainer"></div>
@@ -1999,9 +1874,6 @@ print(result.files_count, "files generated")</textarea>
 
 </main>
 
-<!-- ============================================================
-     FOOTER
-============================================================ -->
 <footer class="footer-dark">
   <div style="max-width: 1600px; margin: 0 auto; padding: 64px 24px;">
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
@@ -2077,7 +1949,6 @@ print(result.files_count, "files generated")</textarea>
   </div>
 </footer>
 
-{% raw %}
 <script>
 // ============================================================
 // BACKGROUND ANIMATION
@@ -2135,8 +2006,8 @@ print(result.files_count, "files generated")</textarea>
       const midY = (this.y + endY) / 2 + Math.cos(this.sway + this.depth) * 8;
       ctx.quadraticCurveTo(midX + swayX, midY + swayY, endX + swayX, endY + swayY);
       const gradient = ctx.createLinearGradient(this.x, this.y, endX, endY);
-      gradient.addColorStop(0, `rgba(120, 100, 80, ${alpha * 0.6})`);
-      gradient.addColorStop(1, `rgba(255, 255, 255, ${alpha * 0.3})`);
+      gradient.addColorStop(0, 'rgba(120, 100, 80, ' + (alpha * 0.6) + ')');
+      gradient.addColorStop(1, 'rgba(255, 255, 255, ' + (alpha * 0.3) + ')');
       ctx.strokeStyle = gradient;
       ctx.lineWidth = Math.max(0.5, this.width * this.grown);
       ctx.lineCap = 'round';
@@ -2165,7 +2036,7 @@ print(result.files_count, "files generated")</textarea>
     draw(ctx) {
       ctx.beginPath();
       ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+      ctx.fillStyle = 'rgba(255, 255, 255, ' + this.opacity + ')';
       ctx.fill();
     }
   }
@@ -2267,26 +2138,17 @@ document.addEventListener('DOMContentLoaded', function() {
   updateActiveTOC();
 });
 
-// ============================================================
-// SIDEBAR SECTIONS
-// ============================================================
 function toggleSidebarSection(el) {
   el.classList.toggle('collapsed');
   const body = el.nextElementSibling;
   if (body) body.classList.toggle('collapsed');
 }
 
-// ============================================================
-// MOBILE SIDEBAR
-// ============================================================
 function toggleMobileSidebar() {
   const sidebar = document.getElementById('docSidebar');
   sidebar.classList.toggle('mobile-open');
 }
 
-// ============================================================
-// CODE TABS
-// ============================================================
 function switchCodeTab(btn, lang) {
   const wrapper = btn.closest('.code-block-wrapper');
   const tabs = wrapper.querySelectorAll('.code-tab');
@@ -2307,9 +2169,6 @@ function switchCodeTab(btn, lang) {
   });
 }
 
-// ============================================================
-// INIT CODEMIRROR
-// ============================================================
 function initCodeMirror() {
   const codeBlocks = document.querySelectorAll('.code-editor');
   codeBlocks.forEach((textarea) => {
@@ -2348,9 +2207,6 @@ function initCodeMirror() {
   });
 }
 
-// ============================================================
-// COPY CODE
-// ============================================================
 function copyCode(button) {
   const panel = button.closest('.code-panel') || button.closest('.code-block-wrapper');
   const textarea = panel.querySelector('.code-editor');
@@ -2373,9 +2229,6 @@ function copyCode(button) {
 }
 window.copyCode = copyCode;
 
-// ============================================================
-// TOC RIGHT
-// ============================================================
 function buildTOC() {
   const tocContainer = document.getElementById('tocContainer');
   if (!tocContainer) return;
@@ -2432,9 +2285,6 @@ function updateActiveTOC() {
   window.addEventListener('load', update);
 }
 
-// ============================================================
-// PLAYGROUND
-// ============================================================
 function openPlayground(method, path, body) {
   document.getElementById('playgroundMethod').value = method;
   document.getElementById('playgroundPath').value = path;
@@ -2507,9 +2357,6 @@ async function sendPlaygroundRequest() {
   }
 }
 
-// ============================================================
-// SIDEBAR SEARCH
-// ============================================================
 document.addEventListener('DOMContentLoaded', () => {
   const searchInput = document.getElementById('sidebarSearch');
   if (searchInput) {
@@ -2524,15 +2371,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// ============================================================
-// INIT
-// ============================================================
 function initLucide() { if (window.lucide) lucide.createIcons(); }
 window.addEventListener('load', () => { initLucide(); });
 setTimeout(initLucide, 100);
 setTimeout(initLucide, 300);
 </script>
-{% endraw %}
 
 </body>
 </html>
