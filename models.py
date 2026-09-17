@@ -22,24 +22,13 @@ AVEC TABLE GENERATION_TASK POUR LA GESTION DES GÉNÉRATIONS CONTINUES.
                           DANS LE MODÈLE JobOffer + MIGRATION AUTOMATIQUE AU REDÉMARRAGE
 """
 
-import logging
-import os
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
 import uuid
 
-# ============================================================
-# INITIALISATION DU LOGGER (AVANT TOUT USAGE)
-# ============================================================
-logger = logging.getLogger(__name__)
-
 # Initialisation de l'instance SQLAlchemy
 db = SQLAlchemy()
 
-
-# ============================================================
-# MODÈLE: USER
-# ============================================================
 
 class User(db.Model):
     """Modèle utilisateur - Table principale des comptes"""
@@ -77,20 +66,26 @@ class User(db.Model):
     max_tokens = db.Column(db.Integer, default=4096)
     temperature = db.Column(db.Float, default=0.7)
     
-    # Niveau de génération préféré (persistant)
+    # ============================================================
+    # NOUVEAU: Niveau de génération préféré (persistant)
+    # ============================================================
     preferred_generation_level = db.Column(db.String(20), default='fast')
     
-    # Stockage des images en base de données (BYTEA)
-    avatar_data = db.Column(db.LargeBinary, nullable=True)
-    avatar_mime_type = db.Column(db.String(50), nullable=True)
+    # ============================================================
+    # 🆕🆕🆕🆕 STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
+    # ============================================================
+    avatar_data = db.Column(db.LargeBinary, nullable=True)  # Données binaires de l'avatar
+    avatar_mime_type = db.Column(db.String(50), nullable=True)  # image/jpeg, image/png, etc.
     
-    # Colonnes admin
+    # ==================== COLONNES ADMIN ====================
     is_admin = db.Column(db.Boolean, default=False)
     admin_password_hash = db.Column(db.String(255), nullable=True)
     admin_has_set_password = db.Column(db.Boolean, default=False)
     admin_session_created_at = db.Column(db.DateTime, nullable=True)
     
-    # Relations
+    # ============================================================
+    # RELATIONS - AVEC BACKREF CORRIGÉ (plus de conflit)
+    # ============================================================
     api_keys = db.relationship('ApiKey', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     forge_tasks = db.relationship('ForgeTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -99,9 +94,15 @@ class User(db.Model):
     personal_tokens = db.relationship('UserPersonalToken', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     contact_messages = db.relationship('ContactMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     generation_tasks = db.relationship('GenerationTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    
+    # ============================================================
+    # 🆕 RELATION VERS LES LICENCES
+    # ============================================================
     licenses = db.relationship('License', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     
-    # Messagerie directe
+    # ============================================================
+    # 🆕 NOUVELLES RELATIONS POUR LA MESSAGERIE DIRECTE
+    # ============================================================
     direct_conversations_as_p1 = db.relationship(
         'DirectConversation',
         foreign_keys='DirectConversation.participant1_id',
@@ -124,7 +125,9 @@ class User(db.Model):
         cascade='all, delete-orphan'
     )
     
-    # Appels
+    # ============================================================
+    # 🆕🆕 NOUVELLES RELATIONS POUR LES APPELS
+    # ============================================================
     calls_as_caller = db.relationship(
         'CallSession',
         foreign_keys='CallSession.caller_id',
@@ -140,13 +143,17 @@ class User(db.Model):
         cascade='all, delete-orphan'
     )
     
-    # Offres d'emploi
+    # ============================================================
+    # 🆕🆕🆕🆕🆕🆕 NOUVELLES RELATIONS POUR LES OFFRES D'EMPLOI
+    # ============================================================
+    # Offres d'emploi créées par l'utilisateur
     job_offers = db.relationship(
         'JobOffer',
         backref='creator',
         lazy='dynamic',
         cascade='all, delete-orphan'
     )
+    # Candidatures déposées par l'utilisateur
     job_applications = db.relationship(
         'JobApplication',
         backref='candidate',
@@ -154,7 +161,12 @@ class User(db.Model):
         cascade='all, delete-orphan'
     )
     
-    # Profil
+    # ============================================================
+    # ✅ RELATIONS POUR LE PROFIL - CORRIGÉES (UNIQUEMENT ICI)
+    # ============================================================
+    # ✅ La relation 'profile' est maintenant définie UNIQUEMENT via UserProfile.user (backref='profile')
+    # ✅ Plus de conflit de mappers !
+    
     skills = db.relationship('UserSkill', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     experiences = db.relationship('UserExperience', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     educations = db.relationship('UserEducation', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -174,7 +186,7 @@ class User(db.Model):
             'Plateforme': self.platform,
             'ID_Plateforme': self.platform_id,
             'Avatar_URL': self.avatar_url,
-            'Avatar_Data': bool(self.avatar_data),
+            'Avatar_Data': bool(self.avatar_data),  # Indique si l'avatar est stocké en base
             'Profil_URL': self.profile_url,
             'Access_Token': self.access_token,
             'Refresh_Token': self.refresh_token,
@@ -204,10 +216,6 @@ class User(db.Model):
     def __repr__(self):
         return f'<User {self.id}: {self.username or self.email}>'
 
-
-# ============================================================
-# MODÈLE: API KEY
-# ============================================================
 
 class ApiKey(db.Model):
     """Modèle des clés API pour l'authentification externe (utilisateurs)"""
@@ -239,13 +247,41 @@ class ApiKey(db.Model):
         return f'<ApiKey {self.id}: {self.name} (user {self.user_id})>'
 
 
-# ============================================================
-# MODÈLE: CONTACT MESSAGE
-# ============================================================
+# ==================== TABLE CONTACT MESSAGES ====================
 
 class ContactMessage(db.Model):
-    """Table des messages de contact des utilisateurs."""
+    """
+    Table des messages de contact des utilisateurs.
+    Stocke toutes les demandes envoyées via le formulaire de contact.
+    """
     __tablename__ = 'contact_messages'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(255), nullable=False)
+    subject = db.Column(db.String(255), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    
+    # Statut du message: unread, read, replied, archived, spam
+    status = db.Column(db.String(50), default='unread')
+    
+    # ID de l'utilisateur si connecté (sinon NULL)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    
+    # Informations techniques
+    ip_address = db.Column(db.String(45), nullable=True)  # IPv4 ou IPv6
+    user_agent = db.Column(db.Text, nullable=True)
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    read_at = db.Column(db.DateTime, nullable=True)
+    replied_at = db.Column(db.DateTime, nullable=True)
+    
+    # Notes admin (interne)
+    admin_notes = db.Column(db.Text, nullable=True)
+    
+    # Index pour optimiser les recherches
     __table_args__ = (
         db.Index('idx_contact_email', 'email'),
         db.Index('idx_contact_status', 'status'),
@@ -254,21 +290,8 @@ class ContactMessage(db.Model):
         {'extend_existing': True}
     )
     
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(255), nullable=False)
-    email = db.Column(db.String(255), nullable=False)
-    subject = db.Column(db.String(255), nullable=False)
-    message = db.Column(db.Text, nullable=False)
-    status = db.Column(db.String(50), default='unread')
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
-    ip_address = db.Column(db.String(45), nullable=True)
-    user_agent = db.Column(db.Text, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    read_at = db.Column(db.DateTime, nullable=True)
-    replied_at = db.Column(db.DateTime, nullable=True)
-    admin_notes = db.Column(db.Text, nullable=True)
-    
     def to_dict(self):
+        """Convertit l'objet en dictionnaire pour les réponses API"""
         return {
             'id': self.id,
             'name': self.name,
@@ -287,44 +310,50 @@ class ContactMessage(db.Model):
         }
     
     def mark_as_read(self):
+        """Marque le message comme lu"""
         if self.status == 'unread':
             self.status = 'read'
             self.read_at = datetime.utcnow()
     
     def mark_as_replied(self):
+        """Marque le message comme répondu"""
         self.status = 'replied'
         self.replied_at = datetime.utcnow()
     
     def archive(self):
+        """Archive le message"""
         self.status = 'archived'
     
     def mark_as_spam(self):
+        """Marque le message comme spam"""
         self.status = 'spam'
     
     def __repr__(self):
         return f'<ContactMessage {self.id}: {self.name} - {self.subject[:30]}>'
 
 
-# ============================================================
-# MODÈLES: CONFIGURATION DYNAMIQUE DES API
-# ============================================================
+# ==================== TABLES POUR CONFIGURATION DYNAMIQUE DES API ====================
 
 class ApiProvider(db.Model):
-    """Table des fournisseurs d'API (OpenRouter, OpenAI, Anthropic, etc.)"""
+    """
+    Table des fournisseurs d'API (OpenRouter, OpenAI, Anthropic, etc.)
+    Permet à l'admin de configurer dynamiquement les providers LLM.
+    """
     __tablename__ = 'api_providers'
     __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(50), unique=True, nullable=False)
-    display_name = db.Column(db.String(100), nullable=False)
-    base_url = db.Column(db.String(255), nullable=False)
-    default_model = db.Column(db.String(100), nullable=False)
-    is_active = db.Column(db.Boolean, default=True)
-    priority = db.Column(db.Integer, default=10)
+    name = db.Column(db.String(50), unique=True, nullable=False)  # 'openrouter', 'openai', 'anthropic'
+    display_name = db.Column(db.String(100), nullable=False)  # 'OpenRouter', 'OpenAI', 'Claude'
+    base_url = db.Column(db.String(255), nullable=False)  # URL de base de l'API
+    default_model = db.Column(db.String(100), nullable=False)  # Modèle par défaut
+    is_active = db.Column(db.Boolean, default=True)  # Si actif ou non
+    priority = db.Column(db.Integer, default=10)  # Ordre de fallback (1 = prioritaire)
     description = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
+    # Relations
     api_keys = db.relationship('ApiProviderKey', backref='provider', lazy='dynamic', cascade='all, delete-orphan')
     
     def to_dict(self):
@@ -347,21 +376,25 @@ class ApiProvider(db.Model):
 
 
 class ApiProviderKey(db.Model):
-    """Table des clés API chiffrées pour les providers."""
+    """
+    Table des clés API chiffrées pour les providers.
+    Stocke les clés de manière sécurisée (chiffrement AES-256).
+    """
     __tablename__ = 'api_provider_keys'
     __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='CASCADE'), nullable=False)
-    key_encrypted = db.Column(db.Text, nullable=False)
-    key_iv = db.Column(db.String(64), nullable=False)
+    key_encrypted = db.Column(db.Text, nullable=False)  # Clé chiffrée (base64)
+    key_iv = db.Column(db.String(64), nullable=False)  # IV pour déchiffrement (base64)
     is_active = db.Column(db.Boolean, default=True)
-    expires_at = db.Column(db.DateTime, nullable=True)
-    created_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    expires_at = db.Column(db.DateTime, nullable=True)  # Date d'expiration (optionnelle)
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)  # Admin qui a ajouté
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_used = db.Column(db.DateTime, nullable=True)
     usage_count = db.Column(db.Integer, default=0)
     
+    # Relations
     creator = db.relationship('User', foreign_keys=[created_by])
     
     def to_dict(self, include_key=False):
@@ -385,23 +418,29 @@ class ApiProviderKey(db.Model):
 
 
 class ModelFallbackChain(db.Model):
-    """Table pour configurer la chaîne de fallback entre providers."""
+    """
+    Table pour configurer la chaîne de fallback entre providers.
+    Permet de définir l'ordre dans lequel les providers sont essayés.
+    """
     __tablename__ = 'model_fallback_chain'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='CASCADE'), nullable=False)
+    position = db.Column(db.Integer, nullable=False)  # 1 = premier, 2 = second, etc.
+    is_enabled = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relation
+    provider = db.relationship('ApiProvider')
+    
     __table_args__ = (
         db.UniqueConstraint('position', name='unique_fallback_position'),
         db.Index('idx_fallback_position', 'position'),
         db.Index('idx_fallback_provider', 'provider_id'),
         {'extend_existing': True}
     )
-    
-    id = db.Column(db.Integer, primary_key=True)
-    provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='CASCADE'), nullable=False)
-    position = db.Column(db.Integer, nullable=False)
-    is_enabled = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
-    provider = db.relationship('ApiProvider')
     
     def to_dict(self):
         return {
@@ -418,14 +457,11 @@ class ModelFallbackChain(db.Model):
 
 
 class ApiUsageLog(db.Model):
-    """Table pour journaliser les appels API."""
+    """
+    Table pour journaliser les appels API (statistiques, debugging).
+    """
     __tablename__ = 'api_usage_logs'
-    __table_args__ = (
-        db.Index('idx_api_logs_provider', 'provider_id'),
-        db.Index('idx_api_logs_created', 'created_at'),
-        db.Index('idx_api_logs_success', 'success'),
-        {'extend_existing': True}
-    )
+    __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     provider_id = db.Column(db.Integer, db.ForeignKey('api_providers.id', ondelete='SET NULL'), nullable=True)
@@ -436,8 +472,15 @@ class ApiUsageLog(db.Model):
     error_message = db.Column(db.Text, nullable=True)
     tokens_used = db.Column(db.Integer, nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
-    feature = db.Column(db.String(50), nullable=True)
+    feature = db.Column(db.String(50), nullable=True)  # 'chat', 'forge', 'analyze'
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    __table_args__ = (
+        db.Index('idx_api_logs_provider', 'provider_id'),
+        db.Index('idx_api_logs_created', 'created_at'),
+        db.Index('idx_api_logs_success', 'success'),
+        {'extend_existing': True}
+    )
     
     def to_dict(self):
         return {
@@ -456,13 +499,35 @@ class ApiUsageLog(db.Model):
         return f'<ApiUsageLog provider={self.provider_name} success={self.success}>'
 
 
-# ============================================================
-# MODÈLE: NOTIFICATION
-# ============================================================
+# ==================== MODÈLE: NOTIFICATIONS ====================
 
 class Notification(db.Model):
-    """Table des notifications utilisateur."""
+    """
+    Table des notifications utilisateur.
+    Gère toutes les notifications envoyées aux utilisateurs.
+    VERSION CORRIGÉE : Utilisation de 'extra_data' au lieu de 'metadata'.
+    """
     __tablename__ = 'notifications'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    
+    # Type de notification: forge_success, forge_failed, new_contact_message, system, chat_message, job_application, job_status
+    type = db.Column(db.String(50), nullable=False)
+    
+    title = db.Column(db.String(255), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    link = db.Column(db.String(500), nullable=True)
+    extra_data = db.Column(db.JSON, nullable=True, default={})
+    
+    is_read = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    read_at = db.Column(db.DateTime, nullable=True)
+    
+    # Relation avec l'utilisateur
+    user = db.relationship('User', backref=db.backref('user_notifications', lazy='dynamic', cascade='all, delete-orphan'))
+    
     __table_args__ = (
         db.Index('idx_notif_user', 'user_id'),
         db.Index('idx_notif_user_read', 'user_id', 'is_read'),
@@ -471,20 +536,8 @@ class Notification(db.Model):
         {'extend_existing': True}
     )
     
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
-    type = db.Column(db.String(50), nullable=False)
-    title = db.Column(db.String(255), nullable=False)
-    message = db.Column(db.Text, nullable=False)
-    link = db.Column(db.String(500), nullable=True)
-    extra_data = db.Column(db.JSON, nullable=True, default={})
-    is_read = db.Column(db.Boolean, default=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    read_at = db.Column(db.DateTime, nullable=True)
-    
-    user = db.relationship('User', backref=db.backref('user_notifications', lazy='dynamic', cascade='all, delete-orphan'))
-    
     def to_dict(self):
+        """Convertit l'objet en dictionnaire pour les réponses API"""
         return {
             'id': self.id,
             'user_id': self.user_id,
@@ -500,10 +553,13 @@ class Notification(db.Model):
         }
     
     def _get_time_ago(self):
+        """Retourne un texte du type 'il y a 5 minutes'."""
         if not self.created_at:
             return 'Récemment'
+        
         now = datetime.utcnow()
         diff = now - self.created_at
+        
         if diff.days > 30:
             months = diff.days // 30
             return f'il y a {months} mois'
@@ -520,6 +576,7 @@ class Notification(db.Model):
             return 'à l\'instant'
     
     def mark_as_read(self):
+        """Marque la notification comme lue"""
         if not self.is_read:
             self.is_read = True
             self.read_at = datetime.utcnow()
@@ -528,19 +585,12 @@ class Notification(db.Model):
         return f'<Notification {self.id}: {self.type} - {self.title[:30]}>'
 
 
-# ============================================================
-# MODÈLES: CHAT
-# ============================================================
+# ==================== CLASSES EXISTANTES ====================
 
 class ChatSession(db.Model):
-    """Modèle des sessions de chat."""
+    """Modèle des sessions de chat - Table pour grouper les conversations"""
     __tablename__ = 'chat_sessions'
-    __table_args__ = (
-        db.Index('idx_chat_session_user', 'user_id'),
-        db.Index('idx_chat_session_active', 'is_active'),
-        db.Index('idx_chat_session_updated', 'updated_at'),
-        {'extend_existing': True}
-    )
+    __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     session_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
@@ -549,6 +599,13 @@ class ChatSession(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    __table_args__ = (
+        db.Index('idx_chat_session_user', 'user_id'),
+        db.Index('idx_chat_session_active', 'is_active'),
+        db.Index('idx_chat_session_updated', 'updated_at'),
+        {'extend_existing': True}
+    )
     
     def to_dict(self):
         return {
@@ -566,13 +623,9 @@ class ChatSession(db.Model):
 
 
 class ChatMessage(db.Model):
-    """Modèle des messages de chat."""
+    """Modèle des messages de chat"""
     __tablename__ = 'chat_messages'
-    __table_args__ = (
-        db.Index('idx_chat_user_conv', 'user_id', 'conversation_id'),
-        db.Index('idx_chat_timestamp', 'timestamp'),
-        {'extend_existing': True}
-    )
+    __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
@@ -590,6 +643,12 @@ class ChatMessage(db.Model):
     def created_at(self, value):
         self.timestamp = value
     
+    __table_args__ = (
+        db.Index('idx_chat_user_conv', 'user_id', 'conversation_id'),
+        db.Index('idx_chat_timestamp', 'timestamp'),
+        {'extend_existing': True}
+    )
+    
     def to_dict(self):
         return {
             'id': self.id,
@@ -605,19 +664,10 @@ class ChatMessage(db.Model):
         return f'<ChatMessage {self.id}: {self.role} in {self.conversation_id}>'
 
 
-# ============================================================
-# MODÈLE: FORGE TASK
-# ============================================================
-
 class ForgeTask(db.Model):
-    """Modèle pour le suivi des tâches de génération asynchrones."""
+    """Modèle pour le suivi des tâches de génération asynchrones"""
     __tablename__ = 'forge_tasks'
-    __table_args__ = (
-        db.Index('idx_forge_task_user', 'user_id'),
-        db.Index('idx_forge_task_status', 'status'),
-        db.Index('idx_forge_task_created', 'created_at'),
-        {'extend_existing': True}
-    )
+    __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     task_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
@@ -633,6 +683,13 @@ class ForgeTask(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     completed_at = db.Column(db.DateTime, nullable=True)
+    
+    __table_args__ = (
+        db.Index('idx_forge_task_user', 'user_id'),
+        db.Index('idx_forge_task_status', 'status'),
+        db.Index('idx_forge_task_created', 'created_at'),
+        {'extend_existing': True}
+    )
     
     def to_dict(self):
         return {
@@ -656,13 +713,32 @@ class ForgeTask(db.Model):
         return f'<ForgeTask {self.id}: {self.status} - {self.project_name or self.repository_name}>'
 
 
-# ============================================================
-# MODÈLE: SUBSCRIPTION
-# ============================================================
-
 class Subscription(db.Model):
-    """Modèle des abonnements Stripe."""
+    """Modèle des abonnements Stripe"""
     __tablename__ = 'subscriptions'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True)
+    
+    stripe_customer_id = db.Column(db.String(255), nullable=True)
+    stripe_subscription_id = db.Column(db.String(255), nullable=True)
+    
+    plan_type = db.Column(db.String(50), nullable=False, default='free_tier')
+    plan_status = db.Column(db.String(50), nullable=False, default='active')
+    
+    forge_credits = db.Column(db.Integer, nullable=False, default=1)
+    api_calls_count = db.Column(db.Integer, nullable=False, default=0)
+    
+    current_period_start = db.Column(db.DateTime, nullable=True)
+    current_period_end = db.Column(db.DateTime, nullable=True)
+    canceled_at = db.Column(db.DateTime, nullable=True)
+    
+    vip_activated_at = db.Column(db.DateTime, nullable=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
     __table_args__ = (
         db.Index('idx_subscription_user', 'user_id'),
         db.Index('idx_subscription_stripe_customer', 'stripe_customer_id'),
@@ -672,23 +748,8 @@ class Subscription(db.Model):
         {'extend_existing': True}
     )
     
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True)
-    stripe_customer_id = db.Column(db.String(255), nullable=True)
-    stripe_subscription_id = db.Column(db.String(255), nullable=True)
-    plan_type = db.Column(db.String(50), nullable=False, default='free_tier')
-    plan_status = db.Column(db.String(50), nullable=False, default='active')
-    forge_credits = db.Column(db.Integer, nullable=False, default=1)
-    api_calls_count = db.Column(db.Integer, nullable=False, default=0)
-    current_period_start = db.Column(db.DateTime, nullable=True)
-    current_period_end = db.Column(db.DateTime, nullable=True)
-    canceled_at = db.Column(db.DateTime, nullable=True)
-    vip_activated_at = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    
     def to_dict(self):
-        return {
+        result = {
             'id': self.id,
             'user_id': self.user_id,
             'stripe_customer_id': self.stripe_customer_id,
@@ -705,6 +766,7 @@ class Subscription(db.Model):
             'vip_activated_at': self.vip_activated_at.isoformat() if self.vip_activated_at else None,
             'is_vip': self.plan_type.startswith('vip_') if self.plan_type else False
         }
+        return result
     
     def is_active(self) -> bool:
         return self.plan_status == 'active'
@@ -728,13 +790,29 @@ class Subscription(db.Model):
         return f'<Subscription user_id={self.user_id} plan={self.plan_type} status={self.plan_status} credits={self.forge_credits}>'
 
 
-# ============================================================
-# MODÈLE: SHARED REPOSITORY
-# ============================================================
-
 class SharedRepository(db.Model):
-    """Modèle pour les dépôts publics partagés dans l'Explore Hub."""
+    """Modèle pour les dépôts publics partagés dans l'Explore Hub"""
     __tablename__ = 'shared_repositories'
+    __table_args__ = {'extend_existing': True}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    is_official = db.Column(db.Boolean, default=False)
+    
+    repo_name = db.Column(db.String(255), nullable=False)
+    platform = db.Column(db.String(50), nullable=False)
+    html_url = db.Column(db.String(500), nullable=False)
+    clone_url = db.Column(db.String(500), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    tech_stack = db.Column(db.String(255), default='Unknown')
+    files_count = db.Column(db.Integer, default=0)
+    
+    is_indexed_for_ai = db.Column(db.Boolean, default=False)
+    indexed_at = db.Column(db.DateTime, nullable=True)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
     __table_args__ = (
         db.Index('idx_shared_repo_user', 'user_id'),
         db.Index('idx_shared_repo_platform', 'platform'),
@@ -744,21 +822,6 @@ class SharedRepository(db.Model):
         db.UniqueConstraint('repo_name', 'platform', name='unique_repo_platform'),
         {'extend_existing': True}
     )
-    
-    id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
-    is_official = db.Column(db.Boolean, default=False)
-    repo_name = db.Column(db.String(255), nullable=False)
-    platform = db.Column(db.String(50), nullable=False)
-    html_url = db.Column(db.String(500), nullable=False)
-    clone_url = db.Column(db.String(500), nullable=False)
-    description = db.Column(db.Text, nullable=True)
-    tech_stack = db.Column(db.String(255), default='Unknown')
-    files_count = db.Column(db.Integer, default=0)
-    is_indexed_for_ai = db.Column(db.Boolean, default=False)
-    indexed_at = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     def to_dict(self):
         result = {
@@ -790,18 +853,10 @@ class SharedRepository(db.Model):
         return f'<SharedRepository {self.id}: {self.platform}/{self.repo_name} (official={self.is_official})>'
 
 
-# ============================================================
-# MODÈLE: USER PERSONAL TOKEN
-# ============================================================
-
 class UserPersonalToken(db.Model):
-    """Modèle pour les tokens personnels (PAT) des utilisateurs."""
+    """Modèle pour les tokens personnels (PAT) des utilisateurs"""
     __tablename__ = 'user_personal_tokens'
-    __table_args__ = (
-        db.Index('idx_pat_user_platform', 'user_id', 'platform'),
-        db.UniqueConstraint('user_id', 'platform', name='unique_user_platform_pat'),
-        {'extend_existing': True}
-    )
+    __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
@@ -810,6 +865,12 @@ class UserPersonalToken(db.Model):
     scopes = db.Column(db.Text, default='')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_used = db.Column(db.DateTime, nullable=True)
+    
+    __table_args__ = (
+        db.Index('idx_pat_user_platform', 'user_id', 'platform'),
+        db.UniqueConstraint('user_id', 'platform', name='unique_user_platform_pat'),
+        {'extend_existing': True}
+    )
     
     def to_dict(self):
         return {
@@ -827,16 +888,19 @@ class UserPersonalToken(db.Model):
 
 
 # ============================================================
-# MODÈLE: VIP CODE
+# MODÈLE VIP CODE AVEC COLONNE ASSIGNED_EMAIL
 # ============================================================
 
 class VipCode(db.Model):
-    """Modèle pour les codes d'accès VIP."""
+    """
+    Modèle pour les codes d'accès VIP.
+    AVEC COLONNE assigned_email pour associer un code à un utilisateur spécifique.
+    """
     __tablename__ = 'vip_codes'
     __table_args__ = (
         db.Index('idx_vip_code', 'code'),
         db.Index('idx_vip_plan_type', 'plan_type'),
-        db.Index('idx_vip_assigned_email', 'assigned_email'),
+        db.Index('idx_vip_assigned_email', 'assigned_email'),  # NOUVEL INDEX
         {'extend_existing': True}
     )
     
@@ -849,6 +913,12 @@ class VipCode(db.Model):
     last_used_at = db.Column(db.DateTime, nullable=True)
     last_used_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # ============================================================
+    # NOUVEAU: Email de l'utilisateur assigné
+    # Si NULL, le code peut être utilisé par n'importe quel utilisateur
+    # Si renseigné, seul l'utilisateur avec cet email peut l'utiliser
+    # ============================================================
     assigned_email = db.Column(db.String(255), nullable=True)
     
     def is_expired(self) -> bool:
@@ -860,10 +930,15 @@ class VipCode(db.Model):
         return not self.is_expired() and self.used_count < self.max_uses
     
     def is_assigned_to_user(self, user_email: str) -> bool:
+        """
+        Vérifie si le code est assigné à un utilisateur spécifique.
+        - Si assigned_email est None → accessible à tous
+        - Si assigned_email est renseigné → uniquement l'utilisateur correspondant
+        """
         if not self.assigned_email:
-            return True
+            return True  # Pas de restriction
         if not user_email:
-            return False
+            return False  # Pas d'email fourni
         return self.assigned_email.lower() == user_email.lower()
     
     def to_dict(self):
@@ -877,10 +952,10 @@ class VipCode(db.Model):
             'last_used_at': self.last_used_at.isoformat() if self.last_used_at else None,
             'last_used_by': self.last_used_by,
             'created_at': self.created_at.isoformat() if self.created_at else None,
-            'assigned_email': self.assigned_email,
+            'assigned_email': self.assigned_email,  # NOUVEAU
             'is_expired': self.is_expired(),
             'is_usable': self.is_usable(),
-            'is_restricted': self.assigned_email is not None
+            'is_restricted': self.assigned_email is not None  # NOUVEAU
         }
     
     def __repr__(self):
@@ -889,11 +964,16 @@ class VipCode(db.Model):
 
 
 # ============================================================
-# MODÈLE: LICENSE
+# 🆕🆕🆕🆕🆕 NOUVELLE TABLE: LICENSES (APP SUMO / TRIAL)
 # ============================================================
 
 class License(db.Model):
-    """Table pour la gestion des licences de type 'Avis' / 'Trial' (AppSumo)."""
+    """
+    Table pour la gestion des licences de type "Avis" / "Trial" (AppSumo).
+    Les licences n'expirent jamais.
+    Un code de licence ne peut être utilisé que par un seul utilisateur.
+    EXCEPTION: Le Super Admin peut utiliser n'importe quel code, même déjà utilisé.
+    """
     __tablename__ = 'licenses'
     __table_args__ = (
         db.Index('idx_license_code', 'code', unique=True),
@@ -905,35 +985,63 @@ class License(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     code = db.Column(db.String(50), unique=True, nullable=False)
+    
+    # ID de l'utilisateur qui a utilisé cette licence (NULL si non utilisée)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    
+    # Statut: 'unused' ou 'used'
     status = db.Column(db.String(20), default='unused')
+    
+    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    used_at = db.Column(db.DateTime, nullable=True)
+    used_at = db.Column(db.DateTime, nullable=True)  # Date d'utilisation
+    
+    # Plan associé à la licence (vip_solo, vip_pro, vip_enterprise)
+    # Optionnel: permet de pré-assigner un plan à une licence
     assigned_plan = db.Column(db.String(50), nullable=True)
     
+    # ============================================================
+    # RELATION - L'utilisateur est déjà défini via la relation dans User
+    # ============================================================
+    # backref 'user' est défini dans User.licenses
+    
     def is_used(self) -> bool:
+        """Vérifie si la licence a déjà été utilisée."""
         return self.status == 'used'
     
     def is_available(self) -> bool:
+        """Vérifie si la licence est disponible (non utilisée)."""
         return self.status == 'unused'
     
     def use_license(self, user_id: int, plan: str = None) -> bool:
+        """
+        Utilise la licence pour un utilisateur.
+        Retourne True si succès, False si déjà utilisée.
+        """
         if self.is_used():
             return False
+        
         self.user_id = user_id
         self.status = 'used'
         self.used_at = datetime.utcnow()
         if plan:
             self.assigned_plan = plan
+        
         return True
     
     def reset_license(self) -> bool:
+        """
+        Réinitialise la licence (la rend disponible).
+        Utilisé pour le débogage ou l'admin.
+        """
         self.user_id = None
         self.status = 'unused'
         self.used_at = None
+        # On ne reset pas assigned_plan pour garder la trace
         return True
     
     def to_dict(self):
+        """Convertit la licence en dictionnaire pour les réponses API."""
         return {
             'id': self.id,
             'code': self.code,
@@ -951,20 +1059,10 @@ class License(db.Model):
         return f'<License {self.code} ({status_str})>'
 
 
-# ============================================================
-# MODÈLE: AUTHORIZED ADMIN
-# ============================================================
-
 class AuthorizedAdmin(db.Model):
-    """Table des administrateurs autorisés."""
+    """Table des administrateurs autorisés"""
     __tablename__ = 'authorized_admins'
-    __table_args__ = (
-        db.Index('idx_auth_admin_email', 'email'),
-        db.Index('idx_auth_admin_user', 'user_id'),
-        db.Index('idx_auth_admin_active', 'is_active'),
-        db.UniqueConstraint('user_id', name='unique_auth_admin_user'),
-        {'extend_existing': True}
-    )
+    __table_args__ = {'extend_existing': True}
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
@@ -972,6 +1070,14 @@ class AuthorizedAdmin(db.Model):
     added_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     added_at = db.Column(db.DateTime, default=datetime.utcnow)
     is_active = db.Column(db.Boolean, default=True)
+    
+    __table_args__ = (
+        db.Index('idx_auth_admin_email', 'email'),
+        db.Index('idx_auth_admin_user', 'user_id'),
+        db.Index('idx_auth_admin_active', 'is_active'),
+        db.UniqueConstraint('user_id', name='unique_auth_admin_user'),
+        {'extend_existing': True}
+    )
     
     def to_dict(self):
         user = None
@@ -995,11 +1101,14 @@ class AuthorizedAdmin(db.Model):
 
 
 # ============================================================
-# MODÈLE: GENERATION TASK
+# 🆕 NOUVEAU MODÈLE: GENERATION TASK POUR LA FONCTIONNALITÉ "CONTINUER"
 # ============================================================
 
 class GenerationTask(db.Model):
-    """Table pour gérer les tâches de génération de texte par chunks."""
+    """
+    Table pour gérer les tâches de génération de texte par chunks.
+    Permet la pause et la reprise de la génération.
+    """
     __tablename__ = 'generation_tasks'
     __table_args__ = (
         db.Index('idx_generation_user', 'user_id'),
@@ -1010,19 +1119,31 @@ class GenerationTask(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     task_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+    
+    # Relations
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     conversation_id = db.Column(db.String(255), nullable=False)
-    prompt = db.Column(db.Text, nullable=False)
-    generated_text = db.Column(db.Text, nullable=True, default='')
-    chunk_index = db.Column(db.Integer, nullable=False, default=0)
-    total_chunks = db.Column(db.Integer, nullable=True)
-    chunk_size_tokens = db.Column(db.Integer, nullable=False, default=1000)
+    
+    # Contenu de la génération
+    prompt = db.Column(db.Text, nullable=False)                     # Prompt original de l'utilisateur
+    generated_text = db.Column(db.Text, nullable=True, default='')   # Texte déjà généré
+    chunk_index = db.Column(db.Integer, nullable=False, default=0)  # Index du prochain chunk à générer
+    total_chunks = db.Column(db.Integer, nullable=True)             # Nombre total de chunks estimé (optionnel)
+    chunk_size_tokens = db.Column(db.Integer, nullable=False, default=1000)  # 🆕 Taille du chunk en tokens (1000)
+    
+    # Métadonnées de la génération
     model_used = db.Column(db.String(100), nullable=True)
     generation_level = db.Column(db.String(20), nullable=True, default='fast')
     temperature = db.Column(db.Float, nullable=True, default=0.7)
-    max_tokens_total = db.Column(db.Integer, nullable=True)
-    status = db.Column(db.String(50), nullable=False, default='pending')
+    max_tokens_total = db.Column(db.Integer, nullable=True)          # Token max total pour la génération
+    
+    # État de la tâche
+    status = db.Column(db.String(50), nullable=False, default='pending')  # pending, processing, paused, completed, failed, cancelled
+    
+    # Messages d'erreur (optionnel)
     error_message = db.Column(db.Text, nullable=True)
+    
+    # Timestamps
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
     started_at = db.Column(db.DateTime, nullable=True)
@@ -1030,6 +1151,7 @@ class GenerationTask(db.Model):
     completed_at = db.Column(db.DateTime, nullable=True)
     
     def to_dict(self):
+        """Convertit l'objet en dictionnaire pour les réponses API."""
         return {
             'id': self.id,
             'task_uuid': self.task_uuid,
@@ -1059,11 +1181,13 @@ class GenerationTask(db.Model):
 
 
 # ============================================================
-# MODÈLES: MESSAGERIE DIRECTE
+# 🆕🆕 NOUVELLES TABLES POUR LA MESSAGERIE DIRECTE (DM)
 # ============================================================
 
 class DirectConversation(db.Model):
-    """Table représentant une conversation de messagerie directe entre deux utilisateurs."""
+    """
+    Table représentant une conversation de messagerie directe entre deux utilisateurs.
+    """
     __tablename__ = 'direct_conversations'
     __table_args__ = (
         db.Index('idx_dm_conversation_participants', 'participant1_id', 'participant2_id', unique=True),
@@ -1073,17 +1197,24 @@ class DirectConversation(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     conversation_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+
+    # Participants
     participant1_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     participant2_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    # Métadonnées de la conversation
     last_message_preview = db.Column(db.String(255), nullable=True)
     last_message_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Suivi des lectures et suppression (soft-delete)
     participant1_last_read_at = db.Column(db.DateTime, nullable=True)
     participant2_last_read_at = db.Column(db.DateTime, nullable=True)
     participant1_deleted = db.Column(db.Boolean, default=False)
     participant2_deleted = db.Column(db.Boolean, default=False)
 
+    # Relation vers les messages
     messages = db.relationship(
         'DirectMessage',
         backref='conversation',
@@ -1093,20 +1224,25 @@ class DirectConversation(db.Model):
     )
 
     def get_other_participant(self, user_id: int) -> int:
+        """Retourne l'ID de l'autre participant."""
         if self.participant1_id == user_id:
             return self.participant2_id
         return self.participant1_id
 
     def is_participant(self, user_id: int) -> bool:
+        """Vérifie si un utilisateur est participant."""
         return self.participant1_id == user_id or self.participant2_id == user_id
 
     def get_participant_ids(self) -> list:
+        """Retourne la liste des IDs des participants."""
         return [self.participant1_id, self.participant2_id]
 
     def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
         other_id = self.get_other_participant(current_user_id) if current_user_id else self.participant2_id
         other_user = User.query.get(other_id)
 
+        # Déterminer les infos de lecture pour l'utilisateur courant
         if current_user_id == self.participant1_id:
             last_read_at = self.participant1_last_read_at
             deleted = self.participant1_deleted
@@ -1133,6 +1269,7 @@ class DirectConversation(db.Model):
         }
 
     def get_unread_count(self, user_id: int) -> int:
+        """Retourne le nombre de messages non lus pour un utilisateur."""
         if user_id == self.participant1_id:
             last_read = self.participant1_last_read_at
         else:
@@ -1144,6 +1281,7 @@ class DirectConversation(db.Model):
         return query.count()
 
     def mark_as_read(self, user_id: int):
+        """Marque tous les messages comme lus pour un utilisateur."""
         now = datetime.utcnow()
         if user_id == self.participant1_id:
             self.participant1_last_read_at = now
@@ -1156,7 +1294,9 @@ class DirectConversation(db.Model):
 
 
 class DirectMessage(db.Model):
-    """Table représentant un message individuel dans une conversation directe."""
+    """
+    Table représentant un message individuel dans une conversation directe.
+    """
     __tablename__ = 'direct_messages'
     __table_args__ = (
         db.Index('idx_dm_conversation', 'conversation_id'),
@@ -1168,10 +1308,12 @@ class DirectMessage(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     conversation_id = db.Column(db.Integer, db.ForeignKey('direct_conversations.id', ondelete='CASCADE'), nullable=False)
     sender_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
     content = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
 
     def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
         return {
             'id': self.id,
             'sender_id': self.sender_id,
@@ -1186,11 +1328,13 @@ class DirectMessage(db.Model):
 
 
 # ============================================================
-# MODÈLE: CALL SESSION
+# 🆕🆕🆕 NOUVELLE TABLE POUR LES APPELS AUDIO/VIDÉO
 # ============================================================
 
 class CallSession(db.Model):
-    """Table représentant une session d'appel audio/vidéo entre deux utilisateurs."""
+    """
+    Table représentant une session d'appel audio/vidéo entre deux utilisateurs.
+    """
     __tablename__ = 'call_sessions'
     __table_args__ = (
         db.Index('idx_call_session_uuid', 'session_uuid'),
@@ -1203,21 +1347,36 @@ class CallSession(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     session_uuid = db.Column(db.String(36), unique=True, nullable=False, default=lambda: str(uuid.uuid4()))
+
+    # Participants
     caller_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     callee_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    # Statut de l'appel: ringing, active, ended, rejected, missed
     status = db.Column(db.String(20), default='ringing')
+
+    # Type d'appel: audio, video
     call_type = db.Column(db.String(20), default='video')
+
+    # Nom du room WebRTC pour la signalisation
     room_name = db.Column(db.String(255), nullable=True)
+
+    # Métadonnées de l'appel
     started_at = db.Column(db.DateTime, nullable=True)
     ended_at = db.Column(db.DateTime, nullable=True)
     duration_seconds = db.Column(db.Integer, default=0)
+
+    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
+        # Déterminer l'autre participant
         other_id = self.callee_id if current_user_id == self.caller_id else self.caller_id
         other_user = User.query.get(other_id)
 
+        # Calculer la durée si l'appel est terminé
         duration = self.duration_seconds
         if self.status == 'active' and self.started_at:
             duration = int((datetime.utcnow() - self.started_at).total_seconds())
@@ -1245,9 +1404,11 @@ class CallSession(db.Model):
         }
 
     def is_participant(self, user_id: int) -> bool:
+        """Vérifie si un utilisateur est participant à l'appel."""
         return self.caller_id == user_id or self.callee_id == user_id
 
     def get_other_participant(self, user_id: int) -> int:
+        """Retourne l'ID de l'autre participant."""
         if self.caller_id == user_id:
             return self.callee_id
         return self.caller_id
@@ -1257,7 +1418,7 @@ class CallSession(db.Model):
 
 
 # ============================================================
-# MODÈLES: PROFIL UTILISATEUR
+# 🆕🆕🆕🆕 TABLE USER_PROFILES AVEC TOUTES LES COLONNES
 # ============================================================
 
 class UserProfile(db.Model):
@@ -1267,33 +1428,64 @@ class UserProfile(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, unique=True)
-    cover_data = db.Column(db.LargeBinary, nullable=True)
-    cover_mime_type = db.Column(db.String(50), nullable=True)
-    cover_image_url = db.Column(db.Text, nullable=True)
+    
+    # ============================================================
+    # 🆕🆕🆕🆕 STOCKAGE DE LA COUVERTURE EN BASE DE DONNÉES (BYTEA)
+    # ============================================================
+    cover_data = db.Column(db.LargeBinary, nullable=True)  # Données binaires de la couverture
+    cover_mime_type = db.Column(db.String(50), nullable=True)  # image/jpeg, image/png, etc.
+    cover_image_url = db.Column(db.Text, nullable=True)  # Conservé pour compatibilité
+    
+    # Titre professionnel (headline)
     headline = db.Column(db.String(255), nullable=True)
+    
+    # Visibilité du profil
     is_public = db.Column(db.Boolean, default=True)
+    
+    # ============================================================
+    # NOUVELLES COLONNES POUR LA CONFIDENTIALITÉ
+    # ============================================================
     show_email = db.Column(db.Boolean, default=False)
     show_phone = db.Column(db.Boolean, default=False)
     show_status = db.Column(db.Boolean, default=True)
+    
+    # ============================================================
+    # NOUVELLES COLONNES POUR LES NOTIFICATIONS
+    # ============================================================
     notify_profile_views = db.Column(db.Boolean, default=False)
     notify_connections = db.Column(db.Boolean, default=True)
     notify_messages = db.Column(db.Boolean, default=True)
     notify_recommendations = db.Column(db.Boolean, default=False)
+    
+    # ============================================================
+    # NOUVELLES COLONNES POUR LES CONNEXIONS
+    # ============================================================
     connection_privacy = db.Column(db.String(50), default='everyone')
     allow_suggestions = db.Column(db.Boolean, default=True)
+    
+    # Statistiques dénormalisées pour performance
     connections_count = db.Column(db.Integer, default=0)
+    
+    # Dernière activité
     last_active_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
+    # ============================================================
+    # ✅ RELATION UNIQUE - backref 'profile' crée la relation dans User
+    # ✅ PLUS DE CONFLIT DE MAPPER !
+    # ============================================================
     user = db.relationship('User', backref='profile', uselist=False)
     
     def to_dict(self):
+        """Convertit le profil en dictionnaire pour l'API."""
         return {
             'id': self.id,
             'user_id': self.user_id,
             'cover_image_url': self.cover_image_url,
-            'cover_data': bool(self.cover_data),
+            'cover_data': bool(self.cover_data),  # Indique si la couverture est stockée en base
             'headline': self.headline,
             'is_public': self.is_public,
             'show_email': self.show_email,
@@ -1327,8 +1519,11 @@ class UserSkill(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    
     skill_name = db.Column(db.String(100), nullable=False)
     endorsements_count = db.Column(db.Integer, default=0)
+    
+    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -1357,13 +1552,18 @@ class UserExperience(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    
     company = db.Column(db.String(255), nullable=False)
     title = db.Column(db.String(255), nullable=False)
     company_logo_url = db.Column(db.Text, nullable=True)
+    
     start_date = db.Column(db.Date, nullable=False)
-    end_date = db.Column(db.Date, nullable=True)
+    end_date = db.Column(db.Date, nullable=True)  # NULL = actuel
+    
     description = db.Column(db.Text, nullable=True)
     is_current = db.Column(db.Boolean, default=False)
+    
+    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -1397,13 +1597,18 @@ class UserEducation(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    
     school = db.Column(db.String(255), nullable=False)
     degree = db.Column(db.String(255), nullable=True)
     field_of_study = db.Column(db.String(255), nullable=True)
+    
     start_date = db.Column(db.Date, nullable=False)
-    end_date = db.Column(db.Date, nullable=True)
+    end_date = db.Column(db.Date, nullable=True)  # NULL = actuel
+    
     description = db.Column(db.Text, nullable=True)
     is_current = db.Column(db.Boolean, default=False)
+    
+    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -1439,11 +1644,15 @@ class UserRecommendation(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     from_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     to_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    
     content = db.Column(db.Text, nullable=False)
+    
+    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
         from_user = User.query.get(self.from_user_id)
         to_user = User.query.get(self.to_user_id)
         
@@ -1485,12 +1694,17 @@ class UserConnection(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
     connected_user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    
+    # Statut: pending, accepted, blocked
     status = db.Column(db.String(50), default='pending')
+    
+    # Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     accepted_at = db.Column(db.DateTime, nullable=True)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     def to_dict(self, current_user_id: int = None):
+        """Convertit en dictionnaire pour l'API."""
         other_user = User.query.get(self.connected_user_id) if current_user_id == self.user_id else User.query.get(self.user_id)
         
         return {
@@ -1515,7 +1729,7 @@ class UserConnection(db.Model):
 
 
 # ============================================================
-# MODÈLES: OFFRES D'EMPLOI (AVEC COLONNES ADMIN)
+# 🆕🆕🆕🆕🆕🆕 NOUVELLES TABLES POUR LE SYSTÈME D'OFFRES D'EMPLOI
 # ============================================================
 
 class JobOffer(db.Model):
@@ -1532,69 +1746,75 @@ class JobOffer(db.Model):
         db.Index('idx_job_is_active', 'is_active'),
         db.Index('idx_job_created_at', 'created_at'),
         db.Index('idx_job_user', 'user_id'),
-        db.Index('idx_job_admin_status', 'admin_status'),  # 🆕 Index ajouté
+        db.Index('idx_job_admin_status', 'admin_status'),  # 🆕 Index ajouté pour la validation admin
         {'extend_existing': True}
     )
 
     id = db.Column(db.Integer, primary_key=True)
     
-    # Créateur de l'offre (le recruteur)
+    # 🆕 Créateur de l'offre (le recruteur)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
 
-    # Informations Générales
+    # 🆕 Informations Générales
     title = db.Column(db.String(255), nullable=False)
     company_name = db.Column(db.String(255), nullable=False)
     company_logo_url = db.Column(db.Text, nullable=True)
     location = db.Column(db.String(255), nullable=False)
     
-    # Type de contrat et modèle de travail
-    work_model = db.Column(db.String(50), nullable=False, default='On-site')
-    job_type = db.Column(db.String(50), nullable=False, default='Full-time')
+    # 🆕 Type de contrat et modèle de travail
+    work_model = db.Column(db.String(50), nullable=False, default='On-site')  # On-site, Remote, Hybrid
+    job_type = db.Column(db.String(50), nullable=False, default='Full-time')  # Full-time, Part-time, Contract, Internship, Freelance
     
-    # Description et détails
+    # 🆕 Description et détails
     description = db.Column(db.Text, nullable=False)
-    responsibilities = db.Column(db.JSON, nullable=True)
-    requirements = db.Column(db.JSON, nullable=True)
-    benefits = db.Column(db.JSON, nullable=True)
+    responsibilities = db.Column(db.JSON, nullable=True)  # Liste de chaînes de caractères
+    requirements = db.Column(db.JSON, nullable=True)     # Liste de chaînes de caractères
+    benefits = db.Column(db.JSON, nullable=True)         # Liste de chaînes de caractères
     
-    # Rémunération
+    # 🆕 Rémunération
     salary_min = db.Column(db.Numeric(10, 2), nullable=True)
     salary_max = db.Column(db.Numeric(10, 2), nullable=True)
     salary_currency = db.Column(db.String(10), default='USD')
-    salary_visible = db.Column(db.Boolean, default=True)
+    salary_visible = db.Column(db.Boolean, default=True)  # Si le salaire est affiché publiquement
 
-    # Statistiques et statut
+    # 🆕 Statistiques et statut
     is_active = db.Column(db.Boolean, default=True)
-    is_premium = db.Column(db.Boolean, default=False)
+    is_premium = db.Column(db.Boolean, default=False)  # Pour les offres sponsorisées
     views_count = db.Column(db.Integer, default=0)
     applications_count = db.Column(db.Integer, default=0)
 
+    # ============================================================
     # 🆕 COLONNES DE VALIDATION ADMIN (CORRECTION MAJEURE)
+    # ============================================================
     admin_status = db.Column(db.String(20), default='pending')  # 'pending', 'validated', 'rejected'
-    validation_notes = db.Column(db.Text, nullable=True)          # Raison du rejet ou notes
+    validation_notes = db.Column(db.Text, nullable=True)          # Raison du rejet ou notes internes
     validated_at = db.Column(db.DateTime, nullable=True)          # Date de validation/rejet
     validated_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)  # Admin qui a validé
 
-    # Timestamps
+    # 🆕 Timestamps
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    expiry_date = db.Column(db.DateTime, nullable=True)
+    expiry_date = db.Column(db.DateTime, nullable=True)  # Date d'expiration de l'offre
 
-    # Relations
+    # 🆕 Relations
+    # Le créateur de l'offre est géré via backref 'job_offers' dans User
     applications = db.relationship(
         'JobApplication',
         backref='job_offer',
         lazy='dynamic',
         cascade='all, delete-orphan'
     )
+    # 🆕 Relation vers l'admin validateur
     validator = db.relationship('User', foreign_keys=[validated_by])
 
     def to_dict(self, current_user_id: int = None):
         """Convertit l'offre en dictionnaire pour l'API."""
         creator = User.query.get(self.user_id)
         
+        # Compter les candidatures
         applications_count = self.applications.count()
         
+        # Vérifier si l'utilisateur courant a déjà postulé
         has_applied = False
         if current_user_id:
             has_applied = self.applications.filter_by(user_id=current_user_id).first() is not None
@@ -1641,10 +1861,12 @@ class JobOffer(db.Model):
         }
 
     def increment_views(self):
+        """Incrémente le compteur de vues."""
         self.views_count += 1
         db.session.commit()
 
     def increment_applications(self):
+        """Incrémente le compteur de candidatures."""
         self.applications_count += 1
         db.session.commit()
 
@@ -1653,7 +1875,9 @@ class JobOffer(db.Model):
 
 
 class JobApplication(db.Model):
-    """Table représentant une candidature à une offre d'emploi."""
+    """
+    Table représentant une candidature à une offre d'emploi.
+    """
     __tablename__ = 'job_applications'
     __table_args__ = (
         db.Index('idx_application_job', 'job_offer_id'),
@@ -1665,18 +1889,32 @@ class JobApplication(db.Model):
     )
 
     id = db.Column(db.Integer, primary_key=True)
+    
+    # 🆕 Offre et candidat
     job_offer_id = db.Column(db.Integer, db.ForeignKey('job_offers.id', ondelete='CASCADE'), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+
+    # 🆕 Contenu de la candidature
     cover_letter = db.Column(db.Text, nullable=True)
-    status = db.Column(db.String(50), default='pending')
+    status = db.Column(db.String(50), default='pending')  # pending, reviewed, shortlisted, rejected, hired
+    
+    # 🆕 Notes du recruteur (privé)
     recruiter_notes = db.Column(db.Text, nullable=True)
+
+    # 🆕 Timestamps
     applied_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    # 🆕 Relations
+    # Le candidat est géré via backref 'job_applications' dans User
+    # L'offre est gérée via backref 'applications' dans JobOffer
+
     def to_dict(self, current_user_id: int = None):
+        """Convertit la candidature en dictionnaire pour l'API."""
         candidate = User.query.get(self.user_id)
         job_offer = JobOffer.query.get(self.job_offer_id)
         
+        # Vérifier si l'utilisateur courant est le recruteur de l'offre
         is_recruiter = current_user_id and job_offer and job_offer.user_id == current_user_id
         
         return {
@@ -1685,7 +1923,7 @@ class JobApplication(db.Model):
             'user_id': self.user_id,
             'cover_letter': self.cover_letter,
             'status': self.status,
-            'recruiter_notes': self.recruiter_notes if is_recruiter else None,
+            'recruiter_notes': self.recruiter_notes if is_recruiter else None,  # Caché aux candidats
             'applied_at': self.applied_at.isoformat() if self.applied_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None,
             'is_recruiter': is_recruiter,
@@ -1705,6 +1943,7 @@ class JobApplication(db.Model):
         }
 
     def update_status(self, new_status: str, recruiter_notes: str = None) -> bool:
+        """Met à jour le statut de la candidature."""
         allowed_statuses = ['pending', 'reviewed', 'shortlisted', 'rejected', 'hired']
         if new_status not in allowed_statuses:
             return False
@@ -1720,9 +1959,7 @@ class JobApplication(db.Model):
         return f'<JobApplication {self.id}: user {self.user_id} -> job {self.job_offer_id} ({self.status})>'
 
 
-# ============================================================
-# MIGRATIONS AUTOMATIQUES AU DÉMARRAGE
-# ============================================================
+# ==================== MIGRATIONS AUTOMATIQUES ====================
 
 def run_migrations():
     """
@@ -1731,17 +1968,19 @@ def run_migrations():
     ✅ S'EXÉCUTE À CHAQUE REDÉMARRAGE DE RENDER (idempotente)
     """
     try:
+        import os
         from sqlalchemy import text, inspect
         
         inspector = inspect(db.engine)
         tables = inspector.get_table_names()
         
+        logger = logging.getLogger(__name__)
         logger.info("=" * 60)
         logger.info("🔄 DÉMARRAGE DES MIGRATIONS AUTOMATIQUES")
         logger.info("=" * 60)
         
         # ============================================================
-        # MIGRATION: Table licenses
+        # 🆕🆕🆕🆕🆕 MIGRATION: Créer la table licenses
         # ============================================================
         if 'licenses' not in tables:
             logger.info("🔄 Migration: Création de la table 'licenses'...")
@@ -1766,7 +2005,7 @@ def run_migrations():
             logger.info("✅ Table 'licenses' déjà présente")
         
         # ============================================================
-        # MIGRATION: Table job_offers (avec colonnes admin)
+        # 🆕🆕🆕🆕🆕🆕 MIGRATION: Créer la table job_offers (avec colonnes admin)
         # ============================================================
         if 'job_offers' not in tables:
             logger.info("🔄 Migration: Création de la table 'job_offers' (avec colonnes admin)...")
@@ -1877,7 +2116,7 @@ def run_migrations():
             logger.info("   ✅ Index 'idx_job_admin_status' vérifié")
         
         # ============================================================
-        # MIGRATION: Table job_applications
+        # 🆕🆕🆕🆕🆕🆕 MIGRATION: Créer la table job_applications
         # ============================================================
         if 'job_applications' not in tables:
             logger.info("🔄 Migration: Création de la table 'job_applications'...")
@@ -1904,35 +2143,33 @@ def run_migrations():
             logger.info("✅ Table 'job_applications' déjà présente")
         
         # ============================================================
-        # AUTRES MIGRATIONS POUR LES TABLES EXISTANTES
+        # MIGRATIONS POUR LA TABLE USERS (COLONNES MANQUANTES)
         # ============================================================
         if 'users' in tables:
             columns = [col['name'] for col in inspector.get_columns('users')]
             
-            # Colonne preferred_generation_level
             if 'preferred_generation_level' not in columns:
                 logger.info("🔄 Migration: Ajout de 'preferred_generation_level' à users...")
                 db.session.execute(text(
                     "ALTER TABLE users ADD COLUMN preferred_generation_level VARCHAR(20) DEFAULT 'fast';"
                 ))
                 db.session.commit()
-                logger.info("✅ Colonne 'preferred_generation_level' ajoutée")
+                logger.info("✅ Colonne 'preferred_generation_level' ajoutée à users")
             
-            # Colonnes avatar_data et avatar_mime_type
             if 'avatar_data' not in columns:
                 logger.info("🔄 Migration: Ajout de 'avatar_data' à users...")
                 db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_data BYTEA;"))
                 db.session.commit()
-                logger.info("✅ Colonne 'avatar_data' ajoutée")
+                logger.info("✅ Colonne 'avatar_data' ajoutée à users")
             
             if 'avatar_mime_type' not in columns:
                 logger.info("🔄 Migration: Ajout de 'avatar_mime_type' à users...")
                 db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_mime_type VARCHAR(50);"))
                 db.session.commit()
-                logger.info("✅ Colonne 'avatar_mime_type' ajoutée")
+                logger.info("✅ Colonne 'avatar_mime_type' ajoutée à users")
         
         # ============================================================
-        # MIGRATIONS POUR user_profiles
+        # MIGRATIONS POUR LA TABLE USER_PROFILES (COLONNES MANQUANTES)
         # ============================================================
         if 'user_profiles' in tables:
             columns = [col['name'] for col in inspector.get_columns('user_profiles')]
@@ -1941,24 +2178,30 @@ def run_migrations():
                 logger.info("🔄 Migration: Ajout de 'cover_data' à user_profiles...")
                 db.session.execute(text("ALTER TABLE user_profiles ADD COLUMN cover_data BYTEA;"))
                 db.session.commit()
-                logger.info("✅ Colonne 'cover_data' ajoutée")
+                logger.info("✅ Colonne 'cover_data' ajoutée à user_profiles")
             
             if 'cover_mime_type' not in columns:
                 logger.info("🔄 Migration: Ajout de 'cover_mime_type' à user_profiles...")
                 db.session.execute(text("ALTER TABLE user_profiles ADD COLUMN cover_mime_type VARCHAR(50);"))
                 db.session.commit()
-                logger.info("✅ Colonne 'cover_mime_type' ajoutée")
+                logger.info("✅ Colonne 'cover_mime_type' ajoutée à user_profiles")
         
         logger.info("=" * 60)
         logger.info("✅ TOUTES LES MIGRATIONS SONT TERMINÉES")
         logger.info("=" * 60)
         
     except Exception as e:
-        logger.error(f"❌ ERREUR LORS DES MIGRATIONS: {e}")
+        logger = logging.getLogger(__name__)
+        logger.warning(f"⚠️ Erreur lors des migrations: {e}")
         import traceback
         traceback.print_exc()
-        # Ne pas lever l'exception pour ne pas bloquer le démarrage
         try:
             db.session.rollback()
         except:
             pass
+
+
+# Import pour les logs dans les migrations
+import logging
+logger = logging.getLogger(__name__)
+import os
