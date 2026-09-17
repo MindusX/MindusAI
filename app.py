@@ -1532,5 +1532,85 @@ logger.info("   - Tous les appels API sont loggés")
 logger.info("   - Les erreurs sont affichées avec traceback complet")
 logger.info("=" * 80)
 
+# ============================================================
+# 🆕🆕🆕 NOUVELLE MIGRATION: Créer la table job_media
+# ============================================================
+try:
+    inspector = inspect(db.engine)
+    tables = inspector.get_table_names()
+    
+    if 'job_media' not in tables:
+        logger.info("🔄 Migration: Création de la table 'job_media'...")
+        db.session.execute(text("""
+            CREATE TABLE IF NOT EXISTS job_media (
+                id SERIAL PRIMARY KEY,
+                job_offer_id INTEGER NOT NULL REFERENCES job_offers(id) ON DELETE CASCADE,
+                media_type VARCHAR(50) NOT NULL,
+                image_data BYTEA,
+                image_mime_type VARCHAR(50),
+                external_url TEXT,
+                caption VARCHAR(255),
+                alt_text VARCHAR(255),
+                display_order INTEGER DEFAULT 0,
+                video_url TEXT,
+                video_thumbnail_url TEXT,
+                file_size INTEGER,
+                created_at TIMESTAMP DEFAULT NOW()
+            );
+            CREATE INDEX IF NOT EXISTS idx_job_media_job ON job_media(job_offer_id);
+            CREATE INDEX IF NOT EXISTS idx_job_media_type ON job_media(media_type);
+            CREATE INDEX IF NOT EXISTS idx_job_media_order ON job_media(display_order);
+        """))
+        db.session.commit()
+        logger.info("✅ Table 'job_media' créée avec succès")
+    else:
+        logger.info("✅ Table 'job_media' déjà présente")
+        
+except Exception as migrate_error:
+    logger.error(f"❌ Erreur migration job_media: {migrate_error}")
+    import traceback
+    traceback.print_exc()
+
+# ============================================================
+# 🆕🆕🆕 NOUVELLE MIGRATION: Ajouter les colonnes branding à job_offers
+# ============================================================
+try:
+    inspector = inspect(db.engine)
+    if 'job_offers' in inspector.get_table_names():
+        columns = [col['name'] for col in inspector.get_columns('job_offers')]
+        
+        branding_columns = {
+            'brand_color': "VARCHAR(20) DEFAULT '#0a66c2'",
+            'brand_secondary_color': "VARCHAR(20) DEFAULT '#f3f4f6'",
+            'company_tagline': "VARCHAR(255)",
+            'company_website': "VARCHAR(255)",
+            'company_size': "VARCHAR(50)",
+            'company_founded': "INTEGER",
+            'company_industry': "VARCHAR(100)",
+            'about_company': "TEXT",
+            'team_members': "JSONB",
+            'culture_values': "JSONB",
+            'faq': "JSONB",
+            'video_url': "TEXT",
+            'show_company_info': "BOOLEAN DEFAULT TRUE",
+            'show_team': "BOOLEAN DEFAULT FALSE",
+            'show_gallery': "BOOLEAN DEFAULT FALSE",
+            'show_video': "BOOLEAN DEFAULT FALSE",
+            'show_faq': "BOOLEAN DEFAULT FALSE",
+            'custom_css': "TEXT"
+        }
+        
+        for col_name, col_type in branding_columns.items():
+            if col_name not in columns:
+                logger.info(f"🔄 Migration: Ajout de la colonne '{col_name}' à job_offers...")
+                db.session.execute(text(f"ALTER TABLE job_offers ADD COLUMN {col_name} {col_type};"))
+                db.session.commit()
+                logger.info(f"✅ Colonne '{col_name}' ajoutée")
+                
+except Exception as migrate_error:
+    logger.error(f"❌ Erreur migration branding job_offers: {migrate_error}")
+    import traceback
+    traceback.print_exc()
+    
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=False)
