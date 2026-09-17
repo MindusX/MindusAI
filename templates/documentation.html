@@ -2,15 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-  <title>API Documentation · Mindus Forge</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+  <title>Documentation · Mindus Forge</title>
   <meta name="description" content="Complete API documentation for Mindus Forge - Authentication, endpoints, code generation, and more">
   
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   
-  <!-- CodeMirror CSS & JS -->
+  <!-- CodeMirror -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
@@ -18,522 +20,1581 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/shell/shell.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/go/go.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/ruby/ruby.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/php/php.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/rust/rust.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/yaml/yaml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
   
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+  :root {
+    --bg-dark: #0a0a0a;
+    --bg-sidebar: #0d0d0d;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+    --accent: #ffffff;
+    --border: rgba(255, 255, 255, 0.08);
+  }
 
-    html, body {
-      max-width: 100%;
-      overflow-x: hidden;
-      min-height: 100vh;
-    }
+  /* ============================================================
+     BACKGROUND ANIMATION
+  ============================================================ */
+  #branchCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.3;
+  }
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-      min-height: 100vh;
-      width: 100%;
-      overflow-x: hidden;
-      position: relative;
-    }
+  /* ============================================================
+     BASE
+  ============================================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.35;
-      pointer-events: none;
-      z-index: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    }
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+  }
 
-    body::after {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-      background-image: 
-        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-    }
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-primary);
+    background: var(--bg-dark);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
 
-    .content-wrapper {
-      position: relative;
-      z-index: 1;
-    }
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
 
-    .max-w-7xl {
-      max-width: 1280px;
-      width: 100%;
-      margin-left: auto;
-      margin-right: auto;
-      padding-left: 20px;
-      padding-right: 20px;
-    }
+  main, footer, nav { position: relative; z-index: 1; }
 
-    .max-w-4xl {
-      max-width: 896px;
-      margin-left: auto;
-      margin-right: auto;
-    }
+  /* ============================================================
+     SCROLLBARS
+  ============================================================ */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+  .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); }
 
-    .section-title {
-      font-size: clamp(2rem, 8vw, 3.5rem);
-      line-height: 1.1;
-      letter-spacing: -0.02em;
-    }
+  /* ============================================================
+     NAVBAR
+  ============================================================ */
+  nav.top-nav {
+    background: transparent;
+    backdrop-filter: none;
+    transition: all 0.3s ease;
+  }
+  nav.top-nav.scrolled {
+    background: rgba(10, 10, 10, 0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
 
-    /* Navigation styles */
-    nav {
-      background: transparent !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-      border-bottom: none !important;
-      box-shadow: none !important;
-      transition: backdrop-filter 0.3s ease, background 0.3s ease;
-    }
-    
-    nav.scrolled {
-      background: rgba(255, 255, 255, 0.7) !important;
-      backdrop-filter: blur(10px) !important;
-      -webkit-backdrop-filter: blur(10px) !important;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
-    
-    #mobile-menu {
-      background: rgba(255, 255, 255, 0.95) !important;
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
+  .nav-link {
+    color: #a1a1a1;
+    transition: color 0.2s ease;
+    font-weight: 500;
+    font-size: 14px;
+    position: relative;
+    padding: 6px 0;
+  }
+  .nav-link:hover, .nav-link.active { color: #ffffff; }
 
-    .text-gradient-modern {
-      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
+  /* ============================================================
+     MEGA MENU
+  ============================================================ */
+  .mega-menu-wrapper { position: relative; }
+  .mega-menu {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    width: min(720px, 90vw);
+    background: rgba(17, 17, 17, 0.98);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.7);
+    opacity: 0; visibility: hidden;
+    transition: all 0.2s ease;
+    z-index: 60;
+    pointer-events: none;
+  }
+  .mega-menu.open {
+    opacity: 1; visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
+  .mega-menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .mega-menu-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px; border-radius: 12px;
+    transition: all 0.2s ease;
+    cursor: pointer; text-decoration: none; color: inherit;
+  }
+  .mega-menu-item:hover { background: rgba(255, 255, 255, 0.04); }
+  .mega-menu-item .menu-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; color: #ffffff;
+  }
+  .mega-menu-item .menu-title {
+    font-weight: 600; font-size: 14px; color: #ffffff; margin-bottom: 2px;
+  }
+  .mega-menu-item .menu-desc { font-size: 12px; color: #888; line-height: 1.4; }
 
-    .logo-img {
-      height: 40px;
-      width: auto;
-      display: block;
-    }
+  /* ============================================================
+     DOCUMENTATION LAYOUT
+  ============================================================ */
+  .doc-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr 220px;
+    gap: 40px;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
 
-    /* Documentation text styles - same as terme.html */
-    .doc-text p {
-      margin-bottom: 1.2rem;
-      line-height: 1.7;
-      color: #334155;
-      font-size: 1rem;
-    }
-    
-    .doc-text h2 {
-      font-size: 1.8rem;
-      font-weight: 700;
-      margin-top: 2.5rem;
-      margin-bottom: 1rem;
-      color: #0f172a;
-    }
-    
-    .doc-text h3 {
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin-top: 2rem;
-      margin-bottom: 0.75rem;
-      color: #0f172a;
-    }
-    
-    .doc-text h4 {
-      font-size: 1.2rem;
-      font-weight: 600;
-      margin-top: 1.5rem;
-      margin-bottom: 0.5rem;
-      color: #1e293b;
-    }
-    
-    .doc-text ul, .doc-text ol {
-      margin-bottom: 1.5rem;
-      padding-left: 1.8rem;
-      color: #334155;
-    }
-    
-    .doc-text li {
-      margin-bottom: 0.5rem;
-    }
-    
-    .doc-text hr {
-      margin: 2rem 0;
-      border-color: #e2e8f0;
-    }
+  @media (max-width: 1280px) {
+    .doc-layout { grid-template-columns: 260px 1fr; }
+    .doc-toc-right { display: none; }
+  }
 
-    .doc-text table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 1.5rem 0;
-    }
-    
-    .doc-text th,
-    .doc-text td {
-      padding: 0.75rem;
-      text-align: left;
-      border-bottom: 1px solid #e2e8f0;
-    }
-    
-    .doc-text th {
-      background: #f8fafc;
-      font-weight: 600;
-      color: #1e293b;
-    }
+  @media (max-width: 1024px) {
+    .doc-layout { grid-template-columns: 1fr; }
+    .doc-sidebar { display: none; }
+  }
 
-    /* Endpoint styles */
-    .endpoint {
-      background: #f8fafc;
-      border-left: 4px solid #3b82f6;
-      padding: 1rem;
-      margin: 1.5rem 0;
-      font-family: 'Roboto Mono', monospace;
-      border-radius: 8px;
-    }
-    
-    .method-get { border-left-color: #10b981; }
-    .method-post { border-left-color: #3b82f6; }
-    .method-put { border-left-color: #f59e0b; }
-    .method-delete { border-left-color: #ef4444; }
+  /* ============================================================
+     SIDEBAR MULTI-NIVEAUX
+  ============================================================ */
+  .doc-sidebar {
+    position: sticky;
+    top: 80px;
+    height: calc(100vh - 100px);
+    overflow-y: auto;
+    padding: 24px 0;
+    border-right: 1px solid var(--border);
+    padding-right: 24px;
+  }
 
-    .inline-code {
-      background: #f1f5f9;
-      color: #1e293b;
-      font-family: 'Roboto Mono', monospace;
-      font-size: 0.85rem;
-      padding: 0.2rem 0.4rem;
-      border-radius: 6px;
-    }
+  .sidebar-search {
+    position: relative;
+    margin-bottom: 20px;
+  }
+  .sidebar-search input {
+    width: 100%;
+    padding: 10px 12px 10px 38px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: #ffffff;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+  }
+  .sidebar-search input::placeholder { color: #666; }
+  .sidebar-search input:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+  .sidebar-search i {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 16px; height: 16px; color: #666;
+  }
 
-    /* CodeMirror wrapper styles */
-    .code-block-wrapper {
-      position: relative;
-      margin: 1.5rem 0;
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    }
-    
-    .code-header {
-      background: #1e293b;
-      padding: 0.5rem 1rem;
+  .sidebar-section {
+    margin-bottom: 20px;
+  }
+  .sidebar-section-title {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px;
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #888;
+    cursor: pointer;
+    user-select: none;
+    border-radius: 8px;
+    transition: background 0.2s;
+  }
+  .sidebar-section-title:hover { background: rgba(255, 255, 255, 0.03); }
+  .sidebar-section-title .chevron {
+    margin-left: auto;
+    transition: transform 0.25s ease;
+    width: 12px; height: 12px;
+  }
+  .sidebar-section-title.collapsed .chevron { transform: rotate(-90deg); }
+  .sidebar-section-body {
+    display: flex; flex-direction: column;
+    max-height: 1000px;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+  .sidebar-section-body.collapsed { max-height: 0; }
+
+  .sidebar-link {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px 8px 24px;
+    font-size: 13px;
+    color: #a1a1a1;
+    text-decoration: none;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+    position: relative;
+  }
+  .sidebar-link:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .sidebar-link.active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
+    font-weight: 500;
+  }
+  .sidebar-link.active::before {
+    content: '';
+    position: absolute;
+    left: 8px; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 16px;
+    background: #ffffff;
+    border-radius: 3px;
+  }
+  .sidebar-link .badge-method {
+    margin-left: auto;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'Roboto Mono', monospace;
+  }
+  .badge-get { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+  .badge-post { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+  .badge-put { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+  .badge-delete { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+  /* ============================================================
+     DOC CONTENT
+  ============================================================ */
+  .doc-content {
+    padding: 24px 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .doc-content h1 {
+    font-size: 42px;
+    font-weight: 900;
+    line-height: 1.1;
+    color: #ffffff;
+    letter-spacing: -1.5px;
+    margin-bottom: 16px;
+  }
+
+  .doc-content h2 {
+    font-size: 28px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+    margin-top: 56px;
+    margin-bottom: 20px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .doc-content h2:first-child { border-top: none; margin-top: 0; padding-top: 0; }
+
+  .doc-content h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 36px;
+    margin-bottom: 16px;
+  }
+
+  .doc-content h4 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 24px;
+    margin-bottom: 12px;
+  }
+
+  .doc-content p {
+    color: #b0b0b0;
+    font-size: 15px;
+    line-height: 1.75;
+    margin-bottom: 16px;
+  }
+
+  .doc-content ul, .doc-content ol {
+    margin: 16px 0 16px 24px;
+    color: #b0b0b0;
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  .doc-content li { margin-bottom: 8px; }
+
+  .doc-content a {
+    color: #ffffff;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.3);
+    transition: text-decoration-color 0.2s;
+  }
+  .doc-content a:hover { text-decoration-color: #ffffff; }
+
+  .doc-content strong { color: #ffffff; font-weight: 700; }
+
+  .doc-content code.inline-code {
+    background: rgba(255, 255, 255, 0.06);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 13px;
+    color: #ffffff;
+    border: 1px solid var(--border);
+  }
+
+  /* ============================================================
+     CALLOUTS
+  ============================================================ */
+  .callout {
+    padding: 16px 20px;
+    border-radius: 0;
+    margin: 20px 0;
+    border-left: 3px solid;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .callout-info {
+    background: rgba(59, 130, 246, 0.08);
+    border-color: #3b82f6;
+  }
+  .callout-warning {
+    background: rgba(245, 158, 11, 0.08);
+    border-color: #f59e0b;
+  }
+  .callout-success {
+    background: rgba(16, 185, 129, 0.08);
+    border-color: #10b981;
+  }
+  .callout-danger {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: #ef4444;
+  }
+  .callout i { flex-shrink: 0; width: 20px; height: 20px; margin-top: 2px; }
+  .callout-info i { color: #3b82f6; }
+  .callout-warning i { color: #f59e0b; }
+  .callout-success i { color: #10b981; }
+  .callout-danger i { color: #ef4444; }
+  .callout p { margin: 0; color: #d0d0d0; font-size: 14px; line-height: 1.7; }
+  .callout strong { color: #ffffff; }
+
+  /* ============================================================
+     ENDPOINT HEADER
+  ============================================================ */
+  .endpoint-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    margin: 20px 0;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 14px;
+    overflow-x: auto;
+  }
+  .endpoint-method {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .endpoint-method.get { background: #10b981; color: #ffffff; }
+  .endpoint-method.post { background: #3b82f6; color: #ffffff; }
+  .endpoint-method.put { background: #f59e0b; color: #ffffff; }
+  .endpoint-method.delete { background: #ef4444; color: #ffffff; }
+  .endpoint-path { color: #ffffff; font-weight: 500; }
+  .endpoint-url { color: #666; }
+
+  .try-it-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: auto;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+    flex-shrink: 0;
+  }
+  .try-it-btn:hover {
+    background: #e5e5e5;
+    transform: translateY(-1px);
+  }
+
+  /* ============================================================
+     CODE BLOCKS WITH TABS
+  ============================================================ */
+  .code-block-wrapper {
+    margin: 20px 0;
+    background: #0d0d0d;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .code-tabs {
+    display: flex;
+    gap: 0;
+    background: #0a0a0a;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .code-tabs::-webkit-scrollbar { display: none; }
+
+  .code-tab {
+    padding: 10px 18px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #666;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .code-tab:hover { color: #a1a1a1; }
+  .code-tab.active {
+    color: #ffffff;
+    border-bottom-color: #ffffff;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .code-panel {
+    display: none;
+    position: relative;
+  }
+  .code-panel.active { display: block; }
+
+  .copy-code-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: #cbd5e1;
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+    z-index: 5;
+  }
+  .copy-code-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+  }
+  .copy-code-btn.copied {
+    background: #10b981;
+    border-color: #10b981;
+    color: #ffffff;
+  }
+
+  .CodeMirror {
+    height: auto;
+    font-size: 13px;
+    line-height: 1.6;
+    background: #0d0d0d !important;
+    font-family: 'Roboto Mono', monospace;
+  }
+  .CodeMirror-gutters { background: #0a0a0a !important; border-right: 1px solid var(--border) !important; }
+  .CodeMirror-linenumber { color: #444 !important; }
+
+  /* ============================================================
+     PLAYGROUND
+  ============================================================ */
+  .playground {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 24px;
+    margin: 24px 0;
+  }
+
+  .playground-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .playground-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    color: #ffffff;
+    font-size: 16px;
+  }
+
+  .playground-title i {
+    width: 20px; height: 20px;
+  }
+
+  .playground-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 768px) {
+    .playground-body { grid-template-columns: 1fr; }
+  }
+
+  .playground-panel {
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .playground-panel-header {
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'Roboto Mono', monospace;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .playground-panel-body {
+    padding: 16px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #d0d0d0;
+    max-height: 400px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .playground-input {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 12px;
+    resize: vertical;
+    min-height: 160px;
+    outline: none;
+  }
+
+  .playground-send-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+    margin-top: 12px;
+  }
+  .playground-send-btn:hover {
+    background: #e5e5e5;
+    transform: translateY(-1px);
+  }
+  .playground-send-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ============================================================
+     METHOD COLOR
+  ============================================================ */
+  .method-get { color: #10b981; }
+  .method-post { color: #3b82f6; }
+  .method-put { color: #f59e0b; }
+  .method-delete { color: #ef4444; }
+
+  /* ============================================================
+     TABLE
+  ============================================================ */
+  .doc-content table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    overflow: hidden;
+  }
+  .doc-content th, .doc-content td {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+  .doc-content th {
+    background: rgba(255, 255, 255, 0.03);
+    color: #ffffff;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+  .doc-content td { color: #b0b0b0; }
+  .doc-content tr:last-child td { border-bottom: none; }
+  .doc-content tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+  /* ============================================================
+     TOC RIGHT
+  ============================================================ */
+  .doc-toc-right {
+    position: sticky;
+    top: 80px;
+    height: calc(100vh - 100px);
+    overflow-y: auto;
+    padding: 24px 0;
+  }
+  .toc-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #888;
+    margin-bottom: 12px;
+  }
+  .toc-link {
+    display: block;
+    padding: 6px 0 6px 12px;
+    font-size: 12px;
+    color: #666;
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .toc-link:hover { color: #ffffff; }
+  .toc-link.active {
+    color: #ffffff;
+    border-left-color: #ffffff;
+    font-weight: 500;
+  }
+
+  /* ============================================================
+     QUICK START CARDS
+  ============================================================ */
+  .quick-start-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+  }
+
+  .quick-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 20px;
+    transition: all 0.3s;
+    cursor: pointer;
+    text-decoration: none;
+    display: block;
+  }
+  .quick-card:hover {
+    background: var(--bg-card-hover);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+  }
+
+  .quick-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    margin-bottom: 12px;
+  }
+
+  .quick-card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+  .quick-card-desc {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.5;
+  }
+
+  /* ============================================================
+     SIDEBAR MOBILE
+  ============================================================ */
+  .mobile-sidebar-toggle {
+    display: none;
+  }
+
+  @media (max-width: 1024px) {
+    .mobile-sidebar-toggle {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #334155;
-    }
-    
-    .code-language {
-      color: #94a3b8;
-      font-size: 0.75rem;
-      font-family: 'Roboto Mono', monospace;
-      text-transform: uppercase;
-    }
-    
-    .copy-code-btn {
-      background: rgba(255, 255, 255, 0.1);
-      border: none;
-      padding: 0.25rem 0.75rem;
-      border-radius: 8px;
-      color: #cbd5e1;
-      font-size: 0.75rem;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      transition: all 0.2s;
-    }
-    
-    .copy-code-btn:hover {
-      background: rgba(255, 255, 255, 0.2);
-      color: white;
-    }
-    
-    .copy-code-btn.copied {
-      background: #10b981;
-      color: white;
-    }
-    
-    .CodeMirror {
-      height: auto;
-      font-size: 13px;
-      line-height: 1.5;
+      width: 100%;
+      margin-bottom: 20px;
+      font-family: 'Inter', sans-serif;
     }
 
-    /* TOC styles */
-    .toc {
-      position: sticky;
-      top: 100px;
-      background: white;
-      border-radius: 16px;
-      padding: 1.5rem;
-      border: 1px solid #eef2f6;
-    }
-    
-    .toc a {
+    .doc-sidebar.mobile-open {
       display: block;
-      padding: 0.5rem 0;
-      color: #475569;
-      text-decoration: none;
-      font-size: 0.9rem;
-      transition: color 0.2s;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 320px;
+      max-width: 85vw;
+      height: 100vh;
+      background: var(--bg-sidebar);
+      z-index: 100;
+      padding: 20px;
+      border-right: 1px solid var(--border);
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
     }
-    
-    .toc a:hover {
-      color: #3b82f6;
-    }
-    
-    .toc .active {
-      color: #3b82f6;
-      font-weight: 600;
-    }
+  }
 
-    /* Footer styles */
-    .footer-dark {
-      background: #0a0a0a;
-      border-top: 1px solid #1f1f1f;
-    }
-    
-    .footer-dark a {
-      transition: color 0.2s ease;
-    }
-    
-    .footer-dark a:hover {
-      color: #3b82f6 !important;
-    }
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+  .footer-dark {
+    background: #050505;
+    border-top: 1px solid var(--border);
+  }
+  .footer-dark a { transition: color 0.2s ease; }
+  .footer-dark h4 { color: #ffffff; }
 
-    @media (max-width: 768px) {
-      .doc-text h2 {
-        font-size: 1.5rem;
-      }
-      .doc-text h3 {
-        font-size: 1.3rem;
-      }
-      .toc {
-        display: none;
-      }
-    }
+  /* ============================================================
+     MOBILE MENU NAV
+  ============================================================ */
+  #mobile-menu {
+    background: rgba(17, 17, 17, 0.98) !important;
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border) !important;
+  }
+  #mobile-menu a { color: #a1a1a1 !important; }
+  #mobile-menu a:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+  }
+
+  /* ============================================================
+     VERSION SELECTOR
+  ============================================================ */
+  .version-selector {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+    color: #a1a1a1;
+    cursor: pointer;
+    font-family: 'Roboto Mono', monospace;
+    transition: all 0.2s;
+  }
+  .version-selector:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+  }
+  .version-selector .version-badge {
+    padding: 1px 8px;
+    background: #ffffff;
+    color: #000000;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 10px;
+  }
+
+  /* ============================================================
+     CHANGELOG
+  ============================================================ */
+  .changelog-item {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .changelog-item:last-child { border-bottom: none; }
+
+  .changelog-version {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    font-family: 'Roboto Mono', monospace;
+    margin-bottom: 8px;
+  }
+  .changelog-date {
+    font-size: 12px;
+    color: #666;
+    font-family: 'Roboto Mono', monospace;
+  }
+  .changelog-tag {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .changelog-tag.added { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+  .changelog-tag.fixed { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+  .changelog-tag.changed { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+  .changelog-tag.removed { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+  .changelog-tag.security { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; }
+
+  /* ============================================================
+     BREADCRUMB
+  ============================================================ */
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #666;
+    font-family: 'Roboto Mono', monospace;
+    margin-bottom: 16px;
+  }
+  .breadcrumb a { color: #888; text-decoration: none; }
+  .breadcrumb a:hover { color: #ffffff; }
+  .breadcrumb .separator { color: #444; }
+  .breadcrumb .current { color: #ffffff; }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
+    .doc-content h1 { font-size: 32px; }
+    .doc-content h2 { font-size: 22px; }
+    .doc-content h3 { font-size: 17px; }
+    .doc-content p { font-size: 14px; }
+    .mega-menu-grid { grid-template-columns: 1fr; }
+    .endpoint-header { flex-wrap: wrap; }
+    .try-it-btn { width: 100%; justify-content: center; margin-left: 0; margin-top: 8px; }
+  }
+
+  @media (max-width: 480px) {
+    .doc-layout { padding: 0 16px; }
+    .doc-content h1 { font-size: 26px; }
+    .code-tab { padding: 8px 12px; font-size: 10px; }
+  }
+
+  /* ============================================================
+     UTILITIES
+  ============================================================ */
+  .hidden-mobile { display: block; }
+  @media (max-width: 768px) { .hidden-mobile { display: none; } }
+
+  .copy-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: #a1a1a1;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+  }
+  .copy-inline-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.1); }
   </style>
 </head>
-<body>
+<body class="antialiased min-h-screen w-full">
 
-<div class="content-wrapper">
-  
-  <!-- Navigation -->
-  <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
-    <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
-        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
-        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
-          Mindus Forge
-        </span>
-      </div>
+<!-- BACKGROUND ANIMATION -->
+<canvas id="branchCanvas"></canvas>
 
-      <div class="hidden md:flex items-center space-x-10">
-        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
-        <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
-        <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
-        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
-        <a href="/parametre" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Settings</a>
-      </div>
-
-      <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-        <a href="/api-keys" class="hidden md:flex items-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700 transition shadow-sm">
-          <i data-lucide="key" class="w-4 h-4"></i>
-          API Keys
-        </a>
-        <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
-          <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
-        </button>
-      </div>
-    </div>
-
-    <div id="mobile-menu" class="hidden md:hidden mt-4 mx-4 p-4 rounded-xl shadow-lg">
-      <div class="flex flex-col space-y-2">
-        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
-        <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
-        <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
-        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
-        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
-        <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
-        <a href="/api-keys" class="flex items-center gap-2 bg-blue-600 text-white px-4 py-3 rounded-xl font-medium">
-          <i data-lucide="key" class="w-4 h-4"></i>
-          API Keys
-        </a>
-        <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
-          <i data-lucide="log-out" class="w-5 h-5"></i>
-          <span>Logout</span>
-        </a>
-      </div>
-    </div>
-  </nav>
-
-  <main class="pt-28 pb-20 relative w-full overflow-x-hidden">
+<!-- ============================================================
+     NAVBAR
+============================================================ -->
+<nav class="top-nav fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300" id="mainNav" style="padding: 10px 0;">
+  <div style="max-width: 1600px; margin: 0 auto; padding: 0 24px;" class="flex justify-between items-center w-full">
     
-    <!-- Header -->
-    <section class="max-w-4xl mx-auto px-4 md:px-6 text-center mb-12">
-      <div class="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-6 border border-blue-200">
-        <i data-lucide="code-2" class="w-4 h-4 mr-2"></i>
-        Developer Documentation
-      </div>
-      <h1 class="section-title font-black leading-tight">
-        API <span class="text-gradient-modern">Documentation</span>
-      </h1>
-      <p class="text-lg text-slate-600 mt-6 max-w-2xl mx-auto">
-        Complete reference for integrating Mindus Forge into your applications
-      </p>
-      <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 mx-auto mt-8 rounded-full"></div>
-    </section>
+    <a href="/" class="flex items-center space-x-2.5 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
+      <span class="font-bold text-lg tracking-tight text-white whitespace-nowrap">Mindus Forge</span>
+      <span class="hidden md:inline-flex ml-3 px-2 py-0.5 bg-white/5 border border-white/10 rounded text-xs font-mono text-gray-400">DOCS</span>
+    </a>
 
-    <!-- Main Content with TOC -->
-    <div class="max-w-7xl mx-auto px-4 md:px-6">
-      <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        
-        <!-- Table of Contents Sidebar -->
-        <div class="hidden lg:block">
-          <div class="toc">
-            <h3 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <i data-lucide="menu" class="w-4 h-4"></i>
-              Contents
-            </h3>
-            <a href="#introduction" class="toc-link">Introduction</a>
-            <a href="#authentication" class="toc-link">Authentication</a>
-            <a href="#api-keys" class="toc-link">API Keys Management</a>
-            <a href="#forge" class="toc-link">Code Generation (Forge)</a>
-            <a href="#chat" class="toc-link">Chat AI</a>
-            <a href="#repositories" class="toc-link">Repositories</a>
-            <a href="#errors" class="toc-link">Error Handling</a>
-            <a href="#rate-limits" class="toc-link">Rate Limits</a>
-            <a href="#examples" class="toc-link">Code Examples</a>
-            <a href="#sdk" class="toc-link">SDKs & Libraries</a>
-            <a href="#support" class="toc-link">Support</a>
+    <div class="hidden lg:flex items-center space-x-8">
+      <div class="mega-menu-wrapper" data-menu="docs">
+        <a href="#" class="nav-link inline-flex items-center">
+          Documentation <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="docs">
+          <div class="mega-menu-grid">
+            <a href="#introduction" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="rocket" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Getting Started</div><div class="menu-desc">Quick start in 5 minutes</div></div>
+            </a>
+            <a href="#api-reference" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code-2" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">API Reference</div><div class="menu-desc">Full endpoint documentation</div></div>
+            </a>
+            <a href="#guides" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="book-open" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Guides</div><div class="menu-desc">Step-by-step tutorials</div></div>
+            </a>
+            <a href="#sdks" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="package" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">SDKs & Libraries</div><div class="menu-desc">Official client libraries</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="mega-menu-wrapper" data-menu="resources">
+        <a href="#" class="nav-link inline-flex items-center">
+          Resources <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="resources">
+          <div class="mega-menu-grid">
+            <a href="#playground" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="terminal" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">API Playground</div><div class="menu-desc">Test endpoints live</div></div>
+            </a>
+            <a href="#changelog" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="git-branch" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Changelog</div><div class="menu-desc">Version history & updates</div></div>
+            </a>
+            <a href="#troubleshooting" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="life-buoy" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Troubleshooting</div><div class="menu-desc">Common errors & fixes</div></div>
+            </a>
+            <a href="#support" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="mail" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Support</div><div class="menu-desc">Get in touch with us</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/api-keys" class="nav-link">API Keys</a>
+      <a href="/pricing" class="nav-link">Pricing</a>
+      <a href="/contact" class="nav-link" style="color:#10b981;">Contact</a>
+    </div>
+
+    <div class="flex items-center space-x-3 flex-shrink-0">
+      <div class="version-selector hidden md:flex">
+        <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+        <span>API</span>
+        <span class="version-badge">v1.0</span>
+      </div>
+
+      <a href="/api-keys" class="hidden md:inline-flex items-center gap-2 px-4 py-2 bg-white text-black rounded-xl text-sm font-semibold hover:bg-gray-200 transition">
+        <i data-lucide="key" class="w-4 h-4"></i>
+        <span>Get API Key</span>
+      </a>
+
+      <button id="mobile-menu-btn" class="lg:hidden text-white focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="hidden lg:hidden mt-4 mx-4 p-4 rounded-2xl shadow-2xl">
+    <div class="flex flex-col space-y-1">
+      <a href="/" class="py-3 px-3 rounded-lg text-white">Home</a>
+      <a href="#introduction" class="py-3 px-3 rounded-lg">Getting Started</a>
+      <a href="#api-reference" class="py-3 px-3 rounded-lg">API Reference</a>
+      <a href="#guides" class="py-3 px-3 rounded-lg">Guides</a>
+      <a href="#sdks" class="py-3 px-3 rounded-lg">SDKs</a>
+      <a href="#playground" class="py-3 px-3 rounded-lg">Playground</a>
+      <a href="#changelog" class="py-3 px-3 rounded-lg">Changelog</a>
+      <a href="/api-keys" class="py-3 px-3 rounded-lg text-emerald-400">Get API Key</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================
+     MAIN
+============================================================ -->
+<main class="pt-24 pb-0 relative z-10 w-full overflow-x-hidden">
+
+  <!-- TOP HEADER -->
+  <div style="max-width: 1600px; margin: 0 auto; padding: 32px 24px 0;" class="text-center">
+    <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full text-xs font-mono uppercase tracking-widest text-gray-400 mb-6 border border-white/10">
+      <i data-lucide="code-2" class="w-3 h-3"></i>
+      <span>Developer Documentation</span>
+    </div>
+    <h1 class="text-4xl md:text-6xl font-black text-white mb-4 tracking-tight" style="letter-spacing: -2px;">
+      API <span style="background: linear-gradient(135deg, #ffffff 0%, #888888 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Documentation</span>
+    </h1>
+    <p class="text-gray-400 text-base max-w-2xl mx-auto">
+      Complete reference for integrating Mindus Forge into your applications. 
+      Build powerful code generation workflows with our RESTful API.
+    </p>
+  </div>
+
+  <!-- ============================================================
+       LAYOUT
+  ============================================================ -->
+  <div class="doc-layout pt-12 pb-16">
+
+    <!-- ============================================================
+         SIDEBAR MULTI-NIVEAUX
+    ============================================================ -->
+    <aside class="doc-sidebar custom-scrollbar" id="docSidebar">
+      
+      <!-- Search -->
+      <div class="sidebar-search">
+        <i data-lucide="search"></i>
+        <input type="text" id="sidebarSearch" placeholder="Search documentation...">
+      </div>
+
+      <!-- Quick Start -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title" onclick="toggleSidebarSection(this)">
+          <i data-lucide="rocket" class="w-3.5 h-3.5"></i>
+          <span>Getting Started</span>
+          <i data-lucide="chevron-down" class="chevron"></i>
+        </div>
+        <div class="sidebar-section-body">
+          <a href="#introduction" class="sidebar-link">Introduction</a>
+          <a href="#quick-start" class="sidebar-link">Quick Start</a>
+          <a href="#authentication" class="sidebar-link">Authentication</a>
+          <a href="#first-call" class="sidebar-link">First API Call</a>
+        </div>
+      </div>
+
+      <!-- API Reference -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title" onclick="toggleSidebarSection(this)">
+          <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+          <span>API Reference</span>
+          <i data-lucide="chevron-down" class="chevron"></i>
+        </div>
+        <div class="sidebar-section-body">
+          <a href="#api-keys-mgmt" class="sidebar-link">API Keys <span class="badge-method badge-get">GET</span></a>
+          <a href="#endpoint-forge" class="sidebar-link">Forge (Generate) <span class="badge-method badge-post">POST</span></a>
+          <a href="#endpoint-chat" class="sidebar-link">Chat <span class="badge-method badge-post">POST</span></a>
+          <a href="#endpoint-repos" class="sidebar-link">Repositories <span class="badge-method badge-get">GET</span></a>
+          <a href="#endpoint-webhooks" class="sidebar-link">Webhooks</a>
+        </div>
+      </div>
+
+      <!-- Guides -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title collapsed" onclick="toggleSidebarSection(this)">
+          <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+          <span>Guides</span>
+          <i data-lucide="chevron-down" class="chevron"></i>
+        </div>
+        <div class="sidebar-section-body collapsed">
+          <a href="#guide-discord" class="sidebar-link">Discord Bot</a>
+          <a href="#guide-vscode" class="sidebar-link">VS Code Extension</a>
+          <a href="#guide-cicd" class="sidebar-link">CI/CD Integration</a>
+          <a href="#guide-code-review" class="sidebar-link">Code Review Tool</a>
+        </div>
+      </div>
+
+      <!-- SDKs -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title collapsed" onclick="toggleSidebarSection(this)">
+          <i data-lucide="package" class="w-3.5 h-3.5"></i>
+          <span>SDKs & Libraries</span>
+          <i data-lucide="chevron-down" class="chevron"></i>
+        </div>
+        <div class="sidebar-section-body collapsed">
+          <a href="#sdk-python" class="sidebar-link">Python</a>
+          <a href="#sdk-javascript" class="sidebar-link">JavaScript</a>
+          <a href="#sdk-go" class="sidebar-link">Go</a>
+          <a href="#sdk-ruby" class="sidebar-link">Ruby</a>
+          <a href="#sdk-php" class="sidebar-link">PHP</a>
+          <a href="#sdk-rust" class="sidebar-link">Rust</a>
+        </div>
+      </div>
+
+      <!-- Tools -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title collapsed" onclick="toggleSidebarSection(this)">
+          <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
+          <span>Tools</span>
+          <i data-lucide="chevron-down" class="chevron"></i>
+        </div>
+        <div class="sidebar-section-body collapsed">
+          <a href="#playground" class="sidebar-link">API Playground</a>
+          <a href="#openapi" class="sidebar-link">OpenAPI Spec</a>
+          <a href="#postman" class="sidebar-link">Postman Collection</a>
+          <a href="#cli" class="sidebar-link">CLI</a>
+        </div>
+      </div>
+
+      <!-- Troubleshooting -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title collapsed" onclick="toggleSidebarSection(this)">
+          <i data-lucide="life-buoy" class="w-3.5 h-3.5"></i>
+          <span>Troubleshooting</span>
+          <i data-lucide="chevron-down" class="chevron"></i>
+        </div>
+        <div class="sidebar-section-body collapsed">
+          <a href="#errors" class="sidebar-link">Error Handling</a>
+          <a href="#rate-limits" class="sidebar-link">Rate Limits</a>
+          <a href="#faq" class="sidebar-link">FAQ</a>
+        </div>
+      </div>
+
+      <!-- Changelog -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-title collapsed" onclick="toggleSidebarSection(this)">
+          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+          <span>Changelog</span>
+          <i data-lucide="chevron-down" class="chevron"></i>
+        </div>
+        <div class="sidebar-section-body collapsed">
+          <a href="#changelog" class="sidebar-link">Version History</a>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ============================================================
+         MAIN CONTENT
+    ============================================================ -->
+    <div class="doc-content">
+
+      <!-- Mobile Sidebar Toggle -->
+      <button class="mobile-sidebar-toggle" onclick="toggleMobileSidebar()">
+        <i data-lucide="menu" class="w-4 h-4"></i>
+        <span>Documentation Menu</span>
+      </button>
+
+      <!-- Breadcrumb -->
+      <div class="breadcrumb">
+        <a href="/">Home</a>
+        <span class="separator">/</span>
+        <a href="/documentation">Documentation</a>
+        <span class="separator">/</span>
+        <span class="current">Getting Started</span>
+      </div>
+
+      <!-- ============================================================
+           INTRODUCTION
+      ============================================================ -->
+      <section id="introduction">
+        <h1>Introduction</h1>
+        <p>
+          Welcome to the <strong>Mindus Forge API</strong> — a powerful RESTful API that lets you integrate 
+          AI-driven code generation into your applications, CI/CD pipelines, and development workflows.
+        </p>
+        <p>
+          The API is built on modern web standards: predictable resource-oriented URLs, JSON request/response bodies, 
+          standard HTTP verbs, and API key authentication. Whether you're building a plugin, automating code generation 
+          in your pipeline, or creating a custom development tool, you have everything you need here.
+        </p>
+        <p>
+          Powered by advanced AI models including OpenRouter and DeepSeek, the API generates production-ready code 
+          across dozens of programming languages and frameworks.
+        </p>
+
+        <!-- Quick Start Cards -->
+        <div class="quick-start-grid">
+          <a href="#quick-start" class="quick-card">
+            <div class="quick-card-icon"><i data-lucide="rocket" class="w-5 h-5"></i></div>
+            <div class="quick-card-title">Quick Start</div>
+            <div class="quick-card-desc">Get up and running in 5 minutes with your first API call.</div>
+          </a>
+          <a href="#authentication" class="quick-card">
+            <div class="quick-card-icon"><i data-lucide="key" class="w-5 h-5"></i></div>
+            <div class="quick-card-title">Authentication</div>
+            <div class="quick-card-desc">Learn how to authenticate with API keys.</div>
+          </a>
+          <a href="#playground" class="quick-card">
+            <div class="quick-card-icon"><i data-lucide="terminal" class="w-5 h-5"></i></div>
+            <div class="quick-card-title">API Playground</div>
+            <div class="quick-card-des">Test endpoints live from your browser.</div>
+          </a>
+          <a href="#sdks" class="quick-card">
+            <div class="quick-card-icon"><i data-lucide="package" class="w-5 h-5"></i></div>
+            <div class="quick-card-title">SDKs</div>
+            <div class="quick-card-desc">Official client libraries for 7+ languages.</div>
+          </a>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           QUICK START
+      ============================================================ -->
+      <section id="quick-start">
+        <h2>Quick Start in 5 Minutes</h2>
+        <p>Follow these steps to make your first API call:</p>
+
+        <h3>Step 1 — Get your API key</h3>
+        <p>
+          Navigate to <a href="/api-keys">API Keys</a> in your dashboard and create a new key. 
+          Copy it immediately — it will only be shown once.
+        </p>
+
+        <h3>Step 2 — Install an SDK (optional)</h3>
+        <div class="code-block-wrapper" data-tabs='[{"lang":"bash","label":"cURL"},{"lang":"python","label":"Python"},{"lang":"javascript","label":"Node.js"},{"lang":"go","label":"Go"}]'>
+          <div class="code-tabs">
+            <button class="code-tab active" onclick="switchCodeTab(this, 'bash')">cURL</button>
+            <button class="code-tab" onclick="switchCodeTab(this, 'python')">Python</button>
+            <button class="code-tab" onclick="switchCodeTab(this, 'javascript')">Node.js</button>
+            <button class="code-tab" onclick="switchCodeTab(this, 'go')">Go</button>
+          </div>
+          <div class="code-panel active" data-lang="bash">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor"># No installation needed for cURL
+# Just make sure you have curl installed</textarea>
+          </div>
+          <div class="code-panel" data-lang="python">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">pip install mindus-forge</textarea>
+          </div>
+          <div class="code-panel" data-lang="javascript">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">npm install @mindus/forge</textarea>
+          </div>
+          <div class="code-panel" data-lang="go">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">go get github.com/mindus/forge-go</textarea>
           </div>
         </div>
 
-        <!-- Documentation Content -->
-        <div class="lg:col-span-3 doc-text">
-          
-          <!-- Introduction -->
-          <section id="introduction">
-            <h2>Introduction</h2>
-            <p>
-              Welcome to the Mindus Forge API documentation. Our RESTful API allows you to integrate powerful AI-driven code generation capabilities into your applications, CI/CD pipelines, and development workflows. With Mindus Forge, you can programmatically generate code, manage conversations with our AI assistant, and push generated code directly to your Git repositories.
-            </p>
-            <p>
-              The Mindus Forge API is built on modern web standards and provides predictable resource-oriented URLs, accepts JSON-encoded request bodies, returns JSON-encoded responses, and uses standard HTTP response codes, authentication, and verbs. Whether you're building a plugin for your IDE, automating code generation in your CI/CD pipeline, or creating a custom development tool, our API provides the flexibility and power you need.
-            </p>
-            <p>
-              Our API is powered by advanced AI models including OpenRouter and DeepSeek, ensuring high-quality code generation that can handle complex programming tasks, understand project context, and generate production-ready code across multiple programming languages and frameworks.
-            </p>
-            <hr>
-          </section>
-
-          <!-- Authentication -->
-          <section id="authentication">
-            <h2>Authentication</h2>
-            <p>
-              The Mindus Forge API uses API keys for authentication. All API requests must include your API key in the Authorization header. You can obtain your API keys from the <a href="/api-keys" class="text-blue-600 hover:underline">API Keys page</a> in your dashboard.
-            </p>
-            
-            <div class="code-block-wrapper" data-language="bash">
-              <div class="code-header">
-                <span class="code-language">bash</span>
-                <button class="copy-code-btn" onclick="copyCodeBlock(this)">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Copy
-                </button>
-              </div>
-              <textarea class="code-editor">curl -X GET https://api.mindusforge.com/v1/me \
+        <h3>Step 3 — Make your first request</h3>
+        <div class="code-block-wrapper" data-tabs='[{"lang":"bash","label":"cURL"},{"lang":"python","label":"Python"},{"lang":"javascript","label":"Node.js"},{"lang":"go","label":"Go"}]'>
+          <div class="code-tabs">
+            <button class="code-tab active" onclick="switchCodeTab(this, 'bash')">cURL</button>
+            <button class="code-tab" onclick="switchCodeTab(this, 'python')">Python</button>
+            <button class="code-tab" onclick="switchCodeTab(this, 'javascript')">Node.js</button>
+            <button class="code-tab" onclick="switchCodeTab(this, 'go')">Go</button>
+          </div>
+          <div class="code-panel active" data-lang="bash">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">curl -X GET https://api.mindusforge.com/v1/me \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json"</textarea>
-            </div>
-            
-            <p>
-              <strong>Security Best Practices:</strong> Never share your API keys publicly, commit them to version control, or expose them in client-side code. Always use environment variables or secure secret management services to store your API keys. Rotate your keys regularly and immediately revoke any keys that may have been compromised.
-            </p>
-            <p>
-              Each API key can be configured with specific scopes (read, write, admin) to limit access based on your needs. For example, you might want a read-only key for monitoring, a read-write key for your CI/CD pipeline, and an admin key for full management capabilities.
-            </p>
-            <hr>
-          </section>
+          </div>
+          <div class="code-panel" data-lang="python">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">from mindus_forge import MindusForge
 
-          <!-- API Keys Management -->
-          <section id="api-keys">
-            <h2>API Keys Management</h2>
-            <p>
-              Manage your API keys programmatically through our dedicated endpoints. Create, list, and revoke API keys as needed for your applications.
-            </p>
-            
-            <div class="endpoint method-get">
-              <strong>GET</strong> /api/user/api-keys
-            </div>
-            <p>List all API keys for the authenticated user.</p>
-            
-            <div class="endpoint method-post">
-              <strong>POST</strong> /api/user/api-keys
-            </div>
-            <p>Create a new API key.</p>
-            <p><strong>Request Body:</strong></p>
-            
-            <div class="code-block-wrapper" data-language="json">
-              <div class="code-header">
-                <span class="code-language">json</span>
-                <button class="copy-code-btn" onclick="copyCodeBlock(this)">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Copy
-                </button>
-              </div>
-              <textarea class="code-editor">{
-  "name": "Production Server",
-  "scopes": "read,write"
+client = MindusForge(api_key="YOUR_API_KEY")
+
+user = client.users.me()
+print(f"Hello {user['name']}!")</textarea>
+          </div>
+          <div class="code-panel" data-lang="javascript">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">import { MindusForge } from '@mindus/forge';
+
+const client = new MindusForge({ apiKey: 'YOUR_API_KEY' });
+
+const user = await client.users.me();
+console.log(`Hello ${user.name}!`);</textarea>
+          </div>
+          <div class="code-panel" data-lang="go">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">package main
+
+import (
+    "fmt"
+    "github.com/mindus/forge-go"
+)
+
+func main() {
+    client := forge.NewClient("YOUR_API_KEY")
+    user, _ := client.Users.Me()
+    fmt.Printf("Hello %s!\n", user.Name)
 }</textarea>
-            </div>
-            
-            <div class="endpoint method-delete">
-              <strong>DELETE</strong> /api/user/api-keys/{key_id}
-            </div>
-            <p>Delete (revoke) a specific API key.</p>
-            <hr>
-          </section>
+          </div>
+        </div>
 
-          <!-- Code Generation (Forge) -->
-          <section id="forge">
-            <h2>Code Generation (Forge)</h2>
-            <p>
-              The Forge API is the core of Mindus Forge - it allows you to generate code using AI and push it directly to your Git repositories on GitHub, GitLab, or Bitbucket. This powerful endpoint accepts natural language prompts and converts them into functional code, complete with proper file structure and implementation.
-            </p>
-            
-            <div class="endpoint method-post">
-              <strong>POST</strong> /api/forge/execute
-            </div>
-            
-            <p><strong>Request Body:</strong></p>
-            <div class="code-block-wrapper" data-language="json">
-              <div class="code-header">
-                <span class="code-language">json</span>
-                <button class="copy-code-btn" onclick="copyCodeBlock(this)">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Copy
-                </button>
-              </div>
-              <textarea class="code-editor">{
+        <div class="callout callout-success">
+          <i data-lucide="check-circle"></i>
+          <p><strong>Success!</strong> You should receive a JSON response with your user information. Now you're ready to explore the API.</p>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           AUTHENTICATION
+      ============================================================ -->
+      <section id="authentication">
+        <h2>Authentication</h2>
+        <p>
+          All API requests must include your API key in the <code class="inline-code">Authorization</code> header 
+          using the Bearer scheme. Keys can be created from the <a href="/api-keys">API Keys page</a>.
+        </p>
+
+        <div class="code-block-wrapper" data-tabs='[{"lang":"bash","label":"cURL"},{"lang":"python","label":"Python"},{"lang":"javascript","label":"Node.js"}]'>
+          <div class="code-tabs">
+            <button class="code-tab active" onclick="switchCodeTab(this, 'bash')">cURL</button>
+            <button class="code-tab" onclick="switchCodeTab(this, 'python')">Python</button>
+            <button class="code-tab" onclick="switchCodeTab(this, 'javascript')">Node.js</button>
+          </div>
+          <div class="code-panel active" data-lang="bash">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">curl -X GET https://api.mindusforge.com/v1/me \
+  -H "Authorization: Bearer YOUR_API_KEY"</textarea>
+          </div>
+          <div class="code-panel" data-lang="python">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">import requests
+
+headers = {
+    "Authorization": "Bearer YOUR_API_KEY",
+    "Content-Type": "application/json"
+}
+
+response = requests.get(
+    "https://api.mindusforge.com/v1/me",
+    headers=headers
+)
+print(response.json())</textarea>
+          </div>
+          <div class="code-panel" data-lang="javascript">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">const response = await fetch('https://api.mindusforge.com/v1/me', {
+  headers: {
+    'Authorization': 'Bearer YOUR_API_KEY',
+    'Content-Type': 'application/json'
+  }
+});
+
+const data = await response.json();
+console.log(data);</textarea>
+          </div>
+        </div>
+
+        <h3>API Key Scopes</h3>
+        <p>Keys can be scoped to limit their capabilities. Available scopes:</p>
+        <table>
+          <thead>
+            <tr><th>Scope</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code class="inline-code">read</code></td><td>Read-only access to resources</td></tr>
+            <tr><td><code class="inline-code">write</code></td><td>Create and modify resources</td></tr>
+            <tr><td><code class="inline-code">admin</code></td><td>Full access including key management</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-danger">
+          <i data-lucide="alert-triangle"></i>
+          <p><strong>Security warning:</strong> Never expose your API key in client-side code, public repositories, or commit it to version control. Use environment variables and rotate keys immediately if compromised.</p>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           API REFERENCE
+      ============================================================ -->
+      <section id="api-reference">
+        <h2>API Reference</h2>
+        <p>Complete reference for every endpoint available in the Mindus Forge API.</p>
+      </section>
+
+      <!-- ============================================================
+           API KEYS MANAGEMENT
+      ============================================================ -->
+      <section id="api-keys-mgmt">
+        <h3>API Keys Management</h3>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method get">GET</span>
+          <span class="endpoint-path">/api/user/api-keys</span>
+          <span class="endpoint-url">List all API keys</span>
+          <button class="try-it-btn" onclick="openPlayground('GET', '/api/user/api-keys', null)">
+            <i data-lucide="play" class="w-3 h-3"></i>
+            Try it
+          </button>
+        </div>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method post">POST</span>
+          <span class="endpoint-path">/api/user/api-keys</span>
+          <span class="endpoint-url">Create a new key</span>
+          <button class="try-it-btn" onclick="openPlayground('POST', '/api/user/api-keys', '{\n  \"name\": \"Production Server\",\n  \"scopes\": \"read,write\"\n}')">
+            <i data-lucide="play" class="w-3 h-3"></i>
+            Try it
+          </button>
+        </div>
+
+        <div class="code-block-wrapper" data-tabs='[{"lang":"bash","label":"cURL"},{"lang":"python","label":"Python"},{"lang":"javascript","label":"Node.js"}]'>
+          <div class="code-tabs">
+            <button class="code-tab active" onclick="switchCodeTab(this, 'bash')">cURL</button>
+            <button class="code-tab" onclick="switchCodeTab(this, 'python')">Python</button>
+            <button class="code-tab" onclick="switchCodeTab(this, 'javascript')">Node.js</button>
+          </div>
+          <div class="code-panel active" data-lang="bash">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">curl -X POST https://api.mindusforge.com/api/user/api-keys \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Production Server", "scopes": "read,write"}'</textarea>
+          </div>
+          <div class="code-panel" data-lang="python">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">import requests
+
+response = requests.post(
+    "https://api.mindusforge.com/api/user/api-keys",
+    headers={"Authorization": "Bearer YOUR_API_KEY"},
+    json={"name": "Production Server", "scopes": "read,write"}
+)
+print(response.json())</textarea>
+          </div>
+          <div class="code-panel" data-lang="javascript">
+            <button class="copy-code-btn" onclick="copyCode(this)">
+              <i data-lucide="copy" class="w-3 h-3"></i> Copy
+            </button>
+            <textarea class="code-editor">const response = await fetch('https://api.mindusforge.com/api/user/api-keys', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer YOUR_API_KEY',
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    name: 'Production Server',
+    scopes: 'read,write'
+  })
+});
+console.log(await response.json());</textarea>
+          </div>
+        </div>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method delete">DELETE</span>
+          <span class="endpoint-path">/api/user/api-keys/{key_id}</span>
+          <span class="endpoint-url">Revoke a specific key</span>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           FORGE ENDPOINT
+      ============================================================ -->
+      <section id="endpoint-forge">
+        <h3>Forge — Code Generation</h3>
+        <p>The Forge endpoint is the core of Mindus Forge. It generates code using AI and optionally pushes it to your Git repository.</p>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method post">POST</span>
+          <span class="endpoint-path">/api/forge/execute</span>
+          <span class="endpoint-url">Generate code</span>
+          <button class="try-it-btn" onclick="openPlayground('POST', '/api/forge/execute', '{\n  \"prompt\": \"Create a REST API endpoint for user authentication in Python\",\n  \"platform\": \"github\",\n  \"repository\": {\"owner\": \"username\", \"repo\": \"my-project\"},\n  \"branch\": \"main\"\n}')">
+            <i data-lucide="play" class="w-3 h-3"></i>
+            Try it
+          </button>
+        </div>
+
+        <h4>Request Body</h4>
+        <div class="code-block-wrapper" data-lang="json">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">{
   "prompt": "Create a REST API endpoint for user authentication in Python using Flask",
   "platform": "github",
   "repository": {
@@ -542,35 +1603,31 @@
   },
   "branch": "main",
   "commit_message": "Add authentication endpoint",
-  "project_context": "We're building a web application with Flask and SQLAlchemy"
+  "project_context": "We're building a web app with Flask and SQLAlchemy"
 }</textarea>
-            </div>
-            
-            <p><strong>Parameters:</strong></p>
-            <table>
-              <thead>
-                <tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr>
-              </thead>
-              <tbody>
-                <tr><td class="font-mono">prompt</td><td>string</td><td>Yes</td><td>Natural language description of the code to generate</td></tr>
-                <tr><td class="font-mono">platform</td><td>string</td><td>Yes</td><td>Git platform: "github", "gitlab", or "bitbucket"</td></tr>
-                <tr><td class="font-mono">repository</td><td>object</td><td>Yes</td><td>Repository identifiers (owner/repo for GitHub, project_id for GitLab, workspace/repo_slug for Bitbucket)</td></tr>
-                <tr><td class="font-mono">branch</td><td>string</td><td>No</td><td>Target branch (default: "main")</td></tr>
-                <tr><td class="font-mono">commit_message</td><td>string</td><td>No</td><td>Custom commit message (auto-generated if omitted)</td></tr>
-                <tr><td class="font-mono">project_context</td><td>string</td><td>No</td><td>Additional context about your project for better code generation</td></tr>
-              </tbody>
-            </table>
-            
-            <p><strong>Response:</strong></p>
-            <div class="code-block-wrapper" data-language="json">
-              <div class="code-header">
-                <span class="code-language">json</span>
-                <button class="copy-code-btn" onclick="copyCodeBlock(this)">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Copy
-                </button>
-              </div>
-              <textarea class="code-editor">{
+        </div>
+
+        <h4>Parameters</h4>
+        <table>
+          <thead>
+            <tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code class="inline-code">prompt</code></td><td>string</td><td>Yes</td><td>Natural language description of the code to generate</td></tr>
+            <tr><td><code class="inline-code">platform</code></td><td>string</td><td>Yes</td><td>One of: <code class="inline-code">github</code>, <code class="inline-code">gitlab</code>, <code class="inline-code">bitbucket</code></td></tr>
+            <tr><td><code class="inline-code">repository</code></td><td>object</td><td>Yes</td><td>Repository identifiers. Format varies per platform.</td></tr>
+            <tr><td><code class="inline-code">branch</code></td><td>string</td><td>No</td><td>Target branch (default: <code class="inline-code">main</code>)</td></tr>
+            <tr><td><code class="inline-code">commit_message</code></td><td>string</td><td>No</td><td>Custom commit message (auto-generated if omitted)</td></tr>
+            <tr><td><code class="inline-code">project_context</code></td><td>string</td><td>No</td><td>Additional context for better code generation</td></tr>
+          </tbody>
+        </table>
+
+        <h4>Response</h4>
+        <div class="code-block-wrapper" data-lang="json">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">{
   "success": true,
   "files": ["app.py", "auth.py", "models.py"],
   "files_count": 3,
@@ -579,478 +1636,726 @@
   "platform": "github",
   "provider": "openrouter"
 }</textarea>
-            </div>
-            <hr>
-          </section>
+        </div>
+      </section>
 
-          <!-- Chat AI -->
-          <section id="chat">
-            <h2>Chat AI</h2>
-            <p>
-              The Chat API provides access to our AI assistant for interactive conversations, code reviews, debugging assistance, and learning support. You can send messages, receive AI-generated responses, and maintain conversation history across sessions.
-            </p>
-            
-            <div class="endpoint method-post">
-              <strong>POST</strong> /api/gemini/chat/message
+      <!-- ============================================================
+           CHAT ENDPOINT
+      ============================================================ -->
+      <section id="endpoint-chat">
+        <h3>Chat — Interactive AI</h3>
+        <p>Interactive conversations with the AI assistant for code review, debugging, and learning.</p>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method post">POST</span>
+          <span class="endpoint-path">/api/gemini/chat/message</span>
+          <span class="endpoint-url">Send a message</span>
+          <button class="try-it-btn" onclick="openPlayground('POST', '/api/gemini/chat/message', '{\n  \"prompt\": \"How do I optimize this Python function?\",\n  \"conversation_id\": null\n}')">
+            <i data-lucide="play" class="w-3 h-3"></i>
+            Try it
+          </button>
+        </div>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method post">POST</span>
+          <span class="endpoint-path">/api/gemini/chat/message/stream</span>
+          <span class="endpoint-url">Stream responses (SSE)</span>
+        </div>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method get">GET</span>
+          <span class="endpoint-path">/api/gemini/chat/history/{id}</span>
+          <span class="endpoint-url">Get conversation history</span>
+        </div>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method get">GET</span>
+          <span class="endpoint-path">/api/gemini/chat/conversations</span>
+          <span class="endpoint-url">List all conversations</span>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           REPOSITORIES ENDPOINT
+      ============================================================ -->
+      <section id="endpoint-repos">
+        <h3>Repositories</h3>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method get">GET</span>
+          <span class="endpoint-path">/api/forge/repositories</span>
+          <span class="endpoint-url">List accessible repositories</span>
+        </div>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method get">GET</span>
+          <span class="endpoint-path">/api/forge/repositories/{id}/structure</span>
+          <span class="endpoint-url">Get repository file tree</span>
+        </div>
+
+        <div class="endpoint-header">
+          <span class="endpoint-method post">POST</span>
+          <span class="endpoint-path">/api/forge/extract-structure</span>
+          <span class="endpoint-url">Extract file structure</span>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           WEBHOOKS
+      ============================================================ -->
+      <section id="endpoint-webhooks">
+        <h3>Webhooks</h3>
+        <p>Receive real-time notifications when events happen in your account.</p>
+
+        <h4>Available Events</h4>
+        <table>
+          <thead>
+            <tr><th>Event</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code class="inline-code">forge.completed</code></td><td>Code generation finished successfully</td></tr>
+            <tr><td><code class="inline-code">forge.failed</code></td><td>Code generation encountered an error</td></tr>
+            <tr><td><code class="inline-code">push.success</code></td><td>Code successfully pushed to repository</td></tr>
+            <tr><td><code class="inline-code">api_key.created</code></td><td>A new API key was created</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-info">
+          <i data-lucide="info"></i>
+          <p><strong>Webhook security:</strong> Every webhook request is signed with HMAC-SHA256 using your secret. Always verify the signature before processing.</p>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           PLAYGROUND
+      ============================================================ -->
+      <section id="playground">
+        <h2>API Playground</h2>
+        <p>Test any endpoint directly from your browser. Use your real API key (or a sandbox key) to make live requests.</p>
+
+        <div class="playground">
+          <div class="playground-header">
+            <div class="playground-title">
+              <i data-lucide="terminal"></i>
+              <span>Interactive Playground</span>
             </div>
-            <p>Send a message to the AI and receive a response.</p>
-            
-            <div class="code-block-wrapper" data-language="json">
-              <div class="code-header">
-                <span class="code-language">json</span>
-                <button class="copy-code-btn" onclick="copyCodeBlock(this)">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Copy
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="playgroundMethod" style="background:#0a0a0a;border:1px solid var(--border);color:#fff;padding:6px 12px;border-radius:8px;font-family:'Roboto Mono',monospace;font-size:12px;">
+                <option value="GET">GET</option>
+                <option value="POST" selected>POST</option>
+                <option value="PUT">PUT</option>
+                <option value="DELETE">DELETE</option>
+              </select>
+              <input type="text" id="playgroundPath" value="/api/user/api-keys" 
+                     style="background:#0a0a0a;border:1px solid var(--border);color:#fff;padding:6px 12px;border-radius:8px;font-family:'Roboto Mono',monospace;font-size:12px;width:280px;">
+            </div>
+          </div>
+
+          <div class="playground-body">
+            <div class="playground-panel">
+              <div class="playground-panel-header">
+                <span>Request Body</span>
+                <span style="color:#666;">JSON</span>
+              </div>
+              <textarea id="playgroundBody" class="playground-input" placeholder='{"name": "My key", "scopes": "read,write"}'></textarea>
+              <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <input type="password" id="playgroundApiKey" placeholder="Your API key (sk-...)" 
+                       style="background:#0a0a0a;border:1px solid var(--border);color:#fff;padding:8px 12px;border-radius:8px;font-family:'Roboto Mono',monospace;font-size:12px;flex:1;min-width:200px;">
+                <button class="playground-send-btn" onclick="sendPlaygroundRequest()" id="playgroundSendBtn">
+                  <i data-lucide="send" class="w-3 h-3"></i>
+                  Send Request
                 </button>
               </div>
-              <textarea class="code-editor">{
-  "prompt": "How do I optimize this Python function?",
-  "conversation_id": "optional-conversation-id"
-}</textarea>
             </div>
-            
-            <div class="endpoint method-post">
-              <strong>POST</strong> /api/gemini/chat/message/stream
-            </div>
-            <p>Stream AI responses in real-time using Server-Sent Events (SSE).</p>
-            
-            <div class="endpoint method-get">
-              <strong>GET</strong> /api/gemini/chat/history/{conversation_id}
-            </div>
-            <p>Retrieve the complete conversation history.</p>
-            
-            <div class="endpoint method-get">
-              <strong>GET</strong> /api/gemini/chat/conversations
-            </div>
-            <p>List all conversations for the authenticated user.</p>
-            
-            <div class="endpoint method-delete">
-              <strong>DELETE</strong> /api/gemini/chat/delete/{conversation_id}
-            </div>
-            <p>Delete a specific conversation and all its messages.</p>
-            <hr>
-          </section>
 
-          <!-- Repositories -->
-          <section id="repositories">
-            <h2>Repositories</h2>
-            <p>
-              Access and manage your connected Git repositories through our API. List your repositories, get detailed information about each repository, and use them as targets for code generation.
-            </p>
-            
-            <div class="endpoint method-get">
-              <strong>GET</strong> /api/forge/repositories
-            </div>
-            <p>List all repositories accessible by the authenticated user across the connected platform.</p>
-            
-            <p><strong>Response:</strong></p>
-            <div class="code-block-wrapper" data-language="json">
-              <div class="code-header">
-                <span class="code-language">json</span>
-                <button class="copy-code-btn" onclick="copyCodeBlock(this)">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Copy
-                </button>
+            <div class="playground-panel">
+              <div class="playground-panel-header">
+                <span>Response</span>
+                <span id="playgroundStatus" style="color:#666;">—</span>
               </div>
-              <textarea class="code-editor">{
-  "success": true,
-  "platform": "github",
-  "repositories": [
-    {
-      "id": 123456,
-      "name": "my-project",
-      "full_name": "username/my-project",
-      "default_branch": "main",
-      "private": false,
-      "url": "https://github.com/username/my-project"
-    }
-  ]
-}</textarea>
-            </div>
-            <hr>
-          </section>
-
-          <!-- Error Handling -->
-          <section id="errors">
-            <h2>Error Handling</h2>
-            <p>
-              The Mindus Forge API uses conventional HTTP response codes to indicate success or failure of an API request. In general, codes in the 2xx range indicate success, codes in the 4xx range indicate an error due to information provided (e.g., a required parameter missing), and codes in the 5xx range indicate an error with our servers.
-            </p>
-            
-            <table>
-              <thead>
-                <tr><th>Status Code</th><th>Description</th></tr>
-              </thead>
-              <tbody>
-                <tr><td class="font-mono">200 OK</td><td>The request was successful</td></tr>
-                <tr><td class="font-mono">201 Created</td><td>The resource was successfully created</td></tr>
-                <tr><td class="font-mono">400 Bad Request</td><td>The request was malformed or missing required parameters</td></tr>
-                <tr><td class="font-mono">401 Unauthorized</td><td>Authentication failed or API key is invalid</td></tr>
-                <tr><td class="font-mono">403 Forbidden</td><td>The API key does not have sufficient permissions</td></tr>
-                <tr><td class="font-mono">404 Not Found</td><td>The requested resource does not exist</td></tr>
-                <tr><td class="font-mono">429 Too Many Requests</td><td>Rate limit exceeded</td></tr>
-                <tr><td class="font-mono">500 Internal Server Error</td><td>An error occurred on our servers</td></tr>
-                <tr><td class="font-mono">503 Service Unavailable</td><td>The service is temporarily unavailable</td></tr>
-              </tbody>
-            </table>
-            
-            <div class="code-block-wrapper" data-language="json">
-              <div class="code-header">
-                <span class="code-language">json</span>
-                <button class="copy-code-btn" onclick="copyCodeBlock(this)">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Copy
-                </button>
+              <div class="playground-panel-body" id="playgroundResponse">
+                // Response will appear here...
               </div>
-              <textarea class="code-editor">{
-  "success": false,
-  "error": "Name is required"
-}</textarea>
             </div>
-            <hr>
-          </section>
+          </div>
+        </div>
+      </section>
 
-          <!-- Rate Limits -->
-          <section id="rate-limits">
-            <h2>Rate Limits</h2>
-            <p>
-              To ensure fair usage and platform stability, API requests are subject to rate limiting. The current rate limits are based on your subscription tier and are designed to accommodate various use cases from individual developers to large enterprises.
-            </p>
-            <p>
-              <strong>Free Tier:</strong> 50 requests per minute, 1,000 requests per day<br>
-              <strong>Pro Tier:</strong> 500 requests per minute, 50,000 requests per day<br>
-              <strong>Enterprise Tier:</strong> Custom limits based on your needs
-            </p>
-            <p>
-              When you exceed your rate limit, the API will return a <span class="inline-code">429 Too Many Requests</span> response. We recommend implementing exponential backoff in your client applications to handle rate limit errors gracefully.
-            </p>
-            <hr>
-          </section>
+      <!-- ============================================================
+           GUIDES
+      ============================================================ -->
+      <section id="guides">
+        <h2>Guides</h2>
+        <p>Step-by-step tutorials to help you build real applications with Mindus Forge.</p>
 
-          <!-- Code Examples -->
-          <section id="examples">
-            <h2>Code Examples</h2>
-            
-            <h3>Python Example</h3>
-            <div class="code-block-wrapper" data-language="python">
-              <div class="code-header">
-                <span class="code-language">python</span>
-                <button class="copy-code-btn" onclick="copyCodeBlock(this)">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Copy
-                </button>
-              </div>
-              <textarea class="code-editor">import requests
+        <div class="quick-start-grid">
+          <a href="#guide-discord" class="quick-card">
+            <div class="quick-card-icon"><i data-lucide="message-circle" class="w-5 h-5"></i></div>
+            <div class="quick-card-title">Discord Bot</div>
+            <div class="quick-card-desc">Build a bot that generates code on command.</div>
+          </a>
+          <a href="#guide-vscode" class="quick-card">
+            <div class="quick-card-icon"><i data-lucide="code" class="w-5 h-5"></i></div>
+            <div class="quick-card-title">VS Code Extension</div>
+            <div class="quick-card-desc">Integrate Forge into your editor workflow.</div>
+          </a>
+          <a href="#guide-cicd" class="quick-card">
+            <div class="quick-card-icon"><i data-lucide="git-branch" class="w-5 h-5"></i></div>
+            <div class="quick-card-title">CI/CD Integration</div>
+            <div class="quick-card-desc">Automate code generation in your pipeline.</div>
+          </a>
+          <a href="#guide-code-review" class="quick-card">
+            <div class="quick-card-icon"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+            <div class="quick-card-title">Code Review Tool</div>
+            <div class="quick-card-desc">AI-powered code review for pull requests.</div>
+          </a>
+        </div>
 
-API_KEY = "your_api_key_here"
-BASE_URL = "https://api.mindusforge.com"
+        <h3 id="guide-discord">Build a Discord Bot</h3>
+        <p>Create a Discord bot that generates code snippets on demand using our Chat API.</p>
 
-headers = {
-    "Authorization": f"Bearer {API_KEY}",
-    "Content-Type": "application/json"
-}
+        <div class="code-block-wrapper" data-lang="python">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">import discord
+from mindus_forge import MindusForge
 
-# Generate code and push to GitHub
-payload = {
-    "prompt": "Create a FastAPI endpoint that returns a list of users",
-    "platform": "github",
-    "repository": {
-        "owner": "myusername",
-        "repo": "myproject"
-    },
-    "branch": "main"
-}
+client = MindusForge(api_key="YOUR_API_KEY")
+bot = discord.Client(intents=discord.Intents.default())
 
-response = requests.post(
-    f"{BASE_URL}/api/forge/execute",
-    headers=headers,
-    json=payload
-)
+@bot.event
+async def on_message(message):
+    if message.author == bot.user:
+        return
+    
+    if message.content.startswith("!forge "):
+        prompt = message.content[7:]
+        response = client.chat.send(prompt)
+        await message.channel.send(f"```\n{response['text']}\n```")
 
-if response.status_code == 200:
-    result = response.json()
-    print(f"Generated {result['files_count']} files")
-    print(f"Commit SHA: {result['commit_sha']}")
-else:
-    print(f"Error: {response.json()['error']}")</textarea>
-            </div>
-            
-            <h3>JavaScript/Node.js Example</h3>
-            <div class="code-block-wrapper" data-language="javascript">
-              <div class="code-header">
-                <span class="code-language">javascript</span>
-                <button class="copy-code-btn" onclick="copyCodeBlock(this)">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Copy
-                </button>
-              </div>
-              <textarea class="code-editor">const API_KEY = 'your_api_key_here';
-const BASE_URL = 'https://api.mindusforge.com';
+bot.run("DISCORD_BOT_TOKEN")</textarea>
+        </div>
 
-async function generateCode() {
-  const response = await fetch(`${BASE_URL}/api/forge/execute`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${API_KEY}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      prompt: 'Create a React component for a todo list',
-      platform: 'github',
-      repository: {
-        owner: 'myusername',
-        repo: 'myproject'
-      },
-      branch: 'main'
-    })
-  });
-  
-  const data = await response.json();
-  
-  if (data.success) {
-    console.log(`Success! Created ${data.files_count} files`);
-    console.log(`Commit: ${data.commit_sha}`);
-  } else {
-    console.error(`Error: ${data.error}`);
-  }
-}
+        <h3 id="guide-cicd">CI/CD Integration</h3>
+        <p>Automatically generate boilerplate code when new features are requested in your issue tracker.</p>
 
-generateCode();</textarea>
-            </div>
-            
-            <h3>cURL Examples</h3>
-            <div class="code-block-wrapper" data-language="bash">
-              <div class="code-header">
-                <span class="code-language">bash</span>
-                <button class="copy-code-btn" onclick="copyCodeBlock(this)">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  Copy
-                </button>
-              </div>
-              <textarea class="code-editor"># List API keys
-curl -X GET https://api.mindusforge.com/api/user/api-keys \
-  -H "Authorization: Bearer YOUR_API_KEY"
+        <div class="code-block-wrapper" data-lang="yaml">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor"># .github/workflows/auto-forge.yml
+name: Auto-Forge on Issue
 
-# Create a new API key
-curl -X POST https://api.mindusforge.com/api/user/api-keys \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "CI/CD Pipeline", "scopes": "read,write"}'
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  forge:
+    if: github.event.label.name == 'forge-me'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Generate code with Mindus Forge
+        run: |
+          curl -X POST https://api.mindusforge.com/api/forge/execute \
+            -H "Authorization: Bearer ${{ secrets.MINDUS_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "prompt": "${{ github.event.issue.title }}",
+              "platform": "github",
+              "repository": {
+                "owner": "${{ github.repository_owner }}",
+                "repo": "${{ github.event.repository.name }}"
+              },
+              "branch": "auto-forge/${{ github.event.issue.number }}"
+            }'</textarea>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SDKS
+      ============================================================ -->
+      <section id="sdks">
+        <h2>SDKs & Libraries</h2>
+        <p>Official client libraries to speed up your integration.</p>
+
+        <h3 id="sdk-python">Python</h3>
+        <div class="code-block-wrapper" data-lang="bash">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">pip install mindus-forge</textarea>
+        </div>
+        <div class="code-block-wrapper" data-lang="python">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">from mindus_forge import MindusForge
+
+client = MindusForge(api_key="YOUR_API_KEY")
 
 # Generate code
-curl -X POST https://api.mindusforge.com/api/forge/execute \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "prompt": "Create a Dockerfile for a Node.js application",
-    "platform": "github",
-    "repository": {"owner": "username", "repo": "myapp"}
-  }'</textarea>
-            </div>
-            <hr>
-          </section>
-
-          <!-- SDKs -->
-          <section id="sdk">
-            <h2>SDKs & Libraries</h2>
-            <p>
-              We provide official SDKs and client libraries to make integrating with the Mindus Forge API even easier. These libraries handle authentication, rate limiting, retries, and provide idiomatic interfaces for your preferred programming language.
-            </p>
-            <ul>
-              <li><strong>Python SDK:</strong> <span class="inline-code">pip install mindus-forge</span></li>
-              <li><strong>JavaScript/TypeScript SDK:</strong> <span class="inline-code">npm install @mindus/forge</span></li>
-              <li><strong>Go SDK:</strong> <span class="inline-code">go get github.com/mindus/forge-go</span></li>
-              <li><strong>Ruby Gem:</strong> <span class="inline-code">gem install mindus-forge</span></li>
-              <li><strong>Java SDK:</strong> Available via Maven Central</li>
-              <li><strong>.NET SDK:</strong> Available via NuGet</li>
-            </ul>
-            <hr>
-          </section>
-
-          <!-- Support -->
-          <section id="support">
-            <h2>Support & Resources</h2>
-            <p>
-              We're here to help you succeed with the Mindus Forge API. Here are the resources available to you:
-            </p>
-            <ul>
-              <li><strong>Documentation:</strong> You're reading it! Our comprehensive docs cover everything you need to get started.</li>
-              <li><strong>API Status:</strong> Check our status page at <a href="#" class="text-blue-600 hover:underline">status.mindusforge.com</a> for real-time system health.</li>
-              <li><strong>Community Forum:</strong> Join our community at <a href="#" class="text-blue-600 hover:underline">community.mindusforge.com</a> to share ideas and get help.</li>
-              <li><strong>GitHub Issues:</strong> Report bugs or request features on our GitHub repositories.</li>
-              <li><strong>Email Support:</strong> For enterprise customers, contact <a href="mailto:support@mindusforge.com" class="text-blue-600 hover:underline">support@mindusforge.com</a> for priority assistance.</li>
-              <li><strong>Discord Community:</strong> Join our Discord server for real-time chat with other developers and our team.</li>
-            </ul>
-          </section>
-          
-          <!-- Contact Block -->
-          <div class="bg-blue-50/50 rounded-xl p-8 border border-blue-100 text-center mt-8">
-            <i data-lucide="mail" class="w-10 h-10 text-blue-500 mx-auto mb-4"></i>
-            <h4 class="text-xl font-bold mb-2">Questions about the API?</h4>
-            <p class="text-slate-600">Our developer relations team can be reached at <span class="font-mono text-blue-700 bg-blue-100 px-3 py-1 rounded-full text-sm">developers@mindusforge.dev</span><br>We'll respond within 24 business hours.</p>
-          </div>
-
-          <!-- Legal Info -->
-          <div class="mt-12 text-sm text-slate-400 text-center border-t border-slate-200 pt-8">
-            <p>Mindus SAS – 12 rue de la Fonderie, 75011 Paris – RCS Paris 912 345 678 – VAT FR23912345678</p>
-            <p class="mt-2">API Version: v1.0.0 | Last updated: May 24, 2026</p>
-          </div>
-
+result = client.forge.execute(
+    prompt="Create a FastAPI endpoint",
+    platform="github",
+    repository={"owner": "me", "repo": "app"}
+)
+print(result.files_count, "files generated")</textarea>
         </div>
-      </div>
+
+        <h3 id="sdk-javascript">JavaScript / TypeScript</h3>
+        <div class="code-block-wrapper" data-lang="bash">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">npm install @mindus/forge</textarea>
+        </div>
+
+        <h3 id="sdk-go">Go</h3>
+        <div class="code-block-wrapper" data-lang="bash">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">go get github.com/mindus/forge-go</textarea>
+        </div>
+
+        <h3 id="sdk-ruby">Ruby</h3>
+        <div class="code-block-wrapper" data-lang="bash">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">gem install mindus-forge</textarea>
+        </div>
+
+        <h3 id="sdk-php">PHP</h3>
+        <div class="code-block-wrapper" data-lang="bash">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">composer require mindus/forge-php</textarea>
+        </div>
+
+        <h3 id="sdk-rust">Rust</h3>
+        <div class="code-block-wrapper" data-lang="bash">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">cargo add mindus-forge</textarea>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           ERROR HANDLING
+      ============================================================ -->
+      <section id="errors">
+        <h2>Error Handling</h2>
+        <p>The API uses standard HTTP status codes to indicate success or failure.</p>
+
+        <table>
+          <thead>
+            <tr><th>Code</th><th>Status</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code class="inline-code">200</code></td><td class="method-get">OK</td><td>Request successful</td></tr>
+            <tr><td><code class="inline-code">201</code></td><td class="method-get">Created</td><td>Resource created successfully</td></tr>
+            <tr><td><code class="inline-code">400</code></td><td class="method-put">Bad Request</td><td>Malformed request or missing parameters</td></tr>
+            <tr><td><code class="inline-code">401</code></td><td class="method-delete">Unauthorized</td><td>Authentication failed or invalid key</td></tr>
+            <tr><td><code class="inline-code">403</code></td><td class="method-delete">Forbidden</td><td>Insufficient permissions</td></tr>
+            <tr><td><code class="inline-code">404</code></td><td class="method-delete">Not Found</td><td>Resource does not exist</td></tr>
+            <tr><td><code class="inline-code">429</code></td><td class="method-put">Too Many Requests</td><td>Rate limit exceeded</td></tr>
+            <tr><td><code class="inline-code">500</code></td><td class="method-delete">Server Error</td><td>Internal error, retry later</td></tr>
+          </tbody>
+        </table>
+
+        <h4>Error Response Format</h4>
+        <div class="code-block-wrapper" data-lang="json">
+          <button class="copy-code-btn" onclick="copyCode(this)">
+            <i data-lucide="copy" class="w-3 h-3"></i> Copy
+          </button>
+          <textarea class="code-editor">{
+  "success": false,
+  "error": "Name is required",
+  "code": "INVALID_PARAMETER",
+  "details": {
+    "field": "name"
+  }
+}</textarea>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           RATE LIMITS
+      ============================================================ -->
+      <section id="rate-limits">
+        <h2>Rate Limits</h2>
+        <p>Rate limits are enforced per API key to ensure fair usage.</p>
+
+        <table>
+          <thead>
+            <tr><th>Plan</th><th>Per Minute</th><th>Per Day</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Free</td><td>50</td><td>1,000</td></tr>
+            <tr><td>Pro</td><td>500</td><td>50,000</td></tr>
+            <tr><td>Enterprise</td><td>Custom</td><td>Custom</td></tr>
+          </tbody>
+        </table>
+
+        <div class="callout callout-warning">
+          <i data-lucide="alert-triangle"></i>
+          <p><strong>Best practice:</strong> Implement exponential backoff when handling 429 responses. Check the <code class="inline-code">Retry-After</code> header for the recommended wait time.</p>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           FAQ
+      ============================================================ -->
+      <section id="faq">
+        <h2>Frequently Asked Questions</h2>
+
+        <h4>Can I use my own AI model?</h4>
+        <p>Yes. Scale and Enterprise plans allow you to bring your own API key (Gemini, OpenAI) for any generation level.</p>
+
+        <h4>What happens if I exceed my rate limit?</h4>
+        <p>You'll receive a <code class="inline-code">429 Too Many Requests</code> response. We recommend retrying with exponential backoff.</p>
+
+        <h4>Is there a sandbox environment?</h4>
+        <p>Yes! Use any key with scope <code class="inline-code">read</code> against <code class="inline-code">sandbox.api.mindusforge.com</code> for testing without affecting real data.</p>
+
+        <h4>How do I rotate my API keys?</h4>
+        <p>Create a new key, update your applications, then delete the old one. You can have multiple active keys at once for zero-downtime rotation.</p>
+      </section>
+
+      <!-- ============================================================
+           CHANGELOG
+      ============================================================ -->
+      <section id="changelog">
+        <h2>Changelog</h2>
+        <p>Track API changes across versions.</p>
+
+        <div class="changelog-item">
+          <div class="changelog-version">
+            <span>v1.1.0</span>
+            <span class="changelog-tag added">Added</span>
+          </div>
+          <p class="changelog-date">May 24, 2026</p>
+          <ul>
+            <li>New endpoint: <code class="inline-code">POST /api/forge/execute</code> with streaming support</li>
+            <li>Webhooks for <code class="inline-code">forge.completed</code> and <code class="inline-code">push.success</code></li>
+            <li>SDK for Rust released</li>
+          </ul>
+        </div>
+
+        <div class="changelog-item">
+          <div class="changelog-version">
+            <span>v1.0.0</span>
+            <span class="changelog-tag added">Added</span>
+          </div>
+          <p class="changelog-date">January 15, 2026</p>
+          <ul>
+            <li>Initial public release of the Mindus Forge API</li>
+            <li>Chat, Forge, and Repositories endpoints</li>
+            <li>SDKs for Python, JavaScript, Go</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           SUPPORT
+      ============================================================ -->
+      <section id="support">
+        <h2>Support & Resources</h2>
+        <p>We're here to help. Here are your options:</p>
+        <ul>
+          <li><strong>Documentation:</strong> You're reading it!</li>
+          <li><strong>Status page:</strong> <a href="#">status.mindusforge.com</a> for real-time system health</li>
+          <li><strong>Community:</strong> <a href="#">community.mindusforge.com</a> for discussions</li>
+          <li><strong>Email:</strong> <a href="mailto:developers@mindusforge.dev">developers@mindusforge.dev</a></li>
+        </ul>
+
+        <div class="callout callout-info">
+          <i data-lucide="mail"></i>
+          <p><strong>Questions about the API?</strong> Our developer relations team responds within 24 business hours.</p>
+        </div>
+
+        <div style="margin-top:32px; padding:20px; background:var(--bg-card); border:1px solid var(--border); text-align:center; border-radius:0;">
+          <p style="color:#666; font-size:12px; margin:0; font-family:'Roboto Mono',monospace;">
+            Mindus SAS – 12 rue de la Fonderie, 75011 Paris – RCS Paris 912 345 678<br>
+            API Version: v1.1.0 · Last updated: May 24, 2026
+          </p>
+        </div>
+      </section>
+
     </div>
 
-  </main>
+    <!-- ============================================================
+         TOC RIGHT (sticky)
+    ============================================================ -->
+    <aside class="doc-toc-right custom-scrollbar">
+      <div class="toc-title">On this page</div>
+      <div id="tocContainer"></div>
+    </aside>
 
-  <!-- Footer - Dark Professional (same as terme.html) -->
-  <footer class="footer-dark">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
-        
-        <div class="lg:col-span-2">
-          <div class="flex items-center space-x-3 mb-6">
-            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-10 w-auto">
-            <span class="font-bold text-xl bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
-              Mindus Forge
-            </span>
-          </div>
-          <p class="text-slate-400 text-sm leading-relaxed mb-6 max-w-md">
-            The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
-          </p>
-          <div class="flex space-x-4">
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
-              <i data-lucide="github" class="w-5 h-5"></i>
-            </a>
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
-              <i data-lucide="twitter" class="w-5 h-5"></i>
-            </a>
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
-              <i data-lucide="linkedin" class="w-5 h-5"></i>
-            </a>
-          </div>
+  </div>
+
+</main>
+
+<!-- ============================================================
+     FOOTER
+============================================================ -->
+<footer class="footer-dark">
+  <div style="max-width: 1600px; margin: 0 auto; padding: 64px 24px;">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+      
+      <div class="lg:col-span-2">
+        <div class="flex items-center space-x-3 mb-6">
+          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-9 w-auto">
+          <span class="font-bold text-xl text-white">Mindus Forge</span>
         </div>
-        
-        <div>
-          <h4 class="text-white font-semibold text-base mb-4">Platform</h4>
-          <ul class="space-y-3">
-            <li><a href="/" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Home</a></li>
-            <li><a href="/pricing" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Pricing</a></li>
-            <li><a href="/about" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">About</a></li>
-            <li><a href="/mindus_forge" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Mindus Forge</a></li>
-          </ul>
-        </div>
-        
-        <div>
-          <h4 class="text-white font-semibold text-base mb-4">Product</h4>
-          <ul class="space-y-3">
-            <li><a href="/dashboard" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Dashboard</a></li>
-            <li><a href="/all_project" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">All Projects</a></li>
-            <li><a href="/parametre" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Settings</a></li>
-            <li><a href="/documentation" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Documentation</a></li>
-          </ul>
-        </div>
-        
-        <div>
-          <h4 class="text-white font-semibold text-base mb-4">Legal</h4>
-          <ul class="space-y-3">
-            <li><a href="/privacy" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Privacy Policy</a></li>
-            <li><a href="/terme" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Terms of Service</a></li>
-            <li><a href="/notice" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Legal Notice</a></li>
-          </ul>
+        <p class="text-gray-500 text-sm leading-relaxed mb-6 max-w-md">
+          The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
+        </p>
+        <div class="flex space-x-4">
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="github" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="twitter" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="linkedin" class="w-5 h-5"></i>
+          </a>
         </div>
       </div>
       
-      <div class="pt-8 border-t border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
-        <p class="text-slate-500 text-sm">
-          © 2026 Mindus Forge. All rights reserved.
-        </p>
-        <div class="flex space-x-6">
-          <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Privacy</a>
-          <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Terms</a>
-          <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Legal</a>
+      <div>
+        <h4 class="font-semibold text-base mb-4">Documentation</h4>
+        <ul class="space-y-3">
+          <li><a href="#introduction" class="text-gray-500 hover:text-white text-sm">Introduction</a></li>
+          <li><a href="#quick-start" class="text-gray-500 hover:text-white text-sm">Quick Start</a></li>
+          <li><a href="#api-reference" class="text-gray-500 hover:text-white text-sm">API Reference</a></li>
+          <li><a href="#guides" class="text-gray-500 hover:text-white text-sm">Guides</a></li>
+          <li><a href="#sdks" class="text-gray-500 hover:text-white text-sm">SDKs</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">Tools</h4>
+        <ul class="space-y-3">
+          <li><a href="#playground" class="text-gray-500 hover:text-white text-sm">API Playground</a></li>
+          <li><a href="#changelog" class="text-gray-500 hover:text-white text-sm">Changelog</a></li>
+          <li><a href="/api-keys" class="text-gray-500 hover:text-white text-sm">API Keys</a></li>
+          <li><a href="/pricing" class="text-gray-500 hover:text-white text-sm">Pricing</a></li>
+        </ul>
+      </div>
+      
+      <div>
+        <h4 class="font-semibold text-base mb-4">Support</h4>
+        <ul class="space-y-3">
+          <li><a href="#support" class="text-gray-500 hover:text-white text-sm">Help Center</a></li>
+          <li><a href="/contact" class="text-emerald-400 hover:text-emerald-300 text-sm">Contact Support</a></li>
+          <li><a href="/privacy" class="text-gray-500 hover:text-white text-sm">Privacy Policy</a></li>
+          <li><a href="/terme" class="text-gray-500 hover:text-white text-sm">Terms of Service</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+      <p class="text-gray-600 text-sm">© 2026 Mindus Forge. All rights reserved.</p>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+          <span class="text-emerald-400 font-mono">All systems operational</span>
+        </div>
+        <div class="flex space-x-5">
+          <a href="/privacy" class="text-gray-600 hover:text-white text-xs">Privacy</a>
+          <a href="/terme" class="text-gray-600 hover:text-white text-xs">Terms</a>
+          <a href="/notice" class="text-gray-600 hover:text-white text-xs">Legal</a>
+          <a href="/explore" class="text-gray-600 hover:text-white text-xs">Explore</a>
         </div>
       </div>
     </div>
-  </footer>
-</div>
+  </div>
+</footer>
 
 <script>
-  // Initialize Lucide icons
-  function initLucide() {
-    if (window.lucide) {
-      lucide.createIcons();
+// ============================================================
+// BACKGROUND ANIMATION
+// ============================================================
+(function() {
+  const canvas = document.getElementById('branchCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  let width, height;
+  let branches = [];
+  let particles = [];
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+
+  class Branch {
+    constructor(x, y, angle, length, width, depth, life) {
+      this.x = x; this.y = y; this.angle = angle; this.length = length;
+      this.width = width; this.depth = depth; this.life = life;
+      this.grown = 0;
+      this.growthSpeed = 0.003 + Math.random() * 0.004;
+      this.children = [];
+      this.sway = Math.random() * Math.PI * 2;
+      this.swaySpeed = 0.0005 + Math.random() * 0.001;
+    }
+    update() {
+      if (this.grown < 1) { this.grown += this.growthSpeed; if (this.grown > 1) this.grown = 1; }
+      this.sway += this.swaySpeed;
+      if (this.grown > 0.5 && this.children.length === 0 && this.depth > 0) {
+        const childCount = 2 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < childCount; i++) {
+          const spread = (Math.random() - 0.5) * 1.2;
+          const newAngle = this.angle + spread;
+          const newLength = this.length * (0.6 + Math.random() * 0.3);
+          const newWidth = this.width * 0.55;
+          const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+          const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+          this.children.push(new Branch(endX, endY, newAngle, newLength, newWidth, this.depth - 1, this.life * 0.85));
+        }
+      }
+      for (const c of this.children) c.update();
+    }
+    draw(ctx) {
+      const endX = this.x + Math.cos(this.angle) * this.length * this.grown;
+      const endY = this.y + Math.sin(this.angle) * this.length * this.grown;
+      const swayX = Math.sin(this.sway) * 2 * this.depth;
+      const swayY = Math.cos(this.sway) * 2 * this.depth;
+      const alpha = Math.max(0, this.life) * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(this.x + swayX, this.y + swayY);
+      const midX = (this.x + endX) / 2 + Math.sin(this.sway + this.depth) * 8;
+      const midY = (this.y + endY) / 2 + Math.cos(this.sway + this.depth) * 8;
+      ctx.quadraticCurveTo(midX + swayX, midY + swayY, endX + swayX, endY + swayY);
+      const gradient = ctx.createLinearGradient(this.x, this.y, endX, endY);
+      gradient.addColorStop(0, `rgba(120, 100, 80, ${alpha * 0.6})`);
+      gradient.addColorStop(1, `rgba(255, 255, 255, ${alpha * 0.3})`);
+      ctx.strokeStyle = gradient;
+      ctx.lineWidth = Math.max(0.5, this.width * this.grown);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      for (const c of this.children) c.draw(ctx);
     }
   }
-  
-  // Initialize CodeMirror editors
-  function initCodeMirror() {
-    const codeBlocks = document.querySelectorAll('.code-editor');
-    codeBlocks.forEach((textarea, index) => {
-      const language = textarea.closest('.code-block-wrapper')?.getAttribute('data-language') || 'text';
-      let mode = 'text/x-markdown';
-      
-      switch(language) {
-        case 'python':
-          mode = 'text/x-python';
-          break;
-        case 'javascript':
-          mode = 'text/javascript';
-          break;
-        case 'json':
-          mode = 'application/json';
-          break;
-        case 'bash':
-          mode = 'text/x-sh';
-          break;
-        default:
-          mode = 'text/x-markdown';
-      }
-      
-      const editor = CodeMirror.fromTextArea(textarea, {
-        lineNumbers: true,
-        mode: mode,
-        theme: 'dracula',
-        readOnly: true,
-        lineWrapping: true,
-        viewportMargin: Infinity
-      });
-      
-      editor.setSize(null, 'auto');
-    });
+
+  class Particle {
+    constructor() { this.reset(); this.y = Math.random() * height; }
+    reset() {
+      this.x = Math.random() * width;
+      this.y = height + 10;
+      this.size = 0.5 + Math.random() * 2;
+      this.speed = 0.2 + Math.random() * 0.5;
+      this.opacity = 0.1 + Math.random() * 0.4;
+      this.wobble = Math.random() * Math.PI * 2;
+      this.wobbleSpeed = 0.01 + Math.random() * 0.02;
+    }
+    update() {
+      this.y -= this.speed;
+      this.wobble += this.wobbleSpeed;
+      this.x += Math.sin(this.wobble) * 0.3;
+      if (this.y < -10) this.reset();
+    }
+    draw(ctx) {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+      ctx.fill();
+    }
   }
+
+  function initBranches() {
+    branches = [];
+    const rootX = width * 0.08;
+    const rootY = height * 1.05;
+    for (let i = 0; i < 3; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+      branches.push(new Branch(rootX + (Math.random() - 0.5) * 100, rootY, angle, 180 + Math.random() * 100, 8 + Math.random() * 4, 5, 1));
+    }
+    const rootX2 = width * 0.92;
+    for (let i = 0; i < 2; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6 + Math.PI * 0.15;
+      branches.push(new Branch(rootX2 + (Math.random() - 0.5) * 100, rootY, angle, 150 + Math.random() * 100, 6 + Math.random() * 4, 4, 1));
+    }
+  }
+
+  function initParticles() {
+    particles = [];
+    for (let i = 0; i < 40; i++) particles.push(new Particle());
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, width, height);
+    for (const b of branches) { b.update(); b.draw(ctx); }
+    for (const p of particles) { p.update(); p.draw(ctx); }
+    requestAnimationFrame(animate);
+  }
+
+  resize();
+  initBranches();
+  initParticles();
+  animate();
+
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(() => { resize(); initBranches(); initParticles(); }, 300);
+  });
+})();
+
+// ============================================================
+// NAVBAR & MEGA MENU
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+  if (window.lucide) lucide.createIcons();
   
-  // Copy code block function
-  function copyCodeBlock(button) {
-    const wrapper = button.closest('.code-block-wrapper');
-    const textarea = wrapper.querySelector('.code-editor');
-    const code = textarea.value;
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  });
+  
+  const megaWrappers = document.querySelectorAll('.mega-menu-wrapper');
+  let closeTimer = null;
+  
+  megaWrappers.forEach(wrapper => {
+    const menuName = wrapper.getAttribute('data-menu');
+    const menu = document.querySelector(`[data-menu-content="${menuName}"]`);
+    if (!menu) return;
     
-    navigator.clipboard.writeText(code).then(() => {
-      const originalText = button.innerHTML;
-      button.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> Copied!';
-      button.classList.add('copied');
-      if (window.lucide) lucide.createIcons();
-      
-      setTimeout(() => {
-        button.innerHTML = originalText;
-        button.classList.remove('copied');
-        if (window.lucide) lucide.createIcons();
-      }, 2000);
-    }).catch(err => {
-      console.error('Failed to copy:', err);
-    });
-  }
+    function openMenu() {
+      clearTimeout(closeTimer);
+      document.querySelectorAll('.mega-menu.open').forEach(m => { if (m !== menu) m.classList.remove('open'); });
+      menu.classList.add('open');
+    }
+    function scheduleClose() {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => menu.classList.remove('open'), 200);
+    }
+    
+    wrapper.addEventListener('mouseenter', openMenu);
+    wrapper.addEventListener('mouseleave', scheduleClose);
+    menu.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+    menu.addEventListener('mouseleave', scheduleClose);
+  });
   
-  // Make copy function global
-  window.copyCodeBlock = copyCodeBlock;
-  
-  // Mobile menu toggle
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
   const menuIcon = document.getElementById('menu-icon');
   
   if (menuBtn && mobileMenu) {
-    menuBtn.addEventListener('click', function() {
+    menuBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
       const isHidden = mobileMenu.classList.contains('hidden');
       mobileMenu.classList.toggle('hidden');
       if (menuIcon) {
@@ -1060,53 +2365,276 @@ curl -X POST https://api.mindusforge.com/api/forge/execute \
     });
   }
   
-  // Navbar scroll effect
-  const nav = document.getElementById('mainNav');
-  window.addEventListener('scroll', function() {
-    if (window.scrollY > 10) {
-      nav.classList.add('scrolled');
-    } else {
-      nav.classList.remove('scrolled');
+  initCodeMirror();
+  buildTOC();
+  updateActiveTOC();
+});
+
+// ============================================================
+// SIDEBAR SECTIONS
+// ============================================================
+function toggleSidebarSection(el) {
+  el.classList.toggle('collapsed');
+  const body = el.nextElementSibling;
+  if (body) body.classList.toggle('collapsed');
+}
+
+// ============================================================
+// MOBILE SIDEBAR
+// ============================================================
+function toggleMobileSidebar() {
+  const sidebar = document.getElementById('docSidebar');
+  sidebar.classList.toggle('mobile-open');
+}
+
+// ============================================================
+// CODE TABS
+// ============================================================
+function switchCodeTab(btn, lang) {
+  const wrapper = btn.closest('.code-block-wrapper');
+  const tabs = wrapper.querySelectorAll('.code-tab');
+  const panels = wrapper.querySelectorAll('.code-panel');
+  
+  tabs.forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  
+  panels.forEach(p => {
+    p.classList.remove('active');
+    if (p.getAttribute('data-lang') === lang) {
+      p.classList.add('active');
+      const textarea = p.querySelector('.code-editor');
+      if (textarea && textarea.nextElementSibling && textarea.nextElementSibling.CodeMirror) {
+        setTimeout(() => textarea.nextElementSibling.CodeMirror.refresh(), 50);
+      }
     }
   });
-  
-  // Active link highlighting in TOC
-  const sections = document.querySelectorAll('section[id]');
-  const tocLinks = document.querySelectorAll('.toc-link');
-  
-  function updateActiveLink() {
-    let current = '';
-    const scrollPosition = window.scrollY + 150;
+}
+
+// ============================================================
+// INIT CODEMIRROR
+// ============================================================
+function initCodeMirror() {
+  const codeBlocks = document.querySelectorAll('.code-editor');
+  codeBlocks.forEach((textarea) => {
+    if (textarea.nextElementSibling && textarea.nextElementSibling.CodeMirror) return;
     
-    sections.forEach(section => {
-      const sectionTop = section.offsetTop;
-      const sectionBottom = sectionTop + section.offsetHeight;
-      
-      if (scrollPosition >= sectionTop && scrollPosition < sectionBottom) {
-        current = section.getAttribute('id');
+    const panel = textarea.closest('.code-panel');
+    const wrapper = textarea.closest('.code-block-wrapper');
+    let lang = panel ? panel.getAttribute('data-lang') : (wrapper ? wrapper.getAttribute('data-lang') : 'javascript');
+    
+    let mode = 'text/javascript';
+    switch(lang) {
+      case 'python': mode = 'text/x-python'; break;
+      case 'go': mode = 'text/x-go'; break;
+      case 'ruby': mode = 'text/x-ruby'; break;
+      case 'php': mode = 'application/x-httpd-php'; break;
+      case 'rust': mode = 'text/x-rustsrc'; break;
+      case 'bash': case 'shell': mode = 'text/x-sh'; break;
+      case 'yaml': mode = 'text/x-yaml'; break;
+      case 'json': mode = 'application/json'; break;
+      case 'xml': case 'html': mode = 'text/html'; break;
+      case 'javascript': case 'js': mode = 'text/javascript'; break;
+      default: mode = 'text/javascript';
+    }
+    
+    const editor = CodeMirror.fromTextArea(textarea, {
+      lineNumbers: true,
+      mode: mode,
+      theme: 'dracula',
+      readOnly: true,
+      lineWrapping: true,
+      viewportMargin: Infinity,
+      matchBrackets: true,
+      autoCloseBrackets: true
+    });
+    editor.setSize(null, 'auto');
+  });
+}
+
+// ============================================================
+// COPY CODE
+// ============================================================
+function copyCode(button) {
+  const panel = button.closest('.code-panel') || button.closest('.code-block-wrapper');
+  const textarea = panel.querySelector('.code-editor');
+  const code = textarea.value;
+  
+  navigator.clipboard.writeText(code).then(() => {
+    const originalText = button.innerHTML;
+    button.innerHTML = '<i data-lucide="check" class="w-3 h-3"></i> Copied!';
+    button.classList.add('copied');
+    if (window.lucide) lucide.createIcons();
+    
+    setTimeout(() => {
+      button.innerHTML = originalText;
+      button.classList.remove('copied');
+      if (window.lucide) lucide.createIcons();
+    }, 2000);
+  }).catch(err => {
+    console.error('Failed to copy:', err);
+  });
+}
+window.copyCode = copyCode;
+
+// ============================================================
+// TOC RIGHT
+// ============================================================
+function buildTOC() {
+  const tocContainer = document.getElementById('tocContainer');
+  if (!tocContainer) return;
+  
+  const headings = document.querySelectorAll('.doc-content h2, .doc-content h3');
+  const fragment = document.createDocumentFragment();
+  
+  headings.forEach(h => {
+    if (!h.id) {
+      h.id = h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+    const link = document.createElement('a');
+    link.href = '#' + h.id;
+    link.className = 'toc-link';
+    link.textContent = h.textContent;
+    link.style.paddingLeft = h.tagName === 'H3' ? '24px' : '12px';
+    fragment.appendChild(link);
+  });
+  
+  tocContainer.appendChild(fragment);
+}
+
+function updateActiveTOC() {
+  const tocLinks = document.querySelectorAll('.toc-link');
+  const headings = document.querySelectorAll('.doc-content h2, .doc-content h3');
+  
+  function update() {
+    let current = '';
+    const scrollPos = window.scrollY + 120;
+    
+    headings.forEach(h => {
+      if (h.offsetTop <= scrollPos) {
+        current = h.id;
       }
     });
     
     tocLinks.forEach(link => {
       link.classList.remove('active');
-      const href = link.getAttribute('href');
-      if (href === `#${current}`) {
+      if (link.getAttribute('href') === '#' + current) {
+        link.classList.add('active');
+      }
+    });
+    
+    // Sidebar links too
+    const sidebarLinks = document.querySelectorAll('.sidebar-link');
+    sidebarLinks.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === '#' + current) {
         link.classList.add('active');
       }
     });
   }
   
-  window.addEventListener('scroll', updateActiveLink);
-  window.addEventListener('load', updateActiveLink);
-  
-  window.addEventListener('load', () => {
-    initLucide();
-    initCodeMirror();
-  });
+  window.addEventListener('scroll', update);
+  window.addEventListener('load', update);
+}
+
+// ============================================================
+// PLAYGROUND
+// ============================================================
+function openPlayground(method, path, body) {
+  document.getElementById('playgroundMethod').value = method;
+  document.getElementById('playgroundPath').value = path;
+  if (body) document.getElementById('playgroundBody').value = body;
+  document.getElementById('playground').scrollIntoView({ behavior: 'smooth', block: 'center' });
   setTimeout(() => {
-    initLucide();
-    if (window.CodeMirror) initCodeMirror();
-  }, 300);
+    document.getElementById('playgroundApiKey').focus();
+  }, 500);
+}
+
+async function sendPlaygroundRequest() {
+  const method = document.getElementById('playgroundMethod').value;
+  const path = document.getElementById('playgroundPath').value;
+  const body = document.getElementById('playgroundBody').value;
+  const apiKey = document.getElementById('playgroundApiKey').value;
+  const responseDiv = document.getElementById('playgroundResponse');
+  const statusSpan = document.getElementById('playgroundStatus');
+  const sendBtn = document.getElementById('playgroundSendBtn');
+  
+  if (!apiKey) {
+    responseDiv.textContent = '// Error: Please enter your API key';
+    statusSpan.textContent = 'ERROR';
+    statusSpan.style.color = '#ef4444';
+    return;
+  }
+  
+  sendBtn.disabled = true;
+  sendBtn.innerHTML = '<i data-lucide="loader" class="w-3 h-3"></i> Sending...';
+  if (window.lucide) lucide.createIcons();
+  statusSpan.textContent = '...';
+  statusSpan.style.color = '#f59e0b';
+  responseDiv.textContent = '// Sending request...';
+  
+  try {
+    const options = {
+      method: method,
+      headers: {
+        'Authorization': 'Bearer ' + apiKey,
+        'Content-Type': 'application/json'
+      }
+    };
+    
+    if ((method === 'POST' || method === 'PUT') && body.trim()) {
+      try { JSON.parse(body); } catch(e) {
+        responseDiv.textContent = '// Error: Invalid JSON in request body';
+        statusSpan.textContent = 'INVALID JSON';
+        statusSpan.style.color = '#ef4444';
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<i data-lucide="send" class="w-3 h-3"></i> Send Request';
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+      options.body = body;
+    }
+    
+    const response = await fetch(path, options);
+    const data = await response.json();
+    
+    statusSpan.textContent = response.status + ' ' + (response.statusText || 'OK');
+    statusSpan.style.color = response.ok ? '#10b981' : '#ef4444';
+    responseDiv.textContent = JSON.stringify(data, null, 2);
+  } catch (error) {
+    statusSpan.textContent = 'NETWORK ERROR';
+    statusSpan.style.color = '#ef4444';
+    responseDiv.textContent = '// Error: ' + error.message + '\n\n// This is a CORS demo limitation.\n// In production, requests are handled by your backend.';
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.innerHTML = '<i data-lucide="send" class="w-3 h-3"></i> Send Request';
+    if (window.lucide) lucide.createIcons();
+  }
+}
+
+// ============================================================
+// SIDEBAR SEARCH
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  const searchInput = document.getElementById('sidebarSearch');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      const links = document.querySelectorAll('.sidebar-link');
+      links.forEach(link => {
+        const text = link.textContent.toLowerCase();
+        link.style.display = q === '' || text.includes(q) ? 'flex' : 'none';
+      });
+    });
+  }
+});
+
+// ============================================================
+// INIT
+// ============================================================
+function initLucide() { if (window.lucide) lucide.createIcons(); }
+window.addEventListener('load', () => { initLucide(); });
+setTimeout(initLucide, 100);
+setTimeout(initLucide, 300);
 </script>
 
 </body>
