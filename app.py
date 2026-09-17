@@ -1531,6 +1531,8 @@ logger.info("   - Toutes les requêtes SQL sont affichées")
 logger.info("   - Tous les appels API sont loggés")
 logger.info("   - Les erreurs sont affichées avec traceback complet")
 logger.info("=" * 80)
+logger.info(f"🖼️ Job Media (mini-site): {'✅' if 'job_media' in db.metadata.tables else '❌'}")
+logger.info(f"🎨 Job Branding columns: {'✅' if 'brand_color' in db.metadata.tables.get('job_offers', {}).columns else '❌'}")
 
 # ============================================================
 # 🆕🆕🆕 NOUVELLE MIGRATION: Créer la table job_media
