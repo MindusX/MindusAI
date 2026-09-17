@@ -90,6 +90,7 @@
         .toast-success { background:#22c55e; }
         .toast-error   { background:#ef4444; }
         .toast-info    { background:#3b82f6; }
+        .toast-warning { background:#f59e0b; }
         @keyframes slideUp { from{opacity:0;transform:translateX(-50%) translateY(12px);} to{opacity:1;transform:translateX(-50%) translateY(0);} }
 
         /* ===== form ===== */
@@ -129,6 +130,7 @@
         }
         .form-input.error {
             border-color:#ef4444;
+            background:#fef2f2;
         }
         .form-input.error:focus {
             box-shadow:0 0 0 3px rgba(239,68,68,0.1);
@@ -162,435 +164,180 @@
         .form-error.visible { display:block; }
 
         /* ===== Company Autocomplete ===== */
-        .company-autocomplete-container {
-            position:relative;
-        }
-        .company-autocomplete-container .form-input {
-            padding-right:2.5rem;
-        }
+        .company-autocomplete-container { position:relative; }
+        .company-autocomplete-container .form-input { padding-right:2.5rem; }
         .company-autocomplete-container .clear-btn {
-            position:absolute;
-            right:0.75rem;
-            top:50%;
-            transform:translateY(-50%);
-            background:none;
-            border:none;
-            color:#9ca3af;
-            cursor:pointer;
-            font-size:1.25rem;
-            padding:0 0.25rem;
-            display:none;
+            position:absolute; right:0.75rem; top:50%; transform:translateY(-50%);
+            background:none; border:none; color:#9ca3af; cursor:pointer;
+            font-size:1.25rem; padding:0 0.25rem; display:none;
         }
-        .company-autocomplete-container .clear-btn.visible {
-            display:block;
-        }
-        .company-autocomplete-container .clear-btn:hover {
-            color:#ef4444;
-        }
+        .company-autocomplete-container .clear-btn.visible { display:block; }
+        .company-autocomplete-container .clear-btn:hover { color:#ef4444; }
         .company-suggestions {
-            position:absolute;
-            top:100%;
-            left:0;
-            right:0;
-            background:white;
-            border:1px solid #d1d5db;
-            border-top:none;
-            border-radius:0 0 0.5rem 0.5rem;
-            max-height:200px;
-            overflow-y:auto;
-            z-index:50;
-            display:none;
+            position:absolute; top:100%; left:0; right:0; background:white;
+            border:1px solid #d1d5db; border-top:none; border-radius:0 0 0.5rem 0.5rem;
+            max-height:200px; overflow-y:auto; z-index:50; display:none;
             box-shadow:0 4px 12px rgba(0,0,0,0.1);
         }
-        .company-suggestions.show {
-            display:block;
-        }
+        .company-suggestions.show { display:block; }
         .company-suggestions .suggestion-item {
-            padding:0.5rem 0.75rem;
-            cursor:pointer;
-            transition:background 0.15s;
-            font-size:0.875rem;
-            color:#1f2937;
-            display:flex;
-            align-items:center;
-            gap:0.5rem;
-            border-bottom:1px solid #f3f4f6;
+            padding:0.5rem 0.75rem; cursor:pointer; transition:background 0.15s;
+            font-size:0.875rem; color:#1f2937; display:flex; align-items:center;
+            gap:0.5rem; border-bottom:1px solid #f3f4f6;
         }
-        .company-suggestions .suggestion-item:hover {
-            background:#f3f4f6;
-        }
+        .company-suggestions .suggestion-item:hover,
+        .company-suggestions .suggestion-item.hover { background:#f3f4f6; }
         .company-suggestions .suggestion-item .company-icon {
-            width:24px;
-            height:24px;
-            border-radius:4px;
-            background:#e5e7eb;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            font-size:10px;
-            font-weight:600;
-            color:#6b7280;
-            flex-shrink:0;
+            width:24px; height:24px; border-radius:4px; background:#e5e7eb;
+            display:flex; align-items:center; justify-content:center;
+            font-size:10px; font-weight:600; color:#6b7280; flex-shrink:0;
         }
-        .company-suggestions .suggestion-item .company-name {
-            font-weight:500;
-        }
+        .company-suggestions .suggestion-item .company-name { font-weight:500; }
         .company-suggestions .suggestion-item .company-industry {
-            font-size:0.7rem;
-            color:#6b7280;
-            margin-left:auto;
+            font-size:0.7rem; color:#6b7280; margin-left:auto;
         }
         .company-suggestions .no-results {
-            padding:0.75rem;
-            text-align:center;
-            color:#9ca3af;
-            font-size:0.875rem;
-        }
-        .company-suggestions .loading-suggestions {
-            padding:0.75rem;
-            text-align:center;
-            color:#6b7280;
-            font-size:0.875rem;
-        }
-        .company-suggestions .loading-suggestions .spinner {
-            display:inline-block;
-            width:16px;
-            height:16px;
-            border:2px solid #e5e7eb;
-            border-top-color:#3b82f6;
-            border-radius:50%;
-            animation:spin 0.8s linear infinite;
-            margin-right:0.5rem;
-            vertical-align:middle;
-        }
-        @keyframes spin {
-            to { transform:rotate(360deg); }
+            padding:0.75rem; text-align:center; color:#9ca3af; font-size:0.875rem;
         }
 
         .tag-input-container {
-            display:flex;
-            flex-wrap:wrap;
-            gap:0.5rem;
-            padding:0.5rem;
-            border:1px solid #d1d5db;
-            border-radius:0.5rem;
-            min-height:48px;
-            background:white;
-            transition:all 0.2s;
+            display:flex; flex-wrap:wrap; gap:0.5rem; padding:0.5rem;
+            border:1px solid #d1d5db; border-radius:0.5rem; min-height:48px;
+            background:white; transition:all 0.2s;
         }
         .tag-input-container:focus-within {
-            border-color:#0a66c2;
-            box-shadow:0 0 0 3px rgba(10,102,194,0.1);
+            border-color:#0a66c2; box-shadow:0 0 0 3px rgba(10,102,194,0.1);
         }
         .tag-item {
-            display:inline-flex;
-            align-items:center;
-            gap:0.3rem;
-            background:#eef3f8;
-            padding:0.2rem 0.6rem 0.2rem 0.8rem;
-            border-radius:20px;
-            font-size:0.8125rem;
-            color:#1e293b;
+            display:inline-flex; align-items:center; gap:0.3rem;
+            background:#eef3f8; padding:0.2rem 0.6rem 0.2rem 0.8rem;
+            border-radius:20px; font-size:0.8125rem; color:#1e293b;
         }
         .tag-item .tag-remove {
-            cursor:pointer;
-            color:#9ca3af;
-            transition:color 0.2s;
-            font-size:14px;
-            line-height:1;
+            cursor:pointer; color:#9ca3af; transition:color 0.2s;
+            font-size:14px; line-height:1;
         }
-        .tag-item .tag-remove:hover {
-            color:#ef4444;
-        }
+        .tag-item .tag-remove:hover { color:#ef4444; }
         .tag-input-field {
-            border:none;
-            outline:none;
-            flex:1;
-            min-width:120px;
-            padding:0.2rem 0;
-            font-size:0.875rem;
-            background:transparent;
+            border:none; outline:none; flex:1; min-width:120px;
+            padding:0.2rem 0; font-size:0.875rem; background:transparent;
         }
-        .tag-input-field::placeholder {
-            color:#9ca3af;
-        }
+        .tag-input-field::placeholder { color:#9ca3af; }
 
         .toggle-switch {
-            position:relative;
-            width:44px;
-            height:24px;
-            flex-shrink:0;
-            cursor:pointer;
+            position:relative; width:44px; height:24px;
+            flex-shrink:0; cursor:pointer;
         }
-        .toggle-switch input {
-            opacity:0;
-            width:0;
-            height:0;
-        }
+        .toggle-switch input { opacity:0; width:0; height:0; }
         .toggle-slider {
-            position:absolute;
-            inset:0;
-            background:#d1d5db;
-            border-radius:24px;
-            transition:all 0.25s;
+            position:absolute; inset:0; background:#d1d5db;
+            border-radius:24px; transition:all 0.25s;
         }
         .toggle-slider::before {
-            content:"";
-            position:absolute;
-            width:18px;
-            height:18px;
-            left:3px;
-            bottom:3px;
-            background:white;
-            border-radius:50%;
-            transition:all 0.25s;
-            box-shadow:0 1px 3px rgba(0,0,0,0.15);
+            content:""; position:absolute; width:18px; height:18px;
+            left:3px; bottom:3px; background:white; border-radius:50%;
+            transition:all 0.25s; box-shadow:0 1px 3px rgba(0,0,0,0.15);
         }
-        .toggle-switch input:checked + .toggle-slider {
-            background:#0a66c2;
-        }
-        .toggle-switch input:checked + .toggle-slider::before {
-            transform:translateX(20px);
-        }
+        .toggle-switch input:checked + .toggle-slider { background:#0a66c2; }
+        .toggle-switch input:checked + .toggle-slider::before { transform:translateX(20px); }
 
         /* ===== Sidebar ===== */
         .sidebar {
-            position:fixed;
-            top:0;
-            right:-420px;
-            width:380px;
-            max-width:92vw;
-            height:100vh;
-            background:rgba(255,255,255,0.98);
-            backdrop-filter:blur(20px);
-            border-left:1px solid rgba(0,0,0,0.05);
+            position:fixed; top:0; right:-420px; width:380px; max-width:92vw;
+            height:100vh; background:rgba(255,255,255,0.98);
+            backdrop-filter:blur(20px); border-left:1px solid rgba(0,0,0,0.05);
             box-shadow:-10px 0 30px rgba(0,0,0,0.1);
             transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            z-index:50;
-            padding:1.5rem 1.25rem;
-            overflow-y:auto;
-            display:flex;
-            flex-direction:column;
+            z-index:50; padding:1.5rem 1.25rem; overflow-y:auto;
+            display:flex; flex-direction:column;
         }
         .sidebar.open { right:0; }
         .sidebar-overlay {
-            position:fixed;
-            top:0;
-            left:0;
-            width:100%;
-            height:100%;
-            background:rgba(0,0,0,0.3);
-            backdrop-filter:blur(4px);
-            z-index:40;
-            opacity:0;
-            visibility:hidden;
-            transition:all 0.3s ease;
+            position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.3); backdrop-filter:blur(4px);
+            z-index:40; opacity:0; visibility:hidden; transition:all 0.3s ease;
         }
         .sidebar-overlay.open { opacity:1; visibility:visible; }
 
-        .hub-group {
-            margin-bottom:0.25rem;
-        }
+        .hub-group { margin-bottom:0.25rem; }
         .hub-header {
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            padding:0.6rem 0.75rem;
-            border-radius:0.75rem;
-            cursor:pointer;
-            transition:all 0.2s;
-            font-weight:600;
-            font-size:0.8125rem;
-            color:#1f2937;
-            user-select:none;
+            display:flex; align-items:center; justify-content:space-between;
+            padding:0.6rem 0.75rem; border-radius:0.75rem; cursor:pointer;
+            transition:all 0.2s; font-weight:600; font-size:0.8125rem;
+            color:#1f2937; user-select:none;
         }
         .hub-header:hover { background:#f3f4f6; }
-        .hub-header .hub-icon {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-        }
-        .hub-header .hub-icon i {
-            width:1.25rem;
-            height:1.25rem;
-            color:#6b7280;
-        }
-        .hub-header .hub-chevron {
-            transition:transform 0.25s ease;
-            color:#9ca3af;
-        }
-        .hub-header .hub-chevron.open {
-            transform:rotate(180deg);
-        }
-        .hub-body {
-            max-height:0;
-            overflow:hidden;
-            transition:max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .hub-body.open {
-            max-height:800px;
-        }
+        .hub-header .hub-icon { display:flex; align-items:center; gap:0.75rem; }
+        .hub-header .hub-icon i { width:1.25rem; height:1.25rem; color:#6b7280; }
+        .hub-header .hub-chevron { transition:transform 0.25s ease; color:#9ca3af; }
+        .hub-header .hub-chevron.open { transform:rotate(180deg); }
+        .hub-body { max-height:0; overflow:hidden; transition:max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hub-body.open { max-height:800px; }
         .hub-body .hub-link {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            padding:0.45rem 0.75rem 0.45rem 2.5rem;
-            border-radius:0.5rem;
-            transition:all 0.15s;
-            color:#4b5563;
-            text-decoration:none;
-            font-size:0.8125rem;
-            font-weight:400;
+            display:flex; align-items:center; gap:0.75rem;
+            padding:0.45rem 0.75rem 0.45rem 2.5rem; border-radius:0.5rem;
+            transition:all 0.15s; color:#4b5563; text-decoration:none;
+            font-size:0.8125rem; font-weight:400;
         }
-        .hub-body .hub-link:hover {
-            background:#f3f4f6;
-            color:#0a66c2;
-        }
-        .hub-body .hub-link i {
-            width:1rem;
-            height:1rem;
-            color:#9ca3af;
-        }
-        .hub-body .hub-link.active-link {
-            background:#f3f4f6;
-            color:#0a66c2;
-            font-weight:500;
-        }
+        .hub-body .hub-link:hover { background:#f3f4f6; color:#0a66c2; }
+        .hub-body .hub-link i { width:1rem; height:1rem; color:#9ca3af; }
+        .hub-body .hub-link.active-link { background:#f3f4f6; color:#0a66c2; font-weight:500; }
 
-        .sidebar-footer {
-            border-top:1px solid #e5e7eb;
-            padding-top:0.75rem;
-            margin-top:0.5rem;
-        }
+        .sidebar-footer { border-top:1px solid #e5e7eb; padding-top:0.75rem; margin-top:0.5rem; }
         .sidebar-footer .sidebar-link {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            padding:0.6rem 0.75rem;
-            border-radius:0.75rem;
-            transition:all 0.2s;
-            color:#dc2626;
-            text-decoration:none;
-            font-weight:500;
-            font-size:0.875rem;
+            display:flex; align-items:center; gap:0.75rem;
+            padding:0.6rem 0.75rem; border-radius:0.75rem;
+            transition:all 0.2s; color:#dc2626; text-decoration:none;
+            font-weight:500; font-size:0.875rem;
         }
-        .sidebar-footer .sidebar-link:hover {
-            background:#fef2f2;
-            color:#b91c1c;
-        }
-        .sidebar-footer .sidebar-link i {
-            flex-shrink:0;
-            width:1.25rem;
-            height:1.25rem;
-        }
+        .sidebar-footer .sidebar-link:hover { background:#fef2f2; color:#b91c1c; }
+        .sidebar-footer .sidebar-link i { flex-shrink:0; width:1.25rem; height:1.25rem; }
 
         .sidebar-user {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            padding:0.75rem;
-            background:#f8fafc;
-            border-radius:0.75rem;
-            margin-bottom:1rem;
-            flex-shrink:0;
+            display:flex; align-items:center; gap:0.75rem;
+            padding:0.75rem; background:#f8fafc; border-radius:0.75rem;
+            margin-bottom:1rem; flex-shrink:0;
         }
-        .sidebar-user img {
-            width:40px;
-            height:40px;
-            border-radius:50%;
-            object-fit:cover;
-        }
+        .sidebar-user img { width:40px; height:40px; border-radius:50%; object-fit:cover; }
         .sidebar-user .placeholder-avatar {
-            width:40px;
-            height:40px;
-            border-radius:50%;
-            background:#d1d5db;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            font-weight:700;
-            font-size:16px;
-            color:#6b7280;
+            width:40px; height:40px; border-radius:50%; background:#d1d5db;
+            display:flex; align-items:center; justify-content:center;
+            font-weight:700; font-size:16px; color:#6b7280;
         }
-        .sidebar-user .user-info {
-            flex:1;
-            min-width:0;
-        }
+        .sidebar-user .user-info { flex:1; min-width:0; }
         .sidebar-user .user-info .name {
-            font-weight:600;
-            font-size:0.875rem;
-            color:#111827;
-            white-space:nowrap;
-            overflow:hidden;
-            text-overflow:ellipsis;
+            font-weight:600; font-size:0.875rem; color:#111827;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
         }
         .sidebar-user .user-info .email {
-            font-size:0.75rem;
-            color:#6b7280;
-            white-space:nowrap;
-            overflow:hidden;
-            text-overflow:ellipsis;
+            font-size:0.75rem; color:#6b7280;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
         }
 
         /* ===== Top navbar ===== */
         .top-navbar {
-            position:sticky;
-            top:0;
-            z-index:30;
-            background:rgba(255,255,255,0.92);
-            backdrop-filter:blur(12px);
-            border-bottom:1px solid rgba(0,0,0,0.05);
-            padding:0 1rem;
-            height:56px;
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
+            position:sticky; top:0; z-index:30;
+            background:rgba(255,255,255,0.92); backdrop-filter:blur(12px);
+            border-bottom:1px solid rgba(0,0,0,0.05); padding:0 1rem;
+            height:56px; display:flex; align-items:center; justify-content:space-between;
         }
-        .top-navbar .nav-left {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-        }
-        .top-navbar .nav-right {
-            display:flex;
-            align-items:center;
-            gap:0.5rem;
-        }
+        .top-navbar .nav-left { display:flex; align-items:center; gap:0.75rem; }
+        .top-navbar .nav-right { display:flex; align-items:center; gap:0.5rem; }
         .top-navbar .nav-btn {
-            padding:0.4rem;
-            border-radius:9999px;
-            background:transparent;
-            border:none;
-            cursor:pointer;
-            color:#4b5563;
-            transition:all 0.2s;
-            position:relative;
+            padding:0.4rem; border-radius:9999px; background:transparent;
+            border:none; cursor:pointer; color:#4b5563;
+            transition:all 0.2s; position:relative;
         }
-        .top-navbar .nav-btn:hover {
-            background:rgba(0,0,0,0.05);
-            color:#1f2937;
-        }
+        .top-navbar .nav-btn:hover { background:rgba(0,0,0,0.05); color:#1f2937; }
         .top-navbar .nav-btn .badge {
-            position:absolute;
-            top:-4px;
-            right:-4px;
-            background:#ef4444;
-            color:white;
-            font-size:0.55rem;
-            font-weight:600;
-            padding:0.05rem 0.35rem;
-            border-radius:9999px;
-            border:2px solid white;
-            min-width:18px;
-            height:18px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            line-height:1;
+            position:absolute; top:-4px; right:-4px; background:#ef4444;
+            color:white; font-size:0.55rem; font-weight:600;
+            padding:0.05rem 0.35rem; border-radius:9999px;
+            border:2px solid white; min-width:18px; height:18px;
+            display:flex; align-items:center; justify-content:center; line-height:1;
         }
         .top-navbar .nav-btn .badge.hidden { display:none; }
 
-        /* ===== Responsive ===== */
         @media (max-width:640px) {
             .sidebar { width:320px; right:-340px; padding:1rem 0.75rem; }
             .form-card { padding:1rem; }
@@ -607,14 +354,10 @@
 </head>
 <body>
 
-    <!-- ============================================================
-    SIDEBAR OVERLAY
-    ============================================================ -->
+    <!-- SIDEBAR OVERLAY -->
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-    <!-- ============================================================
-    SIDEBAR - AVEC HUBS ET MENUS DÉROULANTS
-    ============================================================ -->
+    <!-- SIDEBAR -->
     <div id="sidebar" class="sidebar">
         <div class="flex justify-between items-center mb-4 flex-shrink-0">
             <div class="flex items-center">
@@ -638,8 +381,6 @@
         </div>
 
         <div class="flex-1 overflow-y-auto pb-4">
-            
-            <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
@@ -655,7 +396,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Profile -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
@@ -670,7 +410,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Jobs -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
@@ -684,7 +423,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Messages -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
@@ -697,7 +435,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Settings -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
@@ -712,7 +449,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Support -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
@@ -725,7 +461,6 @@
                     <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
                 </div>
             </div>
-
         </div>
 
         <div class="sidebar-footer">
@@ -736,9 +471,7 @@
         </div>
     </div>
 
-    <!-- ============================================================
-    TOP NAVBAR
-    ============================================================ -->
+    <!-- TOP NAVBAR -->
     <nav class="top-navbar">
         <div class="nav-left">
             <button onclick="toggleSidebar()" class="nav-btn" aria-label="Menu">
@@ -764,29 +497,21 @@
                 <i data-lucide="message-circle" class="w-5 h-5"></i>
                 <span id="nav-msg-badge" class="badge hidden">0</span>
             </a>
-
             <button id="notification-bell" class="nav-btn" data-notif-bell>
                 <i data-lucide="bell" class="w-5 h-5"></i>
                 <span id="notification-count" class="badge hidden">0</span>
             </button>
-
             <a href="/jobs" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-3 py-1.5 rounded-full transition hidden sm:inline-flex items-center gap-1">
                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> All Jobs
             </a>
         </div>
     </nav>
 
-    <!-- ============================================================
-    NOTIFICATIONS PANEL
-    ============================================================ -->
     <div id="notifications-container"></div>
 
-    <!-- ============================================================
-    MAIN CONTENT
-    ============================================================ -->
+    <!-- MAIN CONTENT -->
     <main class="max-w-4xl mx-auto px-4 py-5">
 
-        <!-- En-tête -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
                 <h1 id="pageTitle" class="text-2xl font-bold text-gray-900">Post a Job</h1>
@@ -800,8 +525,25 @@
             </div>
         </div>
 
-        <!-- Formulaire -->
-        <form id="jobForm" class="space-y-4">
+        <!-- DEBUG BANNER (Affiché uniquement en cas d'erreur) -->
+        <div id="debugBanner" class="hidden mb-4 p-4 bg-red-50 border border-red-200 rounded-xl">
+            <div class="flex items-start gap-3">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5"></i>
+                <div class="flex-1">
+                    <h3 class="font-semibold text-red-900 mb-1">Erreur lors de la création</h3>
+                    <p id="debugMessage" class="text-sm text-red-800"></p>
+                    <details class="mt-2">
+                        <summary class="text-xs text-red-600 cursor-pointer hover:text-red-800">Détails techniques</summary>
+                        <pre id="debugDetails" class="mt-2 text-xs bg-red-100 p-2 rounded overflow-x-auto"></pre>
+                    </details>
+                </div>
+                <button onclick="document.getElementById('debugBanner').classList.add('hidden')" class="text-red-400 hover:text-red-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <form id="jobForm" class="space-y-4" onsubmit="event.preventDefault(); submitJob();">
 
             <!-- Section 1: Informations de base -->
             <div class="form-card p-5">
@@ -827,7 +569,6 @@
                             <div id="companySuggestions" class="company-suggestions"></div>
                         </div>
                         <div class="form-error" id="companyNameError">Company name is required</div>
-                        <p class="form-help text-xs text-gray-400 mt-1">Start typing to see suggestions from our database</p>
                     </div>
                 </div>
 
@@ -835,7 +576,6 @@
                     <div>
                         <label class="form-label" for="companyLogo">Company Logo URL</label>
                         <input type="url" id="companyLogo" class="form-input" placeholder="https://example.com/logo.png" />
-                        <p class="form-help">Optional. Enter a URL to your company logo.</p>
                     </div>
                     <div>
                         <label class="form-label" for="location">
@@ -882,7 +622,7 @@
                 </h2>
                 <textarea id="description" class="form-input form-textarea" rows="6" placeholder="Describe the role, responsibilities, and what makes this opportunity unique..." required></textarea>
                 <div class="form-error" id="descriptionError">Description is required</div>
-                <p class="form-help">Provide a detailed description of the job. Include key information about the role, team, and company culture.</p>
+                <p class="form-help">Provide a detailed description of the job (minimum 20 characters).</p>
             </div>
 
             <!-- Section 4: Responsabilités -->
@@ -957,7 +697,6 @@
                         Display salary publicly
                     </label>
                 </div>
-                <p class="form-help mt-2">Leave salary fields empty if you prefer not to disclose.</p>
             </div>
 
             <!-- Section 8: Options -->
@@ -988,7 +727,6 @@
                             </label>
                             <span class="text-sm text-gray-600" id="premiumLabel">Inactive</span>
                         </div>
-                        <p class="form-help">Premium jobs appear at the top of search results.</p>
                     </div>
                 </div>
             </div>
@@ -1022,9 +760,7 @@
 
     </main>
 
-    <!-- ============================================================
-    BOTTOM NAVIGATION
-    ============================================================ -->
+    <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav" id="bottomNav">
         <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
         <a href="/search_profile"><i data-lucide="users"></i><span>Network</span></a>
@@ -1032,125 +768,45 @@
         <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
     </nav>
 
-    <!-- ============================================================
-    TOAST CONTAINER
-    ============================================================ -->
     <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
 
-    <!-- ============================================================
-    INCLUDE NOTIFICATIONS PANEL
-    ============================================================ -->
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-    JAVASCRIPT COMPLET AVEC AUTOCOMPLÉTION ENTREPRISES
+         JAVASCRIPT COMPLET AVEC LOGS DÉTAILLÉS
     ============================================================ -->
     <script>
         // ============================================================
-        // LISTE DES ENTREPRISES DU MONDE (TOP 500+)
+        // LISTE DES ENTREPRISES
         // ============================================================
         const COMPANIES = [
-            // Tech / IT
-            'Google', 'Alphabet', 'Microsoft', 'Apple', 'Amazon', 'Meta', 'Facebook', 'Netflix',
+            'Google', 'Alphabet', 'Microsoft', 'Apple', 'Amazon', 'Meta', 'Netflix',
             'Tesla', 'SpaceX', 'OpenAI', 'Anthropic', 'DeepMind', 'Nvidia', 'AMD', 'Intel',
-            'IBM', 'Oracle', 'Salesforce', 'SAP', 'Adobe', 'Cisco', 'Dell', 'HP', 'Hewlett Packard',
-            'Accenture', 'Infosys', 'TCS', 'Wipro', 'Capgemini', 'DXC Technology', 'Cognizant',
-            'Twitter', 'X', 'Snap', 'Pinterest', 'Reddit', 'Discord', 'Slack', 'Zoom', 'Teams',
-            'Spotify', 'Airbnb', 'Uber', 'Lyft', 'DoorDash', 'Instacart', 'Stripe', 'Square', 'Block',
-            'PayPal', 'Venmo', 'Coinbase', 'Binance', 'Ripple', 'Chainlink', 'Ethereum',
-            'GitHub', 'GitLab', 'Bitbucket', 'Atlassian', 'Jira', 'Confluence', 'Trello',
-            'MongoDB', 'Elastic', 'Snowflake', 'Datadog', 'Splunk', 'New Relic', 'Dynatrace',
-            'Palantir', 'Snowflake', 'Databricks', 'Confluent', 'Kafka', 'Redis', 'Neo4j',
-            'Docker', 'Kubernetes', 'Hashicorp', 'Terraform', 'Vault', 'Nomad', 'Consul',
-            'Cloudflare', 'Fastly', 'Akamai', 'Netlify', 'Vercel', 'Heroku', 'DigitalOcean',
-            'Rackspace', 'Linode', 'OVHcloud', 'Scaleway', 'Hetzner',
-            
-            // Énergie / Industriels
-            'TotalEnergies', 'Shell', 'BP', 'ExxonMobil', 'Chevron', 'ConocoPhillips',
-            'Gazprom', 'Rosneft', 'Saudi Aramco', 'Petrobras', 'Petronas', 'Equinor',
-            'Engie', 'EDF', 'Enel', 'Iberdrola', 'Duke Energy', 'National Grid',
-            'Siemens', 'General Electric', 'Schneider Electric', 'ABB', 'Emerson', 'Rockwell',
-            'Caterpillar', 'Deere', 'CNH Industrial', 'Komatsu', 'Volvo', 'Scania',
-            'Tesla', 'Rivian', 'Lucid', 'Nio', 'Xpeng', 'BYD', 'Hyundai', 'Kia',
-            'Toyota', 'Honda', 'Nissan', 'Mitsubishi', 'Subaru', 'Mazda', 'Suzuki',
-            'Ford', 'GM', 'Stellantis', 'BMW', 'Mercedes', 'Audi', 'Porsche', 'Volkswagen',
-            
-            // Finance / Banques
-            'JPMorgan Chase', 'Bank of America', 'Wells Fargo', 'Citigroup', 'Goldman Sachs',
-            'Morgan Stanley', 'HSBC', 'Barclays', 'Deutsche Bank', 'UBS', 'Credit Suisse',
-            'BNP Paribas', 'Societe Generale', 'Crédit Agricole', 'Natixis', 'Saxo Bank',
-            'Standard Chartered', 'RBC', 'TD Bank', 'Scotiabank', 'BMO', 'CIBC',
-            'BlackRock', 'Vanguard', 'State Street', 'Fidelity', 'PIMCO', 'Amundi',
-            'Mastercard', 'Visa', 'American Express', 'Discover', 'Capital One',
-            
-            // Télécoms
-            'AT&T', 'Verizon', 'T-Mobile', 'Sprint', 'Orange', 'Vodafone', 'Telefonica',
-            'Deutsche Telekom', 'BT Group', 'NTT', 'SoftBank', 'KDDI', 'China Mobile',
-            'Reliance Jio', 'Airtel', 'Etisalat', 'du', 'Zain', 'Ooredoo',
-            'Comcast', 'Charter Communications', 'Cox Communications', 'Rogers', 'Telus',
-            
-            // Santé / Pharma
-            'Pfizer', 'Moderna', 'BioNTech', 'Johnson & Johnson', 'Merck', 'Novartis',
-            'Roche', 'GSK', 'Sanofi', 'AstraZeneca', 'Bayer', 'Bristol Myers Squibb',
-            'Eli Lilly', 'AbbVie', 'Amgen', 'Gilead', 'Regeneron', 'Vertex',
-            'UnitedHealth', 'CVS Health', 'Cigna', 'Humana', 'Kaiser Permanente',
-            'Mayo Clinic', 'Cleveland Clinic', 'Johns Hopkins', 'HCA Healthcare',
-            
-            // Retail / E-commerce
-            'Walmart', 'Target', 'Costco', 'Kroger', 'Home Depot', 'Lowe\'s',
-            'Amazon', 'Alibaba', 'JD.com', 'Pinduoduo', 'MercadoLibre', 'Shopify',
-            'Carrefour', 'Tesco', 'Sainsbury\'s', 'Asda', 'Aldi', 'Lidl',
-            'IKEA', 'Wayfair', 'Etsy', 'Zalando', 'ASOS', 'Boohoo',
-            'LVMH', 'Kering', 'Richemont', 'Hermès', 'Chanel', 'Dior',
-            'Nike', 'Adidas', 'Puma', 'Under Armour', 'Lululemon',
-            
-            // Média / Divertissement
-            'Disney', 'Warner Bros', 'Paramount', 'Sony', 'NBCUniversal', 'ViacomCBS',
-            'BBC', 'CNN', 'Fox News', 'Sky', 'Comcast', 'Charter', 'Liberty Media',
-            'Netflix', 'Amazon Studios', 'Apple TV+', 'HBO', 'Hulu', 'Peacock',
-            'Spotify', 'Apple Music', 'Amazon Music', 'Tencent Music', 'SoundCloud',
-            'Activision Blizzard', 'Electronic Arts', 'Take-Two', 'Ubisoft', 'Nintendo',
-            'Sony Interactive', 'Microsoft Gaming', 'Valve', 'Epic Games', 'Steam',
-            
-            // Alimentation / Boissons
-            'Nestlé', 'PepsiCo', 'Coca-Cola', 'Kraft Heinz', 'Mondelez', 'Mars',
-            'Unilever', 'Procter & Gamble', 'Danone', 'Lactalis', 'Fonterra',
-            'Tyson Foods', 'Cargill', 'Archer Daniels Midland', 'JBS',
-            'Anheuser-Busch', 'Heineken', 'Carlsberg', 'Diageo', 'Pernod Ricard',
-            'Starbucks', 'McDonald\'s', 'KFC', 'Pizza Hut', 'Domino\'s', 'Subway',
-            
-            // Aéronautique / Transport
-            'Boeing', 'Airbus', 'Embraer', 'Bombardier', 'Lockheed Martin',
-            'Northrop Grumman', 'Raytheon', 'United Technologies', 'Honeywell',
-            'Delta', 'American Airlines', 'United Airlines', 'Lufthansa', 'Air France',
-            'British Airways', 'Qantas', 'Emirates', 'Etihad', 'Qatar Airways',
-            'Singapore Airlines', 'Cathay Pacific', 'Air New Zealand',
-            'FedEx', 'UPS', 'DHL', 'La Poste', 'Royal Mail', 'USPS',
-            
-            // Consulting / Services
+            'IBM', 'Oracle', 'Salesforce', 'SAP', 'Adobe', 'Cisco', 'Dell', 'HP',
+            'Accenture', 'Infosys', 'TCS', 'Wipro', 'Capgemini', 'Cognizant',
+            'Twitter', 'Snap', 'Pinterest', 'Reddit', 'Discord', 'Slack', 'Zoom',
+            'Spotify', 'Airbnb', 'Uber', 'Lyft', 'DoorDash', 'Stripe', 'Square',
+            'PayPal', 'Coinbase', 'Binance', 'GitHub', 'GitLab', 'Atlassian',
+            'MongoDB', 'Elastic', 'Snowflake', 'Datadog', 'Palantir', 'Databricks',
+            'Docker', 'Kubernetes', 'Hashicorp', 'Cloudflare', 'Netlify', 'Vercel',
+            'Heroku', 'DigitalOcean', 'TotalEnergies', 'Shell', 'BP', 'ExxonMobil',
+            'Chevron', 'Siemens', 'General Electric', 'Schneider Electric', 'ABB',
+            'Toyota', 'Honda', 'Nissan', 'Ford', 'GM', 'BMW', 'Mercedes', 'Audi',
+            'JPMorgan Chase', 'Bank of America', 'Goldman Sachs', 'Morgan Stanley',
+            'HSBC', 'Barclays', 'BNP Paribas', 'Societe Generale', 'Credit Agricole',
+            'BlackRock', 'Vanguard', 'Mastercard', 'Visa', 'American Express',
+            'AT&T', 'Verizon', 'T-Mobile', 'Orange', 'Vodafone', 'Telefonica',
+            'Pfizer', 'Moderna', 'Johnson & Johnson', 'Merck', 'Novartis', 'Roche',
+            'Walmart', 'Target', 'Costco', 'Home Depot', 'Alibaba', 'JD.com',
+            'Carrefour', 'Tesco', 'IKEA', 'LVMH', 'Kering', 'Nike', 'Adidas',
+            'Disney', 'Warner Bros', 'Sony', 'BBC', 'CNN', 'HBO',
+            'Nestlé', 'PepsiCo', 'Coca-Cola', 'Unilever', 'Procter & Gamble', 'Danone',
+            'Starbucks', 'McDonald\'s', 'KFC', 'Pizza Hut', 'Subway',
+            'Boeing', 'Airbus', 'Lockheed Martin', 'Honeywell',
+            'Delta', 'American Airlines', 'Lufthansa', 'Air France', 'Emirates',
+            'FedEx', 'UPS', 'DHL', 'La Poste',
             'McKinsey', 'BCG', 'Bain & Company', 'Deloitte', 'PwC', 'EY', 'KPMG',
-            'BDO', 'Grant Thornton', 'RSM', 'Mazars', 'Baker Tilly', 'Crowe',
-            'IBM Consulting', 'Accenture Strategy', 'Capgemini Invent',
-            
-            // Immobilier / Construction
-            'Brookfield', 'Blackstone', 'CBRE', 'JLL', 'Colliers', 'Savills',
-            'Vinci', 'Bouygues', 'Eiffage', 'Skanska', 'Balfour Beatty',
-            'Lendlease', 'Mirvac', 'Stockland', 'Frasers', 'Lendlease',
-            
-            // Automobile (supplément)
-            'Bosch', 'Continental', 'ZF', 'Valeo', 'Denso', 'Aisin', 'Hella',
-            
-            // Éducation / Recherche
-            'Coursera', 'Udemy', 'Udacity', 'edX', 'Khan Academy', 'Duolingo',
-            'Pearson', 'McGraw-Hill', 'Cengage', 'Wiley', 'Elsevier',
-            
-            // Autres
-            '3M', 'Johnson Controls', 'Carrier', 'Trane', 'Ingersoll Rand',
-            'Michelin', 'Bridgestone', 'Goodyear', 'Continental Tires',
-            'Samsung', 'LG', 'Sony', 'Panasonic', 'Toshiba', 'Sharp',
-            'Xiaomi', 'Huawei', 'Lenovo', 'Acer', 'Asus', 'MSI',
-            'Canon', 'Nikon', 'Fujifilm', 'Ricoh', 'Xerox',
-            'Oracle', 'SAP', 'Workday', 'ServiceNow', 'UiPath'
+            '3M', 'Michelin', 'Samsung', 'LG', 'Panasonic', 'Xiaomi', 'Huawei'
         ];
 
         // ============================================================
@@ -1160,12 +816,10 @@
         let isEditMode = false;
         let currentUserId = null;
 
-        // Tags storage
         let responsibilities = [];
         let requirements = [];
         let benefits = [];
 
-        // Company autocomplete
         let selectedCompany = '';
         let companySuggestionsTimeout = null;
 
@@ -1193,7 +847,7 @@
         }
 
         // ============================================================
-        // LUCIDE INIT
+        // LUCIDE
         // ============================================================
         function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
         function initLucide() { if (window.lucide) lucide.createIcons(); }
@@ -1201,10 +855,12 @@
         // ============================================================
         // TOAST
         // ============================================================
-        function showToast(message, type = 'info') {
+        function showToast(message, type = 'info', duration = 4000) {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-            const typeClass = type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : 'toast-info';
+            const typeClass = type === 'success' ? 'toast-success' : 
+                             type === 'error' ? 'toast-error' : 
+                             type === 'warning' ? 'toast-warning' : 'toast-info';
             toast.className = `toast ${typeClass}`;
             toast.textContent = message;
             container.appendChild(toast);
@@ -1212,7 +868,32 @@
                 toast.style.opacity = '0';
                 toast.style.transition = 'opacity 0.3s';
                 setTimeout(() => toast.remove(), 300);
-            }, 4000);
+            }, duration);
+        }
+
+        // ============================================================
+        // DEBUG BANNER
+        // ============================================================
+        function showDebugBanner(message, details = '') {
+            const banner = document.getElementById('debugBanner');
+            document.getElementById('debugMessage').textContent = message;
+            document.getElementById('debugDetails').textContent = details;
+            banner.classList.remove('hidden');
+            setTimeout(initLucide, 50);
+        }
+
+        function hideDebugBanner() {
+            document.getElementById('debugBanner').classList.add('hidden');
+        }
+
+        // ============================================================
+        // ESCAPE HTML
+        // ============================================================
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
         }
 
         // ============================================================
@@ -1227,10 +908,9 @@
                     currentUserId = profile.id;
                     const avatarImg = document.getElementById('sidebar-avatar');
                     const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
-                    const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : null;
-
-                    if (avatarUrl) {
-                        avatarImg.src = avatarUrl;
+                    
+                    if (profile.id) {
+                        avatarImg.src = `/api/profile/avatar/${profile.id}`;
                         avatarImg.style.display = 'block';
                         avatarPlaceholder.style.display = 'none';
                     } else {
@@ -1248,41 +928,31 @@
         }
 
         // ============================================================
-        // 🆕 COMPANY AUTOCOMPLETE
+        // COMPANY AUTOCOMPLETE
         // ============================================================
         function initCompanyAutocomplete() {
             const input = document.getElementById('companyName');
             const suggestionsContainer = document.getElementById('companySuggestions');
             const clearBtn = document.getElementById('clearCompanyBtn');
 
-            // Filtrer les entreprises en fonction de la saisie
             function filterCompanies(query) {
                 if (!query || query.length < 1) return [];
                 const lowerQuery = query.toLowerCase();
-                return COMPANIES
-                    .filter(company => company.toLowerCase().includes(lowerQuery))
-                    .slice(0, 15); // Limiter à 15 résultats
+                return COMPANIES.filter(c => c.toLowerCase().includes(lowerQuery)).slice(0, 15);
             }
 
-            // Afficher les suggestions
             function showSuggestions(suggestions, query) {
                 suggestionsContainer.innerHTML = '';
                 suggestionsContainer.classList.add('show');
 
                 if (suggestions.length === 0) {
-                    suggestionsContainer.innerHTML = `
-                        <div class="no-results">
-                            <span>No company found. Press Enter to use "<strong>${escapeHtml(query)}</strong>"</span>
-                        </div>
-                    `;
+                    suggestionsContainer.innerHTML = `<div class="no-results">No company found. Press Enter to use "${escapeHtml(query)}"</div>`;
                     return;
                 }
 
                 suggestions.forEach(company => {
                     const item = document.createElement('div');
                     item.className = 'suggestion-item';
-                    
-                    // Mettre en évidence la partie correspondante
                     const lowerQuery = query.toLowerCase();
                     const index = company.toLowerCase().indexOf(lowerQuery);
                     let displayName = company;
@@ -1292,27 +962,18 @@
                         const after = company.substring(index + query.length);
                         displayName = `${before}<strong>${match}</strong>${after}`;
                     }
-
-                    // Première lettre pour l'icône
                     const initial = company.charAt(0).toUpperCase();
-                    
                     item.innerHTML = `
                         <span class="company-icon">${initial}</span>
                         <span class="company-name">${displayName}</span>
                         <span class="company-industry">🏢</span>
                     `;
-                    
-                    item.addEventListener('click', function() {
-                        selectCompany(company);
-                    });
-                    
-                    // Navigation au clavier
+                    item.addEventListener('click', () => selectCompany(company));
                     item.setAttribute('data-value', company);
                     suggestionsContainer.appendChild(item);
                 });
             }
 
-            // Sélectionner une entreprise
             function selectCompany(company) {
                 input.value = company;
                 selectedCompany = company;
@@ -1320,17 +981,10 @@
                 clearBtn.classList.add('visible');
                 input.classList.remove('error');
                 document.getElementById('companyNameError').classList.remove('visible');
-                
-                // Déclencher l'événement change pour la validation
-                const event = new Event('change', { bubbles: true });
-                input.dispatchEvent(event);
             }
 
-            // Gérer la saisie
-            input.addEventListener('input', function(e) {
+            input.addEventListener('input', function() {
                 const query = this.value.trim();
-                
-                // Afficher le bouton clear si il y a du texte
                 if (query.length > 0) {
                     clearBtn.classList.add('visible');
                 } else {
@@ -1338,49 +992,35 @@
                     suggestionsContainer.classList.remove('show');
                     return;
                 }
-
-                // Vider le timeout précédent
                 clearTimeout(companySuggestionsTimeout);
-
-                // Si le texte correspond exactement à une entreprise sélectionnée
                 if (COMPANIES.includes(query)) {
                     selectedCompany = query;
                     suggestionsContainer.classList.remove('show');
                     return;
                 }
-
-                // Rechercher les suggestions
                 companySuggestionsTimeout = setTimeout(() => {
                     const suggestions = filterCompanies(query);
                     showSuggestions(suggestions, query);
                 }, 150);
             });
 
-            // Gérer la touche Entrée
             input.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter') {
                     e.preventDefault();
                     const query = this.value.trim();
-                    
                     if (query.length > 0) {
-                        // Vérifier si une suggestion est sélectionnée via la souris
-                        const selectedSuggestion = suggestionsContainer.querySelector('.suggestion-item:hover');
+                        const selectedSuggestion = suggestionsContainer.querySelector('.suggestion-item.hover');
                         if (selectedSuggestion) {
                             selectCompany(selectedSuggestion.getAttribute('data-value'));
                             return;
                         }
-                        
-                        // Sinon, utiliser le texte saisi
                         selectCompany(query);
                     }
                 }
-
-                // Navigation au clavier
                 if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                     e.preventDefault();
                     const items = suggestionsContainer.querySelectorAll('.suggestion-item');
                     if (items.length === 0) return;
-                    
                     let currentIndex = -1;
                     items.forEach((item, index) => {
                         if (item.classList.contains('hover')) {
@@ -1388,39 +1028,19 @@
                             item.classList.remove('hover');
                         }
                     });
-                    
                     let newIndex = e.key === 'ArrowDown' ? currentIndex + 1 : currentIndex - 1;
                     if (newIndex < 0) newIndex = items.length - 1;
                     if (newIndex >= items.length) newIndex = 0;
-                    
                     items[newIndex].classList.add('hover');
                     items[newIndex].scrollIntoView({ block: 'nearest' });
                 }
-
-                if (e.key === 'Escape') {
-                    suggestionsContainer.classList.remove('show');
-                }
+                if (e.key === 'Escape') suggestionsContainer.classList.remove('show');
             });
 
-            // Gérer la perte de focus
-            input.addEventListener('blur', function(e) {
-                setTimeout(() => {
-                    suggestionsContainer.classList.remove('show');
-                }, 200);
+            input.addEventListener('blur', function() {
+                setTimeout(() => suggestionsContainer.classList.remove('show'), 200);
             });
 
-            // Gérer le focus
-            input.addEventListener('focus', function(e) {
-                const query = this.value.trim();
-                if (query.length > 0 && !COMPANIES.includes(query)) {
-                    const suggestions = filterCompanies(query);
-                    if (suggestions.length > 0) {
-                        showSuggestions(suggestions, query);
-                    }
-                }
-            });
-
-            // Effacer le champ
             clearBtn.addEventListener('click', function() {
                 input.value = '';
                 selectedCompany = '';
@@ -1429,7 +1049,6 @@
                 input.focus();
             });
 
-            // Fermer les suggestions en cliquant ailleurs
             document.addEventListener('click', function(e) {
                 const container = document.querySelector('.company-autocomplete-container');
                 if (container && !container.contains(e.target)) {
@@ -1438,19 +1057,11 @@
             });
         }
 
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
         // ============================================================
-        // TAG INPUT FUNCTIONS
+        // TAG INPUT
         // ============================================================
         function setupTagInput(inputId, containerId, tagsId, storage) {
             const input = document.getElementById(inputId);
-            const container = document.getElementById(containerId);
             const tagsContainer = document.getElementById(tagsId);
 
             function renderTags() {
@@ -1460,7 +1071,6 @@
                         <span class="tag-remove" onclick="removeTag(${index}, '${storage === responsibilities ? 'responsibilities' : storage === requirements ? 'requirements' : 'benefits'}')">×</span>
                     </span>
                 `).join('');
-                container.style.minHeight = storage.length > 0 ? '48px' : '48px';
             }
 
             input.addEventListener('keydown', function(e) {
@@ -1474,9 +1084,6 @@
                         this.focus();
                     }
                 }
-            });
-
-            input.addEventListener('keydown', function(e) {
                 if (e.key === 'Backspace' && this.value === '' && storage.length > 0) {
                     storage.pop();
                     renderTags();
@@ -1487,42 +1094,23 @@
         }
 
         function removeTag(index, type) {
-            if (type === 'responsibilities') {
-                responsibilities.splice(index, 1);
-                renderTags('responsibilities');
-            } else if (type === 'requirements') {
-                requirements.splice(index, 1);
-                renderTags('requirements');
-            } else if (type === 'benefits') {
-                benefits.splice(index, 1);
-                renderTags('benefits');
-            }
+            if (type === 'responsibilities') { responsibilities.splice(index, 1); renderTags('responsibilities'); }
+            else if (type === 'requirements') { requirements.splice(index, 1); renderTags('requirements'); }
+            else if (type === 'benefits') { benefits.splice(index, 1); renderTags('benefits'); }
         }
 
         function renderTags(type) {
             if (type === 'responsibilities') {
-                const container = document.getElementById('responsibilitiesTags');
-                container.innerHTML = responsibilities.map((tag, index) => `
-                    <span class="tag-item">
-                        ${escapeHtml(tag)}
-                        <span class="tag-remove" onclick="removeTag(${index}, 'responsibilities')">×</span>
-                    </span>
+                document.getElementById('responsibilitiesTags').innerHTML = responsibilities.map((tag, index) => `
+                    <span class="tag-item">${escapeHtml(tag)}<span class="tag-remove" onclick="removeTag(${index}, 'responsibilities')">×</span></span>
                 `).join('');
             } else if (type === 'requirements') {
-                const container = document.getElementById('requirementsTags');
-                container.innerHTML = requirements.map((tag, index) => `
-                    <span class="tag-item">
-                        ${escapeHtml(tag)}
-                        <span class="tag-remove" onclick="removeTag(${index}, 'requirements')">×</span>
-                    </span>
+                document.getElementById('requirementsTags').innerHTML = requirements.map((tag, index) => `
+                    <span class="tag-item">${escapeHtml(tag)}<span class="tag-remove" onclick="removeTag(${index}, 'requirements')">×</span></span>
                 `).join('');
             } else if (type === 'benefits') {
-                const container = document.getElementById('benefitsTags');
-                container.innerHTML = benefits.map((tag, index) => `
-                    <span class="tag-item">
-                        ${escapeHtml(tag)}
-                        <span class="tag-remove" onclick="removeTag(${index}, 'benefits')">×</span>
-                    </span>
+                document.getElementById('benefitsTags').innerHTML = benefits.map((tag, index) => `
+                    <span class="tag-item">${escapeHtml(tag)}<span class="tag-remove" onclick="removeTag(${index}, 'benefits')">×</span></span>
                 `).join('');
             }
         }
@@ -1549,7 +1137,6 @@
 
                 if (data.success && data.job_offer) {
                     const job = data.job_offer;
-                    
                     if (!job.is_owner) {
                         showToast('You are not authorized to edit this job.', 'error');
                         window.location.href = '/jobs';
@@ -1559,12 +1146,7 @@
                     document.getElementById('jobTitle').value = job.title || '';
                     document.getElementById('companyName').value = job.company_name || '';
                     selectedCompany = job.company_name || '';
-                    
-                    // Afficher le bouton clear si une entreprise est sélectionnée
-                    if (selectedCompany) {
-                        document.getElementById('clearCompanyBtn').classList.add('visible');
-                    }
-                    
+                    if (selectedCompany) document.getElementById('clearCompanyBtn').classList.add('visible');
                     document.getElementById('companyLogo').value = job.company_logo_url || '';
                     document.getElementById('location').value = job.location || '';
                     document.getElementById('workModel').value = job.work_model || 'On-site';
@@ -1621,16 +1203,21 @@
         }
 
         // ============================================================
-        // FORM VALIDATION
+        // VALIDATION AMÉLIORÉE
         // ============================================================
         function validateForm() {
+            console.log('🔍 [VALIDATE] Début de la validation...');
+            
             let isValid = true;
+            const errors = [];
 
             // Titre
             const title = document.getElementById('jobTitle').value.trim();
+            console.log('   - Title:', title);
             if (!title) {
                 document.getElementById('jobTitle').classList.add('error');
                 document.getElementById('jobTitleError').classList.add('visible');
+                errors.push('Job title');
                 isValid = false;
             } else {
                 document.getElementById('jobTitle').classList.remove('error');
@@ -1639,9 +1226,11 @@
 
             // Company
             const company = document.getElementById('companyName').value.trim();
+            console.log('   - Company:', company);
             if (!company) {
                 document.getElementById('companyName').classList.add('error');
                 document.getElementById('companyNameError').classList.add('visible');
+                errors.push('Company name');
                 isValid = false;
             } else {
                 document.getElementById('companyName').classList.remove('error');
@@ -1650,9 +1239,11 @@
 
             // Location
             const location = document.getElementById('location').value.trim();
+            console.log('   - Location:', location);
             if (!location) {
                 document.getElementById('location').classList.add('error');
                 document.getElementById('locationError').classList.add('visible');
+                errors.push('Location');
                 isValid = false;
             } else {
                 document.getElementById('location').classList.remove('error');
@@ -1661,36 +1252,67 @@
 
             // Description
             const description = document.getElementById('description').value.trim();
+            console.log('   - Description length:', description.length);
             if (!description || description.length < 20) {
                 document.getElementById('description').classList.add('error');
                 document.getElementById('descriptionError').classList.add('visible');
-                document.getElementById('descriptionError').textContent = description.length < 20 ? 'Description must be at least 20 characters' : 'Description is required';
+                document.getElementById('descriptionError').textContent = !description ? 'Description is required' : 'Description must be at least 20 characters';
+                errors.push('Description (min 20 chars)');
                 isValid = false;
             } else {
                 document.getElementById('description').classList.remove('error');
                 document.getElementById('descriptionError').classList.remove('visible');
             }
 
-            return isValid;
+            console.log('🔍 [VALIDATE] Résultat:', isValid ? '✅ VALIDE' : '❌ INVALIDE');
+            if (!isValid) console.log('🔍 [VALIDATE] Erreurs:', errors);
+            
+            return { isValid, errors };
         }
 
         // ============================================================
-        // FORM SUBMIT
+        // SUBMIT JOB - VERSION CORRIGÉE
         // ============================================================
         async function submitJob() {
-            console.log('🔥 [SUBMIT] Début de la soumission du formulaire');
+            console.log('🔥' + '='.repeat(60));
+            console.log('🔥 [SUBMIT] DÉBUT DE LA SOUMISSION');
+            console.log('🔥' + '='.repeat(60));
             console.log('🔥 [SUBMIT] isEditMode:', isEditMode);
             console.log('🔥 [SUBMIT] jobId:', jobId);
             console.log('🔥 [SUBMIT] currentUserId:', currentUserId);
 
-            if (!validateForm()) {
-                console.log('❌ [SUBMIT] Validation échouée');
-                showToast('Please fix the errors before submitting.', 'error');
+            // Cacher le banner d'erreur précédent
+            hideDebugBanner();
+
+            // ============================================================
+            // ÉTAPE 1: VALIDATION
+            // ============================================================
+            const validation = validateForm();
+
+            if (!validation.isValid) {
+                console.error('❌ [SUBMIT] VALIDATION ÉCHOUÉE');
+                console.error('❌ [SUBMIT] Erreurs:', validation.errors);
+                
+                showToast('❌ Please fix: ' + validation.errors.join(', '), 'error', 5000);
+                showDebugBanner(
+                    'Validation failed',
+                    'Missing fields: ' + validation.errors.join(', ')
+                );
+                
+                // Scroll vers le premier champ en erreur
+                const firstError = document.querySelector('.form-input.error');
+                if (firstError) {
+                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstError.focus();
+                }
                 return;
             }
 
             console.log('✅ [SUBMIT] Validation réussie');
 
+            // ============================================================
+            // ÉTAPE 2: PRÉPARER L'UI
+            // ============================================================
             const loader = document.getElementById('formLoader');
             const loaderText = document.getElementById('loaderText');
             const submitBtn = document.getElementById('submitBtn');
@@ -1699,6 +1321,12 @@
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Processing...';
             loaderText.textContent = isEditMode ? 'Updating your job...' : 'Publishing your job...';
+            initLucide();
+
+            // ============================================================
+            // ÉTAPE 3: CONSTRUIRE LES DONNÉES
+            // ============================================================
+            console.log('📦 [SUBMIT] Construction des données...');
 
             const formData = {
                 title: document.getElementById('jobTitle').value.trim(),
@@ -1708,64 +1336,141 @@
                 work_model: document.getElementById('workModel').value,
                 job_type: document.getElementById('jobType').value,
                 description: document.getElementById('description').value.trim(),
-                responsibilities: responsibilities,
-                requirements: requirements,
-                benefits: benefits,
+                responsibilities: responsibilities || [],
+                requirements: requirements || [],
+                benefits: benefits || [],
                 salary_min: parseFloat(document.getElementById('salaryMin').value) || null,
                 salary_max: parseFloat(document.getElementById('salaryMax').value) || null,
-                salary_currency: document.getElementById('salaryCurrency').value,
+                salary_currency: document.getElementById('salaryCurrency').value || 'USD',
                 salary_visible: document.getElementById('salaryVisible').checked,
                 expiry_date: document.getElementById('expiryDate').value || null,
                 is_active: document.getElementById('jobStatus').value === 'true',
-                is_premium: document.getElementById('isPremium').checked
+                is_premium: document.getElementById('isPremium')?.checked || false,
+                // ⭐ NOUVEAU: admin_status explicite
+                admin_status: isEditMode ? undefined : 'pending'
             };
 
-            console.log('📦 [SUBMIT] FormData:', formData);
+            console.log('📦 [SUBMIT] Données à envoyer:');
+            console.log(JSON.stringify(formData, null, 2));
+
+            // ============================================================
+            // ÉTAPE 4: ENVOYER LA REQUÊTE
+            // ============================================================
+            const url = isEditMode ? `/api/jobs/${jobId}` : '/api/jobs';
+            const method = isEditMode ? 'PUT' : 'POST';
+
+            console.log(`🌐 [SUBMIT] Envoi ${method} vers ${url}`);
 
             try {
-                const url = isEditMode ? `/api/jobs/${jobId}` : '/api/jobs';
-                const method = isEditMode ? 'PUT' : 'POST';
-
-                console.log(`🌐 [SUBMIT] Envoi de la requête ${method} vers ${url}`);
-
                 const response = await fetch(url, {
                     method: method,
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    credentials: 'same-origin',
                     body: JSON.stringify(formData)
                 });
 
-                console.log('📥 [SUBMIT] Réponse reçue, status:', response.status);
+                console.log('📥 [SUBMIT] Réponse reçue. Status:', response.status);
 
-                const data = await response.json();
-                console.log('📥 [SUBMIT] Données:', data);
+                // Lire le texte brut
+                const responseText = await response.text();
+                console.log('📥 [SUBMIT] Response text (100 premiers chars):', responseText.substring(0, 100));
 
-                if (data.success) {
+                let data;
+                try {
+                    data = JSON.parse(responseText);
+                } catch (parseError) {
+                    console.error('❌ [SUBMIT] Erreur parsing JSON:', parseError);
+                    console.error('❌ [SUBMIT] Contenu brut complet:', responseText);
+                    
+                    throw new Error(
+                        `Server returned non-JSON response (${response.status}). ` +
+                        `Content preview: ${responseText.substring(0, 200)}`
+                    );
+                }
+
+                console.log('📥 [SUBMIT] Données parsées:');
+                console.log(JSON.stringify(data, null, 2));
+
+                // ============================================================
+                // ÉTAPE 5: TRAITER LA RÉPONSE
+                // ============================================================
+                if (response.ok && data.success) {
                     const job = data.job_offer || {};
                     const jobIdFromResponse = job.id || jobId;
-                    console.log('✅ [SUBMIT] Succès! Job ID:', jobIdFromResponse);
-                    showToast(isEditMode ? '✅ Job updated successfully!' : '🎉 Job published successfully!', 'success');
                     
-                    // Notification que le job est en attente de validation
+                    console.log('✅ [SUBMIT] SUCCÈS! Job ID:', jobIdFromResponse);
+                    
+                    showToast(
+                        isEditMode ? '✅ Job updated successfully!' : '🎉 Job published successfully!', 
+                        'success'
+                    );
+                    
                     if (!isEditMode) {
-                        showToast('⏳ Your job is pending admin review. You will be notified when it\'s published.', 'info');
+                        setTimeout(() => {
+                            showToast('⏳ Your job is pending admin review.', 'info', 3000);
+                        }, 500);
                     }
                     
                     setTimeout(() => {
                         window.location.href = `/jobs/${jobIdFromResponse}`;
                     }, 1500);
                 } else {
-                    console.error('❌ [SUBMIT] Erreur API:', data.error);
-                    showToast('Error: ' + (data.error || 'Failed to save job'), 'error');
+                    // ============================================================
+                    // ERREUR SERVEUR - AFFICHER LES DÉTAILS
+                    // ============================================================
+                    console.error('❌ [SUBMIT] ERREUR SERVEUR:');
+                    console.error('   Status:', response.status);
+                    console.error('   Error:', data.error);
+                    console.error('   Missing fields:', data.missing_fields);
+                    console.error('   Code:', data.code);
+                    console.error('   Type:', data.type);
+                    console.error('   Details:', data.details);
+                    
+                    let errorMsg = data.error || data.message || `Server error (${response.status})`;
+                    let detailMsg = '';
+                    
+                    // Cas spécifiques
+                    if (response.status === 401) {
+                        errorMsg = '❌ Session expirée. Veuillez vous reconnecter.';
+                        setTimeout(() => window.location.href = '/connect', 2000);
+                    } else if (response.status === 403) {
+                        errorMsg = '❌ Vous n\'êtes pas autorisé à effectuer cette action.';
+                    } else if (response.status === 400) {
+                        if (data.missing_fields && data.missing_fields.length > 0) {
+                            errorMsg = `❌ Champs obligatoires manquants: ${data.missing_fields.join(', ')}`;
+                        }
+                    } else if (response.status === 500) {
+                        errorMsg = '❌ Erreur serveur. Veuillez réessayer.';
+                        detailMsg = data.details || data.error || '';
+                    }
+                    
+                    showToast(errorMsg, 'error', 6000);
+                    showDebugBanner(errorMsg, JSON.stringify(data, null, 2));
+                    
+                    // Restaurer le bouton
                     loader.classList.add('hidden');
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> ' + (isEditMode ? 'Update Job' : 'Publish Job');
+                    initLucide();
                 }
             } catch (error) {
-                console.error('❌ [SUBMIT] Exception:', error);
-                showToast('Network error. Please try again.', 'error');
+                // ============================================================
+                // EXCEPTION RÉSEAU OU AUTRE
+                // ============================================================
+                console.error('❌❌❌ [SUBMIT] EXCEPTION:');
+                console.error('   Message:', error.message);
+                console.error('   Stack:', error.stack);
+                
+                showToast('❌ ' + error.message, 'error', 6000);
+                showDebugBanner(error.message, error.stack || '');
+                
                 loader.classList.add('hidden');
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> ' + (isEditMode ? 'Update Job' : 'Publish Job');
+                initLucide();
             }
         }
 
@@ -1788,9 +1493,7 @@
 
                 if (data.success) {
                     showToast('🗑️ Job deleted successfully.', 'success');
-                    setTimeout(() => {
-                        window.location.href = '/my-jobs';
-                    }, 1000);
+                    setTimeout(() => { window.location.href = '/my-jobs'; }, 1000);
                 } else {
                     showToast('Error: ' + (data.error || 'Failed to delete job'), 'error');
                     loader.classList.add('hidden');
@@ -1803,7 +1506,7 @@
         }
 
         // ============================================================
-        // MESSAGE BADGE UPDATE
+        // BADGES
         // ============================================================
         async function updateMessageBadge() {
             try {
@@ -1827,9 +1530,6 @@
             }
         }
 
-        // ============================================================
-        // NOTIFICATION BADGE UPDATE
-        // ============================================================
         async function updateNotificationBadge() {
             try {
                 const response = await fetch('/api/notifications/unread-count');
@@ -1852,11 +1552,10 @@
         // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
             console.log('🔥 [DOM] Page chargée');
+            console.log('🔥 [DOM] URL actuelle:', window.location.href);
             
-            // Initialiser l'autocomplétion des entreprises
             initCompanyAutocomplete();
             
-            // Initialiser les tags
             setupTagInput('responsibilitiesInput', 'responsibilitiesContainer', 'responsibilitiesTags', responsibilities);
             setupTagInput('requirementsInput', 'requirementsContainer', 'requirementsTags', requirements);
             setupTagInput('benefitsInput', 'benefitsContainer', 'benefitsTags', benefits);
@@ -1866,28 +1565,26 @@
             updateMessageBadge();
             updateNotificationBadge();
             
-            // Écouteur d'événement sur le bouton submit
+            // Bouton submit
             const submitBtn = document.getElementById('submitBtn');
             if (submitBtn) {
-                console.log('🔥 [DOM] Bouton submit trouvé, ajout de l\'écouteur');
+                console.log('🔥 [DOM] Bouton submit trouvé');
                 submitBtn.addEventListener('click', function(e) {
-                    console.log('🔥 [CLICK] Bouton Publish Job cliqué !');
+                    console.log('🔥 [CLICK] Bouton Publish Job cliqué!');
                     e.preventDefault();
                     submitJob();
                 });
             } else {
-                console.error('❌ [DOM] Bouton submit non trouvé !');
+                console.error('❌ [DOM] Bouton submit NON trouvé !');
             }
 
-            // Écouteur sur le formulaire pour la touche Entrée
+            // Form submit
             const form = document.getElementById('jobForm');
             if (form) {
-                form.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.id !== 'companyName') {
-                        console.log('🔥 [KEYDOWN] Entrée pressée, soumission du formulaire');
-                        e.preventDefault();
-                        submitJob();
-                    }
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    console.log('🔥 [FORM] Submit intercepted');
+                    submitJob();
                 });
             }
             
@@ -1897,16 +1594,17 @@
             setTimeout(initLucide, 200);
         });
 
-        // Mutation observer for Lucide
         const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
         observer.observe(document.body, { childList: true, subtree: true });
 
         setTimeout(initLucide, 100);
         setTimeout(initLucide, 300);
 
-        // Close sidebar on escape
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeSidebar();
+            if (e.key === 'Escape') {
+                closeSidebar();
+                hideDebugBanner();
+            }
         });
     </script>
 
