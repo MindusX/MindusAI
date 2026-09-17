@@ -12,7 +12,7 @@
 
     <style>
         /* ============================================================
-           STYLES DE BASE (identiques au dashboard)
+           STYLES DE BASE
         ============================================================ */
         * {
             margin: 0;
@@ -70,7 +70,7 @@
         .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
 
         /* ============================================================
-           SIDEBAR TRANSITION
+           SIDEBAR
         ============================================================ */
         .sidebar-transition {
             transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
@@ -287,10 +287,10 @@
         .messages-btn .message-badge.hidden { display: none; }
 
         /* ============================================================
-           TOP NAV BACK BTN
+           🆕 TOP NAV BACK BTN - VISIBLE UNIQUEMENT QUAND CHAT OUVERT
         ============================================================ */
         .top-nav-back-btn {
-            display: none;
+            display: none; /* Caché par défaut */
             align-items: center;
             justify-content: center;
             width: 40px;
@@ -307,8 +307,9 @@
             background: rgba(0, 0, 0, 0.05);
             color: #0a66c2;
         }
+        /* ✅ Classe .visible pour afficher le bouton */
         .top-nav-back-btn.visible {
-            display: flex;
+            display: flex !important;
         }
 
         /* ============================================================
@@ -554,6 +555,7 @@
             min-width: 0;
         }
 
+        /* 🆕 Avatar cliquable pour la carte */
         .chat-panel-avatar {
             position: relative;
             flex-shrink: 0;
@@ -845,7 +847,8 @@
         }
 
         /* ============================================================
-           FLOATING ACTION BUTTON (+)
+           🆕 FLOATING ACTION BUTTON (+) - VISIBLE UNIQUEMENT QUAND
+           AUCUN CHAT N'EST OUVERT
         ============================================================ */
         #newChatFab {
             position: fixed;
@@ -877,6 +880,13 @@
             width: 28px;
             height: 28px;
         }
+        /* ✅ Classe .hidden-fab pour cacher le bouton + */
+        #newChatFab.hidden-fab {
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.5);
+            pointer-events: none;
+        }
 
         @media (max-width: 768px) {
             #newChatFab {
@@ -905,7 +915,7 @@
         }
 
         /* ============================================================
-           🆕 CARTE PROFIL UTILISATEUR (bordure carrée)
+           CARTE PROFIL UTILISATEUR
         ============================================================ */
         .user-profile-card {
             position: fixed;
@@ -1500,18 +1510,14 @@
 </head>
 <body class="h-dvh flex overflow-hidden">
 
-    <!-- ============================================================
-         OVERLAY MOBILE
-    ============================================================ -->
+    <!-- OVERLAY MOBILE -->
     <div onclick="closeSidebar()" 
          class="fixed inset-0 bg-black/20 z-30 lg:hidden transition-opacity duration-300" 
          id="sidebarOverlayMobile"
          style="display: none;">
     </div>
 
-    <!-- ============================================================
-         SIDEBAR GAUCHE
-    ============================================================ -->
+    <!-- SIDEBAR GAUCHE -->
     <aside 
         id="sidebar"
         class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
@@ -1630,9 +1636,7 @@
         </div>
     </aside>
 
-    <!-- ============================================================
-         MAIN CONTENT
-    ============================================================ -->
+    <!-- MAIN CONTENT -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
         
         <!-- TOP NAVBAR -->
@@ -1643,6 +1647,7 @@
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
 
+                    <!-- 🆕 BOUTON RETOUR - Visible UNIQUEMENT quand un chat est ouvert -->
                     <button id="topNavBackBtn" class="top-nav-back-btn" onclick="closeMobileChat()" title="Back to conversations">
                         <i data-lucide="arrow-left" class="w-5 h-5"></i>
                     </button>
@@ -1669,9 +1674,7 @@
             </div>
         </header>
 
-        <!-- ============================================================
-             MESSENGER LAYOUT
-        ============================================================ -->
+        <!-- MESSENGER LAYOUT -->
         <div class="flex-1 overflow-hidden">
             <div class="messenger-container h-full">
 
@@ -1708,15 +1711,16 @@
                                 <button class="chat-back-btn" onclick="closeMobileChat()" title="Back">
                                     <i data-lucide="arrow-left" class="w-5 h-5"></i>
                                 </button>
-                                <!-- 🆕 Zone cliquable pour ouvrir la carte profil -->
-                                <div class="chat-panel-avatar" id="chatAvatarTrigger" onclick="toggleUserProfileCard(event)">
+                                <!-- 🆕 Avatar cliquable - Ouvre la CARTE PROFIL (pas la page) -->
+                                <div class="chat-panel-avatar" onclick="toggleUserProfileCard(event)">
                                     <div class="chat-panel-avatar-img" id="chat-avatar-wrapper">
                                         <img id="chat-avatar-img" src="" alt="Avatar" style="display:none;">
                                         <div id="chat-avatar-fallback" class="avatar-fallback">?</div>
                                     </div>
                                     <span class="status-dot status-offline" id="chatStatusDot"></span>
                                 </div>
-                                <div class="chat-panel-user-info" id="chatUserInfoTrigger" onclick="toggleUserProfileCard(event)">
+                                <!-- 🆕 Nom cliquable - Ouvre aussi la CARTE PROFIL -->
+                                <div class="chat-panel-user-info" onclick="toggleUserProfileCard(event)">
                                     <div class="chat-panel-user-name" id="chatName">Select a conversation</div>
                                     <div class="chat-panel-user-status" id="chatStatus">
                                         <span class="status-dot-inline status-offline"></span> Offline
@@ -1724,9 +1728,6 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-1">
-                                <a href="/profile" class="chat-input-btn" title="View Profile">
-                                    <i data-lucide="user-circle" class="w-5 h-5"></i>
-                                </a>
                                 <button class="chat-input-btn" title="Call" onclick="alert('Calls coming soon!')">
                                     <i data-lucide="phone" class="w-5 h-5"></i>
                                 </button>
@@ -1767,16 +1768,12 @@
         </nav>
     </main>
 
-    <!-- ============================================================
-         BOUTON + FLOATING
-    ============================================================ -->
+    <!-- 🆕 BOUTON + FLOATING (caché quand un chat est ouvert) -->
     <button id="newChatFab" onclick="openNewChatModal()" title="New Message">
         <i data-lucide="plus"></i>
     </button>
 
-    <!-- ============================================================
-         🆕 CARTE PROFIL UTILISATEUR
-    ============================================================ -->
+    <!-- 🆕 CARTE PROFIL UTILISATEUR -->
     <div class="user-profile-card-overlay" id="userProfileCardOverlay" onclick="closeUserProfileCard()"></div>
     <div class="user-profile-card" id="userProfileCard">
         <div class="user-profile-card-header">
@@ -1813,9 +1810,7 @@
         </div>
     </div>
 
-    <!-- ============================================================
-         MODAL: NEW CHAT
-    ============================================================ -->
+    <!-- MODAL: NEW CHAT -->
     <div id="newChatModal">
         <div class="new-chat-modal-content">
             <div class="new-chat-modal-header">
@@ -1855,9 +1850,7 @@
         (function() {
             'use strict';
 
-            // ============================================================
             // DOM REFS
-            // ============================================================
             const contactListEl = document.getElementById('contactList');
             const messageContainer = document.getElementById('messageContainer');
             const chatName = document.getElementById('chatName');
@@ -1881,8 +1874,9 @@
             const sidebarOverlay = document.getElementById('sidebarOverlayMobile');
             const topNavBackBtn = document.getElementById('topNavBackBtn');
             const topNavTitle = document.getElementById('topNavTitle');
+            const newChatFab = document.getElementById('newChatFab');
 
-            // 🆕 User profile card refs
+            // User profile card refs
             const userProfileCard = document.getElementById('userProfileCard');
             const userProfileCardOverlay = document.getElementById('userProfileCardOverlay');
             const cardAvatarImg = document.getElementById('cardAvatarImg');
@@ -1893,9 +1887,7 @@
             const cardStatusBadge = document.getElementById('cardStatusBadge');
             const cardStatusText = document.getElementById('cardStatusText');
 
-            // ============================================================
             // STATE
-            // ============================================================
             let currentConversationUuid = null;
             let currentOtherUser = null;
             let conversations = [];
@@ -1906,20 +1898,15 @@
             let isMobile = window.innerWidth <= 768;
             let isUserCardOpen = false;
 
-            // ============================================================
-            // LUCIDE INIT
-            // ============================================================
+            // LUCIDE
             function initLucide() {
                 if (window.lucide) lucide.createIcons();
             }
-
             function reinitLucide() {
                 setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
             }
 
-            // ============================================================
             // SIDEBAR
-            // ============================================================
             window.toggleSidebar = function() {
                 const sidebar = document.getElementById('sidebar');
                 const overlay = document.getElementById('sidebarOverlayMobile');
@@ -1966,7 +1953,7 @@
             });
 
             // ============================================================
-            // 🆕 USER PROFILE CARD
+            // 🆕 USER PROFILE CARD - OUVERTURE AU CLIC SUR AVATAR/NOM
             // ============================================================
             window.toggleUserProfileCard = function(event) {
                 if (event) event.stopPropagation();
@@ -1980,7 +1967,6 @@
             function openUserProfileCard() {
                 if (!currentOtherUser) return;
 
-                // Populate card
                 const user = currentOtherUser;
                 const name = user.name || user.username || 'Unknown User';
                 const username = user.username ? '@' + user.username : '@unknown';
@@ -1988,7 +1974,6 @@
                 cardName.textContent = name;
                 cardUsername.textContent = username;
 
-                // Avatar
                 if (user.id) {
                     loadAvatar(user.id, cardAvatarImg, cardAvatarFallback, name);
                 } else {
@@ -1997,15 +1982,12 @@
                     cardAvatarFallback.textContent = name[0].toUpperCase();
                 }
 
-                // Status
                 cardStatusDot.className = 'user-profile-card-status-dot status-online';
                 cardStatusBadge.classList.remove('offline');
                 cardStatusText.textContent = 'Active now';
 
-                // Position the card near the trigger
                 positionUserProfileCard();
 
-                // Show
                 userProfileCard.classList.add('show');
                 userProfileCardOverlay.classList.add('show');
                 isUserCardOpen = true;
@@ -2014,41 +1996,27 @@
             }
 
             function positionUserProfileCard() {
-                const trigger = document.getElementById('chatAvatarTrigger');
+                const trigger = document.getElementById('chat-avatar-wrapper');
                 if (!trigger) return;
 
                 const rect = trigger.getBoundingClientRect();
                 const cardWidth = 320;
                 const cardHeight = 400;
 
-                // Default: below the trigger, aligned to the left
                 let left = rect.left;
                 let top = rect.bottom + 12;
 
-                // Adjust if it would go off the right edge
                 if (left + cardWidth > window.innerWidth - 16) {
                     left = window.innerWidth - cardWidth - 16;
                 }
-
-                // Adjust if it would go off the left edge
-                if (left < 16) {
-                    left = 16;
-                }
-
-                // Adjust if it would go off the bottom edge
+                if (left < 16) left = 16;
                 if (top + cardHeight > window.innerHeight - 16) {
                     top = rect.top - cardHeight - 12;
                 }
-
-                // Adjust if it would go off the top edge
-                if (top < 16) {
-                    top = 16;
-                }
+                if (top < 16) top = 16;
 
                 userProfileCard.style.left = left + 'px';
                 userProfileCard.style.top = top + 'px';
-                userProfileCard.style.right = 'auto';
-                userProfileCard.style.bottom = 'auto';
             }
 
             window.closeUserProfileCard = function() {
@@ -2063,12 +2031,10 @@
                 }
             };
 
-            // Close card when scrolling the messages
             messageContainer.addEventListener('scroll', () => {
                 if (isUserCardOpen) closeUserProfileCard();
             }, { passive: true });
 
-            // Reposition on resize
             window.addEventListener('resize', () => {
                 if (isUserCardOpen) positionUserProfileCard();
             });
@@ -2094,9 +2060,7 @@
                 };
             }
 
-            // ============================================================
             // API HELPERS
-            // ============================================================
             async function apiFetch(url, options = {}) {
                 const defaultOptions = {
                     credentials: 'same-origin',
@@ -2118,8 +2082,24 @@
             }
 
             // ============================================================
-            // LOAD CONVERSATIONS
+            // 🆕 UPDATE NAVIGATION STATE (FAB + BACK BUTTON)
             // ============================================================
+            function updateNavigationState(isChatOpen) {
+                if (isChatOpen) {
+                    // Chat ouvert : cacher FAB, afficher bouton retour
+                    newChatFab.classList.add('hidden-fab');
+                    topNavBackBtn.classList.add('visible');
+                    if (topNavTitle) topNavTitle.textContent = 'Chat';
+                } else {
+                    // Chat fermé : afficher FAB, cacher bouton retour
+                    newChatFab.classList.remove('hidden-fab');
+                    topNavBackBtn.classList.remove('visible');
+                    if (topNavTitle) topNavTitle.textContent = 'Messages';
+                }
+                reinitLucide();
+            }
+
+            // LOAD CONVERSATIONS
             async function loadConversations() {
                 try {
                     const data = await apiFetch(`${API_BASE}/conversations`);
@@ -2227,7 +2207,7 @@
             }
 
             // ============================================================
-            // SELECT CONVERSATION
+            // 🆕 SELECT CONVERSATION - Met à jour l'état de navigation
             // ============================================================
             async function selectConversation(uuid) {
                 const conv = conversations.find(c => c.uuid === uuid);
@@ -2236,7 +2216,6 @@
                 currentConversationUuid = uuid;
                 currentOtherUser = conv.other_user;
 
-                // Close any open user card from previous chat
                 if (isUserCardOpen) closeUserProfileCard();
 
                 updateChatHeader(conv);
@@ -2244,8 +2223,8 @@
                 chatEmptyState.style.display = 'none';
                 activeChat.style.display = 'flex';
 
-                topNavBackBtn.classList.add('visible');
-                if (topNavTitle) topNavTitle.textContent = 'Chat';
+                // 🆕 Mettre à jour l'état de navigation (cache FAB, affiche flèche)
+                updateNavigationState(true);
 
                 await markConversationAsRead(uuid);
                 await loadMessages(uuid);
@@ -2280,7 +2259,7 @@
             }
 
             // ============================================================
-            // CLOSE CHAT
+            // 🆕 CLOSE CHAT - Met à jour l'état de navigation
             // ============================================================
             window.closeMobileChat = function() {
                 conversationPanel.classList.remove('hide-mobile');
@@ -2292,8 +2271,8 @@
                 chatEmptyState.style.display = 'flex';
                 activeChat.style.display = 'none';
                 
-                topNavBackBtn.classList.remove('visible');
-                if (topNavTitle) topNavTitle.textContent = 'Messages';
+                // 🆕 Mettre à jour l'état de navigation (affiche FAB, cache flèche)
+                updateNavigationState(false);
 
                 if (isUserCardOpen) closeUserProfileCard();
 
@@ -2301,9 +2280,7 @@
                 setTimeout(reinitLucide, 50);
             };
 
-            // ============================================================
             // LOAD MESSAGES
-            // ============================================================
             async function loadMessages(uuid, beforeId = null) {
                 try {
                     showLoading(true);
@@ -2380,9 +2357,7 @@
                 }, 50);
             }
 
-            // ============================================================
             // SEND MESSAGE
-            // ============================================================
             async function sendMessage() {
                 const text = messageInput.value.trim();
                 if (!text || !currentConversationUuid) return;
@@ -2419,9 +2394,7 @@
                 }
             }
 
-            // ============================================================
             // UNREAD BADGE
-            // ============================================================
             async function updateUnreadBadge() {
                 try {
                     const data = await apiFetch(`${API_BASE}/unread-count`);
@@ -2451,9 +2424,7 @@
                 }
             }
 
-            // ============================================================
             // START NEW CONVERSATION
-            // ============================================================
             async function startNewConversation(receiverId, initialMessage = '') {
                 try {
                     showLoading(true);
@@ -2479,9 +2450,7 @@
                 }
             }
 
-            // ============================================================
-            // USER SEARCH (Modal)
-            // ============================================================
+            // USER SEARCH
             async function searchUsers(query) {
                 if (!query || query.length < 2) return [];
                 try {
@@ -2551,9 +2520,7 @@
                 setTimeout(initLucide, 50);
             }
 
-            // ============================================================
             // MODAL CONTROLS
-            // ============================================================
             window.openNewChatModal = function() {
                 newChatModal.classList.add('open');
                 modalSearchInput.value = '';
@@ -2574,9 +2541,7 @@
                 newChatModal.classList.remove('open');
             };
 
-            // ============================================================
             // POLLING
-            // ============================================================
             function startPolling() {
                 if (pollingInterval) clearInterval(pollingInterval);
                 pollingInterval = setInterval(async () => {
@@ -2590,9 +2555,7 @@
                 }, 30000);
             }
 
-            // ============================================================
             // UTILITIES
-            // ============================================================
             function getInitials(name) {
                 if (!name) return '?';
                 const parts = name.trim().split(' ');
@@ -2661,9 +2624,7 @@
                 messageInput.focus();
             };
 
-            // ============================================================
             // SIDEBAR USER INFO
-            // ============================================================
             async function loadSidebarUserInfo() {
                 try {
                     const response = await fetch('/api/profile/me');
@@ -2688,9 +2649,7 @@
                 }
             }
 
-            // ============================================================
             // NOTIFICATION BADGE
-            // ============================================================
             async function updateNotificationBadge() {
                 try {
                     const response = await fetch('/api/notifications/unread-count');
@@ -2708,9 +2667,7 @@
                 }
             }
 
-            // ============================================================
             // EVENT LISTENERS
-            // ============================================================
             sendBtn.addEventListener('click', sendMessage);
             messageInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -2759,14 +2716,16 @@
                 }
             });
 
-            // ============================================================
             // INIT
-            // ============================================================
             async function init() {
                 await loadSidebarUserInfo();
                 await loadConversations();
                 await updateNotificationBadge();
                 await updateUnreadBadge();
+                
+                // 🆕 Initial state: aucun chat ouvert → FAB visible, flèche cachée
+                updateNavigationState(false);
+                
                 setTimeout(initLucide, 100);
 
                 window.__dm = { conversations, messagesCache, loadConversations, selectConversation, loadMessages, sendMessage };
