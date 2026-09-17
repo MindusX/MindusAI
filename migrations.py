@@ -1,6 +1,7 @@
 """
 migrations.py - Migrations automatiques au démarrage de l'application.
 ✅ Ajoute les colonnes admin_status, validation_notes, validated_at, validated_by
+🆕 NOUVEAU : Ajout de la table job_media et des colonnes branding pour job_offers
 """
 
 import logging
@@ -48,7 +49,7 @@ def run_migrations(db):
             logger.info("✅ Table 'licenses' déjà présente")
         
         # ============================================================
-        # MIGRATION: Table job_offers (avec colonnes admin)
+        # MIGRATION: Table job_offers (avec colonnes admin + branding)
         # ============================================================
         if 'job_offers' not in tables:
             logger.info("🔄 Migration: Création de la table 'job_offers'...")
@@ -78,6 +79,24 @@ def run_migrations(db):
                     validation_notes TEXT,
                     validated_at TIMESTAMP,
                     validated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    brand_color VARCHAR(20) DEFAULT '#0a66c2',
+                    brand_secondary_color VARCHAR(20) DEFAULT '#f3f4f6',
+                    company_tagline VARCHAR(255),
+                    company_website VARCHAR(255),
+                    company_size VARCHAR(50),
+                    company_founded INTEGER,
+                    company_industry VARCHAR(100),
+                    about_company TEXT,
+                    team_members JSONB,
+                    culture_values JSONB,
+                    faq JSONB,
+                    video_url TEXT,
+                    show_company_info BOOLEAN DEFAULT TRUE,
+                    show_team BOOLEAN DEFAULT FALSE,
+                    show_gallery BOOLEAN DEFAULT FALSE,
+                    show_video BOOLEAN DEFAULT FALSE,
+                    show_faq BOOLEAN DEFAULT FALSE,
+                    custom_css TEXT,
                     created_at TIMESTAMP DEFAULT NOW(),
                     updated_at TIMESTAMP DEFAULT NOW(),
                     expiry_date TIMESTAMP
@@ -91,12 +110,13 @@ def run_migrations(db):
                 CREATE INDEX IF NOT EXISTS idx_job_admin_status ON job_offers(admin_status);
             """))
             db.session.commit()
-            logger.info("✅ Table 'job_offers' créée (avec colonnes admin)")
+            logger.info("✅ Table 'job_offers' créée (avec colonnes admin + branding)")
         else:
             # Ajouter les colonnes manquantes
             logger.info("🔄 Vérification des colonnes de 'job_offers'...")
             columns = [col['name'] for col in inspector.get_columns('job_offers')]
             
+            # Colonnes admin
             if 'admin_status' not in columns:
                 logger.info("   ➕ Ajout de 'admin_status'...")
                 db.session.execute(text("ALTER TABLE job_offers ADD COLUMN admin_status VARCHAR(20) DEFAULT 'pending';"))
@@ -122,6 +142,37 @@ def run_migrations(db):
                 db.session.execute(text("ALTER TABLE job_offers ADD COLUMN validated_by INTEGER REFERENCES users(id) ON DELETE SET NULL;"))
                 db.session.commit()
                 logger.info("   ✅ 'validated_by' ajoutée")
+            
+            # ============================================================
+            # 🆕 NOUVELLES COLONNES : BRANDING & MINI-SITE
+            # ============================================================
+            branding_columns = {
+                'brand_color': "VARCHAR(20) DEFAULT '#0a66c2'",
+                'brand_secondary_color': "VARCHAR(20) DEFAULT '#f3f4f6'",
+                'company_tagline': "VARCHAR(255)",
+                'company_website': "VARCHAR(255)",
+                'company_size': "VARCHAR(50)",
+                'company_founded': "INTEGER",
+                'company_industry': "VARCHAR(100)",
+                'about_company': "TEXT",
+                'team_members': "JSONB",
+                'culture_values': "JSONB",
+                'faq': "JSONB",
+                'video_url': "TEXT",
+                'show_company_info': "BOOLEAN DEFAULT TRUE",
+                'show_team': "BOOLEAN DEFAULT FALSE",
+                'show_gallery': "BOOLEAN DEFAULT FALSE",
+                'show_video': "BOOLEAN DEFAULT FALSE",
+                'show_faq': "BOOLEAN DEFAULT FALSE",
+                'custom_css': "TEXT"
+            }
+            
+            for col_name, col_type in branding_columns.items():
+                if col_name not in columns:
+                    logger.info(f"   ➕ Ajout de '{col_name}'...")
+                    db.session.execute(text(f"ALTER TABLE job_offers ADD COLUMN {col_name} {col_type};"))
+                    db.session.commit()
+                    logger.info(f"   ✅ '{col_name}' ajoutée")
             
             db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_job_admin_status ON job_offers(admin_status);"))
             db.session.commit()
@@ -153,6 +204,36 @@ def run_migrations(db):
             logger.info("✅ Table 'job_applications' créée")
         else:
             logger.info("✅ Table 'job_applications' déjà présente")
+        
+        # ============================================================
+        # 🆕🆕🆕 MIGRATION: Table job_media
+        # ============================================================
+        if 'job_media' not in tables:
+            logger.info("🔄 Migration: Création de la table 'job_media'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS job_media (
+                    id SERIAL PRIMARY KEY,
+                    job_offer_id INTEGER NOT NULL REFERENCES job_offers(id) ON DELETE CASCADE,
+                    media_type VARCHAR(50) NOT NULL,
+                    image_data BYTEA,
+                    image_mime_type VARCHAR(50),
+                    external_url TEXT,
+                    caption VARCHAR(255),
+                    alt_text VARCHAR(255),
+                    display_order INTEGER DEFAULT 0,
+                    video_url TEXT,
+                    video_thumbnail_url TEXT,
+                    file_size INTEGER,
+                    created_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_job_media_job ON job_media(job_offer_id);
+                CREATE INDEX IF NOT EXISTS idx_job_media_type ON job_media(media_type);
+                CREATE INDEX IF NOT EXISTS idx_job_media_order ON job_media(display_order);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'job_media' créée avec succès")
+        else:
+            logger.info("✅ Table 'job_media' déjà présente")
         
         # ============================================================
         # MIGRATIONS USERS
