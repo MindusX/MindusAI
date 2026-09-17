@@ -23,6 +23,22 @@ import traceback
 import json
 from functools import wraps
 
+from flask import Blueprint, request, jsonify, session, current_app, send_file
+from io import BytesIO
+from werkzeug.utils import secure_filename
+from job_handlers import (
+    # ... imports existants ...
+    # 🆕 NOUVEAUX IMPORTS
+    upload_job_media,
+    get_job_media,
+    get_job_media_file,
+    delete_job_media,
+    reorder_job_media,
+    update_job_branding,
+    update_job_sections,
+    get_full_job_data,
+)
+
 from handlers import login_required, is_authorized_admin
 from job_handlers import (
     create_job_offer,
@@ -1141,3 +1157,223 @@ def test_jobs():
             'GET /api/jobs/options/*': 'Get filter options'
         }
     }), 200
+
+# ============================================================
+# 🆕🆕🆕 ROUTES POUR LES MÉDIAS (MINI-SITE)
+# ============================================================
+
+@jobs_bp.route('/<int:job_id>/media', methods=['POST'])
+@login_required
+@require_job_owner('job_id')
+def upload_media(job_id):
+    """
+    🆕 Upload d'un média pour une offre.
+    
+    Accepte soit:
+        - multipart/form-data avec 'file' + 'media_type'
+        - application/json avec 'external_url' + 'media_type'
+    """
+    try:
+        user_id = session.get('user_id')
+        
+        # Détecter le type de requête
+        if request.content_type and 'multipart/form-data' in request.content_type:
+            # Upload direct
+            file = request.files.get('file')
+            media_type = request.form.get('media_type', 'gallery')
+            caption = request.form.get('caption')
+            alt_text = request.form.get('alt_text')
+            
+            result = upload_job_media(
+                job_id=job_id,
+                user_id=user_id,
+                file_storage=file,
+                media_type=media_type,
+                caption=caption,
+                alt_text=alt_text
+            )
+        else:
+            # URL externe
+            data = request.get_json() or {}
+            result = upload_job_media(
+                job_id=job_id,
+                user_id=user_id,
+                media_type=data.get('media_type', 'gallery'),
+                caption=data.get('caption'),
+                alt_text=data.get('alt_text'),
+                external_url=data.get('external_url')
+            )
+        
+        if result.get('success'):
+            return jsonify(result), 201
+        return jsonify(result), 400
+        
+    except Exception as e:
+        logger.error(f"🐾 [UPLOAD_MEDIA] ❌ Erreur: {e}")
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/<int:job_id>/media', methods=['GET'])
+def list_media(job_id):
+    """🆕 Liste les médias d'une offre."""
+    try:
+        media_type = request.args.get('type')
+        result = get_job_media(job_id, media_type)
+        return jsonify(result), 200 if result.get('success') else 500
+    except Exception as e:
+        logger.error(f"🐾 [LIST_MEDIA] ❌ Erreur: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/media/<int:media_id>', methods=['GET'])
+def serve_media(media_id):
+    """
+    🆕 Sert le fichier binaire d'un média.
+    Route PUBLIQUE (pas de @login_required) pour permettre l'affichage dans les balises <img>.
+    """
+    try:
+        media_file = get_job_media_file(media_id)
+        
+        if not media_file:
+            return jsonify({'success': False, 'error': 'Media not found'}), 404
+        
+        # Si c'est une URL externe, rediriger
+        if 'redirect' in media_file:
+            from flask import redirect
+            return redirect(media_file['redirect'])
+        
+        # Sinon servir le binaire
+        return send_file(
+            BytesIO(media_file['data']),
+            mimetype=media_file['mime_type'],
+            as_attachment=False
+        )
+        
+    except Exception as e:
+        logger.error(f"🐾 [SERVE_MEDIA] ❌ Erreur: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/media/<int:media_id>', methods=['DELETE'])
+@login_required
+def delete_media(media_id):
+    """🆕 Supprime un média."""
+    try:
+        user_id = session.get('user_id')
+        result = delete_job_media(media_id, user_id)
+        
+        if result.get('success'):
+            return jsonify(result), 200
+        return jsonify(result), 400
+        
+    except Exception as e:
+        logger.error(f"🐾 [DELETE_MEDIA] ❌ Erreur: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/<int:job_id>/media/reorder', methods=['PUT'])
+@login_required
+@require_job_owner('job_id')
+def reorder_media(job_id):
+    """🆕 Réorganise l'ordre des médias."""
+    try:
+        user_id = session.get('user_id')
+        data = request.get_json() or {}
+        media_ids = data.get('media_ids', [])
+        
+        if not isinstance(media_ids, list):
+            return jsonify({'success': False, 'error': 'media_ids must be an array'}), 400
+        
+        result = reorder_job_media(job_id, user_id, media_ids)
+        
+        if result.get('success'):
+            return jsonify(result), 200
+        return jsonify(result), 400
+        
+    except Exception as e:
+        logger.error(f"🐾 [REORDER_MEDIA] ❌ Erreur: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🆕🆕🆕 ROUTES POUR LE BRANDING ET LES SECTIONS
+# ============================================================
+
+@jobs_bp.route('/<int:job_id>/branding', methods=['PUT'])
+@login_required
+@require_job_owner('job_id')
+def update_branding(job_id):
+    """🆕 Met à jour le branding d'une offre."""
+    try:
+        user_id = session.get('user_id')
+        data = request.get_json() or {}
+        
+        result = update_job_branding(job_id, user_id, data)
+        
+        if result.get('success'):
+            return jsonify(result), 200
+        return jsonify(result), 400
+        
+    except Exception as e:
+        logger.error(f"🐾 [UPDATE_BRANDING] ❌ Erreur: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/<int:job_id>/sections', methods=['PUT'])
+@login_required
+@require_job_owner('job_id')
+def update_sections(job_id):
+    """🆕 Met à jour les sections riches (team, culture, faq, video)."""
+    try:
+        user_id = session.get('user_id')
+        data = request.get_json() or {}
+        
+        result = update_job_sections(job_id, user_id, data)
+        
+        if result.get('success'):
+            return jsonify(result), 200
+        return jsonify(result), 400
+        
+    except Exception as e:
+        logger.error(f"🐾 [UPDATE_SECTIONS] ❌ Erreur: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/<int:job_id>/full', methods=['GET'])
+def get_full_job(job_id):
+    """
+    🆕 Récupère TOUTES les données d'un job (job + branding + médias).
+    Utilisé par le mini-site et l'éditeur.
+    """
+    try:
+        current_user_id = session.get('user_id')
+        result = get_full_job_data(job_id, current_user_id)
+        
+        if result.get('success'):
+            return jsonify(result), 200
+        return jsonify(result), 404
+        
+    except Exception as e:
+        logger.error(f"🐾 [GET_FULL_JOB] ❌ Erreur: {e}")
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/<int:job_id>/preview', methods=['GET'])
+def preview_job(job_id):
+    """
+    🆕 Retourne les données brutes pour preview (utilisé par l'iframe d'édition).
+    Différent de /full car ne nécessite pas d'être propriétaire.
+    """
+    try:
+        current_user_id = session.get('user_id')
+        result = get_full_job_data(job_id, current_user_id)
+        
+        if result.get('success'):
+            return jsonify(result), 200
+        return jsonify(result), 404
+        
+    except Exception as e:
+        logger.error(f"🐾 [PREVIEW_JOB] ❌ Erreur: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
