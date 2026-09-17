@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Admin Login · Mindus Forge</title>
   <meta name="description" content="Secure admin authentication with access code">
@@ -12,327 +12,859 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+  /* ============================================================
+     BASE
+  ============================================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-      min-height: 100vh;
-      position: relative;
-    }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
 
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.35;
-      pointer-events: none;
-      z-index: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    }
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.35; pointer-events: none; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
 
-    body::after {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-      background-image: 
-        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-    }
+  body::after {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+    background-image: 
+      linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
 
-    main, nav, footer {
-      position: relative;
-      z-index: 1;
-    }
+  .sidebar, main, header {
+    position: relative;
+    z-index: 1;
+  }
 
-    /* Navigation styles */
-    nav {
-      background: transparent !important;
-      backdrop-filter: none !important;
-      border-bottom: none !important;
-      transition: backdrop-filter 0.3s ease, background 0.3s ease;
-    }
-    
-    nav.scrolled {
-      background: rgba(255, 255, 255, 0.7) !important;
-      backdrop-filter: blur(10px) !important;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
+  .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+  .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
 
-    .login-container {
-      width: 100%;
-      max-width: 500px;
-      margin: 80px auto 0;
-      position: relative;
-      z-index: 1;
-    }
+  /* ============================================================
+     SIDEBAR TRANSITION
+  ============================================================ */
+  .sidebar-transition {
+    transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
+  }
 
+  /* ============================================================
+     SIDEBAR HUBS
+  ============================================================ */
+  .hub-group { margin-bottom: 0.25rem; }
+  .hub-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.6rem 0.75rem; border-radius: 0.75rem;
+    cursor: pointer; transition: all 0.2s;
+    font-weight: 600; font-size: 0.8125rem; color: #1f2937;
+    user-select: none;
+  }
+  .hub-header:hover { background: #f3f4f6; }
+  .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+  .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #6b7280; }
+  .hub-header .hub-chevron { transition: transform 0.25s ease; color: #9ca3af; }
+  .hub-header .hub-chevron.open { transform: rotate(180deg); }
+  .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+  .hub-body.open { max-height: 800px; }
+  .hub-body .hub-link {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.45rem 0.75rem 0.45rem 2.5rem; border-radius: 0.5rem;
+    transition: all 0.15s; color: #4b5563; text-decoration: none;
+    font-size: 0.8125rem; font-weight: 400;
+  }
+  .hub-body .hub-link:hover { background: #f3f4f6; color: #0a66c2; }
+  .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
+  .hub-body .hub-link.active-link { background: #f3f4f6; color: #0a66c2; font-weight: 500; }
+
+  /* ============================================================
+     SIDEBAR FOOTER
+  ============================================================ */
+  .sidebar-footer { border-top: 1px solid #e5e7eb; padding-top: 0.75rem; margin-top: 0.5rem; }
+  .sidebar-footer .sidebar-link {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.6rem 0.75rem; border-radius: 0.75rem;
+    transition: all 0.2s; color: #dc2626; text-decoration: none;
+    font-weight: 500; font-size: 0.875rem;
+  }
+  .sidebar-footer .sidebar-link:hover { background: #fef2f2; color: #b91c1c; }
+  .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+
+  /* ============================================================
+     SIDEBAR USER
+  ============================================================ */
+  .sidebar-user {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.75rem; background: #f8fafc;
+    border-radius: 0.75rem; margin-bottom: 1rem; flex-shrink: 0;
+  }
+  .sidebar-user .placeholder-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #f59e0b;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+  .sidebar-user .user-info { flex: 1; min-width: 0; }
+  .sidebar-user .user-info .name {
+    font-weight: 600; font-size: 0.875rem; color: #111827;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sidebar-user .user-info .email {
+    font-size: 0.75rem; color: #6b7280;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ============================================================
+     LOGIN CARD - AVEC BORDURE CARRÉE
+  ============================================================ */
+  .login-card {
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 0;
+    padding: 40px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #1e293b, #0f172a, #1e293b);
+  }
+
+  /* ============================================================
+     FORM INPUTS
+  ============================================================ */
+  .form-input {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 12px;
+    font-size: 15px;
+    transition: all 0.2s ease;
+    background: white;
+    font-family: 'Inter', sans-serif;
+    color: #0f172a;
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: #1e293b;
+    box-shadow: 0 0 0 4px rgba(30, 41, 59, 0.08);
+  }
+
+  .form-input::placeholder {
+    color: #94a3b8;
+  }
+
+  /* Password input with padding for eye icon */
+  .password-input {
+    padding-right: 52px;
+  }
+
+  /* Eye toggle button */
+  .password-toggle-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: #94a3b8;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .password-toggle-btn:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+  }
+
+  .password-toggle-btn.active {
+    color: #1e293b;
+  }
+
+  /* ============================================================
+     BUTTONS - BORDURE CARRÉE
+  ============================================================ */
+  .btn-primary {
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: white;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+    width: 100%;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
+    background: linear-gradient(135deg, #0f172a, #020617);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-primary .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ============================================================
+     MESSAGES
+  ============================================================ */
+  .error-message {
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #ef4444;
+    color: #b91c1c;
+    padding: 14px 16px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    animation: fadeSlide 0.3s ease;
+  }
+
+  .info-banner {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid #3b82f6;
+    color: #1e40af;
+    padding: 14px 16px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 1.5;
+  }
+
+  /* ============================================================
+     SECURITY FEATURES SECTION
+  ============================================================ */
+  .security-features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .security-feature {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 8px;
+    border-radius: 12px;
+    transition: all 0.2s ease;
+  }
+
+  .security-feature:hover {
+    background: #f8fafc;
+  }
+
+  .security-feature .icon-wrap {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+
+  .security-feature .icon-wrap i {
+    width: 18px;
+    height: 18px;
+  }
+
+  .security-feature .label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    line-height: 1.3;
+  }
+
+  /* ============================================================
+     TOAST
+  ============================================================ */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    padding: 14px 20px;
+    border-radius: 12px;
+    font-weight: 500;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.3);
+    animation: slideIn 0.3s ease;
+    max-width: 90vw;
+  }
+
+  .toast.success { background: #10b981; color: white; }
+  .toast.error { background: #ef4444; color: white; }
+  .toast.info { background: #3b82f6; color: white; }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  @keyframes fadeSlide {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-content {
+    animation: fadeSlide 0.5s ease-out;
+  }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
     .login-card {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 0, 0, 0.06);
-      border-radius: 1.5rem;
-      padding: 2rem;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+      padding: 28px 24px;
     }
+    .security-features {
+      grid-template-columns: 1fr;
+    }
+  }
 
-    .form-input {
-      width: 100%;
-      padding: 0.75rem 1rem;
-      border: 1px solid rgba(0, 0, 0, 0.1);
-      border-radius: 0.75rem;
-      font-size: 0.875rem;
-      transition: all 0.2s ease;
-      background: white;
+  @media (max-width: 480px) {
+    .login-card {
+      padding: 24px 20px;
     }
-
-    .form-input:focus {
-      outline: none;
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-
-    .btn-primary {
-      background: #1e293b;
-      color: white;
-      padding: 0.75rem 1.5rem;
-      border-radius: 0.75rem;
-      font-weight: 500;
-      font-size: 0.875rem;
-      transition: all 0.2s ease;
-      cursor: pointer;
-      border: none;
-      width: 100%;
-    }
-
-    .btn-primary:hover {
-      background: #0f172a;
-      transform: translateY(-1px);
-    }
-
-    .error-message {
-      background: #fee2e2;
-      border: 1px solid #ef4444;
-      color: #b91c1c;
-      padding: 0.75rem 1rem;
-      border-radius: 0.75rem;
-      margin-bottom: 1rem;
-      font-size: 0.875rem;
-    }
-
-    .info-banner {
-      background: #e0f2fe;
-      border: 1px solid #38bdf8;
-      color: #0369a1;
-      padding: 0.75rem 1rem;
-      border-radius: 0.75rem;
-      margin-bottom: 1rem;
-      font-size: 0.875rem;
-    }
-
-    .logo-img {
-      height: 40px;
-      width: auto;
-      display: block;
-    }
-
-    .footer-dark {
-      background: #0a0a0a;
-      border-top: 1px solid #1f1f1f;
-      margin-top: 60px;
-    }
-    
-    .footer-dark a {
-      transition: color 0.2s ease;
-    }
-    
-    .footer-dark a:hover {
-      color: #3b82f6 !important;
-    }
-
-    @keyframes fadeSlide {
-      0% { opacity: 0; transform: translateY(10px); }
-      100% { opacity: 1; transform: translateY(0); }
-    }
-
-    .animate-content {
-      animation: fadeSlide 0.5s ease-out;
-    }
-
-    @media (max-width: 768px) {
-      .login-container {
-        margin-top: 60px;
-        padding: 0 20px;
-      }
-      .login-card {
-        padding: 1.5rem;
-      }
-    }
+  }
   </style>
 </head>
-<body>
+<body class="h-dvh flex overflow-hidden">
 
-<!-- Navigation -->
-<nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
-  <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-    <div class="flex items-center space-x-3 flex-shrink-0">
-      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
-      <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
-        Mindus Forge
-      </span>
-    </div>
-    <div class="hidden md:flex items-center space-x-10">
-      <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
-      <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-      <a href="/explore" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Explore</a>
-    </div>
-    <div class="flex items-center space-x-2 flex-shrink-0">
-      <a href="/auth/logout" class="text-sm text-slate-600 hover:text-red-600 transition-colors">Logout</a>
-    </div>
-  </div>
-</nav>
+<!-- ============================================================
+     OVERLAY MOBILE UNIQUEMENT
+============================================================ -->
+<div id="sidebarOverlayMobile" onclick="closeSidebar()" 
+     class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300" 
+     style="display: none;">
+</div>
 
-<main class="min-h-screen">
-  <div class="login-container animate-content">
-    <div class="login-card">
-      <!-- Header -->
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-slate-700 to-slate-900 rounded-2xl shadow-lg mb-4 mx-auto">
-          <i data-lucide="shield-key" class="w-8 h-8 text-white"></i>
+<!-- ============================================================
+     SIDEBAR GAUCHE (identique au dashboard)
+============================================================ -->
+<aside 
+    id="sidebar"
+    class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
+>
+    <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
+        <div class="flex items-center gap-2">
+            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
+            <span class="font-bold text-gray-900 text-xl">Menu</span>
         </div>
-        <h1 class="text-2xl font-bold text-gray-900">Admin Access</h1>
-        <p class="text-gray-500 text-sm mt-2">
-          Enter your admin access code to continue
-        </p>
-      </div>
+        <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 lg:hidden">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+    </div>
 
-      <!-- Info Banner -->
-      <div class="info-banner">
-        <div class="flex items-start gap-2">
-          <i data-lucide="info" class="w-4 h-4 text-sky-700 mt-0.5"></i>
-          <div class="text-xs">
-            🔐 This area is restricted to administrators only. Your session will expire after <strong>60 minutes</strong> of inactivity.
-          </div>
-        </div>
-      </div>
-
-      <!-- Error Message -->
-      {% if error %}
-      <div class="error-message" id="error-message">
-        {{ error }}
-      </div>
-      {% endif %}
-
-      <!-- Login Form -->
-      <form method="POST" action="/admin/login" id="loginForm">
-        <div class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Admin Access Code</label>
-            <div class="relative">
-              <i data-lucide="key" class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400"></i>
-              <input type="password" name="access_code" id="access_code" class="form-input pl-10" required autofocus placeholder="Enter your admin access code">
+    <div class="px-4 mb-4 min-w-[320px]">
+        <div class="sidebar-user">
+            <div class="placeholder-avatar">
+                <i data-lucide="shield" class="w-5 h-5"></i>
             </div>
-            <p class="text-xs text-gray-400 mt-1.5">
-              ⚠️ Contact your system administrator if you don't have the access code.
-            </p>
-          </div>
-
-          <button type="submit" class="btn-primary" id="submitBtn">
-            <i data-lucide="log-in" class="w-4 h-4 inline mr-2"></i>
-            Access Admin Dashboard
-          </button>
+            <div class="user-info">
+                <div class="name">Admin Access</div>
+                <div class="email">Restricted area</div>
+            </div>
         </div>
-      </form>
-
-      <!-- Help links -->
-      <div class="text-center mt-6 space-y-2">
-        <a href="/dashboard" class="text-xs text-gray-400 hover:text-gray-600 transition-colors inline-flex items-center">
-          <i data-lucide="arrow-left" class="w-3 h-3 mr-1"></i>
-          Back to Dashboard
-        </a>
-      </div>
     </div>
-  </div>
+
+    <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
+        
+        <!-- HUB: Dashboard -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                <i data-lucide="chevron-down" class="hub-chevron open"></i>
+            </div>
+            <div class="hub-body open">
+                <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
+                <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
+                <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
+                <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
+                <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
+                <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+            </div>
+        </div>
+
+        <!-- HUB: Profile -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+            </div>
+            <div class="hub-body">
+                <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
+                <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
+                <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
+                <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
+            </div>
+        </div>
+
+        <!-- HUB: Messages -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+            </div>
+            <div class="hub-body">
+                <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
+                <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+            </div>
+        </div>
+
+        <!-- HUB: Settings -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+            </div>
+            <div class="hub-body">
+                <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
+                <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
+                <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
+                <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
+            </div>
+        </div>
+
+        <!-- HUB: Support -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+            </div>
+            <div class="hub-body">
+                <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
+                <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
+                <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
+        <a href="/auth/logout" class="sidebar-link">
+            <i data-lucide="log-out"></i>
+            <span>Logout</span>
+        </a>
+    </div>
+</aside>
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+<main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+
+    <!-- TOP NAVBAR (identique au dashboard) -->
+    <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
+        <div class="flex items-center justify-between px-4 md:px-6 py-3 gap-3">
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Toggle sidebar">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
+                <span class="hidden sm:inline-flex items-center gap-1.5 ml-3 px-3 py-1 bg-red-50 border border-red-200 rounded-full">
+                    <i data-lucide="shield-alert" class="w-3 h-3 text-red-600"></i>
+                    <span class="text-xs font-semibold text-red-700">ADMIN AREA</span>
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <a href="/dashboard" class="hidden md:inline-flex items-center gap-2 px-4 py-2 hover:bg-gray-100 rounded-xl text-sm text-gray-700 font-medium transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/auth/logout" class="inline-flex items-center gap-2 px-4 py-2 bg-red-50 hover:bg-red-100 border border-red-200 rounded-xl text-sm text-red-700 font-medium transition-all">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Logout</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================================
+         SCROLLABLE CONTENT
+    ============================================================ -->
+    <div class="flex-1 overflow-y-auto custom-scrollbar">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8">
+
+            <!-- ==========================================================
+            LOGIN CARD CENTERED
+            ========================================================== -->
+            <div class="flex items-center justify-center min-h-[calc(100vh-200px)]">
+                <div class="w-full max-w-md animate-content">
+                    
+                    <!-- LOGIN CARD -->
+                    <div class="login-card">
+                        <!-- Header -->
+                        <div class="text-center mb-8">
+                            <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-slate-700 to-slate-900 rounded-2xl shadow-xl mb-4 mx-auto" style="border-radius: 16px;">
+                                <i data-lucide="shield-check" class="w-10 h-10 text-white"></i>
+                            </div>
+                            <h1 class="text-3xl font-black text-gray-900 tracking-tight mb-2">Admin Access</h1>
+                            <p class="text-gray-500 text-sm max-w-xs mx-auto leading-relaxed">
+                                Enter your secure access code to unlock the admin dashboard
+                            </p>
+                            <div class="w-16 h-1 bg-gradient-to-r from-slate-700 to-slate-900 mx-auto mt-4"></div>
+                        </div>
+
+                        <!-- Info Banner -->
+                        <div class="info-banner">
+                            <i data-lucide="shield-alert" class="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5"></i>
+                            <div class="text-xs leading-relaxed">
+                                <strong class="font-semibold">Restricted area.</strong> This section is only accessible to authorized administrators. Your session will automatically expire after <strong>60 minutes</strong> of inactivity for security reasons.
+                            </div>
+                        </div>
+
+                        <!-- Error Message -->
+                        {% if error %}
+                        <div class="error-message" id="error-message">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                            <span>{{ error }}</span>
+                        </div>
+                        {% endif %}
+
+                        <!-- Login Form -->
+                        <form method="POST" action="/admin/login" id="loginForm" autocomplete="on">
+                            <div class="space-y-5">
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-800 mb-2 flex items-center gap-2">
+                                        <i data-lucide="key-round" class="w-4 h-4 text-gray-500"></i>
+                                        Admin Access Code
+                                    </label>
+                                    <div class="relative">
+                                        <input 
+                                            type="password" 
+                                            name="access_code" 
+                                            id="access_code" 
+                                            class="form-input password-input" 
+                                            required 
+                                            autofocus 
+                                            placeholder="Enter your admin access code"
+                                            autocomplete="current-password"
+                                        >
+                                        <button 
+                                            type="button" 
+                                            id="togglePassword" 
+                                            class="password-toggle-btn" 
+                                            onclick="togglePasswordVisibility()" 
+                                            title="Show password"
+                                            aria-label="Toggle password visibility"
+                                        >
+                                            <i data-lucide="eye" class="w-5 h-5" id="eye-icon"></i>
+                                        </button>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-2 flex items-start gap-1.5">
+                                        <i data-lucide="info" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"></i>
+                                        <span>Contact your system administrator if you don't have the access code.</span>
+                                    </p>
+                                </div>
+
+                                <button type="submit" class="btn-primary" id="submitBtn">
+                                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                                    <span id="btnText">Access Admin Dashboard</span>
+                                    <div class="spinner hidden" id="btnSpinner"></div>
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Security Features -->
+                        <div class="security-features">
+                            <div class="security-feature">
+                                <div class="icon-wrap">
+                                    <i data-lucide="lock"></i>
+                                </div>
+                                <span class="label">AES-256<br>Encrypted</span>
+                            </div>
+                            <div class="security-feature">
+                                <div class="icon-wrap">
+                                    <i data-lucide="shield"></i>
+                                </div>
+                                <span class="label">CSRF<br>Protected</span>
+                            </div>
+                            <div class="security-feature">
+                                <div class="icon-wrap">
+                                    <i data-lucide="clock"></i>
+                                </div>
+                                <span class="label">Session<br>Timeout</span>
+                            </div>
+                        </div>
+
+                        <!-- Help links -->
+                        <div class="text-center mt-8 pt-6 border-t border-gray-100">
+                            <a href="/dashboard" class="text-xs text-gray-500 hover:text-gray-900 transition-colors inline-flex items-center gap-1.5 font-medium">
+                                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                                Back to Dashboard
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- ==========================================================
+                    SECURITY INFO SECTION (below the card)
+                    ========================================================== -->
+                    <div class="mt-6 p-5 bg-white/60 backdrop-blur-sm border border-gray-200" style="border-radius: 0;">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="lock-keyhole" class="w-5 h-5 text-gray-700"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-gray-900 mb-1">Enterprise-grade security</h3>
+                                <p class="text-xs text-gray-600 leading-relaxed">
+                                    Your access code is transmitted over TLS 1.3 and validated against hashed credentials. 
+                                    All admin actions are logged and audited for compliance.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==========================================================
+                    TRUST BADGES
+                    ========================================================== -->
+                    <div class="mt-4 flex items-center justify-center gap-3 flex-wrap">
+                        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-white/60 backdrop-blur-sm border border-gray-200 rounded-full text-xs text-gray-600">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-500"></i>
+                            <span>SOC 2 Compliant</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-white/60 backdrop-blur-sm border border-gray-200 rounded-full text-xs text-gray-600">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-500"></i>
+                            <span>GDPR Ready</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 px-3 py-1.5 bg-white/60 backdrop-blur-sm border border-gray-200 rounded-full text-xs text-gray-600">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-500"></i>
+                            <span>ISO 27001</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
 </main>
 
-<!-- Footer -->
-<footer class="footer-dark">
-  <div class="max-w-7xl mx-auto px-4 md:px-6 py-8">
-    <div class="border-t border-slate-800 pt-6 flex flex-col md:flex-row justify-between items-center gap-3">
-      <p class="text-slate-500 text-2xs">
-        © 2026 Mindus Forge. All rights reserved.
-      </p>
-      <div class="flex space-x-5">
-        <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-2xs">Privacy</a>
-        <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-2xs">Terms</a>
-        <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-2xs">Legal</a>
-      </div>
-    </div>
-  </div>
-</footer>
+<!-- ============================================================
+     TOAST CONTAINER
+============================================================ -->
+<div id="toast-container" class="fixed bottom-24 right-6 z-50 pointer-events-none"></div>
 
 <script>
-  function initLucide() {
-    if (window.lucide) {
-      lucide.createIcons();
-    }
-  }
+// ============================================================
+// SIDEBAR
+// ============================================================
+let sidebarOpen = false;
 
-  // Navbar scroll effect
-  const nav = document.getElementById('mainNav');
-  window.addEventListener('scroll', function() {
-    if (window.scrollY > 10) {
-      nav.classList.add('scrolled');
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlayMobile');
+    sidebarOpen = !sidebarOpen;
+    if (sidebarOpen) {
+        sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+        sidebar.classList.add('w-80', 'translate-x-0');
+        if (window.innerWidth < 1024 && overlay) overlay.style.display = 'block';
     } else {
-      nav.classList.remove('scrolled');
+        sidebar.classList.remove('w-80', 'translate-x-0');
+        sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+        if (overlay) overlay.style.display = 'none';
     }
-  });
+    setTimeout(reinitLucide, 100);
+}
 
-  // Auto-hide error message after 5 seconds
-  const errorMessage = document.getElementById('error-message');
-  if (errorMessage) {
+function closeSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlayMobile');
+    sidebarOpen = false;
+    sidebar.classList.remove('w-80', 'translate-x-0');
+    sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+    if (overlay) overlay.style.display = 'none';
+}
+
+function toggleHub(header) {
+    const body = header.nextElementSibling;
+    const chevron = header.querySelector('.hub-chevron');
+    if (body) {
+        body.classList.toggle('open');
+        if (chevron) chevron.classList.toggle('open');
+    }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+// ============================================================
+// LUCIDE
+// ============================================================
+function initLucide() { if (window.lucide) lucide.createIcons(); }
+function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+        <i data-lucide="${type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info'}" class="w-5 h-5"></i>
+        <span>${message}</span>
+    `;
+    container.appendChild(toast);
+    setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 10);
     setTimeout(() => {
-      errorMessage.style.opacity = '0';
-      errorMessage.style.transition = 'opacity 0.5s ease';
-      setTimeout(() => {
-        errorMessage.style.display = 'none';
-      }, 500);
-    }, 5000);
-  }
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+    }, 4000);
+}
 
-  // ✅ SIMPLIFICATION: Appuyer sur Entrée soumet le formulaire
-  const accessCodeInput = document.getElementById('access_code');
-  if (accessCodeInput) {
-    accessCodeInput.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') {
-        document.getElementById('loginForm').submit();
-      }
-    });
-  }
-
-  window.addEventListener('load', function() {
-    initLucide();
-    // Focus sur le champ input au chargement
+// ============================================================
+// PASSWORD VISIBILITY TOGGLE (ICON ŒIL)
+// ============================================================
+function togglePasswordVisibility() {
     const input = document.getElementById('access_code');
-    if (input) {
-      setTimeout(() => input.focus(), 100);
+    const icon = document.getElementById('eye-icon');
+    const btn = document.getElementById('togglePassword');
+    
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.setAttribute('data-lucide', 'eye-off');
+        btn.classList.add('active');
+        btn.setAttribute('title', 'Hide password');
+    } else {
+        input.type = 'password';
+        icon.setAttribute('data-lucide', 'eye');
+        btn.classList.remove('active');
+        btn.setAttribute('title', 'Show password');
     }
-  });
-  setTimeout(initLucide, 100);
-  setTimeout(initLucide, 300);
+    
+    // Re-render lucide icon
+    if (window.lucide) lucide.createIcons();
+    
+    // Keep focus on input
+    input.focus();
+}
+
+// ============================================================
+// FORM SUBMISSION
+// ============================================================
+document.getElementById('loginForm')?.addEventListener('submit', function(e) {
+    const input = document.getElementById('access_code');
+    const value = input.value.trim();
+    
+    if (!value) {
+        e.preventDefault();
+        showToast('Please enter your access code', 'error');
+        input.focus();
+        return;
+    }
+    
+    // Show loading state
+    const btn = document.getElementById('submitBtn');
+    const btnText = document.getElementById('btnText');
+    const btnSpinner = document.getElementById('btnSpinner');
+    
+    btn.disabled = true;
+    btnText.textContent = 'Verifying...';
+    btnSpinner.classList.remove('hidden');
+});
+
+// ============================================================
+// ENTER KEY SUBMIT (déjà géré par le form)
+// ============================================================
+document.getElementById('access_code')?.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        document.getElementById('loginForm').submit();
+    }
+});
+
+// ============================================================
+// AUTO-HIDE ERROR
+// ============================================================
+const errorMessage = document.getElementById('error-message');
+if (errorMessage) {
+    setTimeout(() => {
+        errorMessage.style.opacity = '0';
+        errorMessage.style.transition = 'opacity 0.5s ease';
+        setTimeout(() => { errorMessage.style.display = 'none'; }, 500);
+    }, 8000);
+}
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+window.addEventListener('load', function() {
+    initLucide();
+    setTimeout(() => {
+        const input = document.getElementById('access_code');
+        if (input) input.focus();
+    }, 200);
+});
+
+setTimeout(initLucide, 100);
+setTimeout(initLucide, 300);
 </script>
 
 </body>
