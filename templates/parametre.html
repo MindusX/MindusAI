@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Settings · Mindus Forge</title>
   <meta name="description" content="Manage your account settings, security and preferences">
@@ -11,2214 +11,2133 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   
-  <!-- Intl Tel Input for country phone codes -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@20.1.0/build/css/intlTelInput.css">
   <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@20.1.0/build/js/intlTelInput.min.js"></script>
   
   <style>
-    /* ===== base ===== */
-    * { margin:0; padding:0; box-sizing:border-box; }
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-      min-height: 100vh;
-      overflow-x: hidden;
-      padding-bottom: 76px;
-    }
+  /* ============================================================
+     BASE
+  ============================================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    /* ===== bottom nav ===== */
-    .bottom-nav {
-      position:fixed;
-      bottom:0;
-      left:0;
-      right:0;
-      background:rgba(255,255,255,0.92);
-      backdrop-filter:blur(10px);
-      border-top:1px solid rgba(0,0,0,0.06);
-      display:flex;
-      justify-content:space-around;
-      padding:6px 0 env(safe-area-inset-bottom,8px) 0;
-      z-index:40;
-    }
-    .bottom-nav a {
-      display:flex;
-      flex-direction:column;
-      align-items:center;
-      gap:2px;
-      font-size:10px;
-      font-weight:500;
-      color:#6b7280;
-      text-decoration:none;
-      padding:4px 8px;
-      border-radius:8px;
-      transition:0.2s;
-      position:relative;
-    }
-    .bottom-nav a.active { color:#0a66c2; }
-    .bottom-nav a i { width:22px; height:22px; }
-    .bottom-nav .nav-badge {
-      position:absolute;
-      top:0;
-      right:-2px;
-      background:#ef4444;
-      color:white;
-      font-size:9px;
-      font-weight:600;
-      min-width:16px;
-      height:16px;
-      border-radius:999px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      padding:0 4px;
-      border:2px solid white;
-    }
-    .bottom-nav .nav-badge.hidden { display:none; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
 
-    /* ============================================================
-       SIDEBAR - AVEC HUBS (STYLE UNIFORMISÉ)
-       ============================================================ */
-    .sidebar {
-      position:fixed;
-      top:0;
-      right:-420px;
-      width:380px;
-      max-width:92vw;
-      height:100vh;
-      background:rgba(255,255,255,0.98);
-      backdrop-filter:blur(20px);
-      border-left:1px solid rgba(0,0,0,0.05);
-      box-shadow:-10px 0 30px rgba(0,0,0,0.1);
-      transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index:50;
-      padding:1.5rem 1.25rem;
-      overflow-y:auto;
-      display:flex;
-      flex-direction:column;
-    }
-    .sidebar.open { right:0; }
-    .sidebar-overlay {
-      position:fixed;
-      top:0;
-      left:0;
-      width:100%;
-      height:100%;
-      background:rgba(0,0,0,0.3);
-      backdrop-filter:blur(4px);
-      z-index:40;
-      opacity:0;
-      visibility:hidden;
-      transition:all 0.3s ease;
-    }
-    .sidebar-overlay.open { opacity:1; visibility:visible; }
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.35; pointer-events: none; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
 
-    .hub-group {
-      margin-bottom:0.25rem;
-    }
-    .hub-header {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      padding:0.6rem 0.75rem;
-      border-radius:0.75rem;
-      cursor:pointer;
-      transition:all 0.2s;
-      font-weight:600;
-      font-size:0.8125rem;
-      color:#1f2937;
-      user-select:none;
-    }
-    .hub-header:hover { background:#f3f4f6; }
-    .hub-header .hub-icon {
-      display:flex;
-      align-items:center;
-      gap:0.75rem;
-    }
-    .hub-header .hub-icon i {
-      width:1.25rem;
-      height:1.25rem;
-      color:#6b7280;
-    }
-    .hub-header .hub-chevron {
-      transition:transform 0.25s ease;
-      color:#9ca3af;
-    }
-    .hub-header .hub-chevron.open {
-      transform:rotate(180deg);
-    }
-    .hub-body {
-      max-height:0;
-      overflow:hidden;
-      transition:max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    .hub-body.open {
-      max-height:800px;
-    }
-    .hub-body .hub-link {
-      display:flex;
-      align-items:center;
-      gap:0.75rem;
-      padding:0.45rem 0.75rem 0.45rem 2.5rem;
-      border-radius:0.5rem;
-      transition:all 0.15s;
-      color:#4b5563;
-      text-decoration:none;
-      font-size:0.8125rem;
-      font-weight:400;
-    }
-    .hub-body .hub-link:hover {
-      background:#f3f4f6;
-      color:#0a66c2;
-    }
-    .hub-body .hub-link i {
-      width:1rem;
-      height:1rem;
-      color:#9ca3af;
-    }
-    .hub-body .hub-link.active-link {
-      background:#f3f4f6;
-      color:#0a66c2;
-      font-weight:500;
-    }
+  body::after {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+    background-image: 
+      linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
 
-    .sidebar-footer {
-      border-top:1px solid #e5e7eb;
-      padding-top:0.75rem;
-      margin-top:0.5rem;
-    }
-    .sidebar-footer .sidebar-link {
-      display:flex;
-      align-items:center;
-      gap:0.75rem;
-      padding:0.6rem 0.75rem;
-      border-radius:0.75rem;
-      transition:all 0.2s;
-      color:#dc2626;
-      text-decoration:none;
-      font-weight:500;
-      font-size:0.875rem;
-    }
-    .sidebar-footer .sidebar-link:hover {
-      background:#fef2f2;
-      color:#b91c1c;
-    }
-    .sidebar-footer .sidebar-link i {
-      flex-shrink:0;
-      width:1.25rem;
-      height:1.25rem;
-    }
+  .sidebar, main, header {
+    position: relative;
+    z-index: 1;
+  }
 
-    .sidebar-user {
-      display:flex;
-      align-items:center;
-      gap:0.75rem;
-      padding:0.75rem;
-      background:#f8fafc;
-      border-radius:0.75rem;
-      margin-bottom:1rem;
-      flex-shrink:0;
-    }
-    .sidebar-user img {
-      width:40px;
-      height:40px;
-      border-radius:50%;
-      object-fit:cover;
-    }
-    .sidebar-user .placeholder-avatar {
-      width:40px;
-      height:40px;
-      border-radius:50%;
-      background:#d1d5db;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      font-weight:700;
-      font-size:16px;
-      color:#6b7280;
-    }
-    .sidebar-user .user-info {
-      flex:1;
-      min-width:0;
-    }
-    .sidebar-user .user-info .name {
-      font-weight:600;
-      font-size:0.875rem;
-      color:#111827;
-      white-space:nowrap;
-      overflow:hidden;
-      text-overflow:ellipsis;
-    }
-    .sidebar-user .user-info .email {
-      font-size:0.75rem;
-      color:#6b7280;
-      white-space:nowrap;
-      overflow:hidden;
-      text-overflow:ellipsis;
-    }
+  .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+  .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
 
-    /* ============================================================
-       TOP NAVBAR
-       ============================================================ */
-    .top-navbar {
-      position:sticky;
-      top:0;
-      z-index:30;
-      background:rgba(255,255,255,0.92);
-      backdrop-filter:blur(12px);
-      border-bottom:1px solid rgba(0,0,0,0.05);
-      padding:0 1rem;
-      height:56px;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-    }
-    .top-navbar .nav-left {
-      display:flex;
-      align-items:center;
-      gap:0.75rem;
-    }
-    .top-navbar .nav-right {
-      display:flex;
-      align-items:center;
-      gap:0.5rem;
-    }
-    .top-navbar .nav-btn {
-      padding:0.4rem;
-      border-radius:9999px;
-      background:transparent;
-      border:none;
-      cursor:pointer;
-      color:#4b5563;
-      transition:all 0.2s;
-      position:relative;
-    }
-    .top-navbar .nav-btn:hover {
-      background:rgba(0,0,0,0.05);
-      color:#1f2937;
-    }
-    .top-navbar .nav-btn .badge {
-      position:absolute;
-      top:-4px;
-      right:-4px;
-      background:#ef4444;
-      color:white;
-      font-size:0.55rem;
-      font-weight:600;
-      padding:0.05rem 0.35rem;
-      border-radius:9999px;
-      border:2px solid white;
-      min-width:18px;
-      height:18px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      line-height:1;
-    }
-    .top-navbar .nav-btn .badge.hidden { display:none; }
+  /* ============================================================
+     SIDEBAR TRANSITION
+  ============================================================ */
+  .sidebar-transition {
+    transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
+  }
 
-    /* Credits display in navbar */
-    .credits-nav-item {
-      display:flex;
-      align-items:center;
-      gap:0.5rem;
-      background:rgba(0,0,0,0.05);
-      padding:0.4rem 0.8rem;
-      border-radius:40px;
-      cursor:pointer;
-      transition:all 0.2s;
-      margin-right:0.25rem;
-    }
-    .credits-nav-item:hover {
-      background:rgba(0,0,0,0.1);
-      transform:translateY(-1px);
-    }
-    .credits-nav-amount {
-      font-weight:700;
-      font-size:0.85rem;
-      color:#1e293b;
-    }
-    .credits-nav-label {
-      font-size:0.65rem;
-      color:#64748b;
-    }
-    .vip-dot {
-      width:8px;
-      height:8px;
-      background:#f59e0b;
-      border-radius:50%;
-      display:inline-block;
-      margin-left:4px;
-    }
+  /* ============================================================
+     SIDEBAR HUBS
+  ============================================================ */
+  .hub-group { margin-bottom: 0.25rem; }
+  .hub-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.6rem 0.75rem; border-radius: 0.75rem;
+    cursor: pointer; transition: all 0.2s;
+    font-weight: 600; font-size: 0.8125rem; color: #1f2937;
+    user-select: none;
+  }
+  .hub-header:hover { background: #f3f4f6; }
+  .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+  .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #6b7280; }
+  .hub-header .hub-chevron { transition: transform 0.25s ease; color: #9ca3af; }
+  .hub-header .hub-chevron.open { transform: rotate(180deg); }
+  .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+  .hub-body.open { max-height: 800px; }
+  .hub-body .hub-link {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.45rem 0.75rem 0.45rem 2.5rem; border-radius: 0.5rem;
+    transition: all 0.15s; color: #4b5563; text-decoration: none;
+    font-size: 0.8125rem; font-weight: 400;
+  }
+  .hub-body .hub-link:hover { background: #f3f4f6; color: #0a66c2; }
+  .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
+  .hub-body .hub-link.active-link { background: #f3f4f6; color: #0a66c2; font-weight: 500; }
 
-    /* Credit popup card */
-    .credit-popup {
-      position:absolute;
-      top:60px;
-      right:80px;
-      background:white;
-      border-radius:20px;
-      box-shadow:0 20px 35px -10px rgba(0,0,0,0.2);
-      width:280px;
-      z-index:200;
-      opacity:0;
-      visibility:hidden;
-      transition:opacity 0.2s ease, visibility 0.2s ease;
-      border:1px solid rgba(0,0,0,0.08);
-    }
-    .credit-popup.show {
-      opacity:1;
-      visibility:visible;
-    }
-    .credit-popup-header {
-      padding:1rem;
-      background:linear-gradient(135deg, #1e293b, #0f172a);
-      border-radius:20px 20px 0 0;
-      color:white;
-    }
-    .credit-amount-large {
-      font-size:2rem;
-      font-weight:800;
-    }
-    .credit-plan-badge {
-      display:inline-block;
-      background:rgba(255,255,255,0.2);
-      border-radius:40px;
-      padding:0.2rem 0.7rem;
-      font-size:0.7rem;
-      margin-top:0.5rem;
-    }
-    .upgrade-message {
-      background:#fef3c7;
-      padding:0.75rem;
-      margin:0.75rem;
-      border-radius:12px;
-      font-size:0.75rem;
-      color:#92400e;
-    }
-    .popup-action-btn {
-      display:flex;
-      align-items:center;
-      gap:0.75rem;
-      width:100%;
-      padding:0.75rem 1rem;
-      background:transparent;
-      border:none;
-      border-radius:12px;
-      font-size:0.875rem;
-      font-weight:500;
-      cursor:pointer;
-      transition:background 0.2s;
-      color:#1e293b;
-      text-align:left;
-    }
-    .popup-action-btn:hover {
-      background:#f1f5f9;
-    }
-    .popup-divider {
-      height:1px;
-      background:#e2e8f0;
-      margin:0.5rem 1rem;
-    }
+  /* ============================================================
+     SIDEBAR FOOTER
+  ============================================================ */
+  .sidebar-footer { border-top: 1px solid #e5e7eb; padding-top: 0.75rem; margin-top: 0.5rem; }
+  .sidebar-footer .sidebar-link {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.6rem 0.75rem; border-radius: 0.75rem;
+    transition: all 0.2s; color: #dc2626; text-decoration: none;
+    font-weight: 500; font-size: 0.875rem;
+  }
+  .sidebar-footer .sidebar-link:hover { background: #fef2f2; color: #b91c1c; }
+  .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
-    /* ===== settings cards ===== */
-    .settings-card {
-      background:rgba(255,255,255,0.85);
-      backdrop-filter:blur(12px);
-      border:1px solid rgba(0,0,0,0.06);
-      border-radius:24px;
-      transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      margin-bottom:24px;
-      padding:1.5rem 1.75rem;
-    }
-    .settings-card:hover {
-      background:rgba(255,255,255,0.95);
-      border-color:rgba(0,0,0,0.1);
-      transform:translateY(-2px);
-    }
+  /* ============================================================
+     SIDEBAR USER
+  ============================================================ */
+  .sidebar-user {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.75rem; background: #f8fafc;
+    border-radius: 0.75rem; margin-bottom: 1rem; flex-shrink: 0;
+  }
+  .sidebar-user .placeholder-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: #d1d5db; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #6b7280;
+  }
+  .sidebar-user .user-info { flex: 1; min-width: 0; }
+  .sidebar-user .user-info .name {
+    font-weight: 600; font-size: 0.875rem; color: #111827;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sidebar-user .user-info .email {
+    font-size: 0.75rem; color: #6b7280;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
 
-    .setting-group {
-      border-bottom:1px solid #eef2f6;
-      padding:1.5rem 0;
-    }
-    .setting-group:last-child { border-bottom:none; }
+  /* ============================================================
+     SETTINGS CARDS - BORDURE CARRÉE
+  ============================================================ */
+  .settings-card {
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 0;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    margin-bottom: 24px;
+    padding: 28px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.06);
+  }
+  .settings-card:hover {
+    background: rgba(255, 255, 255, 1);
+    border-color: rgba(0, 0, 0, 0.12);
+    box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.1);
+  }
 
-    .danger-zone {
-      border:1px solid rgba(220,38,38,0.3);
-      background:rgba(220,38,38,0.03);
-      border-radius:24px;
-      padding:1.5rem;
-    }
+  .setting-group {
+    border-bottom: 1px solid #eef2f6;
+    padding: 1.5rem 0;
+  }
+  .setting-group:last-child { border-bottom: none; }
 
-    .email-status-badge {
-      display:inline-flex;
-      align-items:center;
-      gap:0.5rem;
-      padding:0.25rem 0.75rem;
-      border-radius:9999px;
-      font-size:0.75rem;
-      font-weight:500;
-    }
-    .email-status-valid {
-      background:#dcfce7;
-      color:#166534;
-    }
-    .email-status-warning {
-      background:#fef3c7;
-      color:#92400e;
-    }
+  .danger-zone {
+    border: 1px solid rgba(220, 38, 38, 0.3);
+    background: rgba(220, 38, 38, 0.03);
+    border-radius: 0;
+    padding: 28px;
+    margin-bottom: 24px;
+  }
 
-    .btn-primary {
-      background:black;
-      color:white;
-      border:none;
-      transition:all 0.3s;
-      padding:0.6rem 1.5rem;
-      border-radius:0.75rem;
-      font-weight:500;
-      cursor:pointer;
-    }
-    .btn-primary:hover {
-      background:#1a1a1a;
-      transform:translateY(-2px);
-    }
-    .btn-secondary {
-      background:white;
-      border:1px solid #e2e8f0;
-      color:#1e293b;
-      transition:all 0.3s;
-      padding:0.6rem 1.5rem;
-      border-radius:0.75rem;
-      font-weight:500;
-      cursor:pointer;
-    }
-    .btn-secondary:hover {
-      background:#f8fafc;
-      border-color:black;
-      color:black;
-      transform:translateY(-2px);
-    }
-    .btn-danger {
-      background:#dc2626;
-      color:white;
-      transition:all 0.2s;
-      padding:0.6rem 1.5rem;
-      border-radius:0.75rem;
-      font-weight:500;
-      cursor:pointer;
-      border:none;
-    }
-    .btn-danger:hover {
-      background:#b91c1c;
-      transform:translateY(-2px);
-    }
-    .btn-outline {
-      background:transparent;
-      border:1px solid #e2e8f0;
-      color:#1e293b;
-      transition:all 0.3s;
-      padding:0.6rem 1.5rem;
-      border-radius:0.75rem;
-      font-weight:500;
-      cursor:pointer;
-    }
-    .btn-outline:hover {
-      border-color:black;
-      color:black;
-      transform:translateY(-2px);
-    }
-    .btn-save {
-      background:#059669;
-      color:white;
-      border:none;
-      padding:0.6rem 1.5rem;
-      border-radius:0.75rem;
-      font-weight:500;
-      cursor:pointer;
-      transition:all 0.2s;
-      display:inline-flex;
-      align-items:center;
-      gap:0.5rem;
-    }
-    .btn-save:hover {
-      background:#047857;
-      transform:translateY(-1px);
-    }
-    .btn-delete {
-      background:transparent;
-      border:1px solid #e2e8f0;
-      color:#dc2626;
-      padding:0.5rem 1.25rem;
-      border-radius:40px;
-      font-weight:500;
-      cursor:pointer;
-      transition:all 0.2s;
-      display:inline-flex;
-      align-items:center;
-      gap:0.5rem;
-    }
-    .btn-delete:hover {
-      background:#fee2e2;
-      border-color:#dc2626;
-    }
-    .btn-refresh {
-      background:transparent;
-      border:1px solid #e2e8f0;
-      color:#3b82f6;
-      padding:0.5rem 1rem;
-      border-radius:40px;
-      font-weight:500;
-      cursor:pointer;
-      transition:all 0.2s;
-      display:inline-flex;
-      align-items:center;
-      gap:0.5rem;
-    }
-    .btn-refresh:hover {
-      background:#eff6ff;
-      border-color:#3b82f6;
-    }
+  /* ============================================================
+     EMAIL STATUS BADGES
+  ============================================================ */
+  .email-status-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.35rem 0.85rem; border-radius: 9999px;
+    font-size: 0.75rem; font-weight: 600;
+  }
+  .email-status-valid { background: #dcfce7; color: #166534; }
+  .email-status-warning { background: #fef3c7; color: #92400e; }
 
-    .password-wrapper {
-      position:relative;
-      display:flex;
-      align-items:center;
-    }
-    .password-wrapper input {
-      flex:1;
-      padding-right:45px;
-    }
-    .toggle-password {
-      position:absolute;
-      right:12px;
-      cursor:pointer;
-      color:#64748b;
-      transition:color 0.2s;
-      background:none;
-      border:none;
-      padding:0;
-    }
-    .toggle-password:hover { color:black; }
+  /* ============================================================
+     BUTTONS
+  ============================================================ */
+  .btn-primary {
+    background: #000; color: white; border: none;
+    transition: all 0.3s;
+    padding: 0.7rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  }
+  .btn-primary:hover {
+    background: #1e293b;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  }
 
-    .iti { width:100%; }
-    .iti__country-list { max-height:200px; overflow-y:auto; }
-    .phone-input {
-      width:100%;
-      padding:0.625rem 1rem;
-      border:1px solid #cbd5e1;
-      border-radius:0.75rem;
-      font-size:0.875rem;
-      transition:all 0.2s;
-    }
-    .phone-input:focus {
-      outline:none;
-      border-color:black;
-      ring:2px solid black;
-    }
+  .btn-secondary {
+    background: white;
+    border: 1px solid #e2e8f0;
+    color: #1e293b;
+    transition: all 0.3s;
+    padding: 0.7rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-secondary:hover {
+    background: #f8fafc;
+    border-color: #000;
+    color: #000;
+    transform: translateY(-2px);
+  }
 
-    .pat-card {
-      border:1px solid #e2e8f0;
-      border-radius:16px;
-      padding:20px;
-      margin-bottom:20px;
-      transition:all 0.2s;
-    }
-    .pat-card:hover {
-      border-color:#cbd5e1;
-      background:#fafafa;
-    }
-    .pat-header {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      flex-wrap:wrap;
-      gap:16px;
-      margin-bottom:16px;
-    }
-    .pat-info {
-      display:flex;
-      align-items:center;
-      gap:16px;
-    }
-    .pat-icon {
-      width:48px;
-      height:48px;
-      border-radius:9999px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-    }
-    .pat-icon.github { background:#1a1a1a; }
-    .pat-icon.gitlab { background:#fc6d26; }
-    .pat-icon.bitbucket { background:#0052cc; }
-    .pat-icon i { color:white; width:24px; height:24px; }
-    .pat-details h3 {
-      font-size:1rem;
-      font-weight:600;
-      margin:0;
-    }
-    .pat-details p {
-      font-size:0.75rem;
-      color:#6b7280;
-      margin:4px 0 0 0;
-    }
-    .pat-status {
-      display:inline-flex;
-      align-items:center;
-      gap:6px;
-      padding:4px 12px;
-      border-radius:20px;
-      font-size:12px;
-      font-weight:500;
-    }
-    .pat-status-active {
-      background:#dcfce7;
-      color:#166534;
-    }
-    .pat-status-inactive {
-      background:#f1f5f9;
-      color:#475569;
-    }
-    .pat-status-warning {
-      background:#fef3c7;
-      color:#92400e;
-    }
-    .pat-input-group {
-      display:flex;
-      gap:12px;
-      margin-top:16px;
-    }
-    .pat-input-group input {
-      flex:1;
-      padding:10px 14px;
-      border:1px solid #e2e8f0;
-      border-radius:12px;
-      font-size:0.875rem;
-      font-family:'Roboto Mono', monospace;
-      background:white;
-    }
-    .pat-input-group input:focus {
-      outline:none;
-      border-color:#3b82f6;
-      ring:2px solid #3b82f6;
-    }
-    .scope-badge {
-      display:inline-block;
-      background:#e2e8f0;
-      padding:2px 8px;
-      border-radius:20px;
-      font-size:10px;
-      font-family:monospace;
-      margin:2px;
-    }
-    .scope-badge-ok {
-      background:#dcfce7;
-      color:#166534;
-    }
-    .scope-badge-missing {
-      background:#fee2e2;
-      color:#991b1b;
-    }
-    .help-link {
-      font-size:0.75rem;
-      color:#6b7280;
-      margin-top:12px;
-      padding-top:8px;
-      border-top:1px solid #eef2f6;
-    }
-    .help-link a {
-      color:#3b82f6;
-      text-decoration:none;
-      display:inline-flex;
-      align-items:center;
-      gap:4px;
-    }
-    .help-link a:hover { text-decoration:underline; }
+  .btn-danger {
+    background: #000;
+    color: white;
+    transition: all 0.2s;
+    padding: 0.7rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  }
+  .btn-danger:hover {
+    background: #1e293b;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  }
 
-    .doc-link-sidebar {
-      display:flex;
-      align-items:center;
-      gap:12px;
-      padding:10px 12px;
-      margin:8px 0;
-      background:#f0f9ff;
-      border-radius:12px;
-      color:#0369a1;
-      font-size:0.875rem;
-      font-weight:500;
-      transition:all 0.2s;
-    }
-    .doc-link-sidebar:hover {
-      background:#e0f2fe;
-      transform:translateX(4px);
-    }
-    .doc-link-sidebar i { color:#0284c7; }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid #e2e8f0;
+    color: #1e293b;
+    transition: all 0.3s;
+    padding: 0.7rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-outline:hover {
+    border-color: #000;
+    color: #000;
+    transform: translateY(-2px);
+  }
 
-    /* ===== toast ===== */
-    .toast-notification {
-      position:fixed;
-      bottom:100px;
-      left:50%;
-      transform:translateX(-50%);
-      padding:10px 24px;
-      border-radius:40px;
-      color:white;
-      font-weight:500;
-      font-size:14px;
-      box-shadow:0 8px 24px rgba(0,0,0,0.15);
-      z-index:999;
-      max-width:90%;
-      opacity:0;
-      transition:opacity 0.3s ease;
-      pointer-events:none;
-    }
-    .toast-notification.show {
-      opacity:1;
-      pointer-events:auto;
-    }
-    .toast-success { background:#22c55e; }
-    .toast-error { background:#ef4444; }
-    .toast-info { background:#3b82f6; }
+  .btn-save {
+    background: #000;
+    color: white;
+    border: none;
+    padding: 0.7rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  }
+  .btn-save:hover {
+    background: #1e293b;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  }
 
-    .notification-badge {
-      position:absolute;
-      top:-5px;
-      right:-5px;
-      background:#ef4444;
-      color:white;
-      font-size:0.6rem;
-      font-weight:600;
-      padding:0.1rem 0.3rem;
-      border-radius:9999px;
-      border:2px solid white;
-      min-width:18px;
-      height:18px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      line-height:1;
-    }
-    .notification-badge.hidden { display:none; }
-    .notif-bell-btn {
-      position:relative;
-      padding:0.4rem;
-      border-radius:9999px;
-      transition:all 0.2s;
-      background:transparent;
-      border:none;
-      cursor:pointer;
-      color:#4b5563;
-    }
-    .notif-bell-btn:hover {
-      background:rgba(0,0,0,0.05);
-      color:#1f2937;
-    }
+  .btn-delete {
+    background: transparent;
+    border: 1px solid #e2e8f0;
+    color: #1e293b;
+    padding: 0.6rem 1.25rem;
+    border-radius: 40px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-delete:hover {
+    background: #f1f5f9;
+    border-color: #000;
+  }
 
-    .preference-select {
-      background-color:#f8fafc;
-      border:1px solid #e2e8f0;
-      border-radius:12px;
-      padding:0.5rem 1rem;
-      font-size:0.875rem;
-      color:#1e293b;
-      cursor:pointer;
-      transition:all 0.2s;
-      width:100%;
-    }
-    .preference-select:hover { border-color:black; }
-    .preference-select:focus {
-      outline:none;
-      border-color:black;
-      ring:2px solid black;
-    }
+  .btn-refresh {
+    background: transparent;
+    border: 1px solid #e2e8f0;
+    color: #1e293b;
+    padding: 0.6rem 1rem;
+    border-radius: 40px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-refresh:hover {
+    background: #f1f5f9;
+    border-color: #000;
+  }
 
-    .footer-link {
-      color:#64748b;
-      transition:color 0.2s ease;
-      font-size:0.875rem;
-    }
-    .footer-link:hover { color:#2563eb; }
+  /* ============================================================
+     FORM INPUTS
+  ============================================================ */
+  .form-input-pro {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+    background: white;
+    font-family: 'Inter', sans-serif;
+    color: #0f172a;
+  }
+  .form-input-pro:focus {
+    outline: none;
+    border-color: #000;
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06);
+  }
+  .form-input-pro::placeholder {
+    color: #94a3b8;
+  }
 
-    @media (max-width:768px) {
-      .sidebar { width:320px; right:-340px; padding:1rem 0.75rem; }
-      .settings-card { padding:1.25rem; }
-      .pat-header { flex-direction:column; align-items:flex-start; }
-      .pat-input-group { flex-direction:column; }
-      .btn-save, .btn-delete { width:100%; justify-content:center; }
-      .credits-nav-item span:not(.credits-nav-amount) { display:none; }
-      .credit-popup { right:10px; width:260px; }
-    }
-    @media (max-width:480px) {
-      .bottom-nav a { font-size:9px; }
-      .bottom-nav a i { width:20px; height:20px; }
-      .sidebar { width:290px; right:-310px; padding:0.75rem 0.5rem; }
-      .top-navbar .search-container { max-width:100px; }
-    }
+  .password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .password-wrapper input {
+    flex: 1;
+    padding-right: 48px;
+  }
+  .toggle-password {
+    position: absolute;
+    right: 12px;
+    cursor: pointer;
+    color: #64748b;
+    transition: color 0.2s;
+    background: none;
+    border: none;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .toggle-password:hover { color: #000; }
+
+  .iti { width: 100%; }
+  .iti__country-list { max-height: 200px; overflow-y: auto; }
+  .phone-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+  }
+  .phone-input:focus {
+    outline: none;
+    border-color: #000;
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06);
+  }
+
+  /* ============================================================
+     PAT CARDS
+  ============================================================ */
+  .pat-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 0;
+    padding: 20px;
+    margin-bottom: 20px;
+    transition: all 0.2s;
+    background: white;
+  }
+  .pat-card:hover {
+    border-color: #cbd5e1;
+    background: #fafafa;
+  }
+  .pat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .pat-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .pat-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .pat-icon.github { background: #1a1a1a; }
+  .pat-icon.gitlab { background: #fc6d26; }
+  .pat-icon.bitbucket { background: #0052cc; }
+  .pat-icon i { color: white; width: 24px; height: 24px; }
+  .pat-details h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0;
+    color: #0f172a;
+  }
+  .pat-details p {
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin: 4px 0 0 0;
+  }
+  .pat-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .pat-status-active { background: #dcfce7; color: #166534; }
+  .pat-status-inactive { background: #f1f5f9; color: #475569; }
+  .pat-status-warning { background: #fef3c7; color: #92400e; }
+  .pat-input-group {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .pat-input-group input {
+    flex: 1;
+    padding: 12px 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    font-family: 'Roboto Mono', monospace;
+    background: white;
+  }
+  .pat-input-group input:focus {
+    outline: none;
+    border-color: #000;
+    box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.06);
+  }
+  .scope-badge {
+    display: inline-block;
+    background: #e2e8f0;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-family: 'Roboto Mono', monospace;
+    margin: 2px;
+    font-weight: 500;
+  }
+  .scope-badge-ok { background: #dcfce7; color: #166534; }
+  .scope-badge-missing { background: #fee2e2; color: #991b1b; }
+  .help-link {
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #eef2f6;
+  }
+  .help-link a {
+    color: #0a66c2;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+  .help-link a:hover { text-decoration: underline; }
+
+  /* ============================================================
+     TOAST
+  ============================================================ */
+  .toast-notification {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 12px 26px;
+    border-radius: 40px;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    z-index: 999;
+    max-width: 90%;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+  .toast-notification.show { opacity: 1; pointer-events: auto; }
+  .toast-success { background: #22c55e; }
+  .toast-error { background: #ef4444; }
+  .toast-info { background: #3b82f6; }
+
+  /* ============================================================
+     NOTIFICATIONS & MESSAGES BADGES
+  ============================================================ */
+  .notification-badge {
+    position: absolute;
+    top: -5px; right: -5px;
+    background: #ef4444; color: white;
+    font-size: 0.6rem; font-weight: 600;
+    padding: 0.1rem 0.3rem;
+    border-radius: 9999px;
+    border: 2px solid white;
+    min-width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .notification-badge.hidden { display: none; }
+
+  .notif-bell-btn, .messages-btn {
+    position: relative; padding: 0.5rem;
+    border-radius: 9999px; transition: all 0.2s;
+    background: transparent; border: none;
+    cursor: pointer; color: #4b5563;
+  }
+  .notif-bell-btn:hover, .messages-btn:hover {
+    background: rgba(0, 0, 0, 0.05); color: #1f2937;
+  }
+  .messages-btn .message-badge {
+    position: absolute; top: -5px; right: -5px;
+    background: #ef4444; color: white;
+    font-size: 0.6rem; font-weight: 600;
+    padding: 0.1rem 0.3rem;
+    border-radius: 9999px;
+    border: 2px solid white;
+    min-width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .messages-btn .message-badge.hidden { display: none; }
+
+  /* ============================================================
+     CREDIT POPUP
+  ============================================================ */
+  .credit-popup {
+    position: absolute; top: 60px; right: 80px;
+    background: white; border-radius: 20px;
+    box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
+    width: 280px; z-index: 200;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+  .credit-popup.show { opacity: 1; visibility: visible; }
+  .credit-popup-header {
+    padding: 1rem;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border-radius: 20px 20px 0 0;
+    color: white;
+  }
+  .credit-amount-large { font-size: 2rem; font-weight: 800; }
+  .credit-plan-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 40px;
+    padding: 0.2rem 0.7rem;
+    font-size: 0.7rem;
+    margin-top: 0.5rem;
+  }
+  .upgrade-message {
+    background: #fef3c7; padding: 0.75rem;
+    margin: 0.75rem; border-radius: 12px;
+    font-size: 0.75rem; color: #92400e;
+  }
+  .popup-action-btn {
+    display: flex; align-items: center; gap: 0.75rem;
+    width: 100%; padding: 0.75rem 1rem;
+    background: transparent; border: none;
+    border-radius: 12px;
+    font-size: 0.875rem; font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+    color: #1e293b; text-align: left;
+    font-family: 'Inter', sans-serif;
+  }
+  .popup-action-btn:hover { background: #f1f5f9; }
+  .popup-divider { height: 1px; background: #e2e8f0; margin: 0.5rem 1rem; }
+
+  /* ============================================================
+     BOTTOM NAV
+  ============================================================ */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(0, 0, 0, 0.06);
+    display: flex; justify-content: space-around;
+    padding: 6px 0 env(safe-area-inset-bottom, 8px) 0;
+    z-index: 40;
+  }
+  .bottom-nav a {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 2px; font-size: 10px; font-weight: 500;
+    color: #6b7280; text-decoration: none;
+    padding: 4px 8px; border-radius: 8px;
+    transition: 0.2s; position: relative;
+  }
+  .bottom-nav a.active { color: #0a66c2; }
+  .bottom-nav a i { width: 22px; height: 22px; }
+  .bottom-nav .nav-badge {
+    position: absolute; top: 0; right: -2px;
+    background: #ef4444; color: white;
+    font-size: 9px; font-weight: 600;
+    min-width: 16px; height: 16px;
+    border-radius: 999px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 4px; border: 2px solid white;
+  }
+  .bottom-nav .nav-badge.hidden { display: none; }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
+    .settings-card { padding: 20px; }
+    .pat-header { flex-direction: column; align-items: flex-start; }
+    .pat-input-group { flex-direction: column; }
+    .btn-save, .btn-delete { width: 100%; justify-content: center; }
+    .credit-popup { right: 10px; width: 260px; }
+  }
+
+  @media (max-width: 480px) {
+    .bottom-nav a { font-size: 9px; }
+    .bottom-nav a i { width: 20px; height: 20px; }
+    .settings-card { padding: 16px; }
+    .danger-zone { padding: 20px; }
+  }
   </style>
 </head>
-<body>
+<body class="h-dvh flex overflow-hidden">
 
 <!-- ============================================================
-SIDEBAR OVERLAY
+     OVERLAY MOBILE UNIQUEMENT
 ============================================================ -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
-
-<!-- ============================================================
-SIDEBAR - AVEC HUBS (STYLE UNIFORMISÉ)
-============================================================ -->
-<div id="sidebar" class="sidebar">
-  <div class="flex justify-between items-center mb-4 flex-shrink-0">
-    <div class="flex items-center">
-      <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-        <span class="text-white font-bold text-sm">MF</span>
-      </div>
-      <span class="ml-3 font-semibold text-gray-900">Menu</span>
-    </div>
-    <button onclick="closeSidebar()" class="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
-      <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
-    </button>
-  </div>
-
-  <div class="sidebar-user">
-    <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
-    <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
-    <div class="user-info">
-      <div class="name" id="sidebar-name">User</div>
-      <div class="email" id="sidebar-email">Loading...</div>
-    </div>
-  </div>
-
-  <div class="flex-1 overflow-y-auto pb-4">
-    <!-- HUB: Dashboard -->
-    <div class="hub-group">
-      <div class="hub-header" onclick="toggleHub(this)">
-        <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
-        <i data-lucide="chevron-down" class="hub-chevron open"></i>
-      </div>
-      <div class="hub-body open">
-        <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
-        <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
-        <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
-        <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
-        <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
-        <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
-      </div>
-    </div>
-
-    <!-- HUB: Profile -->
-    <div class="hub-group">
-      <div class="hub-header" onclick="toggleHub(this)">
-        <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
-        <i data-lucide="chevron-down" class="hub-chevron open"></i>
-      </div>
-      <div class="hub-body open">
-        <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
-        <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
-        <a href="/parametre" class="hub-link active-link"><i data-lucide="settings"></i> Profile Settings</a>
-        <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
-        <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
-      </div>
-    </div>
-
-    <!-- HUB: Jobs -->
-    <div class="hub-group">
-      <div class="hub-header" onclick="toggleHub(this)">
-        <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
-        <i data-lucide="chevron-down" class="hub-chevron"></i>
-      </div>
-      <div class="hub-body">
-        <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
-        <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
-        <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
-        <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
-      </div>
-    </div>
-
-    <!-- HUB: Messages -->
-    <div class="hub-group">
-      <div class="hub-header" onclick="toggleHub(this)">
-        <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
-        <i data-lucide="chevron-down" class="hub-chevron"></i>
-        <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
-      </div>
-      <div class="hub-body">
-        <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
-        <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
-      </div>
-    </div>
-
-    <!-- HUB: Settings -->
-    <div class="hub-group">
-      <div class="hub-header" onclick="toggleHub(this)">
-        <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
-        <i data-lucide="chevron-down" class="hub-chevron"></i>
-      </div>
-      <div class="hub-body">
-        <a href="/parametre" class="hub-link active-link"><i data-lucide="settings"></i> General Settings</a>
-        <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
-        <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
-        <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
-        <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
-      </div>
-    </div>
-
-    <!-- HUB: Support -->
-    <div class="hub-group">
-      <div class="hub-header" onclick="toggleHub(this)">
-        <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
-        <i data-lucide="chevron-down" class="hub-chevron"></i>
-      </div>
-      <div class="hub-body">
-        <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
-        <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
-        <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
-        <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="sidebar-footer">
-    <a href="/auth/logout" class="sidebar-link">
-      <i data-lucide="log-out"></i>
-      <span>Logout</span>
-    </a>
-  </div>
+<div id="sidebarOverlayMobile" onclick="closeSidebar()" 
+     class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300" 
+     style="display: none;">
 </div>
 
 <!-- ============================================================
-TOP NAVBAR - IDENTIQUE À search_profile.html
+     SIDEBAR GAUCHE (identique au dashboard)
 ============================================================ -->
-<nav class="top-navbar">
-  <div class="nav-left">
-    <button onclick="toggleSidebar()" class="nav-btn" aria-label="Menu">
-      <i data-lucide="menu" class="w-5 h-5"></i>
-    </button>
-    <div class="flex items-center">
-      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-6 w-auto">
-    </div>
-    <button onclick="history.back()" class="nav-btn hidden sm:flex" title="Back">
-      <i data-lucide="arrow-left" class="w-5 h-5"></i>
-    </button>
-  </div>
-
-  <div class="flex items-center gap-2">
-    <!-- CREDITS DISPLAY -->
-    <div class="credits-nav-item" id="credits-nav-trigger">
-      <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
-      <div>
-        <span class="credits-nav-amount" id="nav-credits-amount">--</span>
-        <span class="credits-nav-label"> credits</span>
-      </div>
-      <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
-    </div>
-
-    <!-- NOTIFICATION BELL -->
-    <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
-      <i data-lucide="bell" class="w-5 h-5"></i>
-      <span id="notification-count" class="notification-badge hidden">0</span>
-    </button>
-
-    <a href="/messages" class="nav-btn" title="Messages">
-      <i data-lucide="message-circle" class="w-5 h-5"></i>
-      <span id="nav-msg-badge" class="badge hidden">0</span>
-    </a>
-  </div>
-</nav>
-
-<!-- ============================================================
-CREDIT POPUP
-============================================================ -->
-<div id="credit-popup" class="credit-popup">
-  <div class="credit-popup-header">
-    <div class="flex justify-between items-center">
-      <span class="text-sm font-medium">Your Credits</span>
-      <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
-        <i data-lucide="x" class="w-4 h-4"></i>
-      </button>
-    </div>
-    <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
-    <div>
-      <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
-    </div>
-  </div>
-  <div class="p-3">
-    <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
-      <div class="flex items-start gap-2">
-        <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
-        <div>
-          <strong>Upgrade for more features</strong><br>
-          <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+<aside 
+    id="sidebar"
+    class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
+>
+    <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
+        <div class="flex items-center gap-2">
+            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
+            <span class="font-bold text-gray-900 text-xl">Menu</span>
         </div>
-      </div>
-    </div>
-    <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
-      <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
-      <span>Credits Management</span>
-    </button>
-    <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
-      <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
-      <span>View Pricing Plans</span>
-    </button>
-    <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
-      <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
-      <span>VIP Access</span>
-    </button>
-    <div class="popup-divider"></div>
-    <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
-      <i data-lucide="chevron-down" class="w-5 h-5"></i>
-      <span>Close</span>
-    </button>
-  </div>
-</div>
-
-<!-- ============================================================
-NOTIFICATIONS PANEL
-============================================================ -->
-<div id="notifications-container"></div>
-
-<!-- ============================================================
-INCLUSION DU PANEL DE NOTIFICATIONS
-============================================================ -->
-{% include 'notifications_panel.html' %}
-
-<!-- ============================================================
-MAIN CONTENT - SETTINGS
-============================================================ -->
-<main class="max-w-4xl mx-auto px-4 py-5 pt-6 pb-12 relative z-10">
-  <div class="mb-8 text-center">
-    <h1 class="text-3xl font-bold text-gray-900">Account Settings</h1>
-    <p class="text-gray-600 mt-2">Manage your account, security and preferences</p>
-  </div>
-
-  <!-- Email Section -->
-  <div class="settings-card">
-    <h2 class="text-xl font-semibold mb-4 flex items-center">
-      <i data-lucide="mail" class="w-6 h-6 mr-2 text-gray-700"></i>
-      Email Address
-    </h2>
-    <p class="text-sm text-gray-500 mb-4">Your email address is used for account notifications and recovery.</p>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Email address</label>
-        <div class="flex gap-2">
-          <input type="email" id="user-email" class="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="your@email.com">
-          <button onclick="updateEmail()" class="btn-primary px-5 py-2.5 rounded-xl font-medium">
-            <i data-lucide="save" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-      <div class="flex justify-start md:justify-end">
-        <div id="email-status-badge" class="email-status-badge email-status-warning">
-          <i data-lucide="alert-circle" class="w-4 h-4"></i>
-          <span>Checking...</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Personal Access Tokens Section -->
-  <div class="settings-card">
-    <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
-      <h2 class="text-xl font-semibold flex items-center">
-        <i data-lucide="key" class="w-6 h-6 mr-2 text-gray-700"></i>
-        Personal Access Tokens
-      </h2>
-      <button onclick="refreshAllPATs()" class="btn-refresh">
-        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-        Refresh Status
-      </button>
-    </div>
-    <p class="text-sm text-gray-500 mb-6">
-      Personal Access Tokens (PAT) allow Mindus Forge to create repositories and push code on your behalf.
-      <strong>Create your token manually on your platform and paste it below.</strong>
-    </p>
-
-    <!-- GitHub PAT -->
-    <div id="github-pat-container" style="display:none;">
-      <div class="pat-card">
-        <div class="pat-header">
-          <div class="pat-info">
-            <div class="pat-icon github"><i data-lucide="github"></i></div>
-            <div class="pat-details">
-              <h3>GitHub</h3>
-              <p>Personal Access Token (classic)</p>
-            </div>
-          </div>
-          <div id="github-pat-status" class="pat-status pat-status-inactive">
-            <i data-lucide="circle"></i> Not configured
-          </div>
-        </div>
-        <div id="github-scopes-badge" class="text-xs mb-2"></div>
-        <div class="pat-input-group">
-          <input type="password" id="github-token-input" placeholder="Paste your GitHub token here (starts with ghp_)">
-          <button onclick="saveGithubTokenManually()" class="btn-save">
-            <i data-lucide="save"></i> Save Token
-          </button>
-        </div>
-        <div class="help-link">
-          📖 <a href="/token-documentation#github" target="_blank">Need help? Read the complete GitHub token creation guide →</a>
-        </div>
-        <div class="mt-3">
-          <button onclick="deleteGithubPAT()" id="github-pat-delete" class="btn-delete" style="display:none;">
-            <i data-lucide="trash-2"></i> Delete Token
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- GitLab PAT -->
-    <div id="gitlab-pat-container" style="display:none;">
-      <div class="pat-card">
-        <div class="pat-header">
-          <div class="pat-info">
-            <div class="pat-icon gitlab"><i data-lucide="gitlab"></i></div>
-            <div class="pat-details">
-              <h3>GitLab</h3>
-              <p>Personal Access Token</p>
-            </div>
-          </div>
-          <div id="gitlab-pat-status" class="pat-status pat-status-inactive">
-            <i data-lucide="circle"></i> Not configured
-          </div>
-        </div>
-        <div id="gitlab-scopes-badge" class="text-xs mb-2"></div>
-        <div class="pat-input-group">
-          <input type="password" id="gitlab-token-input" placeholder="Paste your GitLab token here (starts with glpat-)">
-          <button onclick="saveGitlabTokenManually()" class="btn-save">
-            <i data-lucide="save"></i> Save Token
-          </button>
-        </div>
-        <div class="help-link">
-          📖 <a href="/token-documentation#gitlab" target="_blank">Need help? Read the complete GitLab token creation guide →</a>
-        </div>
-        <div class="mt-3">
-          <button onclick="deleteGitlabPAT()" id="gitlab-pat-delete" class="btn-delete" style="display:none;">
-            <i data-lucide="trash-2"></i> Delete Token
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bitbucket App Password -->
-    <div id="bitbucket-pat-container" style="display:none;">
-      <div class="pat-card">
-        <div class="pat-header">
-          <div class="pat-info">
-            <div class="pat-icon bitbucket"><i data-lucide="bitbucket"></i></div>
-            <div class="pat-details">
-              <h3>Bitbucket</h3>
-              <p>App Password</p>
-            </div>
-          </div>
-          <div id="bitbucket-pat-status" class="pat-status pat-status-inactive">
-            <i data-lucide="circle"></i> Not configured
-          </div>
-        </div>
-        <div id="bitbucket-scopes-badge" class="text-xs mb-2"></div>
-        <div class="pat-input-group">
-          <input type="password" id="bitbucket-token-input" placeholder="Paste your Bitbucket App Password here">
-          <button onclick="saveBitbucketTokenManually()" class="btn-save">
-            <i data-lucide="save"></i> Save Token
-          </button>
-        </div>
-        <div class="help-link">
-          📖 <a href="/token-documentation#bitbucket" target="_blank">Need help? Read the complete Bitbucket token creation guide →</a>
-        </div>
-        <div class="mt-3">
-          <button onclick="deleteBitbucketPAT()" id="bitbucket-pat-delete" class="btn-delete" style="display:none;">
-            <i data-lucide="trash-2"></i> Delete Token
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Personal Information -->
-  <div class="settings-card">
-    <h2 class="text-xl font-semibold mb-4 flex items-center">
-      <i data-lucide="user" class="w-6 h-6 mr-2 text-gray-700"></i>
-      Personal Information
-    </h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-        <input type="text" id="fullname" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Your name">
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Platform</label>
-        <input type="text" id="platform" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl bg-gray-50" disabled>
-      </div>
-      <div class="md:col-span-2">
-        <label class="block text-sm font-medium text-gray-700 mb-1">Bio</label>
-        <textarea id="bio" rows="3" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Tell us about yourself..."></textarea>
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Website</label>
-        <input type="url" id="website" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="https://">
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Company</label>
-        <input type="text" id="company" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="Your company">
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
-        <input type="text" id="location" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="City, Country">
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
-        <input type="tel" id="phone" class="phone-input" placeholder="Phone number">
-      </div>
-    </div>
-    <div class="mt-6">
-      <button onclick="saveProfile()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
-        <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
-        Save Changes
-      </button>
-    </div>
-  </div>
-
-  <!-- Preferences -->
-  <div class="settings-card">
-    <h2 class="text-xl font-semibold mb-4 flex items-center">
-      <i data-lucide="sliders" class="w-6 h-6 mr-2 text-gray-700"></i>
-      Preferences
-    </h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Default AI Model</label>
-        <select id="default-model" class="preference-select">
-          <option value="openrouter/free">OpenRouter Free</option>
-          <option value="openrouter/gpt-4">GPT-4</option>
-          <option value="openrouter/gpt-3.5-turbo">GPT-3.5 Turbo</option>
-          <option value="openrouter/claude-2">Claude 2</option>
-          <option value="openrouter/llama-2">Llama 2</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Theme</label>
-        <select id="theme" class="preference-select">
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-          <option value="system">System</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Language</label>
-        <select id="language" class="preference-select">
-          <option value="en">English</option>
-          <option value="fr">Français</option>
-          <option value="es">Español</option>
-          <option value="de">Deutsch</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Code Editor Theme</label>
-        <select id="code-editor-theme" class="preference-select">
-          <option value="vs-dark">VS Code Dark</option>
-          <option value="vs-light">VS Code Light</option>
-          <option value="monokai">Monokai</option>
-          <option value="github">GitHub</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Max Tokens</label>
-        <input type="number" id="max-tokens" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent" placeholder="4096" value="4096" step="512" min="512" max="16384">
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Temperature (Creativity)</label>
-        <input type="range" id="temperature" min="0" max="2" step="0.1" class="w-full">
-        <div class="flex justify-between text-xs text-gray-500 mt-1">
-          <span>Precise</span>
-          <span>Balanced</span>
-          <span>Creative</span>
-        </div>
-        <span id="temperature-value" class="text-sm text-gray-600 block text-center mt-1">0.7</span>
-      </div>
-      <div class="md:col-span-2">
-        <label class="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" id="auto-save" class="w-5 h-5 rounded border-gray-300 text-black focus:ring-black">
-          <span class="text-sm font-medium text-gray-700">Auto-save messages</span>
-        </label>
-        <p class="text-xs text-gray-500 mt-1 ml-8">Automatically save your chat messages and conversations</p>
-      </div>
-    </div>
-    <div class="mt-6">
-      <button onclick="savePreferences()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
-        <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
-        Save Preferences
-      </button>
-    </div>
-  </div>
-
-  <!-- Security -->
-  <div class="settings-card">
-    <h2 class="text-xl font-semibold mb-4 flex items-center">
-      <i data-lucide="shield" class="w-6 h-6 mr-2 text-gray-700"></i>
-      Security
-    </h2>
-    <div class="setting-group">
-      <h3 class="font-medium mb-3">Change Password</h3>
-      <div class="space-y-3">
-        <div class="password-wrapper">
-          <input type="password" id="current-password" placeholder="Current password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
-          <button type="button" class="toggle-password" onclick="togglePassword('current-password')">
-            <i data-lucide="eye" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <div class="password-wrapper">
-          <input type="password" id="new-password" placeholder="New password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
-          <button type="button" class="toggle-password" onclick="togglePassword('new-password')">
-            <i data-lucide="eye" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <div class="password-wrapper">
-          <input type="password" id="confirm-password" placeholder="Confirm new password" class="w-full md:w-96 px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-black focus:border-transparent pr-11">
-          <button type="button" class="toggle-password" onclick="togglePassword('confirm-password')">
-            <i data-lucide="eye" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <div>
-          <button onclick="changePassword()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
-            <i data-lucide="key" class="w-4 h-4 inline mr-2"></i>
-            Change Password
-          </button>
-        </div>
-      </div>
-    </div>
-    <div class="setting-group">
-      <h3 class="font-medium mb-3">Two-Factor Authentication (2FA)</h3>
-      <div class="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <p class="text-sm text-gray-600">Secure your account with two-factor authentication</p>
-          <div class="flex items-center space-x-3 mt-2">
-            <span id="2fa-status" class="text-sm px-3 py-1 bg-gray-100 rounded-full">Disabled</span>
-          </div>
-        </div>
-        <button onclick="setup2FA()" class="btn-secondary px-5 py-2.5 rounded-xl font-medium">
-          <i data-lucide="shield" class="w-4 h-4 inline mr-2"></i>
-          Setup 2FA
+        <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 lg:hidden">
+            <i data-lucide="x" class="w-5 h-5"></i>
         </button>
-      </div>
     </div>
-  </div>
 
-  <!-- Connected Accounts -->
-  <div class="settings-card">
-    <h2 class="text-xl font-semibold mb-4 flex items-center">
-      <i data-lucide="link" class="w-6 h-6 mr-2 text-gray-700"></i>
-      Connected Accounts
-    </h2>
-    <p class="text-sm text-gray-500 mb-4">Manage platforms linked to your Mindus Forge account</p>
-    <div id="connected-accounts" class="space-y-3">
-      <div class="text-center text-gray-500 py-6">Loading...</div>
-    </div>
-  </div>
-
-  <!-- Active Sessions -->
-  <div class="settings-card">
-    <h2 class="text-xl font-semibold mb-4 flex items-center">
-      <i data-lucide="monitor" class="w-6 h-6 mr-2 text-gray-700"></i>
-      Active Sessions
-    </h2>
-    <p class="text-sm text-gray-500 mb-4">Manage devices connected to your account</p>
-    <div id="sessions-list" class="space-y-3">
-      <div class="text-center text-gray-500 py-6">Loading...</div>
-    </div>
-  </div>
-
-  <!-- API Keys -->
-  <div class="settings-card">
-    <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
-      <h2 class="text-xl font-semibold flex items-center">
-        <i data-lucide="key" class="w-6 h-6 mr-2 text-gray-700"></i>
-        API Keys
-      </h2>
-      <a href="/api-keys" class="btn-primary px-5 py-2.5 rounded-xl font-medium text-sm inline-flex items-center gap-2">
-        <i data-lucide="external-link" class="w-4 h-4"></i>
-        Manage API Keys
-      </a>
-    </div>
-    <p class="text-sm text-gray-500">
-      Manage your API keys for programmatic access to the Mindus Forge API.
-      <a href="/api-keys" class="text-blue-600 hover:underline ml-1">Go to API Keys page →</a>
-    </p>
-  </div>
-
-  <!-- Notification Preferences -->
-  <div class="settings-card">
-    <h2 class="text-xl font-semibold mb-4 flex items-center">
-      <i data-lucide="bell" class="w-6 h-6 mr-2 text-gray-700"></i>
-      Notification Preferences
-    </h2>
-    <div class="space-y-4">
-      <div class="flex items-center justify-between py-2">
-        <div>
-          <p class="font-medium">Email Notifications</p>
-          <p class="text-sm text-gray-500">Receive emails about account activity</p>
+    <div class="px-4 mb-4 min-w-[320px]">
+        <div class="sidebar-user">
+            <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
+            <div class="user-info">
+                <div class="name" id="sidebar-name">User</div>
+                <div class="email" id="sidebar-email">Loading...</div>
+            </div>
         </div>
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" id="email-notif" class="sr-only peer">
-          <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-        </label>
-      </div>
-      <div class="flex items-center justify-between py-2">
-        <div>
-          <p class="font-medium">Push Notifications</p>
-          <p class="text-sm text-gray-500">Browser notifications</p>
+    </div>
+
+    <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
+        
+        <!-- HUB: Dashboard -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                <i data-lucide="chevron-down" class="hub-chevron open"></i>
+            </div>
+            <div class="hub-body open">
+                <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
+                <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
+                <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
+                <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
+                <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
+                <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+            </div>
         </div>
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" id="push-notif" class="sr-only peer">
-          <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
-        </label>
-      </div>
-      <div class="pt-4">
-        <button onclick="saveNotifications()" class="btn-primary px-6 py-2.5 rounded-xl font-medium">
-          <i data-lucide="save" class="w-4 h-4 inline mr-2"></i>
-          Save Preferences
-        </button>
-      </div>
-    </div>
-  </div>
 
-  <!-- Danger Zone -->
-  <div class="danger-zone">
-    <h2 class="text-xl font-semibold text-red-600 mb-4 flex items-center">
-      <i data-lucide="alert-triangle" class="w-6 h-6 mr-2"></i>
-      Danger Zone
-    </h2>
-    <p class="text-sm text-gray-600 mb-4">These actions are irreversible. Please be careful.</p>
-    <div class="border-t border-red-200 pt-4">
-      <h3 class="font-medium mb-2">Delete my account</h3>
-      <p class="text-sm text-gray-500 mb-3">This action permanently deletes your account and all your data.</p>
-      <div class="flex flex-col sm:flex-row gap-3 items-start">
-        <input type="text" id="delete-confirm" placeholder='Type "DELETE" to confirm' class="px-4 py-2.5 border border-red-300 rounded-xl w-full sm:w-64 focus:ring-2 focus:ring-red-500 focus:border-transparent">
-        <button onclick="deleteAccount()" class="btn-danger px-6 py-2.5 rounded-xl font-medium">
-          <i data-lucide="trash-2" class="w-4 h-4 inline mr-2"></i>
-          Delete Account
-        </button>
-      </div>
-    </div>
-  </div>
+        <!-- HUB: Profile -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                <i data-lucide="chevron-down" class="hub-chevron open"></i>
+            </div>
+            <div class="hub-body open">
+                <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
+                <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
+                <a href="/parametre" class="hub-link active-link"><i data-lucide="settings"></i> Profile Settings</a>
+                <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
+                <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
+            </div>
+        </div>
 
-  <div class="text-center mt-8">
-    <a href="/auth/logout" class="inline-flex items-center gap-2 text-red-600 hover:text-red-700 font-medium">
-      <i data-lucide="log-out" class="w-5 h-5"></i>
-      Logout from Mindus Forge
-    </a>
-  </div>
+        <!-- HUB: Jobs -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+            </div>
+            <div class="hub-body">
+                <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
+                <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
+                <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
+                <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
+            </div>
+        </div>
+
+        <!-- HUB: Messages -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+                <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
+            </div>
+            <div class="hub-body">
+                <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
+                <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+            </div>
+        </div>
+
+        <!-- HUB: Settings -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                <i data-lucide="chevron-down" class="hub-chevron open"></i>
+            </div>
+            <div class="hub-body open">
+                <a href="/parametre" class="hub-link active-link"><i data-lucide="settings"></i> General Settings</a>
+                <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
+                <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
+                <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
+                <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+            </div>
+        </div>
+
+        <!-- HUB: Support -->
+        <div class="hub-group">
+            <div class="hub-header" onclick="toggleHub(this)">
+                <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                <i data-lucide="chevron-down" class="hub-chevron"></i>
+            </div>
+            <div class="hub-body">
+                <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
+                <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
+                <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
+                <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
+        <a href="/auth/logout" class="sidebar-link">
+            <i data-lucide="log-out"></i>
+            <span>Logout</span>
+        </a>
+    </div>
+</aside>
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+<main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+
+    <!-- TOP NAVBAR (identique au dashboard) -->
+    <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
+        <div class="flex items-center justify-between px-4 md:px-6 py-3 gap-3">
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Toggle sidebar">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
+                <button onclick="history.back()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all hidden sm:flex" title="Back">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="credits-nav-item" id="credits-nav-trigger" style="display:flex;align-items:center;gap:0.5rem;background:rgba(0,0,0,0.05);padding:0.5rem 1rem;border-radius:40px;cursor:pointer;transition:all 0.2s;">
+                    <i data-lucide="coins" class="w-4 h-4 text-black"></i>
+                    <div class="hidden sm:block">
+                        <span class="credits-nav-amount" id="nav-credits-amount" style="font-weight:700;font-size:0.9rem;color:#1e293b;">--</span>
+                        <span class="credits-nav-label" style="font-size:0.7rem;color:#64748b;"> credits</span>
+                    </div>
+                    <span id="nav-vip-indicator" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;"></span>
+                </div>
+
+                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span id="nav-msg-badge" class="message-badge hidden">0</span>
+                </a>
+
+                <button id="notification-bell" class="notif-bell-btn">
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span id="notification-count" class="notification-badge hidden">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CREDIT POPUP -->
+    <div id="credit-popup" class="credit-popup">
+        <div class="credit-popup-header">
+            <div class="flex justify-between items-center">
+                <span class="text-sm font-medium">Your Credits</span>
+                <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white" style="background:none;border:none;cursor:pointer;">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
+            <div>
+                <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+            </div>
+        </div>
+        <div class="p-3">
+            <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
+                <div class="flex items-start gap-2">
+                    <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
+                    <div>
+                        <strong>Upgrade for more features</strong><br>
+                        <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
+                <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+                <span>Credits Management</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
+                <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+                <span>View Pricing Plans</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
+                <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+                <span>VIP Access</span>
+            </button>
+            <div class="popup-divider"></div>
+            <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
+                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                <span>Close</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- NOTIFICATIONS PANEL -->
+    <div id="notifications-container"></div>
+    {% include 'notifications_panel.html' %}
+
+    <!-- ============================================================
+         SCROLLABLE CONTENT
+    ============================================================ -->
+    <div class="flex-1 overflow-y-auto custom-scrollbar">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 lg:pb-8">
+
+            <!-- HEADER -->
+            <div class="mb-8">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-black/5 rounded-full text-xs font-mono uppercase tracking-widest text-gray-600 mb-4 border border-black/8">
+                    <i data-lucide="settings" class="w-3 h-3"></i>
+                    <span>ACCOUNT_CONFIGURATION</span>
+                </div>
+                <h1 class="text-4xl md:text-5xl font-black text-gray-900 mb-3 tracking-tight">Settings</h1>
+                <p class="text-gray-600 text-base max-w-2xl">
+                    Manage your account, security, integrations and preferences all in one place.
+                </p>
+                <div class="w-24 h-1 bg-black mt-5"></div>
+            </div>
+
+            <!-- QUICK NAVIGATION TABS -->
+            <div class="flex flex-wrap gap-2 mb-8 p-1 bg-white/60 backdrop-blur-sm border border-black/5 sticky top-0 z-10 overflow-x-auto custom-scrollbar">
+                <a href="#email-section" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-black hover:bg-gray-100 rounded-lg transition whitespace-nowrap">
+                    <i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1"></i> Email
+                </a>
+                <a href="#pat-section" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-black hover:bg-gray-100 rounded-lg transition whitespace-nowrap">
+                    <i data-lucide="key" class="w-3.5 h-3.5 inline mr-1"></i> Tokens
+                </a>
+                <a href="#profile-section" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-black hover:bg-gray-100 rounded-lg transition whitespace-nowrap">
+                    <i data-lucide="user" class="w-3.5 h-3.5 inline mr-1"></i> Profile
+                </a>
+                <a href="#preferences-section" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-black hover:bg-gray-100 rounded-lg transition whitespace-nowrap">
+                    <i data-lucide="sliders" class="w-3.5 h-3.5 inline mr-1"></i> Preferences
+                </a>
+                <a href="#security-section" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-black hover:bg-gray-100 rounded-lg transition whitespace-nowrap">
+                    <i data-lucide="shield" class="w-3.5 h-3.5 inline mr-1"></i> Security
+                </a>
+                <a href="#sessions-section" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-black hover:bg-gray-100 rounded-lg transition whitespace-nowrap">
+                    <i data-lucide="monitor" class="w-3.5 h-3.5 inline mr-1"></i> Sessions
+                </a>
+                <a href="#danger-section" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-black hover:bg-gray-100 rounded-lg transition whitespace-nowrap">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5 inline mr-1"></i> Danger
+                </a>
+            </div>
+
+            <!-- ==========================================================
+                 EMAIL SECTION
+            ========================================================== -->
+            <div id="email-section" class="settings-card">
+                <div class="flex items-start gap-4 mb-5">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="mail" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Email Address</h2>
+                        <p class="text-sm text-gray-500 mt-1">Used for account notifications and password recovery.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Email address</label>
+                        <div class="flex gap-2">
+                            <input type="email" id="user-email" class="form-input-pro flex-1" placeholder="your@email.com">
+                            <button onclick="updateEmail()" class="btn-primary px-5 flex items-center gap-2">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline">Save</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex md:justify-end">
+                        <div id="email-status-badge" class="email-status-badge email-status-warning">
+                            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                            <span>Checking...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==========================================================
+                 PAT SECTION
+            ========================================================== -->
+            <div id="pat-section" class="settings-card">
+                <div class="flex items-start gap-4 mb-5">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="key" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-start flex-wrap gap-3">
+                            <div>
+                                <h2 class="text-xl font-bold text-gray-900">Personal Access Tokens</h2>
+                                <p class="text-sm text-gray-500 mt-1">
+                                    Enable Mindus Forge to create repositories and push code on your behalf.
+                                </p>
+                            </div>
+                            <button onclick="refreshAllPATs()" class="btn-refresh">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                Refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-blue-50 border-l-4 border-blue-500 mb-6">
+                    <div class="flex items-start gap-3">
+                        <i data-lucide="info" class="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5"></i>
+                        <p class="text-sm text-blue-900">
+                            <strong>Create your token manually</strong> on your Git provider and paste it below. We never see your password.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- GitHub PAT -->
+                <div id="github-pat-container" style="display:none;">
+                    <div class="pat-card">
+                        <div class="pat-header">
+                            <div class="pat-info">
+                                <div class="pat-icon github"><i data-lucide="github"></i></div>
+                                <div class="pat-details">
+                                    <h3>GitHub</h3>
+                                    <p>Personal Access Token (classic)</p>
+                                </div>
+                            </div>
+                            <div id="github-pat-status" class="pat-status pat-status-inactive">
+                                <i data-lucide="circle"></i> Not configured
+                            </div>
+                        </div>
+                        <div id="github-scopes-badge" class="text-xs mb-2"></div>
+                        <div class="pat-input-group">
+                            <input type="password" id="github-token-input" placeholder="Paste your GitHub token (ghp_...)">
+                            <button onclick="saveGithubTokenManually()" class="btn-save">
+                                <i data-lucide="save"></i> Save Token
+                            </button>
+                        </div>
+                        <div class="help-link">
+                            📖 <a href="/token-documentation#github" target="_blank">Complete GitHub token guide →</a>
+                        </div>
+                        <div class="mt-3">
+                            <button onclick="deleteGithubPAT()" id="github-pat-delete" class="btn-delete" style="display:none;">
+                                <i data-lucide="trash-2"></i> Delete Token
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GitLab PAT -->
+                <div id="gitlab-pat-container" style="display:none;">
+                    <div class="pat-card">
+                        <div class="pat-header">
+                            <div class="pat-info">
+                                <div class="pat-icon gitlab"><i data-lucide="gitlab"></i></div>
+                                <div class="pat-details">
+                                    <h3>GitLab</h3>
+                                    <p>Personal Access Token</p>
+                                </div>
+                            </div>
+                            <div id="gitlab-pat-status" class="pat-status pat-status-inactive">
+                                <i data-lucide="circle"></i> Not configured
+                            </div>
+                        </div>
+                        <div id="gitlab-scopes-badge" class="text-xs mb-2"></div>
+                        <div class="pat-input-group">
+                            <input type="password" id="gitlab-token-input" placeholder="Paste your GitLab token (glpat-...)">
+                            <button onclick="saveGitlabTokenManually()" class="btn-save">
+                                <i data-lucide="save"></i> Save Token
+                            </button>
+                        </div>
+                        <div class="help-link">
+                            📖 <a href="/token-documentation#gitlab" target="_blank">Complete GitLab token guide →</a>
+                        </div>
+                        <div class="mt-3">
+                            <button onclick="deleteGitlabPAT()" id="gitlab-pat-delete" class="btn-delete" style="display:none;">
+                                <i data-lucide="trash-2"></i> Delete Token
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bitbucket -->
+                <div id="bitbucket-pat-container" style="display:none;">
+                    <div class="pat-card">
+                        <div class="pat-header">
+                            <div class="pat-info">
+                                <div class="pat-icon bitbucket"><i data-lucide="bitbucket"></i></div>
+                                <div class="pat-details">
+                                    <h3>Bitbucket</h3>
+                                    <p>App Password</p>
+                                </div>
+                            </div>
+                            <div id="bitbucket-pat-status" class="pat-status pat-status-inactive">
+                                <i data-lucide="circle"></i> Not configured
+                            </div>
+                        </div>
+                        <div id="bitbucket-scopes-badge" class="text-xs mb-2"></div>
+                        <div class="pat-input-group">
+                            <input type="password" id="bitbucket-token-input" placeholder="Paste your Bitbucket App Password">
+                            <button onclick="saveBitbucketTokenManually()" class="btn-save">
+                                <i data-lucide="save"></i> Save Token
+                            </button>
+                        </div>
+                        <div class="help-link">
+                            📖 <a href="/token-documentation#bitbucket" target="_blank">Complete Bitbucket guide →</a>
+                        </div>
+                        <div class="mt-3">
+                            <button onclick="deleteBitbucketPAT()" id="bitbucket-pat-delete" class="btn-delete" style="display:none;">
+                                <i data-lucide="trash-2"></i> Delete Token
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==========================================================
+                 PROFILE SECTION
+            ========================================================== -->
+            <div id="profile-section" class="settings-card">
+                <div class="flex items-start gap-4 mb-5">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="user" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Personal Information</h2>
+                        <p class="text-sm text-gray-500 mt-1">Your public profile details visible across Mindus Forge.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
+                        <input type="text" id="fullname" class="form-input-pro" placeholder="Your name">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Platform</label>
+                        <input type="text" id="platform" class="form-input-pro bg-gray-50" disabled>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Bio</label>
+                        <textarea id="bio" rows="3" class="form-input-pro" placeholder="Tell us about yourself..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Website</label>
+                        <input type="url" id="website" class="form-input-pro" placeholder="https://">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Company</label>
+                        <input type="text" id="company" class="form-input-pro" placeholder="Your company">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Location</label>
+                        <input type="text" id="location" class="form-input-pro" placeholder="City, Country">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Phone Number</label>
+                        <input type="tel" id="phone" class="phone-input" placeholder="Phone number">
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <button onclick="saveProfile()" class="btn-primary px-6 flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        Save Changes
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==========================================================
+                 PREFERENCES SECTION
+            ========================================================== -->
+            <div id="preferences-section" class="settings-card">
+                <div class="flex items-start gap-4 mb-5">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="sliders" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Preferences</h2>
+                        <p class="text-sm text-gray-500 mt-1">Customize how Mindus Forge works for you.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Default AI Model</label>
+                        <select id="default-model" class="form-input-pro">
+                            <option value="openrouter/free">OpenRouter Free</option>
+                            <option value="openrouter/gpt-4">GPT-4</option>
+                            <option value="openrouter/gpt-3.5-turbo">GPT-3.5 Turbo</option>
+                            <option value="openrouter/claude-2">Claude 2</option>
+                            <option value="openrouter/llama-2">Llama 2</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Theme</label>
+                        <select id="theme" class="form-input-pro">
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                            <option value="system">System</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Language</label>
+                        <select id="language" class="form-input-pro">
+                            <option value="en">English</option>
+                            <option value="fr">Français</option>
+                            <option value="es">Español</option>
+                            <option value="de">Deutsch</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Code Editor Theme</label>
+                        <select id="code-editor-theme" class="form-input-pro">
+                            <option value="vs-dark">VS Code Dark</option>
+                            <option value="vs-light">VS Code Light</option>
+                            <option value="monokai">Monokai</option>
+                            <option value="github">GitHub</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Max Tokens</label>
+                        <input type="number" id="max-tokens" class="form-input-pro" placeholder="4096" value="4096" step="512" min="512" max="16384">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Temperature (Creativity)</label>
+                        <input type="range" id="temperature" min="0" max="2" step="0.1" class="w-full accent-black">
+                        <div class="flex justify-between text-xs text-gray-500 mt-2">
+                            <span>Precise</span>
+                            <span class="font-semibold text-black" id="temperature-value">0.7</span>
+                            <span>Creative</span>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="flex items-center gap-3 cursor-pointer p-4 bg-gray-50 hover:bg-gray-100 transition border border-gray-200">
+                            <input type="checkbox" id="auto-save" class="w-5 h-5 rounded border-gray-300 text-black focus:ring-black">
+                            <div>
+                                <span class="text-sm font-semibold text-gray-900">Auto-save messages</span>
+                                <p class="text-xs text-gray-500 mt-0.5">Automatically save chat messages and conversations</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <button onclick="savePreferences()" class="btn-primary px-6 flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        Save Preferences
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==========================================================
+                 SECURITY SECTION
+            ========================================================== -->
+            <div id="security-section" class="settings-card">
+                <div class="flex items-start gap-4 mb-5">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="shield" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Security</h2>
+                        <p class="text-sm text-gray-500 mt-1">Keep your account safe with strong authentication.</p>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <h3 class="font-bold mb-4 flex items-center gap-2">
+                        <i data-lucide="key" class="w-4 h-4 text-gray-500"></i>
+                        Change Password
+                    </h3>
+                    <div class="space-y-3">
+                        <div class="password-wrapper">
+                            <input type="password" id="current-password" placeholder="Current password" class="form-input-pro">
+                            <button type="button" class="toggle-password" onclick="togglePassword('current-password')">
+                                <i data-lucide="eye" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <div class="password-wrapper">
+                            <input type="password" id="new-password" placeholder="New password" class="form-input-pro">
+                            <button type="button" class="toggle-password" onclick="togglePassword('new-password')">
+                                <i data-lucide="eye" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <div class="password-wrapper">
+                            <input type="password" id="confirm-password" placeholder="Confirm new password" class="form-input-pro">
+                            <button type="button" class="toggle-password" onclick="togglePassword('confirm-password')">
+                                <i data-lucide="eye" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <div>
+                            <button onclick="changePassword()" class="btn-primary px-6 flex items-center gap-2">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                Update Password
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <h3 class="font-bold mb-4 flex items-center gap-2">
+                        <i data-lucide="smartphone" class="w-4 h-4 text-gray-500"></i>
+                        Two-Factor Authentication (2FA)
+                    </h3>
+                    <div class="flex items-center justify-between flex-wrap gap-4 p-4 bg-gray-50 border border-gray-200">
+                        <div>
+                            <p class="text-sm text-gray-700 font-medium">Secure your account with 2FA</p>
+                            <div class="flex items-center gap-3 mt-2">
+                                <span id="2fa-status" class="text-xs font-semibold px-3 py-1.5 bg-gray-200 rounded-full text-gray-700">Disabled</span>
+                            </div>
+                        </div>
+                        <button onclick="setup2FA()" class="btn-secondary px-5 flex items-center gap-2">
+                            <i data-lucide="shield-plus" class="w-4 h-4"></i>
+                            Setup 2FA
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==========================================================
+                 CONNECTED ACCOUNTS
+            ========================================================== -->
+            <div class="settings-card">
+                <div class="flex items-start gap-4 mb-5">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="link" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Connected Accounts</h2>
+                        <p class="text-sm text-gray-500 mt-1">Manage platforms linked to your Mindus Forge account.</p>
+                    </div>
+                </div>
+
+                <div id="connected-accounts" class="space-y-3">
+                    <div class="text-center text-gray-500 py-6">Loading...</div>
+                </div>
+            </div>
+
+            <!-- ==========================================================
+                 SESSIONS SECTION
+            ========================================================== -->
+            <div id="sessions-section" class="settings-card">
+                <div class="flex items-start gap-4 mb-5">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="monitor" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Active Sessions</h2>
+                        <p class="text-sm text-gray-500 mt-1">Devices currently connected to your account.</p>
+                    </div>
+                </div>
+
+                <div id="sessions-list" class="space-y-3">
+                    <div class="text-center text-gray-500 py-6">Loading...</div>
+                </div>
+            </div>
+
+            <!-- ==========================================================
+                 API KEYS
+            ========================================================== -->
+            <div class="settings-card">
+                <div class="flex items-start gap-4 mb-5">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="key-round" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-start flex-wrap gap-3">
+                            <div>
+                                <h2 class="text-xl font-bold text-gray-900">API Keys</h2>
+                                <p class="text-sm text-gray-500 mt-1">
+                                    Manage your API keys for programmatic access to Mindus Forge.
+                                </p>
+                            </div>
+                            <a href="/api-keys" class="btn-primary px-5 flex items-center gap-2 text-sm">
+                                <i data-lucide="external-link" class="w-4 h-4"></i>
+                                Manage API Keys
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==========================================================
+                 NOTIFICATIONS
+            ========================================================== -->
+            <div class="settings-card">
+                <div class="flex items-start gap-4 mb-5">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="bell" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900">Notification Preferences</h2>
+                        <p class="text-sm text-gray-500 mt-1">Choose how you want to be notified.</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between p-4 bg-gray-50 border border-gray-200">
+                        <div>
+                            <p class="font-semibold text-gray-900">Email Notifications</p>
+                            <p class="text-sm text-gray-500">Receive emails about account activity</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="email-notif" class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between p-4 bg-gray-50 border border-gray-200">
+                        <div>
+                            <p class="font-semibold text-gray-900">Push Notifications</p>
+                            <p class="text-sm text-gray-500">Browser notifications</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="push-notif" class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-black after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                        </label>
+                    </div>
+                    <div class="pt-4">
+                        <button onclick="saveNotifications()" class="btn-primary px-6 flex items-center gap-2">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            Save Preferences
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==========================================================
+                 DANGER ZONE
+            ========================================================== -->
+            <div id="danger-section" class="danger-zone">
+                <div class="flex items-start gap-4 mb-5">
+                    <div class="w-12 h-12 bg-red-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="alert-triangle" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-red-600">Danger Zone</h2>
+                        <p class="text-sm text-gray-600 mt-1">These actions are irreversible. Please be careful.</p>
+                    </div>
+                </div>
+
+                <div class="border-t border-red-200 pt-5">
+                    <h3 class="font-bold mb-2 text-gray-900">Delete my account</h3>
+                    <p class="text-sm text-gray-600 mb-4">
+                        This action permanently deletes your account and all associated data, including projects, tokens, and history.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-3 items-start">
+                        <input type="text" id="delete-confirm" placeholder='Type "DELETE" to confirm' class="form-input-pro sm:w-72" style="border-color:#fecaca;">
+                        <button onclick="deleteAccount()" class="btn-danger px-6 flex items-center gap-2">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            Delete Account
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LOGOUT -->
+            <div class="text-center mt-8">
+                <a href="/auth/logout" class="inline-flex items-center gap-2 text-red-600 hover:text-red-700 font-semibold px-6 py-3 border border-red-200 hover:bg-red-50 transition rounded-xl">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                    Logout from Mindus Forge
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- BOTTOM NAV (mobile uniquement) -->
+    <nav class="bottom-nav lg:hidden" id="bottomNav">
+        <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
+        <a href="/profile/connections"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+        <a href="/jobs"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+        <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+    </nav>
+
 </main>
 
-<!-- ============================================================
-BOTTOM NAVIGATION
-============================================================ -->
-<nav class="bottom-nav" id="bottomNav">
-  <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
-  <a href="/profile/connections"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
-  <a href="/jobs"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-  <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
-</nav>
-
-<!-- ============================================================
-TOAST CONTAINER
-============================================================ -->
 <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
 
 <!-- ============================================================
-JAVASCRIPT
+     JAVASCRIPT
 ============================================================ -->
 <script>
-  // ============================================================
-  // TOAST
-  // ============================================================
-  function showToast(message, type = 'info') {
-    const container = document.getElementById('toast-container');
-    const toast = document.createElement('div');
-    toast.className = `toast-notification toast-${type} show`;
-    toast.textContent = message;
-    container.appendChild(toast);
-    setTimeout(() => {
-      toast.classList.remove('show');
-      setTimeout(() => toast.remove(), 300);
-    }, 4000);
-  }
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast-notification toast-${type} show`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
 
-  // ============================================================
-  // SIDEBAR FUNCTIONS
-  // ============================================================
-  function toggleSidebar() {
-    document.getElementById('sidebar').classList.toggle('open');
-    document.getElementById('sidebarOverlay').classList.toggle('open');
-    setTimeout(reinitLucide, 100);
+// ============================================================
+// SIDEBAR
+// ============================================================
+let sidebarOpen = false;
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlayMobile');
+  sidebarOpen = !sidebarOpen;
+  if (sidebarOpen) {
+    sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+    sidebar.classList.add('w-80', 'translate-x-0');
+    if (window.innerWidth < 1024 && overlay) overlay.style.display = 'block';
+  } else {
+    sidebar.classList.remove('w-80', 'translate-x-0');
+    sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+    if (overlay) overlay.style.display = 'none';
   }
-  function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('open');
-    document.getElementById('sidebarOverlay').classList.remove('open');
+  setTimeout(reinitLucide, 100);
+}
+function closeSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlayMobile');
+  sidebarOpen = false;
+  sidebar.classList.remove('w-80', 'translate-x-0');
+  sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+  if (overlay) overlay.style.display = 'none';
+}
+function toggleHub(header) {
+  const body = header.nextElementSibling;
+  const chevron = header.querySelector('.hub-chevron');
+  if (body) {
+    body.classList.toggle('open');
+    if (chevron) chevron.classList.toggle('open');
   }
-  function toggleHub(header) {
-    const body = header.nextElementSibling;
-    const chevron = header.querySelector('.hub-chevron');
-    if (body) {
-      body.classList.toggle('open');
-      if (chevron) chevron.classList.toggle('open');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+
+// ============================================================
+// LUCIDE
+// ============================================================
+function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
+function initLucide() { if (window.lucide) lucide.createIcons(); }
+
+// ============================================================
+// PASSWORD TOGGLE
+// ============================================================
+function togglePassword(inputId) {
+  const input = document.getElementById(inputId);
+  const button = input.nextElementSibling;
+  const icon = button.querySelector('i');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.setAttribute('data-lucide', 'eye-off');
+  } else {
+    input.type = 'password';
+    icon.setAttribute('data-lucide', 'eye');
+  }
+  if (window.lucide) lucide.createIcons();
+}
+
+// ============================================================
+// CREDIT POPUP
+// ============================================================
+function openCreditPopup() { document.getElementById('credit-popup').classList.add('show'); }
+function closeCreditPopup() { document.getElementById('credit-popup').classList.remove('show'); }
+document.addEventListener('click', function(event) {
+  const popup = document.getElementById('credit-popup');
+  const trigger = document.getElementById('credits-nav-trigger');
+  if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+    closeCreditPopup();
+  }
+});
+document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  openCreditPopup();
+});
+
+// ============================================================
+// CREDITS
+// ============================================================
+async function loadCredits() {
+  try {
+    const response = await fetch('/payments/credits');
+    const data = await response.json();
+    if (data.success) {
+      document.getElementById('nav-credits-amount').textContent = data.forge_credits;
+      document.getElementById('popup-credits-amount').textContent = data.forge_credits;
+      const planBadge = document.getElementById('popup-plan-badge');
+      if (data.is_vip) {
+        planBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
+        planBadge.style.background = 'rgba(245, 158, 11, 0.3)';
+        document.getElementById('nav-vip-indicator').style.display = 'inline-block';
+      } else {
+        planBadge.textContent = (data.plan_name || 'Free').toUpperCase();
+        planBadge.style.background = 'rgba(255,255,255,0.2)';
+        document.getElementById('nav-vip-indicator').style.display = 'none';
+      }
+      const upgradeMsg = document.getElementById('upgrade-message-container');
+      if (upgradeMsg) {
+        upgradeMsg.style.display = (data.plan_type === 'free_tier' || (data.forge_credits <= 5 && !data.is_vip)) ? 'block' : 'none';
+      }
     }
+  } catch (error) { console.error('Error loading credits:', error); }
+}
+
+// ============================================================
+// SIDEBAR USER INFO
+// ============================================================
+async function loadSidebarUserInfo() {
+  try {
+    const response = await fetch('/api/profile/me');
+    const data = await response.json();
+    if (data.success && data.profile) {
+      const profile = data.profile;
+      const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
+      avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+      document.getElementById('sidebar-name').textContent = profile.name || 'User';
+      document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+    }
+  } catch (error) { console.error('Error loading sidebar user info:', error); }
+}
+
+// ============================================================
+// BADGES
+// ============================================================
+async function updateMessageBadge() {
+  try {
+    const response = await fetch('/api/messages/unread-count');
+    const data = await response.json();
+    if (data.success) {
+      const count = data.count;
+      const navBadge = document.getElementById('nav-msg-badge');
+      const bottomBadge = document.getElementById('bottom-msg-badge');
+      const sidebarBadge = document.getElementById('sidebar-msg-badge');
+      if (navBadge) { navBadge.textContent = count > 0 ? count : '0'; navBadge.classList.toggle('hidden', count === 0); }
+      if (bottomBadge) { bottomBadge.textContent = count > 0 ? count : '0'; bottomBadge.classList.toggle('hidden', count === 0); }
+      if (sidebarBadge) { sidebarBadge.textContent = count > 0 ? count : '0'; sidebarBadge.classList.toggle('hidden', count === 0); }
+    }
+  } catch (error) { console.error('Error updating message badge:', error); }
+}
+
+async function updateNotificationBadge() {
+  try {
+    const response = await fetch('/api/notifications/unread-count');
+    const data = await response.json();
+    if (data.success) {
+      const count = data.count || 0;
+      const badge = document.getElementById('notification-count');
+      if (badge) {
+        badge.textContent = count > 0 ? count : '0';
+        badge.classList.toggle('hidden', count === 0);
+      }
+    }
+  } catch (error) { console.error('Error updating notification badge:', error); }
+}
+
+// ============================================================
+// API HELPER
+// ============================================================
+async function apiRequest(url, options = {}) {
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...options.headers }
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Server error');
+    }
+    return await response.json();
+  } catch (error) {
+    showToast(error.message, 'error');
+    throw error;
   }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
+}
 
-  // ============================================================
-  // LUCIDE
-  // ============================================================
-  function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
-  function initLucide() { if (window.lucide) lucide.createIcons(); }
-
-  // ============================================================
-  // PASSWORD TOGGLE
-  // ============================================================
-  function togglePassword(inputId) {
-    const input = document.getElementById(inputId);
-    const button = input.nextElementSibling;
-    const icon = button.querySelector('i');
-    if (input.type === 'password') {
-      input.type = 'text';
-      icon.setAttribute('data-lucide', 'eye-off');
+// ============================================================
+// EMAIL
+// ============================================================
+async function updateEmail() {
+  const emailInput = document.getElementById('user-email');
+  const email = emailInput.value.trim();
+  if (!email || !email.includes('@')) {
+    showToast('Please enter a valid email address', 'error');
+    return;
+  }
+  try {
+    const response = await fetch('/api/user/email', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email })
+    });
+    const data = await response.json();
+    if (data.success) {
+      showToast('Email updated successfully', 'success');
+      await loadUserEmail();
     } else {
-      input.type = 'password';
-      icon.setAttribute('data-lucide', 'eye');
+      showToast(data.error || 'Error updating email', 'error');
+    }
+  } catch (error) { showToast('Error updating email', 'error'); }
+}
+
+async function loadUserEmail() {
+  try {
+    const response = await fetch('/api/user/email');
+    const data = await response.json();
+    const emailInput = document.getElementById('user-email');
+    const statusBadge = document.getElementById('email-status-badge');
+    const sidebarEmail = document.getElementById('sidebar-email');
+    if (data.success) {
+      if (data.email && data.email !== 'None' && !data.email.includes('@users.noreply.github.com')) {
+        emailInput.value = data.email;
+        statusBadge.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>Email configured ✓</span>';
+        statusBadge.className = 'email-status-badge email-status-valid';
+        if (sidebarEmail) sidebarEmail.textContent = data.email;
+      } else {
+        emailInput.value = '';
+        emailInput.placeholder = 'No email configured - add one';
+        statusBadge.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i><span>Email required ⚠</span>';
+        statusBadge.className = 'email-status-badge email-status-warning';
+        if (sidebarEmail) sidebarEmail.textContent = 'Email required';
+      }
     }
     if (window.lucide) lucide.createIcons();
-  }
+  } catch (error) { console.error('Error loading email:', error); }
+}
 
-  // ============================================================
-  // CREDITS
-  // ============================================================
-  function openCreditPopup() { document.getElementById('credit-popup').classList.add('show'); }
-  function closeCreditPopup() { document.getElementById('credit-popup').classList.remove('show'); }
-  document.addEventListener('click', function(event) {
-    const popup = document.getElementById('credit-popup');
-    const trigger = document.getElementById('credits-nav-trigger');
-    if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
-      closeCreditPopup();
+// ============================================================
+// PROFILE
+// ============================================================
+let phoneInputInstance = null;
+let currentUserPlatform = '';
+
+async function loadUserProfile() {
+  try {
+    const data = await apiRequest('/api/user/profile');
+    document.getElementById('fullname').value = data.name || '';
+    document.getElementById('platform').value = data.platform || '';
+    document.getElementById('bio').value = data.bio || '';
+    document.getElementById('website').value = data.website || '';
+    document.getElementById('company').value = data.company || '';
+    document.getElementById('location').value = data.location || '';
+
+    currentUserPlatform = data.platform || '';
+    showPlatformSpecificPAT(currentUserPlatform);
+
+    const phoneInput = document.getElementById('phone');
+    const phoneNumber = data.phone || '';
+    if (phoneInputInstance) phoneInputInstance.destroy();
+    phoneInputInstance = window.intlTelInput(phoneInput, {
+      initialCountry: "auto",
+      geoIpLookup: function(callback) {
+        fetch('https://ipapi.co/country')
+          .then(res => res.text())
+          .then(country => callback(country))
+          .catch(() => callback('us'));
+      },
+      utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@20.1.0/build/js/utils.js",
+      separateDialCode: true,
+      preferredCountries: ['us', 'fr', 'gb', 'ca', 'ht', 'de', 'es']
+    });
+    if (phoneNumber && phoneNumber.startsWith('+')) phoneInputInstance.setNumber(phoneNumber);
+    else if (phoneNumber) phoneInput.value = phoneNumber;
+
+    document.getElementById('email-notif').checked = data.email_notifications !== false;
+    document.getElementById('push-notif').checked = data.push_notifications !== false;
+    document.getElementById('default-model').value = data.default_model || 'openrouter/free';
+    document.getElementById('theme').value = data.theme || 'light';
+    document.getElementById('language').value = data.language || 'en';
+    document.getElementById('code-editor-theme').value = data.code_editor_theme || 'vs-dark';
+    document.getElementById('auto-save').checked = data.auto_save !== false;
+    document.getElementById('max-tokens').value = data.max_tokens || 4096;
+
+    const temp = data.temperature !== undefined ? data.temperature : 0.7;
+    document.getElementById('temperature').value = temp;
+    document.getElementById('temperature-value').textContent = temp;
+
+    const twoFAStatus = document.getElementById('2fa-status');
+    if (twoFAStatus) {
+      twoFAStatus.textContent = data.two_factor_enabled ? 'Enabled' : 'Disabled';
+      twoFAStatus.className = `text-xs font-semibold px-3 py-1.5 rounded-full ${data.two_factor_enabled ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700'}`;
     }
-  });
-  document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openCreditPopup();
-  });
 
-  async function loadCredits() {
-    try {
-      const response = await fetch('/payments/credits');
-      const data = await response.json();
-      if (data.success) {
-        document.getElementById('nav-credits-amount').textContent = data.forge_credits;
-        document.getElementById('popup-credits-amount').textContent = data.forge_credits;
-        const planBadge = document.getElementById('popup-plan-badge');
-        if (data.is_vip) {
-          planBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
-          planBadge.style.background = 'rgba(245, 158, 11, 0.3)';
-          document.getElementById('nav-vip-indicator').style.display = 'inline-block';
-        } else {
-          planBadge.textContent = (data.plan_name || 'Free').toUpperCase();
-          planBadge.style.background = 'rgba(255,255,255,0.2)';
-          document.getElementById('nav-vip-indicator').style.display = 'none';
-        }
-        const upgradeMsg = document.getElementById('upgrade-message-container');
-        if (upgradeMsg) {
-          upgradeMsg.style.display = (data.plan_type === 'free_tier' || (data.forge_credits <= 5 && !data.is_vip)) ? 'block' : 'none';
-        }
-      }
-    } catch (error) { console.error('Error loading credits:', error); }
+    await loadUserEmail();
+  } catch (error) { console.error('Error loading profile:', error); }
+}
+
+function showPlatformSpecificPAT(platform) {
+  const githubContainer = document.getElementById('github-pat-container');
+  const gitlabContainer = document.getElementById('gitlab-pat-container');
+  const bitbucketContainer = document.getElementById('bitbucket-pat-container');
+  if (githubContainer) githubContainer.style.display = 'none';
+  if (gitlabContainer) gitlabContainer.style.display = 'none';
+  if (bitbucketContainer) bitbucketContainer.style.display = 'none';
+  if (platform === 'github' && githubContainer) {
+    githubContainer.style.display = 'block';
+    loadGithubPAT();
+  } else if (platform === 'gitlab' && gitlabContainer) {
+    gitlabContainer.style.display = 'block';
+    loadGitlabPAT();
+  } else if (platform === 'bitbucket' && bitbucketContainer) {
+    bitbucketContainer.style.display = 'block';
+    loadBitbucketPAT();
   }
+}
 
-  // ============================================================
-  // SIDEBAR USER INFO
-  // ============================================================
-  async function loadSidebarUserInfo() {
-    try {
-      const response = await fetch('/api/profile/me');
-      const data = await response.json();
-      if (data.success && data.profile) {
-        const profile = data.profile;
-        const avatarImg = document.getElementById('sidebar-avatar');
-        const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
-        const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : null;
-        if (avatarUrl) {
-          avatarImg.src = avatarUrl;
-          avatarImg.style.display = 'block';
-          avatarPlaceholder.style.display = 'none';
-        } else {
-          avatarImg.style.display = 'none';
-          avatarPlaceholder.style.display = 'flex';
-          avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
-        }
-        document.getElementById('sidebar-name').textContent = profile.name || 'User';
-        document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
-      }
-    } catch (error) { console.error('Error loading sidebar user info:', error); }
+async function saveProfile() {
+  let phoneNumber = '';
+  const phoneInput = document.getElementById('phone');
+  if (phoneInputInstance) {
+    phoneNumber = phoneInputInstance.getNumber();
+    if (!phoneNumber) phoneNumber = phoneInput.value;
+  } else {
+    phoneNumber = phoneInput.value;
   }
+  const profileData = {
+    name: document.getElementById('fullname').value,
+    bio: document.getElementById('bio').value,
+    website: document.getElementById('website').value,
+    company: document.getElementById('company').value,
+    location: document.getElementById('location').value,
+    phone: phoneNumber
+  };
+  try {
+    await apiRequest('/api/user/profile', { method: 'PUT', body: JSON.stringify(profileData) });
+    showToast('Profile updated successfully', 'success');
+  } catch (error) {}
+}
 
-  // ============================================================
-  // MESSAGE & NOTIFICATION BADGES
-  // ============================================================
-  async function updateMessageBadge() {
-    try {
-      const response = await fetch('/api/messages/unread-count');
-      const data = await response.json();
-      if (data.success) {
-        const count = data.count;
-        const navBadge = document.getElementById('nav-msg-badge');
-        const bottomBadge = document.getElementById('bottom-msg-badge');
-        const sidebarBadge = document.getElementById('sidebar-msg-badge');
-        if (navBadge) { navBadge.textContent = count > 0 ? count : '0'; navBadge.classList.toggle('hidden', count === 0); }
-        if (bottomBadge) { bottomBadge.textContent = count > 0 ? count : '0'; bottomBadge.classList.toggle('hidden', count === 0); }
-        if (sidebarBadge) { sidebarBadge.textContent = count > 0 ? count : '0'; sidebarBadge.classList.toggle('hidden', count === 0); }
-      }
-    } catch (error) { console.error('Error updating message badge:', error); }
-  }
+async function savePreferences() {
+  const preferencesData = {
+    default_model: document.getElementById('default-model').value,
+    theme: document.getElementById('theme').value,
+    language: document.getElementById('language').value,
+    code_editor_theme: document.getElementById('code-editor-theme').value,
+    auto_save: document.getElementById('auto-save').checked,
+    max_tokens: parseInt(document.getElementById('max-tokens').value),
+    temperature: parseFloat(document.getElementById('temperature').value)
+  };
+  try {
+    await apiRequest('/api/user/preferences', { method: 'PUT', body: JSON.stringify(preferencesData) });
+    showToast('Preferences saved successfully', 'success');
+  } catch (error) {}
+}
 
-  async function updateNotificationBadge() {
-    try {
-      const response = await fetch('/api/notifications/unread-count');
-      const data = await response.json();
-      if (data.success) {
-        const count = data.count || 0;
-        const badge = document.getElementById('notification-count');
-        if (badge) {
-          badge.textContent = count > 0 ? count : '0';
-          badge.classList.toggle('hidden', count === 0);
-        }
-      }
-    } catch (error) { console.error('Error updating notification badge:', error); }
-  }
+// ============================================================
+// PASSWORD
+// ============================================================
+async function changePassword() {
+  const current = document.getElementById('current-password').value;
+  const newPass = document.getElementById('new-password').value;
+  const confirm = document.getElementById('confirm-password').value;
+  if (!current || !newPass) { showToast('Please fill all fields', 'error'); return; }
+  if (newPass !== confirm) { showToast('Passwords do not match', 'error'); return; }
+  if (newPass.length < 8) { showToast('Password must be at least 8 characters', 'error'); return; }
+  try {
+    await apiRequest('/api/user/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password: current, new_password: newPass, confirm_password: confirm })
+    });
+    showToast('Password changed successfully', 'success');
+    document.getElementById('current-password').value = '';
+    document.getElementById('new-password').value = '';
+    document.getElementById('confirm-password').value = '';
+  } catch (error) {}
+}
 
-  // ============================================================
-  // API REQUEST HELPER
-  // ============================================================
-  async function apiRequest(url, options = {}) {
-    try {
-      const response = await fetch(url, {
-        ...options,
-        headers: { 'Content-Type': 'application/json', ...options.headers }
-      });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Server error');
-      }
-      return await response.json();
-    } catch (error) {
-      showToast(error.message, 'error');
-      throw error;
-    }
-  }
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+async function saveNotifications() {
+  const data = {
+    email_notifications: document.getElementById('email-notif').checked,
+    push_notifications: document.getElementById('push-notif').checked
+  };
+  try {
+    await apiRequest('/api/user/notifications', { method: 'PUT', body: JSON.stringify(data) });
+    showToast('Preferences saved', 'success');
+  } catch (error) {}
+}
 
-  // ============================================================
-  // EMAIL FUNCTIONS
-  // ============================================================
-  async function updateEmail() {
-    const emailInput = document.getElementById('user-email');
-    const email = emailInput.value.trim();
-    if (!email || !email.includes('@')) {
-      showToast('Please enter a valid email address', 'error');
+// ============================================================
+// CONNECTED ACCOUNTS & SESSIONS
+// ============================================================
+async function loadConnectedAccounts() {
+  const container = document.getElementById('connected-accounts');
+  try {
+    const data = await apiRequest('/api/user/connected-accounts');
+    const accounts = data.accounts || [];
+    if (accounts.length === 0) {
+      container.innerHTML = '<div class="text-center text-gray-500 py-6">No connected accounts</div>';
       return;
     }
-    try {
-      const response = await fetch('/api/user/email', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email })
-      });
-      const data = await response.json();
-      if (data.success) {
-        showToast('Email updated successfully', 'success');
-        await loadUserEmail();
-        await loadUserProfile();
-      } else {
-        showToast(data.error || 'Error updating email', 'error');
-      }
-    } catch (error) { showToast('Error updating email', 'error'); }
-  }
-
-  async function loadUserEmail() {
-    try {
-      const response = await fetch('/api/user/email');
-      const data = await response.json();
-      const emailInput = document.getElementById('user-email');
-      const statusBadge = document.getElementById('email-status-badge');
-      const sidebarEmail = document.getElementById('sidebar-email');
-      if (data.success) {
-        if (data.email && data.email !== 'None' && !data.email.includes('@users.noreply.github.com')) {
-          emailInput.value = data.email;
-          statusBadge.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4"></i><span>Email configured ✓</span>';
-          statusBadge.className = 'email-status-badge email-status-valid';
-          if (sidebarEmail) sidebarEmail.textContent = data.email;
-        } else {
-          emailInput.value = '';
-          emailInput.placeholder = 'No email configured - add one';
-          statusBadge.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i><span>Email required ⚠</span>';
-          statusBadge.className = 'email-status-badge email-status-warning';
-          if (sidebarEmail) sidebarEmail.textContent = 'Email required';
-        }
-      }
-      if (window.lucide) lucide.createIcons();
-    } catch (error) { console.error('Error loading email:', error); }
-  }
-
-  // ============================================================
-  // PROFILE FUNCTIONS
-  // ============================================================
-  let phoneInputInstance = null;
-  let currentUserPlatform = '';
-
-  async function loadUserProfile() {
-    try {
-      const data = await apiRequest('/api/user/profile');
-      document.getElementById('fullname').value = data.name || '';
-      document.getElementById('platform').value = data.platform || '';
-      document.getElementById('bio').value = data.bio || '';
-      document.getElementById('website').value = data.website || '';
-      document.getElementById('company').value = data.company || '';
-      document.getElementById('location').value = data.location || '';
-
-      currentUserPlatform = data.platform || '';
-      showPlatformSpecificPAT(currentUserPlatform);
-
-      const phoneInput = document.getElementById('phone');
-      const phoneNumber = data.phone || '';
-      if (phoneInputInstance) phoneInputInstance.destroy();
-      phoneInputInstance = window.intlTelInput(phoneInput, {
-        initialCountry: "auto",
-        geoIpLookup: function(callback) {
-          fetch('https://ipapi.co/country')
-            .then(res => res.text())
-            .then(country => callback(country))
-            .catch(() => callback('us'));
-        },
-        utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@20.1.0/build/js/utils.js",
-        separateDialCode: true,
-        preferredCountries: ['us', 'fr', 'gb', 'ca', 'ht', 'de', 'es']
-      });
-      if (phoneNumber && phoneNumber.startsWith('+')) phoneInputInstance.setNumber(phoneNumber);
-      else if (phoneNumber) phoneInput.value = phoneNumber;
-
-      document.getElementById('email-notif').checked = data.email_notifications !== false;
-      document.getElementById('push-notif').checked = data.push_notifications !== false;
-      document.getElementById('default-model').value = data.default_model || 'openrouter/free';
-      document.getElementById('theme').value = data.theme || 'light';
-      document.getElementById('language').value = data.language || 'en';
-      document.getElementById('code-editor-theme').value = data.code_editor_theme || 'vs-dark';
-      document.getElementById('auto-save').checked = data.auto_save !== false;
-      document.getElementById('max-tokens').value = data.max_tokens || 4096;
-
-      const temp = data.temperature !== undefined ? data.temperature : 0.7;
-      document.getElementById('temperature').value = temp;
-      document.getElementById('temperature-value').textContent = temp;
-
-      const twoFAStatus = document.getElementById('2fa-status');
-      if (twoFAStatus) {
-        twoFAStatus.textContent = data.two_factor_enabled ? 'Enabled' : 'Disabled';
-        twoFAStatus.className = `text-sm px-3 py-1 rounded-full ${data.two_factor_enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100'}`;
-      }
-
-      await loadUserEmail();
-    } catch (error) { console.error('Error loading profile:', error); }
-  }
-
-  function showPlatformSpecificPAT(platform) {
-    const githubContainer = document.getElementById('github-pat-container');
-    const gitlabContainer = document.getElementById('gitlab-pat-container');
-    const bitbucketContainer = document.getElementById('bitbucket-pat-container');
-    if (githubContainer) githubContainer.style.display = 'none';
-    if (gitlabContainer) gitlabContainer.style.display = 'none';
-    if (bitbucketContainer) bitbucketContainer.style.display = 'none';
-    if (platform === 'github' && githubContainer) {
-      githubContainer.style.display = 'block';
-      loadGithubPAT();
-    } else if (platform === 'gitlab' && gitlabContainer) {
-      gitlabContainer.style.display = 'block';
-      loadGitlabPAT();
-    } else if (platform === 'bitbucket' && bitbucketContainer) {
-      bitbucketContainer.style.display = 'block';
-      loadBitbucketPAT();
-    }
-  }
-
-  async function saveProfile() {
-    let phoneNumber = '';
-    const phoneInput = document.getElementById('phone');
-    if (phoneInputInstance) {
-      phoneNumber = phoneInputInstance.getNumber();
-      if (!phoneNumber) phoneNumber = phoneInput.value;
-    } else {
-      phoneNumber = phoneInput.value;
-    }
-    const profileData = {
-      name: document.getElementById('fullname').value,
-      bio: document.getElementById('bio').value,
-      website: document.getElementById('website').value,
-      company: document.getElementById('company').value,
-      location: document.getElementById('location').value,
-      phone: phoneNumber
-    };
-    try {
-      await apiRequest('/api/user/profile', { method: 'PUT', body: JSON.stringify(profileData) });
-      showToast('Profile updated successfully', 'success');
-    } catch (error) {}
-  }
-
-  async function savePreferences() {
-    const preferencesData = {
-      default_model: document.getElementById('default-model').value,
-      theme: document.getElementById('theme').value,
-      language: document.getElementById('language').value,
-      code_editor_theme: document.getElementById('code-editor-theme').value,
-      auto_save: document.getElementById('auto-save').checked,
-      max_tokens: parseInt(document.getElementById('max-tokens').value),
-      temperature: parseFloat(document.getElementById('temperature').value)
-    };
-    try {
-      await apiRequest('/api/user/preferences', { method: 'PUT', body: JSON.stringify(preferencesData) });
-      showToast('Preferences saved successfully', 'success');
-    } catch (error) {}
-  }
-
-  // ============================================================
-  // PASSWORD FUNCTIONS
-  // ============================================================
-  async function changePassword() {
-    const current = document.getElementById('current-password').value;
-    const newPass = document.getElementById('new-password').value;
-    const confirm = document.getElementById('confirm-password').value;
-    if (!current || !newPass) { showToast('Please fill all fields', 'error'); return; }
-    if (newPass !== confirm) { showToast('Passwords do not match', 'error'); return; }
-    if (newPass.length < 8) { showToast('Password must be at least 8 characters', 'error'); return; }
-    try {
-      await apiRequest('/api/user/change-password', {
-        method: 'POST',
-        body: JSON.stringify({ current_password: current, new_password: newPass, confirm_password: confirm })
-      });
-      showToast('Password changed successfully', 'success');
-      document.getElementById('current-password').value = '';
-      document.getElementById('new-password').value = '';
-      document.getElementById('confirm-password').value = '';
-    } catch (error) {}
-  }
-
-  // ============================================================
-  // NOTIFICATIONS
-  // ============================================================
-  async function saveNotifications() {
-    const data = {
-      email_notifications: document.getElementById('email-notif').checked,
-      push_notifications: document.getElementById('push-notif').checked
-    };
-    try {
-      await apiRequest('/api/user/notifications', { method: 'PUT', body: JSON.stringify(data) });
-      showToast('Preferences saved', 'success');
-    } catch (error) {}
-  }
-
-  // ============================================================
-  // CONNECTED ACCOUNTS & SESSIONS
-  // ============================================================
-  async function loadConnectedAccounts() {
-    const container = document.getElementById('connected-accounts');
-    try {
-      const data = await apiRequest('/api/user/connected-accounts');
-      const accounts = data.accounts || [];
-      if (accounts.length === 0) {
-        container.innerHTML = '<div class="text-center text-gray-500 py-6">No connected accounts</div>';
-        return;
-      }
-      container.innerHTML = accounts.map(acc => `
-        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
-          <div class="flex items-center space-x-3">
-            <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
-              <i data-lucide="${acc.platform === 'github' ? 'github' : acc.platform === 'gitlab' ? 'gitlab' : 'bitbucket'}" class="w-4 h-4"></i>
-            </div>
-            <div>
-              <p class="font-medium capitalize">${acc.platform}</p>
-              <p class="text-xs text-gray-500">${acc.email || acc.username}</p>
-              <p class="text-xs text-gray-400">Connected: ${new Date(acc.connected_at).toLocaleDateString()}</p>
-            </div>
+    container.innerHTML = accounts.map(acc => `
+      <div class="flex items-center justify-between p-4 bg-gray-50 border border-gray-200">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-black rounded-lg flex items-center justify-center">
+            <i data-lucide="${acc.platform === 'github' ? 'github' : acc.platform === 'gitlab' ? 'gitlab' : 'bitbucket'}" class="w-5 h-5 text-white"></i>
           </div>
-          ${!acc.primary ? `<button onclick="disconnectAccount('${acc.platform}')" class="text-red-600 text-sm">Disconnect</button>` : '<span class="text-xs text-gray-400">Primary</span>'}
-        </div>
-      `).join('');
-      if (window.lucide) lucide.createIcons();
-    } catch (error) {
-      container.innerHTML = '<div class="text-center text-gray-500 py-6">Error loading accounts</div>';
-    }
-  }
-
-  async function disconnectAccount(platform) {
-    if (!confirm(`Disconnect ${platform} account?`)) return;
-    showToast('Disconnect feature coming soon', 'info');
-  }
-
-  async function loadSessions() {
-    const container = document.getElementById('sessions-list');
-    try {
-      const data = await apiRequest('/api/user/sessions');
-      const sessions = data.sessions || [];
-      if (sessions.length === 0) {
-        container.innerHTML = '<div class="text-center text-gray-500 py-6">No active sessions</div>';
-        return;
-      }
-      container.innerHTML = sessions.map(session => `
-        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
           <div>
-            <p class="font-medium">${session.device}</p>
-            <p class="text-xs text-gray-500">${session.browser} · ${session.os} · IP: ${session.ip}</p>
-            <p class="text-xs text-gray-400">Last activity: ${new Date(session.last_active).toLocaleString()}</p>
+            <p class="font-semibold capitalize text-gray-900">${acc.platform}</p>
+            <p class="text-xs text-gray-500">${acc.email || acc.username}</p>
+            <p class="text-xs text-gray-400">Connected: ${new Date(acc.connected_at).toLocaleDateString()}</p>
           </div>
-          ${!session.current ? `<button onclick="revokeSession('${session.id}')" class="text-red-600 text-sm">Revoke</button>` : '<span class="text-xs text-green-600">Current session</span>'}
         </div>
-      `).join('');
-    } catch (error) {
-      container.innerHTML = '<div class="text-center text-gray-500 py-6">Error loading sessions</div>';
+        ${!acc.primary ? `<button onclick="disconnectAccount('${acc.platform}')" class="text-red-600 text-sm font-semibold">Disconnect</button>` : '<span class="text-xs font-semibold text-emerald-600">Primary</span>'}
+      </div>
+    `).join('');
+    if (window.lucide) lucide.createIcons();
+  } catch (error) {
+    container.innerHTML = '<div class="text-center text-gray-500 py-6">Error loading accounts</div>';
+  }
+}
+
+async function disconnectAccount(platform) {
+  if (!confirm(`Disconnect ${platform} account?`)) return;
+  showToast('Disconnect feature coming soon', 'info');
+}
+
+async function loadSessions() {
+  const container = document.getElementById('sessions-list');
+  try {
+    const data = await apiRequest('/api/user/sessions');
+    const sessions = data.sessions || [];
+    if (sessions.length === 0) {
+      container.innerHTML = '<div class="text-center text-gray-500 py-6">No active sessions</div>';
+      return;
     }
+    container.innerHTML = sessions.map(session => `
+      <div class="flex items-center justify-between p-4 bg-gray-50 border border-gray-200">
+        <div>
+          <p class="font-semibold text-gray-900">${session.device}</p>
+          <p class="text-xs text-gray-500">${session.browser} · ${session.os} · IP: ${session.ip}</p>
+          <p class="text-xs text-gray-400">Last activity: ${new Date(session.last_active).toLocaleString()}</p>
+        </div>
+        ${!session.current ? `<button onclick="revokeSession('${session.id}')" class="text-red-600 text-sm font-semibold">Revoke</button>` : '<span class="text-xs font-semibold text-emerald-600">Current session</span>'}
+      </div>
+    `).join('');
+  } catch (error) {
+    container.innerHTML = '<div class="text-center text-gray-500 py-6">Error loading sessions</div>';
   }
+}
 
-  async function revokeSession(sessionId) {
-    if (!confirm('Revoke this session? The device will be disconnected.')) return;
-    try {
-      await apiRequest('/api/user/revoke-session', { method: 'POST', body: JSON.stringify({ session_id: sessionId }) });
-      showToast('Session revoked', 'success');
-      loadSessions();
-    } catch (error) { showToast('Error revoking session', 'error'); }
-  }
-
-  async function deleteAccount() {
-    const confirmation = document.getElementById('delete-confirm').value;
-    if (confirmation !== 'DELETE') { showToast('Type "DELETE" to confirm', 'error'); return; }
-    if (!confirm('⚠️ PERMANENT DELETION. All your data will be lost. Confirm?')) return;
-    try {
-      const response = await fetch('/api/user/delete-account', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmation: 'DELETE' })
-      });
-      const data = await response.json();
-      if (data.redirect) window.location.href = data.redirect;
-    } catch (error) { showToast('Error deleting account', 'error'); }
-  }
-
-  function setup2FA() { showToast('2FA setup coming soon', 'info'); }
-
-  // ============================================================
-  // REFRESH ALL PATS
-  // ============================================================
-  function refreshAllPATs() {
-    if (currentUserPlatform === 'github') loadGithubPAT();
-    else if (currentUserPlatform === 'gitlab') loadGitlabPAT();
-    else if (currentUserPlatform === 'bitbucket') loadBitbucketPAT();
-    showToast('Token status refreshed', 'info');
-  }
-
-  // ============================================================
-  // GITHUB TOKEN
-  // ============================================================
-  async function saveGithubTokenManually() {
-    const tokenInput = document.getElementById('github-token-input');
-    const token = tokenInput.value.trim();
-    if (!token) { showToast('Please enter a GitHub token', 'error'); return; }
-    showToast('🔍 Verifying token...', 'info');
-    try {
-      const response = await fetch('/api/user/pat/github', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: token })
-      });
-      const data = await response.json();
-      if (data.success) {
-        showToast('✅ GitHub token saved successfully!', 'success');
-        tokenInput.value = '';
-        await loadGithubPAT();
-      } else { showToast('❌ ' + data.error, 'error'); }
-    } catch (error) { showToast('Error: ' + error.message, 'error'); }
-  }
-
-  async function saveGitlabTokenManually() {
-    const tokenInput = document.getElementById('gitlab-token-input');
-    const token = tokenInput.value.trim();
-    if (!token) { showToast('Please enter a GitLab token', 'error'); return; }
-    showToast('🔍 Verifying token...', 'info');
-    try {
-      const response = await fetch('/api/user/pat/gitlab', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: token })
-      });
-      const data = await response.json();
-      if (data.success) {
-        showToast('✅ GitLab token saved successfully!', 'success');
-        tokenInput.value = '';
-        await loadGitlabPAT();
-      } else { showToast('❌ ' + data.error, 'error'); }
-    } catch (error) { showToast('Error: ' + error.message, 'error'); }
-  }
-
-  async function saveBitbucketTokenManually() {
-    const tokenInput = document.getElementById('bitbucket-token-input');
-    const token = tokenInput.value.trim();
-    if (!token) { showToast('Please enter a Bitbucket App Password', 'error'); return; }
-    showToast('🔍 Verifying token...', 'info');
-    try {
-      const response = await fetch('/api/user/pat/bitbucket', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: token })
-      });
-      const data = await response.json();
-      if (data.success) {
-        showToast('✅ Bitbucket token saved successfully!', 'success');
-        tokenInput.value = '';
-        await loadBitbucketPAT();
-      } else { showToast('❌ ' + data.error, 'error'); }
-    } catch (error) { showToast('Error: ' + error.message, 'error'); }
-  }
-
-  async function loadGithubPAT() {
-    try {
-      const data = await apiRequest('/api/user/pat/github');
-      const statusDiv = document.getElementById('github-pat-status');
-      const deleteBtn = document.getElementById('github-pat-delete');
-      const scopesBadge = document.getElementById('github-scopes-badge');
-      if (data.has_token) {
-        const scopes = data.scopes || '';
-        const hasRepoScope = scopes.includes('repo');
-        if (hasRepoScope) {
-          statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
-          statusDiv.className = 'pat-status pat-status-active';
-          if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ repo scope OK</span>`;
-        } else {
-          statusDiv.innerHTML = '<i data-lucide="alert-triangle"></i> Limited permissions';
-          statusDiv.className = 'pat-status pat-status-warning';
-          if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-missing">⚠️ Missing "repo" scope - cannot create repositories</span>`;
-        }
-        if (deleteBtn) deleteBtn.style.display = 'inline-flex';
-      } else {
-        statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
-        statusDiv.className = 'pat-status pat-status-inactive';
-        if (deleteBtn) deleteBtn.style.display = 'none';
-        if (scopesBadge) scopesBadge.innerHTML = '';
-      }
-      if (window.lucide) lucide.createIcons();
-    } catch (error) { console.error('Error loading GitHub PAT:', error); }
-  }
-
-  async function deleteGithubPAT() {
-    if (!confirm('Delete your GitHub Personal Access Token?\n\nThis will prevent pushing code to GitHub until you add a new token.')) return;
-    try {
-      const response = await fetch('/api/user/pat/github', { method: 'DELETE' });
-      const data = await response.json();
-      if (data.success) {
-        showToast('✅ GitHub PAT deleted', 'success');
-        document.getElementById('github-token-input').value = '';
-        await loadGithubPAT();
-      } else { showToast(data.error || 'Error deleting token', 'error'); }
-    } catch (error) { showToast('Error deleting token', 'error'); }
-  }
-
-  async function loadGitlabPAT() {
-    try {
-      const data = await apiRequest('/api/user/pat/gitlab');
-      const statusDiv = document.getElementById('gitlab-pat-status');
-      const deleteBtn = document.getElementById('gitlab-pat-delete');
-      const scopesBadge = document.getElementById('gitlab-scopes-badge');
-      if (data.has_token) {
-        statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
-        statusDiv.className = 'pat-status pat-status-active';
-        if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ api, write_repository OK</span>`;
-        if (deleteBtn) deleteBtn.style.display = 'inline-flex';
-      } else {
-        statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
-        statusDiv.className = 'pat-status pat-status-inactive';
-        if (deleteBtn) deleteBtn.style.display = 'none';
-        if (scopesBadge) scopesBadge.innerHTML = '';
-      }
-      if (window.lucide) lucide.createIcons();
-    } catch (error) { console.error('Error loading GitLab PAT:', error); }
-  }
-
-  async function deleteGitlabPAT() {
-    if (!confirm('Delete your GitLab Personal Access Token?')) return;
-    try {
-      const response = await fetch('/api/user/pat/gitlab', { method: 'DELETE' });
-      const data = await response.json();
-      if (data.success) {
-        showToast('✅ GitLab PAT deleted', 'success');
-        document.getElementById('gitlab-token-input').value = '';
-        await loadGitlabPAT();
-      } else { showToast(data.error || 'Error deleting token', 'error'); }
-    } catch (error) { showToast('Error deleting token', 'error'); }
-  }
-
-  async function loadBitbucketPAT() {
-    try {
-      const data = await apiRequest('/api/user/pat/bitbucket');
-      const statusDiv = document.getElementById('bitbucket-pat-status');
-      const deleteBtn = document.getElementById('bitbucket-pat-delete');
-      const scopesBadge = document.getElementById('bitbucket-scopes-badge');
-      if (data.has_token) {
-        statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
-        statusDiv.className = 'pat-status pat-status-active';
-        if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ repository:write OK</span>`;
-        if (deleteBtn) deleteBtn.style.display = 'inline-flex';
-      } else {
-        statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
-        statusDiv.className = 'pat-status pat-status-inactive';
-        if (deleteBtn) deleteBtn.style.display = 'none';
-        if (scopesBadge) scopesBadge.innerHTML = '';
-      }
-      if (window.lucide) lucide.createIcons();
-    } catch (error) { console.error('Error loading Bitbucket PAT:', error); }
-  }
-
-  async function deleteBitbucketPAT() {
-    if (!confirm('Delete your Bitbucket App Password?')) return;
-    try {
-      const response = await fetch('/api/user/pat/bitbucket', { method: 'DELETE' });
-      const data = await response.json();
-      if (data.success) {
-        showToast('✅ Bitbucket App Password deleted', 'success');
-        document.getElementById('bitbucket-token-input').value = '';
-        await loadBitbucketPAT();
-      } else { showToast(data.error || 'Error deleting token', 'error'); }
-    } catch (error) { showToast('Error deleting token', 'error'); }
-  }
-
-  // ============================================================
-  // TEMPERATURE SLIDER
-  // ============================================================
-  const temperatureSlider = document.getElementById('temperature');
-  if (temperatureSlider) {
-    temperatureSlider.addEventListener('input', function() {
-      document.getElementById('temperature-value').textContent = this.value;
-    });
-  }
-
-  // ============================================================
-  // INIT
-  // ============================================================
-  window.addEventListener('DOMContentLoaded', () => {
-    loadSidebarUserInfo();
-    loadUserProfile();
-    loadConnectedAccounts();
+async function revokeSession(sessionId) {
+  if (!confirm('Revoke this session? The device will be disconnected.')) return;
+  try {
+    await apiRequest('/api/user/revoke-session', { method: 'POST', body: JSON.stringify({ session_id: sessionId }) });
+    showToast('Session revoked', 'success');
     loadSessions();
-    loadCredits();
-    updateMessageBadge();
-    updateNotificationBadge();
+  } catch (error) { showToast('Error revoking session', 'error'); }
+}
 
-    setInterval(updateMessageBadge, 30000);
-    setInterval(updateNotificationBadge, 30000);
-    setInterval(loadCredits, 30000);
+async function deleteAccount() {
+  const confirmation = document.getElementById('delete-confirm').value;
+  if (confirmation !== 'DELETE') { showToast('Type "DELETE" to confirm', 'error'); return; }
+  if (!confirm('⚠️ PERMANENT DELETION. All your data will be lost. Confirm?')) return;
+  try {
+    const response = await fetch('/api/user/delete-account', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirmation: 'DELETE' })
+    });
+    const data = await response.json();
+    if (data.redirect) window.location.href = data.redirect;
+  } catch (error) { showToast('Error deleting account', 'error'); }
+}
 
-    initLucide();
-    setTimeout(initLucide, 100);
-    setTimeout(initLucide, 300);
+function setup2FA() { showToast('2FA setup coming soon', 'info'); }
+
+// ============================================================
+// PAT FUNCTIONS
+// ============================================================
+function refreshAllPATs() {
+  if (currentUserPlatform === 'github') loadGithubPAT();
+  else if (currentUserPlatform === 'gitlab') loadGitlabPAT();
+  else if (currentUserPlatform === 'bitbucket') loadBitbucketPAT();
+  showToast('Token status refreshed', 'info');
+}
+
+async function saveGithubTokenManually() {
+  const tokenInput = document.getElementById('github-token-input');
+  const token = tokenInput.value.trim();
+  if (!token) { showToast('Please enter a GitHub token', 'error'); return; }
+  showToast('🔍 Verifying token...', 'info');
+  try {
+    const response = await fetch('/api/user/pat/github', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token })
+    });
+    const data = await response.json();
+    if (data.success) {
+      showToast('✅ GitHub token saved successfully!', 'success');
+      tokenInput.value = '';
+      await loadGithubPAT();
+    } else { showToast('❌ ' + data.error, 'error'); }
+  } catch (error) { showToast('Error: ' + error.message, 'error'); }
+}
+
+async function saveGitlabTokenManually() {
+  const tokenInput = document.getElementById('gitlab-token-input');
+  const token = tokenInput.value.trim();
+  if (!token) { showToast('Please enter a GitLab token', 'error'); return; }
+  showToast('🔍 Verifying token...', 'info');
+  try {
+    const response = await fetch('/api/user/pat/gitlab', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token })
+    });
+    const data = await response.json();
+    if (data.success) {
+      showToast('✅ GitLab token saved successfully!', 'success');
+      tokenInput.value = '';
+      await loadGitlabPAT();
+    } else { showToast('❌ ' + data.error, 'error'); }
+  } catch (error) { showToast('Error: ' + error.message, 'error'); }
+}
+
+async function saveBitbucketTokenManually() {
+  const tokenInput = document.getElementById('bitbucket-token-input');
+  const token = tokenInput.value.trim();
+  if (!token) { showToast('Please enter a Bitbucket App Password', 'error'); return; }
+  showToast('🔍 Verifying token...', 'info');
+  try {
+    const response = await fetch('/api/user/pat/bitbucket', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token })
+    });
+    const data = await response.json();
+    if (data.success) {
+      showToast('✅ Bitbucket token saved successfully!', 'success');
+      tokenInput.value = '';
+      await loadBitbucketPAT();
+    } else { showToast('❌ ' + data.error, 'error'); }
+  } catch (error) { showToast('Error: ' + error.message, 'error'); }
+}
+
+async function loadGithubPAT() {
+  try {
+    const data = await apiRequest('/api/user/pat/github');
+    const statusDiv = document.getElementById('github-pat-status');
+    const deleteBtn = document.getElementById('github-pat-delete');
+    const scopesBadge = document.getElementById('github-scopes-badge');
+    if (data.has_token) {
+      const scopes = data.scopes || '';
+      const hasRepoScope = scopes.includes('repo');
+      if (hasRepoScope) {
+        statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
+        statusDiv.className = 'pat-status pat-status-active';
+        if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ repo scope OK</span>`;
+      } else {
+        statusDiv.innerHTML = '<i data-lucide="alert-triangle"></i> Limited permissions';
+        statusDiv.className = 'pat-status pat-status-warning';
+        if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-missing">⚠️ Missing "repo" scope</span>`;
+      }
+      if (deleteBtn) deleteBtn.style.display = 'inline-flex';
+    } else {
+      statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
+      statusDiv.className = 'pat-status pat-status-inactive';
+      if (deleteBtn) deleteBtn.style.display = 'none';
+      if (scopesBadge) scopesBadge.innerHTML = '';
+    }
+    if (window.lucide) lucide.createIcons();
+  } catch (error) { console.error('Error loading GitHub PAT:', error); }
+}
+
+async function deleteGithubPAT() {
+  if (!confirm('Delete your GitHub Personal Access Token?')) return;
+  try {
+    const response = await fetch('/api/user/pat/github', { method: 'DELETE' });
+    const data = await response.json();
+    if (data.success) {
+      showToast('✅ GitHub PAT deleted', 'success');
+      document.getElementById('github-token-input').value = '';
+      await loadGithubPAT();
+    } else { showToast(data.error || 'Error deleting token', 'error'); }
+  } catch (error) { showToast('Error deleting token', 'error'); }
+}
+
+async function loadGitlabPAT() {
+  try {
+    const data = await apiRequest('/api/user/pat/gitlab');
+    const statusDiv = document.getElementById('gitlab-pat-status');
+    const deleteBtn = document.getElementById('gitlab-pat-delete');
+    const scopesBadge = document.getElementById('gitlab-scopes-badge');
+    if (data.has_token) {
+      statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
+      statusDiv.className = 'pat-status pat-status-active';
+      if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ api, write_repository OK</span>`;
+      if (deleteBtn) deleteBtn.style.display = 'inline-flex';
+    } else {
+      statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
+      statusDiv.className = 'pat-status pat-status-inactive';
+      if (deleteBtn) deleteBtn.style.display = 'none';
+      if (scopesBadge) scopesBadge.innerHTML = '';
+    }
+    if (window.lucide) lucide.createIcons();
+  } catch (error) { console.error('Error loading GitLab PAT:', error); }
+}
+
+async function deleteGitlabPAT() {
+  if (!confirm('Delete your GitLab Personal Access Token?')) return;
+  try {
+    const response = await fetch('/api/user/pat/gitlab', { method: 'DELETE' });
+    const data = await response.json();
+    if (data.success) {
+      showToast('✅ GitLab PAT deleted', 'success');
+      document.getElementById('gitlab-token-input').value = '';
+      await loadGitlabPAT();
+    } else { showToast(data.error || 'Error deleting token', 'error'); }
+  } catch (error) { showToast('Error deleting token', 'error'); }
+}
+
+async function loadBitbucketPAT() {
+  try {
+    const data = await apiRequest('/api/user/pat/bitbucket');
+    const statusDiv = document.getElementById('bitbucket-pat-status');
+    const deleteBtn = document.getElementById('bitbucket-pat-delete');
+    const scopesBadge = document.getElementById('bitbucket-scopes-badge');
+    if (data.has_token) {
+      statusDiv.innerHTML = '<i data-lucide="check-circle"></i> Configured ✓';
+      statusDiv.className = 'pat-status pat-status-active';
+      if (scopesBadge) scopesBadge.innerHTML = `<span class="scope-badge scope-badge-ok">✅ repository:write OK</span>`;
+      if (deleteBtn) deleteBtn.style.display = 'inline-flex';
+    } else {
+      statusDiv.innerHTML = '<i data-lucide="circle"></i> Not configured';
+      statusDiv.className = 'pat-status pat-status-inactive';
+      if (deleteBtn) deleteBtn.style.display = 'none';
+      if (scopesBadge) scopesBadge.innerHTML = '';
+    }
+    if (window.lucide) lucide.createIcons();
+  } catch (error) { console.error('Error loading Bitbucket PAT:', error); }
+}
+
+async function deleteBitbucketPAT() {
+  if (!confirm('Delete your Bitbucket App Password?')) return;
+  try {
+    const response = await fetch('/api/user/pat/bitbucket', { method: 'DELETE' });
+    const data = await response.json();
+    if (data.success) {
+      showToast('✅ Bitbucket App Password deleted', 'success');
+      document.getElementById('bitbucket-token-input').value = '';
+      await loadBitbucketPAT();
+    } else { showToast(data.error || 'Error deleting token', 'error'); }
+  } catch (error) { showToast('Error deleting token', 'error'); }
+}
+
+// ============================================================
+// TEMPERATURE SLIDER
+// ============================================================
+const temperatureSlider = document.getElementById('temperature');
+if (temperatureSlider) {
+  temperatureSlider.addEventListener('input', function() {
+    document.getElementById('temperature-value').textContent = this.value;
   });
+}
 
-  const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
-  observer.observe(document.body, { childList: true, subtree: true });
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+  loadSidebarUserInfo();
+  loadUserProfile();
+  loadConnectedAccounts();
+  loadSessions();
+  loadCredits();
+  updateMessageBadge();
+  updateNotificationBadge();
+
+  setInterval(updateMessageBadge, 30000);
+  setInterval(updateNotificationBadge, 30000);
+  setInterval(loadCredits, 30000);
+
+  initLucide();
+  setTimeout(initLucide, 100);
+  setTimeout(initLucide, 300);
+});
+
+const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
+observer.observe(document.body, { childList: true, subtree: true });
 </script>
 
 </body>
