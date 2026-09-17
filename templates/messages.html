@@ -70,13 +70,12 @@
         .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
 
         /* ============================================================
-           SIDEBAR TRANSITION (identique au dashboard)
+           SIDEBAR TRANSITION
         ============================================================ */
         .sidebar-transition {
             transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
         }
 
-        /* Hubs du sidebar */
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
             display: flex;
@@ -288,7 +287,32 @@
         .messages-btn .message-badge.hidden { display: none; }
 
         /* ============================================================
-           MESSENGER LAYOUT - STYLE FACEBOOK
+           TOP NAV BACK BTN
+        ============================================================ */
+        .top-nav-back-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #4b5563;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .top-nav-back-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+            color: #0a66c2;
+        }
+        .top-nav-back-btn.visible {
+            display: flex;
+        }
+
+        /* ============================================================
+           MESSENGER LAYOUT
         ============================================================ */
         .messenger-container {
             display: flex;
@@ -297,7 +321,6 @@
             background: transparent;
         }
 
-        /* LEFT PANEL - Conversation list */
         .conversation-panel {
             display: flex;
             flex-direction: column;
@@ -315,11 +338,10 @@
             flex-shrink: 0;
         }
 
-        .conversation-panel-title {
-            font-size: 1.5rem;
-            font-weight: 800;
-            color: #0f172a;
-            letter-spacing: -0.02em;
+        .conversation-panel-top {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
             margin-bottom: 0.75rem;
         }
 
@@ -490,14 +512,6 @@
             white-space: nowrap;
         }
 
-        .unread-dot {
-            width: 12px;
-            height: 12px;
-            background: #0a66c2;
-            border-radius: 50%;
-            box-shadow: 0 0 0 3px rgba(10, 102, 194, 0.15);
-        }
-
         .unread-count-badge {
             background: #0a66c2;
             color: white;
@@ -607,7 +621,7 @@
             border-radius: 50%;
         }
 
-        /* Chat messages area */
+        /* Chat messages */
         .chat-messages {
             flex: 1;
             overflow-y: auto;
@@ -704,11 +718,11 @@
 
         .chat-input-wrapper {
             display: flex;
-            align-items: flex-end;
+            align-items: center;
             gap: 0.5rem;
             background: #f1f5f9;
             border-radius: 24px;
-            padding: 0.375rem 0.375rem 0.375rem 1rem;
+            padding: 0.375rem 0.375rem 0.375rem 0.75rem;
             border: 1px solid transparent;
             transition: all 0.2s;
         }
@@ -743,8 +757,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 40px;
-            height: 40px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
             border: none;
             background: transparent;
@@ -759,20 +773,29 @@
             color: #0a66c2;
         }
 
-        .chat-send-btn {
+        .chat-send-btn-inside {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
             background: linear-gradient(135deg, #0a66c2, #0066cc);
             color: white;
-            box-shadow: 0 4px 12px rgba(10, 102, 194, 0.3);
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(10, 102, 194, 0.3);
         }
 
-        .chat-send-btn:hover {
+        .chat-send-btn-inside:hover {
             background: linear-gradient(135deg, #004182, #0055aa);
-            color: white;
-            transform: scale(1.05);
-            box-shadow: 0 6px 16px rgba(10, 102, 194, 0.4);
+            transform: scale(1.08);
+            box-shadow: 0 4px 12px rgba(10, 102, 194, 0.4);
         }
 
-        .chat-send-btn:disabled {
+        .chat-send-btn-inside:disabled {
             background: #cbd5e1;
             color: #94a3b8;
             box-shadow: none;
@@ -821,25 +844,271 @@
             max-width: 300px;
         }
 
-        /* New chat button in header */
-        .new-chat-btn {
+        /* ============================================================
+           FLOATING ACTION BUTTON (+)
+        ============================================================ */
+        #newChatFab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: linear-gradient(135deg, #0a66c2, #0066cc);
+            color: white;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
+            box-shadow: 0 6px 20px rgba(10, 102, 194, 0.4);
+            z-index: 30;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+        #newChatFab:hover {
+            transform: scale(1.08);
+            box-shadow: 0 8px 28px rgba(10, 102, 194, 0.5);
+            background: linear-gradient(135deg, #004182, #0055aa);
+        }
+        #newChatFab:active {
+            transform: scale(0.95);
+        }
+        #newChatFab i {
+            width: 28px;
+            height: 28px;
+        }
+
+        @media (max-width: 768px) {
+            #newChatFab {
+                bottom: 80px;
+                right: 16px;
+                width: 56px;
+                height: 56px;
+            }
+            #newChatFab i {
+                width: 24px;
+                height: 24px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #newChatFab {
+                bottom: 72px;
+                right: 12px;
+                width: 52px;
+                height: 52px;
+            }
+            #newChatFab i {
+                width: 20px;
+                height: 20px;
+            }
+        }
+
+        /* ============================================================
+           🆕 CARTE PROFIL UTILISATEUR (bordure carrée)
+        ============================================================ */
+        .user-profile-card {
+            position: fixed;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px -12px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.05);
+            width: 320px;
+            z-index: 90;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px) scale(0.96);
+            transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+
+        .user-profile-card.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        .user-profile-card-header {
             background: linear-gradient(135deg, #0a66c2, #0066cc);
+            padding: 1.5rem 1.5rem 3rem 1.5rem;
+            position: relative;
+        }
+
+        .user-profile-card-close {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            cursor: pointer;
             color: white;
+            transition: all 0.2s;
+        }
+
+        .user-profile-card-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+
+        .user-profile-card-avatar-wrapper {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            margin: 0 auto;
+            margin-bottom: -48px;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #e2e8f0;
+            border: 4px solid white;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            z-index: 2;
+        }
+
+        .user-profile-card-avatar-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .user-profile-card-avatar-wrapper .avatar-fallback {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #64748b, #475569);
+            color: white;
+            font-weight: 700;
+            font-size: 32px;
+        }
+
+        .user-profile-card-status-dot {
+            position: absolute;
+            bottom: 6px;
+            right: 6px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 3px solid white;
+            z-index: 3;
+        }
+
+        .user-profile-card-body {
+            padding: 3.5rem 1.5rem 1.5rem 1.5rem;
+            text-align: center;
+        }
+
+        .user-profile-card-name {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 0.25rem;
+            word-break: break-word;
+        }
+
+        .user-profile-card-username {
+            font-size: 0.8125rem;
+            color: #64748b;
+            margin-bottom: 0.75rem;
+        }
+
+        .user-profile-card-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.25rem 0.75rem;
+            background: #ecfdf5;
+            color: #059669;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .user-profile-card-status.offline {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+
+        .user-profile-card-status .status-pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        .user-profile-card-status.offline .status-pulse {
+            background: #94a3b8;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .user-profile-card-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .user-profile-card-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.625rem 1rem;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            font-weight: 600;
             border: none;
             cursor: pointer;
             transition: all 0.2s;
-            box-shadow: 0 4px 12px rgba(10, 102, 194, 0.3);
+            text-decoration: none;
+            font-family: inherit;
         }
 
-        .new-chat-btn:hover {
-            transform: scale(1.08);
-            box-shadow: 0 6px 16px rgba(10, 102, 194, 0.4);
+        .user-profile-card-btn-primary {
+            background: linear-gradient(135deg, #0a66c2, #0066cc);
+            color: white;
+            box-shadow: 0 4px 12px rgba(10, 102, 194, 0.25);
+        }
+
+        .user-profile-card-btn-primary:hover {
+            background: linear-gradient(135deg, #004182, #0055aa);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(10, 102, 194, 0.35);
+        }
+
+        .user-profile-card-btn-secondary {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .user-profile-card-btn-secondary:hover {
+            background: #e2e8f0;
+            transform: translateY(-1px);
+        }
+
+        /* Overlay invisible pour capter le clic extérieur */
+        .user-profile-card-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 85;
+            display: none;
+        }
+
+        .user-profile-card-overlay.show {
+            display: block;
         }
 
         /* ============================================================
@@ -1067,7 +1336,7 @@
         }
 
         /* ============================================================
-           BOTTOM NAV (mobile uniquement)
+           BOTTOM NAV (mobile)
         ============================================================ */
         .bottom-nav {
             position: fixed;
@@ -1166,17 +1435,18 @@
 
             .chat-input-container {
                 padding: 0.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
-                margin-bottom: 56px; /* au-dessus de la bottom nav */
+                margin-bottom: 56px;
+            }
+
+            .user-profile-card {
+                width: calc(100% - 2rem);
+                max-width: 320px;
             }
         }
 
         @media (max-width: 480px) {
             .conversation-panel-header {
                 padding: 0.875rem 1rem 0.625rem;
-            }
-
-            .conversation-panel-title {
-                font-size: 1.25rem;
             }
 
             .conversation-item {
@@ -1200,17 +1470,7 @@
             }
         }
 
-        .back-btn-nav {
-            display: none;
-        }
-
-        @media (max-width: 768px) {
-            .back-btn-nav {
-                display: flex;
-            }
-        }
-
-        /* Back button in chat header (mobile) */
+        /* Chat back button (mobile only) */
         .chat-back-btn {
             display: none;
             align-items: center;
@@ -1241,7 +1501,7 @@
 <body class="h-dvh flex overflow-hidden">
 
     <!-- ============================================================
-         OVERLAY MOBILE (sans flou)
+         OVERLAY MOBILE
     ============================================================ -->
     <div onclick="closeSidebar()" 
          class="fixed inset-0 bg-black/20 z-30 lg:hidden transition-opacity duration-300" 
@@ -1250,13 +1510,12 @@
     </div>
 
     <!-- ============================================================
-         SIDEBAR GAUCHE (identique au dashboard)
+         SIDEBAR GAUCHE
     ============================================================ -->
     <aside 
         id="sidebar"
         class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
     >
-        <!-- En-tête du sidebar -->
         <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
@@ -1267,7 +1526,6 @@
             </button>
         </div>
 
-        <!-- Informations utilisateur -->
         <div class="px-4 mb-4 min-w-[320px]">
             <div class="sidebar-user">
                 <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
@@ -1279,10 +1537,8 @@
             </div>
         </div>
 
-        <!-- Contenu du sidebar avec hubs -->
         <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
             
-            <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
@@ -1298,7 +1554,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Profile -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
@@ -1313,7 +1568,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Jobs -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
@@ -1327,7 +1581,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Messages -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
@@ -1340,7 +1593,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Settings -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
@@ -1355,7 +1607,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Support -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
@@ -1371,7 +1622,6 @@
 
         </div>
 
-        <!-- Pied de page du sidebar -->
         <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
             <a href="/auth/logout" class="sidebar-link">
                 <i data-lucide="log-out"></i>
@@ -1385,32 +1635,32 @@
     ============================================================ -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
         
-        <!-- TOP NAVBAR (identique au dashboard) -->
+        <!-- TOP NAVBAR -->
         <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
-                <!-- Left side: Menu + Logo -->
                 <div class="flex items-center gap-2">
                     <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Toggle sidebar">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
+
+                    <button id="topNavBackBtn" class="top-nav-back-btn" onclick="closeMobileChat()" title="Back to conversations">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+
                     <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
-                    <span class="hidden sm:inline font-bold text-gray-900 text-lg ml-2">Messages</span>
+                    <span id="topNavTitle" class="hidden sm:inline font-bold text-gray-900 text-lg ml-2">Messages</span>
                 </div>
 
-                <!-- Right side: Search + Messages + Notifications -->
                 <div class="flex items-center space-x-2">
-                    <!-- Search -->
                     <button onclick="window.location.href='/search_profile'" class="p-2 hover:bg-gray-100 rounded-full transition-colors" title="Search profiles">
                         <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
                     </button>
 
-                    <!-- Messages (current page) -->
                     <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
                         <i data-lucide="message-circle" class="w-5 h-5"></i>
                         <span id="nav-msg-badge" class="message-badge hidden">0</span>
                     </a>
 
-                    <!-- Notifications -->
                     <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
                         <i data-lucide="bell" class="w-5 h-5"></i>
                         <span id="notification-count" class="notification-badge hidden">0</span>
@@ -1425,23 +1675,16 @@
         <div class="flex-1 overflow-hidden">
             <div class="messenger-container h-full">
 
-                <!-- LEFT PANEL: Conversation List -->
+                <!-- LEFT PANEL -->
                 <div class="conversation-panel" id="conversationPanel">
-                    <!-- Header -->
                     <div class="conversation-panel-header">
-                        <div class="flex items-center justify-between">
-                            <h1 class="conversation-panel-title">Chats</h1>
-                            <button class="new-chat-btn" onclick="openNewChatModal()" title="New message">
-                                <i data-lucide="plus" class="w-5 h-5"></i>
-                            </button>
-                        </div>
-                        <div class="conversation-search mt-3">
+                        <div class="conversation-panel-top"></div>
+                        <div class="conversation-search">
                             <i data-lucide="search" class="conversation-search-icon"></i>
                             <input type="text" id="conversationSearchInput" placeholder="Search conversations..." autocomplete="off">
                         </div>
                     </div>
 
-                    <!-- Conversation List -->
                     <div class="conversation-list" id="contactList">
                         <div class="flex items-center justify-center h-full text-gray-400 text-sm">
                             <i data-lucide="loader-circle" class="w-4 h-4 mr-2 animate-spin"></i> Loading...
@@ -1449,37 +1692,31 @@
                     </div>
                 </div>
 
-                <!-- RIGHT PANEL: Chat -->
+                <!-- RIGHT PANEL -->
                 <div class="chat-panel" id="chatPanel">
-                    <!-- Empty state -->
                     <div class="chat-empty-state" id="chatEmptyState">
                         <div class="chat-empty-state-icon">
                             <i data-lucide="message-circle"></i>
                         </div>
                         <h2 class="chat-empty-state-title">Your Messages</h2>
                         <p class="chat-empty-state-text">Select a conversation from the list or start a new one to begin chatting.</p>
-                        <button onclick="openNewChatModal()" class="new-chat-btn mt-4" style="width: auto; padding: 0 1.25rem; border-radius: 9999px; height: 40px; display: flex; gap: 0.5rem; align-items: center;">
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span class="text-sm font-semibold">New Message</span>
-                        </button>
                     </div>
 
-                    <!-- Active chat (hidden by default) -->
                     <div class="flex flex-col h-full" id="activeChat" style="display:none;">
-                        <!-- Chat Header -->
                         <div class="chat-panel-header">
                             <div class="chat-panel-header-left">
                                 <button class="chat-back-btn" onclick="closeMobileChat()" title="Back">
                                     <i data-lucide="arrow-left" class="w-5 h-5"></i>
                                 </button>
-                                <div class="chat-panel-avatar" onclick="openChatUserProfile()">
+                                <!-- 🆕 Zone cliquable pour ouvrir la carte profil -->
+                                <div class="chat-panel-avatar" id="chatAvatarTrigger" onclick="toggleUserProfileCard(event)">
                                     <div class="chat-panel-avatar-img" id="chat-avatar-wrapper">
                                         <img id="chat-avatar-img" src="" alt="Avatar" style="display:none;">
                                         <div id="chat-avatar-fallback" class="avatar-fallback">?</div>
                                     </div>
                                     <span class="status-dot status-offline" id="chatStatusDot"></span>
                                 </div>
-                                <div class="chat-panel-user-info" onclick="openChatUserProfile()">
+                                <div class="chat-panel-user-info" id="chatUserInfoTrigger" onclick="toggleUserProfileCard(event)">
                                     <div class="chat-panel-user-name" id="chatName">Select a conversation</div>
                                     <div class="chat-panel-user-status" id="chatStatus">
                                         <span class="status-dot-inline status-offline"></span> Offline
@@ -1499,10 +1736,8 @@
                             </div>
                         </div>
 
-                        <!-- Messages -->
                         <div class="chat-messages custom-scrollbar" id="messageContainer"></div>
 
-                        <!-- Input -->
                         <div class="chat-input-container">
                             <div class="chat-input-wrapper">
                                 <input type="file" id="fileImport" class="hidden">
@@ -1513,7 +1748,7 @@
                                 <button class="chat-input-btn" title="Emoji" onclick="insertEmoji()">
                                     <i data-lucide="smile" class="w-5 h-5"></i>
                                 </button>
-                                <button class="chat-input-btn chat-send-btn" id="sendBtn" title="Send" disabled>
+                                <button class="chat-send-btn-inside" id="sendBtn" title="Send" disabled>
                                     <i data-lucide="send" class="w-4 h-4"></i>
                                 </button>
                             </div>
@@ -1523,9 +1758,7 @@
             </div>
         </div>
 
-        <!-- ============================================================
-             BOTTOM NAV (mobile)
-        ============================================================ -->
+        <!-- BOTTOM NAV -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
             <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
             <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
@@ -1533,6 +1766,52 @@
             <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
         </nav>
     </main>
+
+    <!-- ============================================================
+         BOUTON + FLOATING
+    ============================================================ -->
+    <button id="newChatFab" onclick="openNewChatModal()" title="New Message">
+        <i data-lucide="plus"></i>
+    </button>
+
+    <!-- ============================================================
+         🆕 CARTE PROFIL UTILISATEUR
+    ============================================================ -->
+    <div class="user-profile-card-overlay" id="userProfileCardOverlay" onclick="closeUserProfileCard()"></div>
+    <div class="user-profile-card" id="userProfileCard">
+        <div class="user-profile-card-header">
+            <button class="user-profile-card-close" onclick="closeUserProfileCard()" title="Close">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="user-profile-card-avatar-wrapper" id="cardAvatarWrapper">
+            <img id="cardAvatarImg" src="" alt="Avatar" style="display:none;">
+            <div id="cardAvatarFallback" class="avatar-fallback">?</div>
+            <span class="user-profile-card-status-dot status-offline" id="cardStatusDot"></span>
+        </div>
+
+        <div class="user-profile-card-body">
+            <div class="user-profile-card-name" id="cardName">Unknown User</div>
+            <div class="user-profile-card-username" id="cardUsername">@unknown</div>
+
+            <div class="user-profile-card-status" id="cardStatusBadge">
+                <span class="status-pulse"></span>
+                <span id="cardStatusText">Active now</span>
+            </div>
+
+            <div class="user-profile-card-actions">
+                <button class="user-profile-card-btn user-profile-card-btn-primary" onclick="goToFullProfile()">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                    <span>View Full Profile</span>
+                </button>
+                <button class="user-profile-card-btn user-profile-card-btn-secondary" onclick="closeUserProfileCard()">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                    <span>Close</span>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- ============================================================
          MODAL: NEW CHAT
@@ -1561,9 +1840,7 @@
         </div>
     </div>
 
-    <!-- ============================================================
-         LOADING OVERLAY
-    ============================================================ -->
+    <!-- LOADING OVERLAY -->
     <div id="loadingOverlay">
         <div class="loading-content">
             <i data-lucide="loader-circle" class="w-6 h-6 text-[#0a66c2] animate-spin"></i>
@@ -1602,6 +1879,19 @@
             const modalUserResults = document.getElementById('modalUserResults');
             const loadingOverlay = document.getElementById('loadingOverlay');
             const sidebarOverlay = document.getElementById('sidebarOverlayMobile');
+            const topNavBackBtn = document.getElementById('topNavBackBtn');
+            const topNavTitle = document.getElementById('topNavTitle');
+
+            // 🆕 User profile card refs
+            const userProfileCard = document.getElementById('userProfileCard');
+            const userProfileCardOverlay = document.getElementById('userProfileCardOverlay');
+            const cardAvatarImg = document.getElementById('cardAvatarImg');
+            const cardAvatarFallback = document.getElementById('cardAvatarFallback');
+            const cardStatusDot = document.getElementById('cardStatusDot');
+            const cardName = document.getElementById('cardName');
+            const cardUsername = document.getElementById('cardUsername');
+            const cardStatusBadge = document.getElementById('cardStatusBadge');
+            const cardStatusText = document.getElementById('cardStatusText');
 
             // ============================================================
             // STATE
@@ -1614,8 +1904,7 @@
             let modalSearchTimeout = null;
             let pollingInterval = null;
             let isMobile = window.innerWidth <= 768;
-            let isChatOpen = false;
-            let sidebarOpen = false;
+            let isUserCardOpen = false;
 
             // ============================================================
             // LUCIDE INIT
@@ -1631,50 +1920,157 @@
             // ============================================================
             // SIDEBAR
             // ============================================================
-            function toggleSidebar() {
+            window.toggleSidebar = function() {
                 const sidebar = document.getElementById('sidebar');
-                sidebarOpen = !sidebarOpen;
-
-                if (sidebarOpen) {
-                    sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-                    sidebar.classList.add('w-80', 'translate-x-0');
-                    if (window.innerWidth < 1024 && sidebarOverlay) {
-                        sidebarOverlay.style.display = 'block';
-                    }
-                } else {
+                const overlay = document.getElementById('sidebarOverlayMobile');
+                const isOpen = sidebar.classList.contains('w-80');
+                if (isOpen) {
                     sidebar.classList.remove('w-80', 'translate-x-0');
                     sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-                    if (sidebarOverlay) {
-                        sidebarOverlay.style.display = 'none';
-                    }
+                    if (overlay) overlay.style.display = 'none';
+                } else {
+                    sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                    sidebar.classList.add('w-80', 'translate-x-0');
+                    if (window.innerWidth < 1024 && overlay) overlay.style.display = 'block';
                 }
                 setTimeout(reinitLucide, 100);
-            }
+            };
 
-            function closeSidebar() {
+            window.closeSidebar = function() {
                 const sidebar = document.getElementById('sidebar');
-                sidebarOpen = false;
+                const overlay = document.getElementById('sidebarOverlayMobile');
                 sidebar.classList.remove('w-80', 'translate-x-0');
                 sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-                if (sidebarOverlay) {
-                    sidebarOverlay.style.display = 'none';
-                }
-            }
+                if (overlay) overlay.style.display = 'none';
+            };
 
-            function toggleHub(header) {
+            window.toggleHub = function(header) {
                 const body = header.nextElementSibling;
                 const chevron = header.querySelector('.hub-chevron');
                 if (body) {
                     body.classList.toggle('open');
                     if (chevron) chevron.classList.toggle('open');
                 }
-            }
+            };
 
             document.addEventListener('keydown', e => {
                 if (e.key === 'Escape') {
-                    closeSidebar();
-                    if (newChatModal.classList.contains('open')) closeNewChatModal();
+                    if (isUserCardOpen) {
+                        closeUserProfileCard();
+                    } else if (newChatModal.classList.contains('open')) {
+                        window.closeNewChatModal();
+                    } else {
+                        window.closeSidebar();
+                    }
                 }
+            });
+
+            // ============================================================
+            // 🆕 USER PROFILE CARD
+            // ============================================================
+            window.toggleUserProfileCard = function(event) {
+                if (event) event.stopPropagation();
+                if (isUserCardOpen) {
+                    closeUserProfileCard();
+                } else {
+                    openUserProfileCard();
+                }
+            };
+
+            function openUserProfileCard() {
+                if (!currentOtherUser) return;
+
+                // Populate card
+                const user = currentOtherUser;
+                const name = user.name || user.username || 'Unknown User';
+                const username = user.username ? '@' + user.username : '@unknown';
+
+                cardName.textContent = name;
+                cardUsername.textContent = username;
+
+                // Avatar
+                if (user.id) {
+                    loadAvatar(user.id, cardAvatarImg, cardAvatarFallback, name);
+                } else {
+                    cardAvatarImg.style.display = 'none';
+                    cardAvatarFallback.style.display = 'flex';
+                    cardAvatarFallback.textContent = name[0].toUpperCase();
+                }
+
+                // Status
+                cardStatusDot.className = 'user-profile-card-status-dot status-online';
+                cardStatusBadge.classList.remove('offline');
+                cardStatusText.textContent = 'Active now';
+
+                // Position the card near the trigger
+                positionUserProfileCard();
+
+                // Show
+                userProfileCard.classList.add('show');
+                userProfileCardOverlay.classList.add('show');
+                isUserCardOpen = true;
+
+                setTimeout(reinitLucide, 50);
+            }
+
+            function positionUserProfileCard() {
+                const trigger = document.getElementById('chatAvatarTrigger');
+                if (!trigger) return;
+
+                const rect = trigger.getBoundingClientRect();
+                const cardWidth = 320;
+                const cardHeight = 400;
+
+                // Default: below the trigger, aligned to the left
+                let left = rect.left;
+                let top = rect.bottom + 12;
+
+                // Adjust if it would go off the right edge
+                if (left + cardWidth > window.innerWidth - 16) {
+                    left = window.innerWidth - cardWidth - 16;
+                }
+
+                // Adjust if it would go off the left edge
+                if (left < 16) {
+                    left = 16;
+                }
+
+                // Adjust if it would go off the bottom edge
+                if (top + cardHeight > window.innerHeight - 16) {
+                    top = rect.top - cardHeight - 12;
+                }
+
+                // Adjust if it would go off the top edge
+                if (top < 16) {
+                    top = 16;
+                }
+
+                userProfileCard.style.left = left + 'px';
+                userProfileCard.style.top = top + 'px';
+                userProfileCard.style.right = 'auto';
+                userProfileCard.style.bottom = 'auto';
+            }
+
+            window.closeUserProfileCard = function() {
+                userProfileCard.classList.remove('show');
+                userProfileCardOverlay.classList.remove('show');
+                isUserCardOpen = false;
+            };
+
+            window.goToFullProfile = function() {
+                if (currentOtherUser && currentOtherUser.id) {
+                    window.location.href = `/profile/${currentOtherUser.id}`;
+                }
+            };
+
+            // Close card when scrolling the messages
+            messageContainer.addEventListener('scroll', () => {
+                if (isUserCardOpen) closeUserProfileCard();
+            }, { passive: true });
+
+            // Reposition on resize
+            window.addEventListener('resize', () => {
+                if (isUserCardOpen) positionUserProfileCard();
             });
 
             // ============================================================
@@ -1768,7 +2164,7 @@
                         <div class="p-8 text-center text-gray-400 text-sm">
                             <i data-lucide="${isSearch ? 'search-x' : 'inbox'}" class="w-10 h-10 block mx-auto mb-3 text-gray-300"></i>
                             <p class="font-medium text-gray-600 mb-1">${isSearch ? 'No results found' : 'No conversations yet'}</p>
-                            <p class="text-xs">${isSearch ? 'Try a different search term' : 'Start a new chat by clicking the + button'}</p>
+                            <p class="text-xs">${isSearch ? 'Try a different search term' : 'Start a new chat with the + button'}</p>
                         </div>
                     `;
                     setTimeout(initLucide, 50);
@@ -1840,11 +2236,16 @@
                 currentConversationUuid = uuid;
                 currentOtherUser = conv.other_user;
 
+                // Close any open user card from previous chat
+                if (isUserCardOpen) closeUserProfileCard();
+
                 updateChatHeader(conv);
                 
-                // Show active chat, hide empty state
                 chatEmptyState.style.display = 'none';
                 activeChat.style.display = 'flex';
+
+                topNavBackBtn.classList.add('visible');
+                if (topNavTitle) topNavTitle.textContent = 'Chat';
 
                 await markConversationAsRead(uuid);
                 await loadMessages(uuid);
@@ -1853,10 +2254,8 @@
                 sendBtn.disabled = false;
                 messageInput.focus();
 
-                // Re-render list to show active
                 renderConversationList();
 
-                // Mobile: hide conversation panel
                 if (isMobile) {
                     conversationPanel.classList.add('hide-mobile');
                     chatPanel.classList.add('active-mobile');
@@ -1880,11 +2279,27 @@
                 setTimeout(initLucide, 50);
             }
 
-            function openChatUserProfile() {
-                if (currentOtherUser && currentOtherUser.id) {
-                    window.location.href = `/profile/${currentOtherUser.id}`;
-                }
-            }
+            // ============================================================
+            // CLOSE CHAT
+            // ============================================================
+            window.closeMobileChat = function() {
+                conversationPanel.classList.remove('hide-mobile');
+                chatPanel.classList.remove('active-mobile');
+                currentConversationUuid = null;
+                currentOtherUser = null;
+                messageInput.disabled = true;
+                sendBtn.disabled = true;
+                chatEmptyState.style.display = 'flex';
+                activeChat.style.display = 'none';
+                
+                topNavBackBtn.classList.remove('visible');
+                if (topNavTitle) topNavTitle.textContent = 'Messages';
+
+                if (isUserCardOpen) closeUserProfileCard();
+
+                renderConversationList();
+                setTimeout(reinitLucide, 50);
+            };
 
             // ============================================================
             // LOAD MESSAGES
@@ -2053,7 +2468,7 @@
                         if (conv) {
                             selectConversation(conv.uuid);
                         }
-                        closeNewChatModal();
+                        window.closeNewChatModal();
                         return data;
                     }
                 } catch (error) {
@@ -2139,7 +2554,7 @@
             // ============================================================
             // MODAL CONTROLS
             // ============================================================
-            function openNewChatModal() {
+            window.openNewChatModal = function() {
                 newChatModal.classList.add('open');
                 modalSearchInput.value = '';
                 modalUserResults.innerHTML = `
@@ -2153,11 +2568,11 @@
                     modalSearchInput.focus();
                     initLucide();
                 }, 100);
-            }
+            };
 
-            function closeNewChatModal() {
+            window.closeNewChatModal = function() {
                 newChatModal.classList.remove('open');
-            }
+            };
 
             // ============================================================
             // POLLING
@@ -2239,24 +2654,12 @@
                 return div.innerHTML;
             }
 
-            function closeMobileChat() {
-                conversationPanel.classList.remove('hide-mobile');
-                chatPanel.classList.remove('active-mobile');
-                currentConversationUuid = null;
-                currentOtherUser = null;
-                messageInput.disabled = true;
-                sendBtn.disabled = true;
-                chatEmptyState.style.display = 'flex';
-                activeChat.style.display = 'none';
-                renderConversationList();
-            }
-
-            function insertEmoji() {
+            window.insertEmoji = function() {
                 const emojis = ['😀', '😂', '❤️', '👍', '🎉', '🔥', '😊', '🙏', '💯', '✨'];
                 const emoji = emojis[Math.floor(Math.random() * emojis.length)];
                 messageInput.value += emoji;
                 messageInput.focus();
-            }
+            };
 
             // ============================================================
             // SIDEBAR USER INFO
@@ -2372,71 +2775,6 @@
             init();
 
         })();
-    </script>
-
-    <!-- Exposer les fonctions au scope global pour les onclick -->
-    <script>
-        window.toggleSidebar = function() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlayMobile');
-            const isOpen = sidebar.classList.contains('w-80');
-            if (isOpen) {
-                sidebar.classList.remove('w-80', 'translate-x-0');
-                sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-                if (overlay) overlay.style.display = 'none';
-            } else {
-                sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-                sidebar.classList.add('w-80', 'translate-x-0');
-                if (window.innerWidth < 1024 && overlay) overlay.style.display = 'block';
-            }
-            setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 100);
-        };
-
-        window.closeSidebar = function() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlayMobile');
-            sidebar.classList.remove('w-80', 'translate-x-0');
-            sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-            if (overlay) overlay.style.display = 'none';
-        };
-
-        window.toggleHub = function(header) {
-            const body = header.nextElementSibling;
-            const chevron = header.querySelector('.hub-chevron');
-            if (body) {
-                body.classList.toggle('open');
-                if (chevron) chevron.classList.toggle('open');
-            }
-        };
-
-        window.openNewChatModal = function() {
-            const modal = document.getElementById('newChatModal');
-            modal.classList.add('open');
-            document.getElementById('modalSearchInput').value = '';
-            document.getElementById('modalUserResults').innerHTML = `
-                <div class="p-8 text-center text-gray-400 text-sm">
-                    <i data-lucide="users" class="w-10 h-10 mx-auto mb-3 text-gray-300"></i>
-                    <p class="font-medium text-gray-600 mb-1">Find people to chat with</p>
-                    <p class="text-xs">Type at least 2 characters to search</p>
-                </div>
-            `;
-            setTimeout(() => {
-                document.getElementById('modalSearchInput').focus();
-                if (window.lucide) lucide.createIcons();
-            }, 100);
-        };
-
-        window.closeNewChatModal = function() {
-            document.getElementById('newChatModal').classList.remove('open');
-        };
-
-        window.openChatUserProfile = function() {
-            const state = window.__dm;
-            if (state && state.conversations) {
-                const conv = state.conversations.find(c => c.uuid === state.currentConversationUuid);
-                // Fallback via global
-            }
-        };
     </script>
 
 </body>
