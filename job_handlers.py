@@ -23,6 +23,19 @@ from sqlalchemy import or_, and_, func, desc, asc
 import traceback
 import json
 
+# ============================================================
+# 🆕 IMPORTS POUR LA GESTION DES MÉDIAS
+# ============================================================
+import base64
+import os
+from werkzeug.utils import secure_filename
+
+# Limites de taille
+MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
+ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
+MAX_MEDIA_PER_JOB = 20
+
+from models import db, User, JobOffer, JobApplication, Notification, DirectMessage, DirectConversation, JobMedia
 from models import db, User, JobOffer, JobApplication, Notification, DirectMessage, DirectConversation
 from notification_handlers import create_notification, create_direct_message_notification
 
@@ -1246,3 +1259,320 @@ def get_salary_currency_options() -> List[Dict[str, str]]:
         {'value': 'MAD', 'label': 'DH MAD'},
         {'value': 'XOF', 'label': 'CFA XOF'}
     ]
+
+# ============================================================
+# 🆕🆕🆕 FONCTIONS DE GESTION DES MÉDIAS (MINI-SITE)
+# ============================================================
+
+def upload_job_media(
+    job_id: int,
+    user_id: int,
+    file_storage=None,
+    media_type: str = 'gallery',
+    caption: Optional[str] = None,
+    alt_text: Optional[str] = None,
+    external_url: Optional[str] = None
+) -> Dict[str, Any]:
+    """
+    🆕 Upload d'un média (image) pour une offre d'emploi.
+    
+    Args:
+        job_id: ID de l'offre
+        user_id: ID du propriétaire
+        file_storage: Fichier uploadé (Flask FileStorage) - optionnel si external_url fourni
+        media_type: 'logo', 'cover', 'gallery', 'team', 'video'
+        caption: Légende optionnelle
+        alt_text: Texte alternatif pour accessibilité
+        external_url: URL externe (au lieu d'un upload)
+    
+    Returns:
+        Dictionnaire avec le résultat
+    """
+    logger.info("🐾" * 30)
+    logger.info(f"🐾 [UPLOAD_JOB_MEDIA] 🚀 Upload - job_id={job_id}, type={media_type}")
+    logger.info("🐾" * 30)
+    
+    try:
+        # 1. Vérifier l'offre et la propriété
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        if job_offer.user_id != user_id:
+            return {'success': False, 'error': 'Unauthorized'}
+        
+        # 2. Vérifier le type de média
+        allowed_types = ['logo', 'cover', 'gallery', 'team', 'video']
+        if media_type not in allowed_types:
+            return {'success': False, 'error': f'Invalid media type. Must be one of: {", ".join(allowed_types)}'}
+        
+        # 3. Vérifier la limite de médias par job
+        current_count = JobMedia.query.filter_by(job_offer_id=job_id).count()
+        if current_count >= MAX_MEDIA_PER_JOB:
+            return {'success': False, 'error': f'Maximum {MAX_MEDIA_PER_JOB} media files per job'}
+        
+        # 4. Types uniques (logo, cover, video) : supprimer l'ancien
+        if media_type in ['logo', 'cover', 'video']:
+            existing = JobMedia.query.filter_by(
+                job_offer_id=job_id, media_type=media_type
+            ).first()
+            if existing:
+                db.session.delete(existing)
+                db.session.flush()
+        
+        # 5. Préparer les données
+        image_data = None
+        image_mime_type = None
+        file_size = None
+        
+        if file_storage:
+            # Upload direct
+            if not file_storage.filename:
+                return {'success': False, 'error': 'No file selected'}
+            
+            # Vérifier le MIME type
+            mime = file_storage.mimetype or ''
+            if mime not in ALLOWED_IMAGE_TYPES:
+                return {'success': False, 'error': f'Invalid file type: {mime}. Allowed: JPG, PNG, WEBP, GIF'}
+            
+            # Lire le fichier
+            file_bytes = file_storage.read()
+            file_size = len(file_bytes)
+            
+            if file_size > MAX_IMAGE_SIZE:
+                return {'success': False, 'error': f'File too large (max {MAX_IMAGE_SIZE // (1024*1024)} MB)'}
+            
+            image_data = file_bytes
+            image_mime_type = mime
+        
+        elif not external_url:
+            return {'success': False, 'error': 'Either file or external_url must be provided'}
+        
+        # 6. Créer le média
+        media = JobMedia(
+            job_offer_id=job_id,
+            media_type=media_type,
+            image_data=image_data,
+            image_mime_type=image_mime_type,
+            external_url=external_url,
+            caption=caption,
+            alt_text=alt_text,
+            display_order=current_count,
+            file_size=file_size,
+            created_at=datetime.utcnow()
+        )
+        
+        db.session.add(media)
+        db.session.commit()
+        
+        logger.info(f"🐾 [UPLOAD_JOB_MEDIA] ✅ Média créé: ID={media.id}, type={media_type}, size={file_size}")
+        
+        return {
+            'success': True,
+            'media': media.to_dict(),
+            'message': 'Media uploaded successfully'
+        }
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"🐾 [UPLOAD_JOB_MEDIA] ❌ Erreur: {e}")
+        traceback.print_exc()
+        return {'success': False, 'error': str(e)}
+
+
+def get_job_media(job_id: int, media_type: Optional[str] = None) -> Dict[str, Any]:
+    """🆕 Récupère les médias d'une offre (optionnellement filtré par type)."""
+    try:
+        query = JobMedia.query.filter_by(job_offer_id=job_id)
+        if media_type:
+            query = query.filter_by(media_type=media_type)
+        
+        media_list = query.order_by(JobMedia.display_order, JobMedia.created_at).all()
+        
+        return {
+            'success': True,
+            'media': [m.to_dict() for m in media_list],
+            'count': len(media_list)
+        }
+    except Exception as e:
+        logger.error(f"🐾 [GET_JOB_MEDIA] ❌ Erreur: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def get_job_media_file(media_id: int) -> Optional[Dict[str, Any]]:
+    """
+    🆕 Récupère le fichier binaire d'un média (pour servir l'image).
+    Retourne un dict avec 'data' et 'mime_type'.
+    """
+    try:
+        media = JobMedia.query.get(media_id)
+        if not media:
+            return None
+        
+        if media.image_data:
+            return {
+                'data': media.image_data,
+                'mime_type': media.image_mime_type or 'image/jpeg'
+            }
+        elif media.external_url:
+            return {
+                'redirect': media.external_url
+            }
+        return None
+    except Exception as e:
+        logger.error(f"🐾 [GET_JOB_MEDIA_FILE] ❌ Erreur: {e}")
+        return None
+
+
+def delete_job_media(media_id: int, user_id: int) -> Dict[str, Any]:
+    """🆕 Supprime un média."""
+    try:
+        media = JobMedia.query.get(media_id)
+        if not media:
+            return {'success': False, 'error': 'Media not found'}
+        
+        job_offer = JobOffer.query.get(media.job_offer_id)
+        if not job_offer or job_offer.user_id != user_id:
+            return {'success': False, 'error': 'Unauthorized'}
+        
+        db.session.delete(media)
+        db.session.commit()
+        
+        logger.info(f"🐾 [DELETE_JOB_MEDIA] 🗑️ Média {media_id} supprimé")
+        return {'success': True, 'message': 'Media deleted'}
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"🐾 [DELETE_JOB_MEDIA] ❌ Erreur: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def reorder_job_media(job_id: int, user_id: int, media_ids: List[int]) -> Dict[str, Any]:
+    """🆕 Réorganise l'ordre d'affichage des médias."""
+    try:
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer or job_offer.user_id != user_id:
+            return {'success': False, 'error': 'Unauthorized'}
+        
+        for idx, media_id in enumerate(media_ids):
+            media = JobMedia.query.filter_by(
+                id=media_id, job_offer_id=job_id
+            ).first()
+            if media:
+                media.display_order = idx
+        
+        db.session.commit()
+        logger.info(f"🐾 [REORDER_JOB_MEDIA] ✅ {len(media_ids)} médias réorganisés")
+        return {'success': True, 'message': 'Media reordered'}
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"🐾 [REORDER_JOB_MEDIA] ❌ Erreur: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def update_job_branding(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
+    """🆕 Met à jour le branding d'une offre."""
+    try:
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        if job_offer.user_id != user_id:
+            return {'success': False, 'error': 'Unauthorized'}
+        
+        branding_fields = [
+            'brand_color', 'brand_secondary_color', 'company_tagline',
+            'company_website', 'company_size', 'company_founded',
+            'company_industry', 'about_company', 'custom_css',
+            'show_company_info', 'show_team', 'show_gallery',
+            'show_video', 'show_faq'
+        ]
+        
+        for field in branding_fields:
+            if field in data:
+                setattr(job_offer, field, data[field])
+        
+        job_offer.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        logger.info(f"🐾 [UPDATE_JOB_BRANDING] ✅ Branding mis à jour pour job {job_id}")
+        return {'success': True, 'job_offer': job_offer.to_dict(user_id)}
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"🐾 [UPDATE_JOB_BRANDING] ❌ Erreur: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def update_job_sections(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
+    """🆕 Met à jour les sections riches (team, culture, faq, video)."""
+    try:
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        if job_offer.user_id != user_id:
+            return {'success': False, 'error': 'Unauthorized'}
+        
+        sections_fields = ['team_members', 'culture_values', 'faq', 'video_url']
+        
+        for field in sections_fields:
+            if field in data:
+                setattr(job_offer, field, data[field])
+        
+        job_offer.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        logger.info(f"🐾 [UPDATE_JOB_SECTIONS] ✅ Sections mises à jour pour job {job_id}")
+        return {'success': True, 'job_offer': job_offer.to_dict(user_id)}
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"🐾 [UPDATE_JOB_SECTIONS] ❌ Erreur: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def get_full_job_data(job_id: int, current_user_id: Optional[int] = None) -> Dict[str, Any]:
+    """🆕 Récupère TOUTES les données d'un job (job + branding + médias) pour le mini-site."""
+    try:
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        # Incrémenter les vues si ce n'est pas le propriétaire
+        if current_user_id and current_user_id != job_offer.user_id:
+            job_offer.increment_views()
+        
+        full_data = job_offer.to_full_dict(current_user_id)
+        
+        # Organiser les médias par type pour faciliter le frontend
+        media_by_type = {
+            'logo': None,
+            'cover': None,
+            'gallery': [],
+            'team': [],
+            'video': None
+        }
+        
+        for m in full_data.get('media', []):
+            mt = m.get('media_type')
+            if mt == 'logo':
+                media_by_type['logo'] = m
+            elif mt == 'cover':
+                media_by_type['cover'] = m
+            elif mt == 'gallery':
+                media_by_type['gallery'].append(m)
+            elif mt == 'team':
+                media_by_type['team'].append(m)
+            elif mt == 'video':
+                media_by_type['video'] = m
+        
+        full_data['media_by_type'] = media_by_type
+        
+        return {'success': True, 'job': full_data}
+        
+    except Exception as e:
+        logger.error(f"🐾 [GET_FULL_JOB_DATA] ❌ Erreur: {e}")
+        traceback.print_exc()
+        return {'success': False, 'error': str(e)}
