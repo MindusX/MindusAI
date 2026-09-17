@@ -3,9 +3,10 @@ from routes import init_routes
 import os
 import logging
 import sys
-from models import db
+from models import db, run_migrations
 import re
 from datetime import datetime
+from sqlalchemy import text, inspect
 
 # ============================================================
 # CONFIGURATION DE LOGGING AVANCÉE POUR RENDER
@@ -212,9 +213,6 @@ db.init_app(app)
 # Création des tables au démarrage avec migration automatique
 with app.app_context():
     try:
-        from sqlalchemy import text
-        from sqlalchemy import inspect
-        
         logger.info("🔄 Connexion à PostgreSQL...")
         with db.engine.connect() as conn:
             conn.execute(text("SELECT 1"))
@@ -224,6 +222,19 @@ with app.app_context():
         logger.info("🔄 Création/vérification des tables PostgreSQL...")
         db.create_all()
         logger.info("✅ Tables PostgreSQL créées/vérifiées avec succès")
+        
+        # ============================================================
+        # ⭐⭐⭐ NOUVEAU : APPEL À LA FONCTION run_migrations(db)
+        # ⭐⭐⭐ Cette fonction ajoute automatiquement les colonnes manquantes
+        # ⭐⭐⭐ (admin_status, validation_notes, validated_at, validated_by, etc.)
+        # ============================================================
+        logger.info("=" * 60)
+        logger.info("🔄 APPEL DE LA FONCTION run_migrations() DEPUIS migrations.py")
+        logger.info("=" * 60)
+        run_migrations(db)
+        logger.info("=" * 60)
+        logger.info("✅ run_migrations() TERMINÉE")
+        logger.info("=" * 60)
         
         # ============================================================
         # ⭐🆕🆕🆕🆕 NOUVELLE MIGRATION: Ajouter les colonnes BYTEA pour les images
@@ -275,6 +286,67 @@ with app.app_context():
                 
         except Exception as migrate_error:
             logger.warning(f"⚠️ Migration BYTEA non nécessaire ou erreur: {migrate_error}")
+            import traceback
+            traceback.print_exc()
+        
+        # ============================================================
+        # ⭐⭐⭐ NOUVELLE MIGRATION CRITIQUE : Ajouter les colonnes admin
+        # ⭐⭐⭐ à la table job_offers (au cas où run_migrations ne l'aurait pas fait)
+        # ============================================================
+        try:
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            if 'job_offers' in tables:
+                logger.info("🔄 Vérification des colonnes admin dans 'job_offers'...")
+                columns = [col['name'] for col in inspector.get_columns('job_offers')]
+                
+                if 'admin_status' not in columns:
+                    logger.info("   ➕ Ajout de la colonne 'admin_status' à job_offers...")
+                    db.session.execute(text("ALTER TABLE job_offers ADD COLUMN admin_status VARCHAR(20) DEFAULT 'pending';"))
+                    db.session.commit()
+                    logger.info("   ✅ Colonne 'admin_status' ajoutée")
+                    
+                    # Marquer les offres existantes comme 'validated' pour ne pas les casser
+                    db.session.execute(text("UPDATE job_offers SET admin_status = 'validated' WHERE admin_status IS NULL;"))
+                    db.session.commit()
+                    logger.info("   ✅ Offres existantes marquées comme 'validated'")
+                else:
+                    logger.info("   ✅ Colonne 'admin_status' déjà présente")
+                
+                if 'validation_notes' not in columns:
+                    logger.info("   ➕ Ajout de la colonne 'validation_notes' à job_offers...")
+                    db.session.execute(text("ALTER TABLE job_offers ADD COLUMN validation_notes TEXT;"))
+                    db.session.commit()
+                    logger.info("   ✅ Colonne 'validation_notes' ajoutée")
+                else:
+                    logger.info("   ✅ Colonne 'validation_notes' déjà présente")
+                
+                if 'validated_at' not in columns:
+                    logger.info("   ➕ Ajout de la colonne 'validated_at' à job_offers...")
+                    db.session.execute(text("ALTER TABLE job_offers ADD COLUMN validated_at TIMESTAMP;"))
+                    db.session.commit()
+                    logger.info("   ✅ Colonne 'validated_at' ajoutée")
+                else:
+                    logger.info("   ✅ Colonne 'validated_at' déjà présente")
+                
+                if 'validated_by' not in columns:
+                    logger.info("   ➕ Ajout de la colonne 'validated_by' à job_offers...")
+                    db.session.execute(text("ALTER TABLE job_offers ADD COLUMN validated_by INTEGER REFERENCES users(id) ON DELETE SET NULL;"))
+                    db.session.commit()
+                    logger.info("   ✅ Colonne 'validated_by' ajoutée")
+                else:
+                    logger.info("   ✅ Colonne 'validated_by' déjà présente")
+                
+                # Créer l'index
+                db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_job_admin_status ON job_offers(admin_status);"))
+                db.session.commit()
+                logger.info("   ✅ Index 'idx_job_admin_status' vérifié")
+            else:
+                logger.warning("⚠️ Table 'job_offers' non trouvée - Migration impossible")
+                
+        except Exception as migrate_error:
+            logger.warning(f"⚠️ Migration admin_status non nécessaire ou erreur: {migrate_error}")
             import traceback
             traceback.print_exc()
         
@@ -632,13 +704,16 @@ with app.app_context():
             deepseek_key = os.environ.get('DEEPSEEK_API_KEY')
             if deepseek_key:
                 logger.info("🔄 Migration: Import de la clé DeepSeek existante...")
-                from api_providers_handlers import add_api_key
-                from models import ApiProvider
-                
-                openrouter_provider = ApiProvider.query.filter_by(name='openrouter').first()
-                if openrouter_provider:
-                    add_api_key(openrouter_provider.id, deepseek_key, None, expires_days=365)
-                    logger.info("✅ Clé OpenRouter importée depuis DEEPSEEK_API_KEY")
+                try:
+                    from api_providers_handlers import add_api_key
+                    from models import ApiProvider
+                    
+                    openrouter_provider = ApiProvider.query.filter_by(name='openrouter').first()
+                    if openrouter_provider:
+                        add_api_key(openrouter_provider.id, deepseek_key, None, expires_days=365)
+                        logger.info("✅ Clé OpenRouter importée depuis DEEPSEEK_API_KEY")
+                except Exception as key_error:
+                    logger.warning(f"⚠️ Impossible d'importer la clé DeepSeek: {key_error}")
         
         # ============================================================
         # MIGRATION: Créer l'utilisateur système pour Explore Hub
@@ -705,9 +780,9 @@ with app.app_context():
             'call_sessions',
             'user_profiles', 'user_skills', 'user_experiences',
             'user_educations', 'user_recommendations', 'user_connections',
-            'licenses',  # 🆕 NOUVEAU
-            'job_offers',  # 🆕🆕 NOUVEAU - Offres d'emploi
-            'job_applications'  # 🆕🆕 NOUVEAU - Candidatures
+            'licenses',
+            'job_offers',
+            'job_applications'
         ]
         
         for table in important_tables:
@@ -993,7 +1068,7 @@ with app.app_context():
         logger.info("💼 MIGRATION DES TABLES D'OFFRES D'EMPLOI")
         logger.info("=" * 60)
         
-        # Migration: Créer la table job_offers
+        # Migration: Créer la table job_offers (avec colonnes admin)
         try:
             inspector = inspect(db.engine)
             tables = inspector.get_table_names()
@@ -1022,6 +1097,10 @@ with app.app_context():
                         is_premium BOOLEAN DEFAULT FALSE,
                         views_count INTEGER DEFAULT 0,
                         applications_count INTEGER DEFAULT 0,
+                        admin_status VARCHAR(20) DEFAULT 'pending',
+                        validation_notes TEXT,
+                        validated_at TIMESTAMP,
+                        validated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
                         created_at TIMESTAMP DEFAULT NOW(),
                         updated_at TIMESTAMP DEFAULT NOW(),
                         expiry_date TIMESTAMP
@@ -1032,9 +1111,10 @@ with app.app_context():
                     CREATE INDEX IF NOT EXISTS idx_job_is_active ON job_offers(is_active);
                     CREATE INDEX IF NOT EXISTS idx_job_created_at ON job_offers(created_at);
                     CREATE INDEX IF NOT EXISTS idx_job_user ON job_offers(user_id);
+                    CREATE INDEX IF NOT EXISTS idx_job_admin_status ON job_offers(admin_status);
                 """))
                 db.session.commit()
-                logger.info("✅ Table 'job_offers' créée avec succès")
+                logger.info("✅ Table 'job_offers' créée avec succès (avec colonnes admin)")
             else:
                 logger.info("✅ Table 'job_offers' déjà présente")
                 
