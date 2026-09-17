@@ -31,6 +31,12 @@ COPY app.py .
 COPY routes.py .
 COPY handlers.py .
 COPY models.py .
+COPY models_core.py .
+COPY models_api.py .
+COPY models_social.py .
+COPY models_jobs.py .
+COPY migrations.py .
+
 
 # Moteurs
 COPY forge_engine.py .
