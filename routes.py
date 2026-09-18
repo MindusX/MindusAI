@@ -25,6 +25,7 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTES ADMIN POUR LA VALIDATION DES JOBS (ONGLET ADMIN)
 🆕🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTE ADMIN POUR CRÉATION AUTOMATIQUE DE JOBS
 🆕🆕🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTE POUR LA PAGE DES CANDIDATS (JOB APPLICANTS)
+🆕🆕🆕🆕🆕🆕🆕🆕🆕 PHASE 4: ROUTES HTML POUR L'AI SITE BUILDER + PRESETS
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -129,7 +130,10 @@ from job_handlers import (
     get_work_model_options,
     get_job_type_options,
     get_application_status_options,
-    get_salary_currency_options
+    get_salary_currency_options,
+    # 🆕🆕🆕 PHASE 4 : AI SITE GENERATOR (pour la page ai-builder)
+    get_job_site_template,
+    get_available_presets,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -188,9 +192,7 @@ def extract_files_from_ai_response(response_content: str) -> list:
     # ============================================================
     def clean_json_string(json_str):
         """Nettoie les commentaires JSON (// et /* */)"""
-        # Supprimer les commentaires sur une ligne //
         json_str = re.sub(r'//.*?$', '', json_str, flags=re.MULTILINE)
-        # Supprimer les commentaires multi-lignes /* */
         json_str = re.sub(r'/\*.*?\*/', '', json_str, flags=re.DOTALL)
         return json_str
     
@@ -200,10 +202,6 @@ def extract_files_from_ai_response(response_content: str) -> list:
     
     # ============================================================
     # FORMAT 1: Blocs markdown avec titre explicite (PLUS FIABLE)
-    # Exemple: ## Fichier: app.py
-    #         ```python
-    #         print("Hello")
-    #         ```
     # ============================================================
     markdown_file_pattern = r'##\s*Fichier\s*:\s*([^\n]+)\n+```(\w*)\n([\s\S]*?)```'
     matches = re.findall(markdown_file_pattern, response_content, re.IGNORECASE)
@@ -223,7 +221,6 @@ def extract_files_from_ai_response(response_content: str) -> list:
     
     # ============================================================
     # FORMAT 2: Blocs de code avec nom dans l'en-tête
-    # Exemple: ```python:routes/user_routes.py
     # ============================================================
     named_code_pattern = r'```(\w+):([^\n]+)\n([\s\S]*?)```'
     matches = re.findall(named_code_pattern, response_content)
@@ -288,7 +285,6 @@ def extract_files_from_ai_response(response_content: str) -> list:
     
     # ============================================================
     # FORMAT 5: Blocs de code simples (avec détection intelligente)
-    # NE RENOMME QUE SI ABSOLUMENT NÉCESSAIRE
     # ============================================================
     simple_pattern = r'```(\w*)\n([\s\S]*?)```'
     simple_matches = re.findall(simple_pattern, response_content)
@@ -296,17 +292,14 @@ def extract_files_from_ai_response(response_content: str) -> list:
     for idx, (language, code) in enumerate(simple_matches):
         cleaned_code = clean_line_numbers(code.strip())
         
-        # Tentative de détection d'un nom depuis le contexte
         context_before = response_content[:response_content.find(f'```{language}')] if response_content.find(f'```{language}') > 0 else ''
         
-        # Chercher un nom de fichier dans les lignes précédentes
         filename_match = re.search(r'([\w\-/]+\.\w+)[\s\n]*```', context_before, re.IGNORECASE)
         if filename_match:
             filename = filename_match.group(1).strip()
             files.append({'path': filename, 'content': cleaned_code})
             logger.info(f"📄 [Simple/Context] Fichier détecté: {filename}")
         else:
-            # Fallback intelligent - mais on garde un nom logique
             detection = smart_file_detection(cleaned_code, language or 'text')
             files.append({'path': detection['path'], 'content': cleaned_code})
             logger.info(f"📄 [Simple/Fallback] Fichier: {detection['path']}")
@@ -315,21 +308,14 @@ def extract_files_from_ai_response(response_content: str) -> list:
         logger.info(f"✅ {len(files)} fichier(s) extraits en fallback")
         return files
     
-    # ============================================================
-    # PAS DE FICHIERS TROUVÉS
-    # ============================================================
     logger.warning("⚠️ Aucun fichier extrait de la réponse IA")
     return files
 
 
 def smart_file_detection(code: str, language: str) -> dict:
-    """
-    Détection intelligente du type de fichier pour générer un nom approprié.
-    Utilisé uniquement quand l'IA n'a pas fourni de nom explicite.
-    """
+    """Détection intelligente du type de fichier pour générer un nom approprié."""
     code_lower = code.lower()
     
-    # Détection des routes API
     if re.search(r'@app\.route|@router\.|@bp\.route|\.get\(|\.post\(|\.put\(|\.delete\(', code_lower):
         resource = extract_resource_name(code)
         if language == 'python':
@@ -337,7 +323,6 @@ def smart_file_detection(code: str, language: str) -> dict:
         else:
             return {'path': f'routes/{resource}.js', 'type': 'route'}
     
-    # Détection des modèles
     if re.search(r'class\s+\w+\(.*Model\)|Column\(|Table\(|db\.Model', code_lower):
         model_name = extract_class_name(code) or 'base'
         if language == 'python':
@@ -345,13 +330,11 @@ def smart_file_detection(code: str, language: str) -> dict:
         else:
             return {'path': f'models/{model_name}.model.js', 'type': 'model'}
     
-    # Détection des composants React
     if re.search(r'import\s+React|useState|useEffect|export\s+default\s+function', code_lower):
         component_name = extract_component_name(code) or 'Component'
         ext = '.tsx' if 'typescript' in language or 'tsx' in language else '.jsx'
         return {'path': f'components/{component_name}{ext}', 'type': 'react'}
     
-    # Détection des tests
     if re.search(r'def test_|@pytest|describe\(|it\(|test\(', code_lower):
         test_name = extract_test_name(code) or 'module'
         if language == 'python':
@@ -359,11 +342,9 @@ def smart_file_detection(code: str, language: str) -> dict:
         else:
             return {'path': f'tests/{test_name}.test.js', 'type': 'test'}
     
-    # Détection README
     if language == 'markdown' and re.search(r'^#\s+\w+', code, re.MULTILINE):
         return {'path': 'README.md', 'type': 'doc'}
     
-    # Détection configuration
     if re.search(r'config|settings|\.env', code_lower):
         if language == 'json':
             return {'path': 'config/config.json', 'type': 'config'}
@@ -372,19 +353,15 @@ def smart_file_detection(code: str, language: str) -> dict:
         else:
             return {'path': 'config/settings.py', 'type': 'config'}
     
-    # Détection fichier principal Python (app.py, main.py)
     if language == 'python' and ('if __name__ == "__main__"' in code or 'app.run(' in code):
         return {'path': 'app.py', 'type': 'main'}
     
-    # Détection requirements.txt
     if language == 'text' and re.search(r'^[\w\-]+==[\d\.]+$', code, re.MULTILINE):
         return {'path': 'requirements.txt', 'type': 'requirements'}
     
-    # Détection Dockerfile
     if language == 'dockerfile' or (code_lower.startswith('from ') and 'as ' in code_lower[:100]):
         return {'path': 'Dockerfile', 'type': 'docker'}
     
-    # Noms par défaut par langage
     default_names = {
         'python': 'script.py',
         'javascript': 'script.js',
@@ -522,26 +499,18 @@ def init_routes(app):
     
     @app.route('/contact')
     def contact():
-        """
-        Page de contact avec formulaire
-        """
+        """Page de contact avec formulaire"""
         return render_template('contact.html')
     
     # ==================== ROUTE API CONTACT SUBMIT (AVEC NOTIFICATIONS) ====================
     
     @app.route('/api/contact/submit', methods=['POST'])
     def submit_contact():
-        """
-        API endpoint pour recevoir les messages du formulaire de contact.
-        Sauvegarde le message dans la table contact_messages.
-        Envoie une notification aux administrateurs.
-        """
+        """API endpoint pour recevoir les messages du formulaire de contact."""
         try:
-            # Récupérer les données du formulaire
             data = request.get_json()
             
             if not data:
-                # Si pas de JSON, essayer form-data
                 name = request.form.get('name', '').strip()
                 email = request.form.get('email', '').strip()
                 subject = request.form.get('subject', '').strip()
@@ -552,7 +521,6 @@ def init_routes(app):
                 subject = data.get('subject', '').strip()
                 message = data.get('message', '').strip()
             
-            # Validation des champs obligatoires
             if not name:
                 return jsonify({'success': False, 'error': 'Name is required'}), 400
             if not email:
@@ -562,22 +530,17 @@ def init_routes(app):
             if not message:
                 return jsonify({'success': False, 'error': 'Message is required'}), 400
             
-            # Validation du format email
             if '@' not in email or '.' not in email:
                 return jsonify({'success': False, 'error': 'Invalid email address'}), 400
             
-            # Récupérer l'ID utilisateur si connecté
             user_id = session.get('user_id')
             
-            # Récupérer l'adresse IP
             ip_address = request.headers.get('X-Forwarded-For', request.remote_addr)
             if ip_address and ',' in ip_address:
                 ip_address = ip_address.split(',')[0].strip()
             
-            # Récupérer le User Agent
             user_agent = request.headers.get('User-Agent', '')
             
-            # Créer le message en base de données
             contact_message = ContactMessage(
                 name=name,
                 email=email,
@@ -595,16 +558,11 @@ def init_routes(app):
             
             logger.info(f"📧 Nouveau message de contact reçu de {name} ({email}) - Sujet: {subject}")
             
-            # ============================================================
-            # ENVOYER DES NOTIFICATIONS AUX ADMINISTRATEURS
-            # ============================================================
             try:
-                # Récupérer les administrateurs autorisés
                 from models import AuthorizedAdmin
                 admin_entries = AuthorizedAdmin.query.filter_by(is_active=True).all()
                 admin_user_ids = [entry.user_id for entry in admin_entries]
                 
-                # Ajouter le super admin si défini
                 super_admin_email = app.config.get('ADMIN_EMAIL')
                 if super_admin_email:
                     super_admin = User.query.filter_by(email=super_admin_email).first()
@@ -667,10 +625,7 @@ def init_routes(app):
     
     @app.route('/token-documentation')
     def token_documentation():
-        """
-        Page de documentation pour la création des tokens personnels
-        Accessible sans authentification pour aider les utilisateurs
-        """
+        """Page de documentation pour la création des tokens personnels"""
         return render_template('token_documentation.html')
     
     # ==================== ROUTE VIP ====================
@@ -678,10 +633,7 @@ def init_routes(app):
     @app.route('/vip')
     @login_required
     def vip_page():
-        """
-        Page d'accès VIP pour les codes exclusifs.
-        Permet aux utilisateurs d'entrer un code secret et d'activer un plan VIP.
-        """
+        """Page d'accès VIP pour les codes exclusifs."""
         return render_template('vip.html')
     
     # ==================== ROUTES OAuth ====================
@@ -706,7 +658,6 @@ def init_routes(app):
         config = OAUTH_CONFIG[platform]
         redirect_uri = f"{app.config['OAUTH_REDIRECT_BASE']}/auth/{platform}/callback"
         
-        # Pour GitHub, utiliser des scopes complets
         if platform == 'github':
             scope = 'repo workflow user:email read:user delete_repo'
             logger.info(f"GitHub OAuth avec scopes complets: {scope}")
@@ -788,7 +739,6 @@ def init_routes(app):
             access_token = token_json.get('access_token')
             refresh_token = token_json.get('refresh_token')
             
-            # Log des scopes obtenus
             token_scopes = token_json.get('scope', 'unknown')
             logger.info(f"Token {platform} obtenu avec scopes: {token_scopes}")
             
@@ -833,11 +783,22 @@ def init_routes(app):
                 session['has_custom_email'] = False
                 session.permanent = True
                 
-                # Initialiser les paramètres par défaut
                 default_settings = get_default_settings()
                 for key, value in default_settings.items():
                     if key not in session:
                         session[key] = value
+                
+                # ============================================================
+                # 🆕 PHASE 7 : RESET MENSUEL DES QUOTAS AI SITE + CV ANALYSIS
+                # ============================================================
+                try:
+                    from payments_handlers import reset_monthly_quotas
+                    user_id_int = baserow_user.get('id')
+                    if user_id_int:
+                        reset_monthly_quotas(user_id_int)
+                        logger.info(f"🔄 Reset mensuel des quotas effectué au login pour user {user_id_int}")
+                except Exception as reset_error:
+                    logger.warning(f"⚠️ Erreur reset mensuel des quotas: {reset_error}")
                 
                 logger.info(f"Connexion réussie: {session.get('user_email')} via {platform}")
                 
@@ -857,18 +818,15 @@ def init_routes(app):
         session.clear()
         return redirect(url_for('index'))
 
-        # ============================================================
+    # ============================================================
     # 🆕 ROUTE POUR LA PAGE "MON RÉSEAU" (CONNECTIONS)
     # ============================================================
     @app.route('/profile/connections')
     @login_required
     def profile_connections_page():
-        """
-        Page affichant le réseau de l'utilisateur (connexions, demandes).
-        """
+        """Page affichant le réseau de l'utilisateur (connexions, demandes)."""
         try:
             user_id = session.get('user_id')
-            # Récupération des infos utilisateur pour le template
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
             
             user_info = {
@@ -881,15 +839,12 @@ def init_routes(app):
                 'is_admin': is_admin_user(user_id) if user_id else False
             }
             
-            # Affiche le template que nous avons créé
             return render_template('profile_connections.html', user=user_info)
             
         except Exception as e:
             logger.error(f"❌ Erreur dans profile_connections_page: {str(e)}")
-            # En cas d'erreur, on redirige vers le dashboard
             return redirect(url_for('dashboard'))
 
-    
     # ==================== ROUTES PROTÉGÉES ====================
     
     @app.route('/dashboard')
@@ -1612,13 +1567,11 @@ def init_routes(app):
             if not token:
                 return jsonify({'success': False, 'error': 'Token requis'}), 400
             
-            # Vérifier le token avec validation stricte des scopes
             is_valid, scopes, username = verify_github_pat_token(token)
             
             if not is_valid:
                 return jsonify({'success': False, 'error': f'Token invalide: {scopes}'}), 400
             
-            # Sauvegarder le token dans la table dédiée
             if save_user_pat_token(user_id, 'github', token, scopes):
                 logger.info(f"✅ PAT GitHub enregistré pour user {user_id} (scopes: {scopes}, username: {username})")
                 return jsonify({
@@ -1657,7 +1610,6 @@ def init_routes(app):
             if not token:
                 return jsonify({'success': False, 'error': 'Token requis'}), 400
             
-            # Vérification basique du token GitLab
             try:
                 test_response = requests.get(
                     "https://gitlab.com/api/v4/user",
@@ -1711,7 +1663,6 @@ def init_routes(app):
             if not token:
                 return jsonify({'success': False, 'error': 'Token requis'}), 400
             
-            # Vérification basique du token Bitbucket
             try:
                 test_response = requests.get(
                     "https://api.bitbucket.org/2.0/user",
@@ -1743,7 +1694,8 @@ def init_routes(app):
                 logger.info(f"🗑️ PAT Bitbucket supprimé pour user {user_id}")
                 return jsonify({'success': True, 'message': 'Token supprimé'})
             else:
-                return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500    
+                return jsonify({'success': False, 'error': 'Erreur lors de la suppression'}), 500
+    
     @app.route('/api/user/pat/test', methods=['POST'])
     @login_required
     def test_pat_token():
@@ -1835,7 +1787,6 @@ def init_routes(app):
             
             data = response.json()
             
-            # Stocker le device_code en session
             session['github_device_code'] = data.get('device_code')
             
             return jsonify({
@@ -1853,10 +1804,7 @@ def init_routes(app):
     @app.route('/api/device/github/token', methods=['POST'])
     @login_required
     def github_device_token():
-        """
-        Vérifie l'autorisation GitHub et récupère le token.
-        CORRECTION MAJEURE: REFUSE LES TOKENS SANS LE SCOPE 'repo'
-        """
+        """Vérifie l'autorisation GitHub et récupère le token."""
         try:
             data = request.get_json()
             device_code = data.get('device_code')
@@ -1887,9 +1835,6 @@ def init_routes(app):
             if token_data.get('access_token'):
                 access_token = token_data.get('access_token')
                 
-                # ============================================================
-                # ÉTAPE 1: Récupérer les SCOPES réels du token
-                # ============================================================
                 try:
                     verify_response = requests.get(
                         "https://api.github.com/user",
@@ -1902,19 +1847,14 @@ def init_routes(app):
                     logger.error(f"Impossible de vérifier les scopes: {e}")
                     return jsonify({'success': False, 'error': 'Impossible de vérifier les permissions du token'}), 400
                 
-                # ============================================================
-                # ÉTAPE 2: Vérifier STRICTEMENT la présence du scope 'repo'
-                # ============================================================
                 scopes_list = [s.strip().lower() for s in scopes.split(',') if s.strip()]
                 has_repo_scope = 'repo' in scopes_list
                 
                 if not has_repo_scope:
                     logger.warning(f"❌ TOKEN REFUSÉ - Scope 'repo' manquant. Scopes obtenus: {scopes_list}")
                     
-                    # Nettoyer le device code
                     session.pop('github_device_code', None)
                     
-                    # Retourner une erreur claire
                     error_message = "❌ Token REFUSÉ: permission 'repo' manquante!\n\n"
                     error_message += "Lors de l'autorisation sur GitHub, vous devez COCHER LA CASE 'repo' (toutes les sous-cases).\n\n"
                     error_message += f"Scopes obtenus: {scopes if scopes else 'aucun'}\n\n"
@@ -1925,9 +1865,6 @@ def init_routes(app):
                         'error': error_message
                     }), 400
                 
-                # ============================================================
-                # ÉTAPE 3: Test supplémentaire - création d'un dépôt
-                # ============================================================
                 test_repo_name = f"test-repo-{int(datetime.utcnow().timestamp())}"
                 try:
                     test_response = requests.post(
@@ -1938,7 +1875,6 @@ def init_routes(app):
                     )
                     
                     if test_response.status_code == 201:
-                        # Succès - supprimer le dépôt de test
                         try:
                             user_response = requests.get(
                                 "https://api.github.com/user",
@@ -1966,9 +1902,6 @@ def init_routes(app):
                 except Exception as test_err:
                     logger.warning(f"Test création dépôt échoué: {test_err}")
                 
-                # ============================================================
-                # ÉTAPE 4: Tout est bon - sauvegarder le token
-                # ============================================================
                 user_id = session.get('user_id')
                 if save_user_pat_token(user_id, 'github', access_token, scopes):
                     session.pop('github_device_code', None)
@@ -2094,9 +2027,6 @@ def init_routes(app):
             
             user_id = str(session.get('user_id'))
             
-            # ============================================================
-            # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION
-            # ============================================================
             effective_level = get_effective_generation_level(user_id, requested_level)
             if effective_level != requested_level:
                 logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, utilisation de {effective_level}")
@@ -2108,7 +2038,6 @@ def init_routes(app):
             
             ai_history = get_conversation_messages_for_ai(app, user_id, conversation_id, limit=50)
             
-            # Passer le niveau de génération effectif au moteur de chat
             result = chat_engine.send_message(prompt, ai_history, generation_level=effective_level)
             
             if result.get('success'):
@@ -2134,18 +2063,10 @@ def init_routes(app):
             logger.error(f"Error in chat_message: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ============================================================
-    # 🆕 NOUVELLE VERSION DE /api/gemini/chat/message/stream (GÉNÉRATION PAR CHUNKS)
-    # ============================================================
-    
     @app.route('/api/gemini/chat/message/stream', methods=['POST'])
     @login_required
     def chat_message_stream():
-        """
-        🆕 Version refactorisée pour la génération par chunks.
-        Crée une tâche de génération et retourne le premier chunk.
-        Le frontend utilise /continue pour les chunks suivants.
-        """
+        """Version refactorisée pour la génération par chunks."""
         chat_engine = get_chat_engine()
         if not chat_engine:
             return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
@@ -2166,25 +2087,18 @@ def init_routes(app):
             if not user_id:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # ============================================================
-            # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION
-            # ============================================================
             effective_level = get_effective_generation_level(user_id, requested_level)
             if effective_level != requested_level:
                 logger.info(f"ℹ️ Niveau {requested_level} non autorisé pour user {user_id}, utilisation de {effective_level}")
             
-            # Sauvegarder le message utilisateur
             save_chat_message(app, str(user_id), conversation_id, 'user', prompt, '')
             
-            # ============================================================
-            # 🆕 CRÉER LA TÂCHE DE GÉNÉRATION EN BASE DE DONNÉES
-            # ============================================================
             task = create_generation_task(
                 user_id=user_id,
                 conversation_id=conversation_id,
                 prompt=prompt,
                 generation_level=effective_level,
-                chunk_size_tokens=1000,  # 🆕 Taille du chunk augmentée à 1000 tokens
+                chunk_size_tokens=1000,
                 temperature=0.7,
                 model_used='openrouter/free'
             )
@@ -2192,19 +2106,11 @@ def init_routes(app):
             if not task:
                 return jsonify({'success': False, 'error': 'Failed to create generation task'}), 500
             
-            # ============================================================
-            # 🆕 GÉNÉRER LE PREMIER CHUNK
-            # ============================================================
             success, chunk_text = generate_next_chunk(task, chat_engine)
             
             if not success:
                 return jsonify({'success': False, 'error': 'Failed to generate first chunk'}), 500
             
-            # Sauvegarder la réponse partielle (le premier chunk sera sauvegardé quand la génération sera terminée)
-            # Mais on doit commencer à construire le message assistant
-            # On ne sauvegarde pas encore le message assistant car il est incomplet
-            
-            # Retourner le premier chunk avec l'ID de la tâche
             return jsonify({
                 'success': True,
                 'chunk': chunk_text,
@@ -2221,17 +2127,10 @@ def init_routes(app):
             traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ============================================================
-    # 🆕 NOUVELLE ROUTE: CONTINUER LA GÉNÉRATION
-    # ============================================================
-    
     @app.route('/api/gemini/chat/continue', methods=['POST'])
     @login_required
     def continue_generation():
-        """
-        🆕 Nouvelle route pour continuer une génération interrompue.
-        Reçoit le task_uuid et génère le prochain chunk.
-        """
+        """Nouvelle route pour continuer une génération interrompue."""
         try:
             data = request.get_json()
             task_uuid = data.get('task_uuid')
@@ -2247,12 +2146,10 @@ def init_routes(app):
             if not chat_engine:
                 return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
             
-            # Récupérer la tâche
             task = get_generation_task(task_uuid, user_id)
             if not task:
                 return jsonify({'success': False, 'error': 'Task not found'}), 404
             
-            # Vérifier si la tâche est déjà terminée
             if task.status in ['completed', 'failed', 'cancelled']:
                 return jsonify({
                     'success': True,
@@ -2262,20 +2159,17 @@ def init_routes(app):
                     'message': f'Generation already {task.status}'
                 })
             
-            # Vérifier si la tâche est en pause
             if task.status != 'paused':
                 return jsonify({
                     'success': False,
                     'error': f'Task is not paused (status: {task.status})'
                 }), 400
             
-            # Générer le prochain chunk
             success, chunk_text = generate_next_chunk(task, chat_engine)
             
             if not success:
                 return jsonify({'success': False, 'error': 'Failed to generate chunk'}), 500
             
-            # Récupérer le message assistant existant pour ajouter le chunk
             assistant_message = ChatMessage.query.filter_by(
                 user_id=user_id,
                 conversation_id=task.conversation_id,
@@ -2283,12 +2177,10 @@ def init_routes(app):
             ).order_by(ChatMessage.timestamp.desc()).first()
             
             if assistant_message:
-                # Ajouter le nouveau chunk au message existant
                 assistant_message.content = (assistant_message.content or '') + chunk_text
                 db.session.commit()
                 logger.info(f"✅ Chunk ajouté au message assistant existant (id: {assistant_message.id})")
             else:
-                # Si pas de message assistant, en créer un nouveau (cas rare)
                 save_chat_message(app, str(user_id), task.conversation_id, 'assistant', chunk_text, '')
                 logger.info(f"✅ Nouveau message assistant créé avec le chunk")
             
@@ -2308,17 +2200,10 @@ def init_routes(app):
             traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ============================================================
-    # 🆕 NOUVELLE ROUTE: RÉCUPÉRER L'ÉTAT D'UNE TÂCHE
-    # ============================================================
-    
     @app.route('/api/gemini/chat/task/<task_uuid>', methods=['GET'])
     @login_required
     def get_generation_task_status(task_uuid):
-        """
-        🆕 Récupère l'état complet d'une tâche de génération.
-        Utilisé pour la reprise après fermeture du navigateur.
-        """
+        """Récupère l'état complet d'une tâche de génération."""
         try:
             user_id = session.get('user_id')
             if not user_id:
@@ -2338,16 +2223,10 @@ def init_routes(app):
             logger.error(f"Error in get_generation_task_status: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ============================================================
-    # 🆕 NOUVELLE ROUTE: ANNULER UNE GÉNÉRATION
-    # ============================================================
-    
     @app.route('/api/gemini/chat/task/<task_uuid>/cancel', methods=['POST'])
     @login_required
     def cancel_generation_task_route(task_uuid):
-        """
-        🆕 Annule une tâche de génération en cours.
-        """
+        """Annule une tâche de génération en cours."""
         try:
             user_id = session.get('user_id')
             if not user_id:
@@ -2364,16 +2243,10 @@ def init_routes(app):
             logger.error(f"Error in cancel_generation_task_route: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ============================================================
-    # 🆕 NOUVELLE ROUTE: SUPPRIMER UNE TÂCHE
-    # ============================================================
-    
     @app.route('/api/gemini/chat/task/<task_uuid>', methods=['DELETE'])
     @login_required
     def delete_generation_task_route(task_uuid):
-        """
-        🆕 Supprime une tâche de génération terminée.
-        """
+        """Supprime une tâche de génération terminée."""
         try:
             user_id = session.get('user_id')
             if not user_id:
@@ -2390,17 +2263,10 @@ def init_routes(app):
             logger.error(f"Error in delete_generation_task_route: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ============================================================
-    # ROUTE POUR RÉCUPÉRER L'HISTORIQUE D'UNE CONVERSATION (inchangée)
-    # ============================================================
-    
     @app.route('/api/gemini/chat/history/<conversation_id>', methods=['GET'])
     @login_required
     def get_chat_history(conversation_id):
-        """
-        Récupère l'historique des messages d'une conversation spécifique.
-        Utilisé par le frontend pour charger les messages d'une conversation sélectionnée.
-        """
+        """Récupère l'historique des messages d'une conversation spécifique."""
         try:
             user_id = session.get('user_id')
             
@@ -2409,13 +2275,10 @@ def init_routes(app):
             
             logger.info(f"📜 Récupération de l'historique pour conversation: {conversation_id}, user: {user_id}")
             
-            # Récupérer l'historique depuis la base de données
             messages = get_conversation_history(app, user_id, conversation_id, limit=200)
             
-            # Formater les messages pour le frontend
             formatted_messages = []
             for msg in messages:
-                # Parser les fichiers si présents
                 files = []
                 if msg.get('files_data'):
                     try:
@@ -2444,15 +2307,10 @@ def init_routes(app):
             traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== ROUTE POUR RÉCUPÉRER LES CONVERSATIONS (BARRE LATÉRALE) ====================
-    
     @app.route('/api/gemini/chat/conversations', methods=['GET'])
     @login_required
     def get_conversations():
-        """
-        Récupère la liste des conversations de l'utilisateur pour la barre latérale.
-        Cette route était manquante et causait l'erreur 404.
-        """
+        """Récupère la liste des conversations de l'utilisateur pour la barre latérale."""
         try:
             user_id = session.get('user_id')
             
@@ -2461,7 +2319,6 @@ def init_routes(app):
             
             logger.info(f"📋 Récupération des conversations pour user_id: {user_id}")
             
-            # Utiliser la fonction existante dans handlers.py
             conversations = get_user_conversations(app, user_id, limit=50)
             
             logger.info(f"✅ {len(conversations)} conversation(s) récupérées")
@@ -2477,21 +2334,16 @@ def init_routes(app):
             traceback.print_exc()
             return jsonify({'success': False, 'error': str(e)}), 500
 
-    # ==================== ROUTE POUR SUPPRIMER TOUTES LES CONVERSATIONS ====================
-    
     @app.route('/api/gemini/chat/delete_all', methods=['DELETE'])
     @login_required
     def delete_all_chat_conversations():
-        """
-        Supprime TOUTES les conversations et messages de l'utilisateur.
-        """
+        """Supprime TOUTES les conversations et messages de l'utilisateur."""
         try:
             user_id = session.get('user_id')
             
             if not user_id:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Compter combien de messages seront supprimés
             from sqlalchemy import func
             count_result = db.session.query(
                 func.count(ChatMessage.id)
@@ -2499,11 +2351,9 @@ def init_routes(app):
             
             logger.info(f"🗑️ Suppression de toutes les conversations pour user {user_id} ({count_result} messages)")
             
-            # Appeler la fonction de handlers.py
             success = delete_all_user_conversations(app, str(user_id))
             
             if success:
-                # Rafraîchir les sessions
                 sync_chat_sessions(app, user_id)
                 
                 return jsonify({
@@ -2524,15 +2374,10 @@ def init_routes(app):
             db.session.rollback()
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== ROUTE D'EXTRACTION DE FICHIERS (POUR LE PUSH) ====================
-    
     @app.route('/api/gemini/chat/extract-files', methods=['POST'])
     @login_required
     def extract_files_from_response():
-        """
-        Extrait les fichiers d'un message assistant en RESPECTANT les noms donnés par l'IA.
-        Utilisé par le frontend pour récupérer les fichiers à push.
-        """
+        """Extrait les fichiers d'un message assistant en RESPECTANT les noms donnés par l'IA."""
         try:
             data = request.get_json()
             message_content = data.get('message', '')
@@ -2542,7 +2387,6 @@ def init_routes(app):
             if not message_content:
                 return jsonify({'success': False, 'error': 'Message content is required'}), 400
             
-            # Utiliser la fonction d'extraction qui respecte les noms de l'IA
             files = extract_files_from_ai_response(message_content)
             
             if files:
@@ -2562,26 +2406,10 @@ def init_routes(app):
             logger.error(f"Erreur extract_files_from_response: {str(e)}")
             return jsonify({'success': False, 'error': str(e)}), 500
     
-    # ==================== NOUVELLE ROUTE: EXTRACTION DE STRUCTURE DE FICHIERS ====================
-    
     @app.route('/api/forge/extract-structure', methods=['POST'])
     @login_required
     def extract_file_structure():
-        """
-        NOUVELLE ROUTE: Extrait UNIQUEMENT la structure des fichiers (chemins) d'un message assistant.
-        Utilise un prompt spécifique qui demande à l'IA de lister uniquement les fichiers.
-        Retourne une liste de chemins de fichiers.
-        
-        Request body: {
-            "message_content": "contenu du message assistant",
-            "conversation_id": "optional"
-        }
-        
-        Response: {
-            "success": true,
-            "structure": ["app.py", "routes/api_routes.py", "templates/index.html"]
-        }
-        """
+        """Extrait UNIQUEMENT la structure des fichiers (chemins) d'un message assistant."""
         try:
             data = request.get_json()
             message_content = data.get('message_content', '')
@@ -2597,7 +2425,6 @@ def init_routes(app):
             if not chat_engine:
                 return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
             
-            # Utiliser la nouvelle méthode extract_file_structure du chat_engine
             structure = chat_engine.extract_file_structure(message_content)
             
             if structure:
@@ -2640,8 +2467,6 @@ def init_routes(app):
             if platform not in ['github', 'gitlab', 'bitbucket']:
                 return jsonify({'success': False, 'error': f'Unsupported platform: {platform}'}), 400
             
-            # ============================================================
-            # VÉRIFICATION ET APPLICATION DU NIVEAU DE GÉNÉRATION            # ============================================================
             user_id = session.get('user_id')
             effective_level = get_effective_generation_level(user_id, requested_level)
             if effective_level != requested_level:
@@ -2713,10 +2538,8 @@ def init_routes(app):
             
             import threading
             
-            # Fonction wrapper pour capturer le résultat de la tâche et créer une notification
             def forge_task_with_notification():
                 try:
-                    # Exécuter la tâche avec le niveau effectif
                     forge_engine.execute_forge_async(
                         app=app,
                         task_id=task_id,
@@ -2730,11 +2553,9 @@ def init_routes(app):
                         generation_level=effective_level
                     )
                     
-                    # Récupérer la tâche pour voir le résultat
                     with app.app_context():
                         task = ForgeTask.query.get(task_id)
                         if task:
-                            # Créer une notification en fonction du statut
                             if task.status == 'completed':
                                 create_forge_notification(
                                     user_id=user_id,
@@ -2753,7 +2574,6 @@ def init_routes(app):
                             
                 except Exception as e:
                     logger.error(f"Erreur dans forge_task_with_notification: {e}")
-                    # Créer une notification d'échec
                     with app.app_context():
                         create_forge_notification(
                             user_id=user_id,
@@ -2901,15 +2721,11 @@ def init_routes(app):
             }), 500
     
     # ==================== API ANALYSE INTELLIGENTE DE DÉPÔTS GIT ====================
-    # CES ROUTES PERMETTENT D'IMPORTER UN DÉPÔT SANS CHARGER TOUT LE CONTENU
     
     @app.route('/api/repositories/list', methods=['GET'])
     @login_required
     def list_user_repositories():
-        """
-        Route pour lister TOUS les dépôts de l'utilisateur (publics ET privés).
-        Utilisée par le frontend pour le menu "Importer depuis un dépôt".
-        """
+        """Route pour lister TOUS les dépôts de l'utilisateur (publics ET privés)."""
         try:
             user_id = session.get('user_id')
             platform = session.get('user_platform')
@@ -2918,7 +2734,6 @@ def init_routes(app):
             if not user_id or not access_token or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Récupérer le PAT personnel si disponible
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
             
@@ -2941,10 +2756,7 @@ def init_routes(app):
     @app.route('/api/repositories/import', methods=['POST'])
     @login_required
     def import_repository():
-        """
-        IMPORT INTELLIGENT: Importe un dépôt sans charger tout son contenu.
-        Retourne uniquement les métadonnées et la structure.
-        """
+        """IMPORT INTELLIGENT: Importe un dépôt sans charger tout son contenu."""
         try:
             data = request.get_json()
             repo_full_name = data.get('repo_full_name')
@@ -2960,18 +2772,15 @@ def init_routes(app):
             if not user_id or not access_token or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Récupérer le PAT personnel si disponible
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
             
             logger.info(f"📦 Import intelligent du dépôt {repo_full_name} pour user {user_id}")
             
-            # Récupérer le résumé du dépôt
             summary_result = get_repository_summary(platform, effective_token, repo_full_name, branch)
             if not summary_result.get('success'):
                 return jsonify({'success': False, 'error': summary_result.get('error', 'Failed to get repository summary')}), 500
             
-            # Récupérer la structure du dépôt (sans le contenu des fichiers)
             structure_result = get_repository_structure(platform, effective_token, repo_full_name, branch)
             if not structure_result.get('success'):
                 return jsonify({'success': False, 'error': structure_result.get('error', 'Failed to get repository structure')}), 500
@@ -2992,10 +2801,7 @@ def init_routes(app):
     @app.route('/api/repositories/structure', methods=['GET'])
     @login_required
     def get_repository_structure_route():
-        """
-        Récupère UNIQUEMENT la structure du dépôt (arborescence, pas le contenu).
-        Utilisé pour l'explorateur de fichiers.
-        """
+        """Récupère UNIQUEMENT la structure du dépôt (arborescence, pas le contenu)."""
         try:
             repo_full_name = request.args.get('repo_full_name')
             branch = request.args.get('branch', 'main')
@@ -3010,7 +2816,6 @@ def init_routes(app):
             if not user_id or not access_token or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Récupérer le PAT personnel si disponible
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
             
@@ -3031,9 +2836,7 @@ def init_routes(app):
     @app.route('/api/repositories/summary', methods=['GET'])
     @login_required
     def get_repository_summary_route():
-        """
-        Récupère un résumé du dépôt (statistiques, sans le contenu des fichiers).
-        """
+        """Récupère un résumé du dépôt (statistiques, sans le contenu des fichiers)."""
         try:
             repo_full_name = request.args.get('repo_full_name')
             branch = request.args.get('branch', 'main')
@@ -3048,7 +2851,6 @@ def init_routes(app):
             if not user_id or not access_token or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Récupérer le PAT personnel si disponible
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
             
@@ -3069,10 +2871,7 @@ def init_routes(app):
     @app.route('/api/repositories/file', methods=['GET'])
     @login_required
     def get_file_content():
-        """
-        Récupère le contenu d'un fichier spécifique (à la demande).
-        Utilisé uniquement quand l'utilisateur demande un fichier particulier.
-        """
+        """Récupère le contenu d'un fichier spécifique (à la demande)."""
         try:
             repo_full_name = request.args.get('repo_full_name')
             file_path = request.args.get('file_path')
@@ -3088,7 +2887,6 @@ def init_routes(app):
             if not user_id or not access_token or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Récupérer le PAT personnel si disponible
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
             
@@ -3109,10 +2907,7 @@ def init_routes(app):
     @app.route('/api/repositories/analyze-full', methods=['POST'])
     @login_required
     def analyze_full_repository():
-        """
-        ANALYSE COMPLÈTE (à la demande): Charge tout le contenu du dépôt et analyse avec l'IA.
-        Cette route consomme des crédits et doit être utilisée uniquement quand l'utilisateur le demande.
-        """
+        """ANALYSE COMPLÈTE (à la demande): Charge tout le contenu du dépôt et analyse avec l'IA."""
         try:
             data = request.get_json()
             repo_full_name = data.get('repo_full_name')
@@ -3130,7 +2925,6 @@ def init_routes(app):
             if not user_id or not access_token or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Vérifier les crédits (1 crédit pour l'analyse complète)
             from payments_handlers import get_user_credits, use_forge_credit
             credits_before = get_user_credits(user_id)
             
@@ -3143,29 +2937,24 @@ def init_routes(app):
                     'upgrade_url': '/pricing'
                 }), 402
             
-            # Générer un ID de conversation si non fourni
             if not conversation_id:
                 conversation_id = str(uuid.uuid4())
             
-            # Récupérer le PAT personnel si disponible
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
             
             logger.info(f"🤖 Analyse complète du dépôt {repo_full_name} pour user {user_id} (consomme 1 crédit)")
             
-            # Récupérer TOUS les fichiers du dépôt
             files = fetch_repository_contents(platform, effective_token, repo_full_name, branch)
             
             if not files:
                 return jsonify({'success': False, 'error': 'No files found in repository or repository is empty'}), 404
             
-            # Formater pour l'analyse
             analysis_prompt = format_repository_for_analysis(repo_full_name, files)
             
             if specific_question:
                 analysis_prompt += f"\n\n### Question spécifique de l'utilisateur:\n{specific_question}\n"
             
-            # Sauvegarder le message utilisateur dans l'historique
             user_message_content = f"📦 **Analyse complète du dépôt:** {repo_full_name}\n\n"
             if specific_question:
                 user_message_content += f"**Question:** {specific_question}\n\n"
@@ -3174,7 +2963,6 @@ def init_routes(app):
             
             save_chat_message(app, str(user_id), conversation_id, 'user', user_message_content, '')
             
-            # Appeler l'IA pour l'analyse
             chat_engine = get_chat_engine()
             if not chat_engine:
                 return jsonify({'success': False, 'error': 'Chat engine not available'}), 503
@@ -3184,16 +2972,13 @@ def init_routes(app):
             if result.get('success'):
                 ai_response = result.get('response', '')
                 
-                # Déduire 1 crédit après analyse réussie
                 credit_used = use_forge_credit(user_id)
                 credits_remaining = get_user_credits(user_id)
                 
-                # Ajouter un résumé des fichiers analysés à la réponse
                 summary = f"\n\n---\n📊 **Résumé de l'analyse:**\n- Dépôt: {repo_full_name}\n- Branche: {branch}\n- Fichiers analysés: {len(files)}\n- Crédits utilisés: 1\n- Crédits restants: {credits_remaining}"
                 
                 full_response = ai_response + summary
                 
-                # Sauvegarder la réponse dans l'historique
                 save_chat_message(app, str(user_id), conversation_id, 'assistant', full_response, '')
                 
                 return jsonify({
@@ -3220,10 +3005,7 @@ def init_routes(app):
     @app.route('/api/gemini/chat/check-level', methods=['GET'])
     @login_required
     def check_generation_level_route():
-        """
-        Route pour vérifier si un utilisateur peut utiliser un niveau donné.
-        Utile pour le frontend pour déterminer les niveaux disponibles.
-        """
+        """Route pour vérifier si un utilisateur peut utiliser un niveau donné."""
         try:
             user_id = session.get('user_id')
             
@@ -3232,7 +3014,6 @@ def init_routes(app):
             
             requested_level = request.args.get('level', 'fast')
             
-            # Vérifier si le niveau est autorisé
             is_allowed = can_use_generation_level(user_id, requested_level)
             max_level = get_max_allowed_level(user_id)
             plan_type = get_user_plan_type(user_id)
@@ -3257,20 +3038,13 @@ def init_routes(app):
     @app.route('/api/user/generation-level', methods=['GET'])
     @login_required
     def get_user_generation_level_route():
-        """
-        Récupère le niveau de génération préféré de l'utilisateur.
-        
-        Returns:
-            JSON avec le niveau préféré, le niveau maximum autorisé,
-            et si l'utilisateur est payant
-        """
+        """Récupère le niveau de génération préféré de l'utilisateur."""
         try:
             user_id = session.get('user_id')
             
             if not user_id:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
-            # Récupérer le niveau depuis la base de données
             level = get_user_generation_level(user_id)
             max_level = get_max_allowed_level(user_id)
             is_paid = is_paid_user(user_id)
@@ -3294,17 +3068,7 @@ def init_routes(app):
     @app.route('/api/user/generation-level', methods=['POST'])
     @login_required
     def set_user_generation_level_route():
-        """
-        Sauvegarde le niveau de génération préféré de l'utilisateur.
-        
-        Request body:
-        {
-            "level": "fast" | "pro" | "advanced"
-        }
-        
-        Returns:
-            JSON avec le niveau sauvegardé
-        """
+        """Sauvegarde le niveau de génération préféré de l'utilisateur."""
         try:
             user_id = session.get('user_id')
             
@@ -3314,7 +3078,6 @@ def init_routes(app):
             data = request.get_json()
             requested_level = data.get('level', 'fast')
             
-            # Valider le niveau
             allowed_levels = ['fast', 'pro', 'advanced']
             if requested_level not in allowed_levels:
                 return jsonify({
@@ -3322,7 +3085,6 @@ def init_routes(app):
                     'error': f'Niveau invalide. Choisissez parmi: {", ".join(allowed_levels)}'
                 }), 400
             
-            # Vérifier si l'utilisateur a le droit d'utiliser ce niveau
             if not can_use_generation_level(user_id, requested_level):
                 max_level = get_max_allowed_level(user_id)
                 return jsonify({
@@ -3332,7 +3094,6 @@ def init_routes(app):
                     'is_paid': is_paid_user(user_id)
                 }), 403
             
-            # Sauvegarder le niveau
             saved = set_user_generation_level(user_id, requested_level)
             
             if saved:
@@ -3359,10 +3120,7 @@ def init_routes(app):
     @app.route('/messages')
     @login_required
     def messages_page():
-        """
-        Page principale de messagerie directe.
-        Affiche la liste des conversations et la zone de chat.
-        """
+        """Page principale de messagerie directe."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3381,15 +3139,12 @@ def init_routes(app):
             
         except Exception as e:
             logger.error(f"❌ Erreur dans messages_page: {str(e)}")
-            # Rediriger vers le dashboard en cas d'erreur
             return redirect(url_for('dashboard'))
     
     @app.route('/messages/<conversation_uuid>')
     @login_required
     def messages_conversation_page(conversation_uuid):
-        """
-        Page de messagerie directe avec une conversation spécifique ouverte.
-        """
+        """Page de messagerie directe avec une conversation spécifique ouverte."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3417,9 +3172,7 @@ def init_routes(app):
     @app.route('/profile')
     @login_required
     def profile_page():
-        """
-        Page de profil de l'utilisateur connecté.
-        """
+        """Page de profil de l'utilisateur connecté."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3443,9 +3196,7 @@ def init_routes(app):
     @app.route('/profile/edit')
     @login_required
     def profile_edit_page():
-        """
-        Page d'édition du profil.
-        """
+        """Page d'édition du profil."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3469,9 +3220,7 @@ def init_routes(app):
     @app.route('/profile/settings')
     @login_required
     def profile_settings_page():
-        """
-        Page des paramètres du profil.
-        """
+        """Page des paramètres du profil."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3495,9 +3244,7 @@ def init_routes(app):
     @app.route('/search_profile')
     @login_required
     def search_profile_page():
-        """
-        Page de recherche de profils.
-        """
+        """Page de recherche de profils."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3522,9 +3269,7 @@ def init_routes(app):
     @app.route('/profile/<int:user_id>')
     @login_required
     def profile_view_page(user_id):
-        """
-        Page de visualisation d'un profil public.
-        """
+        """Page de visualisation d'un profil public."""
         try:
             current_user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, current_user_id) if current_user_id else session.get('user_email')
@@ -3552,32 +3297,22 @@ def init_routes(app):
     @app.route('/admin/init-profiles', methods=['POST'])
     @login_required
     def init_user_profiles():
-        """
-        Route admin pour créer des profils pour tous les utilisateurs existants.
-        Cela permet de résoudre le problème des utilisateurs qui n'apparaissent pas dans les recherches.
-        
-        Returns:
-            JSON avec le nombre de profils créés
-        """
+        """Route admin pour créer des profils pour tous les utilisateurs existants."""
         try:
             user_id = session.get('user_id')
             
-            # Vérifier les droits admin
             if not is_authorized_admin(user_id):
                 return jsonify({'success': False, 'error': 'Unauthorized - Admin access required'}), 403
             
             logger.info(f"🔧 Initialisation des profils demandée par admin {user_id}")
             
-            # Récupérer tous les utilisateurs actifs
             users = User.query.filter_by(is_active=True).all()
             created_count = 0
             already_existing = 0
             
             for user in users:
-                # Vérifier si un profil existe déjà
                 profile = UserProfile.query.filter_by(user_id=user.id).first()
                 if not profile:
-                    # Créer un nouveau profil avec des valeurs par défaut
                     new_profile = UserProfile(
                         user_id=user.id,
                         is_public=True,
@@ -3588,7 +3323,6 @@ def init_routes(app):
                     db.session.add(new_profile)
                     created_count += 1
                 else:
-                    # S'assurer que le profil est public
                     if not profile.is_public:
                         profile.is_public = True
                         db.session.add(profile)
@@ -3624,9 +3358,7 @@ def init_routes(app):
     
     @app.route('/jobs')
     def jobs_page():
-        """
-        Page de liste des offres d'emploi.
-        """
+        """Page de liste des offres d'emploi."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3649,9 +3381,7 @@ def init_routes(app):
     
     @app.route('/jobs/<int:job_id>')
     def job_detail_page(job_id):
-        """
-        Page de détail d'une offre d'emploi.
-        """
+        """Page de détail d'une offre d'emploi."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3675,9 +3405,7 @@ def init_routes(app):
     @app.route('/jobs/create')
     @login_required
     def job_create_page():
-        """
-        Page de création d'une offre d'emploi.
-        """
+        """Page de création d'une offre d'emploi."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3701,9 +3429,7 @@ def init_routes(app):
     @app.route('/jobs/<int:job_id>/edit')
     @login_required
     def job_edit_page(job_id):
-        """
-        Page de modification d'une offre d'emploi.
-        """
+        """Page de modification d'une offre d'emploi."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3727,9 +3453,7 @@ def init_routes(app):
     @app.route('/my-jobs')
     @login_required
     def my_jobs_page():
-        """
-        Dashboard du recruteur.
-        """
+        """Dashboard du recruteur."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3753,9 +3477,7 @@ def init_routes(app):
     @app.route('/my-applications')
     @login_required
     def my_applications_page():
-        """
-        Dashboard du candidat.
-        """
+        """Dashboard du candidat."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
@@ -3783,19 +3505,10 @@ def init_routes(app):
     @app.route('/admin/api/jobs', methods=['GET'])
     @login_required
     def admin_get_jobs():
-        """
-        🆕 Route admin pour récupérer tous les jobs avec leur statut de validation.
-        Utilisé par l'onglet "Jobs" dans l'Admin Dashboard.
-        
-        Query params:
-            status: pending, validated, rejected, all (défaut: pending)
-            page: Numéro de page (défaut: 1)
-            per_page: Nombre de résultats par page (défaut: 20)
-        """
+        """🆕 Route admin pour récupérer tous les jobs avec leur statut de validation."""
         try:
             user_id = session.get('user_id')
             
-            # Vérifier les droits admin
             if not is_authorized_admin(user_id):
                 return jsonify({
                     'success': False,
@@ -3806,24 +3519,19 @@ def init_routes(app):
             page = request.args.get('page', 1, type=int)
             per_page = request.args.get('per_page', 20, type=int)
             
-            # Construire la requête
             query = JobOffer.query
             
-            # Filtrer par statut admin
             if status_filter == 'pending':
                 query = query.filter_by(admin_status='pending')
             elif status_filter == 'validated':
                 query = query.filter_by(admin_status='validated')
             elif status_filter == 'rejected':
                 query = query.filter_by(admin_status='rejected')
-            # 'all' = pas de filtre
             
-            # Pagination
             total = query.count()
             offset = (page - 1) * per_page
             jobs = query.order_by(JobOffer.created_at.desc()).offset(offset).limit(per_page).all()
             
-            # Formater les résultats
             results = []
             for job in jobs:
                 creator = User.query.get(job.user_id)
@@ -3869,42 +3577,31 @@ def init_routes(app):
     @app.route('/admin/api/jobs/<int:job_id>/validate', methods=['POST'])
     @login_required
     def admin_validate_job(job_id):
-        """
-        🆕 Route admin pour valider un job soumis par un utilisateur.
-        Une fois validé, le job devient visible dans les recherches publiques.
-        
-        Args:
-            job_id: ID du job à valider
-        """
+        """🆕 Route admin pour valider un job soumis par un utilisateur."""
         try:
             admin_id = session.get('user_id')
             
-            # Vérifier les droits admin
             if not is_authorized_admin(admin_id):
                 return jsonify({
                     'success': False,
                     'error': 'Unauthorized - Admin access required'
                 }), 403
             
-            # Récupérer le job
             job = JobOffer.query.get(job_id)
             if not job:
                 return jsonify({'success': False, 'error': 'Job not found'}), 404
             
-            # Vérifier que le job n'est pas déjà validé
             if job.admin_status == 'validated':
                 return jsonify({'success': False, 'error': 'Job already validated'}), 400
             
-            # Valider le job
             job.admin_status = 'validated'
             job.validated_at = datetime.utcnow()
             job.validated_by = admin_id
-            job.is_active = True  # Activer automatiquement
+            job.is_active = True
             db.session.commit()
             
             logger.info(f"🐾 [ADMIN_VALIDATE_JOB] ✅ Job {job_id} validé par admin {admin_id}")
             
-            # Créer une notification pour le créateur du job
             try:
                 admin_user = User.query.get(admin_id)
                 creator = User.query.get(job.user_id)
@@ -3942,44 +3639,33 @@ def init_routes(app):
     @app.route('/admin/api/jobs/<int:job_id>/reject', methods=['POST'])
     @login_required
     def admin_reject_job(job_id):
-        """
-        🆕 Route admin pour rejeter un job soumis par un utilisateur.
-        Le job reste visible pour l'utilisateur mais n'est pas publié.
-        
-        Args:
-            job_id: ID du job à rejeter
-        """
+        """🆕 Route admin pour rejeter un job soumis par un utilisateur."""
         try:
             admin_id = session.get('user_id')
             
-            # Vérifier les droits admin
             if not is_authorized_admin(admin_id):
                 return jsonify({
                     'success': False,
                     'error': 'Unauthorized - Admin access required'
                 }), 403
             
-            # Récupérer le job
             job = JobOffer.query.get(job_id)
             if not job:
                 return jsonify({'success': False, 'error': 'Job not found'}), 404
             
-            # Vérifier que le job n'est pas déjà rejeté
             if job.admin_status == 'rejected':
                 return jsonify({'success': False, 'error': 'Job already rejected'}), 400
             
-            # Rejeter le job
             data = request.get_json() or {}
             reason = data.get('reason', '')
             
             job.admin_status = 'rejected'
-            job.is_active = False  # Désactiver automatiquement
+            job.is_active = False
             job.validation_notes = reason
             db.session.commit()
             
             logger.info(f"🐾 [ADMIN_REJECT_JOB] ❌ Job {job_id} rejeté par admin {admin_id} (raison: {reason[:50] if reason else 'aucune'})")
             
-            # Créer une notification pour le créateur du job
             try:
                 admin_user = User.query.get(admin_id)
                 creator = User.query.get(job.user_id)
@@ -4024,21 +3710,16 @@ def init_routes(app):
     @app.route('/admin/api/jobs/create-auto', methods=['POST'])
     @login_required
     def admin_create_auto_job():
-        """
-        🆕 Route admin pour créer un job automatiquement (pour test).
-        Crée un job avec des données par défaut et le marque comme 'pending'.
-        """
+        """🆕 Route admin pour créer un job automatiquement (pour test)."""
         try:
             admin_id = session.get('user_id')
             
-            # Vérifier les droits admin
             if not is_authorized_admin(admin_id):
                 return jsonify({
                     'success': False,
                     'error': 'Unauthorized - Admin access required'
                 }), 403
             
-            # Données par défaut
             default_data = {
                 'title': f'Auto Job {datetime.utcnow().strftime("%Y-%m-%d %H:%M")}',
                 'company_name': 'Mindus Forge Auto',
@@ -4066,18 +3747,16 @@ def init_routes(app):
                 'salary_max': 80000,
                 'salary_currency': 'USD',
                 'salary_visible': True,
-                'is_active': False,  # Désactivé tant que non validé
+                'is_active': False,
                 'is_premium': False
             }
             
-            # Créer le job avec l'admin comme créateur
             result = create_job_offer(admin_id, default_data)
             
             if result.get('success'):
                 job = result.get('job_offer', {})
                 job_id = job.get('id')
                 
-                # Mettre à jour le statut admin à 'pending'
                 job_obj = JobOffer.query.get(job_id)
                 if job_obj:
                     job_obj.admin_status = 'pending'
@@ -4112,18 +3791,11 @@ def init_routes(app):
     @app.route('/job-applicants/<int:job_id>')
     @login_required
     def job_applicants_page(job_id):
-        """
-        🆕 Page affichant tous les candidats pour une offre d'emploi.
-        Seul le recruteur peut voir cette page.
-        
-        Args:
-            job_id: ID de l'offre d'emploi
-        """
+        """🆕 Page affichant tous les candidats pour une offre d'emploi."""
         try:
             user_id = session.get('user_id')
             user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
             
-            # Vérifier que l'offre existe et que l'utilisateur est le recruteur
             job_offer = JobOffer.query.get(job_id)
             if not job_offer:
                 logger.warning(f"❌ Offre {job_id} non trouvée")
@@ -4150,3 +3822,115 @@ def init_routes(app):
             import traceback
             traceback.print_exc()
             return redirect(url_for('my_jobs_page'))
+
+    # ============================================================
+    # 🆕🆕🆕🆕🆕🆕🆕🆕🆕 PHASE 4 : AI SITE BUILDER + PRESETS (PAGES HTML)
+    # ============================================================
+    
+    @app.route('/jobs/<int:job_id>/ai-builder')
+    @login_required
+    def job_ai_builder_page(job_id):
+        """
+        🆕🆕🆕 PHASE 4 : Page UI de génération AI Site pour une offre.
+        
+        Cette page permet au recruteur de :
+        - Saisir un prompt en langage naturel
+        - Choisir un niveau de génération (fast/pro/advanced)
+        - Générer un mini-site IA (consomme 1 quota)
+        - Appliquer un preset (gratuit)
+        - Prévisualiser le résultat dans une iframe
+        - Activer/désactiver l'AI Site pour l'offre
+        
+        Accès : recruteur propriétaire de l'offre uniquement.
+        """
+        try:
+            user_id = session.get('user_id')
+            
+            # Vérifier que l'offre existe
+            job_offer = JobOffer.query.get(job_id)
+            if not job_offer:
+                logger.warning(f"❌ Offre {job_id} non trouvée")
+                return redirect(url_for('my_jobs_page'))
+            
+            # Vérifier que l'utilisateur est bien le recruteur (ou admin)
+            if job_offer.user_id != user_id and not is_authorized_admin(user_id):
+                logger.warning(f"⛔ user {user_id} non autorisé pour l'offre {job_id}")
+                return redirect(url_for('my_jobs_page'))
+            
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            user_info = {
+                'id': user_id,
+                'email': user_email,
+                'name': session.get('user_name'),
+                'platform': session.get('user_platform'),
+                'avatar': session.get('user_avatar'),
+                'username': session.get('username'),
+                'is_admin': is_admin_user(user_id) if user_id else False
+            }
+            
+            logger.info(f"🐾 [JOB_AI_BUILDER_PAGE] ✅ Accès page AI Builder pour job {job_id} par user {user_id}")
+            
+            return render_template(
+                'job_ai_builder.html',
+                user=user_info,
+                job_id=job_id
+            )
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans job_ai_builder_page: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return redirect(url_for('my_jobs_page'))
+    
+    @app.route('/job-site-presets')
+    def job_site_presets_page():
+        """
+        🆕🆕🆕 PHASE 4 : Page galerie des presets de mini-sites.
+        
+        Affiche tous les presets disponibles avec :
+        - Filtre Tous / Gratuits / Premium
+        - Preview de chaque preset
+        - Badge Gratuit/Premium
+        - Bouton "Utiliser" (désactivé si premium et user pas payant)
+        
+        Accès : semi-public (accessible sans login pour discovery).
+        Si connecté, on indique quels presets sont accessibles.
+        """
+        try:
+            user_id = session.get('user_id')
+            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            
+            if user_id:
+                user_info = {
+                    'id': user_id,
+                    'email': user_email,
+                    'name': session.get('user_name'),
+                    'platform': session.get('user_platform'),
+                    'avatar': session.get('user_avatar'),
+                    'username': session.get('username'),
+                    'is_admin': is_admin_user(user_id) if user_id else False
+                }
+            else:
+                user_info = {
+                    'id': None,
+                    'email': None,
+                    'name': 'Guest',
+                    'platform': None,
+                    'avatar': None,
+                    'username': None,
+                    'is_admin': False
+                }
+            
+            logger.info(f"🐾 [JOB_SITE_PRESETS_PAGE] ✅ Accès page presets par user {user_id or 'anonymous'}")
+            
+            return render_template(
+                'job_site_presets.html',
+                user=user_info
+            )
+            
+        except Exception as e:
+            logger.error(f"❌ Erreur dans job_site_presets_page: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return redirect(url_for('jobs_page'))
