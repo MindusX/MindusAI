@@ -10,8 +10,9 @@ AVEC GESTION DES DÉPÔTS VIDES (ERREUR 409)
 AVEC SYSTÈME DE NOTIFICATIONS COMPLET
 AVEC GESTION DES DROITS POUR LES NIVEAUX DE GÉNÉRATION (FAST / PRO / ADVANCED)
 AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
-🆕🆕🆕 AJOUT DES FONCTIONS DE PRÉSENCE UTILISATEUR POUR LES APPELS
-🆕🆕🆕 AJOUT DES FONCTIONS DE GESTION DES PROFILS PUBLICS
+AJOUT DES FONCTIONS DE PRÉSENCE UTILISATEUR POUR LES APPELS
+AJOUT DES FONCTIONS DE GESTION DES PROFILS PUBLICS
+PHASE 2 : AJOUT DES HELPERS POUR LES QUOTAS AI SITE + CV ANALYSIS
 """
 
 import os
@@ -30,7 +31,7 @@ from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
 
 # ============================================================
-# ✅ CORRECTION: Import de db et des modèles UNIQUEMENT depuis models
+# CORRECTION: Import de db et des modèles UNIQUEMENT depuis models
 # ============================================================
 from models import (
     db, User, ChatMessage, ChatSession, UserPersonalToken, 
@@ -92,9 +93,9 @@ def init_engines(deepseek_api_key):
         github_pat_token = os.environ.get('GITHUB_PAT_TOKEN')
         if github_pat_token:
             masked_token = github_pat_token[:10] + "..." if len(github_pat_token) > 10 else "***"
-            logger.info(f"✅ Token GitHub PAT chargé (admin uniquement): {masked_token}")
+            logger.info(f"Token GitHub PAT chargé (admin uniquement): {masked_token}")
         else:
-            logger.info("ℹ️ Aucun token GitHub PAT global")
+            logger.info("Aucun token GitHub PAT global")
         
         return True
     else:
@@ -394,7 +395,7 @@ def save_user_pat_token(user_id: int, platform: str, token: str, scopes: str = '
             has_repo_scope = 'repo' in scopes_list
             
             if not has_repo_scope:
-                logger.warning(f"⚠️ Token GitHub sans scope 'repo' pour user {user_id}. Scopes: {scopes_list}")
+                logger.warning(f"Token GitHub sans scope 'repo' pour user {user_id}. Scopes: {scopes_list}")
         
         existing = UserPersonalToken.query.filter_by(
             user_id=user_id, platform=platform
@@ -416,7 +417,7 @@ def save_user_pat_token(user_id: int, platform: str, token: str, scopes: str = '
             db.session.add(new_token)
         
         db.session.commit()
-        logger.info(f"✅ PAT {platform} sauvegardé pour user {user_id}")
+        logger.info(f"PAT {platform} sauvegardé pour user {user_id}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -451,7 +452,7 @@ def delete_user_pat_token(user_id: int, platform: str) -> bool:
         if token_record:
             db.session.delete(token_record)
             db.session.commit()
-            logger.info(f"🗑️ PAT {platform} supprimé pour user {user_id}")
+            logger.info(f"PAT {platform} supprimé pour user {user_id}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -524,7 +525,7 @@ def verify_github_pat_token(token: str) -> tuple:
         except Exception as test_err:
             logger.warning(f"Erreur lors du test de création de dépôt: {test_err}")
         
-        logger.info(f"✅ Token GitHub valide pour {username} (scopes: {scopes_header})")
+        logger.info(f"Token GitHub valide pour {username} (scopes: {scopes_header})")
         return True, scopes_header, username
         
     except Exception as e:
@@ -627,7 +628,7 @@ def can_use_generation_level(user_id: int, level: str) -> bool:
     if level in ['pro', 'advanced']:
         return is_paid_user(user_id)
     
-    logger.warning(f"⚠️ Niveau de génération inconnu: {level} pour user {user_id}")
+    logger.warning(f"Niveau de génération inconnu: {level} pour user {user_id}")
     return False
 
 
@@ -644,7 +645,7 @@ def enforce_generation_level(user_id: int, requested_level: str) -> str:
         return requested_level
     
     if requested_level != 'fast':
-        logger.warning(f"⚠️ Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à 'fast'")
+        logger.warning(f"Niveau {requested_level} non autorisé pour user {user_id}, rabaissé à 'fast'")
     
     return 'fast'
 
@@ -690,7 +691,7 @@ def set_user_generation_level(user_id: int, level: str) -> bool:
     """Sauvegarde le niveau de génération préféré de l'utilisateur."""
     try:
         if not can_use_generation_level(user_id, level):
-            logger.warning(f"⚠️ User {user_id} n'a pas le droit d'utiliser le niveau {level}")
+            logger.warning(f"User {user_id} n'a pas le droit d'utiliser le niveau {level}")
             return False
         
         user = User.query.get(user_id)
@@ -699,7 +700,7 @@ def set_user_generation_level(user_id: int, level: str) -> bool:
         
         user.preferred_generation_level = level
         db.session.commit()
-        logger.info(f"✅ Niveau de génération sauvegardé pour user {user_id}: {level}")
+        logger.info(f"Niveau de génération sauvegardé pour user {user_id}: {level}")
         return True
         
     except Exception as e:
@@ -1027,7 +1028,7 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
             )
             db.session.add(new_session)
             db.session.commit()
-            logger.info(f"✅ Nouvelle session chat créée: {conversation_id} pour user {user_id_int}")
+            logger.info(f"Nouvelle session chat créée: {conversation_id} pour user {user_id_int}")
         else:
             existing_session.updated_at = datetime.utcnow()
             if existing_session.title == 'Nouvelle discussion' and role == 'user':
@@ -1036,7 +1037,7 @@ def save_chat_message(app, user_id: str, conversation_id: str, role: str, conten
                     title += '...'
                 existing_session.title = title
                 db.session.commit()
-                logger.info(f"🔄 Titre mis à jour pour session {conversation_id}: {title}")
+                logger.info(f"Titre mis à jour pour session {conversation_id}: {title}")
         
         return {
             'id': new_message.id,
@@ -1095,13 +1096,13 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
     try:
         user_id_int = int(user_id) if isinstance(user_id, str) else user_id
         
-        logger.info(f"🔍 [DEBUG] get_user_conversations appelé pour user_id: {user_id_int}")
+        logger.info(f"[DEBUG] get_user_conversations appelé pour user_id: {user_id_int}")
         
         total_messages = ChatMessage.query.filter_by(user_id=user_id_int).count()
-        logger.info(f"📊 [DEBUG] Total messages trouvés pour user {user_id_int}: {total_messages}")
+        logger.info(f"[DEBUG] Total messages trouvés pour user {user_id_int}: {total_messages}")
         
         if total_messages == 0:
-            logger.info(f"ℹ️ [DEBUG] Aucun message trouvé pour user {user_id_int}")
+            logger.info(f"[DEBUG] Aucun message trouvé pour user {user_id_int}")
             return []
         
         from sqlalchemy import func, text
@@ -1126,10 +1127,10 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
         
         conversations_data = result.fetchall()
         
-        logger.info(f"📊 [DEBUG] Conversations uniques trouvées: {len(conversations_data)} pour user {user_id_int}")
+        logger.info(f"[DEBUG] Conversations uniques trouvées: {len(conversations_data)} pour user {user_id_int}")
         
         if not conversations_data:
-            logger.info(f"ℹ️ [DEBUG] Aucune conversation groupée trouvée pour user {user_id_int}")
+            logger.info(f"[DEBUG] Aucune conversation groupée trouvée pour user {user_id_int}")
             return []
         
         conversations = []
@@ -1175,13 +1176,13 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 )
                 db.session.add(session_obj)
                 db.session.commit()
-                logger.info(f"✅ [DEBUG] Nouvelle session créée: {conv_id} - {title}")
+                logger.info(f"[DEBUG] Nouvelle session créée: {conv_id} - {title}")
             else:
                 if session_obj.title == 'Nouvelle discussion' and title != 'Nouvelle conversation':
                     session_obj.title = title
                     session_obj.updated_at = datetime.utcnow()
                     db.session.commit()
-                    logger.info(f"🔄 [DEBUG] Titre mis à jour pour {conv_id}: {title}")
+                    logger.info(f"[DEBUG] Titre mis à jour pour {conv_id}: {title}")
             
             last_message_preview = ""
             if last_msg and last_msg.content:
@@ -1198,11 +1199,11 @@ def get_user_conversations(app, user_id: str, limit: int = 50):
                 'created_at': created_at.isoformat() if created_at else datetime.utcnow().isoformat()
             })
         
-        logger.info(f"📋 [DEBUG] {len(conversations)} conversation(s) formatée(s) pour user {user_id_int}")
+        logger.info(f"[DEBUG] {len(conversations)} conversation(s) formatée(s) pour user {user_id_int}")
         return conversations
         
     except Exception as e:
-        logger.error(f"❌ [DEBUG] Exception dans get_user_conversations: {str(e)}")
+        logger.error(f"[DEBUG] Exception dans get_user_conversations: {str(e)}")
         import traceback
         traceback.print_exc()
         return []
@@ -1214,7 +1215,7 @@ def delete_conversation(app, user_id: str, conversation_id: str):
         deleted_messages = ChatMessage.query.filter_by(user_id=user_id_int, conversation_id=str(conversation_id)).delete()
         deleted_sessions = ChatSession.query.filter_by(user_id=user_id_int, session_uuid=str(conversation_id)).delete()
         db.session.commit()
-        logger.info(f"🗑️ Conversation {conversation_id} supprimée pour user {user_id_int}")
+        logger.info(f"Conversation {conversation_id} supprimée pour user {user_id_int}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -1228,7 +1229,7 @@ def delete_all_user_conversations(app, user_id: str):
         deleted_messages = ChatMessage.query.filter_by(user_id=user_id_int).delete()
         deleted_sessions = ChatSession.query.filter_by(user_id=user_id_int).delete()
         db.session.commit()
-        logger.info(f"🗑️ Toutes les conversations supprimées pour user {user_id_int}")
+        logger.info(f"Toutes les conversations supprimées pour user {user_id_int}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -1244,7 +1245,7 @@ def update_conversation_title(app, user_id: str, conversation_id: str, new_title
             return False
         session_obj.title = new_title
         db.session.commit()
-        logger.info(f"✏️ Titre mis à jour pour {conversation_id}: {new_title}")
+        logger.info(f"Titre mis à jour pour {conversation_id}: {new_title}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -1303,7 +1304,7 @@ def sync_chat_sessions(app, user_id: int):
                 created_count += 1
         
         db.session.commit()
-        logger.info(f"🔄 Synchronisation terminée: {created_count} sessions créées pour user {user_id_int}")
+        logger.info(f"Synchronisation terminée: {created_count} sessions créées pour user {user_id_int}")
         return created_count
         
     except Exception as e:
@@ -1317,7 +1318,7 @@ def sync_chat_sessions(app, user_id: int):
 def test_file_naming_system():
     try:
         from file_namer import ContentAnalyzer, FileNameGenerator
-        logger.info("✅ Système de nommage intelligent chargé")
+        logger.info("Système de nommage intelligent chargé")
         return True
     except ImportError:
         logger.debug("Système de nommage non disponible")
@@ -1338,7 +1339,7 @@ def verify_admin_access_code(code: str) -> bool:
     
     admin_code = get_admin_access_code()
     if not admin_code:
-        logger.warning("⚠️ ADMIN_ACCESS_CODE non configuré dans les variables d'environnement")
+        logger.warning("ADMIN_ACCESS_CODE non configuré dans les variables d'environnement")
         return False
     
     return secrets.compare_digest(code.strip(), admin_code)
@@ -1385,11 +1386,11 @@ def is_authorized_admin(user_id: int) -> bool:
         admin_entry = AuthorizedAdmin.query.filter_by(email=user_email, is_active=True).first()
         
         if admin_entry:
-            logger.info(f"✅ Utilisateur {user_id} ({user_email}) est admin autorisé")
+            logger.info(f"Utilisateur {user_id} ({user_email}) est admin autorisé")
             return True
         
         if user.is_admin:
-            logger.info(f"✅ Utilisateur {user_id} ({user_email}) est admin via flag is_admin")
+            logger.info(f"Utilisateur {user_id} ({user_email}) est admin via flag is_admin")
             return True
         
         return False
@@ -1404,7 +1405,7 @@ def create_admin_session(user_id: int, timeout_minutes: int = 60) -> bool:
         session['admin_authenticated'] = True
         session['admin_authenticated_at'] = datetime.utcnow().isoformat()
         
-        logger.info(f"✅ Session admin créée pour user {user_id}")
+        logger.info(f"Session admin créée pour user {user_id}")
         return True
     except Exception as e:
         logger.error(f"Erreur create_admin_session: {e}")
@@ -1444,7 +1445,7 @@ def admin_required(f):
             return redirect(url_for('connect'))
         
         if not is_authorized_admin(user_id):
-            logger.warning(f"⛔ Accès refusé: user {user_id} n'est pas admin autorisé")
+            logger.warning(f"Accès refusé: user {user_id} n'est pas admin autorisé")
             return redirect(url_for('dashboard'))
         
         if not is_admin_session_valid(user_id):
@@ -1572,7 +1573,7 @@ def update_user_by_admin(user_id: int, data: dict) -> dict:
             
             db.session.commit()
         
-        logger.info(f"✅ Admin a mis à jour user {user_id}")
+        logger.info(f"Admin a mis à jour user {user_id}")
         return {'success': True}
         
     except Exception as e:
@@ -1595,7 +1596,7 @@ def delete_user_by_admin(user_id: int) -> dict:
         db.session.delete(user)
         db.session.commit()
         
-        logger.info(f"🗑️ Super Admin a supprimé user {user_id}")
+        logger.info(f"Super Admin a supprimé user {user_id}")
         return {'success': True}
         
     except Exception as e:
@@ -1615,7 +1616,7 @@ def suspend_user(user_id: int, suspend: bool) -> dict:
         db.session.commit()
         
         status = "suspendu" if suspend else "réactivé"
-        logger.info(f"👤 Admin a {status} user {user_id}")
+        logger.info(f"Admin a {status} user {user_id}")
         return {'success': True}
         
     except Exception as e:
@@ -1637,7 +1638,7 @@ def restrict_user(user_id: int, restrict: bool) -> dict:
         db.session.commit()
         
         status = "restreint" if restrict else "dérestreint"
-        logger.info(f"👤 Admin a {status} user {user_id}")
+        logger.info(f"Admin a {status} user {user_id}")
         return {'success': True}
         
     except Exception as e:
@@ -1671,7 +1672,7 @@ def add_authorized_admin(user_id: int, email: str, added_by: int = None) -> bool
             user.is_admin = True
             db.session.commit()
         
-        logger.info(f"✅ Nouvel admin autorisé ajouté: {email}")
+        logger.info(f"Nouvel admin autorisé ajouté: {email}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -1687,7 +1688,7 @@ def remove_authorized_admin(admin_id: int) -> bool:
             return False
         
         if is_super_admin(admin_entry.user_id):
-            logger.warning(f"❌ Tentative de suppression du SUPER ADMIN")
+            logger.warning(f"Tentative de suppression du SUPER ADMIN")
             return False
         
         admin_entry.is_active = False
@@ -1698,7 +1699,7 @@ def remove_authorized_admin(admin_id: int) -> bool:
             user.is_admin = False
             db.session.commit()
         
-        logger.info(f"🗑️ Admin autorisé supprimé: {admin_entry.email}")
+        logger.info(f"Admin autorisé supprimé: {admin_entry.email}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -1714,7 +1715,7 @@ def remove_authorized_admin_by_email(email: str) -> bool:
             return False
         
         if is_super_admin(admin_entry.user_id):
-            logger.warning(f"❌ Tentative de suppression du SUPER ADMIN par email")
+            logger.warning(f"Tentative de suppression du SUPER ADMIN par email")
             return False
         
         admin_entry.is_active = False
@@ -1725,7 +1726,7 @@ def remove_authorized_admin_by_email(email: str) -> bool:
             user.is_admin = False
             db.session.commit()
         
-        logger.info(f"🗑️ Admin autorisé supprimé: {email}")
+        logger.info(f"Admin autorisé supprimé: {email}")
         return True
     except Exception as e:
         db.session.rollback()
@@ -2316,7 +2317,7 @@ def get_user_all_repositories(platform: str, access_token: str, username: str = 
                 url = data.get('next')
                 params = {}
         
-        logger.info(f"✅ {len(repositories)} dépôts récupérés depuis {platform}")
+        logger.info(f"{len(repositories)} dépôts récupérés depuis {platform}")
         return repositories
         
     except Exception as e:
@@ -2452,7 +2453,7 @@ def fetch_repository_contents(platform: str, access_token: str, repo_full_name: 
             
             walk_bitbucket_tree()
         
-        logger.info(f"✅ {len(all_files)} fichiers récupérés depuis {repo_full_name}")
+        logger.info(f"{len(all_files)} fichiers récupérés depuis {repo_full_name}")
         return all_files[:max_files]
         
     except Exception as e:
@@ -2496,7 +2497,7 @@ Voici le contenu des fichiers principaux de ce dépôt. Analysez la structure, l
         if len(f['content']) > 3000:
             content_preview += "\n... (contenu tronqué)"
         
-        analysis_prompt += f"\n#### 📄 {f['path']}\n```\n{content_preview}\n```\n"
+        analysis_prompt += f"\n#### {f['path']}\n```\n{content_preview}\n```\n"
     
     analysis_prompt += """
     
@@ -2514,7 +2515,7 @@ Réponds de manière claire et structurée."""
 
 
 # ============================================================
-# 🆕🆕🆕 FONCTIONS DE PRÉSENCE UTILISATEUR POUR LES APPELS
+# FONCTIONS DE PRÉSENCE UTILISATEUR POUR LES APPELS
 # ============================================================
 
 def get_user_presence_status(user_id: int) -> str:
@@ -2589,6 +2590,227 @@ def get_user_presence_batch(user_ids: List[int]) -> Dict[int, str]:
     except Exception as e:
         logger.error(f"Erreur get_user_presence_batch: {e}")
         return {uid: 'offline' for uid in user_ids}
+
+
+# ============================================================
+# PHASE 2 : HELPERS POUR LES QUOTAS AI SITE + CV ANALYSIS
+# ============================================================
+# Ces fonctions sont des wrappers légers autour des fonctions de
+# payments_handlers.py pour faciliter l'utilisation dans les routes
+# et templates. Aucun emoji dans les sorties formatées.
+# ============================================================
+
+def get_ai_site_quota_display(user_id: int) -> Dict[str, Any]:
+    """
+    Retourne une version formatée du quota AI Site pour l'affichage UI.
+    Aucun emoji. Format : {"used": 5, "total": 20, "remaining": 15, "percent": 25, "text": "5/20"}
+    """
+    try:
+        from payments_handlers import get_ai_site_quota
+        
+        quota = get_ai_site_quota(user_id)
+        
+        # Cas illimité
+        if quota.get('is_unlimited'):
+            return {
+                'used': quota.get('used', 0),
+                'total': -1,
+                'remaining': -1,
+                'bonus': quota.get('bonus', 0),
+                'percent': 0,
+                'text': 'Unlimited',
+                'is_unlimited': True,
+                'reset_at': quota.get('reset_at'),
+                'lifetime': quota.get('lifetime', 0),
+            }
+        
+        # Cas normal
+        monthly = quota.get('monthly', 0)
+        used = quota.get('used', 0)
+        bonus = quota.get('bonus', 0)
+        remaining = quota.get('remaining', 0)
+        
+        percent = 0
+        if monthly > 0:
+            percent = min(100, int((used / monthly) * 100))
+        
+        return {
+            'used': used,
+            'total': monthly,
+            'remaining': remaining,
+            'bonus': bonus,
+            'percent': percent,
+            'text': f'{used}/{monthly}',
+            'is_unlimited': False,
+            'reset_at': quota.get('reset_at'),
+            'lifetime': quota.get('lifetime', 0),
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur get_ai_site_quota_display: {e}")
+        return {
+            'used': 0, 'total': 0, 'remaining': 0, 'bonus': 0,
+            'percent': 0, 'text': '0/0', 'is_unlimited': False,
+            'reset_at': None, 'lifetime': 0,
+        }
+
+
+def get_cv_analysis_quota_display(user_id: int) -> Dict[str, Any]:
+    """
+    Retourne une version formatée du quota CV Analysis pour l'affichage UI.
+    Aucun emoji.
+    """
+    try:
+        from payments_handlers import get_cv_analysis_quota
+        
+        quota = get_cv_analysis_quota(user_id)
+        
+        # Cas illimité
+        if quota.get('is_unlimited'):
+            return {
+                'used': quota.get('used', 0),
+                'total': -1,
+                'remaining': -1,
+                'bonus': quota.get('bonus', 0),
+                'percent': 0,
+                'text': 'Unlimited',
+                'is_unlimited': True,
+                'reset_at': quota.get('reset_at'),
+                'lifetime': quota.get('lifetime', 0),
+            }
+        
+        # Cas normal
+        monthly = quota.get('monthly', 0)
+        used = quota.get('used', 0)
+        bonus = quota.get('bonus', 0)
+        remaining = quota.get('remaining', 0)
+        
+        percent = 0
+        if monthly > 0:
+            percent = min(100, int((used / monthly) * 100))
+        
+        return {
+            'used': used,
+            'total': monthly,
+            'remaining': remaining,
+            'bonus': bonus,
+            'percent': percent,
+            'text': f'{used}/{monthly}',
+            'is_unlimited': False,
+            'reset_at': quota.get('reset_at'),
+            'lifetime': quota.get('lifetime', 0),
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur get_cv_analysis_quota_display: {e}")
+        return {
+            'used': 0, 'total': 0, 'remaining': 0, 'bonus': 0,
+            'percent': 0, 'text': '0/0', 'is_unlimited': False,
+            'reset_at': None, 'lifetime': 0,
+        }
+
+
+def get_user_quotas_summary(user_id: int) -> Dict[str, Any]:
+    """
+    Retourne un résumé complet de TOUS les quotas de l'utilisateur :
+    - Forge Credits (existant)
+    - AI Site Generations (nouveau)
+    - CV Analysis (nouveau)
+    - Features débloquées
+    
+    Utilisé pour le dashboard et le widget de quotas.
+    Aucun emoji.
+    """
+    try:
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        
+        if not subscription:
+            # Valeurs par défaut si pas de subscription
+            return {
+                'success': True,
+                'plan_type': 'free_tier',
+                'plan_status': 'active',
+                'is_vip': False,
+                'forge': {
+                    'credits': 10,
+                    'text': '10 credits',
+                },
+                'ai_site': {
+                    'used': 0, 'total': 0, 'remaining': 1, 'bonus': 1,
+                    'percent': 0, 'text': '0/0 (+1 bonus)', 'is_unlimited': False,
+                    'reset_at': None, 'lifetime': 0,
+                },
+                'cv_analysis': {
+                    'used': 0, 'total': 0, 'remaining': 0, 'bonus': 0,
+                    'percent': 0, 'text': '0/0', 'is_unlimited': False,
+                    'reset_at': None, 'lifetime': 0,
+                },
+                'features': {
+                    'remove_watermark': False,
+                    'custom_domain_allowed': False,
+                    'premium_templates_access': False,
+                },
+            }
+        
+        # Forge credits
+        forge_credits = subscription.forge_credits or 0
+        
+        # AI Site quota (formaté)
+        ai_site_display = get_ai_site_quota_display(user_id)
+        
+        # Bonus AI Site : format court pour l'UI
+        if ai_site_display['bonus'] > 0 and not ai_site_display['is_unlimited']:
+            ai_site_display['text'] = f"{ai_site_display['used']}/{ai_site_display['total']} (+{ai_site_display['bonus']} bonus)"
+        
+        # CV Analysis quota (formaté)
+        cv_analysis_display = get_cv_analysis_quota_display(user_id)
+        
+        if cv_analysis_display['bonus'] > 0 and not cv_analysis_display['is_unlimited']:
+            cv_analysis_display['text'] = f"{cv_analysis_display['used']}/{cv_analysis_display['total']} (+{cv_analysis_display['bonus']} bonus)"
+        
+        return {
+            'success': True,
+            'plan_type': subscription.plan_type,
+            'plan_status': subscription.plan_status,
+            'is_vip': subscription.plan_type.startswith('vip_') if subscription.plan_type else False,
+            'forge': {
+                'credits': forge_credits,
+                'text': f'{forge_credits} credits',
+            },
+            'ai_site': ai_site_display,
+            'cv_analysis': cv_analysis_display,
+            'features': {
+                'remove_watermark': subscription.remove_watermark or False,
+                'custom_domain_allowed': subscription.custom_domain_allowed or False,
+                'premium_templates_access': subscription.premium_templates_access or False,
+            },
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur get_user_quotas_summary: {e}")
+        return {
+            'success': False,
+            'error': str(e),
+            'plan_type': 'free_tier',
+            'plan_status': 'active',
+            'is_vip': False,
+            'forge': {'credits': 0, 'text': '0 credits'},
+            'ai_site': {
+                'used': 0, 'total': 0, 'remaining': 0, 'bonus': 0,
+                'percent': 0, 'text': '0/0', 'is_unlimited': False,
+                'reset_at': None, 'lifetime': 0,
+            },
+            'cv_analysis': {
+                'used': 0, 'total': 0, 'remaining': 0, 'bonus': 0,
+                'percent': 0, 'text': '0/0', 'is_unlimited': False,
+                'reset_at': None, 'lifetime': 0,
+            },
+            'features': {
+                'remove_watermark': False,
+                'custom_domain_allowed': False,
+                'premium_templates_access': False,
+            },
+        }
 
 
 # Test système de nommage
