@@ -3,15 +3,18 @@ Handlers pour la gestion des paiements Stripe.
 Version compatible avec stripe 5.5.0 - COMPLÈTE ET FONCTIONNELLE
 AVEC SUPPORT VIP CODES
 AVEC SUPPORT DE L'ASSIGNATION DES CODES VIP À UN EMAIL UTILISATEUR.
+🆕🆕🆕 PHASE 2 : Ajout des quotas AI Site Generator + CV Analysis
+🆕🆕🆕 PHASE 2 : Ajout des packs de crédits one-shot (cumulables)
+🆕🆕🆕 PHASE 2 : Reset mensuel automatique des quotas
 """
 
 import os
 import logging
 from datetime import datetime, timedelta
-from typing import Dict, Optional, Tuple, Any
+from typing import Dict, Optional, Tuple, Any, List
 from flask import current_app
 
-from models import db, User, Subscription, VipCode
+from models import db, User, Subscription, VipCode, CreditPack
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +50,7 @@ def init_stripe():
 
 
 # ============================================================
-# CONFIGURATION DES PLANS
+# CONFIGURATION DES PLANS EXISTANTS (Forge Credits + API)
 # ============================================================
 
 PLAN_FORGE_CREDITS = {
@@ -92,6 +95,173 @@ PLAN_NAMES = {
     'vip_solo': 'VIP Solo',
     'vip_pro': 'VIP Pro',
     'vip_enterprise': 'VIP Enterprise',
+}
+
+
+# ============================================================
+# 🆕🆕🆕 CONFIGURATION DES QUOTAS AI SITE GENERATOR
+# ============================================================
+# Nombre de générations de mini-sites IA par mois selon le plan
+# Une valeur de -1 signifie "illimité"
+# ============================================================
+
+PLAN_AI_GENERATIONS = {
+    'free_tier': 0,          # 0/mois, mais 1 one-shot via bonus initial
+    'solo_web': 5,           # 5/mois
+    'pro_web': 20,           # 20/mois
+    'api_dev': 50,           # 50/mois
+    'api_scale': -1,         # Illimité
+    # Plans VIP
+    'vip_solo': 10,          # 10/mois
+    'vip_pro': 50,           # 50/mois
+    'vip_enterprise': -1,    # Illimité
+}
+
+
+# ============================================================
+# 🆕🆕🆕 CONFIGURATION DES QUOTAS CV ANALYSIS
+# ============================================================
+# Nombre d'analyses CV par mois selon le plan
+# Une valeur de -1 signifie "illimité"
+# ============================================================
+
+PLAN_CV_ANALYSIS = {
+    'free_tier': 0,          # 0/mois
+    'solo_web': 5,           # 5/mois
+    'pro_web': 50,           # 50/mois
+    'api_dev': 200,          # 200/mois
+    'api_scale': -1,         # Illimité
+    # Plans VIP
+    'vip_solo': 10,          # 10/mois
+    'vip_pro': -1,           # Illimité
+    'vip_enterprise': -1,    # Illimité
+}
+
+
+# ============================================================
+# 🆕🆕🆕 CONFIGURATION DES OPTIONS DÉBLOQUÉES PAR PLAN
+# ============================================================
+
+PLAN_FEATURES = {
+    'free_tier': {
+        'remove_watermark': False,
+        'custom_domain_allowed': False,
+        'premium_templates_access': False,
+    },
+    'solo_web': {
+        'remove_watermark': True,
+        'custom_domain_allowed': False,
+        'premium_templates_access': False,
+    },
+    'pro_web': {
+        'remove_watermark': True,
+        'custom_domain_allowed': False,
+        'premium_templates_access': True,
+    },
+    'api_dev': {
+        'remove_watermark': True,
+        'custom_domain_allowed': True,
+        'premium_templates_access': True,
+    },
+    'api_scale': {
+        'remove_watermark': True,
+        'custom_domain_allowed': True,
+        'premium_templates_access': True,
+    },
+    # Plans VIP
+    'vip_solo': {
+        'remove_watermark': True,
+        'custom_domain_allowed': False,
+        'premium_templates_access': False,
+    },
+    'vip_pro': {
+        'remove_watermark': True,
+        'custom_domain_allowed': False,
+        'premium_templates_access': True,
+    },
+    'vip_enterprise': {
+        'remove_watermark': True,
+        'custom_domain_allowed': True,
+        'premium_templates_access': True,
+    },
+}
+
+
+# ============================================================
+# 🆕🆕🆕 CATALOGUE DES PACKS DE CRÉDITS ONE-SHOT
+# ============================================================
+# Les packs sont CUMULABLES et s'ajoutent au quota mensuel.
+# Ordre de consommation : quota mensuel d'abord, puis bonus (packs).
+# ============================================================
+
+PACKS_CATALOG = {
+    # ============================================================
+    # PACKS AI SITE GENERATOR
+    # ============================================================
+    'ai_site_5': {
+        'name': 'Pack Découverte',
+        'description': '5 générations AI Site',
+        'category': 'ai_site',
+        'credits': 5,
+        'price_cents': 900,      # 9€
+        'price_eur': 9.00,
+        'currency': 'EUR',
+        'badge': None,
+    },
+    'ai_site_20': {
+        'name': 'Pack Pro',
+        'description': '20 générations AI Site',
+        'category': 'ai_site',
+        'credits': 20,
+        'price_cents': 2900,     # 29€
+        'price_eur': 29.00,
+        'currency': 'EUR',
+        'badge': 'POPULAIRE',
+    },
+    'ai_site_50': {
+        'name': 'Pack Business',
+        'description': '50 générations AI Site',
+        'category': 'ai_site',
+        'credits': 50,
+        'price_cents': 5900,     # 59€
+        'price_eur': 59.00,
+        'currency': 'EUR',
+        'badge': 'MEILLEUR PRIX',
+    },
+    
+    # ============================================================
+    # PACKS CV ANALYSIS
+    # ============================================================
+    'cv_analysis_20': {
+        'name': 'Pack Recruteur',
+        'description': '20 analyses de CV',
+        'category': 'cv_analysis',
+        'credits': 20,
+        'price_cents': 1900,     # 19€
+        'price_eur': 19.00,
+        'currency': 'EUR',
+        'badge': None,
+    },
+    'cv_analysis_100': {
+        'name': 'Pack Équipe',
+        'description': '100 analyses de CV',
+        'category': 'cv_analysis',
+        'credits': 100,
+        'price_cents': 7900,     # 79€
+        'price_eur': 79.00,
+        'currency': 'EUR',
+        'badge': 'POPULAIRE',
+    },
+    'cv_analysis_500': {
+        'name': 'Pack Entreprise',
+        'description': '500 analyses de CV',
+        'category': 'cv_analysis',
+        'credits': 500,
+        'price_cents': 29900,    # 299€
+        'price_eur': 299.00,
+        'currency': 'EUR',
+        'badge': 'MEILLEUR PRIX',
+    },
 }
 
 
@@ -161,6 +331,443 @@ def get_stripe_customer_id(user_id: int) -> Optional[str]:
     except Exception as e:
         logger.error(f"Erreur récupération customer ID: {str(e)}")
         return None
+
+
+# ============================================================
+# 🆕🆕🆕 UTILITAIRES POUR LES QUOTAS AI SITE + CV ANALYSIS
+# ============================================================
+
+def _ensure_subscription_exists(user_id: int) -> Optional[Subscription]:
+    """
+    S'assure qu'un abonnement existe pour l'utilisateur.
+    Le crée avec les valeurs par défaut si absent.
+    """
+    try:
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        if not subscription:
+            subscription = Subscription(
+                user_id=user_id,
+                plan_type='free_tier',
+                plan_status='active',
+                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 10),
+                # Quotas AI Site
+                ai_site_generations_monthly=PLAN_AI_GENERATIONS.get('free_tier', 0),
+                ai_site_generations_used=0,
+                ai_site_generations_reset_at=datetime.utcnow() + timedelta(days=30),
+                ai_site_generations_lifetime=0,
+                ai_site_generations_bonus=1,  # 1 one-shot pour Free
+                # Quotas CV Analysis
+                cv_analysis_monthly=PLAN_CV_ANALYSIS.get('free_tier', 0),
+                cv_analysis_used=0,
+                cv_analysis_reset_at=datetime.utcnow() + timedelta(days=30),
+                cv_analysis_lifetime=0,
+                cv_analysis_bonus=0,
+                # Features
+                remove_watermark=False,
+                custom_domain_allowed=False,
+                premium_templates_access=False,
+            )
+            db.session.add(subscription)
+            db.session.commit()
+            logger.info(f"📋 Abonnement créé pour user {user_id} (plan free_tier)")
+        return subscription
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur _ensure_subscription_exists: {e}")
+        return None
+
+
+def _is_unlimited(value: int) -> bool:
+    """Vérifie si un quota est illimité (valeur -1)."""
+    return value == -1
+
+
+def reset_monthly_quotas(user_id: int) -> bool:
+    """
+    🆕 Reset les quotas mensuels si un nouveau mois est détecté.
+    Appelée au login ET avant chaque action IA pour double sécurité.
+    
+    Returns:
+        True si un reset a été effectué, False sinon
+    """
+    try:
+        subscription = _ensure_subscription_exists(user_id)
+        if not subscription:
+            return False
+        
+        now = datetime.utcnow()
+        reset_ai = False
+        reset_cv = False
+        
+        # Vérifier reset AI Site
+        if subscription.ai_site_generations_reset_at and now > subscription.ai_site_generations_reset_at:
+            logger.info(f"🔄 Reset mensuel AI Site pour user {user_id}")
+            logger.info(f"   Ancien: {subscription.ai_site_generations_used}/{subscription.ai_site_generations_monthly}")
+            subscription.ai_site_generations_used = 0
+            subscription.ai_site_generations_reset_at = now + timedelta(days=30)
+            reset_ai = True
+        
+        # Vérifier reset CV Analysis
+        if subscription.cv_analysis_reset_at and now > subscription.cv_analysis_reset_at:
+            logger.info(f"🔄 Reset mensuel CV Analysis pour user {user_id}")
+            logger.info(f"   Ancien: {subscription.cv_analysis_used}/{subscription.cv_analysis_monthly}")
+            subscription.cv_analysis_used = 0
+            subscription.cv_analysis_reset_at = now + timedelta(days=30)
+            reset_cv = True
+        
+        if reset_ai or reset_cv:
+            subscription.updated_at = now
+            db.session.commit()
+            return True
+        
+        return False
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur reset_monthly_quotas: {e}")
+        return False
+
+
+# ============================================================
+# 🆕🆕🆕 QUOTAS AI SITE GENERATOR
+# ============================================================
+
+def get_ai_site_quota(user_id: int) -> Dict[str, Any]:
+    """
+    🆕 Récupère les quotas AI Site de l'utilisateur.
+    Effectue un reset automatique si nécessaire.
+    
+    Returns:
+        {
+            'monthly': int (quota mensuel),
+            'used': int (utilisé ce mois),
+            'bonus': int (crédits packs),
+            'remaining': int (total restant = monthly - used + bonus),
+            'is_unlimited': bool,
+            'reset_at': str (ISO date),
+            'lifetime': int (total historique),
+        }
+    """
+    try:
+        subscription = _ensure_subscription_exists(user_id)
+        if not subscription:
+            return {
+                'monthly': 0, 'used': 0, 'bonus': 0, 'remaining': 0,
+                'is_unlimited': False, 'reset_at': None, 'lifetime': 0,
+            }
+        
+        # Reset auto si nécessaire
+        reset_monthly_quotas(user_id)
+        
+        # Recharger après reset
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        
+        monthly = subscription.ai_site_generations_monthly or 0
+        used = subscription.ai_site_generations_used or 0
+        bonus = subscription.ai_site_generations_bonus or 0
+        is_unlimited = _is_unlimited(monthly)
+        
+        if is_unlimited:
+            remaining = 999999
+        else:
+            monthly_remaining = max(0, monthly - used)
+            remaining = monthly_remaining + bonus
+        
+        return {
+            'monthly': monthly,
+            'used': used,
+            'bonus': bonus,
+            'remaining': remaining,
+            'is_unlimited': is_unlimited,
+            'reset_at': subscription.ai_site_generations_reset_at.isoformat() if subscription.ai_site_generations_reset_at else None,
+            'lifetime': subscription.ai_site_generations_lifetime or 0,
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur get_ai_site_quota: {e}")
+        return {
+            'monthly': 0, 'used': 0, 'bonus': 0, 'remaining': 0,
+            'is_unlimited': False, 'reset_at': None, 'lifetime': 0,
+        }
+
+
+def can_generate_ai_site(user_id: int) -> bool:
+    """
+    🆕 Vérifie si l'utilisateur peut générer un AI Site.
+    Effectue un reset automatique si nécessaire.
+    """
+    try:
+        subscription = _ensure_subscription_exists(user_id)
+        if not subscription:
+            return False
+        
+        # Vérifier que l'abonnement est en règle
+        if not subscription.is_in_good_standing():
+            logger.warning(f"⛔ User {user_id} n'est pas en règle (status: {subscription.plan_status})")
+            return False
+        
+        # Reset auto
+        reset_monthly_quotas(user_id)
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        
+        # Illimité ?
+        if _is_unlimited(subscription.ai_site_generations_monthly):
+            return True
+        
+        # Vérifier quota mensuel restant
+        monthly_remaining = max(0, 
+            (subscription.ai_site_generations_monthly or 0) - 
+            (subscription.ai_site_generations_used or 0)
+        )
+        if monthly_remaining > 0:
+            return True
+        
+        # Vérifier bonus
+        if (subscription.ai_site_generations_bonus or 0) > 0:
+            return True
+        
+        logger.info(f"⚠️ User {user_id} n'a plus de générations AI Site")
+        return False
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur can_generate_ai_site: {e}")
+        return False
+
+
+def consume_ai_generation(user_id: int) -> bool:
+    """
+    🆕 Consomme 1 génération AI Site.
+    Ordre : quota mensuel d'abord, puis bonus (packs).
+    """
+    try:
+        subscription = _ensure_subscription_exists(user_id)
+        if not subscription:
+            return False
+        
+        reset_monthly_quotas(user_id)
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        
+        # Illimité ? On incrémente juste le lifetime
+        if _is_unlimited(subscription.ai_site_generations_monthly):
+            subscription.ai_site_generations_lifetime = (subscription.ai_site_generations_lifetime or 0) + 1
+            subscription.updated_at = datetime.utcnow()
+            db.session.commit()
+            logger.info(f"💳 Génération AI Site consommée (illimité) - user {user_id}")
+            return True
+        
+        # Consommer quota mensuel d'abord
+        monthly_remaining = max(0,
+            (subscription.ai_site_generations_monthly or 0) - 
+            (subscription.ai_site_generations_used or 0)
+        )
+        
+        if monthly_remaining > 0:
+            subscription.ai_site_generations_used = (subscription.ai_site_generations_used or 0) + 1
+            subscription.ai_site_generations_lifetime = (subscription.ai_site_generations_lifetime or 0) + 1
+            subscription.updated_at = datetime.utcnow()
+            db.session.commit()
+            logger.info(f"💳 Génération AI Site consommée (mensuel) - user {user_id} "
+                       f"({subscription.ai_site_generations_used}/{subscription.ai_site_generations_monthly})")
+            return True
+        
+        # Sinon consommer un bonus
+        if (subscription.ai_site_generations_bonus or 0) > 0:
+            subscription.ai_site_generations_bonus -= 1
+            subscription.ai_site_generations_lifetime = (subscription.ai_site_generations_lifetime or 0) + 1
+            subscription.updated_at = datetime.utcnow()
+            db.session.commit()
+            logger.info(f"💳 Génération AI Site consommée (bonus) - user {user_id} "
+                       f"(bonus restant: {subscription.ai_site_generations_bonus})")
+            return True
+        
+        logger.warning(f"⚠️ Impossible de consommer AI Site - user {user_id} n'a plus de crédits")
+        return False
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur consume_ai_generation: {e}")
+        return False
+
+
+# ============================================================
+# 🆕🆕🆕 QUOTAS CV ANALYSIS
+# ============================================================
+
+def get_cv_analysis_quota(user_id: int) -> Dict[str, Any]:
+    """
+    🆕 Récupère les quotas CV Analysis de l'utilisateur.
+    Effectue un reset automatique si nécessaire.
+    """
+    try:
+        subscription = _ensure_subscription_exists(user_id)
+        if not subscription:
+            return {
+                'monthly': 0, 'used': 0, 'bonus': 0, 'remaining': 0,
+                'is_unlimited': False, 'reset_at': None, 'lifetime': 0,
+            }
+        
+        reset_monthly_quotas(user_id)
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        
+        monthly = subscription.cv_analysis_monthly or 0
+        used = subscription.cv_analysis_used or 0
+        bonus = subscription.cv_analysis_bonus or 0
+        is_unlimited = _is_unlimited(monthly)
+        
+        if is_unlimited:
+            remaining = 999999
+        else:
+            monthly_remaining = max(0, monthly - used)
+            remaining = monthly_remaining + bonus
+        
+        return {
+            'monthly': monthly,
+            'used': used,
+            'bonus': bonus,
+            'remaining': remaining,
+            'is_unlimited': is_unlimited,
+            'reset_at': subscription.cv_analysis_reset_at.isoformat() if subscription.cv_analysis_reset_at else None,
+            'lifetime': subscription.cv_analysis_lifetime or 0,
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur get_cv_analysis_quota: {e}")
+        return {
+            'monthly': 0, 'used': 0, 'bonus': 0, 'remaining': 0,
+            'is_unlimited': False, 'reset_at': None, 'lifetime': 0,
+        }
+
+
+def can_analyze_cv(user_id: int) -> bool:
+    """
+    🆕 Vérifie si l'utilisateur peut analyser un CV.
+    """
+    try:
+        subscription = _ensure_subscription_exists(user_id)
+        if not subscription:
+            return False
+        
+        if not subscription.is_in_good_standing():
+            return False
+        
+        reset_monthly_quotas(user_id)
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        
+        if _is_unlimited(subscription.cv_analysis_monthly):
+            return True
+        
+        monthly_remaining = max(0,
+            (subscription.cv_analysis_monthly or 0) - 
+            (subscription.cv_analysis_used or 0)
+        )
+        if monthly_remaining > 0:
+            return True
+        
+        if (subscription.cv_analysis_bonus or 0) > 0:
+            return True
+        
+        logger.info(f"⚠️ User {user_id} n'a plus d'analyses CV")
+        return False
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur can_analyze_cv: {e}")
+        return False
+
+
+def consume_cv_analysis(user_id: int) -> bool:
+    """
+    🆕 Consomme 1 analyse CV.
+    Ordre : quota mensuel d'abord, puis bonus (packs).
+    """
+    try:
+        subscription = _ensure_subscription_exists(user_id)
+        if not subscription:
+            return False
+        
+        reset_monthly_quotas(user_id)
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        
+        if _is_unlimited(subscription.cv_analysis_monthly):
+            subscription.cv_analysis_lifetime = (subscription.cv_analysis_lifetime or 0) + 1
+            subscription.updated_at = datetime.utcnow()
+            db.session.commit()
+            logger.info(f"💳 Analyse CV consommée (illimité) - user {user_id}")
+            return True
+        
+        monthly_remaining = max(0,
+            (subscription.cv_analysis_monthly or 0) - 
+            (subscription.cv_analysis_used or 0)
+        )
+        
+        if monthly_remaining > 0:
+            subscription.cv_analysis_used = (subscription.cv_analysis_used or 0) + 1
+            subscription.cv_analysis_lifetime = (subscription.cv_analysis_lifetime or 0) + 1
+            subscription.updated_at = datetime.utcnow()
+            db.session.commit()
+            logger.info(f"💳 Analyse CV consommée (mensuel) - user {user_id} "
+                       f"({subscription.cv_analysis_used}/{subscription.cv_analysis_monthly})")
+            return True
+        
+        if (subscription.cv_analysis_bonus or 0) > 0:
+            subscription.cv_analysis_bonus -= 1
+            subscription.cv_analysis_lifetime = (subscription.cv_analysis_lifetime or 0) + 1
+            subscription.updated_at = datetime.utcnow()
+            db.session.commit()
+            logger.info(f"💳 Analyse CV consommée (bonus) - user {user_id} "
+                       f"(bonus restant: {subscription.cv_analysis_bonus})")
+            return True
+        
+        logger.warning(f"⚠️ Impossible de consommer analyse CV - user {user_id}")
+        return False
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur consume_cv_analysis: {e}")
+        return False
+
+
+# ============================================================
+# 🆕🆕🆕 ATTRIBUTION DES QUOTAS SELON LE PLAN
+# ============================================================
+
+def _apply_plan_quotas(subscription: Subscription, plan_type: str) -> None:
+    """
+    🆕 Applique les quotas du plan à un abonnement.
+    Utilisé par activate_subscription(), renew_subscription_monthly(),
+    activate_vip_plan() et validate_license_for_user().
+    """
+    try:
+        # Forge Credits (existant)
+        subscription.forge_credits = PLAN_FORGE_CREDITS.get(plan_type, 10)
+        
+        # AI Site Quotas
+        ai_monthly = PLAN_AI_GENERATIONS.get(plan_type, 0)
+        subscription.ai_site_generations_monthly = ai_monthly
+        subscription.ai_site_generations_used = 0
+        subscription.ai_site_generations_reset_at = datetime.utcnow() + timedelta(days=30)
+        
+        # CV Analysis Quotas
+        cv_monthly = PLAN_CV_ANALYSIS.get(plan_type, 0)
+        subscription.cv_analysis_monthly = cv_monthly
+        subscription.cv_analysis_used = 0
+        subscription.cv_analysis_reset_at = datetime.utcnow() + timedelta(days=30)
+        
+        # Features
+        features = PLAN_FEATURES.get(plan_type, {})
+        subscription.remove_watermark = features.get('remove_watermark', False)
+        subscription.custom_domain_allowed = features.get('custom_domain_allowed', False)
+        subscription.premium_templates_access = features.get('premium_templates_access', False)
+        
+        logger.info(f"📊 Quotas appliqués pour plan {plan_type}:")
+        logger.info(f"   💰 Forge Credits: {subscription.forge_credits}")
+        logger.info(f"   🎨 AI Site: {ai_monthly if ai_monthly != -1 else 'illimité'}/mois")
+        logger.info(f"   📄 CV Analysis: {cv_monthly if cv_monthly != -1 else 'illimité'}/mois")
+        logger.info(f"   🚫 Watermark: {'OFF' if subscription.remove_watermark else 'ON'}")
+        logger.info(f"   🌐 Custom Domain: {'OUI' if subscription.custom_domain_allowed else 'NON'}")
+        logger.info(f"   ⭐ Premium Templates: {'OUI' if subscription.premium_templates_access else 'NON'}")
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur _apply_plan_quotas: {e}")
 
 
 # ============================================================
@@ -293,6 +900,178 @@ def create_payment_intent(user_id: int, plan_type: str, email: str = None, name:
 
 
 # ============================================================
+# 🆕🆕🆕 PACKS DE CRÉDITS - CHECKOUT & CRÉATION
+# ============================================================
+
+def create_credit_pack_checkout(
+    user_id: int,
+    pack_type: str,
+    success_url: str,
+    cancel_url: str
+) -> Optional[Dict[str, Any]]:
+    """
+    🆕 Crée une session Stripe Checkout pour acheter un pack de crédits.
+    Mode 'payment' (pas 'subscription') car c'est un one-shot.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        pack_type: Type de pack (ex: 'ai_site_5', 'cv_analysis_20')
+        success_url: URL de redirection après succès
+        cancel_url: URL de redirection après annulation
+    
+    Returns:
+        Dict avec session_id et url, ou None en cas d'erreur
+    """
+    try:
+        stripe_client = init_stripe()
+        if not stripe_client:
+            logger.error("Stripe non disponible")
+            return None
+        
+        if pack_type not in PACKS_CATALOG:
+            logger.error(f"Pack invalide: {pack_type}")
+            return None
+        
+        pack = PACKS_CATALOG[pack_type]
+        
+        customer_id = get_or_create_stripe_customer(user_id)
+        if not customer_id:
+            logger.error("Impossible de créer/récupérer le client Stripe")
+            return None
+        
+        checkout_session = stripe_client.checkout.Session.create(
+            customer=customer_id,
+            payment_method_types=['card'],
+            line_items=[{
+                'price_data': {
+                    'currency': pack['currency'].lower(),
+                    'product_data': {
+                        'name': f"Mindus Forge - {pack['name']}",
+                        'description': pack['description'],
+                    },
+                    'unit_amount': pack['price_cents'],
+                },
+                'quantity': 1,
+            }],
+            mode='payment',  # one-shot, pas d'abonnement
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                'user_id': user_id,
+                'pack_type': pack_type,
+                'pack_category': pack['category'],
+                'credits': pack['credits'],
+                'type': 'credit_pack',  # pour distinguer dans le webhook
+            }
+        )
+        
+        logger.info(f"✅ Session Checkout Pack créée: {checkout_session.id} ({pack_type})")
+        
+        return {
+            'session_id': checkout_session.id,
+            'url': checkout_session.url,
+        }
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur création Checkout Pack: {str(e)}")
+        return None
+
+
+def add_credit_pack_to_user(
+    user_id: int,
+    pack_type: str,
+    stripe_payment_intent_id: str = None,
+    amount_paid_cents: int = None
+) -> bool:
+    """
+    🆕 Ajoute les crédits d'un pack à l'utilisateur après paiement réussi.
+    Crée un enregistrement CreditPack ET incrémente le bonus correspondant.
+    
+    Args:
+        user_id: ID de l'utilisateur
+        pack_type: Type de pack (ex: 'ai_site_5')
+        stripe_payment_intent_id: ID du PaymentIntent Stripe
+        amount_paid_cents: Montant payé en centimes
+    
+    Returns:
+        True si succès, False sinon
+    """
+    try:
+        if pack_type not in PACKS_CATALOG:
+            logger.error(f"Pack invalide: {pack_type}")
+            return False
+        
+        pack = PACKS_CATALOG[pack_type]
+        subscription = _ensure_subscription_exists(user_id)
+        if not subscription:
+            logger.error(f"Impossible de créer/récupérer subscription pour user {user_id}")
+            return False
+        
+        # Créer l'enregistrement CreditPack
+        credit_pack = CreditPack(
+            user_id=user_id,
+            pack_type=pack_type,
+            pack_category=pack['category'],
+            credits_added=pack['credits'],
+            credits_consumed=0,
+            stripe_payment_intent_id=stripe_payment_intent_id,
+            amount_paid_cents=amount_paid_cents or pack['price_cents'],
+            currency=pack['currency'],
+            is_used=False,
+            created_at=datetime.utcnow()
+        )
+        db.session.add(credit_pack)
+        
+        # Ajouter au bonus correspondant
+        if pack['category'] == 'ai_site':
+            subscription.ai_site_generations_bonus = (
+                (subscription.ai_site_generations_bonus or 0) + pack['credits']
+            )
+            logger.info(f"💳 +{pack['credits']} crédits AI Site bonus pour user {user_id}")
+        elif pack['category'] == 'cv_analysis':
+            subscription.cv_analysis_bonus = (
+                (subscription.cv_analysis_bonus or 0) + pack['credits']
+            )
+            logger.info(f"💳 +{pack['credits']} crédits CV Analysis bonus pour user {user_id}")
+        else:
+            logger.error(f"Catégorie de pack inconnue: {pack['category']}")
+            return False
+        
+        subscription.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        logger.info(f"✅ Pack {pack_type} ajouté avec succès à user {user_id}")
+        return True
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ Erreur add_credit_pack_to_user: {e}")
+        return False
+
+
+def get_packs_catalog() -> List[Dict[str, Any]]:
+    """
+    🆕 Retourne le catalogue des packs disponibles.
+    Utilisé par la page pricing.
+    """
+    catalog = []
+    for pack_type, pack in PACKS_CATALOG.items():
+        catalog.append({
+            'pack_type': pack_type,
+            'name': pack['name'],
+            'description': pack['description'],
+            'category': pack['category'],
+            'credits': pack['credits'],
+            'price_eur': pack['price_eur'],
+            'price_cents': pack['price_cents'],
+            'currency': pack['currency'],
+            'badge': pack['badge'],
+            'price_per_credit': round(pack['price_eur'] / pack['credits'], 2),
+        })
+    return catalog
+
+
+# ============================================================
 # PORTAIL CLIENT
 # ============================================================
 
@@ -322,7 +1101,7 @@ def get_billing_portal_url(user_id: int, return_url: str) -> Optional[str]:
 
 
 # ============================================================
-# GESTION DES ABONNEMENTS
+# GESTION DES ABONNEMENTS (MISE À JOUR AVEC QUOTAS)
 # ============================================================
 
 def activate_subscription(
@@ -332,7 +1111,10 @@ def activate_subscription(
     current_period_start: datetime,
     current_period_end: datetime
 ) -> bool:
-    """Active un abonnement pour un utilisateur."""
+    """
+    Active un abonnement pour un utilisateur.
+    🆕 Applique aussi les quotas AI Site + CV Analysis + Features.
+    """
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         
@@ -349,15 +1131,16 @@ def activate_subscription(
         subscription.current_period_start = current_period_start
         subscription.current_period_end = current_period_end
         subscription.canceled_at = None
-        
-        new_credits = PLAN_FORGE_CREDITS.get(plan_type, 100)
-        subscription.forge_credits = new_credits
         subscription.api_calls_count = 0
-        subscription.updated_at = datetime.utcnow()
         
+        # 🆕 Appliquer tous les quotas du plan
+        _apply_plan_quotas(subscription, plan_type)
+        
+        subscription.updated_at = datetime.utcnow()
         db.session.commit()
         
-        logger.info(f"✅ Abonnement activé: {old_plan} -> {plan_type}, crédits: {old_credits} -> {new_credits}")
+        logger.info(f"✅ Abonnement activé: {old_plan} -> {plan_type}")
+        logger.info(f"   💰 Forge credits: {old_credits} -> {subscription.forge_credits}")
         return True
         
     except Exception as e:
@@ -367,7 +1150,10 @@ def activate_subscription(
 
 
 def renew_subscription_monthly(user_id: int) -> bool:
-    """Renouvelle l'abonnement mensuel."""
+    """
+    Renouvelle l'abonnement mensuel.
+    🆕 Reset aussi les quotas AI Site + CV Analysis du mois.
+    """
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         
@@ -378,24 +1164,19 @@ def renew_subscription_monthly(user_id: int) -> bool:
         if subscription.plan_type == 'free_tier':
             return True
         
-        # Pour les plans VIP, on conserve les mêmes crédits
-        if subscription.plan_type.startswith('vip_'):
-            monthly_credits = PLAN_FORGE_CREDITS.get(subscription.plan_type, 100)
-            subscription.forge_credits = monthly_credits
-            subscription.updated_at = datetime.utcnow()
-            db.session.commit()
-            logger.info(f"🔄 Renouvellement VIP: +{monthly_credits} crédits")
-            return True
+        # Réapplique les quotas du plan (reset mensuel)
+        _apply_plan_quotas(subscription, subscription.plan_type)
         
-        monthly_credits = PLAN_FORGE_CREDITS.get(subscription.plan_type, 100)
-        subscription.forge_credits = monthly_credits
-        subscription.api_calls_count = 0
         subscription.plan_status = 'active'
+        subscription.api_calls_count = 0
         subscription.updated_at = datetime.utcnow()
         
         db.session.commit()
         
-        logger.info(f"🔄 Renouvellement mensuel: +{monthly_credits} crédits")
+        logger.info(f"🔄 Renouvellement mensuel: plan {subscription.plan_type}")
+        logger.info(f"   💰 Forge credits: +{subscription.forge_credits}")
+        logger.info(f"   🎨 AI Site: reset à {subscription.ai_site_generations_monthly}/mois")
+        logger.info(f"   📄 CV Analysis: reset à {subscription.cv_analysis_monthly}/mois")
         return True
         
     except Exception as e:
@@ -421,8 +1202,11 @@ def cancel_subscription(user_id: int) -> bool:
         subscription.api_calls_count = 0
         subscription.canceled_at = datetime.utcnow()
         subscription.stripe_subscription_id = None
-        subscription.updated_at = datetime.utcnow()
         
+        # 🆕 Reset aux quotas free
+        _apply_plan_quotas(subscription, 'free_tier')
+        
+        subscription.updated_at = datetime.utcnow()
         db.session.commit()
         
         logger.info(f"❌ Abonnement annulé: {old_plan} ({old_status}) -> free_tier")
@@ -465,27 +1249,22 @@ def handle_payment_failure(user_id: int, failure_reason: str = 'past_due') -> bo
 def get_subscription_info(user_id: int) -> Optional[Dict[str, Any]]:
     """Récupère les informations d'abonnement."""
     try:
-        subscription = Subscription.query.filter_by(user_id=user_id).first()
-        
+        subscription = _ensure_subscription_exists(user_id)
         if not subscription:
-            subscription = Subscription(
-                user_id=user_id,
-                plan_type='free_tier',
-                plan_status='active',
-                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 10)
-            )
-            db.session.add(subscription)
-            db.session.commit()
-            logger.info(f"📋 Abonnement gratuit créé pour user {user_id}")
+            return None
         
         result = subscription.to_dict()
         
-        # Ajouter des informations supplémentaires pour les plans VIP
+        # Ajouter les infos VIP
         if subscription.plan_type.startswith('vip_'):
             result['is_vip'] = True
             result['vip_activated_at'] = subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None
         else:
             result['is_vip'] = False
+        
+        # 🆕 Ajouter les quotas formatés
+        result['ai_site_quota'] = get_ai_site_quota(user_id)
+        result['cv_analysis_quota'] = get_cv_analysis_quota(user_id)
         
         return result
         
@@ -495,7 +1274,7 @@ def get_subscription_info(user_id: int) -> Optional[Dict[str, Any]]:
 
 
 def get_user_credits(user_id: int) -> int:
-    """Récupère le nombre de crédits restants."""
+    """Récupère le nombre de crédits Forge restants."""
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         if not subscription:
@@ -513,17 +1292,9 @@ def get_user_credits(user_id: int) -> int:
 def has_access_to_forge(user_id: int) -> bool:
     """Vérifie si l'utilisateur a des crédits Forge."""
     try:
-        subscription = Subscription.query.filter_by(user_id=user_id).first()
-        
+        subscription = _ensure_subscription_exists(user_id)
         if not subscription:
-            subscription = Subscription(
-                user_id=user_id,
-                plan_type='free_tier',
-                plan_status='active',
-                forge_credits=PLAN_FORGE_CREDITS.get('free_tier', 10)
-            )
-            db.session.add(subscription)
-            db.session.commit()
+            return False
         
         return subscription.forge_credits > 0 and subscription.is_in_good_standing()
         
@@ -637,15 +1408,6 @@ def create_vip_code(
 ) -> Optional[Dict]:
     """
     Crée un nouveau code VIP (fonction admin).
-    
-    Args:
-        plan_type: Type de plan VIP ('vip_solo', 'vip_pro', 'vip_enterprise')
-        max_uses: Nombre maximum d'utilisations (défaut: 1)
-        expires_days: Nombre de jours avant expiration (défaut: 30)
-        assigned_email: Email de l'utilisateur assigné (optionnel)
-    
-    Returns:
-        Dictionnaire avec les informations du code ou None
     """
     try:
         code = generate_vip_code()
@@ -656,7 +1418,7 @@ def create_vip_code(
             plan_type=plan_type,
             max_uses=max_uses,
             expires_at=expires_at,
-            assigned_email=assigned_email  # NOUVEAU: stockage de l'email assigné
+            assigned_email=assigned_email
         )
         db.session.add(vip_code)
         db.session.commit()
@@ -668,7 +1430,7 @@ def create_vip_code(
             'plan_type': plan_type,
             'max_uses': max_uses,
             'expires_at': expires_at.isoformat() if expires_at else None,
-            'assigned_email': assigned_email  # NOUVEAU: retourné dans la réponse
+            'assigned_email': assigned_email
         }
     except Exception as e:
         db.session.rollback()
@@ -680,13 +1442,6 @@ def verify_vip_code(code: str, user_email: str = None) -> Tuple[bool, Optional[D
     """
     Vérifie si un code VIP est valide.
     Vérifie également si le code est assigné à l'utilisateur.
-    
-    Args:
-        code: Le code VIP à vérifier
-        user_email: Email de l'utilisateur connecté (pour vérifier l'assignation)
-    
-    Returns:
-        Tuple (is_valid, info_dict, message)
     """
     try:
         code_upper = code.strip().upper()
@@ -701,9 +1456,6 @@ def verify_vip_code(code: str, user_email: str = None) -> Tuple[bool, Optional[D
         if vip_code.used_count >= vip_code.max_uses:
             return False, None, "VIP code has already been used"
         
-        # ============================================================
-        # VÉRIFIER L'ASSIGNATION À UN EMAIL SPÉCIFIQUE
-        # ============================================================
         if vip_code.assigned_email:
             if not user_email:
                 return False, None, "This code is assigned to a specific user. Please log in."
@@ -728,17 +1480,9 @@ def verify_vip_code(code: str, user_email: str = None) -> Tuple[bool, Optional[D
 def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool, str, Optional[Dict]]:
     """
     Active un plan VIP pour un utilisateur.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        code: Code VIP
-        selected_plan: Plan sélectionné
-    
-    Returns:
-        Tuple (success, message, info_dict)
+    🆕 Applique aussi les quotas AI Site + CV Analysis.
     """
     try:
-        # Récupérer l'utilisateur pour son email
         user = User.query.get(user_id)
         if not user:
             return False, "User not found", None
@@ -757,9 +1501,6 @@ def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool
         if vip_code.used_count >= vip_code.max_uses:
             return False, "VIP code has already been used", None
         
-        # ============================================================
-        # VÉRIFIER L'ASSIGNATION À L'EMAIL DE L'UTILISATEUR
-        # ============================================================
         if vip_code.assigned_email:
             if not user_email:
                 return False, "This code is assigned to a specific user. Please set your email first.", None
@@ -770,32 +1511,17 @@ def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool
         if vip_code.plan_type != selected_plan:
             return False, f"This code is for {vip_code.plan_type} plan, not {selected_plan}", None
         
-        # Crédits selon le plan
-        credits = PLAN_FORGE_CREDITS.get(selected_plan, 100)
+        subscription = _ensure_subscription_exists(user_id)
+        if not subscription:
+            return False, "Failed to create/load subscription", None
         
-        # Mettre à jour ou créer l'abonnement
-        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        old_plan = subscription.plan_type
+        subscription.plan_type = selected_plan
+        subscription.plan_status = 'active'
+        subscription.vip_activated_at = datetime.utcnow()
         
-        if subscription:
-            old_plan = subscription.plan_type
-            subscription.plan_type = selected_plan
-            subscription.plan_status = 'active'
-            subscription.forge_credits = credits
-            subscription.vip_activated_at = datetime.utcnow()
-            subscription.updated_at = datetime.utcnow()
-            logger.info(f"✅ VIP upgrade: user {user_id} from {old_plan} to {selected_plan}")
-        else:
-            subscription = Subscription(
-                user_id=user_id,
-                plan_type=selected_plan,
-                plan_status='active',
-                forge_credits=credits,
-                vip_activated_at=datetime.utcnow(),
-                created_at=datetime.utcnow(),
-                updated_at=datetime.utcnow()
-            )
-            db.session.add(subscription)
-            logger.info(f"✅ VIP subscription created for user {user_id}: {selected_plan}")
+        # 🆕 Appliquer tous les quotas du plan VIP
+        _apply_plan_quotas(subscription, selected_plan)
         
         # Incrémenter le compteur d'utilisation du code
         vip_code.used_count += 1
@@ -804,9 +1530,13 @@ def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool
         
         db.session.commit()
         
+        logger.info(f"✅ VIP upgrade: user {user_id} de {old_plan} vers {selected_plan}")
+        
         return True, f"VIP {selected_plan} plan activated successfully!", {
             'plan_type': selected_plan,
-            'credits': credits,
+            'credits': subscription.forge_credits,
+            'ai_site_quota': subscription.ai_site_generations_monthly,
+            'cv_analysis_quota': subscription.cv_analysis_monthly,
             'vip_activated_at': subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None,
             'assigned_email': vip_code.assigned_email
         }
@@ -822,7 +1552,10 @@ def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool
 # ============================================================
 
 def handle_stripe_webhook(payload: bytes, sig_header: str, webhook_secret: str) -> Tuple[bool, str]:
-    """Gère les webhooks Stripe."""
+    """
+    Gère les webhooks Stripe.
+    🆕 Support des packs de crédits (checkout.session.completed avec type=credit_pack).
+    """
     try:
         stripe_client = init_stripe()
         if not stripe_client:
@@ -844,24 +1577,54 @@ def handle_stripe_webhook(payload: bytes, sig_header: str, webhook_secret: str) 
         
         logger.info(f"📨 Webhook reçu: {event_type}")
         
+        # ============================================================
+        # CHECKOUT SESSION COMPLETED (abonnements OU packs)
+        # ============================================================
         if event_type == 'checkout.session.completed':
-            user_id = int(event_data.get('metadata', {}).get('user_id', 0))
-            plan_type = event_data.get('metadata', {}).get('plan_type', 'solo_web')
-            subscription_id = event_data.get('subscription')
+            metadata = event_data.get('metadata', {})
+            session_type = metadata.get('type', 'subscription')  # par défaut: subscription
             
-            if user_id and subscription_id:
-                stripe_sub = stripe_client.Subscription.retrieve(subscription_id)
+            # 🆕 Cas 1 : Achat d'un pack de crédits
+            if session_type == 'credit_pack':
+                user_id = int(metadata.get('user_id', 0))
+                pack_type = metadata.get('pack_type')
+                payment_intent_id = event_data.get('payment_intent')
+                amount_total = event_data.get('amount_total', 0)
                 
-                current_period_start = datetime.fromtimestamp(stripe_sub['current_period_start'])
-                current_period_end = datetime.fromtimestamp(stripe_sub['current_period_end'])
+                if user_id and pack_type:
+                    logger.info(f"💳 Webhook: achat pack {pack_type} pour user {user_id}")
+                    success = add_credit_pack_to_user(
+                        user_id=user_id,
+                        pack_type=pack_type,
+                        stripe_payment_intent_id=payment_intent_id,
+                        amount_paid_cents=amount_total
+                    )
+                    if success:
+                        logger.info(f"✅ Pack {pack_type} ajouté avec succès")
+                    else:
+                        logger.error(f"❌ Échec ajout pack {pack_type}")
+                else:
+                    logger.error(f"❌ Métadonnées manquantes pour pack: user_id={user_id}, pack_type={pack_type}")
+            
+            # Cas 2 : Abonnement classique
+            else:
+                user_id = int(metadata.get('user_id', 0))
+                plan_type = metadata.get('plan_type', 'solo_web')
+                subscription_id = event_data.get('subscription')
                 
-                activate_subscription(
-                    user_id=user_id,
-                    stripe_subscription_id=subscription_id,
-                    plan_type=plan_type,
-                    current_period_start=current_period_start,
-                    current_period_end=current_period_end
-                )
+                if user_id and subscription_id:
+                    stripe_sub = stripe_client.Subscription.retrieve(subscription_id)
+                    
+                    current_period_start = datetime.fromtimestamp(stripe_sub['current_period_start'])
+                    current_period_end = datetime.fromtimestamp(stripe_sub['current_period_end'])
+                    
+                    activate_subscription(
+                        user_id=user_id,
+                        stripe_subscription_id=subscription_id,
+                        plan_type=plan_type,
+                        current_period_start=current_period_start,
+                        current_period_end=current_period_end
+                    )
         
         elif event_type == 'invoice.paid':
             subscription_id = event_data.get('subscription')
@@ -886,6 +1649,24 @@ def handle_stripe_webhook(payload: bytes, sig_header: str, webhook_secret: str) 
                 db_subscription = Subscription.query.filter_by(stripe_subscription_id=subscription_id).first()
                 if db_subscription:
                     cancel_subscription(db_subscription.user_id)
+        
+        # 🆕 Cas : Payment Intent réussi (fallback pour packs)
+        elif event_type == 'payment_intent.succeeded':
+            metadata = event_data.get('metadata', {})
+            if metadata.get('type') == 'credit_pack':
+                user_id = int(metadata.get('user_id', 0))
+                pack_type = metadata.get('pack_type')
+                payment_intent_id = event_data.get('id')
+                amount = event_data.get('amount', 0)
+                
+                if user_id and pack_type:
+                    logger.info(f"💳 Payment Intent: pack {pack_type} pour user {user_id}")
+                    add_credit_pack_to_user(
+                        user_id=user_id,
+                        pack_type=pack_type,
+                        stripe_payment_intent_id=payment_intent_id,
+                        amount_paid_cents=amount
+                    )
         
         return True, f"Webhook {event_type} traité"
         
