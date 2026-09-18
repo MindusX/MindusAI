@@ -14,33 +14,21 @@ Fonctionnalités:
 - 🆕 Envoi de messages aux candidats
 - Statistiques et analytics (admin)
 - Options de filtrage pour le frontend
+- 🆕🆕🆕 PHASE 4 : AI SITE GENERATOR (8 routes)
 """
 
-from flask import Blueprint, request, jsonify, session, current_app
+from flask import Blueprint, request, jsonify, session, current_app, send_file, Response
 from datetime import datetime
 import logging
 import traceback
 import json
 from functools import wraps
-
-from flask import Blueprint, request, jsonify, session, current_app, send_file
 from io import BytesIO
 from werkzeug.utils import secure_filename
-from job_handlers import (
-    # ... imports existants ...
-    # 🆕 NOUVEAUX IMPORTS
-    upload_job_media,
-    get_job_media,
-    get_job_media_file,
-    delete_job_media,
-    reorder_job_media,
-    update_job_branding,
-    update_job_sections,
-    get_full_job_data,
-)
 
 from handlers import login_required, is_authorized_admin
 from job_handlers import (
+    # CRUD existant
     create_job_offer,
     get_job_offer,
     get_all_job_offers,
@@ -59,7 +47,24 @@ from job_handlers import (
     get_work_model_options,
     get_job_type_options,
     get_application_status_options,
-    get_salary_currency_options
+    get_salary_currency_options,
+    # Médias (Phase antérieure)
+    upload_job_media,
+    get_job_media,
+    get_job_media_file,
+    delete_job_media,
+    reorder_job_media,
+    update_job_branding,
+    update_job_sections,
+    get_full_job_data,
+    # 🆕🆕🆕 PHASE 4 : AI SITE GENERATOR
+    generate_ai_site,
+    regenerate_ai_site,
+    apply_preset,
+    validate_generated_html,
+    get_job_site_template,
+    get_job_site_versions,
+    get_available_presets,
 )
 from models import db, JobOffer, User, JobApplication, DirectMessage, DirectConversation
 from notification_handlers import create_direct_message_notification
@@ -71,14 +76,13 @@ jobs_bp = Blueprint('jobs', __name__, url_prefix='/api/jobs')
 
 
 # ============================================================
-# 🟢 DÉCORATEURS DE PROTECTION - REFACTORISÉS AVEC CORRECTION
+# 🟢 DÉCORATEURS DE PROTECTION
 # ============================================================
 
 def require_recruiter(f):
     """
     🟢 Décorateur vérifiant que l'utilisateur est un recruteur.
     PERMET LA PREMIÈRE CRÉATION D'OFFRE MÊME SI AUCUNE OFFRE N'EXISTE.
-    AVEC LOGS PUISSANTS "PATOUD".
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -101,9 +105,6 @@ def require_recruiter(f):
         
         logger.info(f"🐾 [REQUIRE_RECRUITER] ✅ UTILISATEUR AUTHENTIFIÉ: {user_id}")
         
-        # ============================================================
-        # VÉRIFIER SI L'UTILISATEUR A DÉJÀ DES OFFRES
-        # ============================================================
         try:
             job_offers_count = JobOffer.query.filter_by(user_id=user_id).count()
             logger.info(f"🐾 [REQUIRE_RECRUITER] 📊 job_offers_count: {job_offers_count}")
@@ -111,9 +112,6 @@ def require_recruiter(f):
             logger.error(f"🐾 [REQUIRE_RECRUITER] ❌ ERREUR COMPTAGE OFFRES: {e}")
             job_offers_count = 0
         
-        # ============================================================
-        # 🟢 PERMETTRE LA PREMIÈRE CRÉATION MÊME SI Aucune offre
-        # ============================================================
         if request.method == 'POST':
             logger.info(f"🐾 [REQUIRE_RECRUITER] 📝 REQUÊTE POST - CRÉATION D'OFFRE")
             
@@ -124,9 +122,6 @@ def require_recruiter(f):
                 logger.info(f"🐾 [REQUIRE_RECRUITER] ✅ UTILISATEUR RECRUTEUR ({job_offers_count} offres)")
                 return f(*args, **kwargs)
         
-        # ============================================================
-        # POUR LES AUTRES MÉTHODES (GET, PUT, DELETE)
-        # ============================================================
         if job_offers_count == 0:
             logger.warning(f"🐾 [REQUIRE_RECRUITER] ⚠️ user {user_id} n'a pas d'offres (GET/PUT/DELETE)")
             return jsonify({
@@ -140,11 +135,10 @@ def require_recruiter(f):
     return decorated_function
 
 
-# ✅ CORRECTION MAJEURE : La structure du décorateur était incorrecte
 def require_job_owner(job_id_attr='job_id'):
     """
     🟢 Décorateur vérifiant que l'utilisateur est le propriétaire de l'offre.
-    ✅ CORRIGÉ : La fonction interne reçoit bien 'f' comme argument.
+    ✅ Gère les cas où job_id est dans kwargs, args ou body JSON.
     """
     def decorator(f):
         @wraps(f)
@@ -158,13 +152,20 @@ def require_job_owner(job_id_attr='job_id'):
                     'code': 'AUTH_REQUIRED'
                 }), 401
             
-            # Récupérer l'ID de l'offre depuis les arguments de la route
+            # Récupérer l'ID de l'offre depuis kwargs
             job_id = kwargs.get(job_id_attr)
             
+            # Fallback 1 : depuis args
+            if not job_id and len(args) > 0:
+                job_id = args[0]
+            
+            # Fallback 2 : depuis le body JSON (utile pour certaines routes POST)
             if not job_id:
-                # Essayer de récupérer depuis args
-                if len(args) > 0:
-                    job_id = args[0]
+                try:
+                    body = request.get_json(silent=True) or {}
+                    job_id = body.get('job_id')
+                except Exception:
+                    pass
             
             if not job_id:
                 return jsonify({
@@ -173,7 +174,6 @@ def require_job_owner(job_id_attr='job_id'):
                     'code': 'INVALID_REQUEST'
                 }), 400
             
-            # Vérifier que l'offre existe et appartient à l'utilisateur
             job_offer = JobOffer.query.get(job_id)
             
             if not job_offer:
@@ -184,7 +184,6 @@ def require_job_owner(job_id_attr='job_id'):
                 }), 404
             
             if job_offer.user_id != user_id:
-                # Vérifier si l'utilisateur est admin
                 if not is_authorized_admin(user_id):
                     return jsonify({
                         'success': False,
@@ -211,9 +210,8 @@ def require_application_owner(f):
             }), 401
         
         application_id = kwargs.get('application_id')
-        if not application_id:
-            if len(args) > 0:
-                application_id = args[0]
+        if not application_id and len(args) > 0:
+            application_id = args[0]
         
         if not application_id:
             return jsonify({
@@ -222,7 +220,6 @@ def require_application_owner(f):
                 'code': 'INVALID_REQUEST'
             }), 400
         
-        from models import JobApplication
         application = JobApplication.query.get(application_id)
         if not application:
             return jsonify({
@@ -242,6 +239,61 @@ def require_application_owner(f):
                 'error': 'Unauthorized to access this application',
                 'code': 'UNAUTHORIZED'
             }), 403
+        
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def require_ai_site_quota(f):
+    """
+    🆕 Décorateur vérifiant que l'utilisateur peut générer un AI Site.
+    Import LOCAL de payments_handlers pour éviter les imports circulaires.
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        try:
+            from payments_handlers import can_generate_ai_site, get_ai_site_quota
+            from models import Subscription
+            
+            can_generate = can_generate_ai_site(user_id)
+            
+            if not can_generate:
+                quota = get_ai_site_quota(user_id)
+                subscription = Subscription.query.filter_by(user_id=user_id).first()
+                
+                if subscription and not subscription.is_in_good_standing():
+                    return jsonify({
+                        'success': False,
+                        'error': 'Payment required. Your subscription is past due.',
+                        'code': 'PAYMENT_REQUIRED',
+                        'status': subscription.plan_status
+                    }), 402
+                
+                return jsonify({
+                    'success': False,
+                    'error': 'No AI Site generations remaining. Buy a pack or upgrade your plan.',
+                    'code': 'INSUFFICIENT_AI_SITE_CREDITS',
+                    'quota': quota,
+                    'buy_pack_url': '/payments/buy-pack',
+                    'upgrade_url': '/pricing'
+                }), 402
+        except Exception as quota_error:
+            logger.error(f"🐾 [REQUIRE_AI_SITE_QUOTA] ❌ Erreur vérification quota: {quota_error}")
+            traceback.print_exc()
+            return jsonify({
+                'success': False,
+                'error': 'Failed to verify AI Site quota',
+                'code': 'QUOTA_CHECK_FAILED'
+            }), 500
         
         return f(*args, **kwargs)
     return decorated_function
@@ -325,11 +377,7 @@ def get_job(job_id):
 @login_required
 @require_recruiter
 def create_job():
-    """
-    🟢 Crée une nouvelle offre d'emploi.
-    PERMET LA PREMIÈRE CRÉATION MÊME SI AUCUNE OFFRE N'EXISTE.
-    AVEC LOGS PUISSANTS "PATOUD".
-    """
+    """Crée une nouvelle offre d'emploi."""
     logger.info("🐾" * 40)
     logger.info("🐾 [CREATE_JOB] 🚀 DÉBUT DE LA CRÉATION D'OFFRE")
     logger.info("🐾" * 40)
@@ -347,15 +395,12 @@ def create_job():
             }), 401
         
         data = request.get_json()
-        logger.info(f"🐾 [CREATE_JOB] 📦 DONNÉES REÇUES: {json.dumps(data, indent=2, default=str)}")
+        logger.info(f"🐾 [CREATE_JOB] 📦 DONNÉES REÇUES: {json.dumps(data, indent=2, default=str)[:2000]}")
         
         if not data:
             logger.error("🐾 [CREATE_JOB] ❌ No data provided")
             return jsonify({'success': False, 'error': 'No data provided'}), 400
         
-        # ============================================================
-        # VÉRIFICATION DES CHAMPS OBLIGATOIRES
-        # ============================================================
         required_fields = ['title', 'company_name', 'location', 'description']
         missing_fields = []
         for field in required_fields:
@@ -372,14 +417,10 @@ def create_job():
             }), 400
         
         logger.info(f"🐾 [CREATE_JOB] ✅ Tous les champs obligatoires sont présents")
-        
-        # ============================================================
-        # APPEL À LA FONCTION DE CRÉATION
-        # ============================================================
         logger.info(f"🐾 [CREATE_JOB] 🔄 Appel de create_job_offer()...")
         result = create_job_offer(user_id, data)
         
-        logger.info(f"🐾 [CREATE_JOB] 📊 Résultat: {result}")
+        logger.info(f"🐾 [CREATE_JOB] 📊 Résultat: {result.get('success')}")
         
         if result.get('success'):
             job_offer = result.get('job_offer', {})
@@ -411,7 +452,6 @@ def update_job(job_id):
         data = request.get_json()
         
         logger.info(f"🐾 [UPDATE_JOB] 📝 user_id: {user_id}, job_id: {job_id}")
-        logger.info(f"🐾 [UPDATE_JOB] 📦 Données: {data}")
         
         if not data:
             return jsonify({'success': False, 'error': 'No data provided'}), 400
@@ -544,10 +584,6 @@ def get_job_applicants(job_id):
     """
     🆕 Récupère tous les candidats pour une offre d'emploi.
     Seul le recruteur peut voir les candidats.
-    AVEC LOGS PUISSANTS "PATOUD".
-    
-    Returns:
-        Liste des candidats avec leurs informations et statuts
     """
     logger.info("🐾" * 40)
     logger.info("🐾 [GET_JOB_APPLICANTS] 🚀 RÉCUPÉRATION DES CANDIDATS")
@@ -566,7 +602,6 @@ def get_job_applicants(job_id):
                 'code': 'AUTH_REQUIRED'
             }), 401
         
-        # Vérifier que l'offre existe
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             logger.warning(f"🐾 [GET_JOB_APPLICANTS] ❌ Offre {job_id} non trouvée")
@@ -575,7 +610,6 @@ def get_job_applicants(job_id):
                 'error': 'Job offer not found'
             }), 404
         
-        # Vérifier que l'utilisateur est le recruteur
         if job_offer.user_id != user_id and not is_authorized_admin(user_id):
             logger.warning(f"🐾 [GET_JOB_APPLICANTS] ⛔ user {user_id} non autorisé pour l'offre {job_id}")
             return jsonify({
@@ -583,7 +617,6 @@ def get_job_applicants(job_id):
                 'error': 'Unauthorized to view applicants for this job'
             }), 403
         
-        # Récupérer les candidatures avec les infos utilisateur
         applications = JobApplication.query.filter_by(job_offer_id=job_id).all()
         logger.info(f"🐾 [GET_JOB_APPLICANTS] 📊 {len(applications)} candidature(s) trouvée(s)")
         
@@ -629,15 +662,6 @@ def send_message_to_applicant(applicant_id):
     """
     🆕 Envoie un message à un candidat.
     Seul le recruteur peut envoyer un message.
-    AVEC LOGS PUISSANTS "PATOUD".
-    
-    Body:
-        job_id: int (obligatoire)
-        subject: str (optionnel)
-        message: str (obligatoire)
-    
-    Returns:
-        JSON avec le résultat de l'envoi
     """
     logger.info("🐾" * 40)
     logger.info("🐾 [SEND_MESSAGE_TO_APPLICANT] 🚀 ENVOI DE MESSAGE")
@@ -657,13 +681,11 @@ def send_message_to_applicant(applicant_id):
             }), 401
         
         data = request.get_json()
-        logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 📦 DONNÉES REÇUES: {json.dumps(data, indent=2, default=str)}")
         
         if not data:
             logger.error("🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ No data provided")
             return jsonify({'success': False, 'error': 'No data provided'}), 400
         
-        # Vérifier les champs obligatoires
         if 'message' not in data or not data['message']:
             logger.error("🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ Message manquant")
             return jsonify({'success': False, 'error': 'Message is required'}), 400
@@ -677,10 +699,8 @@ def send_message_to_applicant(applicant_id):
         message_content = data['message'].strip()
         
         logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 📋 job_id: {job_id}")
-        logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 📋 sujet: {subject}")
         logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 📋 message: {message_content[:100]}...")
         
-        # Vérifier que le candidat existe
         candidate = User.query.get(applicant_id)
         if not candidate:
             logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ Candidat {applicant_id} non trouvé")
@@ -689,7 +709,6 @@ def send_message_to_applicant(applicant_id):
                 'error': 'Candidate not found'
             }), 404
         
-        # Vérifier que l'offre existe
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ Offre {job_id} non trouvée")
@@ -698,7 +717,6 @@ def send_message_to_applicant(applicant_id):
                 'error': 'Job offer not found'
             }), 404
         
-        # Vérifier que l'utilisateur est le recruteur de l'offre
         if job_offer.user_id != recruiter_id and not is_authorized_admin(recruiter_id):
             logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ⛔ user {recruiter_id} non autorisé pour l'offre {job_id}")
             return jsonify({
@@ -706,7 +724,6 @@ def send_message_to_applicant(applicant_id):
                 'error': 'Unauthorized - You are not the recruiter for this job'
             }), 403
         
-        # Vérifier que le candidat a bien postulé à cette offre
         application = JobApplication.query.filter_by(
             user_id=applicant_id,
             job_offer_id=job_id
@@ -719,12 +736,8 @@ def send_message_to_applicant(applicant_id):
                 'error': 'This candidate has not applied to this job'
             }), 400
         
-        # ============================================================
-        # CRÉER OU RÉCUPÉRER LA CONVERSATION DIRECTE
-        # ============================================================
         logger.info("🐾 [SEND_MESSAGE_TO_APPLICANT] 🔍 RECHERCHE DE CONVERSATION EXISTANTE...")
         
-        # Chercher une conversation existante entre les deux participants
         conversation = DirectConversation.query.filter(
             (
                 (DirectConversation.participant1_id == recruiter_id) & 
@@ -749,7 +762,6 @@ def send_message_to_applicant(applicant_id):
         else:
             logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ✅ Conversation existante trouvée (ID: {conversation.id})")
         
-        # Créer le message
         direct_message = DirectMessage(
             conversation_id=conversation.id,
             sender_id=recruiter_id,
@@ -758,12 +770,10 @@ def send_message_to_applicant(applicant_id):
         )
         db.session.add(direct_message)
         
-        # Mettre à jour la conversation
         conversation.last_message_preview = message_content[:255]
         conversation.last_message_at = datetime.utcnow()
         conversation.updated_at = datetime.utcnow()
         
-        # Marquer comme non lu pour le candidat
         if conversation.participant1_id == applicant_id:
             conversation.participant1_last_read_at = None
         else:
@@ -773,9 +783,6 @@ def send_message_to_applicant(applicant_id):
         
         logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ✅ Message envoyé (ID: {direct_message.id})")
         
-        # ============================================================
-        # CRÉER UNE NOTIFICATION POUR LE CANDIDAT
-        # ============================================================
         try:
             recruiter = User.query.get(recruiter_id)
             recruiter_name = recruiter.name or recruiter.username or 'Recruiter'
@@ -813,7 +820,7 @@ def send_message_to_applicant(applicant_id):
 
 
 # ============================================================
-# 🟢 ROUTES DE GESTION DES CANDIDATURES (EXISTANTES)
+# 🟢 ROUTES DE GESTION DES CANDIDATURES
 # ============================================================
 
 @jobs_bp.route('/<int:job_id>/apply', methods=['POST'])
@@ -841,8 +848,7 @@ def apply_to_job_route(job_id):
 
 
 @jobs_bp.route('/applications/<int:application_id>', methods=['GET'])
-@login_required
-@require_application_owner
+@login_required@require_application_owner
 def get_application_route(application_id):
     """Récupère les détails d'une candidature."""
     try:
@@ -874,7 +880,6 @@ def update_application_status_route(application_id):
         status = data['status'].strip()
         recruiter_notes = data.get('recruiter_notes', '').strip()
         
-        from models import JobApplication, JobOffer
         application = JobApplication.query.get(application_id)
         if not application:
             return jsonify({'success': False, 'error': 'Application not found'}), 404
@@ -954,7 +959,6 @@ def get_my_applications_stats():
     try:
         user_id = session.get('user_id')
         
-        from models import JobApplication
         total = JobApplication.query.filter_by(user_id=user_id).count()
         
         status_counts = {}
@@ -964,7 +968,6 @@ def get_my_applications_stats():
                 status=status
             ).count()
         
-        from models import JobOffer
         active_applications = JobApplication.query.join(
             JobOffer,
             JobApplication.job_offer_id == JobOffer.id
@@ -1147,16 +1150,35 @@ def test_jobs():
             'GET /api/jobs/my-offers/stats': 'Get my offers stats',
             'POST /api/jobs/<id>/apply': 'Apply to job',
             'GET /api/jobs/<id>/applications': 'Get job applications',
-            '🆕 GET /api/jobs/<id>/applicants': 'Get applicants for a job',
-            '🆕 POST /api/jobs/applicant/<id>/message': 'Send message to applicant',
+            'GET /api/jobs/<id>/applicants': 'Get applicants for a job',
+            'POST /api/jobs/applicant/<id>/message': 'Send message to applicant',
             'GET /api/jobs/my-applications': 'Get my applications',
             'GET /api/jobs/my-applications/stats': 'Get my applications stats',
             'GET /api/jobs/applications/<id>': 'Get application details',
             'PUT /api/jobs/applications/<id>/status': 'Update application status',
             'POST /api/jobs/applications/<id>/withdraw': 'Withdraw application',
-            'GET /api/jobs/options/*': 'Get filter options'
+            'GET /api/jobs/options/*': 'Get filter options',
+            'POST /api/jobs/<id>/media': 'Upload media',
+            'GET /api/jobs/<id>/media': 'List media',
+            'GET /api/jobs/media/<id>': 'Serve media file (public)',
+            'DELETE /api/jobs/media/<id>': 'Delete media',
+            'PUT /api/jobs/<id>/media/reorder': 'Reorder media',
+            'PUT /api/jobs/<id>/branding': 'Update branding',
+            'PUT /api/jobs/<id>/sections': 'Update sections',
+            'GET /api/jobs/<id>/full': 'Get full job data',
+            'GET /api/jobs/<id>/preview': 'Preview job',
+            # 🆕 AI SITE GENERATOR
+            'POST /api/jobs/<id>/ai-site/generate': 'Generate AI Site (consumes quota)',
+            'POST /api/jobs/<id>/ai-site/regenerate': 'Regenerate AI Site (consumes quota)',
+            'POST /api/jobs/<id>/ai-site/apply-preset': 'Apply preset (FREE)',
+            'GET /api/jobs/<id>/ai-site/status': 'Get AI Site status',
+            'GET /api/jobs/<id>/ai-site/versions': 'Get AI Site versions history',
+            'GET /api/jobs/site-presets': 'List available presets',
+            'POST /api/jobs/<id>/ai-site/toggle': 'Toggle AI Site enabled',
+            'GET /api/jobs/<id>/ai-site/preview': 'Preview AI Site HTML/CSS'
         }
     }), 200
+
 
 # ============================================================
 # 🆕🆕🆕 ROUTES POUR LES MÉDIAS (MINI-SITE)
@@ -1176,9 +1198,7 @@ def upload_media(job_id):
     try:
         user_id = session.get('user_id')
         
-        # Détecter le type de requête
         if request.content_type and 'multipart/form-data' in request.content_type:
-            # Upload direct
             file = request.files.get('file')
             media_type = request.form.get('media_type', 'gallery')
             caption = request.form.get('caption')
@@ -1193,7 +1213,6 @@ def upload_media(job_id):
                 alt_text=alt_text
             )
         else:
-            # URL externe
             data = request.get_json() or {}
             result = upload_job_media(
                 job_id=job_id,
@@ -1238,12 +1257,10 @@ def serve_media(media_id):
         if not media_file:
             return jsonify({'success': False, 'error': 'Media not found'}), 404
         
-        # Si c'est une URL externe, rediriger
         if 'redirect' in media_file:
             from flask import redirect
             return redirect(media_file['redirect'])
         
-        # Sinon servir le binaire
         return send_file(
             BytesIO(media_file['data']),
             mimetype=media_file['mime_type'],
@@ -1364,7 +1381,6 @@ def get_full_job(job_id):
 def preview_job(job_id):
     """
     🆕 Retourne les données brutes pour preview (utilisé par l'iframe d'édition).
-    Différent de /full car ne nécessite pas d'être propriétaire.
     """
     try:
         current_user_id = session.get('user_id')
@@ -1376,4 +1392,523 @@ def preview_job(job_id):
         
     except Exception as e:
         logger.error(f"🐾 [PREVIEW_JOB] ❌ Erreur: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕
+# PHASE 4 : AI SITE GENERATOR — 8 NOUVELLES ROUTES
+# ============================================================
+
+@jobs_bp.route('/<int:job_id>/ai-site/generate', methods=['POST'])
+@login_required
+@require_job_owner('job_id')
+@require_ai_site_quota
+def ai_site_generate(job_id):
+    """
+    🆕🆕🆕 PHASE 4 : Génère un mini-site IA pour une offre d'emploi.
+    
+    CONSOMME 1 quota AI Site (sauf si échec).
+    
+    Body:
+        user_prompt: str (obligatoire) — Description du style souhaité
+        generation_level: str (optionnel) — 'fast' | 'pro' | 'advanced'
+        optional_sections: list (optionnel) — ['about', 'team', 'faq', ...]
+    
+    Returns:
+        {
+            success, template_id, version, html, css, config,
+            sections_included, fallback_sections_injected,
+            tokens_consumed, quota_remaining, job_id, job_title
+        }
+    """
+    logger.info("🐾" * 40)
+    logger.info("🐾 [AI_SITE_GENERATE] 🎨 DÉBUT GÉNÉRATION MINI-SITE IA")
+    logger.info("🐾" * 40)
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        data = request.get_json() or {}
+        user_prompt = data.get('user_prompt', '').strip()
+        generation_level = data.get('generation_level', 'fast')
+        optional_sections = data.get('optional_sections', [])
+        
+        logger.info(f"🐾 [AI_SITE_GENERATE] 👤 user_id: {user_id}")
+        logger.info(f"🐾 [AI_SITE_GENERATE] 📋 job_id: {job_id}")
+        logger.info(f"🐾 [AI_SITE_GENERATE] 🎯 niveau: {generation_level}")
+        logger.info(f"🐾 [AI_SITE_GENERATE] 📝 prompt: {user_prompt[:150]}...")
+        logger.info(f"🐾 [AI_SITE_GENERATE] 🧩 sections optionnelles: {optional_sections}")
+        
+        if not user_prompt or len(user_prompt) < 10:
+            logger.warning("🐾 [AI_SITE_GENERATE] ❌ Prompt trop court ou manquant")
+            return jsonify({
+                'success': False,
+                'error': 'user_prompt is required (minimum 10 characters)',
+                'code': 'INVALID_PROMPT'
+            }), 400
+        
+        # Valider le niveau
+        if generation_level not in ['fast', 'pro', 'advanced']:
+            logger.warning(f"🐾 [AI_SITE_GENERATE] ⚠️ Niveau invalide '{generation_level}', utilisation de 'fast'")
+            generation_level = 'fast'
+        
+        # Valider les sections optionnelles
+        if not isinstance(optional_sections, list):
+            optional_sections = []
+        
+        valid_optional_sections = ['about', 'team', 'culture', 'faq', 'video', 'gallery']
+        optional_sections = [s for s in optional_sections if s in valid_optional_sections]
+        
+        logger.info(f"🐾 [AI_SITE_GENERATE] 🔄 Appel de generate_ai_site()...")
+        
+        result = generate_ai_site(
+            job_id=job_id,
+            user_id=user_id,
+            user_prompt=user_prompt,
+            generation_level=generation_level,
+            optional_sections=optional_sections if optional_sections else None
+        )
+        
+        if result.get('success'):
+            logger.info("🐾" * 40)
+            logger.info(f"🐾 [AI_SITE_GENERATE] 🎉 SUCCÈS! Template ID: {result.get('template_id')}")
+            logger.info(f"🐾 [AI_SITE_GENERATE]    Version: {result.get('version')}")
+            logger.info(f"🐾 [AI_SITE_GENERATE]    Sections: {result.get('sections_included')}")
+            logger.info(f"🐾 [AI_SITE_GENERATE]    Fallbacks injectés: {result.get('fallback_sections_injected')}")
+            logger.info(f"🐾 [AI_SITE_GENERATE]    Quota restant: {result.get('quota_remaining')}")
+            logger.info("🐾" * 40)
+            return jsonify(result), 200
+        else:
+            logger.error(f"🐾 [AI_SITE_GENERATE] ❌ ÉCHEC: {result.get('error')}")
+            return jsonify(result), 400
+        
+    except Exception as e:
+        logger.error("🐾" * 40)
+        logger.error(f"🐾 [AI_SITE_GENERATE] ❌ EXCEPTION: {str(e)}")
+        logger.error("🐾" * 40)
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'type': type(e).__name__
+        }), 500
+
+
+@jobs_bp.route('/<int:job_id>/ai-site/regenerate', methods=['POST'])
+@login_required
+@require_job_owner('job_id')
+@require_ai_site_quota
+def ai_site_regenerate(job_id):
+    """
+    🆕🆕🆕 PHASE 4 : Régénère le mini-site IA (nouvelle version).
+    
+    CONSOMME 1 quota AI Site (sauf si échec).
+    Crée une nouvelle version avec parent_template_id.
+    
+    Body:
+        user_prompt: str (optionnel — utilise le précédent si absent)
+        generation_level: str (optionnel)
+    """
+    logger.info("🐾" * 40)
+    logger.info("🐾 [AI_SITE_REGENERATE] 🔄 DÉBUT RÉGÉNÉRATION")
+    logger.info("🐾" * 40)
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        data = request.get_json() or {}
+        user_prompt = data.get('user_prompt', '').strip() or None
+        generation_level = data.get('generation_level', 'fast')
+        
+        logger.info(f"🐾 [AI_SITE_REGENERATE] 👤 user_id: {user_id}")
+        logger.info(f"🐾 [AI_SITE_REGENERATE] 📋 job_id: {job_id}")
+        logger.info(f"🐾 [AI_SITE_REGENERATE] 🎯 niveau: {generation_level}")
+        logger.info(f"🐾 [AI_SITE_REGENERATE] 📝 prompt: {user_prompt[:150] if user_prompt else 'utilise le précédent'}")
+        
+        if generation_level not in ['fast', 'pro', 'advanced']:
+            generation_level = 'fast'
+        
+        result = regenerate_ai_site(
+            job_id=job_id,
+            user_id=user_id,
+            user_prompt=user_prompt,
+            generation_level=generation_level
+        )
+        
+        if result.get('success'):
+            logger.info(f"🐾 [AI_SITE_REGENERATE] 🎉 SUCCÈS! Nouvelle version: {result.get('version')}")
+            return jsonify(result), 200
+        else:
+            logger.error(f"🐾 [AI_SITE_REGENERATE] ❌ ÉCHEC: {result.get('error')}")
+            return jsonify(result), 400
+        
+    except Exception as e:
+        logger.error(f"🐾 [AI_SITE_REGENERATE] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/<int:job_id>/ai-site/apply-preset', methods=['POST'])
+@login_required
+@require_job_owner('job_id')
+def ai_site_apply_preset(job_id):
+    """
+    🆕🆕🆕 PHASE 4 : Applique un preset à une offre.
+    
+    ⚠️ IMPORTANT : NE CONSOMME JAMAIS de quota (les presets sont gratuits).
+    Vérifie juste si l'utilisateur a accès aux presets premium.
+    
+    Body:
+        preset_slug: str (obligatoire) — ex: 'modern-dark'
+    """
+    logger.info("🐾" * 40)
+    logger.info("🐾 [AI_SITE_APPLY_PRESET] 📦 APPLICATION D'UN PRESET")
+    logger.info("🐾" * 40)
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        data = request.get_json() or {}
+        preset_slug = data.get('preset_slug', '').strip()
+        
+        logger.info(f"🐾 [AI_SITE_APPLY_PRESET] 👤 user_id: {user_id}")
+        logger.info(f"🐾 [AI_SITE_APPLY_PRESET] 📋 job_id: {job_id}")
+        logger.info(f"🐾 [AI_SITE_APPLY_PRESET] 🎨 preset: {preset_slug}")
+        
+        if not preset_slug:
+            logger.warning("🐾 [AI_SITE_APPLY_PRESET] ❌ preset_slug manquant")
+            return jsonify({
+                'success': False,
+                'error': 'preset_slug is required',
+                'code': 'INVALID_PRESET'
+            }), 400
+        
+        result = apply_preset(
+            job_id=job_id,
+            user_id=user_id,
+            preset_slug=preset_slug
+        )
+        
+        if result.get('success'):
+            logger.info(f"🐾 [AI_SITE_APPLY_PRESET] 🎉 SUCCÈS! Preset '{preset_slug}' appliqué")
+            logger.info(f"🐾 [AI_SITE_APPLY_PRESET]    Template ID: {result.get('template_id')}")
+            logger.info(f"🐾 [AI_SITE_APPLY_PRESET]    Version: {result.get('version')}")
+            logger.info(f"🐾 [AI_SITE_APPLY_PRESET]    Quota consommé: 0")
+            return jsonify(result), 200
+        else:
+            error_msg = result.get('error', 'Failed to apply preset')
+            code = result.get('code', 'PRESET_ERROR')
+            logger.error(f"🐾 [AI_SITE_APPLY_PRESET] ❌ ÉCHEC: {error_msg}")
+            
+            status_code = 403 if code == 'PREMIUM_PRESET_REQUIRED' else 400
+            return jsonify(result), status_code
+        
+    except Exception as e:
+        logger.error(f"🐾 [AI_SITE_APPLY_PRESET] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/<int:job_id>/ai-site/status', methods=['GET'])
+@login_required
+@require_job_owner('job_id')
+def ai_site_status(job_id):
+    """
+    🆕🆕🆕 PHASE 4 : Récupère l'état actuel du template AI Site d'une offre.
+    
+    Returns:
+        {
+            success, has_template, template_id, version,
+            ai_site_enabled, ai_site_preset, generation_status, created_at
+        }
+    """
+    logger.info(f"🐾 [AI_SITE_STATUS] 📊 Status pour job_id: {job_id}")
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            return jsonify({
+                'success': False,
+                'error': 'Job offer not found'
+            }), 404
+        
+        template = get_job_site_template(job_id)
+        
+        if template:
+            logger.info(f"🐾 [AI_SITE_STATUS] ✅ Template trouvé (ID: {template.get('id')}, v{template.get('version')})")
+            return jsonify({
+                'success': True,
+                'has_template': True,
+                'template_id': template.get('id'),
+                'version': template.get('version'),
+                'ai_site_enabled': job_offer.ai_site_enabled or False,
+                'ai_site_preset': job_offer.ai_site_preset,
+                'generation_status': template.get('generation_status'),
+                'generation_level': template.get('generation_level'),
+                'ai_model_used': template.get('ai_model_used'),
+                'tokens_consumed': template.get('tokens_consumed'),
+                'created_at': template.get('created_at'),
+                'updated_at': template.get('updated_at'),
+                'is_customized': template.get('is_customized'),
+                'customization_count': template.get('customization_count')
+            }), 200
+        else:
+            logger.info(f"🐾 [AI_SITE_STATUS] ℹ️ Aucun template pour job_id: {job_id}")
+            return jsonify({
+                'success': True,
+                'has_template': False,
+                'template_id': None,
+                'version': None,
+                'ai_site_enabled': job_offer.ai_site_enabled or False,
+                'ai_site_preset': job_offer.ai_site_preset,
+                'generation_status': None,
+                'created_at': None
+            }), 200
+        
+    except Exception as e:
+        logger.error(f"🐾 [AI_SITE_STATUS] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/<int:job_id>/ai-site/versions', methods=['GET'])
+@login_required
+@require_job_owner('job_id')
+def ai_site_versions(job_id):
+    """
+    🆕🆕🆕 PHASE 4 : Récupère l'historique des versions du template AI Site.
+    
+    Returns:
+        { success, versions: [...], total, current_version }
+    """
+    logger.info(f"🐾 [AI_SITE_VERSIONS] 📚 Versions pour job_id: {job_id}")
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        result = get_job_site_versions(job_id, user_id)
+        
+        if result.get('success'):
+            logger.info(f"🐾 [AI_SITE_VERSIONS] ✅ {result.get('total')} version(s) trouvée(s)")
+            return jsonify(result), 200
+        else:
+            logger.error(f"🐾 [AI_SITE_VERSIONS] ❌ ÉCHEC: {result.get('error')}")
+            return jsonify(result), 400
+        
+    except Exception as e:
+        logger.error(f"🐾 [AI_SITE_VERSIONS] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/site-presets', methods=['GET'])
+def list_site_presets():
+    """
+    🆕🆕🆕 PHASE 4 : Liste tous les presets disponibles.
+    
+    Route SEMI-PUBLIQUE : accessible sans login, mais si connecté,
+    on indique quels presets sont accessibles (premium ou pas).
+    
+    Returns:
+        { success, presets: [...], total, has_premium_access }
+    """
+    logger.info("🐾 [LIST_SITE_PRESETS] 📦 Récupération des presets")
+    
+    try:
+        # Récupérer user_id si connecté (pour filtrer les presets premium)
+        user_id = session.get('user_id')
+        
+        logger.info(f"🐾 [LIST_SITE_PRESETS] 👤 user_id: {user_id or 'anonymous'}")
+        
+        result = get_available_presets(user_id)
+        
+        if result.get('success'):
+            logger.info(f"🐾 [LIST_SITE_PRESETS] ✅ {result.get('total')} preset(s) trouvé(s)")
+            logger.info(f"🐾 [LIST_SITE_PRESETS]    Premium access: {result.get('has_premium_access')}")
+            return jsonify(result), 200
+        else:
+            logger.error(f"🐾 [LIST_SITE_PRESETS] ❌ ÉCHEC: {result.get('error')}")
+            return jsonify(result), 500
+        
+    except Exception as e:
+        logger.error(f"🐾 [LIST_SITE_PRESETS] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/<int:job_id>/ai-site/toggle', methods=['POST'])
+@login_required
+@require_job_owner('job_id')
+def ai_site_toggle(job_id):
+    """
+    🆕🆕🆕 PHASE 4 : Active ou désactive l'AI Site pour cette offre.
+    
+    Ne consomme PAS de quota. Juste un flag.
+    
+    Body:
+        enabled: bool (obligatoire)
+    """
+    logger.info(f"🐾 [AI_SITE_TOGGLE] 🔄 Toggle pour job_id: {job_id}")
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        data = request.get_json() or {}
+        
+        if 'enabled' not in data:
+            return jsonify({
+                'success': False,
+                'error': 'enabled field is required (boolean)',
+                'code': 'MISSING_FIELD'
+            }), 400
+        
+        enabled = bool(data['enabled'])
+        
+        logger.info(f"🐾 [AI_SITE_TOGGLE] 👤 user_id: {user_id}")
+        logger.info(f"🐾 [AI_SITE_TOGGLE] 📋 job_id: {job_id}")
+        logger.info(f"🐾 [AI_SITE_TOGGLE] 🎯 enabled: {enabled}")
+        
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            return jsonify({
+                'success': False,
+                'error': 'Job offer not found'
+            }), 404
+        
+        # Si on active mais qu'aucun template n'existe, warning
+        if enabled and not job_offer.ai_site_template_id:
+            logger.warning(f"🐾 [AI_SITE_TOGGLE] ⚠️ Tentative d'activation sans template existant")
+            return jsonify({
+                'success': False,
+                'error': 'Cannot enable AI Site without a generated template. Please generate one first.',
+                'code': 'NO_TEMPLATE'
+            }), 400
+        
+        job_offer.ai_site_enabled = enabled
+        job_offer.updated_at = datetime.utcnow()
+        db.session.commit()
+        
+        logger.info(f"🐾 [AI_SITE_TOGGLE] ✅ AI Site {'activé' if enabled else 'désactivé'} pour job {job_id}")
+        
+        return jsonify({
+            'success': True,
+            'ai_site_enabled': job_offer.ai_site_enabled,
+            'job_id': job_id
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"🐾 [AI_SITE_TOGGLE] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/<int:job_id>/ai-site/preview', methods=['GET'])
+@login_required
+@require_job_owner('job_id')
+def ai_site_preview(job_id):
+    """
+    🆕🆕🆕 PHASE 4 : Retourne le HTML + CSS du template AI Site pour l'iframe.
+    
+    DÉCISION : Format JSON { html, css } (recommandé pour iframe + future éditeur).
+    
+    Query params:
+        version: int (optionnel — version spécifique, sinon la plus récente)
+    
+    Returns:
+        { success, template_id, version, html, css, config, created_at }
+    """
+    logger.info(f"🐾 [AI_SITE_PREVIEW] 🖼️ Preview pour job_id: {job_id}")
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        version = request.args.get('version', type=int)
+        
+        logger.info(f"🐾 [AI_SITE_PREVIEW] 👤 user_id: {user_id}")
+        logger.info(f"🐾 [AI_SITE_PREVIEW] 📋 job_id: {job_id}")
+        logger.info(f"🐾 [AI_SITE_PREVIEW] 📌 version: {version or 'latest'}")
+        
+        template = get_job_site_template(job_id, version)
+        
+        if not template:
+            logger.warning(f"🐾 [AI_SITE_PREVIEW] ❌ Aucun template trouvé pour job {job_id}")
+            return jsonify({
+                'success': False,
+                'error': 'No template found for this job',
+                'code': 'NO_TEMPLATE'
+            }), 404
+        
+        logger.info(f"🐾 [AI_SITE_PREVIEW] ✅ Template trouvé (ID: {template.get('id')}, v{template.get('version')})")
+        
+        return jsonify({
+            'success': True,
+            'template_id': template.get('id'),
+            'version': template.get('version'),
+            'html': template.get('generated_html', ''),
+            'css': template.get('generated_css', ''),
+            'config': template.get('generated_config', {}),
+            'generation_status': template.get('generation_status'),
+            'generation_level': template.get('generation_level'),
+            'is_customized': template.get('is_customized'),
+            'customization_count': template.get('customization_count'),
+            'created_at': template.get('created_at'),
+            'updated_at': template.get('updated_at')
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"🐾 [AI_SITE_PREVIEW] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
