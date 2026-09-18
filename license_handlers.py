@@ -11,9 +11,13 @@ Fonctionnalités :
 - Export CSV pour AppSumo
 - Notification de licence activée
 
-🆕 MODIFICATION : Les Super Admins peuvent utiliser n'importe quelle licence
+MODIFICATION : Les Super Admins peuvent utiliser n'importe quelle licence
    SANS changer son statut. La licence reste "unused" dans l'interface Admin.
    Cela permet de tester les licences sans les consommer.
+
+PHASE 3 : INTÉGRATION DES QUOTAS AI SITE + CV ANALYSIS
+   Lorsqu'un plan est fourni à la validation, l'abonnement est automatiquement
+   configuré avec les quotas AI Site + CV Analysis correspondants.
 """
 
 import logging
@@ -57,7 +61,7 @@ def generate_license_codes(count: int = 500) -> List[str]:
         return []
     
     codes = set()
-    max_attempts = count * 10  # Sécurité pour éviter une boucle infinie
+    max_attempts = count * 10
     attempts = 0
     
     while len(codes) < count and attempts < max_attempts:
@@ -65,7 +69,7 @@ def generate_license_codes(count: int = 500) -> List[str]:
         attempts += 1
     
     if len(codes) < count:
-        logger.warning(f"⚠️ Seulement {len(codes)} codes générés sur {count} demandés (trop de collisions)")
+        logger.warning(f"Seulement {len(codes)} codes générés sur {count} demandés (trop de collisions)")
     
     return list(codes)
 
@@ -102,12 +106,12 @@ def create_licenses(codes: List[str], assigned_plan: str = None) -> int:
         db.session.add_all(licenses)
         db.session.commit()
         
-        logger.info(f"✅ {len(licenses)} licences créées avec succès")
+        logger.info(f"{len(licenses)} licences créées avec succès")
         return len(licenses)
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur lors de la création des licences: {e}")
+        logger.error(f"Erreur lors de la création des licences: {e}")
         return 0
 
 
@@ -123,10 +127,7 @@ def create_licenses_batch(count: int = 500, assigned_plan: str = None) -> Dict[s
         Dict: Résultat de l'opération
     """
     try:
-        # Générer les codes
         codes = generate_license_codes(count)
-        
-        # Créer les licences
         created = create_licenses(codes, assigned_plan)
         
         return {
@@ -137,7 +138,7 @@ def create_licenses_batch(count: int = 500, assigned_plan: str = None) -> Dict[s
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur dans create_licenses_batch: {e}")
+        logger.error(f"Erreur dans create_licenses_batch: {e}")
         return {
             'success': False,
             'error': str(e),
@@ -174,7 +175,6 @@ def get_all_licenses(page: int = 1, per_page: int = 20, status_filter: str = Non
             error_out=False
         )
         
-        # Enrichir les licences avec les informations utilisateur
         licenses_data = []
         for license_record in pagination.items:
             license_dict = license_record.to_dict()
@@ -199,7 +199,7 @@ def get_all_licenses(page: int = 1, per_page: int = 20, status_filter: str = Non
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_all_licenses: {e}")
+        logger.error(f"Erreur get_all_licenses: {e}")
         return {
             'success': False,
             'error': str(e),
@@ -221,7 +221,7 @@ def get_license_by_code(code: str) -> Optional[License]:
     try:
         return License.query.filter_by(code=code).first()
     except Exception as e:
-        logger.error(f"❌ Erreur get_license_by_code: {e}")
+        logger.error(f"Erreur get_license_by_code: {e}")
         return None
 
 
@@ -239,7 +239,7 @@ def get_licenses_by_user(user_id: int) -> List[Dict]:
         licenses = License.query.filter_by(user_id=user_id).all()
         return [l.to_dict() for l in licenses]
     except Exception as e:
-        logger.error(f"❌ Erreur get_licenses_by_user: {e}")
+        logger.error(f"Erreur get_licenses_by_user: {e}")
         return []
 
 
@@ -267,7 +267,7 @@ def get_license_stats() -> Dict[str, int]:
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_license_stats: {e}")
+        logger.error(f"Erreur get_license_stats: {e}")
         return {'total': 0, 'used': 0, 'unused': 0, 'usage_rate': 0}
 
 
@@ -281,9 +281,13 @@ def validate_license_for_user(user_id: int, code: str, plan: str = None) -> Dict
     
     Règles :
     - Super Admin : toujours autorisé (même si déjà utilisé)
-      ⭐ Le statut de la licence reste "unused" pour permettre les tests
-      ⭐ La licence est simplement associée à l'Admin sans être consommée
+      Le statut de la licence reste "unused" pour permettre les tests
+      La licence est simplement associée à l'Admin sans être consommée
     - Utilisateur standard : vérifie que la licence est disponible
+    
+    PHASE 3 : L'activation des quotas AI Site + CV Analysis est faite
+    par la route appelante (vip_routes.validate_license) qui appelle
+    activate_subscription() avec _apply_plan_quotas().
     
     Args:
         user_id: ID de l'utilisateur
@@ -294,51 +298,45 @@ def validate_license_for_user(user_id: int, code: str, plan: str = None) -> Dict
         Dict: Résultat de la validation
     """
     try:
-        # Vérifier que l'utilisateur existe
         user = User.query.get(user_id)
         if not user:
             return {'success': False, 'error': 'Utilisateur non trouvé'}
         
-        # Récupérer la licence
         license_record = get_license_by_code(code)
         if not license_record:
             return {'success': False, 'error': 'Code invalide'}
         
         # ============================================================
-        # 👑 SUPER ADMIN - LOGIQUE SPÉCIALE
+        # SUPER ADMIN - LOGIQUE SPÉCIALE
         # ============================================================
         # Le Super Admin peut utiliser n'importe quelle licence
         # SANS consommer la licence (le statut reste "unused")
         # Cela permet de tester l'activation sans impacter les statistiques
         # ============================================================
         if is_super_admin(user_id):
-            logger.info(f"👑 Super Admin {user_id} utilise la licence {code}")
+            logger.info(f"Super Admin {user_id} utilise la licence {code}")
             
-            # Associer la licence à l'Admin mais garder le statut "unused"
-            # pour ne pas la consommer (permet de continuer à la télécharger)
             license_record.user_id = user_id
             license_record.used_at = datetime.utcnow()
-            # ⭐ NE PAS changer le statut - reste "unused"
-            # ⭐ NE PAS appeler use_license() qui mettrait le statut à "used"
+            # NE PAS changer le statut - reste "unused"
+            # NE PAS appeler use_license()
             db.session.commit()
             
-            logger.info(f"👑 Licence {code} assignée au Super Admin {user_id} (statut conservé: {license_record.status})")
+            logger.info(f"Licence {code} assignée au Super Admin {user_id} (statut conservé: {license_record.status})")
             
             return {
                 'success': True,
                 'message': 'Licence activée avec succès (Super Admin - mode test)',
                 'license': license_record.to_dict(),
                 'is_super_admin': True,
-                'status_preserved': True  # Indique que le statut a été conservé
+                'status_preserved': True
             }
         
         # ============================================================
         # UTILISATEUR STANDARD
         # ============================================================
         
-        # Vérifier si la licence est déjà utilisée
         if license_record.is_used():
-            # Vérifier si c'est le même utilisateur (réutilisation)
             if license_record.user_id == user_id:
                 return {
                     'success': True,
@@ -368,9 +366,9 @@ def validate_license_for_user(user_id: int, code: str, plan: str = None) -> Dict
                 extra_data={'code': code, 'plan': plan}
             )
         except Exception as notif_error:
-            logger.warning(f"⚠️ Erreur création notification licence: {notif_error}")
+            logger.warning(f"Erreur création notification licence: {notif_error}")
         
-        logger.info(f"✅ Licence {code} activée pour l'utilisateur {user_id}")
+        logger.info(f"Licence {code} activée pour l'utilisateur {user_id}")
         
         return {
             'success': True,
@@ -381,7 +379,7 @@ def validate_license_for_user(user_id: int, code: str, plan: str = None) -> Dict
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur validate_license_for_user: {e}")
+        logger.error(f"Erreur validate_license_for_user: {e}")
         return {'success': False, 'error': str(e)}
 
 
@@ -417,7 +415,7 @@ def validate_license_code(code: str) -> Dict[str, Any]:
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur validate_license_code: {e}")
+        logger.error(f"Erreur validate_license_code: {e}")
         return {'success': False, 'error': str(e)}
 
 
@@ -444,7 +442,7 @@ def reset_license(license_id: int) -> Dict[str, Any]:
         license_record.reset_license()
         db.session.commit()
         
-        logger.info(f"🔄 Licence {license_record.code} réinitialisée")
+        logger.info(f"Licence {license_record.code} réinitialisée")
         
         return {
             'success': True,
@@ -454,7 +452,7 @@ def reset_license(license_id: int) -> Dict[str, Any]:
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur reset_license: {e}")
+        logger.error(f"Erreur reset_license: {e}")
         return {'success': False, 'error': str(e)}
 
 
@@ -476,13 +474,13 @@ def delete_license(license_id: int) -> Dict[str, Any]:
         db.session.delete(license_record)
         db.session.commit()
         
-        logger.info(f"🗑️ Licence {license_record.code} supprimée")
+        logger.info(f"Licence {license_record.code} supprimée")
         
         return {'success': True, 'message': 'Licence supprimée avec succès'}
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur delete_license: {e}")
+        logger.error(f"Erreur delete_license: {e}")
         return {'success': False, 'error': str(e)}
 
 
@@ -496,7 +494,6 @@ def get_license_usage_report() -> Dict[str, Any]:
     try:
         stats = get_license_stats()
         
-        # Licences récemment utilisées (7 derniers jours)
         from datetime import timedelta
         week_ago = datetime.utcnow() - timedelta(days=7)
         recent_used = License.query.filter(
@@ -504,7 +501,6 @@ def get_license_usage_report() -> Dict[str, Any]:
             License.status == 'used'
         ).count()
         
-        # Licences par plan
         plans_usage = {}
         used_licenses = License.query.filter_by(status='used').all()
         for lic in used_licenses:
@@ -520,7 +516,7 @@ def get_license_usage_report() -> Dict[str, Any]:
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_license_usage_report: {e}")
+        logger.error(f"Erreur get_license_usage_report: {e}")
         return {'success': False, 'error': str(e)}
 
 
@@ -542,10 +538,8 @@ def generate_licenses_csv(licenses: List[License]) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     
-    # En-tête
     writer.writerow(['code'])
     
-    # Données
     for lic in licenses:
         writer.writerow([lic.code])
     
@@ -589,7 +583,7 @@ def export_licenses_to_csv(status_filter: str = 'all') -> Dict[str, Any]:
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur export_licenses_to_csv: {e}")
+        logger.error(f"Erreur export_licenses_to_csv: {e}")
         return {'success': False, 'error': str(e)}
 
 
@@ -626,7 +620,7 @@ def create_license_notification(user_id: int, code: str, plan: str = None) -> bo
         return True
         
     except Exception as e:
-        logger.warning(f"⚠️ Erreur création notification licence: {e}")
+        logger.warning(f"Erreur création notification licence: {e}")
         return False
 
 
@@ -657,7 +651,7 @@ def create_license_admin_notification(admin_user_ids: List[int], batch_count: in
         return True
         
     except Exception as e:
-        logger.warning(f"⚠️ Erreur création notification admin: {e}")
+        logger.warning(f"Erreur création notification admin: {e}")
         return False
 
 
@@ -693,7 +687,7 @@ def is_license_available_for_user(user_id: int, code: str) -> Dict[str, Any]:
                 'available': True,
                 'message': 'Super Admin - accès garanti',
                 'is_super_admin': True,
-                'status_ignored': True  # Indique que le statut est ignoré pour les Admins
+                'status_ignored': True
             }
         
         # Utilisateur standard
@@ -721,5 +715,5 @@ def is_license_available_for_user(user_id: int, code: str) -> Dict[str, Any]:
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur is_license_available_for_user: {e}")
+        logger.error(f"Erreur is_license_available_for_user: {e}")
         return {'success': False, 'error': str(e)}
