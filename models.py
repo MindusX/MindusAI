@@ -13,7 +13,7 @@ Structure:
     - models_social.py     → UserProfile, UserSkill, UserExperience, UserEducation,
                              UserRecommendation, UserConnection, DirectConversation,
                              DirectMessage, CallSession
-    - models_jobs.py       → JobOffer, JobApplication
+    - models_jobs.py       → JobOffer, JobApplication, JobMedia
     - migrations.py        → run_migrations()
 
 ⚠️ IMPORTANT : L'ordre d'import est CRITIQUE pour SQLAlchemy.
@@ -64,6 +64,7 @@ from models_social import (
 from models_jobs import (
     JobOffer,
     JobApplication,
+    JobMedia,     # 🆕 CRUCIAL : sans ça, l'import échoue dans job_handlers.py
 )
 
 # 5. Migrations
@@ -108,6 +109,7 @@ __all__ = [
     # Jobs
     'JobOffer',
     'JobApplication',
+    'JobMedia',   # 🆕 AJOUTÉ
     # Migrations
     'run_migrations',
 ]
