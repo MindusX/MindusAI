@@ -12,20 +12,22 @@ Fonctionnalités:
 - Notifications pour les recruteurs et candidats
 - Statistiques des offres
 - Gestion des offres premium
-- 🆕 Récupération des candidats pour une offre
-- 🆕 Envoi de messages aux candidats
-- 🆕 Gestion des médias (upload, get, delete, reorder)
-- 🆕 Gestion du branding et des sections riches du mini-site
+- Récupération des candidats pour une offre
+- Envoi de messages aux candidats
+- Gestion des médias (upload, get, delete, reorder)
+- Gestion du branding et des sections riches du mini-site
+PHASE 4 : AI SITE GENERATOR (génération IA, régénération, presets, validation, fallbacks)
 """
 
 import logging
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, Tuple
 from sqlalchemy import or_, and_, func, desc, asc
 import traceback
 import json
 import base64
 import os
+import re
 from werkzeug.utils import secure_filename
 
 # Limites de taille pour les médias
@@ -34,35 +36,46 @@ ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
 MAX_MEDIA_PER_JOB = 20
 
 # ============================================================
-# ✅ IMPORT UNIFIÉ DE TOUS LES MODÈLES (y compris JobMedia)
+# IMPORT UNIFIÉ DE TOUS LES MODÈLES
 # ============================================================
 from models import (
     db, User, JobOffer, JobApplication, Notification,
-    DirectMessage, DirectConversation, JobMedia
+    DirectMessage, DirectConversation, JobMedia,
+    JobSiteTemplate, JobSitePreset, Subscription
 )
 from notification_handlers import create_notification, create_direct_message_notification
+
+# ============================================================
+# PHASE 4 : IMPORTS POUR L'AI SITE GENERATOR
+# ============================================================
+from job_site_fallbacks import (
+    get_all_fallback_templates,
+    build_template_context,
+    FALLBACK_HERO_TEMPLATE,
+    FALLBACK_DESCRIPTION_TEMPLATE,
+    FALLBACK_APPLY_TEMPLATE,
+    FALLBACK_FOOTER_TEMPLATE,
+    FALLBACK_CSS,
+)
 
 logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# 🟢 FONCTIONS DE GESTION DES OFFRES D'EMPLOI
+# FONCTIONS DE GESTION DES OFFRES D'EMPLOI
 # ============================================================
 
 def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
     """
-    🟢 Crée une nouvelle offre d'emploi.
+    Crée une nouvelle offre d'emploi.
     AVEC LOGS PUISSANTS "PATOUD" POUR TRACER CHAQUE ÉTAPE.
-    ✅ CORRIGÉ : Accepte maintenant TOUS les champs branding/mini-site.
     """
     logger.info("🐾" * 30)
     logger.info("🐾 [CREATE_JOB_OFFER] 🚀 DÉBUT DE LA CRÉATION")
     logger.info("🐾" * 30)
     
     try:
-        # ============================================================
         # ÉTAPE 1: Vérifier l'utilisateur
-        # ============================================================
         logger.info(f"🐾 [CREATE_JOB_OFFER] 👤 VÉRIFICATION UTILISATEUR - user_id: {user_id}")
         logger.info(f"🐾 [CREATE_JOB_OFFER] 📦 DONNÉES REÇUES: {json.dumps(data, indent=2, default=str)[:2000]}")
         
@@ -74,9 +87,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
         logger.info(f"🐾 [CREATE_JOB_OFFER] ✅ UTILISATEUR TROUVÉ: {user.name or user.username} (ID: {user.id})")
         logger.info(f"🐾 [CREATE_JOB_OFFER] 📧 EMAIL: {user.custom_email or user.email}")
         
-        # ============================================================
         # ÉTAPE 2: Vérifier les champs obligatoires
-        # ============================================================
         required_fields = ['title', 'company_name', 'location', 'description']
         missing_fields = []
         
@@ -96,9 +107,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
         
         logger.info("🐾 [CREATE_JOB_OFFER] ✅ TOUS LES CHAMPS OBLIGATOIRES SONT PRÉSENTS")
         
-        # ============================================================
         # ÉTAPE 3: Nettoyer et préparer les données
-        # ============================================================
         logger.info("🐾 [CREATE_JOB_OFFER] 🧹 NETTOYAGE DES DONNÉES...")
         
         try:
@@ -117,9 +126,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             traceback.print_exc()
             return {'success': False, 'error': f'Data cleaning error: {str(e)}'}
         
-        # ============================================================
         # ÉTAPE 4: Préparer les champs optionnels (listes)
-        # ============================================================
         logger.info("🐾 [CREATE_JOB_OFFER] 📋 TRAITEMENT DES CHAMPS OPTIONNELS...")
         
         try:
@@ -146,9 +153,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             requirements = []
             benefits = []
         
-        # ============================================================
         # ÉTAPE 5: Gérer les salaires
-        # ============================================================
         logger.info("🐾 [CREATE_JOB_OFFER] 💰 TRAITEMENT DES SALAIRES...")
         
         try:
@@ -175,9 +180,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             salary_currency = 'USD'
             salary_visible = True
         
-        # ============================================================
         # ÉTAPE 6: Gérer les dates
-        # ============================================================
         logger.info("🐾 [CREATE_JOB_OFFER] 📅 TRAITEMENT DES DATES...")
         
         try:
@@ -196,17 +199,13 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ Erreur parsing date: {e}")
             expiry_date = None
         
-        # ============================================================
-        # 🆕 ÉTAPE 6.5: Gérer les champs BRANDING & MINI-SITE
-        # ============================================================
+        # ÉTAPE 6.5: Gérer les champs BRANDING & MINI-SITE
         logger.info("🐾 [CREATE_JOB_OFFER] 🎨 TRAITEMENT DES CHAMPS BRANDING/MINI-SITE...")
         
         try:
-            # Branding colors
             brand_color = data.get('brand_color', '#0a66c2') or '#0a66c2'
             brand_secondary_color = data.get('brand_secondary_color', '#f3f4f6') or '#f3f4f6'
             
-            # Company details
             company_tagline = data.get('company_tagline')
             company_website = data.get('company_website')
             company_size = data.get('company_size')
@@ -218,10 +217,8 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
                     company_founded = None
             company_industry = data.get('company_industry')
             
-            # About
             about_company = data.get('about_company')
             
-            # Sections riches (JSON)
             team_members = data.get('team_members', [])
             if not isinstance(team_members, list):
                 team_members = []
@@ -236,14 +233,12 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             
             video_url = data.get('video_url')
             
-            # Display toggles
             show_company_info = data.get('show_company_info', True)
             show_team = data.get('show_team', False)
             show_gallery = data.get('show_gallery', False)
             show_video = data.get('show_video', False)
             show_faq = data.get('show_faq', False)
             
-            # Custom CSS
             custom_css = data.get('custom_css')
             
             logger.info(f"🐾 [CREATE_JOB_OFFER] 🎨 brand_color: {brand_color}")
@@ -268,7 +263,6 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
         except Exception as e:
             logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR TRAITEMENT BRANDING: {e}")
             traceback.print_exc()
-            # Valeurs par défaut
             brand_color = '#0a66c2'
             brand_secondary_color = '#f3f4f6'
             company_tagline = None
@@ -288,9 +282,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             show_faq = False
             custom_css = None
         
-        # ============================================================
         # ÉTAPE 7: Créer l'offre (avec TOUS les champs)
-        # ============================================================
         logger.info("🐾 [CREATE_JOB_OFFER] 🏗️ CRÉATION DE L'OBJET JOB OFFER...")
         
         try:
@@ -313,9 +305,6 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
                 is_active=data.get('is_active', True),
                 is_premium=data.get('is_premium', False),
                 expiry_date=expiry_date,
-                # ============================================================
-                # 🆕 BRANDING & MINI-SITE (AJOUTÉ)
-                # ============================================================
                 brand_color=brand_color,
                 brand_secondary_color=brand_secondary_color,
                 company_tagline=company_tagline,
@@ -334,7 +323,6 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
                 show_video=show_video,
                 show_faq=show_faq,
                 custom_css=custom_css,
-                # ============================================================
                 created_at=datetime.utcnow(),
                 updated_at=datetime.utcnow()
             )
@@ -354,9 +342,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             traceback.print_exc()
             return {'success': False, 'error': f'Object creation error: {str(e)}'}
         
-        # ============================================================
         # ÉTAPE 8: Sauvegarder en base de données
-        # ============================================================
         logger.info("🐾 [CREATE_JOB_OFFER] 💾 SAUVEGARDE EN BASE DE DONNÉES...")
         
         try:
@@ -370,9 +356,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             traceback.print_exc()
             return {'success': False, 'error': f'Database error: {str(e)}'}
         
-        # ============================================================
         # ÉTAPE 9: Créer une notification pour l'utilisateur
-        # ============================================================
         try:
             create_notification(
                 user_id=user_id,
@@ -386,9 +370,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
         except Exception as notif_error:
             logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ Erreur création notification: {notif_error}")
         
-        # ============================================================
         # ÉTAPE 10: Retourner le résultat
-        # ============================================================
         logger.info("🐾" * 30)
         logger.info(f"🐾 [CREATE_JOB_OFFER] 🎉 SUCCÈS! Offre créée: {job_offer.title} (ID: {job_offer.id})")
         logger.info("🐾" * 30)
@@ -546,7 +528,7 @@ def get_all_job_offers(
 def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Met à jour une offre d'emploi.
-    ✅ CORRIGÉ : Accepte maintenant TOUS les champs branding/mini-site.
+    Accepte TOUS les champs branding/mini-site.
     """
     logger.info(f"🐾 [UPDATE_JOB_OFFER] 📝 Début - user_id: {user_id}, job_id: {job_id}")
     logger.info(f"🐾 [UPDATE_JOB_OFFER] 📦 Données reçues: {json.dumps(data, default=str)[:2000]}")
@@ -559,24 +541,12 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
         
         logger.info(f"🐾 [UPDATE_JOB_OFFER] ✅ Offre trouvée: {job_offer.title}")
         
-        # ============================================================
-        # ✅ LISTE ÉTENDUE AVEC TOUS LES CHAMPS BRANDING/MINI-SITE
-        # ============================================================
         updatable_fields = [
-            # === BASICS ===
             'title', 'company_name', 'company_logo_url', 'location',
             'work_model', 'job_type', 'description',
-            
-            # === LISTES ===
             'responsibilities', 'requirements', 'benefits',
-            
-            # === COMPENSATION ===
             'salary_min', 'salary_max', 'salary_currency', 'salary_visible',
-            
-            # === SETTINGS ===
             'is_active', 'is_premium', 'expiry_date',
-            
-            # === 🆕 BRANDING & MINI-SITE ===
             'brand_color', 'brand_secondary_color',
             'company_tagline', 'company_website',
             'company_size', 'company_founded', 'company_industry',
@@ -593,7 +563,6 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
                 old_value = getattr(job_offer, field, None)
                 new_value = data[field]
                 
-                # Log spécifique pour les champs importants
                 if field in ['custom_css', 'brand_color', 'team_members', 'culture_values', 'faq']:
                     if field == 'custom_css':
                         logger.info(f"🐾 [UPDATE_JOB_OFFER] 🎨 {field}: {len(old_value or '')} chars -> {len(new_value or '')} chars")
@@ -694,7 +663,7 @@ def get_job_offer_stats(user_id: int) -> Dict[str, Any]:
 
 
 # ============================================================
-# 🟢 FONCTIONS DE GESTION DES CANDIDATURES
+# FONCTIONS DE GESTION DES CANDIDATURES
 # ============================================================
 
 def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) -> Dict[str, Any]:
@@ -977,11 +946,11 @@ def withdraw_application(application_id: int, user_id: int) -> Dict[str, Any]:
 
 
 # ============================================================
-# 🆕🆕🆕 FONCTIONS POUR LES CANDIDATS ET LA MESSAGERIE
+# FONCTIONS POUR LES CANDIDATS ET LA MESSAGERIE
 # ============================================================
 
 def get_applicants_for_job(job_id: int, recruiter_id: int) -> Dict[str, Any]:
-    """🆕 Récupère tous les candidats pour une offre avec leurs informations."""
+    """Récupère tous les candidats pour une offre avec leurs informations."""
     logger.info("🐾" * 30)
     logger.info("🐾 [GET_APPLICANTS_FOR_JOB] 🚀 RÉCUPÉRATION DES CANDIDATS")
     logger.info("🐾" * 30)
@@ -1046,7 +1015,7 @@ def send_message_to_applicant(
     message_content: str,
     subject: Optional[str] = None
 ) -> Dict[str, Any]:
-    """🆕 Envoie un message à un candidat."""
+    """Envoie un message à un candidat."""
     logger.info("🐾" * 30)
     logger.info("🐾 [SEND_MESSAGE_TO_APPLICANT] 🚀 ENVOI DE MESSAGE")
     logger.info("🐾" * 30)
@@ -1164,7 +1133,7 @@ def send_message_to_applicant(
 
 
 # ============================================================
-# 🟢 FONCTIONS ADMINISTRATIVES
+# FONCTIONS ADMINISTRATIVES
 # ============================================================
 
 def get_all_applications_admin(admin_user_id: int, page: int = 1, per_page: int = 20) -> Dict[str, Any]:
@@ -1308,7 +1277,7 @@ def get_job_offer_analytics(admin_user_id: int) -> Dict[str, Any]:
 
 
 # ============================================================
-# 🟢 FONCTIONS UTILITAIRES
+# FONCTIONS UTILITAIRES
 # ============================================================
 
 def get_work_model_options() -> List[Dict[str, str]]:
@@ -1354,7 +1323,7 @@ def get_salary_currency_options() -> List[Dict[str, str]]:
 
 
 # ============================================================
-# 🆕🆕🆕 FONCTIONS DE GESTION DES MÉDIAS (MINI-SITE)
+# FONCTIONS DE GESTION DES MÉDIAS (MINI-SITE)
 # ============================================================
 
 def upload_job_media(
@@ -1366,13 +1335,12 @@ def upload_job_media(
     alt_text: Optional[str] = None,
     external_url: Optional[str] = None
 ) -> Dict[str, Any]:
-    """🆕 Upload d'un média (image) pour une offre d'emploi."""
+    """Upload d'un média (image) pour une offre d'emploi."""
     logger.info("🐾" * 30)
     logger.info(f"🐾 [UPLOAD_JOB_MEDIA] 🚀 Upload - job_id={job_id}, type={media_type}")
     logger.info("🐾" * 30)
     
     try:
-        # 1. Vérifier l'offre et la propriété
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             return {'success': False, 'error': 'Job offer not found'}
@@ -1380,17 +1348,14 @@ def upload_job_media(
         if job_offer.user_id != user_id:
             return {'success': False, 'error': 'Unauthorized'}
         
-        # 2. Vérifier le type de média
         allowed_types = ['logo', 'cover', 'gallery', 'team', 'video']
         if media_type not in allowed_types:
             return {'success': False, 'error': f'Invalid media type. Must be one of: {", ".join(allowed_types)}'}
         
-        # 3. Vérifier la limite de médias par job
         current_count = JobMedia.query.filter_by(job_offer_id=job_id).count()
         if current_count >= MAX_MEDIA_PER_JOB:
             return {'success': False, 'error': f'Maximum {MAX_MEDIA_PER_JOB} media files per job'}
         
-        # 4. Types uniques (logo, cover, video) : supprimer l'ancien
         if media_type in ['logo', 'cover', 'video']:
             existing = JobMedia.query.filter_by(
                 job_offer_id=job_id, media_type=media_type
@@ -1399,7 +1364,6 @@ def upload_job_media(
                 db.session.delete(existing)
                 db.session.flush()
         
-        # 5. Préparer les données
         image_data = None
         image_mime_type = None
         file_size = None
@@ -1424,7 +1388,6 @@ def upload_job_media(
         elif not external_url:
             return {'success': False, 'error': 'Either file or external_url must be provided'}
         
-        # 6. Créer le média
         media = JobMedia(
             job_offer_id=job_id,
             media_type=media_type,
@@ -1457,7 +1420,7 @@ def upload_job_media(
 
 
 def get_job_media(job_id: int, media_type: Optional[str] = None) -> Dict[str, Any]:
-    """🆕 Récupère les médias d'une offre (optionnellement filtré par type)."""
+    """Récupère les médias d'une offre (optionnellement filtré par type)."""
     try:
         query = JobMedia.query.filter_by(job_offer_id=job_id)
         if media_type:
@@ -1476,7 +1439,7 @@ def get_job_media(job_id: int, media_type: Optional[str] = None) -> Dict[str, An
 
 
 def get_job_media_file(media_id: int) -> Optional[Dict[str, Any]]:
-    """🆕 Récupère le fichier binaire d'un média."""
+    """Récupère le fichier binaire d'un média."""
     try:
         media = JobMedia.query.get(media_id)
         if not media:
@@ -1498,7 +1461,7 @@ def get_job_media_file(media_id: int) -> Optional[Dict[str, Any]]:
 
 
 def delete_job_media(media_id: int, user_id: int) -> Dict[str, Any]:
-    """🆕 Supprime un média."""
+    """Supprime un média."""
     try:
         media = JobMedia.query.get(media_id)
         if not media:
@@ -1521,7 +1484,7 @@ def delete_job_media(media_id: int, user_id: int) -> Dict[str, Any]:
 
 
 def reorder_job_media(job_id: int, user_id: int, media_ids: List[int]) -> Dict[str, Any]:
-    """🆕 Réorganise l'ordre d'affichage des médias."""
+    """Réorganise l'ordre d'affichage des médias."""
     try:
         job_offer = JobOffer.query.get(job_id)
         if not job_offer or job_offer.user_id != user_id:
@@ -1545,7 +1508,7 @@ def reorder_job_media(job_id: int, user_id: int, media_ids: List[int]) -> Dict[s
 
 
 def update_job_branding(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
-    """🆕 Met à jour le branding d'une offre."""
+    """Met à jour le branding d'une offre."""
     try:
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
@@ -1579,7 +1542,7 @@ def update_job_branding(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict
 
 
 def update_job_sections(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
-    """🆕 Met à jour les sections riches (team, culture, faq, video)."""
+    """Met à jour les sections riches (team, culture, faq, video)."""
     try:
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
@@ -1607,19 +1570,17 @@ def update_job_sections(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict
 
 
 def get_full_job_data(job_id: int, current_user_id: Optional[int] = None) -> Dict[str, Any]:
-    """🆕 Récupère TOUTES les données d'un job (job + branding + médias) pour le mini-site."""
+    """Récupère TOUTES les données d'un job (job + branding + médias) pour le mini-site."""
     try:
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             return {'success': False, 'error': 'Job offer not found'}
         
-        # Incrémenter les vues si ce n'est pas le propriétaire
         if current_user_id and current_user_id != job_offer.user_id:
             job_offer.increment_views()
         
         full_data = job_offer.to_full_dict(current_user_id)
         
-        # Organiser les médias par type pour faciliter le frontend
         media_by_type = {
             'logo': None,
             'cover': None,
@@ -1648,4 +1609,740 @@ def get_full_job_data(job_id: int, current_user_id: Optional[int] = None) -> Dic
     except Exception as e:
         logger.error(f"🐾 [GET_FULL_JOB_DATA] ❌ Erreur: {e}")
         traceback.print_exc()
+        return {'success': False, 'error': str(e)}
+
+
+# ============================================================
+# PHASE 4 : FONCTIONS POUR L'AI SITE GENERATOR
+# ============================================================
+
+
+def generate_ai_site(
+    job_id: int,
+    user_id: int,
+    user_prompt: str,
+    generation_level: str = 'fast',
+    optional_sections: Optional[List[str]] = None
+) -> Dict[str, Any]:
+    """
+    Génère un mini-site IA pour une offre d'emploi.
+    
+    Processus :
+    1. Vérifie que l'utilisateur est propriétaire du job
+    2. Vérifie et consomme 1 quota AI Site
+    3. Appelle chat_engine.generate_job_site()
+    4. Valide le HTML généré
+    5. Injecte les fallbacks si nécessaire
+    6. Sauvegarde le template en DB
+    7. Crée une notification
+    """
+    logger.info("=" * 60)
+    logger.info(f"[GENERATE_AI_SITE] Début - job_id={job_id}, user_id={user_id}")
+    logger.info(f"[GENERATE_AI_SITE] Niveau: {generation_level}")
+    logger.info(f"[GENERATE_AI_SITE] Prompt: {user_prompt[:100]}...")
+    logger.info("=" * 60)
+    
+    try:
+        # ÉTAPE 1 : Vérifier le job et la propriété
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            logger.error(f"[GENERATE_AI_SITE] Job {job_id} non trouvé")
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        if job_offer.user_id != user_id:
+            logger.warning(f"[GENERATE_AI_SITE] User {user_id} n'est pas propriétaire du job {job_id}")
+            return {'success': False, 'error': 'Unauthorized - You are not the owner of this job'}
+        
+        logger.info(f"[GENERATE_AI_SITE] Job trouvé: {job_offer.title}")
+        
+        # ÉTAPE 2 : Vérifier quota AI Site
+        from payments_handlers import can_generate_ai_site, consume_ai_generation, get_ai_site_quota
+        
+        if not can_generate_ai_site(user_id):
+            quota = get_ai_site_quota(user_id)
+            logger.warning(f"[GENERATE_AI_SITE] Quota épuisé pour user {user_id}")
+            return {
+                'success': False,
+                'error': 'No AI Site generations remaining. Buy a pack or upgrade your plan.',
+                'code': 'INSUFFICIENT_AI_SITE_CREDITS',
+                'quota': quota
+            }
+        
+        quota_before = get_ai_site_quota(user_id)
+        logger.info(f"[GENERATE_AI_SITE] Quota avant: {quota_before['remaining']} restantes")
+        
+        # ÉTAPE 3 : Appeler chat_engine.generate_job_site()
+        from handlers import get_chat_engine
+        chat_engine = get_chat_engine()
+        
+        if not chat_engine:
+            logger.error("[GENERATE_AI_SITE] Chat engine non disponible")
+            return {'success': False, 'error': 'AI engine not available'}
+        
+        job_data = {
+            'title': job_offer.title,
+            'company_name': job_offer.company_name,
+            'company_tagline': job_offer.company_tagline,
+            'company_website': job_offer.company_website,
+            'company_industry': job_offer.company_industry,
+            'location': job_offer.location,
+            'work_model': job_offer.work_model,
+            'job_type': job_offer.job_type,
+            'description': job_offer.description,
+            'about_company': job_offer.about_company,
+            'responsibilities': job_offer.responsibilities or [],
+            'requirements': job_offer.requirements or [],
+            'benefits': job_offer.benefits or [],
+            'salary_min': float(job_offer.salary_min) if job_offer.salary_min else None,
+            'salary_max': float(job_offer.salary_max) if job_offer.salary_max else None,
+            'salary_currency': job_offer.salary_currency,
+            'salary_visible': job_offer.salary_visible,
+            'require_cv': job_offer.require_cv,
+            'require_cover_letter': job_offer.require_cover_letter,
+            'require_portfolio': job_offer.require_portfolio,
+            'require_linkedin': job_offer.require_linkedin,
+            'require_github': job_offer.require_github,
+            'custom_questions': job_offer.custom_questions or [],
+        }
+        
+        brand_color = job_offer.brand_color or '#0a66c2'
+        brand_secondary_color = job_offer.brand_secondary_color or '#f3f4f6'
+        
+        logger.info(f"[GENERATE_AI_SITE] Appel de chat_engine.generate_job_site()...")
+        
+        gen_result = chat_engine.generate_job_site(
+            user_prompt=user_prompt,
+            job_data=job_data,
+            generation_level=generation_level,
+            brand_color=brand_color,
+            brand_secondary_color=brand_secondary_color,
+            optional_sections=optional_sections
+        )
+        
+        if not gen_result.get('success'):
+            error_msg = gen_result.get('error', 'Unknown error during generation')
+            logger.error(f"[GENERATE_AI_SITE] Échec génération IA: {error_msg}")
+            return {'success': False, 'error': error_msg}
+        
+        html = gen_result.get('html', '')
+        css = gen_result.get('css', '')
+        config = gen_result.get('config', {})
+        sections_included = gen_result.get('sections_included', [])
+        tokens_consumed = gen_result.get('tokens_consumed', 0)
+        
+        logger.info(f"[GENERATE_AI_SITE] Génération réussie: HTML={len(html)}ch, CSS={len(css)}ch")
+        
+        # ÉTAPE 4 : Valider les sections obligatoires
+        validation = validate_generated_html(html)
+        
+        logger.info(f"[GENERATE_AI_SITE] Validation: detected={validation['detected_sections']}, "
+                   f"missing={validation['missing_sections']}")
+        
+        # ÉTAPE 5 : Injecter les sections de fallback si nécessaire
+        fallback_sections_injected = []
+        
+        if validation['missing_sections']:
+            logger.warning(f"[GENERATE_AI_SITE] Injection de fallbacks pour: {validation['missing_sections']}")
+            
+            html, injected = inject_fallback_sections(
+                html=html,
+                missing_sections=validation['missing_sections'],
+                job_data=job_data,
+                config={
+                    'brand_color': brand_color,
+                    'brand_secondary_color': brand_secondary_color,
+                    'remove_watermark': False,
+                }
+            )
+            fallback_sections_injected = injected
+            
+            if FALLBACK_CSS.strip() not in css:
+                css += "\n\n" + FALLBACK_CSS
+            
+            logger.info(f"[GENERATE_AI_SITE] {len(injected)} sections injectées: {injected}")
+        
+        # ÉTAPE 6 : Consommer 1 quota (APRÈS succès complet)
+        credit_consumed = consume_ai_generation(user_id)
+        
+        if not credit_consumed:
+            logger.warning(f"[GENERATE_AI_SITE] Impossible de consommer le quota (mais génération réussie)")
+        
+        quota_after = get_ai_site_quota(user_id)
+        logger.info(f"[GENERATE_AI_SITE] Quota après: {quota_after['remaining']} restantes")
+        
+        # ÉTAPE 7 : Déterminer la version et le parent
+        existing_template = JobSiteTemplate.query.filter_by(
+            job_offer_id=job_id
+        ).order_by(JobSiteTemplate.version.desc()).first()
+        
+        version = 1
+        parent_template_id = None
+        
+        if existing_template:
+            version = existing_template.version + 1
+            parent_template_id = existing_template.id
+            logger.info(f"[GENERATE_AI_SITE] Nouvelle version: {version} (parent: {parent_template_id})")
+        
+        # ÉTAPE 8 : Sauvegarder le template en DB
+        template = JobSiteTemplate(
+            job_offer_id=job_id,
+            user_id=user_id,
+            user_prompt=user_prompt,
+            generated_html=html,
+            generated_css=css,
+            generated_config=config,
+            generation_status='completed',
+            generation_level=generation_level,
+            ai_model_used='openrouter/free',
+            tokens_consumed=tokens_consumed,
+            is_customized=False,
+            customization_count=0,
+            version=version,
+            parent_template_id=parent_template_id,
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow()
+        )
+        
+        db.session.add(template)
+        db.session.flush()
+        
+        job_offer.ai_site_template_id = template.id
+        job_offer.ai_site_enabled = True
+        job_offer.updated_at = datetime.utcnow()
+        
+        db.session.commit()
+        
+        logger.info(f"[GENERATE_AI_SITE] Template sauvegardé: ID={template.id}, version={version}")
+        
+        # ÉTAPE 9 : Créer une notification
+        try:
+            create_notification(
+                user_id=user_id,
+                notification_type='ai_site_generated',
+                title='🎨 Mini-site généré',
+                message=f'Votre mini-site pour "{job_offer.title}" a été généré avec succès.',
+                link=f'/jobs/{job_id}/ai-builder',
+                extra_data={
+                    'job_id': job_id,
+                    'template_id': template.id,
+                    'version': version
+                }
+            )
+            logger.info(f"[GENERATE_AI_SITE] Notification créée")
+        except Exception as notif_error:
+            logger.warning(f"[GENERATE_AI_SITE] Erreur notification: {notif_error}")
+        
+        # ÉTAPE 10 : Retourner le résultat
+        logger.info(f"[GENERATE_AI_SITE] Succès - template_id={template.id}, version={version}")
+        
+        return {
+            'success': True,
+            'template_id': template.id,
+            'version': version,
+            'html': html,
+            'css': css,
+            'config': config,
+            'sections_included': sections_included,
+            'fallback_sections_injected': fallback_sections_injected,
+            'tokens_consumed': tokens_consumed,
+            'quota_remaining': quota_after['remaining'],
+            'job_id': job_id,
+            'job_title': job_offer.title
+        }
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"[GENERATE_AI_SITE] Exception: {e}")
+        traceback.print_exc()
+        return {'success': False, 'error': str(e)}
+
+
+def regenerate_ai_site(
+    job_id: int,
+    user_id: int,
+    user_prompt: Optional[str] = None,
+    generation_level: str = 'fast'
+) -> Dict[str, Any]:
+    """
+    Régénère le mini-site IA pour une offre existante.
+    Crée une nouvelle version (parent_template_id).
+    """
+    logger.info("=" * 60)
+    logger.info(f"[REGENERATE_AI_SITE] Début - job_id={job_id}, user_id={user_id}")
+    logger.info("=" * 60)
+    
+    try:
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        if job_offer.user_id != user_id:
+            return {'success': False, 'error': 'Unauthorized'}
+        
+        if not user_prompt:
+            latest_template = JobSiteTemplate.query.filter_by(
+                job_offer_id=job_id
+            ).order_by(JobSiteTemplate.version.desc()).first()
+            
+            if latest_template and latest_template.user_prompt:
+                user_prompt = latest_template.user_prompt
+                logger.info(f"[REGENERATE_AI_SITE] Utilisation du prompt précédent")
+            else:
+                return {'success': False, 'error': 'No previous prompt found. Please provide a new one.'}
+        
+        return generate_ai_site(
+            job_id=job_id,
+            user_id=user_id,
+            user_prompt=user_prompt,
+            generation_level=generation_level
+        )
+        
+    except Exception as e:
+        logger.error(f"[REGENERATE_AI_SITE] Exception: {e}")
+        traceback.print_exc()
+        return {'success': False, 'error': str(e)}
+
+
+def apply_preset(
+    job_id: int,
+    user_id: int,
+    preset_slug: str
+) -> Dict[str, Any]:
+    """
+    Applique un preset (template prêt) à une offre, SANS consommer de quota.
+    Remplace les variables {{...}} par les données du job.
+    """
+    logger.info("=" * 60)
+    logger.info(f"[APPLY_PRESET] Début - job_id={job_id}, preset={preset_slug}")
+    logger.info("=" * 60)
+    
+    try:
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        if job_offer.user_id != user_id:
+            return {'success': False, 'error': 'Unauthorized'}
+        
+        preset = JobSitePreset.query.filter_by(slug=preset_slug).first()
+        if not preset:
+            return {'success': False, 'error': f'Preset "{preset_slug}" not found'}
+        
+        logger.info(f"[APPLY_PRESET] Preset trouvé: {preset.name} (free={preset.is_free})")
+        
+        subscription = Subscription.query.filter_by(user_id=user_id).first()
+        has_premium_access = subscription and subscription.premium_templates_access
+        
+        if not preset.is_free and not has_premium_access:
+            logger.warning(f"[APPLY_PRESET] Accès refusé au preset premium pour user {user_id}")
+            return {
+                'success': False,
+                'error': 'This preset requires a premium plan. Please upgrade.',
+                'code': 'PREMIUM_PRESET_REQUIRED',
+                'upgrade_url': '/pricing'
+            }
+        
+        config = preset.config_default or {}
+        brand_color = job_offer.brand_color or config.get('primary_color', '#0a66c2')
+        brand_secondary_color = job_offer.brand_secondary_color or config.get('bg_color', '#f3f4f6')
+        
+        job_data = job_offer.to_dict(user_id)
+        template_context = build_template_context(
+            job_data=job_data,
+            config={
+                'brand_color': brand_color,
+                'brand_secondary_color': brand_secondary_color,
+                'remove_watermark': subscription.remove_watermark if subscription else False,
+            }
+        )
+        
+        html = _substitute_template_variables(preset.html_template, template_context)
+        css = _substitute_template_variables(preset.css_template, template_context)
+        
+        validation = validate_generated_html(html)
+        fallback_sections_injected = []
+        
+        if validation['missing_sections']:
+            logger.warning(f"[APPLY_PRESET] Sections manquantes: {validation['missing_sections']}")
+            html, injected = inject_fallback_sections(
+                html=html,
+                missing_sections=validation['missing_sections'],
+                job_data=job_data,
+                config={
+                    'brand_color': brand_color,
+                    'brand_secondary_color': brand_secondary_color,
+                    'remove_watermark': subscription.remove_watermark if subscription else False,
+                }
+            )
+            fallback_sections_injected = injected
+            css += "\n\n" + FALLBACK_CSS
+        
+        existing_template = JobSiteTemplate.query.filter_by(
+            job_offer_id=job_id
+        ).order_by(JobSiteTemplate.version.desc()).first()
+        
+        version = 1
+        parent_template_id = None
+        if existing_template:
+            version = existing_template.version + 1
+            parent_template_id = existing_template.id
+        
+        template = JobSiteTemplate(
+            job_offer_id=job_id,
+            user_id=user_id,
+            user_prompt=f'[PRESET] {preset.name}',
+            generated_html=html,
+            generated_css=css,
+            generated_config={
+                'preset_slug': preset_slug,
+                'preset_name': preset.name,
+                'primary_color': brand_color,
+                'secondary_color': brand_secondary_color,
+            },
+            generation_status='completed',
+            generation_level='preset',
+            ai_model_used=None,
+            tokens_consumed=0,
+            is_customized=False,
+            customization_count=0,
+            version=version,
+            parent_template_id=parent_template_id,
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow()
+        )
+        
+        db.session.add(template)
+        db.session.flush()
+        
+        job_offer.ai_site_template_id = template.id
+        job_offer.ai_site_enabled = True
+        job_offer.ai_site_preset = preset_slug
+        job_offer.updated_at = datetime.utcnow()
+        
+        preset.usage_count = (preset.usage_count or 0) + 1
+        
+        db.session.commit()
+        
+        logger.info(f"[APPLY_PRESET] Template créé: ID={template.id}, version={version}")
+        
+        try:
+            create_notification(
+                user_id=user_id,
+                notification_type='ai_site_generated',
+                title='🎨 Preset appliqué',
+                message=f'Le preset "{preset.name}" a été appliqué à "{job_offer.title}".',
+                link=f'/jobs/{job_id}/ai-builder',
+                extra_data={'job_id': job_id, 'preset_slug': preset_slug}
+            )
+        except Exception as notif_error:
+            logger.warning(f"[APPLY_PRESET] Erreur notification: {notif_error}")
+        
+        return {
+            'success': True,
+            'template_id': template.id,
+            'version': version,
+            'preset_name': preset.name,
+            'preset_slug': preset_slug,
+            'html': html,
+            'css': css,
+            'config': template.generated_config,
+            'fallback_sections_injected': fallback_sections_injected,
+            'quota_consumed': 0,
+            'message': f'Preset "{preset.name}" applied successfully (no quota consumed)'
+        }
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"[APPLY_PRESET] Exception: {e}")
+        traceback.print_exc()
+        return {'success': False, 'error': str(e)}
+
+
+def validate_generated_html(html: str) -> Dict[str, Any]:
+    """
+    Valide le HTML généré pour vérifier les 4 sections obligatoires.
+    """
+    try:
+        from handlers import get_chat_engine
+        chat_engine = get_chat_engine()
+        
+        if chat_engine and hasattr(chat_engine, 'validate_job_site_html'):
+            return chat_engine.validate_job_site_html(html)
+    except Exception as e:
+        logger.warning(f"[VALIDATE_GENERATED_HTML] Fallback sur validation interne: {e}")
+    
+    result = {
+        'valid': True,
+        'missing_sections': [],
+        'detected_sections': [],
+        'warnings': [],
+        'has_script_tag': False,
+        'has_inline_events': False,
+    }
+    
+    if not html or len(html.strip()) < 100:
+        result['valid'] = False
+        result['warnings'].append('HTML trop court ou vide')
+        return result
+    
+    required_sections = ['hero', 'description', 'apply', 'footer']
+    for section in required_sections:
+        if f'data-mf-section="{section}"' in html:
+            result['detected_sections'].append(section)
+        else:
+            result['missing_sections'].append(section)
+            result['valid'] = False
+    
+    if re.search(r'<script', html, re.IGNORECASE):
+        result['has_script_tag'] = True
+        result['warnings'].append('Balise <script> détectée')
+        result['valid'] = False
+    
+    if re.search(r'\son\w+\s*=', html, re.IGNORECASE):
+        result['has_inline_events'] = True
+        result['warnings'].append('Événements inline détectés')
+        result['valid'] = False
+    
+    return result
+
+
+def inject_fallback_sections(
+    html: str,
+    missing_sections: List[str],
+    job_data: Dict[str, Any],
+    config: Optional[Dict[str, Any]] = None
+) -> Tuple[str, List[str]]:
+    """
+    Injecte les sections obligatoires manquantes dans le HTML.
+    Retourne un tuple (html_modifié, liste_des_sections_injectées).
+    """
+    if not missing_sections:
+        return html, []
+    
+    if config is None:
+        config = {}
+    
+    template_context = build_template_context(job_data, config)
+    templates = get_all_fallback_templates()
+    
+    injected = []
+    modified_html = html
+    
+    for section in missing_sections:
+        if section in templates:
+            template = templates[section]
+            rendered = _substitute_template_variables(template, template_context)
+            
+            if section == 'hero':
+                if '<body' in modified_html:
+                    body_match = re.search(r'(<body[^>]*>)', modified_html)
+                    if body_match:
+                        insert_pos = body_match.end()
+                        modified_html = (
+                            modified_html[:insert_pos] +
+                            '\n' + rendered + '\n' +
+                            modified_html[insert_pos:]
+                        )
+                        injected.append(section)
+            
+            elif section == 'description':
+                if '<section data-mf-section="apply"' in modified_html:
+                    apply_pos = modified_html.find('<section data-mf-section="apply"')
+                    modified_html = (
+                        modified_html[:apply_pos] +
+                        rendered + '\n' +
+                        modified_html[apply_pos:]
+                    )
+                    injected.append(section)
+                elif '</body>' in modified_html:
+                    body_end = modified_html.rfind('</body>')
+                    modified_html = (
+                        modified_html[:body_end] +
+                        rendered + '\n' +
+                        modified_html[body_end:]
+                    )
+                    injected.append(section)
+            
+            elif section == 'apply':
+                if '<footer data-mf-section="footer"' in modified_html:
+                    footer_pos = modified_html.find('<footer data-mf-section="footer"')
+                    modified_html = (
+                        modified_html[:footer_pos] +
+                        rendered + '\n' +
+                        modified_html[footer_pos:]
+                    )
+                    injected.append(section)
+                elif '</body>' in modified_html:
+                    body_end = modified_html.rfind('</body>')
+                    modified_html = (
+                        modified_html[:body_end] +
+                        rendered + '\n' +
+                        modified_html[body_end:]
+                    )
+                    injected.append(section)
+            
+            elif section == 'footer':
+                if '</body>' in modified_html:
+                    body_end = modified_html.rfind('</body>')
+                    modified_html = (
+                        modified_html[:body_end] +
+                        rendered + '\n' +
+                        modified_html[body_end:]
+                    )
+                    injected.append(section)
+    
+    logger.info(f"[INJECT_FALLBACK_SECTIONS] Sections injectées: {injected}")
+    return modified_html, injected
+
+
+def _substitute_template_variables(template: str, context: Dict[str, Any]) -> str:
+    """
+    Substitue les variables au format {{variable}} dans un template.
+    Supporte les conditions {{#if var}}...{{/if}} et boucles {{#each list}}...{{/each}}.
+    """
+    result = template
+    
+    # Boucles {{#each list}}...{{/each}}
+    each_pattern = r'\{\{#each\s+(\w+)\}\}(.*?)\{\{/each\}\}'
+    
+    def replace_each(match):
+        var_name = match.group(1)
+        inner = match.group(2)
+        items = context.get(var_name, [])
+        
+        if not isinstance(items, list):
+            return ''
+        
+        rendered_items = []
+        for i, item in enumerate(items):
+            item_str = inner
+            
+            if isinstance(item, dict):
+                for key, value in item.items():
+                    item_str = item_str.replace(f'{{{{this.{key}}}}}', str(value))
+            
+            item_str = item_str.replace('{{this}}', str(item))
+            item_str = item_str.replace('{{@index}}', str(i))
+            
+            rendered_items.append(item_str)
+        
+        return ''.join(rendered_items)
+    
+    result = re.sub(each_pattern, replace_each, result, flags=re.DOTALL)
+    
+    # Conditions {{#if var}}...{{/if}}
+    if_pattern = r'\{\{#if\s+(\w+)\}\}(.*?)\{\{/if\}\}'
+    
+    def replace_if(match):
+        var_name = match.group(1)
+        inner = match.group(2)
+        value = context.get(var_name)
+        
+        inner_if_pattern = r'\{\{#if\s+\(eq\s+this\.(\w+)\s+"([^"]+)"\)\}\}(.*?)\{\{/if\}\}'
+        inner = re.sub(inner_if_pattern, lambda m: m.group(3) if str(m.group(2)) == str(m.group(1)) else '', inner)
+        
+        return inner if value else ''
+    
+    result = re.sub(if_pattern, replace_if, result, flags=re.DOTALL)
+    
+    # Conditions {{#unless var}}...{{/unless}}
+    unless_pattern = r'\{\{#unless\s+(\w+)\}\}(.*?)\{\{/unless\}\}'
+    
+    def replace_unless(match):
+        var_name = match.group(1)
+        inner = match.group(2)
+        value = context.get(var_name)
+        return inner if not value else ''
+    
+    result = re.sub(unless_pattern, replace_unless, result, flags=re.DOTALL)
+    
+    # Variables simples {{variable}}
+    for key, value in context.items():
+        if isinstance(value, (str, int, float, bool)):
+            result = result.replace(f'{{{{{key}}}}}', str(value))
+        elif value is None:
+            result = result.replace(f'{{{{{key}}}}}', '')
+    
+    # Nettoyer les variables non substituées
+    result = re.sub(r'\{\{[^}]+\}\}', '', result)
+    
+    return result
+
+
+def get_job_site_template(job_id: int, version: Optional[int] = None) -> Optional[Dict[str, Any]]:
+    """Récupère le template actif d'un job (ou une version spécifique)."""
+    try:
+        query = JobSiteTemplate.query.filter_by(job_offer_id=job_id)
+        
+        if version is not None:
+            query = query.filter_by(version=version)
+            template = query.first()
+        else:
+            template = query.order_by(JobSiteTemplate.version.desc()).first()
+        
+        if not template:
+            return None
+        
+        return template.to_dict(include_code=True)
+        
+    except Exception as e:
+        logger.error(f"[GET_JOB_SITE_TEMPLATE] Erreur: {e}")
+        return None
+
+
+def get_job_site_versions(job_id: int, user_id: int) -> Dict[str, Any]:
+    """Récupère toutes les versions du template d'un job (pour historique)."""
+    try:
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        if job_offer.user_id != user_id:
+            return {'success': False, 'error': 'Unauthorized'}
+        
+        versions = JobSiteTemplate.query.filter_by(
+            job_offer_id=job_id
+        ).order_by(JobSiteTemplate.version.desc()).all()
+        
+        return {
+            'success': True,
+            'versions': [v.to_dict() for v in versions],
+            'total': len(versions),
+            'current_version': versions[0].version if versions else None
+        }
+        
+    except Exception as e:
+        logger.error(f"[GET_JOB_SITE_VERSIONS] Erreur: {e}")
+        return {'success': False, 'error': str(e)}
+
+
+def get_available_presets(user_id: Optional[int] = None) -> Dict[str, Any]:
+    """Récupère tous les presets disponibles, avec indication de ceux accessibles."""
+    try:
+        presets = JobSitePreset.query.order_by(
+            desc(JobSitePreset.is_free),
+            desc(JobSitePreset.usage_count)
+        ).all()
+        
+        has_premium_access = False
+        if user_id:
+            subscription = Subscription.query.filter_by(user_id=user_id).first()
+            if subscription:
+                has_premium_access = subscription.premium_templates_access
+        
+        results = []
+        for p in presets:
+            preset_dict = p.to_dict()
+            preset_dict['is_accessible'] = p.is_free or has_premium_access
+            results.append(preset_dict)
+        
+        return {
+            'success': True,
+            'presets': results,
+            'total': len(results),
+            'has_premium_access': has_premium_access
+        }
+        
+    except Exception as e:
+        logger.error(f"[GET_AVAILABLE_PRESETS] Erreur: {e}")
         return {'success': False, 'error': str(e)}
