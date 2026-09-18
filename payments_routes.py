@@ -3,8 +3,10 @@ Routes pour la gestion des paiements Stripe.
 Blueprint Flask pour les sessions Checkout, webhooks et portail client.
 Version corrigée pour utiliser les bonnes fonctions de payments_handlers.
 AVEC SUPPORT VIP CODES
+PHASE 2 : AJOUT DES ROUTES POUR LES PACKS DE CRÉDITS ET LES QUOTAS
 """
 
+import os
 from functools import wraps
 from flask import Blueprint, request, jsonify, session, current_app, url_for, redirect, render_template
 import logging
@@ -23,8 +25,21 @@ from payments_handlers import (
     PLAN_FORGE_CREDITS,
     PLAN_API_LIMITS,
     PLAN_NAMES,
+    PLAN_AI_GENERATIONS,
+    PLAN_CV_ANALYSIS,
+    PLAN_FEATURES,
+    PACKS_CATALOG,
     test_stripe_connection,
-    # Nouvelles fonctions VIP
+    # Quotas
+    get_ai_site_quota,
+    get_cv_analysis_quota,
+    can_generate_ai_site,
+    can_analyze_cv,
+    reset_monthly_quotas,
+    # Packs
+    create_credit_pack_checkout,
+    get_packs_catalog,
+    # VIP
     verify_vip_code,
     activate_vip_plan,
     create_vip_code,
@@ -40,7 +55,7 @@ payments_bp = Blueprint('payments', __name__, url_prefix='/payments')
 
 
 # ============================================================
-# DÉCORATEUR DE PROTECTION POUR FORGE
+# DÉCORATEURS DE PROTECTION
 # ============================================================
 
 def require_forge_credits(f):
@@ -129,6 +144,89 @@ def require_api_access(f):
     return decorated_function
 
 
+def require_ai_site_quota(f):
+    """
+    PHASE 2 : Décorateur vérifiant que l'utilisateur peut générer un AI Site.
+    Effectue un reset mensuel automatique si nécessaire.
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        if not can_generate_ai_site(user_id):
+            quota = get_ai_site_quota(user_id)
+            subscription = Subscription.query.filter_by(user_id=user_id).first()
+            
+            if subscription and not subscription.is_in_good_standing():
+                return jsonify({
+                    'success': False,
+                    'error': 'Payment required. Your subscription is past due.',
+                    'code': 'PAYMENT_REQUIRED',
+                    'status': subscription.plan_status,
+                    'billing_portal_url': url_for('payments.billing_portal', _external=True)
+                }), 402
+            
+            return jsonify({
+                'success': False,
+                'error': 'No AI Site generations remaining. Buy a pack or upgrade your plan.',
+                'code': 'INSUFFICIENT_AI_SITE_CREDITS',
+                'quota': quota,
+                'buy_pack_url': '/payments/buy-pack',
+                'upgrade_url': url_for('payments.pricing_page', _external=True)
+            }), 402
+        
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def require_cv_analysis_quota(f):
+    """
+    PHASE 2 : Décorateur vérifiant que l'utilisateur peut analyser un CV.
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        if not can_analyze_cv(user_id):
+            quota = get_cv_analysis_quota(user_id)
+            subscription = Subscription.query.filter_by(user_id=user_id).first()
+            
+            if subscription and not subscription.is_in_good_standing():
+                return jsonify({
+                    'success': False,
+                    'error': 'Payment required. Your subscription is past due.',
+                    'code': 'PAYMENT_REQUIRED',
+                    'status': subscription.plan_status,
+                    'billing_portal_url': url_for('payments.billing_portal', _external=True)
+                }), 402
+            
+            return jsonify({
+                'success': False,
+                'error': 'No CV analyses remaining. Buy a pack or upgrade your plan.',
+                'code': 'INSUFFICIENT_CV_ANALYSIS_CREDITS',
+                'quota': quota,
+                'buy_pack_url': '/payments/buy-pack',
+                'upgrade_url': url_for('payments.pricing_page', _external=True)
+            }), 402
+        
+        return f(*args, **kwargs)
+    return decorated_function
+
+
 # ============================================================
 # ROUTES DE GESTION DES PAIEMENTS
 # ============================================================
@@ -209,7 +307,10 @@ def test_stripe():
 
 @payments_bp.route('/webhook', methods=['POST'])
 def webhook():
-    """Webhook Stripe pour les notifications de paiement."""
+    """
+    Webhook Stripe pour les notifications de paiement.
+    Gère les abonnements ET les packs de crédits (via metadata.type).
+    """
     payload = request.get_data(as_text=False)
     sig_header = request.headers.get('Stripe-Signature', '')
     webhook_secret = current_app.config.get('STRIPE_WEBHOOK_SECRET')
@@ -346,66 +447,100 @@ def pricing_page():
 
 @payments_bp.route('/plans', methods=['GET'])
 def get_plans():
-    """Récupère la liste des plans disponibles."""
+    """Récupère la liste des plans disponibles avec quotas AI Site + CV Analysis."""
     plans = {
         'free_tier': {
             'name': 'Free',
             'price_monthly': 0,
-            'forge_credits': 1,
+            'forge_credits': 10,
             'api_calls': 0,
+            'ai_site_generations': 0,
+            'ai_site_bonus': 1,
+            'cv_analysis': 0,
+            'is_unlimited_ai_site': False,
+            'is_unlimited_cv': False,
             'features': [
-                '1 Forge generation',
+                '1 AI Site generation (one-time)',
+                '10 Forge generations',
                 'Unlimited AI chat',
                 'Community support'
             ]
         },
         'solo_web': {
-            'name': 'Solo Web',
+            'name': 'Indie',
             'price_monthly': 29.99,
             'forge_credits': 100,
             'api_calls': 0,
+            'ai_site_generations': 5,
+            'cv_analysis': 5,
+            'is_unlimited_ai_site': False,
+            'is_unlimited_cv': False,
             'features': [
                 '100 Forge generations / month',
+                '5 AI Site generations / month',
+                '5 CV analyses / month',
+                'No watermark',
                 'Unlimited AI chat',
-                'Priority support',
-                '1 active repository'
+                'Priority support'
             ]
         },
         'pro_web': {
-            'name': 'Pro Web',
+            'name': 'Startup',
             'price_monthly': 79.99,
             'forge_credits': 500,
             'api_calls': 0,
+            'ai_site_generations': 20,
+            'cv_analysis': 50,
+            'is_unlimited_ai_site': False,
+            'is_unlimited_cv': False,
             'features': [
                 '500 Forge generations / month',
-                'Unlimited AI chat',
-                'Priority support',
-                '5 active repositories',
-                'AI Prompt Enhancer'
+                '20 AI Site generations / month',
+                '50 CV analyses / month',
+                'No watermark',
+                'Premium templates',
+                'Public Site API',
+                'Priority support'
             ]
         },
         'api_dev': {
-            'name': 'API Developer',
+            'name': 'Scale',
             'price_monthly': 199.99,
             'forge_credits': 2000,
             'api_calls': 100,
+            'ai_site_generations': 50,
+            'cv_analysis': 200,
+            'is_unlimited_ai_site': False,
+            'is_unlimited_cv': False,
             'features': [
                 '2000 Forge generations / month',
-                '100 API calls / month',
-                'Dedicated technical support',
-                'Unlimited repositories'
+                '50 AI Site generations / month',
+                '200 CV analyses / month',
+                'No watermark',
+                'Premium templates',
+                'Custom domain',
+                'Public Site API',
+                'Dedicated technical support'
             ]
         },
         'api_scale': {
-            'name': 'API Scale',
+            'name': 'Enterprise',
             'price_monthly': 499.99,
             'forge_credits': 10000,
             'api_calls': 500,
+            'ai_site_generations': -1,
+            'cv_analysis': -1,
+            'is_unlimited_ai_site': True,
+            'is_unlimited_cv': True,
             'features': [
                 '10000 Forge generations / month',
-                '500 API calls / month',
+                'Unlimited AI Site generations',
+                'Unlimited CV analyses',
+                'No watermark',
+                'Premium templates',
+                'Custom domain',
+                'Public Site API',
                 '24/7 support',
-                '99.9% SLA guarantee',
                 'SSO'
             ]
         },
@@ -414,13 +549,18 @@ def get_plans():
             'price_monthly': 0,
             'forge_credits': 500,
             'api_calls': 50,
+            'ai_site_generations': 10,
+            'cv_analysis': 10,
+            'is_unlimited_ai_site': False,
+            'is_unlimited_cv': False,
             'is_vip': True,
             'features': [
                 '500 Forge credits',
+                '10 AI Site generations / month',
+                '10 CV analyses / month',
+                'No watermark',
                 '50 API calls / month',
-                'Priority support',
-                '10 active repositories',
-                'Advanced AI models'
+                'Priority support'
             ]
         },
         'vip_pro': {
@@ -428,14 +568,20 @@ def get_plans():
             'price_monthly': 0,
             'forge_credits': 2000,
             'api_calls': 200,
+            'ai_site_generations': 50,
+            'cv_analysis': -1,
+            'is_unlimited_ai_site': False,
+            'is_unlimited_cv': True,
             'is_vip': True,
             'features': [
                 '2000 Forge credits',
+                '50 AI Site generations / month',
+                'Unlimited CV analyses',
+                'No watermark',
+                'Premium templates',
+                'Public Site API',
                 '200 API calls / month',
-                '24/7 priority support',
-                'Unlimited repositories',
-                'Advanced AI + Custom models',
-                'Team collaboration'
+                '24/7 priority support'
             ]
         },
         'vip_enterprise': {
@@ -443,15 +589,21 @@ def get_plans():
             'price_monthly': 0,
             'forge_credits': 10000,
             'api_calls': 1000,
+            'ai_site_generations': -1,
+            'cv_analysis': -1,
+            'is_unlimited_ai_site': True,
+            'is_unlimited_cv': True,
             'is_vip': True,
             'features': [
                 '10000 Forge credits',
-                '1000 API calls / month',
+                'Unlimited AI Site generations',
+                'Unlimited CV analyses',
+                'No watermark',
+                'Premium templates',
+                'Custom domain',
+                'Public Site API',
                 'Dedicated support',
-                'Unlimited repositories',
-                'Custom AI training',
-                'SSO & SAML',
-                'SLA guarantee'
+                'SSO & SAML'
             ]
         }
     }
@@ -498,6 +650,294 @@ def webhook_test():
     logger.info(f"Webhook test received: {payload}")
     
     return jsonify({'status': 'test_success', 'received': True}), 200
+
+
+# ============================================================
+# PHASE 2 : ROUTES POUR LES QUOTAS AI SITE + CV ANALYSIS
+# ============================================================
+
+@payments_bp.route('/quota-status', methods=['GET'])
+@login_required
+def quota_status():
+    """
+    Retourne un résumé complet de TOUS les quotas de l'utilisateur.
+    Utilisé par le widget de quotas et le dashboard.
+    
+    Réponse :
+    {
+        "success": true,
+        "quotas": {
+            "plan_type": "pro_web",
+            "plan_status": "active",
+            "is_vip": false,
+            "forge": {"credits": 500, "text": "500 credits"},
+            "ai_site": {...},
+            "cv_analysis": {...},
+            "features": {...}
+        }
+    }
+    """
+    try:
+        from handlers import get_user_quotas_summary
+        
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+        
+        # Reset mensuel automatique si nécessaire
+        reset_monthly_quotas(user_id)
+        
+        summary = get_user_quotas_summary(user_id)
+        
+        return jsonify({
+            'success': True,
+            'quotas': summary
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Erreur dans quota_status: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+
+@payments_bp.route('/packs', methods=['GET'])
+def get_packs():
+    """
+    Retourne le catalogue des packs de crédits disponibles.
+    Route PUBLIQUE (accessible sans login) pour la page pricing.
+    
+    Réponse :
+    {
+        "success": true,
+        "packs": [
+            {
+                "pack_type": "ai_site_5",
+                "name": "Pack Découverte",
+                "description": "5 générations AI Site",
+                "category": "ai_site",
+                "credits": 5,
+                "price_eur": 9.0,
+                "price_cents": 900,
+                "currency": "EUR",
+                "badge": null,
+                "price_per_credit": 1.8
+            },
+            ...
+        ]
+    }
+    """
+    try:
+        catalog = get_packs_catalog()
+        
+        return jsonify({
+            'success': True,
+            'packs': catalog,
+            'count': len(catalog)
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Erreur dans get_packs: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+
+@payments_bp.route('/buy-pack', methods=['POST'])
+@login_required
+def buy_pack():
+    """
+    Crée une session Stripe Checkout pour acheter un pack de crédits.
+    
+    Body :
+    {
+        "pack_type": "ai_site_5"
+    }
+    
+    Réponse :
+    {
+        "success": true,
+        "session_id": "cs_xxx",
+        "url": "https://checkout.stripe.com/...",
+        "pack_type": "ai_site_5"
+    }
+    """
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+        
+        data = request.get_json()
+        
+        if not data or 'pack_type' not in data:
+            return jsonify({
+                'success': False,
+                'error': 'pack_type is required'
+            }), 400
+        
+        pack_type = data['pack_type']
+        
+        # Vérifier que le pack existe
+        if pack_type not in PACKS_CATALOG:
+            return jsonify({
+                'success': False,
+                'error': f'Invalid pack_type. Must be one of: {list(PACKS_CATALOG.keys())}'
+            }), 400
+        
+        # Vérifier que Stripe est configuré
+        if not current_app.config.get('STRIPE_SECRET_KEY'):
+            return jsonify({
+                'success': False,
+                'error': 'Payment system not configured. Please contact support.',
+                'code': 'STRIPE_NOT_CONFIGURED'
+            }), 503
+        
+        base_url = current_app.config.get('BASE_URL', 'https://mindusforge.com')
+        success_url = f"{base_url}/payments/pack-success?pack={pack_type}"
+        cancel_url = f"{base_url}/payments/pack-cancel?pack={pack_type}"
+        
+        result = create_credit_pack_checkout(
+            user_id=user_id,
+            pack_type=pack_type,
+            success_url=success_url,
+            cancel_url=cancel_url
+        )
+        
+        if not result:
+            return jsonify({
+                'success': False,
+                'error': 'Failed to create checkout session for pack'
+            }), 500
+        
+        pack_info = PACKS_CATALOG[pack_type]
+        
+        logger.info(f"Pack checkout créé: {pack_type} pour user {user_id}")
+        
+        return jsonify({
+            'success': True,
+            'session_id': result['session_id'],
+            'url': result['url'],
+            'pack_type': pack_type,
+            'pack_name': pack_info['name'],
+            'credits': pack_info['credits'],
+            'amount_eur': pack_info['price_eur']
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Erreur dans buy_pack: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+
+@payments_bp.route('/pack-success', methods=['GET'])
+def pack_success():
+    """Page de confirmation après achat d'un pack."""
+    pack_type = request.args.get('pack', '')
+    session_id = request.args.get('session_id', '')
+    
+    return jsonify({
+        'success': True,
+        'message': f'Pack {pack_type} purchased successfully',
+        'pack_type': pack_type,
+        'session_id': session_id
+    })
+
+
+@payments_bp.route('/pack-cancel', methods=['GET'])
+def pack_cancel():
+    """Page d'annulation après tentative d'achat de pack."""
+    pack_type = request.args.get('pack', '')
+    
+    return jsonify({
+        'success': False,
+        'message': f'Pack purchase canceled: {pack_type}',
+        'pack_type': pack_type
+    }), 400
+
+
+# ============================================================
+# PHASE 2 : ROUTES POUR VÉRIFIER LES QUOTAS AVANT ACTION
+# ============================================================
+
+@payments_bp.route('/can-generate-ai-site', methods=['GET'])
+@login_required
+def can_generate_ai_site_route():
+    """
+    Vérifie si l'utilisateur peut générer un AI Site.
+    Utilisé par le frontend avant d'appeler la route de génération.
+    """
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+        
+        can_generate = can_generate_ai_site(user_id)
+        quota = get_ai_site_quota(user_id)
+        
+        return jsonify({
+            'success': True,
+            'can_generate': can_generate,
+            'quota': quota
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Erreur dans can_generate_ai_site_route: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+
+@payments_bp.route('/can-analyze-cv', methods=['GET'])
+@login_required
+def can_analyze_cv_route():
+    """
+    Vérifie si l'utilisateur peut analyser un CV.
+    """
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated'
+            }), 401
+        
+        can_analyze = can_analyze_cv(user_id)
+        quota = get_cv_analysis_quota(user_id)
+        
+        return jsonify({
+            'success': True,
+            'can_analyze': can_analyze,
+            'quota': quota
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Erreur dans can_analyze_cv_route: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
 
 
 # ============================================================
@@ -577,7 +1017,6 @@ def activate_vip_route():
 @payments_bp.route('/admin/vip/generate', methods=['POST'])
 def admin_generate_vip_code():
     """Génère un nouveau code VIP (admin uniquement)."""
-    # TODO: Ajouter une vraie vérification admin
     admin_token = request.headers.get('X-Admin-Token', '')
     if admin_token != os.environ.get('ADMIN_SECRET_KEY', 'super_secret_admin_key'):
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
