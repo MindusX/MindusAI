@@ -4,6 +4,8 @@ models_jobs.py - Modèles pour les offres d'emploi et candidatures
                        validated_at, validated_by + relation validator avec foreign_keys
 🆕 NOUVEAU : Ajout du modèle JobMedia pour les médias (images, vidéos, bannières)
 🆕 NOUVEAU : Ajout des colonnes de branding/personnalisation pour le mini-site
+🆕🆕🆕 NOUVEAU : JobSiteTemplate, JobSitePreset, JobApplicationFile
+🆕🆕🆕 NOUVEAU : 11 champs pour le formulaire de candidature enrichi
 """
 
 from datetime import datetime
@@ -15,6 +17,7 @@ class JobOffer(db.Model):
     Table représentant une offre d'emploi.
     ✅ CORRIGÉ : Ajout des colonnes admin + relation validator avec foreign_keys explicite.
     🆕 AJOUT : Colonnes de branding + sections riches pour mini-site.
+    🆕🆕🆕 AJOUT : Champs pour AI Site Generator + formulaire de candidature enrichi.
     """
     __tablename__ = 'job_offers'
     __table_args__ = (
@@ -25,6 +28,7 @@ class JobOffer(db.Model):
         db.Index('idx_job_created_at', 'created_at'),
         db.Index('idx_job_user', 'user_id'),
         db.Index('idx_job_admin_status', 'admin_status'),
+        db.Index('idx_job_ai_site_enabled', 'ai_site_enabled'),
         {'extend_existing': True}
     )
 
@@ -60,7 +64,6 @@ class JobOffer(db.Model):
     # ============================================================
     # 🆕🆕🆕 NOUVELLES COLONNES : BRANDING & MINI-SITE
     # ============================================================
-    # Branding / Personnalisation
     brand_color = db.Column(db.String(20), default='#0a66c2')
     brand_secondary_color = db.Column(db.String(20), default='#f3f4f6')
     company_tagline = db.Column(db.String(255), nullable=True)
@@ -69,22 +72,42 @@ class JobOffer(db.Model):
     company_founded = db.Column(db.Integer, nullable=True)
     company_industry = db.Column(db.String(100), nullable=True)
 
-    # Sections riches (JSON)
     about_company = db.Column(db.Text, nullable=True)
     team_members = db.Column(db.JSON, nullable=True)
     culture_values = db.Column(db.JSON, nullable=True)
     faq = db.Column(db.JSON, nullable=True)
     video_url = db.Column(db.Text, nullable=True)
 
-    # Options d'affichage
     show_company_info = db.Column(db.Boolean, default=True)
     show_team = db.Column(db.Boolean, default=False)
     show_gallery = db.Column(db.Boolean, default=False)
     show_video = db.Column(db.Boolean, default=False)
     show_faq = db.Column(db.Boolean, default=False)
 
-    # Custom CSS
     custom_css = db.Column(db.Text, nullable=True)
+
+    # ============================================================
+    # 🆕🆕🆕 NOUVELLES COLONNES : AI SITE GENERATOR
+    # ============================================================
+    ai_site_template_id = db.Column(
+        db.Integer,
+        db.ForeignKey('job_site_templates.id', ondelete='SET NULL'),
+        nullable=True
+    )
+    ai_site_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    ai_site_preset = db.Column(db.String(50), nullable=True)  # ex: 'modern-dark'
+
+    # ============================================================
+    # 🆕🆕🆕 NOUVELLES COLONNES : FORMULAIRE DE CANDIDATURE ENRICHI
+    # ============================================================
+    require_cv = db.Column(db.Boolean, nullable=False, default=False)
+    require_cover_letter = db.Column(db.Boolean, nullable=False, default=False)
+    require_portfolio = db.Column(db.Boolean, nullable=False, default=False)
+    require_linkedin = db.Column(db.Boolean, nullable=False, default=False)
+    require_github = db.Column(db.Boolean, nullable=False, default=False)
+    custom_questions = db.Column(db.JSON, nullable=True)  # [{question, type, required}]
+    accepted_file_types = db.Column(db.JSON, nullable=True)  # ['pdf', 'docx', ...]
+    max_file_size_mb = db.Column(db.Integer, nullable=False, default=5)
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -106,6 +129,8 @@ class JobOffer(db.Model):
     )
     # ⚠️ CRUCIAL : foreign_keys explicite pour éviter le conflit avec 'creator' (User.job_offers)
     validator = db.relationship('User', foreign_keys=[validated_by])
+    # 🆕 Relation vers le template AI Site
+    ai_site_template = db.relationship('JobSiteTemplate', foreign_keys=[ai_site_template_id])
 
     def to_dict(self, current_user_id=None):
         from models_core import User
@@ -132,7 +157,7 @@ class JobOffer(db.Model):
             'validation_notes': self.validation_notes,
             'validated_at': self.validated_at.isoformat() if self.validated_at else None,
             'validated_by': self.validated_by,
-            # 🆕 Branding
+            # Branding
             'brand_color': self.brand_color or '#0a66c2',
             'brand_secondary_color': self.brand_secondary_color or '#f3f4f6',
             'company_tagline': self.company_tagline,
@@ -151,6 +176,20 @@ class JobOffer(db.Model):
             'show_video': self.show_video or False,
             'show_faq': self.show_faq or False,
             'custom_css': self.custom_css,
+            # 🆕 AI Site Generator
+            'ai_site_template_id': self.ai_site_template_id,
+            'ai_site_enabled': self.ai_site_enabled or False,
+            'ai_site_preset': self.ai_site_preset,
+            # 🆕 Formulaire de candidature enrichi
+            'require_cv': self.require_cv or False,
+            'require_cover_letter': self.require_cover_letter or False,
+            'require_portfolio': self.require_portfolio or False,
+            'require_linkedin': self.require_linkedin or False,
+            'require_github': self.require_github or False,
+            'custom_questions': self.custom_questions or [],
+            'accepted_file_types': self.accepted_file_types or ['pdf', 'docx'],
+            'max_file_size_mb': self.max_file_size_mb or 5,
+            # Meta
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None,
             'expiry_date': self.expiry_date.isoformat() if self.expiry_date else None,
@@ -163,9 +202,14 @@ class JobOffer(db.Model):
         }
 
     def to_full_dict(self, current_user_id=None):
-        """🆕 Retourne TOUTES les données du job + médias (pour le mini-site)."""
+        """🆕 Retourne TOUTES les données du job + médias + template AI (pour le mini-site)."""
         data = self.to_dict(current_user_id)
         data['media'] = [m.to_dict() for m in self.media.all()]
+        # 🆕 Ajouter le template AI s'il existe
+        if self.ai_site_template:
+            data['ai_site_template'] = self.ai_site_template.to_dict(include_code=True)
+        else:
+            data['ai_site_template'] = None
         return data
 
     def increment_views(self):
@@ -201,6 +245,19 @@ class JobApplication(db.Model):
     applied_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    # 🆕🆕🆕 NOUVELLES COLONNES : RÉPONSES AUX QUESTIONS CUSTOM
+    custom_answers = db.Column(db.JSON, nullable=True)  # [{question_id, answer}]
+    ai_global_score = db.Column(db.Integer, nullable=True)  # Score global IA (0-100)
+    ai_global_summary = db.Column(db.Text, nullable=True)   # Résumé IA global
+
+    # 🆕 Relation vers les fichiers uploadés (CV, portfolio, etc.)
+    files = db.relationship(
+        'JobApplicationFile',
+        backref='application',
+        lazy='dynamic',
+        cascade='all, delete-orphan'
+    )
+
     def to_dict(self, current_user_id=None):
         from models_core import User
         candidate = User.query.get(self.user_id)
@@ -215,6 +272,11 @@ class JobApplication(db.Model):
             'updated_at': self.updated_at.isoformat() if self.updated_at else None,
             'is_recruiter': is_recruiter,
             'is_owner': current_user_id == self.user_id if current_user_id else False,
+            # 🆕 Données AI
+            'custom_answers': self.custom_answers or [],
+            'ai_global_score': self.ai_global_score,
+            'ai_global_summary': self.ai_global_summary,
+            'files_count': self.files.count(),
             'candidate': {'id': candidate.id, 'name': candidate.name,
                          'username': candidate.username,
                          'avatar_url': candidate.avatar_url,
@@ -268,34 +330,24 @@ class JobMedia(db.Model):
         nullable=False
     )
 
-    # Type de média
     media_type = db.Column(db.String(50), nullable=False)
 
-    # Stockage
     image_data = db.Column(db.LargeBinary, nullable=True)
     image_mime_type = db.Column(db.String(50), nullable=True)
     external_url = db.Column(db.Text, nullable=True)
 
-    # Métadonnées
     caption = db.Column(db.String(255), nullable=True)
     alt_text = db.Column(db.String(255), nullable=True)
     display_order = db.Column(db.Integer, default=0)
 
-    # Vidéo
     video_url = db.Column(db.Text, nullable=True)
     video_thumbnail_url = db.Column(db.Text, nullable=True)
 
-    # File size (utile pour debug)
     file_size = db.Column(db.Integer, nullable=True)
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def to_dict(self, include_data=False):
-        """
-        Sérialise le média.
-        ⚠️ Par défaut, n'inclut PAS les données binaires (lourdes).
-        Utiliser include_data=True seulement si nécessaire.
-        """
         result = {
             'id': self.id,
             'job_offer_id': self.job_offer_id,
@@ -319,3 +371,253 @@ class JobMedia(db.Model):
 
     def __repr__(self):
         return f'<JobMedia {self.id}: {self.media_type} for job {self.job_offer_id}>'
+
+
+# ============================================================
+# 🆕🆕🆕 NOUVEAU MODÈLE : JobSiteTemplate
+# ============================================================
+class JobSiteTemplate(db.Model):
+    """
+    🆕 Table pour les mini-sites générés par IA.
+    Chaque génération crée une nouvelle version (parent_template_id pour l'historique).
+    
+    Format généré :
+        - generated_html  : HTML complet (doit contenir les sections obligatoires)
+        - generated_css   : CSS custom
+        - generated_config: JSON avec métadonnées (couleurs, fonts, layout)
+    """
+    __tablename__ = 'job_site_templates'
+    __table_args__ = (
+        db.Index('idx_site_template_job', 'job_offer_id'),
+        db.Index('idx_site_template_user', 'user_id'),
+        db.Index('idx_site_template_status', 'generation_status'),
+        db.Index('idx_site_template_created', 'created_at'),
+        db.Index('idx_site_template_parent', 'parent_template_id'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    job_offer_id = db.Column(
+        db.Integer,
+        db.ForeignKey('job_offers.id', ondelete='CASCADE'),
+        nullable=False
+    )
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        nullable=False
+    )
+
+    # Prompt original du recruteur
+    user_prompt = db.Column(db.Text, nullable=True)
+
+    # Code généré
+    generated_html = db.Column(db.Text, nullable=True)
+    generated_css = db.Column(db.Text, nullable=True)
+    generated_config = db.Column(db.JSON, nullable=True)  # JSON avec couleurs, fonts, layout
+
+    # Statut de génération
+    generation_status = db.Column(db.String(50), nullable=False, default='pending')
+    # 'pending' | 'generating' | 'completed' | 'failed'
+
+    generation_level = db.Column(db.String(20), nullable=False, default='fast')
+    # 'fast' | 'pro' | 'advanced'
+
+    # Métadonnées IA
+    ai_model_used = db.Column(db.String(100), nullable=True)
+    tokens_consumed = db.Column(db.Integer, nullable=True)
+    generation_time_ms = db.Column(db.Integer, nullable=True)
+    error_message = db.Column(db.Text, nullable=True)
+
+    # Historique et personnalisation
+    is_customized = db.Column(db.Boolean, nullable=False, default=False)
+    customization_count = db.Column(db.Integer, nullable=False, default=0)
+    version = db.Column(db.Integer, nullable=False, default=1)
+    parent_template_id = db.Column(
+        db.Integer,
+        db.ForeignKey('job_site_templates.id', ondelete='SET NULL'),
+        nullable=True
+    )
+
+    # Feedback utilisateur (👍/👎)
+    user_rating = db.Column(db.Integer, nullable=True)  # 1 (👍) ou -1 (👎)
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relations
+    parent_template = db.relationship(
+        'JobSiteTemplate',
+        remote_side=[id],
+        foreign_keys=[parent_template_id],
+        backref='child_templates'
+    )
+
+    def to_dict(self, include_code=False):
+        data = {
+            'id': self.id,
+            'job_offer_id': self.job_offer_id,
+            'user_id': self.user_id,
+            'user_prompt': self.user_prompt,
+            'generation_status': self.generation_status,
+            'generation_level': self.generation_level,
+            'ai_model_used': self.ai_model_used,
+            'tokens_consumed': self.tokens_consumed,
+            'generation_time_ms': self.generation_time_ms,
+            'error_message': self.error_message,
+            'is_customized': self.is_customized,
+            'customization_count': self.customization_count,
+            'version': self.version,
+            'parent_template_id': self.parent_template_id,
+            'user_rating': self.user_rating,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+        }
+        if include_code:
+            data['generated_html'] = self.generated_html
+            data['generated_css'] = self.generated_css
+            data['generated_config'] = self.generated_config or {}
+        return data
+
+    def __repr__(self):
+        return f'<JobSiteTemplate {self.id}: job={self.job_offer_id} v{self.version} ({self.generation_status})>'
+
+
+# ============================================================
+# 🆕🆕🆕 NOUVEAU MODÈLE : JobSitePreset
+# ============================================================
+class JobSitePreset(db.Model):
+    """
+    🆕 Table pour les templates prêts à l'emploi (presets).
+    L'utilisateur peut appliquer un preset gratuitement (sans consommer de quota).
+    
+    Types :
+        - is_free=True, is_official=True : Presets gratuits fournis par Mindus
+        - is_free=False                  : Presets premium (plans Startup+)
+    """
+    __tablename__ = 'job_site_presets'
+    __table_args__ = (
+        db.Index('idx_preset_slug', 'slug', unique=True),
+        db.Index('idx_preset_free', 'is_free'),
+        db.Index('idx_preset_official', 'is_official'),
+        db.Index('idx_preset_usage', 'usage_count'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    slug = db.Column(db.String(50), nullable=False, unique=True)  # ex: 'modern-dark'
+    description = db.Column(db.Text, nullable=True)
+
+    # Preview
+    preview_image_url = db.Column(db.Text, nullable=True)
+    preview_url = db.Column(db.Text, nullable=True)
+
+    # Templates
+    html_template = db.Column(db.Text, nullable=False)
+    css_template = db.Column(db.Text, nullable=False)
+    config_default = db.Column(db.JSON, nullable=True)
+
+    # Métadonnées
+    is_free = db.Column(db.Boolean, nullable=False, default=True)
+    is_official = db.Column(db.Boolean, nullable=False, default=True)
+    usage_count = db.Column(db.Integer, nullable=False, default=0)
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self, include_code=False):
+        data = {
+            'id': self.id,
+            'name': self.name,
+            'slug': self.slug,
+            'description': self.description,
+            'preview_image_url': self.preview_image_url,
+            'preview_url': self.preview_url,
+            'is_free': self.is_free,
+            'is_official': self.is_official,
+            'usage_count': self.usage_count,
+            'created_at': self.created_at.isoformat() if self.created_at else None
+        }
+        if include_code:
+            data['html_template'] = self.html_template
+            data['css_template'] = self.css_template
+            data['config_default'] = self.config_default or {}
+        return data
+
+    def __repr__(self):
+        return f'<JobSitePreset {self.slug} ({"free" if self.is_free else "premium"})>'
+
+
+# ============================================================
+# 🆕🆕🆕 NOUVEAU MODÈLE : JobApplicationFile
+# ============================================================
+class JobApplicationFile(db.Model):
+    """
+    🆕 Table pour les fichiers uploadés avec une candidature.
+    Stocke le fichier binaire (BYTEA) + le texte extrait pour analyse IA.
+    
+    Types :
+        - 'cv'         : CV (PDF/DOCX)
+        - 'portfolio'  : Portfolio PDF ou image
+        - 'linkedin'   : Capture ou lien LinkedIn
+        - 'github'     : Capture ou lien GitHub
+    """
+    __tablename__ = 'job_application_files'
+    __table_args__ = (
+        db.Index('idx_app_file_application', 'job_application_id'),
+        db.Index('idx_app_file_type', 'file_type'),
+        db.Index('idx_app_file_uploaded', 'uploaded_at'),
+        {'extend_existing': True}
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    job_application_id = db.Column(
+        db.Integer,
+        db.ForeignKey('job_applications.id', ondelete='CASCADE'),
+        nullable=False
+    )
+
+    # Type de fichier
+    file_type = db.Column(db.String(50), nullable=False)  # 'cv' | 'portfolio' | 'linkedin' | 'github'
+
+    # Fichier
+    file_name = db.Column(db.String(255), nullable=False)
+    file_data = db.Column(db.LargeBinary, nullable=True)  # BYTEA
+    file_mime_type = db.Column(db.String(100), nullable=True)
+    file_size = db.Column(db.Integer, nullable=True)
+
+    # Analyse IA
+    extracted_text = db.Column(db.Text, nullable=True)  # Texte extrait du CV (PDF/DOCX)
+    ai_score = db.Column(db.Integer, nullable=True)  # 0-100
+    ai_matched_skills = db.Column(db.JSON, nullable=True)  # ['React', 'Python', ...]
+    ai_missing_skills = db.Column(db.JSON, nullable=True)  # ['Docker', 'Kubernetes', ...]
+    ai_summary = db.Column(db.Text, nullable=True)  # Résumé IA pour le recruteur
+    ai_analyzed_at = db.Column(db.DateTime, nullable=True)
+
+    uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self, include_data=False):
+        data = {
+            'id': self.id,
+            'job_application_id': self.job_application_id,
+            'file_type': self.file_type,
+            'file_name': self.file_name,
+            'file_mime_type': self.file_mime_type,
+            'file_size': self.file_size,
+            'has_file_data': bool(self.file_data),
+            'file_url': f'/api/jobs/application-files/{self.id}' if self.file_data else None,
+            'extracted_text': self.extracted_text[:500] + '...' if self.extracted_text and len(self.extracted_text) > 500 else self.extracted_text,
+            'ai_score': self.ai_score,
+            'ai_matched_skills': self.ai_matched_skills or [],
+            'ai_missing_skills': self.ai_missing_skills or [],
+            'ai_summary': self.ai_summary,
+            'ai_analyzed_at': self.ai_analyzed_at.isoformat() if self.ai_analyzed_at else None,
+            'uploaded_at': self.uploaded_at.isoformat() if self.uploaded_at else None
+        }
+        if include_data and self.file_data:
+            import base64
+            data['file_data_base64'] = base64.b64encode(self.file_data).decode('utf-8')
+        return data
+
+    def __repr__(self):
+        return f'<JobApplicationFile {self.id}: {self.file_type} - {self.file_name}>'
