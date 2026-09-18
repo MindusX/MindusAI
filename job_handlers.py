@@ -14,6 +14,8 @@ Fonctionnalités:
 - Gestion des offres premium
 - 🆕 Récupération des candidats pour une offre
 - 🆕 Envoi de messages aux candidats
+- 🆕 Gestion des médias (upload, get, delete, reorder)
+- 🆕 Gestion du branding et des sections riches du mini-site
 """
 
 import logging
@@ -22,21 +24,22 @@ from typing import Dict, List, Optional, Any
 from sqlalchemy import or_, and_, func, desc, asc
 import traceback
 import json
-
-# ============================================================
-# 🆕 IMPORTS POUR LA GESTION DES MÉDIAS
-# ============================================================
 import base64
 import os
 from werkzeug.utils import secure_filename
 
-# Limites de taille
+# Limites de taille pour les médias
 MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
 ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
 MAX_MEDIA_PER_JOB = 20
 
-from models import db, User, JobOffer, JobApplication, Notification, DirectMessage, DirectConversation, JobMedia
-from models import db, User, JobOffer, JobApplication, Notification, DirectMessage, DirectConversation
+# ============================================================
+# ✅ IMPORT UNIFIÉ DE TOUS LES MODÈLES (y compris JobMedia)
+# ============================================================
+from models import (
+    db, User, JobOffer, JobApplication, Notification,
+    DirectMessage, DirectConversation, JobMedia
+)
 from notification_handlers import create_notification, create_direct_message_notification
 
 logger = logging.getLogger(__name__)
@@ -50,13 +53,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
     """
     🟢 Crée une nouvelle offre d'emploi.
     AVEC LOGS PUISSANTS "PATOUD" POUR TRACER CHAQUE ÉTAPE.
-    
-    Args:
-        user_id: ID du recruteur
-        data: Dictionnaire des données de l'offre
-    
-    Returns:
-        Dictionnaire avec le résultat de l'opération
+    ✅ CORRIGÉ : Accepte maintenant TOUS les champs branding/mini-site.
     """
     logger.info("🐾" * 30)
     logger.info("🐾 [CREATE_JOB_OFFER] 🚀 DÉBUT DE LA CRÉATION")
@@ -67,7 +64,7 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
         # ÉTAPE 1: Vérifier l'utilisateur
         # ============================================================
         logger.info(f"🐾 [CREATE_JOB_OFFER] 👤 VÉRIFICATION UTILISATEUR - user_id: {user_id}")
-        logger.info(f"🐾 [CREATE_JOB_OFFER] 📦 DONNÉES REÇUES: {json.dumps(data, indent=2, default=str)}")
+        logger.info(f"🐾 [CREATE_JOB_OFFER] 📦 DONNÉES REÇUES: {json.dumps(data, indent=2, default=str)[:2000]}")
         
         user = User.query.get(user_id)
         if not user:
@@ -121,40 +118,26 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             return {'success': False, 'error': f'Data cleaning error: {str(e)}'}
         
         # ============================================================
-        # ÉTAPE 4: Préparer les champs optionnels
+        # ÉTAPE 4: Préparer les champs optionnels (listes)
         # ============================================================
         logger.info("🐾 [CREATE_JOB_OFFER] 📋 TRAITEMENT DES CHAMPS OPTIONNELS...")
         
         try:
             responsibilities = data.get('responsibilities', [])
             if not isinstance(responsibilities, list):
-                logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ responsibilities n'est pas une liste, conversion...")
                 responsibilities = []
             
             requirements = data.get('requirements', [])
             if not isinstance(requirements, list):
-                logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ requirements n'est pas une liste, conversion...")
                 requirements = []
             
             benefits = data.get('benefits', [])
             if not isinstance(benefits, list):
-                logger.warning(f"🐾 [CREATE_JOB_OFFER] ⚠️ benefits n'est pas une liste, conversion...")
                 benefits = []
             
             logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 responsibilities: {len(responsibilities)} items")
-            if responsibilities:
-                for i, resp in enumerate(responsibilities):
-                    logger.info(f"🐾 [CREATE_JOB_OFFER]    📌 resp {i+1}: {resp[:50]}...")
-            
             logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 requirements: {len(requirements)} items")
-            if requirements:
-                for i, req in enumerate(requirements):
-                    logger.info(f"🐾 [CREATE_JOB_OFFER]    📌 req {i+1}: {req[:50]}...")
-            
             logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 benefits: {len(benefits)} items")
-            if benefits:
-                for i, ben in enumerate(benefits):
-                    logger.info(f"🐾 [CREATE_JOB_OFFER]    📌 ben {i+1}: {ben[:50]}...")
             
         except Exception as e:
             logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR TRAITEMENT LISTES: {e}")
@@ -201,12 +184,10 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             expiry_date = data.get('expiry_date')
             if expiry_date:
                 if isinstance(expiry_date, str):
-                    # Essayer plusieurs formats
                     try:
                         from dateutil import parser
                         expiry_date = parser.parse(expiry_date)
                     except:
-                        # Fallback sur le format ISO
                         expiry_date = datetime.fromisoformat(expiry_date.replace('Z', '+00:00'))
                 logger.info(f"🐾 [CREATE_JOB_OFFER] 📅 Date d'expiration: {expiry_date}")
             else:
@@ -216,7 +197,99 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             expiry_date = None
         
         # ============================================================
-        # ÉTAPE 7: Créer l'offre
+        # 🆕 ÉTAPE 6.5: Gérer les champs BRANDING & MINI-SITE
+        # ============================================================
+        logger.info("🐾 [CREATE_JOB_OFFER] 🎨 TRAITEMENT DES CHAMPS BRANDING/MINI-SITE...")
+        
+        try:
+            # Branding colors
+            brand_color = data.get('brand_color', '#0a66c2') or '#0a66c2'
+            brand_secondary_color = data.get('brand_secondary_color', '#f3f4f6') or '#f3f4f6'
+            
+            # Company details
+            company_tagline = data.get('company_tagline')
+            company_website = data.get('company_website')
+            company_size = data.get('company_size')
+            company_founded = data.get('company_founded')
+            if company_founded is not None:
+                try:
+                    company_founded = int(company_founded)
+                except:
+                    company_founded = None
+            company_industry = data.get('company_industry')
+            
+            # About
+            about_company = data.get('about_company')
+            
+            # Sections riches (JSON)
+            team_members = data.get('team_members', [])
+            if not isinstance(team_members, list):
+                team_members = []
+            
+            culture_values = data.get('culture_values', [])
+            if not isinstance(culture_values, list):
+                culture_values = []
+            
+            faq = data.get('faq', [])
+            if not isinstance(faq, list):
+                faq = []
+            
+            video_url = data.get('video_url')
+            
+            # Display toggles
+            show_company_info = data.get('show_company_info', True)
+            show_team = data.get('show_team', False)
+            show_gallery = data.get('show_gallery', False)
+            show_video = data.get('show_video', False)
+            show_faq = data.get('show_faq', False)
+            
+            # Custom CSS
+            custom_css = data.get('custom_css')
+            
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🎨 brand_color: {brand_color}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🎨 brand_secondary_color: {brand_secondary_color}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🎨 company_tagline: {company_tagline}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🎨 company_website: {company_website}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🎨 company_size: {company_size}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🎨 company_founded: {company_founded}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🎨 company_industry: {company_industry}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🎨 about_company: {(about_company or '')[:100]}...")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 👥 team_members: {len(team_members)} items")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 💎 culture_values: {len(culture_values)} items")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] ❓ faq: {len(faq)} items")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🎥 video_url: {video_url}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 👁️ show_company_info: {show_company_info}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 👁️ show_team: {show_team}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 👁️ show_gallery: {show_gallery}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 👁️ show_video: {show_video}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 👁️ show_faq: {show_faq}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 🎨 custom_css: {(custom_css or '')[:100]}... ({len(custom_css or '')} chars)")
+            
+        except Exception as e:
+            logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR TRAITEMENT BRANDING: {e}")
+            traceback.print_exc()
+            # Valeurs par défaut
+            brand_color = '#0a66c2'
+            brand_secondary_color = '#f3f4f6'
+            company_tagline = None
+            company_website = None
+            company_size = None
+            company_founded = None
+            company_industry = None
+            about_company = None
+            team_members = []
+            culture_values = []
+            faq = []
+            video_url = None
+            show_company_info = True
+            show_team = False
+            show_gallery = False
+            show_video = False
+            show_faq = False
+            custom_css = None
+        
+        # ============================================================
+        # ÉTAPE 7: Créer l'offre (avec TOUS les champs)
         # ============================================================
         logger.info("🐾 [CREATE_JOB_OFFER] 🏗️ CRÉATION DE L'OBJET JOB OFFER...")
         
@@ -240,6 +313,28 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
                 is_active=data.get('is_active', True),
                 is_premium=data.get('is_premium', False),
                 expiry_date=expiry_date,
+                # ============================================================
+                # 🆕 BRANDING & MINI-SITE (AJOUTÉ)
+                # ============================================================
+                brand_color=brand_color,
+                brand_secondary_color=brand_secondary_color,
+                company_tagline=company_tagline,
+                company_website=company_website,
+                company_size=company_size,
+                company_founded=company_founded,
+                company_industry=company_industry,
+                about_company=about_company,
+                team_members=team_members,
+                culture_values=culture_values,
+                faq=faq,
+                video_url=video_url,
+                show_company_info=show_company_info,
+                show_team=show_team,
+                show_gallery=show_gallery,
+                show_video=show_video,
+                show_faq=show_faq,
+                custom_css=custom_css,
+                # ============================================================
                 created_at=datetime.utcnow(),
                 updated_at=datetime.utcnow()
             )
@@ -248,11 +343,11 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             logger.info(f"🐾 [CREATE_JOB_OFFER]    📝 Titre: {job_offer.title}")
             logger.info(f"🐾 [CREATE_JOB_OFFER]    🏢 Entreprise: {job_offer.company_name}")
             logger.info(f"🐾 [CREATE_JOB_OFFER]    📍 Lieu: {job_offer.location}")
-            logger.info(f"🐾 [CREATE_JOB_OFFER]    📋 Work Model: {job_offer.work_model}")
-            logger.info(f"🐾 [CREATE_JOB_OFFER]    📋 Job Type: {job_offer.job_type}")
-            logger.info(f"🐾 [CREATE_JOB_OFFER]    💰 Salary min: {job_offer.salary_min}, max: {job_offer.salary_max}")
-            logger.info(f"🐾 [CREATE_JOB_OFFER]    🟢 Actif: {job_offer.is_active}")
-            logger.info(f"🐾 [CREATE_JOB_OFFER]    💎 Premium: {job_offer.is_premium}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    🎨 Brand color: {job_offer.brand_color}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    🎨 Custom CSS: {len(job_offer.custom_css or '')} chars")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    👥 Team members: {len(job_offer.team_members or [])}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    💎 Culture values: {len(job_offer.culture_values or [])}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    ❓ FAQ: {len(job_offer.faq or [])}")
             
         except Exception as e:
             logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR CRÉATION OBJET: {e}")
@@ -449,9 +544,12 @@ def get_all_job_offers(
 
 
 def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
-    """Met à jour une offre d'emploi."""
+    """
+    Met à jour une offre d'emploi.
+    ✅ CORRIGÉ : Accepte maintenant TOUS les champs branding/mini-site.
+    """
     logger.info(f"🐾 [UPDATE_JOB_OFFER] 📝 Début - user_id: {user_id}, job_id: {job_id}")
-    logger.info(f"🐾 [UPDATE_JOB_OFFER] 📦 Données: {data}")
+    logger.info(f"🐾 [UPDATE_JOB_OFFER] 📦 Données reçues: {json.dumps(data, default=str)[:2000]}")
     
     try:
         job_offer = JobOffer.query.filter_by(id=job_id, user_id=user_id).first()
@@ -461,26 +559,60 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
         
         logger.info(f"🐾 [UPDATE_JOB_OFFER] ✅ Offre trouvée: {job_offer.title}")
         
+        # ============================================================
+        # ✅ LISTE ÉTENDUE AVEC TOUS LES CHAMPS BRANDING/MINI-SITE
+        # ============================================================
         updatable_fields = [
+            # === BASICS ===
             'title', 'company_name', 'company_logo_url', 'location',
             'work_model', 'job_type', 'description',
+            
+            # === LISTES ===
             'responsibilities', 'requirements', 'benefits',
+            
+            # === COMPENSATION ===
             'salary_min', 'salary_max', 'salary_currency', 'salary_visible',
-            'is_active', 'is_premium', 'expiry_date'
+            
+            # === SETTINGS ===
+            'is_active', 'is_premium', 'expiry_date',
+            
+            # === 🆕 BRANDING & MINI-SITE ===
+            'brand_color', 'brand_secondary_color',
+            'company_tagline', 'company_website',
+            'company_size', 'company_founded', 'company_industry',
+            'about_company',
+            'team_members', 'culture_values', 'faq', 'video_url',
+            'show_company_info', 'show_team', 'show_gallery',
+            'show_video', 'show_faq',
+            'custom_css',
         ]
         
         updated_count = 0
         for field in updatable_fields:
             if field in data:
-                old_value = getattr(job_offer, field)
-                setattr(job_offer, field, data[field])
+                old_value = getattr(job_offer, field, None)
+                new_value = data[field]
+                
+                # Log spécifique pour les champs importants
+                if field in ['custom_css', 'brand_color', 'team_members', 'culture_values', 'faq']:
+                    if field == 'custom_css':
+                        logger.info(f"🐾 [UPDATE_JOB_OFFER] 🎨 {field}: {len(old_value or '')} chars -> {len(new_value or '')} chars")
+                    elif isinstance(new_value, list):
+                        logger.info(f"🐾 [UPDATE_JOB_OFFER] 🔄 {field}: {len(old_value or [])} items -> {len(new_value or [])} items")
+                    else:
+                        logger.info(f"🐾 [UPDATE_JOB_OFFER] 🔄 {field}: {old_value} -> {new_value}")
+                else:
+                    logger.info(f"🐾 [UPDATE_JOB_OFFER] 🔄 {field}: updated")
+                
+                setattr(job_offer, field, new_value)
                 updated_count += 1
-                logger.info(f"🐾 [UPDATE_JOB_OFFER] 🔄 {field}: {old_value} -> {data[field]}")
         
         job_offer.updated_at = datetime.utcnow()
         db.session.commit()
         
         logger.info(f"🐾 [UPDATE_JOB_OFFER] ✅ Offre mise à jour: {job_offer.title} ({updated_count} champs)")
+        logger.info(f"🐾 [UPDATE_JOB_OFFER]    🎨 Brand color final: {job_offer.brand_color}")
+        logger.info(f"🐾 [UPDATE_JOB_OFFER]    🎨 Custom CSS final: {len(job_offer.custom_css or '')} chars")
         
         return {
             'success': True,
@@ -849,17 +981,7 @@ def withdraw_application(application_id: int, user_id: int) -> Dict[str, Any]:
 # ============================================================
 
 def get_applicants_for_job(job_id: int, recruiter_id: int) -> Dict[str, Any]:
-    """
-    🆕 Récupère tous les candidats pour une offre avec leurs informations.
-    AVEC LOGS PUISSANTS "PATOUD".
-    
-    Args:
-        job_id: ID de l'offre
-        recruiter_id: ID du recruteur (pour vérification)
-    
-    Returns:
-        Dictionnaire avec la liste des candidats
-    """
+    """🆕 Récupère tous les candidats pour une offre avec leurs informations."""
     logger.info("🐾" * 30)
     logger.info("🐾 [GET_APPLICANTS_FOR_JOB] 🚀 RÉCUPÉRATION DES CANDIDATS")
     logger.info("🐾" * 30)
@@ -868,18 +990,15 @@ def get_applicants_for_job(job_id: int, recruiter_id: int) -> Dict[str, Any]:
         logger.info(f"🐾 [GET_APPLICANTS_FOR_JOB] 📋 job_id: {job_id}")
         logger.info(f"🐾 [GET_APPLICANTS_FOR_JOB] 👤 recruiter_id: {recruiter_id}")
         
-        # Vérifier que l'offre existe
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             logger.warning(f"🐾 [GET_APPLICANTS_FOR_JOB] ❌ Offre {job_id} non trouvée")
             return {'success': False, 'error': 'Job offer not found'}
         
-        # Vérifier que l'utilisateur est le recruteur
         if job_offer.user_id != recruiter_id:
             logger.warning(f"🐾 [GET_APPLICANTS_FOR_JOB] ⛔ user {recruiter_id} non autorisé pour l'offre {job_id}")
             return {'success': False, 'error': 'Unauthorized to view applicants for this job'}
         
-        # Récupérer les candidatures avec les infos utilisateur
         applications = JobApplication.query.filter_by(job_offer_id=job_id).all()
         logger.info(f"🐾 [GET_APPLICANTS_FOR_JOB] 📊 {len(applications)} candidature(s) trouvée(s)")
         
@@ -927,20 +1046,7 @@ def send_message_to_applicant(
     message_content: str,
     subject: Optional[str] = None
 ) -> Dict[str, Any]:
-    """
-    🆕 Envoie un message à un candidat.
-    AVEC LOGS PUISSANTS "PATOUD".
-    
-    Args:
-        recruiter_id: ID du recruteur
-        applicant_id: ID du candidat
-        job_id: ID de l'offre
-        message_content: Contenu du message
-        subject: Sujet du message (optionnel)
-    
-    Returns:
-        Dictionnaire avec le résultat de l'opération
-    """
+    """🆕 Envoie un message à un candidat."""
     logger.info("🐾" * 30)
     logger.info("🐾 [SEND_MESSAGE_TO_APPLICANT] 🚀 ENVOI DE MESSAGE")
     logger.info("🐾" * 30)
@@ -951,24 +1057,20 @@ def send_message_to_applicant(
         logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 📋 job_id: {job_id}")
         logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] 📝 message: {message_content[:100]}...")
         
-        # Vérifier que le candidat existe
         candidate = User.query.get(applicant_id)
         if not candidate:
             logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ Candidat {applicant_id} non trouvé")
             return {'success': False, 'error': 'Candidate not found'}
         
-        # Vérifier que l'offre existe
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ Offre {job_id} non trouvée")
             return {'success': False, 'error': 'Job offer not found'}
         
-        # Vérifier que l'utilisateur est le recruteur de l'offre
         if job_offer.user_id != recruiter_id:
             logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ⛔ user {recruiter_id} non autorisé pour l'offre {job_id}")
             return {'success': False, 'error': 'Unauthorized - You are not the recruiter for this job'}
         
-        # Vérifier que le candidat a bien postulé à cette offre
         application = JobApplication.query.filter_by(
             user_id=applicant_id,
             job_offer_id=job_id
@@ -978,12 +1080,8 @@ def send_message_to_applicant(
             logger.warning(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ❌ Le candidat {applicant_id} n'a pas postulé à l'offre {job_id}")
             return {'success': False, 'error': 'This candidate has not applied to this job'}
         
-        # ============================================================
-        # CRÉER OU RÉCUPÉRER LA CONVERSATION DIRECTE
-        # ============================================================
         logger.info("🐾 [SEND_MESSAGE_TO_APPLICANT] 🔍 RECHERCHE DE CONVERSATION EXISTANTE...")
         
-        # Chercher une conversation existante entre les deux participants
         conversation = DirectConversation.query.filter(
             (
                 (DirectConversation.participant1_id == recruiter_id) & 
@@ -1008,7 +1106,6 @@ def send_message_to_applicant(
         else:
             logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ✅ Conversation existante trouvée (ID: {conversation.id})")
         
-        # Créer le message
         direct_message = DirectMessage(
             conversation_id=conversation.id,
             sender_id=recruiter_id,
@@ -1017,12 +1114,10 @@ def send_message_to_applicant(
         )
         db.session.add(direct_message)
         
-        # Mettre à jour la conversation
         conversation.last_message_preview = message_content[:255]
         conversation.last_message_at = datetime.utcnow()
         conversation.updated_at = datetime.utcnow()
         
-        # Marquer comme non lu pour le candidat
         if conversation.participant1_id == applicant_id:
             conversation.participant1_last_read_at = None
         else:
@@ -1032,9 +1127,6 @@ def send_message_to_applicant(
         
         logger.info(f"🐾 [SEND_MESSAGE_TO_APPLICANT] ✅ Message envoyé (ID: {direct_message.id})")
         
-        # ============================================================
-        # CRÉER UNE NOTIFICATION POUR LE CANDIDAT
-        # ============================================================
         try:
             recruiter = User.query.get(recruiter_id)
             recruiter_name = recruiter.name or recruiter.username or 'Recruiter'
@@ -1260,6 +1352,7 @@ def get_salary_currency_options() -> List[Dict[str, str]]:
         {'value': 'XOF', 'label': 'CFA XOF'}
     ]
 
+
 # ============================================================
 # 🆕🆕🆕 FONCTIONS DE GESTION DES MÉDIAS (MINI-SITE)
 # ============================================================
@@ -1273,21 +1366,7 @@ def upload_job_media(
     alt_text: Optional[str] = None,
     external_url: Optional[str] = None
 ) -> Dict[str, Any]:
-    """
-    🆕 Upload d'un média (image) pour une offre d'emploi.
-    
-    Args:
-        job_id: ID de l'offre
-        user_id: ID du propriétaire
-        file_storage: Fichier uploadé (Flask FileStorage) - optionnel si external_url fourni
-        media_type: 'logo', 'cover', 'gallery', 'team', 'video'
-        caption: Légende optionnelle
-        alt_text: Texte alternatif pour accessibilité
-        external_url: URL externe (au lieu d'un upload)
-    
-    Returns:
-        Dictionnaire avec le résultat
-    """
+    """🆕 Upload d'un média (image) pour une offre d'emploi."""
     logger.info("🐾" * 30)
     logger.info(f"🐾 [UPLOAD_JOB_MEDIA] 🚀 Upload - job_id={job_id}, type={media_type}")
     logger.info("🐾" * 30)
@@ -1326,16 +1405,13 @@ def upload_job_media(
         file_size = None
         
         if file_storage:
-            # Upload direct
             if not file_storage.filename:
                 return {'success': False, 'error': 'No file selected'}
             
-            # Vérifier le MIME type
             mime = file_storage.mimetype or ''
             if mime not in ALLOWED_IMAGE_TYPES:
                 return {'success': False, 'error': f'Invalid file type: {mime}. Allowed: JPG, PNG, WEBP, GIF'}
             
-            # Lire le fichier
             file_bytes = file_storage.read()
             file_size = len(file_bytes)
             
@@ -1400,10 +1476,7 @@ def get_job_media(job_id: int, media_type: Optional[str] = None) -> Dict[str, An
 
 
 def get_job_media_file(media_id: int) -> Optional[Dict[str, Any]]:
-    """
-    🆕 Récupère le fichier binaire d'un média (pour servir l'image).
-    Retourne un dict avec 'data' et 'mime_type'.
-    """
+    """🆕 Récupère le fichier binaire d'un média."""
     try:
         media = JobMedia.query.get(media_id)
         if not media:
