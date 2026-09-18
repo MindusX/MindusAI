@@ -224,9 +224,9 @@ with app.app_context():
         logger.info("✅ Tables PostgreSQL créées/vérifiées avec succès")
         
         # ============================================================
-        # ⭐⭐⭐ NOUVEAU : APPEL À LA FONCTION run_migrations(db)
-        # ⭐⭐⭐ Cette fonction ajoute automatiquement les colonnes manquantes
-        # ⭐⭐⭐ (admin_status, validation_notes, validated_at, validated_by, etc.)
+        # ⭐⭐⭐ APPEL À LA FONCTION run_migrations(db)
+        # ⭐⭐⭐ Cette fonction gère TOUTES les migrations (Phase 1 incluses)
+        # ⭐⭐⭐ : admin_status, branding, AI Site, CV Analysis, presets, etc.
         # ============================================================
         logger.info("=" * 60)
         logger.info("🔄 APPEL DE LA FONCTION run_migrations() DEPUIS migrations.py")
@@ -237,929 +237,222 @@ with app.app_context():
         logger.info("=" * 60)
         
         # ============================================================
-        # ⭐🆕🆕🆕🆕 NOUVELLE MIGRATION: Ajouter les colonnes BYTEA pour les images
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            
-            # Migration pour la table users (avatar)
-            if 'users' in inspector.get_table_names():
-                columns = inspector.get_columns('users')
-                column_names = [col['name'] for col in columns]
-                
-                if 'avatar_data' not in column_names:
-                    logger.info("🔄 Migration: Ajout de la colonne 'avatar_data' (BYTEA) à la table users...")
-                    db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_data BYTEA;"))
-                    db.session.commit()
-                    logger.info("✅ Colonne 'avatar_data' ajoutée avec succès")
-                else:
-                    logger.info("✅ Colonne 'avatar_data' déjà présente")
-                
-                if 'avatar_mime_type' not in column_names:
-                    logger.info("🔄 Migration: Ajout de la colonne 'avatar_mime_type' à la table users...")
-                    db.session.execute(text("ALTER TABLE users ADD COLUMN avatar_mime_type VARCHAR(50);"))
-                    db.session.commit()
-                    logger.info("✅ Colonne 'avatar_mime_type' ajoutée avec succès")
-                else:
-                    logger.info("✅ Colonne 'avatar_mime_type' déjà présente")
-            
-            # Migration pour la table user_profiles (cover)
-            if 'user_profiles' in inspector.get_table_names():
-                columns = inspector.get_columns('user_profiles')
-                column_names = [col['name'] for col in columns]
-                
-                if 'cover_data' not in column_names:
-                    logger.info("🔄 Migration: Ajout de la colonne 'cover_data' (BYTEA) à la table user_profiles...")
-                    db.session.execute(text("ALTER TABLE user_profiles ADD COLUMN cover_data BYTEA;"))
-                    db.session.commit()
-                    logger.info("✅ Colonne 'cover_data' ajoutée avec succès")
-                else:
-                    logger.info("✅ Colonne 'cover_data' déjà présente")
-                
-                if 'cover_mime_type' not in column_names:
-                    logger.info("🔄 Migration: Ajout de la colonne 'cover_mime_type' à la table user_profiles...")
-                    db.session.execute(text("ALTER TABLE user_profiles ADD COLUMN cover_mime_type VARCHAR(50);"))
-                    db.session.commit()
-                    logger.info("✅ Colonne 'cover_mime_type' ajoutée avec succès")
-                else:
-                    logger.info("✅ Colonne 'cover_mime_type' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.warning(f"⚠️ Migration BYTEA non nécessaire ou erreur: {migrate_error}")
-            import traceback
-            traceback.print_exc()
-        
-        # ============================================================
-        # ⭐⭐⭐ NOUVELLE MIGRATION CRITIQUE : Ajouter les colonnes admin
-        # ⭐⭐⭐ à la table job_offers (au cas où run_migrations ne l'aurait pas fait)
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            tables = inspector.get_table_names()
-            
-            if 'job_offers' in tables:
-                logger.info("🔄 Vérification des colonnes admin dans 'job_offers'...")
-                columns = [col['name'] for col in inspector.get_columns('job_offers')]
-                
-                if 'admin_status' not in columns:
-                    logger.info("   ➕ Ajout de la colonne 'admin_status' à job_offers...")
-                    db.session.execute(text("ALTER TABLE job_offers ADD COLUMN admin_status VARCHAR(20) DEFAULT 'pending';"))
-                    db.session.commit()
-                    logger.info("   ✅ Colonne 'admin_status' ajoutée")
-                    
-                    # Marquer les offres existantes comme 'validated' pour ne pas les casser
-                    db.session.execute(text("UPDATE job_offers SET admin_status = 'validated' WHERE admin_status IS NULL;"))
-                    db.session.commit()
-                    logger.info("   ✅ Offres existantes marquées comme 'validated'")
-                else:
-                    logger.info("   ✅ Colonne 'admin_status' déjà présente")
-                
-                if 'validation_notes' not in columns:
-                    logger.info("   ➕ Ajout de la colonne 'validation_notes' à job_offers...")
-                    db.session.execute(text("ALTER TABLE job_offers ADD COLUMN validation_notes TEXT;"))
-                    db.session.commit()
-                    logger.info("   ✅ Colonne 'validation_notes' ajoutée")
-                else:
-                    logger.info("   ✅ Colonne 'validation_notes' déjà présente")
-                
-                if 'validated_at' not in columns:
-                    logger.info("   ➕ Ajout de la colonne 'validated_at' à job_offers...")
-                    db.session.execute(text("ALTER TABLE job_offers ADD COLUMN validated_at TIMESTAMP;"))
-                    db.session.commit()
-                    logger.info("   ✅ Colonne 'validated_at' ajoutée")
-                else:
-                    logger.info("   ✅ Colonne 'validated_at' déjà présente")
-                
-                if 'validated_by' not in columns:
-                    logger.info("   ➕ Ajout de la colonne 'validated_by' à job_offers...")
-                    db.session.execute(text("ALTER TABLE job_offers ADD COLUMN validated_by INTEGER REFERENCES users(id) ON DELETE SET NULL;"))
-                    db.session.commit()
-                    logger.info("   ✅ Colonne 'validated_by' ajoutée")
-                else:
-                    logger.info("   ✅ Colonne 'validated_by' déjà présente")
-                
-                # Créer l'index
-                db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_job_admin_status ON job_offers(admin_status);"))
-                db.session.commit()
-                logger.info("   ✅ Index 'idx_job_admin_status' vérifié")
-            else:
-                logger.warning("⚠️ Table 'job_offers' non trouvée - Migration impossible")
-                
-        except Exception as migrate_error:
-            logger.warning(f"⚠️ Migration admin_status non nécessaire ou erreur: {migrate_error}")
-            import traceback
-            traceback.print_exc()
-        
-        # ============================================================
-        # NOUVELLE MIGRATION: Ajouter la colonne preferred_generation_level
+        # VÉRIFICATION DE LA COLONNE preferred_generation_level
         # ============================================================
         try:
             inspector = inspect(db.engine)
             columns = inspector.get_columns('users')
-            existing_columns = [col['name'] for col in columns]
-            
-            if 'preferred_generation_level' not in existing_columns:
-                logger.info("🔄 Migration: Ajout de la colonne 'preferred_generation_level' à la table users...")
-                db.session.execute(text("ALTER TABLE users ADD COLUMN preferred_generation_level VARCHAR(20) DEFAULT 'fast';"))
-                db.session.commit()
-                logger.info("✅ Colonne 'preferred_generation_level' ajoutée avec succès")
-            else:
-                logger.info("✅ Colonne 'preferred_generation_level' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.info(f"ℹ️ Migration preferred_generation_level non nécessaire: {migrate_error}")
-        
+            column_names = [col['name'] for col in columns]
+            has_gen_level = 'preferred_generation_level' in column_names
+            logger.info(f"🎯 Generation Level: {'✅' if has_gen_level else '❌'}")
+        except Exception as e:
+            logger.info(f"🎯 Generation Level: ❌ (non vérifié)")
+            logger.warning(f"⚠️ Erreur vérification colonne generation_level: {e}")
+
         # ============================================================
-        # MIGRATION: Ajouter les colonnes admin à la table users
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            columns = inspector.get_columns('users')
-            existing_columns = [col['name'] for col in columns]
-            
-            if 'is_admin' not in existing_columns:
-                logger.info("🔄 Migration: Ajout de la colonne 'is_admin'...")
-                db.session.execute(text("ALTER TABLE users ADD COLUMN is_admin BOOLEAN DEFAULT FALSE;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'is_admin' ajoutée")
-            
-            if 'admin_password_hash' not in existing_columns:
-                logger.info("🔄 Migration: Ajout de la colonne 'admin_password_hash'...")
-                db.session.execute(text("ALTER TABLE users ADD COLUMN admin_password_hash VARCHAR(255);"))
-                db.session.commit()
-                logger.info("✅ Colonne 'admin_password_hash' ajoutée")
-            
-            if 'admin_has_set_password' not in existing_columns:
-                logger.info("🔄 Migration: Ajout de la colonne 'admin_has_set_password'...")
-                db.session.execute(text("ALTER TABLE users ADD COLUMN admin_has_set_password BOOLEAN DEFAULT FALSE;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'admin_has_set_password' ajoutée")
-            
-            if 'admin_session_created_at' not in existing_columns:
-                logger.info("🔄 Migration: Ajout de la colonne 'admin_session_created_at'...")
-                db.session.execute(text("ALTER TABLE users ADD COLUMN admin_session_created_at TIMESTAMP;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'admin_session_created_at' ajoutée")
-                
-        except Exception as migrate_error:
-            logger.info(f"ℹ️ Migration admin columns non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # MIGRATION: Ajouter la colonne is_restricted à la table users
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            columns = inspector.get_columns('users')
-            existing_columns = [col['name'] for col in columns]
-            
-            if 'is_restricted' not in existing_columns:
-                logger.info("🔄 Migration: Ajout de la colonne 'is_restricted' à la table users...")
-                db.session.execute(text("ALTER TABLE users ADD COLUMN is_restricted BOOLEAN DEFAULT FALSE;"))
-                db.session.commit()
-                logger.info("✅ Colonne 'is_restricted' ajoutée avec succès")
-            else:
-                logger.info("✅ Colonne 'is_restricted' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.info(f"ℹ️ Migration is_restricted non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # MIGRATION: Ajouter la colonne is_official à shared_repositories
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            if 'shared_repositories' in inspector.get_table_names():
-                columns = inspector.get_columns('shared_repositories')
-                column_names = [col['name'] for col in columns]
-                
-                if 'is_official' not in column_names:
-                    logger.info("🔄 Migration: Ajout de la colonne 'is_official' à shared_repositories...")
-                    db.session.execute(text("ALTER TABLE shared_repositories ADD COLUMN is_official BOOLEAN DEFAULT FALSE;"))
-                    db.session.commit()
-                    logger.info("✅ Colonne 'is_official' ajoutée")
-                
-                for col in columns:
-                    if col['name'] == 'user_id' and not col.get('nullable', True):
-                        logger.info("🔄 Migration: Modification de user_id pour accepter NULL...")
-                        db.session.execute(text("ALTER TABLE shared_repositories ALTER COLUMN user_id DROP NOT NULL;"))
-                        db.session.commit()
-                        logger.info("✅ user_id modifié pour accepter NULL")
-                        
-        except Exception as migrate_error:
-            logger.info(f"ℹ️ Migration shared_repositories non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # MIGRATION: Convertir scopes de VARCHAR à TEXT
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            if 'user_personal_tokens' in inspector.get_table_names():
-                columns = inspector.get_columns('user_personal_tokens')
-                for col in columns:
-                    if col['name'] == 'scopes' and 'VARCHAR' in str(col['type']).upper():
-                        logger.info("🔄 Migration: Conversion de la colonne 'scopes' de VARCHAR à TEXT...")
-                        db.session.execute(text("ALTER TABLE user_personal_tokens ALTER COLUMN scopes TYPE TEXT;"))
-                        db.session.commit()
-                        logger.info("✅ Colonne 'scopes' migrée avec succès")
-                        break
-                
-        except Exception as migrate_error:
-            logger.info(f"ℹ️ Migration scopes non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # MIGRATION VIP: Ajouter la colonne vip_activated_at à subscriptions
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            if 'subscriptions' in inspector.get_table_names():
-                columns = inspector.get_columns('subscriptions')
-                has_vip_column = any(col['name'] == 'vip_activated_at' for col in columns)
-                
-                if not has_vip_column:
-                    logger.info("🔄 Migration: Ajout de la colonne 'vip_activated_at' à la table subscriptions...")
-                    db.session.execute(text("ALTER TABLE subscriptions ADD COLUMN vip_activated_at TIMESTAMP;"))
-                    db.session.commit()
-                    logger.info("✅ Colonne 'vip_activated_at' ajoutée avec succès")
-                
-        except Exception as migrate_error:
-            logger.info(f"ℹ️ Migration vip_activated_at non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # MIGRATION VIP: Créer la table vip_codes si elle n'existe pas
+        # VÉRIFICATION DE LA COLONNE assigned_email DANS vip_codes
         # ============================================================
         try:
             inspector = inspect(db.engine)
             tables = inspector.get_table_names()
-            
-            if 'vip_codes' not in tables:
-                logger.info("🔄 Migration: Création de la table 'vip_codes'...")
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS vip_codes (
-                        id SERIAL PRIMARY KEY,
-                        code VARCHAR(50) UNIQUE NOT NULL,
-                        plan_type VARCHAR(50) NOT NULL,
-                        max_uses INTEGER DEFAULT 1,
-                        used_count INTEGER DEFAULT 0,
-                        expires_at TIMESTAMP,
-                        last_used_at TIMESTAMP,
-                        last_used_by INTEGER REFERENCES users(id),
-                        created_at TIMESTAMP DEFAULT NOW()
-                    )
-                """))
-                db.session.commit()
-                logger.info("✅ Table 'vip_codes' créée avec succès")
-            else:
-                logger.info("✅ Table 'vip_codes' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.info(f"ℹ️ Création table vip_codes non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # ⭐ NOUVELLE MIGRATION: Ajouter la colonne assigned_email à vip_codes
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            tables = inspector.get_table_names()
-            
             if 'vip_codes' in tables:
                 columns = inspector.get_columns('vip_codes')
                 column_names = [col['name'] for col in columns]
-                
-                if 'assigned_email' not in column_names:
-                    logger.info("🔄 Migration: Ajout de la colonne 'assigned_email' à la table vip_codes...")
-                    db.session.execute(text("ALTER TABLE vip_codes ADD COLUMN assigned_email VARCHAR(255);"))
-                    db.session.commit()
-                    logger.info("✅ Colonne 'assigned_email' ajoutée avec succès")
-                    
-                    # Créer l'index pour assigned_email
-                    db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_vip_assigned_email ON vip_codes(assigned_email);"))
-                    db.session.commit()
-                    logger.info("✅ Index 'idx_vip_assigned_email' créé")
-                else:
-                    logger.info("✅ Colonne 'assigned_email' déjà présente dans vip_codes")
-                    
-        except Exception as migrate_error:
-            logger.warning(f"⚠️ Migration assigned_email non nécessaire: {migrate_error}")
-        
+                has_assigned_email = 'assigned_email' in column_names
+                logger.info(f"📧 Assigned Email VIP: {'✅' if has_assigned_email else '❌'}")
+            else:
+                logger.info("📧 Assigned Email VIP: ❌ (table vip_codes non trouvée)")
+        except Exception as e:
+            logger.info(f"📧 Assigned Email VIP: ❌ (non vérifié)")
+            logger.warning(f"⚠️ Erreur vérification colonne assigned_email: {e}")
+
         # ============================================================
-        # MIGRATION: Créer la table authorized_admins si elle n'existe pas
+        # VÉRIFICATION DES TABLES IMPORTANTES
         # ============================================================
         try:
             inspector = inspect(db.engine)
             tables = inspector.get_table_names()
             
-            if 'authorized_admins' not in tables:
-                logger.info("🔄 Migration: Création de la table 'authorized_admins'...")
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS authorized_admins (
-                        id SERIAL PRIMARY KEY,
-                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        email VARCHAR(255) NOT NULL,
-                        added_by INTEGER REFERENCES users(id),
-                        added_at TIMESTAMP DEFAULT NOW(),
-                        is_active BOOLEAN DEFAULT TRUE,
-                        UNIQUE(user_id)
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_auth_admin_email ON authorized_admins(email);
-                    CREATE INDEX IF NOT EXISTS idx_auth_admin_user ON authorized_admins(user_id);
-                    CREATE INDEX IF NOT EXISTS idx_auth_admin_active ON authorized_admins(is_active);
-                """))
-                db.session.commit()
-                logger.info("✅ Table 'authorized_admins' créée avec succès")
-            else:
-                logger.info("✅ Table 'authorized_admins' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.info(f"ℹ️ Création table authorized_admins non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # NOUVELLES MIGRATIONS: Tables pour API Providers
-        # ============================================================
-        tables = inspector.get_table_names() if 'inspector' in locals() else []
-        
-        # Migration: Créer la table api_providers
-        if 'api_providers' not in tables:
-            logger.info("🔄 Migration: Création de la table 'api_providers'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS api_providers (
-                    id SERIAL PRIMARY KEY,
-                    name VARCHAR(50) UNIQUE NOT NULL,
-                    display_name VARCHAR(100) NOT NULL,
-                    base_url VARCHAR(255) NOT NULL,
-                    default_model VARCHAR(100) NOT NULL,
-                    is_active BOOLEAN DEFAULT TRUE,
-                    priority INTEGER DEFAULT 10,
-                    description TEXT,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                )
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'api_providers' créée")
-        
-        # Migration: Créer la table api_provider_keys
-        if 'api_provider_keys' not in tables:
-            logger.info("🔄 Migration: Création de la table 'api_provider_keys'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS api_provider_keys (
-                    id SERIAL PRIMARY KEY,
-                    provider_id INTEGER NOT NULL REFERENCES api_providers(id) ON DELETE CASCADE,
-                    key_encrypted TEXT NOT NULL,
-                    key_iv VARCHAR(64) NOT NULL,
-                    is_active BOOLEAN DEFAULT TRUE,
-                    expires_at TIMESTAMP,
-                    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    last_used TIMESTAMP,
-                    usage_count INTEGER DEFAULT 0
-                )
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'api_provider_keys' créée")
-        
-        # Migration: Créer la table model_fallback_chain
-        if 'model_fallback_chain' not in tables:
-            logger.info("🔄 Migration: Création de la table 'model_fallback_chain'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS model_fallback_chain (
-                    id SERIAL PRIMARY KEY,
-                    provider_id INTEGER NOT NULL REFERENCES api_providers(id) ON DELETE CASCADE,
-                    position INTEGER NOT NULL UNIQUE,
-                    is_enabled BOOLEAN DEFAULT TRUE,
-                    created_at TIMESTAMP DEFAULT NOW(),
-                    updated_at TIMESTAMP DEFAULT NOW()
-                )
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'model_fallback_chain' créée")
-        
-        # Migration: Créer la table api_usage_logs
-        if 'api_usage_logs' not in tables:
-            logger.info("🔄 Migration: Création de la table 'api_usage_logs'...")
-            db.session.execute(text("""
-                CREATE TABLE IF NOT EXISTS api_usage_logs (
-                    id SERIAL PRIMARY KEY,
-                    provider_id INTEGER REFERENCES api_providers(id) ON DELETE SET NULL,
-                    provider_name VARCHAR(50) NOT NULL,
-                    model_used VARCHAR(100) NOT NULL,
-                    success BOOLEAN DEFAULT TRUE,
-                    response_time_ms INTEGER,
-                    error_message TEXT,
-                    tokens_used INTEGER,
-                    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-                    feature VARCHAR(50),
-                    created_at TIMESTAMP DEFAULT NOW()
-                )
-            """))
-            db.session.commit()
-            logger.info("✅ Table 'api_usage_logs' créée")
-        
-        # Migration: Insérer les providers par défaut
-        logger.info("🔄 Migration: Insertion des providers API par défaut...")
-        db.session.execute(text("""
-            INSERT INTO api_providers (name, display_name, base_url, default_model, is_active, priority)
-            VALUES 
-                ('openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1', 'openrouter/free', true, 1),
-                ('openai', 'OpenAI', 'https://api.openai.com/v1', 'gpt-3.5-turbo', true, 2),
-                ('anthropic', 'Anthropic Claude', 'https://api.anthropic.com/v1', 'claude-3-haiku-20240307', true, 3),
-                ('deepseek', 'DeepSeek', 'https://api.deepseek.com/v1', 'deepseek-chat', true, 4),
-                ('groq', 'Groq', 'https://api.groq.com/openai/v1', 'llama3-70b-8192', true, 5)
-            ON CONFLICT (name) DO NOTHING
-        """))
-        db.session.commit()
-        logger.info("✅ Providers par défaut insérés")
-        
-        # Migration: Configurer la fallback chain par défaut
-        logger.info("🔄 Migration: Configuration de la fallback chain...")
-        db.session.execute(text("""
-            INSERT INTO model_fallback_chain (provider_id, position, is_enabled)
-            SELECT id, 1, true FROM api_providers WHERE name = 'openrouter'
-            UNION ALL
-            SELECT id, 2, true FROM api_providers WHERE name = 'openai'
-            UNION ALL
-            SELECT id, 3, true FROM api_providers WHERE name = 'anthropic'
-            UNION ALL
-            SELECT id, 4, true FROM api_providers WHERE name = 'deepseek'
-            UNION ALL
-            SELECT id, 5, true FROM api_providers WHERE name = 'groq'
-            ON CONFLICT (position) DO NOTHING
-        """))
-        db.session.commit()
-        logger.info("✅ Fallback chain configurée")
-        
-        # Migration: Créer les index
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_provider ON api_usage_logs(provider_id);"))
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_created ON api_usage_logs(created_at);"))
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_api_logs_success ON api_usage_logs(success);"))
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_fallback_position ON model_fallback_chain(position);"))
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_fallback_provider ON model_fallback_chain(provider_id);"))
-        db.session.commit()
-        logger.info("✅ Index API providers créés")
-        
-        # ============================================================
-        # Migration: Vérifier si la clé OpenRouter existe déjà
-        # ============================================================
-        existing_keys = db.session.execute(text("SELECT COUNT(*) FROM api_provider_keys")).scalar()
-        if existing_keys == 0:
-            deepseek_key = os.environ.get('DEEPSEEK_API_KEY')
-            if deepseek_key:
-                logger.info("🔄 Migration: Import de la clé DeepSeek existante...")
-                try:
-                    from api_providers_handlers import add_api_key
-                    from models import ApiProvider
-                    
-                    openrouter_provider = ApiProvider.query.filter_by(name='openrouter').first()
-                    if openrouter_provider:
-                        add_api_key(openrouter_provider.id, deepseek_key, None, expires_days=365)
-                        logger.info("✅ Clé OpenRouter importée depuis DEEPSEEK_API_KEY")
-                except Exception as key_error:
-                    logger.warning(f"⚠️ Impossible d'importer la clé DeepSeek: {key_error}")
-        
-        # ============================================================
-        # MIGRATION: Créer l'utilisateur système pour Explore Hub
-        # ============================================================
-        try:
-            from models import User
-            system_user = User.query.filter_by(username="explore_hub_system", platform="system").first()
+            # Generation Tasks
+            has_generation_tasks = 'generation_tasks' in tables
+            logger.info(f"⏸️ Generation Tasks Table: {'✅' if has_generation_tasks else '❌'}")
+            if has_generation_tasks:
+                count = db.session.execute(text("SELECT COUNT(*) FROM generation_tasks")).scalar()
+                logger.info(f"   📊 {count} tâches de génération existantes")
             
-            if not system_user:
-                logger.info("🔄 Migration: Création de l'utilisateur système pour Explore Hub...")
-                system_user = User(
-                    username="explore_hub_system",
-                    name="Explore Hub System",
-                    email="system@explore.mindusforge.com",
-                    platform="system",
-                    platform_id="system_0",
-                    is_active=True,
-                    created_at=datetime.utcnow(),
-                    last_login=datetime.utcnow()
-                )
-                db.session.add(system_user)
-                db.session.commit()
-                logger.info(f"✅ Utilisateur système Explore Hub créé (ID: {system_user.id})")
-            else:
-                logger.info(f"✅ Utilisateur système Explore Hub déjà existant (ID: {system_user.id})")
+            # Direct Messages
+            has_direct_conversations = 'direct_conversations' in tables
+            has_direct_messages = 'direct_messages' in tables
+            logger.info(f"💬 Direct Conversations: {'✅' if has_direct_conversations else '❌'}")
+            logger.info(f"💬 Direct Messages: {'✅' if has_direct_messages else '❌'}")
+            
+            # Calls
+            has_call_sessions = 'call_sessions' in tables
+            logger.info(f"📞 Call Sessions: {'✅' if has_call_sessions else '❌'}")
+            
+            # Profile
+            has_user_profiles = 'user_profiles' in tables
+            has_user_skills = 'user_skills' in tables
+            has_user_experiences = 'user_experiences' in tables
+            has_user_educations = 'user_educations' in tables
+            has_user_recommendations = 'user_recommendations' in tables
+            has_user_connections = 'user_connections' in tables
+            
+            logger.info(f"👤 User Profiles: {'✅' if has_user_profiles else '❌'}")
+            logger.info(f"📋 User Skills: {'✅' if has_user_skills else '❌'}")
+            logger.info(f"💼 User Experiences: {'✅' if has_user_experiences else '❌'}")
+            logger.info(f"🎓 User Educations: {'✅' if has_user_educations else '❌'}")
+            logger.info(f"⭐ User Recommendations: {'✅' if has_user_recommendations else '❌'}")
+            logger.info(f"🔗 User Connections: {'✅' if has_user_connections else '❌'}")
+            
+            # Licenses
+            has_licenses = 'licenses' in tables
+            logger.info(f"🎟️ Licenses Table: {'✅' if has_licenses else '❌'}")
+            
+            # Jobs
+            has_job_offers = 'job_offers' in tables
+            has_job_applications = 'job_applications' in tables
+            logger.info(f"💼 Job Offers: {'✅' if has_job_offers else '❌'}")
+            logger.info(f"📝 Job Applications: {'✅' if has_job_applications else '❌'}")
+            
+            if has_job_offers:
+                count = db.session.execute(text("SELECT COUNT(*) FROM job_offers")).scalar()
+                logger.info(f"   📊 {count} offres d'emploi existantes")
+            if has_job_applications:
+                count = db.session.execute(text("SELECT COUNT(*) FROM job_applications")).scalar()
+                logger.info(f"   📊 {count} candidatures existantes")
                 
         except Exception as e:
-            logger.warning(f"⚠️ Erreur création utilisateur système: {e}")
+            logger.warning(f"⚠️ Erreur vérification tables: {e}")
+
+        # ============================================================
+        # 🆕🆕🆕 VÉRIFICATION DES NOUVELLES TABLES AI SITE + CV ANALYSIS
+        # ============================================================
+        logger.info("=" * 60)
+        logger.info("🆕 VÉRIFICATION DES TABLES AI SITE GENERATOR + CV ANALYSIS")
+        logger.info("=" * 60)
         
-        # ============================================================
-        # CONFIGURATION ADMIN INITIAL: Définir un premier admin via variable d'environnement
-        # ============================================================
         try:
-            admin_email = os.environ.get('ADMIN_EMAIL')
-            if admin_email:
-                from models import User
-                admin_user = User.query.filter_by(email=admin_email).first()
-                if admin_user and not admin_user.is_admin:
-                    admin_user.is_admin = True
-                    db.session.commit()
-                    logger.info(f"👑 Utilisateur {admin_email} promu admin")
-                elif admin_user:
-                    logger.info(f"👑 Utilisateur {admin_email} est déjà admin")
+            inspector = inspect(db.engine)
+            tables = inspector.get_table_names()
+            
+            # Table credit_packs
+            has_credit_packs = 'credit_packs' in tables
+            logger.info(f"💳 Credit Packs Table: {'✅' if has_credit_packs else '❌'}")
+            if has_credit_packs:
+                count = db.session.execute(text("SELECT COUNT(*) FROM credit_packs")).scalar()
+                logger.info(f"   📊 {count} packs de crédits existants")
+            
+            # Table job_site_templates
+            has_site_templates = 'job_site_templates' in tables
+            logger.info(f"🎨 Job Site Templates: {'✅' if has_site_templates else '❌'}")
+            if has_site_templates:
+                count = db.session.execute(text("SELECT COUNT(*) FROM job_site_templates")).scalar()
+                logger.info(f"   📊 {count} templates AI générés")
+            
+            # Table job_site_presets
+            has_site_presets = 'job_site_presets' in tables
+            logger.info(f"📦 Job Site Presets: {'✅' if has_site_presets else '❌'}")
+            if has_site_presets:
+                count = db.session.execute(text("SELECT COUNT(*) FROM job_site_presets")).scalar()
+                free_count = db.session.execute(text("SELECT COUNT(*) FROM job_site_presets WHERE is_free = TRUE")).scalar()
+                logger.info(f"   📊 {count} presets ({free_count} gratuits)")
+            
+            # Table job_application_files
+            has_app_files = 'job_application_files' in tables
+            logger.info(f"📄 Job Application Files: {'✅' if has_app_files else '❌'}")
+            if has_app_files:
+                count = db.session.execute(text("SELECT COUNT(*) FROM job_application_files")).scalar()
+                logger.info(f"   📊 {count} fichiers de candidature uploadés")
+            
+            # ============================================================
+            # VÉRIFICATION DES 13 NOUVEAUX CHAMPS DE SUBSCRIPTION
+            # ============================================================
+            logger.info("-" * 60)
+            logger.info("🔍 VÉRIFICATION DES QUOTAS AI SUR SUBSCRIPTIONS")
+            logger.info("-" * 60)
+            
+            if 'subscriptions' in tables:
+                columns = [col['name'] for col in inspector.get_columns('subscriptions')]
+                
+                # Champs AI Site
+                ai_site_fields = [
+                    'ai_site_generations_monthly',
+                    'ai_site_generations_used',
+                    'ai_site_generations_reset_at',
+                    'ai_site_generations_lifetime',
+                    'ai_site_generations_bonus'
+                ]
+                missing_ai_site = [f for f in ai_site_fields if f not in columns]
+                if not missing_ai_site:
+                    logger.info(f"   ✅ AI Site Quotas (5/5 champs): OK")
                 else:
-                    logger.warning(f"⚠️ ADMIN_EMAIL '{admin_email}' ne correspond à aucun utilisateur existant")
-            else:
-                logger.info("ℹ️ ADMIN_EMAIL non défini - Aucun utilisateur promu admin automatiquement")
-        except Exception as admin_setup_error:
-            logger.warning(f"⚠️ Erreur configuration admin initiale: {admin_setup_error}")
-        
-        # Afficher les tables existantes
-        inspector = inspect(db.engine)
-        tables = inspector.get_table_names()
-        logger.info(f"📋 Tables existantes: {tables}")
-        
-        # Vérifications des tables importantes
-        important_tables = [
-            'subscriptions', 'shared_repositories', 'forge_tasks', 
-            'chat_sessions', 'chat_messages', 'user_personal_tokens', 
-            'vip_codes', 'authorized_admins', 'api_providers', 
-            'api_provider_keys', 'model_fallback_chain', 'api_usage_logs',
-            'generation_tasks',
-            'direct_conversations', 'direct_messages',
-            'call_sessions',
-            'user_profiles', 'user_skills', 'user_experiences',
-            'user_educations', 'user_recommendations', 'user_connections',
-            'licenses',
-            'job_offers',
-            'job_applications'
-        ]
-        
-        for table in important_tables:
-            if table in tables:
-                logger.info(f"✅ Table '{table}' créée")
-            else:
-                logger.warning(f"⚠️ Table '{table}' non trouvée")
-        
-        # ============================================================
-        # MIGRATION: Créer la table notifications
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            tables = inspector.get_table_names()
-            
-            if 'notifications' not in tables:
-                logger.info("🔄 Migration: Création de la table 'notifications'...")
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS notifications (
-                        id SERIAL PRIMARY KEY,
-                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        type VARCHAR(50) NOT NULL,
-                        title VARCHAR(255) NOT NULL,
-                        message TEXT NOT NULL,
-                        link VARCHAR(500),
-                        extra_data JSONB DEFAULT '{}',
-                        is_read BOOLEAN DEFAULT FALSE,
-                        created_at TIMESTAMP DEFAULT NOW(),
-                        read_at TIMESTAMP
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id);
-                    CREATE INDEX IF NOT EXISTS idx_notif_user_read ON notifications(user_id, is_read);
-                    CREATE INDEX IF NOT EXISTS idx_notif_created ON notifications(created_at);
-                    CREATE INDEX IF NOT EXISTS idx_notif_type ON notifications(type);
-                """))
-                db.session.commit()
-                logger.info("✅ Table 'notifications' créée avec succès")
-            else:
-                logger.info("✅ Table 'notifications' déjà présente")
+                    logger.warning(f"   ❌ AI Site Quotas - Manquants: {missing_ai_site}")
                 
-        except Exception as migrate_error:
-            logger.info(f"ℹ️ Migration notifications non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # ⭐🆕🆕🆕🆕🆕 NOUVELLE MIGRATION: Créer la table licenses (AppSumo / Trial)
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            tables = inspector.get_table_names()
-            
-            if 'licenses' not in tables:
-                logger.info("🔄 Migration: Création de la table 'licenses'...")
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS licenses (
-                        id SERIAL PRIMARY KEY,
-                        code VARCHAR(50) UNIQUE NOT NULL,
-                        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-                        status VARCHAR(20) DEFAULT 'unused',
-                        assigned_plan VARCHAR(50),
-                        created_at TIMESTAMP DEFAULT NOW(),
-                        used_at TIMESTAMP
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_license_code ON licenses(code);
-                    CREATE INDEX IF NOT EXISTS idx_license_user ON licenses(user_id);
-                    CREATE INDEX IF NOT EXISTS idx_license_status ON licenses(status);
-                    CREATE INDEX IF NOT EXISTS idx_license_created ON licenses(created_at);
-                """))
-                db.session.commit()
-                logger.info("✅ Table 'licenses' créée avec succès")
-            else:
-                logger.info("✅ Table 'licenses' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.warning(f"⚠️ Migration licenses non nécessaire: {migrate_error}")
-            import traceback
-            traceback.print_exc()
-        
-        # ============================================================
-        # ⭐🆕 NOUVELLE MIGRATION: Créer la table generation_tasks
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            tables = inspector.get_table_names()
-            
-            if 'generation_tasks' not in tables:
-                logger.info("🔄 Migration: Création de la table 'generation_tasks'...")
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS generation_tasks (
-                        id SERIAL PRIMARY KEY,
-                        task_uuid VARCHAR(36) UNIQUE NOT NULL,
-                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        conversation_id VARCHAR(255) NOT NULL,
-                        prompt TEXT NOT NULL,
-                        generated_text TEXT,
-                        chunk_index INTEGER NOT NULL DEFAULT 0,
-                        total_chunks INTEGER,
-                        chunk_size_tokens INTEGER NOT NULL DEFAULT 1000,
-                        model_used VARCHAR(100),
-                        generation_level VARCHAR(20) DEFAULT 'fast',
-                        temperature FLOAT DEFAULT 0.7,
-                        max_tokens_total INTEGER,
-                        status VARCHAR(50) NOT NULL DEFAULT 'pending',
-                        error_message TEXT,
-                        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-                        updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-                        started_at TIMESTAMP,
-                        paused_at TIMESTAMP,
-                        completed_at TIMESTAMP
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_generation_user ON generation_tasks(user_id);
-                    CREATE INDEX IF NOT EXISTS idx_generation_conversation ON generation_tasks(conversation_id);
-                    CREATE INDEX IF NOT EXISTS idx_generation_status ON generation_tasks(status);
-                """))
-                db.session.commit()
-                logger.info("✅ Table 'generation_tasks' créée avec succès")
-            else:
-                logger.info("✅ Table 'generation_tasks' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.warning(f"⚠️ Migration generation_tasks non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # ⭐🆕 NOUVELLE MIGRATION: Créer les tables de messagerie directe
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            tables = inspector.get_table_names()
-            
-            if 'direct_conversations' not in tables:
-                logger.info("🔄 Migration: Création de la table 'direct_conversations'...")
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS direct_conversations (
-                        id SERIAL PRIMARY KEY,
-                        conversation_uuid VARCHAR(36) UNIQUE NOT NULL,
-                        participant1_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        participant2_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        last_message_preview VARCHAR(255),
-                        last_message_at TIMESTAMP,
-                        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-                        updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-                        participant1_last_read_at TIMESTAMP,
-                        participant2_last_read_at TIMESTAMP,
-                        participant1_deleted BOOLEAN DEFAULT FALSE,
-                        participant2_deleted BOOLEAN DEFAULT FALSE
-                    );
-                    CREATE UNIQUE INDEX IF NOT EXISTS idx_dm_conversation_participants ON direct_conversations(participant1_id, participant2_id);
-                    CREATE INDEX IF NOT EXISTS idx_dm_conversation_updated ON direct_conversations(updated_at);
-                """))
-                db.session.commit()
-                logger.info("✅ Table 'direct_conversations' créée avec succès")
-            else:
-                logger.info("✅ Table 'direct_conversations' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.warning(f"⚠️ Migration direct_conversations non nécessaire: {migrate_error}")
-        
-        try:
-            inspector = inspect(db.engine)
-            tables = inspector.get_table_names()
-            
-            if 'direct_messages' not in tables:
-                logger.info("🔄 Migration: Création de la table 'direct_messages'...")
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS direct_messages (
-                        id SERIAL PRIMARY KEY,
-                        conversation_id INTEGER NOT NULL REFERENCES direct_conversations(id) ON DELETE CASCADE,
-                        sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        content TEXT NOT NULL,
-                        created_at TIMESTAMP NOT NULL DEFAULT NOW()
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_dm_conversation ON direct_messages(conversation_id);
-                    CREATE INDEX IF NOT EXISTS idx_dm_sender ON direct_messages(sender_id);
-                    CREATE INDEX IF NOT EXISTS idx_dm_created ON direct_messages(created_at);
-                """))
-                db.session.commit()
-                logger.info("✅ Table 'direct_messages' créée avec succès")
-            else:
-                logger.info("✅ Table 'direct_messages' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.warning(f"⚠️ Migration direct_messages non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # 🆕🆕🆕 NOUVELLE MIGRATION: Créer la table call_sessions
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            tables = inspector.get_table_names()
-            
-            if 'call_sessions' not in tables:
-                logger.info("🔄 Migration: Création de la table 'call_sessions'...")
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS call_sessions (
-                        id SERIAL PRIMARY KEY,
-                        session_uuid VARCHAR(36) UNIQUE NOT NULL,
-                        caller_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        callee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        status VARCHAR(20) DEFAULT 'ringing',
-                        call_type VARCHAR(20) DEFAULT 'video',
-                        room_name VARCHAR(255),
-                        started_at TIMESTAMP,
-                        ended_at TIMESTAMP,
-                        duration_seconds INTEGER DEFAULT 0,
-                        created_at TIMESTAMP DEFAULT NOW(),
-                        updated_at TIMESTAMP DEFAULT NOW()
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_call_session_uuid ON call_sessions(session_uuid);
-                    CREATE INDEX IF NOT EXISTS idx_call_caller ON call_sessions(caller_id);
-                    CREATE INDEX IF NOT EXISTS idx_call_callee ON call_sessions(callee_id);
-                    CREATE INDEX IF NOT EXISTS idx_call_status ON call_sessions(status);
-                    CREATE INDEX IF NOT EXISTS idx_call_created ON call_sessions(created_at);
-                """))
-                db.session.commit()
-                logger.info("✅ Table 'call_sessions' créée avec succès")
-            else:
-                logger.info("✅ Table 'call_sessions' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.warning(f"⚠️ Migration call_sessions non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # 🆕🆕🆕🆕 NOUVELLE MIGRATION: Ajouter les colonnes manquantes à user_profiles
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            if 'user_profiles' in inspector.get_table_names():
-                columns = inspector.get_columns('user_profiles')
-                column_names = [col['name'] for col in columns]
-                
-                # Liste des colonnes à ajouter
-                new_columns = {
-                    'show_email': 'BOOLEAN DEFAULT FALSE',
-                    'show_phone': 'BOOLEAN DEFAULT FALSE',
-                    'show_status': 'BOOLEAN DEFAULT TRUE',
-                    'notify_profile_views': 'BOOLEAN DEFAULT FALSE',
-                    'notify_connections': 'BOOLEAN DEFAULT TRUE',
-                    'notify_messages': 'BOOLEAN DEFAULT TRUE',
-                    'notify_recommendations': 'BOOLEAN DEFAULT FALSE',
-                    'connection_privacy': "VARCHAR(50) DEFAULT 'everyone'",
-                    'allow_suggestions': 'BOOLEAN DEFAULT TRUE'
-                }
-                
-                for col_name, col_type in new_columns.items():
-                    if col_name not in column_names:
-                        logger.info(f"🔄 Migration: Ajout de la colonne '{col_name}' à user_profiles...")
-                        db.session.execute(text(f"ALTER TABLE user_profiles ADD COLUMN {col_name} {col_type};"))
-                        db.session.commit()
-                        logger.info(f"✅ Colonne '{col_name}' ajoutée avec succès")
-                    else:
-                        logger.info(f"✅ Colonne '{col_name}' déjà présente")
-                        
-        except Exception as migrate_error:
-            logger.info(f"ℹ️ Migration colonnes user_profiles non nécessaire: {migrate_error}")
-        
-        # ============================================================
-        # ⭐ NOUVELLE MIGRATION: Mettre à jour les crédits des utilisateurs existants
-        # ============================================================
-        try:
-            inspector = inspect(db.engine)
-            if 'subscriptions' in inspector.get_table_names():
-                result = db.session.execute(text("""
-                    UPDATE subscriptions 
-                    SET forge_credits = 10, updated_at = NOW() 
-                    WHERE plan_type = 'free_tier' AND forge_credits = 1
-                """))
-                db.session.commit()
-                
-                if result.rowcount > 0:
-                    logger.info(f"✅ {result.rowcount} utilisateurs existants mis à jour avec 10 crédits")
+                # Champs CV Analysis
+                cv_fields = [
+                    'cv_analysis_monthly',
+                    'cv_analysis_used',
+                    'cv_analysis_reset_at',
+                    'cv_analysis_lifetime',
+                    'cv_analysis_bonus'
+                ]
+                missing_cv = [f for f in cv_fields if f not in columns]
+                if not missing_cv:
+                    logger.info(f"   ✅ CV Analysis Quotas (5/5 champs): OK")
                 else:
-                    logger.info("ℹ️ Aucun utilisateur à mettre à jour (déjà à 10 crédits ou plus)")
-            else:
-                logger.info("ℹ️ Table subscriptions non trouvée - Migration crédits ignorée")
+                    logger.warning(f"   ❌ CV Analysis Quotas - Manquants: {missing_cv}")
                 
+                # Champs Options
+                feature_fields = [
+                    'remove_watermark',
+                    'custom_domain_allowed',
+                    'premium_templates_access'
+                ]
+                missing_features = [f for f in feature_fields if f not in columns]
+                if not missing_features:
+                    logger.info(f"   ✅ Feature Flags (3/3 champs): OK")
+                else:
+                    logger.warning(f"   ❌ Feature Flags - Manquants: {missing_features}")
+            
+            # ============================================================
+            # VÉRIFICATION DES 11 NOUVEAUX CHAMPS DE JOB_OFFERS
+            # ============================================================
+            logger.info("-" * 60)
+            logger.info("🔍 VÉRIFICATION DES CHAMPS AI SUR JOB_OFFERS")
+            logger.info("-" * 60)
+            
+            if 'job_offers' in tables:
+                columns = [col['name'] for col in inspector.get_columns('job_offers')]
+                
+                # Champs AI Site
+                job_ai_site = ['ai_site_template_id', 'ai_site_enabled', 'ai_site_preset']
+                missing_job_ai = [f for f in job_ai_site if f not in columns]
+                if not missing_job_ai:
+                    logger.info(f"   ✅ AI Site Fields (3/3): OK")
+                else:
+                    logger.warning(f"   ❌ AI Site Fields - Manquants: {missing_job_ai}")
+                
+                # Champs Formulaire
+                job_form = [
+                    'require_cv', 'require_cover_letter', 'require_portfolio',
+                    'require_linkedin', 'require_github',
+                    'custom_questions', 'accepted_file_types', 'max_file_size_mb'
+                ]
+                missing_job_form = [f for f in job_form if f not in columns]
+                if not missing_job_form:
+                    logger.info(f"   ✅ Application Form Fields (8/8): OK")
+                else:
+                    logger.warning(f"   ❌ Application Form Fields - Manquants: {missing_job_form}")
+            
+            logger.info("=" * 60)
+            logger.info("✅ VÉRIFICATION AI SITE + CV ANALYSIS TERMINÉE")
+            logger.info("=" * 60)
+            
         except Exception as e:
-            logger.warning(f"⚠️ Erreur lors de la migration des crédits: {e}")
-            db.session.rollback()
-        
-        # ============================================================
-        # 🆕🆕🆕🆕🆕🆕 NOUVELLES MIGRATIONS: Tables pour les offres d'emploi
-        # ============================================================
-        logger.info("=" * 60)
-        logger.info("💼 MIGRATION DES TABLES D'OFFRES D'EMPLOI")
-        logger.info("=" * 60)
-        
-        # Migration: Créer la table job_offers (avec colonnes admin)
-        try:
-            inspector = inspect(db.engine)
-            tables = inspector.get_table_names()
-            
-            if 'job_offers' not in tables:
-                logger.info("🔄 Migration: Création de la table 'job_offers'...")
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS job_offers (
-                        id SERIAL PRIMARY KEY,
-                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        title VARCHAR(255) NOT NULL,
-                        company_name VARCHAR(255) NOT NULL,
-                        company_logo_url TEXT,
-                        location VARCHAR(255) NOT NULL,
-                        work_model VARCHAR(50) NOT NULL DEFAULT 'On-site',
-                        job_type VARCHAR(50) NOT NULL DEFAULT 'Full-time',
-                        description TEXT NOT NULL,
-                        responsibilities JSONB,
-                        requirements JSONB,
-                        benefits JSONB,
-                        salary_min NUMERIC(10,2),
-                        salary_max NUMERIC(10,2),
-                        salary_currency VARCHAR(10) DEFAULT 'USD',
-                        salary_visible BOOLEAN DEFAULT TRUE,
-                        is_active BOOLEAN DEFAULT TRUE,
-                        is_premium BOOLEAN DEFAULT FALSE,
-                        views_count INTEGER DEFAULT 0,
-                        applications_count INTEGER DEFAULT 0,
-                        admin_status VARCHAR(20) DEFAULT 'pending',
-                        validation_notes TEXT,
-                        validated_at TIMESTAMP,
-                        validated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-                        created_at TIMESTAMP DEFAULT NOW(),
-                        updated_at TIMESTAMP DEFAULT NOW(),
-                        expiry_date TIMESTAMP
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_job_title ON job_offers(title);
-                    CREATE INDEX IF NOT EXISTS idx_job_location ON job_offers(location);
-                    CREATE INDEX IF NOT EXISTS idx_job_company ON job_offers(company_name);
-                    CREATE INDEX IF NOT EXISTS idx_job_is_active ON job_offers(is_active);
-                    CREATE INDEX IF NOT EXISTS idx_job_created_at ON job_offers(created_at);
-                    CREATE INDEX IF NOT EXISTS idx_job_user ON job_offers(user_id);
-                    CREATE INDEX IF NOT EXISTS idx_job_admin_status ON job_offers(admin_status);
-                """))
-                db.session.commit()
-                logger.info("✅ Table 'job_offers' créée avec succès (avec colonnes admin)")
-            else:
-                logger.info("✅ Table 'job_offers' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.error(f"❌ Erreur migration job_offers: {migrate_error}")
+            logger.warning(f"⚠️ Erreur vérification tables AI Site: {e}")
             import traceback
             traceback.print_exc()
-        
-        # Migration: Créer la table job_applications
-        try:
-            inspector = inspect(db.engine)
-            tables = inspector.get_table_names()
-            
-            if 'job_applications' not in tables:
-                logger.info("🔄 Migration: Création de la table 'job_applications'...")
-                db.session.execute(text("""
-                    CREATE TABLE IF NOT EXISTS job_applications (
-                        id SERIAL PRIMARY KEY,
-                        job_offer_id INTEGER NOT NULL REFERENCES job_offers(id) ON DELETE CASCADE,
-                        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                        cover_letter TEXT,
-                        status VARCHAR(50) DEFAULT 'pending',
-                        recruiter_notes TEXT,
-                        applied_at TIMESTAMP DEFAULT NOW(),
-                        updated_at TIMESTAMP DEFAULT NOW(),
-                        UNIQUE(user_id, job_offer_id)
-                    );
-                    CREATE INDEX IF NOT EXISTS idx_application_job ON job_applications(job_offer_id);
-                    CREATE INDEX IF NOT EXISTS idx_application_user ON job_applications(user_id);
-                    CREATE INDEX IF NOT EXISTS idx_application_status ON job_applications(status);
-                    CREATE INDEX IF NOT EXISTS idx_application_applied_at ON job_applications(applied_at);
-                """))
-                db.session.commit()
-                logger.info("✅ Table 'job_applications' créée avec succès")
-            else:
-                logger.info("✅ Table 'job_applications' déjà présente")
-                
-        except Exception as migrate_error:
-            logger.error(f"❌ Erreur migration job_applications: {migrate_error}")
-            import traceback
-            traceback.print_exc()
-        
-        logger.info("=" * 60)
-        logger.info("✅ MIGRATIONS DES OFFRES D'EMPLOI TERMINÉES")
-        logger.info("=" * 60)
         
         # ============================================================
         # CHARGEMENT AUTOMATIQUE DES DÉPÔTS OFFICIELS AU DÉMARRAGE
@@ -1418,96 +711,78 @@ logger.info(f"💼 Job Offers: {'✅' if 'job_offers' in db.metadata.tables else
 logger.info(f"📝 Job Applications: {'✅' if 'job_applications' in db.metadata.tables else '❌'}")
 
 # ============================================================
-# VÉRIFICATION DE LA COLONNE preferred_generation_level
+# 🆕🆕🆕 NOUVELLES VÉRIFICATIONS AI SITE + CV ANALYSIS
 # ============================================================
-with app.app_context():
-    try:
-        inspector = inspect(db.engine)
-        columns = inspector.get_columns('users')
-        column_names = [col['name'] for col in columns]
-        has_gen_level = 'preferred_generation_level' in column_names
-        logger.info(f"🎯 Generation Level: {'✅' if has_gen_level else '❌'}")
-    except Exception as e:
-        logger.info(f"🎯 Generation Level: ❌ (non vérifié)")
-        logger.warning(f"⚠️ Erreur vérification colonne generation_level: {e}")
+logger.info("=" * 80)
+logger.info("🆕 MINDUS FORGE — AI JOB SITE GENERATOR (Phase 1)")
+logger.info("=" * 80)
+logger.info(f"💳 Credit Packs Table: {'✅' if 'credit_packs' in db.metadata.tables else '❌'}")
+logger.info(f"🎨 Job Site Templates: {'✅' if 'job_site_templates' in db.metadata.tables else '❌'}")
+logger.info(f"📦 Job Site Presets: {'✅' if 'job_site_presets' in db.metadata.tables else '❌'}")
+logger.info(f"📄 Job Application Files: {'✅' if 'job_application_files' in db.metadata.tables else '❌'}")
+
+# Vérification des 13 nouveaux champs de subscriptions
+try:
+    if 'subscriptions' in db.metadata.tables:
+        sub_columns = db.metadata.tables['subscriptions'].columns
+        ai_site_ready = all(f in sub_columns for f in [
+            'ai_site_generations_monthly', 'ai_site_generations_used',
+            'ai_site_generations_reset_at', 'ai_site_generations_lifetime',
+            'ai_site_generations_bonus'
+        ])
+        cv_analysis_ready = all(f in sub_columns for f in [
+            'cv_analysis_monthly', 'cv_analysis_used',
+            'cv_analysis_reset_at', 'cv_analysis_lifetime', 'cv_analysis_bonus'
+        ])
+        features_ready = all(f in sub_columns for f in [
+            'remove_watermark', 'custom_domain_allowed', 'premium_templates_access'
+        ])
+        logger.info(f"📊 AI Site Quotas (Subscription): {'✅ 5/5 champs' if ai_site_ready else '❌ incomplet'}")
+        logger.info(f"📊 CV Analysis Quotas (Subscription): {'✅ 5/5 champs' if cv_analysis_ready else '❌ incomplet'}")
+        logger.info(f"📊 Feature Flags (Subscription): {'✅ 3/3 champs' if features_ready else '❌ incomplet'}")
+    else:
+        logger.warning("⚠️ Table subscriptions non trouvée dans metadata")
+except Exception as e:
+    logger.warning(f"⚠️ Erreur vérification quotas subscription: {e}")
+
+# Vérification des 11 nouveaux champs de job_offers
+try:
+    if 'job_offers' in db.metadata.tables:
+        job_columns = db.metadata.tables['job_offers'].columns
+        job_ai_site_ready = all(f in job_columns for f in [
+            'ai_site_template_id', 'ai_site_enabled', 'ai_site_preset'
+        ])
+        job_form_ready = all(f in job_columns for f in [
+            'require_cv', 'require_cover_letter', 'require_portfolio',
+            'require_linkedin', 'require_github',
+            'custom_questions', 'accepted_file_types', 'max_file_size_mb'
+        ])
+        logger.info(f"📊 AI Site Fields (JobOffer): {'✅ 3/3 champs' if job_ai_site_ready else '❌ incomplet'}")
+        logger.info(f"📊 Application Form Fields (JobOffer): {'✅ 8/8 champs' if job_form_ready else '❌ incomplet'}")
+    else:
+        logger.warning("⚠️ Table job_offers non trouvée dans metadata")
+except Exception as e:
+    logger.warning(f"⚠️ Erreur vérification champs job_offers: {e}")
+
+logger.info("=" * 80)
 
 # ============================================================
-# VÉRIFICATION DE LA COLONNE assigned_email DANS vip_codes
+# VÉRIFICATION DES TABLES AU DÉMARRAGE (post-init)
 # ============================================================
 with app.app_context():
     try:
         inspector = inspect(db.engine)
         tables = inspector.get_table_names()
-        if 'vip_codes' in tables:
-            columns = inspector.get_columns('vip_codes')
-            column_names = [col['name'] for col in columns]
-            has_assigned_email = 'assigned_email' in column_names
-            logger.info(f"📧 Assigned Email VIP: {'✅' if has_assigned_email else '❌'}")
-        else:
-            logger.info("📧 Assigned Email VIP: ❌ (table vip_codes non trouvée)")
+        
+        # Compter les presets pour confirmer le seed
+        if 'job_site_presets' in tables:
+            preset_count = db.session.execute(
+                text("SELECT COUNT(*) FROM job_site_presets")
+            ).scalar()
+            logger.info(f"📦 Presets officiels en DB: {preset_count}")
+        
     except Exception as e:
-        logger.info(f"📧 Assigned Email VIP: ❌ (non vérifié)")
-        logger.warning(f"⚠️ Erreur vérification colonne assigned_email: {e}")
-
-# ============================================================
-# VÉRIFICATION DES TABLES
-# ============================================================
-with app.app_context():
-    try:
-        inspector = inspect(db.engine)
-        tables = inspector.get_table_names()
-        
-        # Generation Tasks
-        has_generation_tasks = 'generation_tasks' in tables
-        logger.info(f"⏸️ Generation Tasks Table: {'✅' if has_generation_tasks else '❌'}")
-        if has_generation_tasks:
-            count = db.session.execute(text("SELECT COUNT(*) FROM generation_tasks")).scalar()
-            logger.info(f"   📊 {count} tâches de génération existantes")
-        
-        # Direct Messages
-        has_direct_conversations = 'direct_conversations' in tables
-        has_direct_messages = 'direct_messages' in tables
-        logger.info(f"💬 Direct Conversations: {'✅' if has_direct_conversations else '❌'}")
-        logger.info(f"💬 Direct Messages: {'✅' if has_direct_messages else '❌'}")
-        
-        # Calls
-        has_call_sessions = 'call_sessions' in tables
-        logger.info(f"📞 Call Sessions: {'✅' if has_call_sessions else '❌'}")
-        
-        # Profile
-        has_user_profiles = 'user_profiles' in tables
-        has_user_skills = 'user_skills' in tables
-        has_user_experiences = 'user_experiences' in tables
-        has_user_educations = 'user_educations' in tables
-        has_user_recommendations = 'user_recommendations' in tables
-        has_user_connections = 'user_connections' in tables
-        
-        logger.info(f"👤 User Profiles: {'✅' if has_user_profiles else '❌'}")
-        logger.info(f"📋 User Skills: {'✅' if has_user_skills else '❌'}")
-        logger.info(f"💼 User Experiences: {'✅' if has_user_experiences else '❌'}")
-        logger.info(f"🎓 User Educations: {'✅' if has_user_educations else '❌'}")
-        logger.info(f"⭐ User Recommendations: {'✅' if has_user_recommendations else '❌'}")
-        logger.info(f"🔗 User Connections: {'✅' if has_user_connections else '❌'}")
-        
-        # Licenses
-        has_licenses = 'licenses' in tables
-        logger.info(f"🎟️ Licenses Table: {'✅' if has_licenses else '❌'}")
-        
-        # Jobs
-        has_job_offers = 'job_offers' in tables
-        has_job_applications = 'job_applications' in tables
-        logger.info(f"💼 Job Offers: {'✅' if has_job_offers else '❌'}")
-        logger.info(f"📝 Job Applications: {'✅' if has_job_applications else '❌'}")
-        
-        if has_job_offers:
-            count = db.session.execute(text("SELECT COUNT(*) FROM job_offers")).scalar()
-            logger.info(f"   📊 {count} offres d'emploi existantes")
-        if has_job_applications:
-            count = db.session.execute(text("SELECT COUNT(*) FROM job_applications")).scalar()
-            logger.info(f"   📊 {count} candidatures existantes")
-            
-    except Exception as e:
-        logger.warning(f"⚠️ Erreur vérification tables: {e}")
+        logger.warning(f"⚠️ Erreur vérification finale: {e}")
 
 # ============================================================
 # MESSAGE FINAL
@@ -1525,94 +800,23 @@ logger.info("   - Dashboard recruteur avec statistiques")
 logger.info("   - Dashboard candidat avec suivi des candidatures")
 logger.info("   - Offres premium (admin)")
 logger.info("   - Analytics global (admin)")
+logger.info("")
+logger.info("🆕 AI JOB SITE GENERATOR (Phase 1 - Migration DB terminée)")
+logger.info("   - Quotas AI Site: 5 champs sur subscriptions")
+logger.info("   - Quotas CV Analysis: 5 champs sur subscriptions")
+logger.info("   - Feature Flags: 3 champs sur subscriptions")
+logger.info("   - Table credit_packs: packs de crédits one-shot")
+logger.info("   - Table job_site_templates: mini-sites générés par IA")
+logger.info("   - Table job_site_presets: 5 presets officiels seedés")
+logger.info("   - Table job_application_files: upload CV + analyse IA")
+logger.info("   - JobOffer: 11 nouveaux champs (AI Site + Formulaire)")
+logger.info("   - JobApplication: 3 nouveaux champs (custom answers + AI score)")
 logger.info("=" * 80)
 logger.info("🔍 LOGGING ACTIF EN MODE DEBUG")
 logger.info("   - Toutes les requêtes SQL sont affichées")
 logger.info("   - Tous les appels API sont loggés")
 logger.info("   - Les erreurs sont affichées avec traceback complet")
 logger.info("=" * 80)
-logger.info(f"🖼️ Job Media (mini-site): {'✅' if 'job_media' in db.metadata.tables else '❌'}")
-logger.info(f"🎨 Job Branding columns: {'✅' if 'brand_color' in db.metadata.tables.get('job_offers', {}).columns else '❌'}")
 
-# ============================================================
-# 🆕🆕🆕 NOUVELLE MIGRATION: Créer la table job_media
-# ============================================================
-try:
-    inspector = inspect(db.engine)
-    tables = inspector.get_table_names()
-    
-    if 'job_media' not in tables:
-        logger.info("🔄 Migration: Création de la table 'job_media'...")
-        db.session.execute(text("""
-            CREATE TABLE IF NOT EXISTS job_media (
-                id SERIAL PRIMARY KEY,
-                job_offer_id INTEGER NOT NULL REFERENCES job_offers(id) ON DELETE CASCADE,
-                media_type VARCHAR(50) NOT NULL,
-                image_data BYTEA,
-                image_mime_type VARCHAR(50),
-                external_url TEXT,
-                caption VARCHAR(255),
-                alt_text VARCHAR(255),
-                display_order INTEGER DEFAULT 0,
-                video_url TEXT,
-                video_thumbnail_url TEXT,
-                file_size INTEGER,
-                created_at TIMESTAMP DEFAULT NOW()
-            );
-            CREATE INDEX IF NOT EXISTS idx_job_media_job ON job_media(job_offer_id);
-            CREATE INDEX IF NOT EXISTS idx_job_media_type ON job_media(media_type);
-            CREATE INDEX IF NOT EXISTS idx_job_media_order ON job_media(display_order);
-        """))
-        db.session.commit()
-        logger.info("✅ Table 'job_media' créée avec succès")
-    else:
-        logger.info("✅ Table 'job_media' déjà présente")
-        
-except Exception as migrate_error:
-    logger.error(f"❌ Erreur migration job_media: {migrate_error}")
-    import traceback
-    traceback.print_exc()
-
-# ============================================================
-# 🆕🆕🆕 NOUVELLE MIGRATION: Ajouter les colonnes branding à job_offers
-# ============================================================
-try:
-    inspector = inspect(db.engine)
-    if 'job_offers' in inspector.get_table_names():
-        columns = [col['name'] for col in inspector.get_columns('job_offers')]
-        
-        branding_columns = {
-            'brand_color': "VARCHAR(20) DEFAULT '#0a66c2'",
-            'brand_secondary_color': "VARCHAR(20) DEFAULT '#f3f4f6'",
-            'company_tagline': "VARCHAR(255)",
-            'company_website': "VARCHAR(255)",
-            'company_size': "VARCHAR(50)",
-            'company_founded': "INTEGER",
-            'company_industry': "VARCHAR(100)",
-            'about_company': "TEXT",
-            'team_members': "JSONB",
-            'culture_values': "JSONB",
-            'faq': "JSONB",
-            'video_url': "TEXT",
-            'show_company_info': "BOOLEAN DEFAULT TRUE",
-            'show_team': "BOOLEAN DEFAULT FALSE",
-            'show_gallery': "BOOLEAN DEFAULT FALSE",
-            'show_video': "BOOLEAN DEFAULT FALSE",
-            'show_faq': "BOOLEAN DEFAULT FALSE",
-            'custom_css': "TEXT"
-        }
-        
-        for col_name, col_type in branding_columns.items():
-            if col_name not in columns:
-                logger.info(f"🔄 Migration: Ajout de la colonne '{col_name}' à job_offers...")
-                db.session.execute(text(f"ALTER TABLE job_offers ADD COLUMN {col_name} {col_type};"))
-                db.session.commit()
-                logger.info(f"✅ Colonne '{col_name}' ajoutée")
-                
-except Exception as migrate_error:
-    logger.error(f"❌ Erreur migration branding job_offers: {migrate_error}")
-    import traceback
-    traceback.print_exc()
-    
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=False)
