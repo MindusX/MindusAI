@@ -7,8 +7,9 @@ Version complète avec support :
 - Vérification stricte de l'email assigné à un code
 - Messages d'erreur génériques (ne révèlent pas l'email)
 - Notification de sécurité lors d'une tentative non autorisée
-🆕 AJOUT: Routes pour la validation des licences (AppSumo / Trial)
-🆕 AJOUT: Gestion des licences utilisateur
+AJOUT: Routes pour la validation des licences (AppSumo / Trial)
+AJOUT: Gestion des licences utilisateur
+PHASE 3 : INTÉGRATION AVEC LES QUOTAS AI SITE + CV ANALYSIS
 """
 
 from flask import Blueprint, request, jsonify, session, current_app
@@ -24,7 +25,7 @@ from handlers import login_required
 from notification_handlers import create_vip_security_notification
 
 # ============================================================
-# 🆕 IMPORT DES HANDLERS DE LICENCES
+# IMPORT DES HANDLERS DE LICENCES
 # ============================================================
 from license_handlers import (
     validate_license_for_user,
@@ -32,6 +33,11 @@ from license_handlers import (
     get_licenses_by_user,
     get_license_by_code
 )
+
+# ============================================================
+# PHASE 3 : IMPORT DE LA FONCTION D'APPLICATION DES QUOTAS
+# ============================================================
+from payments_handlers import _apply_plan_quotas
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +78,6 @@ def get_client_ip() -> str:
     Récupère l'adresse IP du client depuis la requête.
     """
     try:
-        # Vérifier les en-têtes proxy
         if request.headers.get('X-Forwarded-For'):
             ip = request.headers.get('X-Forwarded-For').split(',')[0].strip()
         elif request.headers.get('X-Real-IP'):
@@ -89,18 +94,6 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
     Vérifie si un code VIP existe dans la table vip_codes.
     Vérifie également l'assignation à un email spécifique.
     Envoie une notification de sécurité si un utilisateur non autorisé tente d'utiliser le code.
-    
-    Args:
-        code: Le code VIP à vérifier
-        user_email: Email de l'utilisateur connecté (pour vérifier l'assignation)
-    
-    Returns:
-        {
-            'valid': bool,
-            'plan_type': str or None,
-            'message': str,
-            'vip_code_record': VipCode or None
-        }
     """
     try:
         code_upper = code.strip().upper()
@@ -114,7 +107,7 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                 'vip_code_record': None
             }
         
-        logger.info(f"🔍 Vérification code VIP: {code_upper}")
+        logger.info(f"Vérification code VIP: {code_upper}")
         logger.info(f"   assigned_email: {vip_code.assigned_email}")
         logger.info(f"   user_email: {user_email}")
         
@@ -141,12 +134,11 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
         # AVEC NOTIFICATION DE SÉCURITÉ
         # ============================================================
         if vip_code.assigned_email:
-            logger.info(f"   🔒 Code assigné à: {vip_code.assigned_email}")
+            logger.info(f"   Code assigné à: {vip_code.assigned_email}")
             
             if not user_email:
-                logger.warning(f"   ❌ Aucun email fourni pour l'utilisateur")
+                logger.warning(f"   Aucun email fourni pour l'utilisateur")
                 
-                # Envoyer une notification au propriétaire légitime
                 owner_user = User.query.filter(
                     db.or_(
                         User.email == vip_code.assigned_email,
@@ -161,9 +153,9 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                         attempted_email='unknown (not logged in)',
                         attempted_ip=get_client_ip()
                     )
-                    logger.warning(f"🚨 Security notification sent to owner: {owner_user.id} ({owner_user.email})")
+                    logger.warning(f"Security notification sent to owner: {owner_user.id} ({owner_user.email})")
                 else:
-                    logger.warning(f"⚠️ Owner user not found for email: {vip_code.assigned_email}")
+                    logger.warning(f"Owner user not found for email: {vip_code.assigned_email}")
                 
                 return {
                     'valid': False,
@@ -173,11 +165,8 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                 }
             
             if vip_code.assigned_email.lower() != user_email.lower():
-                logger.warning(f"   ❌ Email ne correspond pas: {user_email} != {vip_code.assigned_email}")
+                logger.warning(f"   Email ne correspond pas: {user_email} != {vip_code.assigned_email}")
                 
-                # ============================================================
-                # ENVOYER UNE NOTIFICATION DE SÉCURITÉ AU PROPRIÉTAIRE LÉGITIME
-                # ============================================================
                 owner_user = User.query.filter(
                     db.or_(
                         User.email == vip_code.assigned_email,
@@ -192,9 +181,9 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                         attempted_email=user_email,
                         attempted_ip=get_client_ip()
                     )
-                    logger.warning(f"🚨 Security notification sent to owner: {owner_user.id} ({owner_user.email})")
+                    logger.warning(f"Security notification sent to owner: {owner_user.id} ({owner_user.email})")
                 else:
-                    logger.warning(f"⚠️ Owner user not found for email: {vip_code.assigned_email}")
+                    logger.warning(f"Owner user not found for email: {vip_code.assigned_email}")
                 
                 return {
                     'valid': False,
@@ -203,7 +192,7 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
                     'vip_code_record': vip_code
                 }
             
-            logger.info(f"   ✅ Email correspond: {user_email}")
+            logger.info(f"   Email correspond: {user_email}")
         
         # Vérifier que le plan_type est valide
         if vip_code.plan_type not in VALID_PLANS:
@@ -222,7 +211,7 @@ def verify_vip_code_in_db(code: str, user_email: str = None) -> dict:
         }
         
     except Exception as e:
-        logger.error(f"❌ Erreur verify_vip_code_in_db: {e}")
+        logger.error(f"Erreur verify_vip_code_in_db: {e}")
         return {
             'valid': False,
             'plan_type': None,
@@ -235,19 +224,6 @@ def verify_vip_code_complete(code: str, user_email: str = None) -> dict:
     """
     Vérifie un code VIP en priorité dans la base de données,
     puis dans la variable d'environnement en fallback.
-    
-    Args:
-        code: Le code VIP à vérifier
-        user_email: Email de l'utilisateur connecté
-    
-    Returns:
-        {
-            'valid': bool,
-            'plan_type': str or None,
-            'source': 'db' or 'env' or None,
-            'message': str,
-            'vip_code_record': VipCode or None
-        }
     """
     # 1. Vérifier d'abord dans la base de données (avec l'email)
     db_result = verify_vip_code_in_db(code, user_email)
@@ -267,7 +243,7 @@ def verify_vip_code_complete(code: str, user_email: str = None) -> dict:
     if code == env_code:
         return {
             'valid': True,
-            'plan_type': None,  # L'utilisateur devra choisir son plan
+            'plan_type': None,
             'source': 'env',
             'message': 'Code verified from environment variable',
             'vip_code_record': None
@@ -299,18 +275,22 @@ def mark_vip_code_as_used(code: str, user_id: int) -> bool:
         vip_code.last_used_by = user_id
         db.session.commit()
         
-        logger.info(f"✅ Code VIP marqué comme utilisé: {code_upper} par user {user_id}")
+        logger.info(f"Code VIP marqué comme utilisé: {code_upper} par user {user_id}")
         return True
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur mark_vip_code_as_used: {e}")
+        logger.error(f"Erreur mark_vip_code_as_used: {e}")
         return False
 
 
 def activate_subscription(user_id: int, plan_type: str, credits: int):
     """
-    Active un abonnement VIP pour un utilisateur (fonction utilitaire).
+    Active un abonnement VIP pour un utilisateur.
+    
+    PHASE 3 : Applique aussi les quotas AI Site + CV Analysis + Features
+    en utilisant _apply_plan_quotas() de payments_handlers pour garantir
+    la cohérence avec les abonnements Stripe.
     """
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
@@ -322,7 +302,7 @@ def activate_subscription(user_id: int, plan_type: str, credits: int):
             subscription.forge_credits = credits
             subscription.vip_activated_at = datetime.utcnow()
             subscription.updated_at = datetime.utcnow()
-            logger.info(f"✅ VIP upgrade: user {user_id} from {old_plan} to {plan_type} (+{credits} credits)")
+            logger.info(f"VIP upgrade: user {user_id} from {old_plan} to {plan_type} (+{credits} credits)")
         else:
             subscription = Subscription(
                 user_id=user_id,
@@ -334,14 +314,20 @@ def activate_subscription(user_id: int, plan_type: str, credits: int):
                 updated_at=datetime.utcnow()
             )
             db.session.add(subscription)
-            logger.info(f"✅ VIP subscription created for user {user_id}: {plan_type} (+{credits} credits)")
+            logger.info(f"VIP subscription created for user {user_id}: {plan_type} (+{credits} credits)")
+        
+        # ============================================================
+        # PHASE 3 : APPLIQUER TOUS LES QUOTAS DU PLAN VIP
+        # (AI Site + CV Analysis + Features)
+        # ============================================================
+        _apply_plan_quotas(subscription, plan_type)
         
         db.session.commit()
         return subscription
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur activate_subscription: {e}")
+        logger.error(f"Erreur activate_subscription: {e}")
         return None
 
 
@@ -365,9 +351,6 @@ def verify_vip_code():
         if not code:
             return jsonify({'success': False, 'error': 'Code required'}), 400
         
-        # ============================================================
-        # RÉCUPÉRER L'EMAIL DE L'UTILISATEUR CONNECTÉ
-        # ============================================================
         user_id = session.get('user_id')
         user_email = None
         
@@ -375,13 +358,11 @@ def verify_vip_code():
             user = User.query.get(user_id)
             if user:
                 user_email = user.custom_email or user.email
-                logger.info(f"🔍 Vérification VIP - Utilisateur: {user_id}, Email: {user_email}")
+                logger.info(f"Vérification VIP - Utilisateur: {user_id}, Email: {user_email}")
         
-        # Vérifier le code (DB avec email, puis ENV)
         result = verify_vip_code_complete(code, user_email)
         
         if result['valid']:
-            # Si le code vient de la DB, on retourne le plan_type associé
             if result['source'] == 'db':
                 plan_type = result['plan_type']
                 return jsonify({
@@ -399,7 +380,6 @@ def verify_vip_code():
                     'plan_types': [plan_type]
                 })
             else:
-                # Code de l'environnement: l'utilisateur choisit son plan
                 return jsonify({
                     'success': True,
                     'message': 'Code verified successfully!',
@@ -415,7 +395,7 @@ def verify_vip_code():
             return jsonify({'success': False, 'error': result['message']}), 400
         
     except Exception as e:
-        logger.error(f"❌ Erreur vérification code VIP: {e}")
+        logger.error(f"Erreur vérification code VIP: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -427,6 +407,7 @@ def activate_vip_plan():
     Priorité: base de données (vip_codes) → variable d'environnement (fallback)
     AVEC VÉRIFICATION STRICTE DE L'EMAIL ASSIGNÉ
     AVEC NOTIFICATION DE SÉCURITÉ
+    PHASE 3 : Applique les quotas AI Site + CV Analysis via _apply_plan_quotas()
     """
     try:
         data = request.get_json()
@@ -439,7 +420,6 @@ def activate_vip_plan():
         if not selected_plan:
             return jsonify({'success': False, 'error': 'Plan selection required'}), 400
         
-        # Vérifier que le plan est valide
         if selected_plan not in VALID_PLANS:
             return jsonify({
                 'success': False, 
@@ -451,16 +431,13 @@ def activate_vip_plan():
         if not user_id:
             return jsonify({'success': False, 'error': 'User not authenticated'}), 401
         
-        # ============================================================
-        # RÉCUPÉRER L'EMAIL DE L'UTILISATEUR CONNECTÉ
-        # ============================================================
         user = User.query.get(user_id)
         if not user:
             return jsonify({'success': False, 'error': 'User not found'}), 404
         
         user_email = user.custom_email or user.email
-        logger.info(f"🔍 Activation VIP - Utilisateur: {user_id}, Email: {user_email}")
-        logger.info(f"🔍 Code: {code}, Plan sélectionné: {selected_plan}")
+        logger.info(f"Activation VIP - Utilisateur: {user_id}, Email: {user_email}")
+        logger.info(f"Code: {code}, Plan sélectionné: {selected_plan}")
         
         # ============================================================
         # 1. VÉRIFIER D'ABORD DANS LA BASE DE DONNÉES AVEC L'EMAIL
@@ -468,31 +445,28 @@ def activate_vip_plan():
         db_result = verify_vip_code_in_db(code, user_email)
         
         if db_result['valid']:
-            # Le code DB doit correspondre au plan sélectionné
             if db_result['plan_type'] != selected_plan:
                 return jsonify({
                     'success': False,
                     'error': 'This code is for a different plan'
                 }), 400
             
-            # Marquer le code comme utilisé
             mark_vip_code_as_used(code, user_id)
             
-            # Récupérer les crédits pour le plan
             credits = VIP_CREDITS_MAP.get(selected_plan, 500)
-            
-            # Activer le plan
             subscription = activate_subscription(user_id, selected_plan, credits)
             
             if subscription:
                 assigned_info = f" (assigné à {db_result['vip_code_record'].assigned_email})" if db_result['vip_code_record'].assigned_email else ""
-                logger.info(f"✅ VIP activé pour user {user_id} avec code {code}{assigned_info}")
+                logger.info(f"VIP activé pour user {user_id} avec code {code}{assigned_info}")
                 return jsonify({
                     'success': True,
-                    'message': f'🎉 VIP {selected_plan.replace("vip_", "").upper()} plan activated successfully!',
+                    'message': f'VIP {selected_plan.replace("vip_", "").upper()} plan activated successfully!',
                     'plan_type': selected_plan,
                     'plan_name': selected_plan.replace('vip_', '').upper(),
                     'credits': credits,
+                    'ai_site_quota': subscription.ai_site_generations_monthly,
+                    'cv_analysis_quota': subscription.cv_analysis_monthly,
                     'vip_activated_at': subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None,
                     'source': 'db'
                 })
@@ -505,20 +479,19 @@ def activate_vip_plan():
         env_code = get_vip_access_code()
         
         if code == env_code:
-            # Récupérer les crédits pour le plan sélectionné
             credits = VIP_CREDITS_MAP.get(selected_plan, 500)
-            
-            # Activer le plan
             subscription = activate_subscription(user_id, selected_plan, credits)
             
             if subscription:
-                logger.info(f"✅ VIP activé pour user {user_id} avec code ENV")
+                logger.info(f"VIP activé pour user {user_id} avec code ENV")
                 return jsonify({
                     'success': True,
-                    'message': f'🎉 VIP {selected_plan.replace("vip_", "").upper()} plan activated successfully!',
+                    'message': f'VIP {selected_plan.replace("vip_", "").upper()} plan activated successfully!',
                     'plan_type': selected_plan,
                     'plan_name': selected_plan.replace('vip_', '').upper(),
                     'credits': credits,
+                    'ai_site_quota': subscription.ai_site_generations_monthly,
+                    'cv_analysis_quota': subscription.cv_analysis_monthly,
                     'vip_activated_at': subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None,
                     'source': 'env'
                 })
@@ -532,7 +505,7 @@ def activate_vip_plan():
         
     except Exception as e:
         db.session.rollback()
-        logger.error(f"❌ Erreur activation VIP: {e}")
+        logger.error(f"Erreur activation VIP: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -574,7 +547,7 @@ def get_vip_status():
         })
         
     except Exception as e:
-        logger.error(f"❌ Erreur récupération statut VIP: {e}")
+        logger.error(f"Erreur récupération statut VIP: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -589,40 +562,49 @@ def get_vip_info():
             'vip_solo': {
                 'name': 'VIP Solo',
                 'credits_per_month': 500,
+                'ai_site_generations': 10,
+                'cv_analysis': 10,
                 'api_calls_per_month': 50,
                 'features': [
                     '500 Forge credits / month',
+                    '10 AI Site generations / month',
+                    '10 CV analyses / month',
                     '50 API calls / month',
                     'Priority support',
-                    '10 active repositories',
-                    'Advanced AI models'
+                    'No watermark'
                 ]
             },
             'vip_pro': {
                 'name': 'VIP Pro',
                 'credits_per_month': 2000,
+                'ai_site_generations': 50,
+                'cv_analysis': 'Unlimited',
                 'api_calls_per_month': 200,
                 'features': [
                     '2000 Forge credits / month',
+                    '50 AI Site generations / month',
+                    'Unlimited CV analyses',
                     '200 API calls / month',
+                    'Premium templates',
                     '24/7 priority support',
-                    'Unlimited repositories',
-                    'Advanced AI + Custom models',
-                    'Team collaboration'
+                    'No watermark'
                 ]
             },
             'vip_enterprise': {
                 'name': 'VIP Enterprise',
                 'credits_per_month': 10000,
+                'ai_site_generations': 'Unlimited',
+                'cv_analysis': 'Unlimited',
                 'api_calls_per_month': 1000,
                 'features': [
                     '10000 Forge credits / month',
+                    'Unlimited AI Site generations',
+                    'Unlimited CV analyses',
                     '1000 API calls / month',
+                    'Premium templates',
+                    'Custom domain',
                     'Dedicated support',
-                    'Unlimited repositories',
-                    'Custom AI training',
-                    'SSO & SAML',
-                    'SLA guarantee'
+                    'SSO & SAML'
                 ]
             }
         },
@@ -631,7 +613,7 @@ def get_vip_info():
 
 
 # ============================================================
-# 🆕🆕🆕 ROUTES LICENCES (AppSumo / Trial) - UTILISATEUR
+# ROUTES LICENCES (AppSumo / Trial) - UTILISATEUR
 # ============================================================
 
 @vip_bp.route('/validate-license', methods=['POST'])
@@ -644,6 +626,8 @@ def validate_license():
     Règles :
     - Super Admin : toujours autorisé (même si déjà utilisé)
     - Utilisateur standard : vérifie que la licence est disponible
+    
+    PHASE 3 : Applique les quotas AI Site + CV Analysis si un plan est fourni.
     
     Request body:
         code: str - Code de la licence
@@ -664,38 +648,43 @@ def validate_license():
         if not user_id:
             return jsonify({'success': False, 'error': 'Utilisateur non authentifié'}), 401
         
-        # Vérifier que le plan est valide (si fourni)
         if plan and plan not in VALID_PLANS:
             return jsonify({
                 'success': False,
                 'error': f'Plan invalide. Choisissez parmi: {", ".join(VALID_PLANS)}'
             }), 400
         
-        logger.info(f"🔍 Validation de licence - Utilisateur: {user_id}, Code: {code}, Plan: {plan}")
+        logger.info(f"Validation de licence - Utilisateur: {user_id}, Code: {code}, Plan: {plan}")
         
-        # Valider la licence
         result = validate_license_for_user(user_id, code, plan)
         
         if result['success']:
-            # Si l'utilisateur a une licence valide, on peut stocker en session
             session['has_valid_license'] = True
             session['license_code'] = code
             session.modified = True
             
-            # Si un plan a été spécifié, activer l'abonnement
+            # ============================================================
+            # PHASE 3 : SI UN PLAN EST FOURNI, ACTIVER L'ABONNEMENT
+            # AVEC TOUS LES QUOTAS (via activate_subscription qui appelle
+            # _apply_plan_quotas())
+            # ============================================================
             if plan:
                 credits = VIP_CREDITS_MAP.get(plan, 500)
                 subscription = activate_subscription(user_id, plan, credits)
                 
                 if subscription:
-                    logger.info(f"✅ Abonnement {plan} activé pour user {user_id} via licence {code}")
+                    logger.info(f"Abonnement {plan} activé pour user {user_id} via licence {code}")
+                    logger.info(f"   AI Site quota: {subscription.ai_site_generations_monthly}")
+                    logger.info(f"   CV Analysis quota: {subscription.cv_analysis_monthly}")
             
             return jsonify({
                 'success': True,
                 'message': result['message'],
                 'license': result.get('license'),
                 'is_super_admin': result.get('is_super_admin', False),
-                'plan_activated': plan if plan else None
+                'plan_activated': plan if plan else None,
+                'ai_site_quota': subscription.ai_site_generations_monthly if plan and subscription else None,
+                'cv_analysis_quota': subscription.cv_analysis_monthly if plan and subscription else None
             }), 200
         else:
             return jsonify({
@@ -704,7 +693,7 @@ def validate_license():
             }), 400
         
     except Exception as e:
-        logger.error(f"❌ Erreur validate_license: {e}")
+        logger.error(f"Erreur validate_license: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -737,7 +726,7 @@ def check_license():
         return jsonify(result), 200
         
     except Exception as e:
-        logger.error(f"❌ Erreur check_license: {e}")
+        logger.error(f"Erreur check_license: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -764,7 +753,7 @@ def get_my_licenses():
         }), 200
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_my_licenses: {e}")
+        logger.error(f"Erreur get_my_licenses: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -773,7 +762,6 @@ def get_my_licenses():
 def get_license_info(code):
     """
     Récupère les informations d'une licence par son code.
-    (pour vérification rapide)
     
     Args:
         code: Code de la licence
@@ -796,8 +784,6 @@ def get_license_info(code):
                 'error': 'Licence non trouvée'
             }), 404
         
-        # Vérifier que l'utilisateur a accès à cette licence
-        # (soit c'est la sienne, soit il est Super Admin)
         from handlers import is_super_admin
         if license_record.user_id != user_id and not is_super_admin(user_id):
             return jsonify({
@@ -807,7 +793,6 @@ def get_license_info(code):
         
         license_dict = license_record.to_dict()
         
-        # Enrichir avec les informations utilisateur
         if license_record.user_id:
             user = User.query.get(license_record.user_id)
             if user:
@@ -820,7 +805,7 @@ def get_license_info(code):
         }), 200
         
     except Exception as e:
-        logger.error(f"❌ Erreur get_license_info: {e}")
+        logger.error(f"Erreur get_license_info: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
@@ -872,5 +857,5 @@ def admin_generate_licenses():
         return jsonify(result), 200 if result['success'] else 500
         
     except Exception as e:
-        logger.error(f"❌ Erreur admin_generate_licenses: {e}")
+        logger.error(f"Erreur admin_generate_licenses: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
