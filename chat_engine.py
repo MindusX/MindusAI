@@ -7,14 +7,16 @@ AVEC MÉTHODE D'EXTRACTION DE STRUCTURE DE FICHIERS POUR LE PUSH.
 AVEC SUPPORT DU NIVEAU DE GÉNÉRATION (Fast / Pro / Advanced)
 AVEC SYSTÈME DE NOTIFICATIONS POUR LES RÉPONSES DU CHAT
 VERSION CORRIGÉE : Ajout du contexte d'application et remplacement de metadata par extra_data.
-🆕 NOUVEAU: MÉTHODE generate_chunk POUR LA GÉNÉRATION PAR MORCEAUX (FONCTIONNALITÉ "CONTINUER")
-🆕 CHUNK SIZE PASSÉ À 1000 TOKENS
+NOUVEAU: MÉTHODE generate_chunk POUR LA GÉNÉRATION PAR MORCEAUX (FONCTIONNALITÉ "CONTINUER")
+CHUNK SIZE PASSÉ À 1000 TOKENS
+PHASE 4 : AJOUT DE LA MÉTHODE generate_job_site POUR L'AI SITE GENERATOR
 """
 
 import logging
 import json
 import time
 import os
+import re
 from typing import List, Dict, Any, Optional, Generator
 from datetime import datetime
 
@@ -28,7 +30,7 @@ logger = logging.getLogger(__name__)
 # ============================================================
 
 MINDUS_FORGE_SYSTEM_PROMPT = """
-Tu es Abel, un assistant IA expert en génie logiciel créé par MindusHub.
+Tu es Mindus Forge, un assistant IA expert en génie logiciel créé par MindusHub.
 
 Tu es polyvalent et puissant. Tu peux travailler sur n'importe quel type de projet, dans n'importe quel langage de programmation, avec n'importe quel framework.
 
@@ -109,6 +111,89 @@ Si aucun fichier n'est trouvé, réponds par une ligne vide.
 Ne réponds que par la liste. Pas d'autre texte."""
 
 
+# ============================================================
+# PHASE 4 : PROMPT SYSTÈME POUR L'AI SITE GENERATOR
+# ============================================================
+# Ce prompt est utilisé SPÉCIFIQUEMENT pour la génération de mini-sites
+# d'offres d'emploi. Il impose un format JSON strict et des sections
+# obligatoires identifiables par attribut data-mf-section.
+# ============================================================
+
+AI_JOB_SITE_SYSTEM_PROMPT = """Tu es un expert en design web et en création de pages de recrutement (career pages) pour des entreprises.
+
+Ta mission : générer un mini-site web COMPLET et PROFESSIONNEL pour une offre d'emploi, à partir d'un prompt en langage naturel fourni par le recruteur.
+
+RÈGLES ABSOLUES (à respecter sans exception) :
+
+1. TON HTML DOIT ÊTRE UN DOCUMENT COMPLET
+   - Commence par <!DOCTYPE html>
+   - Inclut <html>, <head>, <body>
+   - Utilise le viewport meta pour le responsive : <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+2. LES 4 SECTIONS OBLIGATOIRES DOIVENT ÊTRE PRÉSENTES ET IDENTIFIABLES
+   Chaque section doit avoir un attribut data-mf-section avec la valeur exacte :
+   - <section data-mf-section="hero">  (Hero avec logo, nom entreprise, titre du poste, CTA "Postuler maintenant")
+   - <section data-mf-section="description">  (Description du poste, localisation, type de contrat, salaire si visible)
+   - <section data-mf-section="apply">  (Formulaire de candidature avec nom, email, CV, questions custom)
+   - <footer data-mf-section="footer">  (Footer avec mention "Publié via Mindus Forge" pour plans gratuits)
+
+   Ces 4 sections NE PEUVENT PAS être supprimées ou renommées.
+   Tu peux ajouter d'autres sections optionnelles (about, team, culture, faq, video, gallery) mais TOUJOURS après les obligatoires.
+
+3. LE FORMULAIRE DE CANDIDATURE DOIT CONTENIR
+   - Un champ "Nom complet" (input type="text", required)
+   - Un champ "Email" (input type="email", required)
+   - Un champ CV (input type="file", accept=".pdf,.doc,.docx")
+   - Un bouton de soumission avec la classe "submit-btn"
+   - L'attribut action="#" (le backend gère la soumission via JavaScript)
+
+4. LE CSS DOIT ÊTRE COMPLET
+   - Responsive (mobile-first)
+   - Utilise les couleurs de marque fournies dans le prompt (brand_color et brand_secondary_color)
+   - Police lisible (Inter, system-ui, sans-serif recommandé)
+   - Contrastes respectueux de l'accessibilité
+
+5. LES IMAGES
+   - Si le prompt mentionne des images (logo, cover), utilise des placeholders SVG inline ou des URL externes valides
+   - N'inclus PAS de base64 dans le HTML (trop lourd)
+   - Utilise des balises <img> avec attribut alt
+
+6. LE FORMAT DE RÉPONSE EST UN JSON STRICT
+   Tu dois répondre UNIQUEMENT par un objet JSON valide, sans texte avant ni après.
+   Le JSON doit contenir exactement 4 clés :
+
+{
+    "html": "<!DOCTYPE html>... HTML complet ...</html>",
+    "css": "... CSS complet ...",
+    "config": {
+        "primary_color": "#XXXXXX",
+        "secondary_color": "#XXXXXX",
+        "font_family": "Inter, system-ui, sans-serif",
+        "layout": "modern|minimal|bold|elegant|playful",
+        "sections_included": ["hero", "description", "apply", "footer", "about", "team", ...]
+    },
+    "sections_included": ["hero", "description", "apply", "footer", ...]
+}
+
+INTERDICTIONS FORMELLES :
+- Ne JAMAIS inclure de texte explicatif avant ou après le JSON
+- Ne JAMAIS utiliser de balises ```json ou ``` autour de ta réponse
+- Ne JAMAIS omettre l'une des 4 sections obligatoires
+- Ne JAMAIS renommer les attributs data-mf-section
+- Ne JAMAIS couper le HTML au milieu
+- Ne JAMAIS utiliser d'iframe ou de script externe dans le HTML généré
+- Ne JAMAIS inclure de <script> malveillant ou d'événements onXXX
+
+L'utilisateur (le recruteur) va te fournir :
+- Un prompt en langage naturel décrivant son style (ex: "Je veux un site sombre et moderne pour un dev senior React")
+- Les données du job (titre, entreprise, description, localisation, salaire, etc.)
+- Les couleurs de marque (brand_color, brand_secondary_color)
+
+Génère le mini-site en respectant scrupuleusement ces contraintes.
+
+Rappel final : ta réponse est UNIQUEMENT le JSON, rien d'autre."""
+
+
 class ChatEngine:
     """
     Moteur de chat utilisant l'API OpenRouter avec la clé DEEPSEEK_API_KEY.
@@ -126,17 +211,18 @@ class ChatEngine:
         self.model_name = "openrouter/free"
         self.system_prompt = MINDUS_FORGE_SYSTEM_PROMPT
         self.extract_structure_prompt = EXTRACT_STRUCTURE_PROMPT
+        self.ai_job_site_system_prompt = AI_JOB_SITE_SYSTEM_PROMPT
         self.http_client = httpx.Client(timeout=120.0)
         
         if self.api_key:
             logger.info("ChatEngine initialisé avec clé API OpenRouter")
         else:
-            logger.warning("⚠️ ChatEngine initialisé SANS clé API - Les appels échoueront")
+            logger.warning("ChatEngine initialisé SANS clé API - Les appels échoueront")
         
         if self.system_prompt and len(self.system_prompt.strip()) > 10:
-            logger.info("✅ Prompt système Mindus Forge chargé avec succès")
+            logger.info("Prompt système Mindus Forge chargé avec succès")
         else:
-            logger.warning("⚠️ Aucun prompt système configuré")
+            logger.warning("Aucun prompt système configuré")
     
     def _get_level_prompt(self, generation_level: str) -> str:
         """
@@ -402,7 +488,7 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             if len(message_preview) > 50:
                 title += '...'
             
-            # 🔥 AJOUTER LE CONTEXTE D'APPLICATION
+            # AJOUTER LE CONTEXTE D'APPLICATION
             with current_app.app_context():
                 create_notification(
                     user_id=user_id,
@@ -485,24 +571,14 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
     ) -> Generator[str, None, None]:
         """
         Streaming en temps réel via l'API OpenRouter.
-        
-        Args:
-            prompt: Le message de l'utilisateur
-            conversation_history: Historique de la conversation
-            files: Fichiers joints
-            generation_level: Niveau de génération ('fast', 'pro', 'advanced')
-            user_id: ID de l'utilisateur (pour les notifications)
-            conversation_id: ID de la conversation (pour les notifications)
         """
         if not self.api_key:
             yield "Erreur: Aucune clé API configurée. Veuillez contacter l'administrateur."
             return
         
         try:
-            # Construction des messages
             messages = []
             
-            # Ajouter le système prompt
             if self.system_prompt and len(self.system_prompt.strip()) > 10:
                 messages.append({"role": "system", "content": self.system_prompt})
             
@@ -513,7 +589,6 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                     if content and len(content.strip()) > 0:
                         messages.append({"role": role, "content": content})
             
-            # Ajouter le message actuel avec les fichiers et le niveau
             level_prompt = self._get_level_prompt(generation_level)
             user_content = f"{level_prompt}\n\n{prompt}"
             
@@ -528,7 +603,6 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             
             logger.info(f"Streaming avec {len(messages)} messages (niveau: {generation_level})")
             
-            # Ajuster la température selon le niveau
             temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)
             
             payload = {
@@ -575,7 +649,6 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                                 except json.JSONDecodeError:
                                     continue
             
-            # Créer une notification à la fin du streaming
             if user_id and conversation_id and full_response:
                 self._create_chat_notification(user_id, conversation_id, full_response)
                 
@@ -584,14 +657,14 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             yield f"Erreur: {str(e)}"
     
     # ============================================================
-    # 🆕 NOUVELLE MÉTHODE: GÉNÉRATION PAR CHUNKS (POUR LA FONCTIONNALITÉ "CONTINUER")
+    # MÉTHODE: GÉNÉRATION PAR CHUNKS (POUR LA FONCTIONNALITÉ "CONTINUER")
     # ============================================================
     
     def generate_chunk(
         self,
         prompt: str,
         conversation_history: Optional[List[Dict[str, str]]] = None,
-        chunk_size: int = 1000,  # 🆕 Augmenté de 300 à 1000 tokens
+        chunk_size: int = 1000,
         generation_level: str = 'fast',
         temperature: float = 0.7,
         model: Optional[str] = None,
@@ -599,22 +672,6 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
     ) -> Dict[str, Any]:
         """
         Génère un seul chunk de texte pour la fonctionnalité "Continuer".
-        
-        Args:
-            prompt: Le prompt de l'utilisateur ou le prompt de continuation
-            conversation_history: Historique de la conversation
-            chunk_size: Taille du chunk en tokens (estimée) - maintenant 1000
-            generation_level: Niveau de génération ('fast', 'pro', 'advanced')
-            temperature: Température pour la génération
-            model: Modèle à utiliser (optionnel)
-            already_generated_text: Texte déjà généré (pour la continuation)
-        
-        Returns:
-            Dictionnaire avec:
-            - success: bool
-            - chunk: str (le texte généré pour ce chunk)
-            - is_finished: bool (True si la génération est terminée)
-            - error: str (message d'erreur si présent)
         """
         if not self.api_key:
             return {
@@ -625,14 +682,11 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
             }
         
         try:
-            # Construction des messages pour l'API
             messages = []
             
-            # Ajouter le système prompt
             if self.system_prompt and len(self.system_prompt.strip()) > 10:
                 messages.append({"role": "system", "content": self.system_prompt})
             
-            # Ajouter l'historique de la conversation
             if conversation_history:
                 for msg in conversation_history:
                     role = msg.get('role', 'user')
@@ -640,13 +694,9 @@ Réponds UNIQUEMENT par le titre, rien d'autre."""
                     if content and len(content.strip()) > 0:
                         messages.append({"role": role, "content": content})
             
-            # Ajouter le prompt de niveau
             level_prompt = self._get_level_prompt(generation_level)
-            
-            # Construire le message utilisateur
             user_content = f"{level_prompt}\n\n{prompt}"
             
-            # Si du texte a déjà été généré, indiquer de continuer
             if already_generated_text and already_generated_text.strip():
                 user_content += f"""
                 
@@ -660,25 +710,20 @@ Génère environ {chunk_size} tokens supplémentaires.
             
             messages.append({"role": "user", "content": user_content})
             
-            logger.info(f"🔄 Génération de chunk (taille: {chunk_size}, niveau: {generation_level})")
+            logger.info(f"Génération de chunk (taille: {chunk_size}, niveau: {generation_level})")
             
-            # Ajuster max_tokens pour le chunk
-            max_tokens_for_chunk = min(chunk_size * 2, 8192)  # Marge de sécurité
+            max_tokens_for_chunk = min(chunk_size * 2, 8192)
             
-            # Appel API non-streaming pour le chunk
             response_text = self._call_api(
                 messages=messages,
                 temperature=temperature,
                 max_tokens=max_tokens_for_chunk,
-                use_system_prompt=False  # Le prompt système est déjà dans les messages
+                use_system_prompt=False
             )
             
             if response_text:
-                # Vérifier si la réponse semble terminée
-                # On considère que c'est fini si la réponse est courte ou si elle contient un marqueur de fin
                 is_finished = False
                 
-                # Indicateurs de fin de réponse
                 finish_indicators = [
                     "C'est tout",
                     "Voilà",
@@ -691,25 +736,20 @@ Génère environ {chunk_size} tokens supplémentaires.
                     "Fin de la réponse"
                 ]
                 
-                # Si la réponse est plus courte que le chunk_size, on considère que c'est fini
-                # Estimation approximative: 1 token ~= 4 caractères
                 estimated_tokens = len(response_text) / 4
                 
-                # 🆕 Ajusté pour 1000 tokens : seuil à 50% du chunk_size (500 tokens)
                 if estimated_tokens < chunk_size * 0.5:
                     is_finished = True
                 
-                # Vérifier les indicateurs de fin
                 for indicator in finish_indicators:
                     if indicator.lower() in response_text.lower():
                         is_finished = True
                         break
                 
-                # Si la réponse se termine par une ponctuation de fin
                 if response_text.strip().endswith(('.', '!', '?')) and len(response_text) > 200:
                     is_finished = True
                 
-                logger.info(f"✅ Chunk généré: {len(response_text)} caractères, terminé: {is_finished}")
+                logger.info(f"Chunk généré: {len(response_text)} caractères, terminé: {is_finished}")
                 
                 return {
                     'success': True,
@@ -722,11 +762,11 @@ Génère environ {chunk_size} tokens supplémentaires.
                     'success': False,
                     'error': 'Aucune réponse de l\'API',
                     'chunk': '',
-                    'is_finished': True  # On considère que c'est fini si pas de réponse
+                    'is_finished': True
                 }
                 
         except Exception as e:
-            logger.error(f"❌ Erreur generate_chunk: {e}")
+            logger.error(f"Erreur generate_chunk: {e}")
             import traceback
             traceback.print_exc()
             return {
@@ -741,13 +781,6 @@ Génère environ {chunk_size} tokens supplémentaires.
     def extract_file_structure(self, assistant_message_content: str) -> List[str]:
         """
         Extrait la structure des fichiers depuis le message de l'assistant.
-        Utilise un prompt SPÉCIFIQUE (pas le prompt système principal).
-        
-        Args:
-            assistant_message_content: Le contenu du message de l'assistant
-            
-        Returns:
-            Liste des chemins de fichiers (ex: ['app.py', 'routes/api_routes.py', ...])
         """
         if not self.api_key:
             logger.error("Aucune clé API configurée pour l'extraction de structure")
@@ -758,8 +791,6 @@ Génère environ {chunk_size} tokens supplémentaires.
             return []
         
         try:
-            # Construire le message pour l'IA
-            # On utilise le prompt spécifique SANS le système prompt principal
             messages = [
                 {"role": "system", "content": self.extract_structure_prompt},
                 {"role": "user", "content": f"Voici le message de l'assistant. Extrais UNIQUEMENT la liste des fichiers générés :\n\n{assistant_message_content}"}
@@ -767,36 +798,31 @@ Génère environ {chunk_size} tokens supplémentaires.
             
             logger.info(f"Extraction de structure depuis message de {len(assistant_message_content)} caractères")
             
-            # Appel API avec température basse pour être plus précis
             response = self._call_api(
                 messages=messages,
                 max_retries=2,
                 temperature=0.1,
                 max_tokens=500,
-                use_system_prompt=False  # On utilise notre propre prompt système pour cette tâche
+                use_system_prompt=False
             )
             
             if not response:
                 logger.warning("Aucune réponse de l'API pour l'extraction de structure")
                 return []
             
-            # Parser la réponse - attendu: une ligne par fichier
             files = []
             for line in response.strip().split('\n'):
                 line = line.strip()
-                # Ignorer les lignes vides
                 if not line:
                     continue
-                # Ignorer les lignes qui commencent par des caractères spéciaux
                 if line.startswith('-') or line.startswith('*') or line.startswith('•'):
                     line = line[1:].strip()
-                # Vérifier que ça ressemble à un chemin de fichier
                 if '.' in line and not line.startswith('#'):
                     files.append(line)
-                    logger.info(f"📄 Structure extraite: {line}")
+                    logger.info(f"Structure extraite: {line}")
             
             if files:
-                logger.info(f"✅ {len(files)} fichier(s) extraits de la structure")
+                logger.info(f"{len(files)} fichier(s) extraits de la structure")
             else:
                 logger.warning("Aucun fichier trouvé dans la réponse de l'IA")
                 logger.debug(f"Réponse brute: {response[:200]}")
@@ -826,7 +852,6 @@ Génère environ {chunk_size} tokens supplémentaires.
             analysis_system_prompt = """Tu es un expert en architecture logicielle et analyse de code.
 Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionnalités, comment démarrer, points forts/faibles."""
             
-            # Ajouter le niveau à l'analyse
             level_hint = {
                 'fast': "Fais une analyse rapide et concise.",
                 'pro': "Fais une analyse détaillée et structurée.",
@@ -857,7 +882,6 @@ Analyse ce dépôt Git: type de projet, stack technique, architecture, fonctionn
             response_text = self._call_api(messages, temperature=0.3, max_tokens=4096)
             
             if response_text:
-                # Créer une notification si user_id et conversation_id sont fournis
                 if user_id and conversation_id:
                     self._create_chat_notification(user_id, conversation_id, response_text)
                 
@@ -919,7 +943,6 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
 """
             
             messages = []
-            
             messages.append({"role": "system", "content": analysis_system_prompt})
             
             if conversation_history:
@@ -931,7 +954,7 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
             
             messages.append({"role": "user", "content": user_message})
             
-            # Ajuster la température selon le niveau            temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)
+            temperature = 0.3 if generation_level == 'fast' else (0.5 if generation_level == 'pro' else 0.7)
             
             payload = {
                 "model": self.model_name,
@@ -977,13 +1000,394 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
                                 except json.JSONDecodeError:
                                     continue
             
-            # Créer une notification à la fin du streaming
             if user_id and conversation_id and full_response:
                 self._create_chat_notification(user_id, conversation_id, full_response)
                 
         except Exception as e:
             logger.error(f"Erreur analyze_repository_streaming: {e}")
             yield f"Erreur: {str(e)}"
+    
+    # ============================================================
+    # PHASE 4 : MÉTHODE POUR L'AI SITE GENERATOR
+    # ============================================================
+    
+    def generate_job_site(
+        self,
+        user_prompt: str,
+        job_data: Dict[str, Any],
+        generation_level: str = 'fast',
+        brand_color: str = '#0a66c2',
+        brand_secondary_color: str = '#f3f4f6',
+        optional_sections: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        """
+        Génère un mini-site web complet pour une offre d'emploi.
+        
+        Cette méthode utilise le prompt système AI_JOB_SITE_SYSTEM_PROMPT qui impose :
+        - Un format JSON strict avec 4 clés : html, css, config, sections_included
+        - Les 4 sections obligatoires : hero, description, apply, footer
+        - Un HTML responsive et complet
+        
+        Args:
+            user_prompt: Le prompt en langage naturel du recruteur
+                        (ex: "Je veux un site sombre et moderne pour un dev senior React")
+            job_data: Dictionnaire contenant toutes les données du job :
+                - title, company_name, location, description
+                - work_model, job_type, salary_min, salary_max, salary_currency, salary_visible
+                - company_tagline, company_website, about_company
+                - responsibilities, requirements, benefits
+                - require_cv, require_cover_letter, custom_questions
+            generation_level: Niveau de génération ('fast', 'pro', 'advanced')
+            brand_color: Couleur primaire de la marque (hex)
+            brand_secondary_color: Couleur secondaire (hex)
+            optional_sections: Liste des sections optionnelles souhaitées
+                             (ex: ['about', 'team', 'culture', 'faq', 'video'])
+        
+        Returns:
+            Dictionnaire avec :
+            - success: bool
+            - html: str (HTML généré)
+            - css: str (CSS généré)
+            - config: dict (métadonnées : couleurs, fonts, layout, sections)
+            - sections_included: list (sections détectées)
+            - tokens_consumed: int (estimation)
+            - error: str (si échec)
+        """
+        if not self.api_key:
+            return {
+                'success': False,
+                'error': 'Aucune clé API configurée',
+                'html': '',
+                'css': '',
+                'config': {},
+                'sections_included': [],
+            }
+        
+        try:
+            logger.info(f"Génération AI Site (niveau: {generation_level})")
+            logger.info(f"   Prompt: {user_prompt[:100]}...")
+            logger.info(f"   Job title: {job_data.get('title', 'N/A')}")
+            logger.info(f"   Company: {job_data.get('company_name', 'N/A')}")
+            
+            # ============================================================
+            # CONSTRUCTION DU CONTEXTE POUR L'IA
+            # ============================================================
+            context_parts = []
+            
+            # Identité du job
+            context_parts.append("## DONNÉES DE L'OFFRE D'EMPLOI")
+            context_parts.append(f"- Titre du poste : {job_data.get('title', 'Non spécifié')}")
+            context_parts.append(f"- Nom de l'entreprise : {job_data.get('company_name', 'Non spécifié')}")
+            
+            if job_data.get('company_tagline'):
+                context_parts.append(f"- Tagline entreprise : {job_data.get('company_tagline')}")
+            if job_data.get('company_website'):
+                context_parts.append(f"- Site web entreprise : {job_data.get('company_website')}")
+            if job_data.get('company_industry'):
+                context_parts.append(f"- Secteur : {job_data.get('company_industry')}")
+            
+            context_parts.append(f"- Localisation : {job_data.get('location', 'Non spécifié')}")
+            context_parts.append(f"- Modèle de travail : {job_data.get('work_model', 'Non spécifié')}")
+            context_parts.append(f"- Type de contrat : {job_data.get('job_type', 'Non spécifié')}")
+            
+            # Salaire (seulement si visible)
+            if job_data.get('salary_visible', True):
+                salary_min = job_data.get('salary_min')
+                salary_max = job_data.get('salary_max')
+                salary_currency = job_data.get('salary_currency', 'USD')
+                if salary_min and salary_max:
+                    context_parts.append(f"- Salaire : {salary_min} - {salary_max} {salary_currency}")
+                elif salary_min:
+                    context_parts.append(f"- Salaire : à partir de {salary_min} {salary_currency}")
+                elif salary_max:
+                    context_parts.append(f"- Salaire : jusqu'à {salary_max} {salary_currency}")
+            
+            # Description
+            if job_data.get('description'):
+                context_parts.append(f"\n## DESCRIPTION DU POSTE")
+                context_parts.append(job_data.get('description', '')[:3000])
+            
+            # About company
+            if job_data.get('about_company'):
+                context_parts.append(f"\n## À PROPOS DE L'ENTREPRISE")
+                context_parts.append(job_data.get('about_company', '')[:2000])
+            
+            # Responsabilités
+            responsibilities = job_data.get('responsibilities', [])
+            if responsibilities and isinstance(responsibilities, list):
+                context_parts.append(f"\n## RESPONSABILITÉS")
+                for r in responsibilities[:10]:
+                    context_parts.append(f"- {r}")
+            
+            # Prérequis
+            requirements = job_data.get('requirements', [])
+            if requirements and isinstance(requirements, list):
+                context_parts.append(f"\n## PRÉREQUIS")
+                for r in requirements[:10]:
+                    context_parts.append(f"- {r}")
+            
+            # Bénéfices
+            benefits = job_data.get('benefits', [])
+            if benefits and isinstance(benefits, list):
+                context_parts.append(f"\n## BÉNÉFICES")
+                for b in benefits[:10]:
+                    context_parts.append(f"- {b}")
+            
+            # Formulaire de candidature
+            context_parts.append(f"\n## CHAMPS DU FORMULAIRE DE CANDIDATURE")
+            context_parts.append(f"- Nom + Email : TOUJOURS inclus (auto-remplis)")
+            context_parts.append(f"- CV : {'REQUIS' if job_data.get('require_cv') else 'optionnel'}")
+            context_parts.append(f"- Lettre de motivation : {'REQUISE' if job_data.get('require_cover_letter') else 'optionnelle'}")
+            context_parts.append(f"- Portfolio : {'REQUIS' if job_data.get('require_portfolio') else 'optionnel'}")
+            context_parts.append(f"- LinkedIn : {'REQUIS' if job_data.get('require_linkedin') else 'optionnel'}")
+            context_parts.append(f"- GitHub : {'REQUIS' if job_data.get('require_github') else 'optionnel'}")
+            
+            # Questions custom
+            custom_questions = job_data.get('custom_questions', [])
+            if custom_questions and isinstance(custom_questions, list):
+                context_parts.append(f"\n## QUESTIONS PERSONNALISÉES À INCLURE")
+                for q in custom_questions[:5]:
+                    if isinstance(q, dict):
+                        context_parts.append(f"- {q.get('question', 'N/A')} (type: {q.get('type', 'text')}, requis: {q.get('required', False)})")
+            
+            # Couleurs de marque
+            context_parts.append(f"\n## COULEURS DE MARQUE")
+            context_parts.append(f"- Couleur primaire : {brand_color}")
+            context_parts.append(f"- Couleur secondaire : {brand_secondary_color}")
+            
+            # Sections optionnelles
+            if optional_sections and len(optional_sections) > 0:
+                context_parts.append(f"\n## SECTIONS OPTIONNELLES SOUHAITÉES")
+                for s in optional_sections:
+                    context_parts.append(f"- {s}")
+            
+            # Prompt utilisateur
+            context_parts.append(f"\n## STYLE DEMANDÉ PAR LE RECRUTEUR")
+            context_parts.append(user_prompt)
+            
+            # Assembler le contexte complet
+            full_context = "\n".join(context_parts)
+            
+            # ============================================================
+            # CONSTRUCTION DES MESSAGES POUR L'API
+            # ============================================================
+            messages = [
+                {"role": "system", "content": self.ai_job_site_system_prompt},
+                {"role": "user", "content": full_context}
+            ]
+            
+            # ============================================================
+            # TEMPÉRATURE SELON LE NIVEAU
+            # ============================================================
+            temperature = 0.5 if generation_level == 'fast' else (0.7 if generation_level == 'pro' else 0.9)
+            
+            logger.info(f"Appel API pour AI Site (temperature: {temperature})")
+            
+            # ============================================================
+            # APPEL API AVEC MAX TOKENS ÉLEVÉS (HTML + CSS = long)
+            # ============================================================
+            response_text = self._call_api(
+                messages=messages,
+                temperature=temperature,
+                max_tokens=16000,  # Plus élevé car HTML+CSS est long
+                use_system_prompt=False  # On utilise le prompt AI_JOB_SITE spécifique
+            )
+            
+            if not response_text:
+                logger.error("Aucune réponse de l'API pour la génération AI Site")
+                return {
+                    'success': False,
+                    'error': 'Aucune réponse de l\'API',
+                    'html': '',
+                    'css': '',
+                    'config': {},
+                    'sections_included': [],
+                }
+            
+            # ============================================================
+            # PARSING DE LA RÉPONSE JSON
+            # ============================================================
+            logger.info(f"Réponse reçue ({len(response_text)} caractères), parsing JSON...")
+            
+            # Nettoyer les éventuels backticks markdown
+            cleaned_response = response_text.strip()
+            
+            # Retirer les ```json ... ``` si présents
+            if cleaned_response.startswith('```json'):
+                cleaned_response = cleaned_response[7:]
+            elif cleaned_response.startswith('```'):
+                cleaned_response = cleaned_response[3:]
+            
+            if cleaned_response.endswith('```'):
+                cleaned_response = cleaned_response[:-3]
+            
+            cleaned_response = cleaned_response.strip()
+            
+            # Trouver le premier { et le dernier }
+            start = cleaned_response.find('{')
+            end = cleaned_response.rfind('}')
+            
+            if start == -1 or end == -1 or end <= start:
+                logger.error("Aucun objet JSON trouvé dans la réponse")
+                logger.error(f"Réponse (début): {cleaned_response[:500]}")
+                return {
+                    'success': False,
+                    'error': 'Format JSON invalide dans la réponse',
+                    'html': '',
+                    'css': '',
+                    'config': {},
+                    'sections_included': [],
+                    'raw_response': response_text[:500],
+                }
+            
+            json_str = cleaned_response[start:end + 1]
+            
+            try:
+                data = json.loads(json_str)
+            except json.JSONDecodeError as je:
+                logger.error(f"Erreur parsing JSON: {je}")
+                logger.error(f"JSON (début): {json_str[:500]}")
+                return {
+                    'success': False,
+                    'error': f'Erreur parsing JSON: {str(je)}',
+                    'html': '',
+                    'css': '',
+                    'config': {},
+                    'sections_included': [],
+                    'raw_response': response_text[:500],
+                }
+            
+            # ============================================================
+            # VALIDATION DES CLÉS
+            # ============================================================
+            html = data.get('html', '')
+            css = data.get('css', '')
+            config = data.get('config', {})
+            sections_included = data.get('sections_included', [])
+            
+            if not html:
+                logger.error("HTML manquant dans la réponse JSON")
+                return {
+                    'success': False,
+                    'error': 'HTML manquant dans la réponse',
+                    'html': '',
+                    'css': css,
+                    'config': config,
+                    'sections_included': sections_included,
+                }
+            
+            # ============================================================
+            # VALIDATION DES 4 SECTIONS OBLIGATOIRES
+            # ============================================================
+            required_sections = ['hero', 'description', 'apply', 'footer']
+            detected_sections = []
+            missing_sections = []
+            
+            for section in required_sections:
+                if f'data-mf-section="{section}"' in html:
+                    detected_sections.append(section)
+                else:
+                    missing_sections.append(section)
+            
+            if missing_sections:
+                logger.warning(f"Sections obligatoires manquantes: {missing_sections}")
+                # On log mais on ne bloque pas (le backend fera un fallback)
+            else:
+                logger.info(f"Toutes les sections obligatoires sont présentes: {detected_sections}")
+            
+            # Estimation des tokens consommés
+            tokens_consumed = int(len(response_text) / 4)
+            
+            logger.info(f"AI Site généré avec succès:")
+            logger.info(f"   HTML: {len(html)} caractères")
+            logger.info(f"   CSS: {len(css)} caractères")
+            logger.info(f"   Sections: {sections_included}")
+            logger.info(f"   Tokens estimés: {tokens_consumed}")
+            
+            return {
+                'success': True,
+                'html': html,
+                'css': css,
+                'config': config,
+                'sections_included': sections_included,
+                'detected_sections': detected_sections,
+                'missing_sections': missing_sections,
+                'tokens_consumed': tokens_consumed,
+                'raw_response_length': len(response_text),
+            }
+        
+        except Exception as e:
+            logger.error(f"Erreur generate_job_site: {e}")
+            import traceback
+            traceback.print_exc()
+            return {
+                'success': False,
+                'error': str(e),
+                'html': '',
+                'css': '',
+                'config': {},
+                'sections_included': [],
+            }
+    
+    def validate_job_site_html(self, html: str) -> Dict[str, Any]:
+        """
+        Valide le HTML généré pour un mini-site de job.
+        Vérifie la présence des 4 sections obligatoires et détecte les éléments dangereux.
+        
+        Args:
+            html: Le HTML à valider
+        
+        Returns:
+            {
+                'valid': bool,
+                'missing_sections': list,
+                'detected_sections': list,
+                'warnings': list,
+                'has_script_tag': bool,
+                'has_inline_events': bool,
+            }
+        """
+        result = {
+            'valid': True,
+            'missing_sections': [],
+            'detected_sections': [],
+            'warnings': [],
+            'has_script_tag': False,
+            'has_inline_events': False,
+        }
+        
+        if not html or len(html.strip()) < 100:
+            result['valid'] = False
+            result['warnings'].append('HTML trop court ou vide')
+            return result
+        
+        # Vérifier les 4 sections obligatoires
+        required_sections = ['hero', 'description', 'apply', 'footer']
+        for section in required_sections:
+            if f'data-mf-section="{section}"' in html:
+                result['detected_sections'].append(section)
+            else:
+                result['missing_sections'].append(section)
+                result['valid'] = False
+        
+        # Vérifier la présence de balises <script> (dangereux)
+        if re.search(r'<script', html, re.IGNORECASE):
+            result['has_script_tag'] = True
+            result['warnings'].append('Balise <script> détectée dans le HTML généré')
+            result['valid'] = False
+        
+        # Vérifier les événements inline (onclick, onload, etc.)
+        if re.search(r'\son\w+\s*=', html, re.IGNORECASE):
+            result['has_inline_events'] = True
+            result['warnings'].append('Événements inline (onXXX) détectés dans le HTML généré')
+            result['valid'] = False
+        
+        # Vérifier les iframes
+        if re.search(r'<iframe', html, re.IGNORECASE):
+            result['warnings'].append('Balise <iframe> détectée dans le HTML généré')
+            result['valid'] = False
+        
+        return result
     
     def get_system_prompt(self) -> str:
         """Retourne le prompt système actuel."""
