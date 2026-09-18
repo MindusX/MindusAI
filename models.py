@@ -7,13 +7,15 @@ pour que les imports existants (from models import X) continuent de fonctionner.
 Structure:
     - models_core.py       → User, ApiKey, ContactMessage, Notification,
                              ChatSession, ChatMessage, ForgeTask, Subscription,
-                             AuthorizedAdmin, VipCode, License, GenerationTask
+                             CreditPack, AuthorizedAdmin, VipCode, License,
+                             GenerationTask
     - models_api.py        → ApiProvider, ApiProviderKey, ModelFallbackChain,
                              ApiUsageLog, SharedRepository, UserPersonalToken
     - models_social.py     → UserProfile, UserSkill, UserExperience, UserEducation,
                              UserRecommendation, UserConnection, DirectConversation,
                              DirectMessage, CallSession
-    - models_jobs.py       → JobOffer, JobApplication, JobMedia
+    - models_jobs.py       → JobOffer, JobApplication, JobMedia,
+                             JobSiteTemplate, JobSitePreset, JobApplicationFile
     - migrations.py        → run_migrations()
 
 ⚠️ IMPORTANT : L'ordre d'import est CRITIQUE pour SQLAlchemy.
@@ -31,6 +33,7 @@ from models_core import (
     ChatMessage,
     ForgeTask,
     Subscription,
+    CreditPack,          # 🆕 AJOUTÉ
     AuthorizedAdmin,
     VipCode,
     License,
@@ -64,7 +67,10 @@ from models_social import (
 from models_jobs import (
     JobOffer,
     JobApplication,
-    JobMedia,     # 🆕 CRUCIAL : sans ça, l'import échoue dans job_handlers.py
+    JobMedia,
+    JobSiteTemplate,      # 🆕 AJOUTÉ
+    JobSitePreset,        # 🆕 AJOUTÉ
+    JobApplicationFile,   # 🆕 AJOUTÉ
 )
 
 # 5. Migrations
@@ -85,6 +91,7 @@ __all__ = [
     'ChatMessage',
     'ForgeTask',
     'Subscription',
+    'CreditPack',          # 🆕 AJOUTÉ
     'AuthorizedAdmin',
     'VipCode',
     'License',
@@ -109,7 +116,10 @@ __all__ = [
     # Jobs
     'JobOffer',
     'JobApplication',
-    'JobMedia',   # 🆕 AJOUTÉ
+    'JobMedia',
+    'JobSiteTemplate',      # 🆕 AJOUTÉ
+    'JobSitePreset',        # 🆕 AJOUTÉ
+    'JobApplicationFile',   # 🆕 AJOUTÉ
     # Migrations
     'run_migrations',
 ]
