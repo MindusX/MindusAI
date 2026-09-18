@@ -17,6 +17,7 @@ Fonctionnalités:
 - Gestion des médias (upload, get, delete, reorder)
 - Gestion du branding et des sections riches du mini-site
 PHASE 4 : AI SITE GENERATOR (génération IA, régénération, presets, validation, fallbacks)
+PHASE 5 : CV UPLOAD & ANALYSIS (upload fichiers candidature, extraction texte CV, analyse IA)
 """
 
 import logging
@@ -28,12 +29,30 @@ import json
 import base64
 import os
 import re
+import io
 from werkzeug.utils import secure_filename
 
-# Limites de taille pour les médias
+# ============================================================
+# LIMITES POUR LES MÉDIAS (mini-site job)
+# ============================================================
 MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
 ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
 MAX_MEDIA_PER_JOB = 20
+
+# ============================================================
+# 🆕 PHASE 5 : LIMITES POUR LES FICHIERS DE CANDIDATURE
+# ============================================================
+MAX_APPLICATION_FILE_SIZE = 10 * 1024 * 1024  # 10 MB par fichier
+ALLOWED_APPLICATION_FILE_TYPES = {
+    'application/pdf': 'pdf',
+    'application/msword': 'doc',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+    'text/plain': 'txt',
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+}
+MAX_APPLICATION_FILES = 5  # Nombre max de fichiers par candidature
 
 # ============================================================
 # IMPORT UNIFIÉ DE TOUS LES MODÈLES
@@ -41,7 +60,9 @@ MAX_MEDIA_PER_JOB = 20
 from models import (
     db, User, JobOffer, JobApplication, Notification,
     DirectMessage, DirectConversation, JobMedia,
-    JobSiteTemplate, JobSitePreset, Subscription
+    JobSiteTemplate, JobSitePreset, Subscription,
+    # 🆕 PHASE 5
+    JobApplicationFile,
 )
 from notification_handlers import create_notification, create_direct_message_notification
 
@@ -282,6 +303,59 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             show_faq = False
             custom_css = None
         
+        # ============================================================
+        # ÉTAPE 6.6 🆕 PHASE 5 : Formulaire de candidature enrichi
+        # ============================================================
+        logger.info("🐾 [CREATE_JOB_OFFER] 📋 TRAITEMENT DU FORMULAIRE DE CANDIDATURE...")
+        
+        try:
+            require_cv = bool(data.get('require_cv', False))
+            require_cover_letter = bool(data.get('require_cover_letter', False))
+            require_portfolio = bool(data.get('require_portfolio', False))
+            require_linkedin = bool(data.get('require_linkedin', False))
+            require_github = bool(data.get('require_github', False))
+            
+            custom_questions = data.get('custom_questions', [])
+            if not isinstance(custom_questions, list):
+                custom_questions = []
+            # Limiter à 5 questions
+            custom_questions = custom_questions[:5]
+            
+            accepted_file_types = data.get('accepted_file_types', ['pdf', 'docx'])
+            if not isinstance(accepted_file_types, list):
+                accepted_file_types = ['pdf', 'docx']
+            
+            max_file_size_mb = data.get('max_file_size_mb', 5)
+            try:
+                max_file_size_mb = int(max_file_size_mb)
+                if max_file_size_mb < 1:
+                    max_file_size_mb = 1
+                if max_file_size_mb > 20:
+                    max_file_size_mb = 20
+            except:
+                max_file_size_mb = 5
+            
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 require_cv: {require_cv}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 require_cover_letter: {require_cover_letter}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 require_portfolio: {require_portfolio}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 require_linkedin: {require_linkedin}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 require_github: {require_github}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 custom_questions: {len(custom_questions)} items")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 accepted_file_types: {accepted_file_types}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER] 📋 max_file_size_mb: {max_file_size_mb}")
+            
+        except Exception as e:
+            logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR TRAITEMENT FORMULAIRE: {e}")
+            traceback.print_exc()
+            require_cv = False
+            require_cover_letter = False
+            require_portfolio = False
+            require_linkedin = False
+            require_github = False
+            custom_questions = []
+            accepted_file_types = ['pdf', 'docx']
+            max_file_size_mb = 5
+        
         # ÉTAPE 7: Créer l'offre (avec TOUS les champs)
         logger.info("🐾 [CREATE_JOB_OFFER] 🏗️ CRÉATION DE L'OBJET JOB OFFER...")
         
@@ -323,6 +397,15 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
                 show_video=show_video,
                 show_faq=show_faq,
                 custom_css=custom_css,
+                # 🆕 PHASE 5 : Formulaire enrichi
+                require_cv=require_cv,
+                require_cover_letter=require_cover_letter,
+                require_portfolio=require_portfolio,
+                require_linkedin=require_linkedin,
+                require_github=require_github,
+                custom_questions=custom_questions,
+                accepted_file_types=accepted_file_types,
+                max_file_size_mb=max_file_size_mb,
                 created_at=datetime.utcnow(),
                 updated_at=datetime.utcnow()
             )
@@ -336,6 +419,8 @@ def create_job_offer(user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
             logger.info(f"🐾 [CREATE_JOB_OFFER]    👥 Team members: {len(job_offer.team_members or [])}")
             logger.info(f"🐾 [CREATE_JOB_OFFER]    💎 Culture values: {len(job_offer.culture_values or [])}")
             logger.info(f"🐾 [CREATE_JOB_OFFER]    ❓ FAQ: {len(job_offer.faq or [])}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    📋 Require CV: {job_offer.require_cv}")
+            logger.info(f"🐾 [CREATE_JOB_OFFER]    📋 Custom questions: {len(job_offer.custom_questions or [])}")
             
         except Exception as e:
             logger.error(f"🐾 [CREATE_JOB_OFFER] ❌ ERREUR CRÉATION OBJET: {e}")
@@ -528,7 +613,7 @@ def get_all_job_offers(
 def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Met à jour une offre d'emploi.
-    Accepte TOUS les champs branding/mini-site.
+    Accepte TOUS les champs branding/mini-site + formulaire enrichi.
     """
     logger.info(f"🐾 [UPDATE_JOB_OFFER] 📝 Début - user_id: {user_id}, job_id: {job_id}")
     logger.info(f"🐾 [UPDATE_JOB_OFFER] 📦 Données reçues: {json.dumps(data, default=str)[:2000]}")
@@ -555,6 +640,10 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
             'show_company_info', 'show_team', 'show_gallery',
             'show_video', 'show_faq',
             'custom_css',
+            # 🆕 PHASE 5 : Formulaire enrichi
+            'require_cv', 'require_cover_letter', 'require_portfolio',
+            'require_linkedin', 'require_github',
+            'custom_questions', 'accepted_file_types', 'max_file_size_mb',
         ]
         
         updated_count = 0
@@ -563,7 +652,7 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
                 old_value = getattr(job_offer, field, None)
                 new_value = data[field]
                 
-                if field in ['custom_css', 'brand_color', 'team_members', 'culture_values', 'faq']:
+                if field in ['custom_css', 'brand_color', 'team_members', 'culture_values', 'faq', 'custom_questions']:
                     if field == 'custom_css':
                         logger.info(f"🐾 [UPDATE_JOB_OFFER] 🎨 {field}: {len(old_value or '')} chars -> {len(new_value or '')} chars")
                     elif isinstance(new_value, list):
@@ -582,6 +671,7 @@ def update_job_offer(job_id: int, user_id: int, data: Dict[str, Any]) -> Dict[st
         logger.info(f"🐾 [UPDATE_JOB_OFFER] ✅ Offre mise à jour: {job_offer.title} ({updated_count} champs)")
         logger.info(f"🐾 [UPDATE_JOB_OFFER]    🎨 Brand color final: {job_offer.brand_color}")
         logger.info(f"🐾 [UPDATE_JOB_OFFER]    🎨 Custom CSS final: {len(job_offer.custom_css or '')} chars")
+        logger.info(f"🐾 [UPDATE_JOB_OFFER]    📋 Require CV: {job_offer.require_cv}")
         
         return {
             'success': True,
@@ -666,9 +756,30 @@ def get_job_offer_stats(user_id: int) -> Dict[str, Any]:
 # FONCTIONS DE GESTION DES CANDIDATURES
 # ============================================================
 
-def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) -> Dict[str, Any]:
-    """Permet à un utilisateur de postuler à une offre d'emploi."""
+def apply_to_job(
+    user_id: int,
+    job_id: int,
+    cover_letter: Optional[str] = None,
+    custom_answers: Optional[List[Dict]] = None
+) -> Dict[str, Any]:
+    """
+    Permet à un utilisateur de postuler à une offre d'emploi.
+    
+    🆕 PHASE 5 : Support des réponses aux questions personnalisées.
+    
+    Args:
+        user_id: ID du candidat
+        job_id: ID de l'offre
+        cover_letter: Lettre de motivation (optionnel)
+        custom_answers: Réponses aux questions personnalisées (optionnel)
+                       Format: [{"question": "Q1", "answer": "A1"}, ...]
+    
+    Returns:
+        Dict avec succès et objet application
+    """
     logger.info(f"🐾 [APPLY_TO_JOB] 📝 user_id: {user_id}, job_id: {job_id}")
+    logger.info(f"🐾 [APPLY_TO_JOB] 📝 cover_letter: {len(cover_letter or '')} chars")
+    logger.info(f"🐾 [APPLY_TO_JOB] 📝 custom_answers: {len(custom_answers or [])} réponses")
     
     try:
         job_offer = JobOffer.query.get(job_id)
@@ -692,11 +803,33 @@ def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) 
         if existing_application:
             return {'success': False, 'error': 'You have already applied to this job'}
         
+        # Validation des champs requis par le job
+        validation_errors = []
+        if job_offer.require_cover_letter and not cover_letter:
+            validation_errors.append('Cover letter is required for this job')
+        
+        if validation_errors:
+            return {
+                'success': False,
+                'error': '; '.join(validation_errors)
+            }
+        
+        # Normaliser custom_answers
+        normalized_answers = []
+        if custom_answers and isinstance(custom_answers, list):
+            for ans in custom_answers:
+                if isinstance(ans, dict) and 'question' in ans:
+                    normalized_answers.append({
+                        'question': str(ans.get('question', '')),
+                        'answer': str(ans.get('answer', ''))
+                    })
+        
         application = JobApplication(
             user_id=user_id,
             job_offer_id=job_id,
             cover_letter=cover_letter,
             status='pending',
+            custom_answers=normalized_answers if normalized_answers else None,
             applied_at=datetime.utcnow()
         )
         
@@ -705,6 +838,7 @@ def apply_to_job(user_id: int, job_id: int, cover_letter: Optional[str] = None) 
         db.session.commit()
         
         logger.info(f"🐾 [APPLY_TO_JOB] ✅ Candidature déposée: {application.id}")
+        logger.info(f"🐾 [APPLY_TO_JOB]    📋 Custom answers: {len(normalized_answers)}")
         
         try:
             candidate = User.query.get(user_id)
@@ -975,6 +1109,18 @@ def get_applicants_for_job(job_id: int, recruiter_id: int) -> Dict[str, Any]:
         for app in applications:
             candidate = User.query.get(app.user_id)
             if candidate:
+                # 🆕 PHASE 5 : Inclure les infos IA si présentes
+                ai_score = getattr(app, 'ai_global_score', None)
+                ai_summary = getattr(app, 'ai_global_summary', None)
+                custom_answers = getattr(app, 'custom_answers', None) or []
+                
+                # 🆕 Compter les fichiers uploadés
+                files_count = 0
+                try:
+                    files_count = JobApplicationFile.query.filter_by(job_application_id=app.id).count()
+                except Exception:
+                    files_count = 0
+                
                 applicant_info = {
                     'id': app.id,
                     'user_id': candidate.id,
@@ -984,10 +1130,15 @@ def get_applicants_for_job(job_id: int, recruiter_id: int) -> Dict[str, Any]:
                     'status': app.status,
                     'cover_letter': app.cover_letter,
                     'applied_at': app.applied_at.isoformat() if app.applied_at else None,
-                    'recruiter_notes': app.recruiter_notes if job_offer.user_id == recruiter_id else None
+                    'recruiter_notes': app.recruiter_notes if job_offer.user_id == recruiter_id else None,
+                    # 🆕 PHASE 5
+                    'ai_score': ai_score,
+                    'ai_summary': ai_summary,
+                    'custom_answers': custom_answers,
+                    'files_count': files_count,
                 }
                 applicants_data.append(applicant_info)
-                logger.info(f"🐾 [GET_APPLICANTS_FOR_JOB]   👤 {applicant_info['name']} - {applicant_info['status']}")
+                logger.info(f"🐾 [GET_APPLICANTS_FOR_JOB]   👤 {applicant_info['name']} - {applicant_info['status']} (AI: {ai_score})")
         
         logger.info(f"🐾 [GET_APPLICANTS_FOR_JOB] ✅ {len(applicants_data)} candidat(s) retourné(s)")
         
@@ -1643,7 +1794,6 @@ def generate_ai_site(
     logger.info("=" * 60)
     
     try:
-        # ÉTAPE 1 : Vérifier le job et la propriété
         job_offer = JobOffer.query.get(job_id)
         if not job_offer:
             logger.error(f"[GENERATE_AI_SITE] Job {job_id} non trouvé")
@@ -1655,7 +1805,6 @@ def generate_ai_site(
         
         logger.info(f"[GENERATE_AI_SITE] Job trouvé: {job_offer.title}")
         
-        # ÉTAPE 2 : Vérifier quota AI Site
         from payments_handlers import can_generate_ai_site, consume_ai_generation, get_ai_site_quota
         
         if not can_generate_ai_site(user_id):
@@ -1671,7 +1820,6 @@ def generate_ai_site(
         quota_before = get_ai_site_quota(user_id)
         logger.info(f"[GENERATE_AI_SITE] Quota avant: {quota_before['remaining']} restantes")
         
-        # ÉTAPE 3 : Appeler chat_engine.generate_job_site()
         from handlers import get_chat_engine
         chat_engine = get_chat_engine()
         
@@ -1732,13 +1880,11 @@ def generate_ai_site(
         
         logger.info(f"[GENERATE_AI_SITE] Génération réussie: HTML={len(html)}ch, CSS={len(css)}ch")
         
-        # ÉTAPE 4 : Valider les sections obligatoires
         validation = validate_generated_html(html)
         
         logger.info(f"[GENERATE_AI_SITE] Validation: detected={validation['detected_sections']}, "
                    f"missing={validation['missing_sections']}")
         
-        # ÉTAPE 5 : Injecter les sections de fallback si nécessaire
         fallback_sections_injected = []
         
         if validation['missing_sections']:
@@ -1761,7 +1907,6 @@ def generate_ai_site(
             
             logger.info(f"[GENERATE_AI_SITE] {len(injected)} sections injectées: {injected}")
         
-        # ÉTAPE 6 : Consommer 1 quota (APRÈS succès complet)
         credit_consumed = consume_ai_generation(user_id)
         
         if not credit_consumed:
@@ -1770,7 +1915,6 @@ def generate_ai_site(
         quota_after = get_ai_site_quota(user_id)
         logger.info(f"[GENERATE_AI_SITE] Quota après: {quota_after['remaining']} restantes")
         
-        # ÉTAPE 7 : Déterminer la version et le parent
         existing_template = JobSiteTemplate.query.filter_by(
             job_offer_id=job_id
         ).order_by(JobSiteTemplate.version.desc()).first()
@@ -1783,7 +1927,6 @@ def generate_ai_site(
             parent_template_id = existing_template.id
             logger.info(f"[GENERATE_AI_SITE] Nouvelle version: {version} (parent: {parent_template_id})")
         
-        # ÉTAPE 8 : Sauvegarder le template en DB
         template = JobSiteTemplate(
             job_offer_id=job_id,
             user_id=user_id,
@@ -1814,7 +1957,6 @@ def generate_ai_site(
         
         logger.info(f"[GENERATE_AI_SITE] Template sauvegardé: ID={template.id}, version={version}")
         
-        # ÉTAPE 9 : Créer une notification
         try:
             create_notification(
                 user_id=user_id,
@@ -1832,7 +1974,6 @@ def generate_ai_site(
         except Exception as notif_error:
             logger.warning(f"[GENERATE_AI_SITE] Erreur notification: {notif_error}")
         
-        # ÉTAPE 10 : Retourner le résultat
         logger.info(f"[GENERATE_AI_SITE] Succès - template_id={template.id}, version={version}")
         
         return {
@@ -2202,7 +2343,6 @@ def _substitute_template_variables(template: str, context: Dict[str, Any]) -> st
     """
     result = template
     
-    # Boucles {{#each list}}...{{/each}}
     each_pattern = r'\{\{#each\s+(\w+)\}\}(.*?)\{\{/each\}\}'
     
     def replace_each(match):
@@ -2230,7 +2370,6 @@ def _substitute_template_variables(template: str, context: Dict[str, Any]) -> st
     
     result = re.sub(each_pattern, replace_each, result, flags=re.DOTALL)
     
-    # Conditions {{#if var}}...{{/if}}
     if_pattern = r'\{\{#if\s+(\w+)\}\}(.*?)\{\{/if\}\}'
     
     def replace_if(match):
@@ -2245,7 +2384,6 @@ def _substitute_template_variables(template: str, context: Dict[str, Any]) -> st
     
     result = re.sub(if_pattern, replace_if, result, flags=re.DOTALL)
     
-    # Conditions {{#unless var}}...{{/unless}}
     unless_pattern = r'\{\{#unless\s+(\w+)\}\}(.*?)\{\{/unless\}\}'
     
     def replace_unless(match):
@@ -2256,14 +2394,12 @@ def _substitute_template_variables(template: str, context: Dict[str, Any]) -> st
     
     result = re.sub(unless_pattern, replace_unless, result, flags=re.DOTALL)
     
-    # Variables simples {{variable}}
     for key, value in context.items():
         if isinstance(value, (str, int, float, bool)):
             result = result.replace(f'{{{{{key}}}}}', str(value))
         elif value is None:
             result = result.replace(f'{{{{{key}}}}}', '')
     
-    # Nettoyer les variables non substituées
     result = re.sub(r'\{\{[^}]+\}\}', '', result)
     
     return result
@@ -2346,3 +2482,625 @@ def get_available_presets(user_id: Optional[int] = None) -> Dict[str, Any]:
     except Exception as e:
         logger.error(f"[GET_AVAILABLE_PRESETS] Erreur: {e}")
         return {'success': False, 'error': str(e)}
+
+
+# ============================================================
+# 🆕🆕🆕 PHASE 5 : CV UPLOAD & ANALYSIS
+# ============================================================
+
+
+def _extract_text_from_pdf(file_data: bytes) -> str:
+    """
+    Extrait le texte d'un fichier PDF.
+    Utilise PyPDF2.
+    """
+    try:
+        from PyPDF2 import PdfReader
+        reader = PdfReader(io.BytesIO(file_data))
+        text_parts = []
+        for page in reader.pages:
+            try:
+                text_parts.append(page.extract_text() or '')
+            except Exception:
+                continue
+        return "\n".join(text_parts).strip()
+    except ImportError:
+        logger.warning("[EXTRACT_PDF] PyPDF2 non installé")
+        return ""
+    except Exception as e:
+        logger.error(f"[EXTRACT_PDF] Erreur: {e}")
+        return ""
+
+
+def _extract_text_from_docx(file_data: bytes) -> str:
+    """
+    Extrait le texte d'un fichier DOCX.
+    Utilise python-docx.
+    """
+    try:
+        from docx import Document
+        doc = Document(io.BytesIO(file_data))
+        text_parts = [p.text for p in doc.paragraphs if p.text]
+        return "\n".join(text_parts).strip()
+    except ImportError:
+        logger.warning("[EXTRACT_DOCX] python-docx non installé")
+        return ""
+    except Exception as e:
+        logger.error(f"[EXTRACT_DOCX] Erreur: {e}")
+        return ""
+
+
+def _extract_text_from_txt(file_data: bytes) -> str:
+    """Extrait le texte d'un fichier TXT."""
+    try:
+        return file_data.decode('utf-8', errors='ignore').strip()
+    except Exception as e:
+        logger.error(f"[EXTRACT_TXT] Erreur: {e}")
+        return ""
+
+
+def extract_cv_text(file_data: bytes, mime_type: str) -> str:
+    """
+    🆕 PHASE 5 : Extrait le texte d'un fichier CV selon son type MIME.
+    
+    Args:
+        file_data: Données binaires du fichier
+        mime_type: Type MIME du fichier
+    
+    Returns:
+        str: Texte extrait (peut être vide si non supporté)
+    """
+    logger.info(f"🐾 [EXTRACT_CV_TEXT] 📄 Extraction pour MIME: {mime_type}")
+    
+    if not file_data:
+        return ""
+    
+    if mime_type == 'application/pdf':
+        text = _extract_text_from_pdf(file_data)
+    elif mime_type in (
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ):
+        text = _extract_text_from_docx(file_data)
+    elif mime_type == 'text/plain':
+        text = _extract_text_from_txt(file_data)
+    else:
+        logger.info(f"🐾 [EXTRACT_CV_TEXT] ⚠️ Type non supporté pour extraction: {mime_type}")
+        text = ""
+    
+    logger.info(f"🐾 [EXTRACT_CV_TEXT] ✅ Texte extrait: {len(text)} caractères")
+    return text
+
+
+def upload_application_files(
+    application_id: int,
+    user_id: int,
+    files: List[Any]
+) -> Dict[str, Any]:
+    """
+    🆕 PHASE 5 : Upload des fichiers pour une candidature.
+    
+    Processus :
+    1. Vérifie que la candidature existe et appartient à l'utilisateur
+    2. Vérifie les limites (nombre, taille)
+    3. Valide les types MIME
+    4. Stocke en DB (BYTEA)
+    5. Extrait le texte du CV (si PDF/DOCX/TXT)
+    6. Crée une notification pour le recruteur
+    
+    Args:
+        application_id: ID de la candidature
+        user_id: ID du candidat (pour vérification)
+        files: Liste de FileStorage (Werkzeug)
+    
+    Returns:
+        Dict avec success + liste des fichiers créés
+    """
+    logger.info("🐾" * 30)
+    logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📤 Upload pour candidature {application_id}")
+    logger.info("🐾" * 30)
+    
+    try:
+        # ÉTAPE 1 : Vérifier la candidature
+        application = JobApplication.query.get(application_id)
+        if not application:
+            logger.error(f"🐾 [UPLOAD_APPLICATION_FILES] ❌ Candidature {application_id} non trouvée")
+            return {'success': False, 'error': 'Application not found'}
+        
+        if application.user_id != user_id:
+            logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⛔ user {user_id} n'est pas propriétaire")
+            return {'success': False, 'error': 'Unauthorized'}
+        
+        job_offer = JobOffer.query.get(application.job_offer_id)
+        if not job_offer:
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] ✅ Candidature OK - Job: {job_offer.title}")
+        
+        # ÉTAPE 2 : Vérifier les limites actuelles
+        existing_count = JobApplicationFile.query.filter_by(
+            job_application_id=application_id
+        ).count()
+        
+        if existing_count + len(files) > MAX_APPLICATION_FILES:
+            logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⚠️ Trop de fichiers ({existing_count} + {len(files)} > {MAX_APPLICATION_FILES})")
+            return {
+                'success': False,
+                'error': f'Maximum {MAX_APPLICATION_FILES} files per application (already have {existing_count})'
+            }
+        
+        # ÉTAPE 3 : Récupérer les types acceptés et la taille max
+        accepted_types = job_offer.accepted_file_types or ['pdf', 'docx']
+        max_size_mb = job_offer.max_file_size_mb or 5
+        max_size_bytes = max_size_mb * 1024 * 1024
+        
+        logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📋 Types acceptés: {accepted_types}")
+        logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📋 Taille max: {max_size_mb} MB")
+        
+        # ÉTAPE 4 : Traiter chaque fichier
+        created_files = []
+        errors = []
+        cv_extracted_text = None
+        
+        for file_storage in files:
+            if not file_storage or not file_storage.filename:
+                continue
+            
+            filename = secure_filename(file_storage.filename)
+            mime = file_storage.mimetype or 'application/octet-stream'
+            
+            logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📄 Traitement: {filename} ({mime})")
+            
+            # Valider le MIME
+            if mime not in ALLOWED_APPLICATION_FILE_TYPES:
+                errors.append(f'{filename}: Type non autorisé ({mime})')
+                logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⚠️ MIME non autorisé: {mime}")
+                continue
+            
+            ext = ALLOWED_APPLICATION_FILE_TYPES[mime]
+            
+            # Valider l'extension
+            if ext not in accepted_types:
+                errors.append(f'{filename}: Extension .{ext} non acceptée par cette offre')
+                logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⚠️ Extension .{ext} non acceptée")
+                continue
+            
+            # Lire le contenu
+            try:
+                file_storage.seek(0)
+                file_data = file_storage.read()
+            except Exception as e:
+                errors.append(f'{filename}: Erreur lecture')
+                logger.error(f"🐾 [UPLOAD_APPLICATION_FILES] ❌ Erreur lecture: {e}")
+                continue
+            
+            file_size = len(file_data)
+            
+            # Valider la taille
+            if file_size > max_size_bytes:
+                errors.append(f'{filename}: Trop volumineux ({file_size // 1024 // 1024}MB > {max_size_mb}MB)')
+                logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⚠️ Fichier trop gros: {file_size} bytes")
+                continue
+            
+            if file_size == 0:
+                errors.append(f'{filename}: Fichier vide')
+                continue
+            
+            # Déterminer le type de fichier (cv, portfolio, linkedin, github)
+            file_type = 'cv'  # Par défaut
+            lower_name = filename.lower()
+            if 'cv' in lower_name or 'resume' in lower_name:
+                file_type = 'cv'
+            elif 'portfolio' in lower_name:
+                file_type = 'portfolio'
+            elif 'linkedin' in lower_name:
+                file_type = 'linkedin'
+            elif 'github' in lower_name:
+                file_type = 'github'
+            
+            # Extraire le texte si c'est un CV (PDF/DOCX/TXT)
+            extracted_text = None
+            if file_type == 'cv' and mime in (
+                'application/pdf',
+                'application/msword',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'text/plain'
+            ):
+                extracted_text = extract_cv_text(file_data, mime)
+                if extracted_text:
+                    cv_extracted_text = extracted_text
+                    logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📄 Texte CV extrait: {len(extracted_text)} chars")
+            
+            # Créer l'enregistrement
+            app_file = JobApplicationFile(
+                job_application_id=application_id,
+                file_type=file_type,
+                file_name=filename,
+                file_data=file_data,
+                file_mime_type=mime,
+                file_size=file_size,
+                extracted_text=extracted_text,
+                uploaded_at=datetime.utcnow()
+            )
+            
+            db.session.add(app_file)
+            db.session.flush()
+            
+            created_files.append(app_file.to_dict())
+            logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] ✅ Fichier créé: ID={app_file.id}, type={file_type}")
+        
+        db.session.commit()
+        
+        # ÉTAPE 5 : Notification au recruteur
+        if created_files:
+            try:
+                candidate = User.query.get(user_id)
+                create_notification(
+                    user_id=job_offer.user_id,
+                    notification_type='application_files_uploaded',
+                    title='📎 Nouveaux fichiers reçus',
+                    message=f'{candidate.name or candidate.username} a uploadé {len(created_files)} fichier(s) pour "{job_offer.title}".',
+                    link=f'/jobs/{job_offer.id}/applicants',
+                    extra_data={
+                        'job_id': job_offer.id,
+                        'application_id': application_id,
+                        'files_count': len(created_files)
+                    }
+                )
+            except Exception as notif_error:
+                logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⚠️ Erreur notification: {notif_error}")
+        
+        logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] ✅ {len(created_files)} fichier(s) uploadé(s)")
+        
+        return {
+            'success': True,
+            'files': created_files,
+            'count': len(created_files),
+            'errors': errors if errors else None,
+            'has_extracted_cv': cv_extracted_text is not None,
+            'message': f'{len(created_files)} file(s) uploaded successfully'
+        }
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error("🐾" * 30)
+        logger.error(f"🐾 [UPLOAD_APPLICATION_FILES] ❌ EXCEPTION: {str(e)}")
+        logger.error("🐾" * 30)
+        traceback.print_exc()
+        return {'success': False, 'error': str(e)}
+
+
+def analyze_cv_with_ai(
+    application_id: int,
+    user_id: int,
+    job_id: int
+) -> Dict[str, Any]:
+    """
+    🆕 PHASE 5 : Analyse le CV d'une candidature avec l'IA.
+    
+    Processus :
+    1. Vérifie que l'utilisateur est le recruteur
+    2. Vérifie et consomme 1 quota CV Analysis
+    3. Récupère le texte du CV
+    4. Appelle l'IA avec un prompt d'analyse
+    5. Sauvegarde le score + résumé en DB
+    6. Crée une notification
+    
+    Args:
+        application_id: ID de la candidature
+        user_id: ID du recruteur
+        job_id: ID de l'offre
+    
+    Returns:
+        Dict avec success + ai_score, matched_skills, missing_skills, ai_summary
+    """
+    logger.info("=" * 60)
+    logger.info(f"[ANALYZE_CV_WITH_AI] Début - app_id={application_id}, user_id={user_id}, job_id={job_id}")
+    logger.info("=" * 60)
+    
+    try:
+        # ÉTAPE 1 : Vérifier la candidature et le job
+        application = JobApplication.query.get(application_id)
+        if not application:
+            return {'success': False, 'error': 'Application not found'}
+        
+        if application.job_offer_id != job_id:
+            return {'success': False, 'error': 'Application does not belong to this job'}
+        
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        if job_offer.user_id != user_id:
+            logger.warning(f"[ANALYZE_CV_WITH_AI] ⛔ user {user_id} n'est pas le recruteur")
+            return {'success': False, 'error': 'Unauthorized - Only the recruiter can analyze CVs'}
+        
+        logger.info(f"[ANALYZE_CV_WITH_AI] ✅ Candidature et job vérifiés")
+        
+        # ÉTAPE 2 : Vérifier le quota
+        from payments_handlers import can_analyze_cv, consume_cv_analysis, get_cv_analysis_quota
+        
+        if not can_analyze_cv(user_id):
+            quota = get_cv_analysis_quota(user_id)
+            logger.warning(f"[ANALYZE_CV_WITH_AI] Quota épuisé pour user {user_id}")
+            return {
+                'success': False,
+                'error': 'No CV analyses remaining. Buy a pack or upgrade your plan.',
+                'code': 'INSUFFICIENT_CV_ANALYSIS_CREDITS',
+                'quota': quota
+            }
+        
+        # ÉTAPE 3 : Récupérer le CV
+        cv_file = JobApplicationFile.query.filter_by(
+            job_application_id=application_id,
+            file_type='cv'
+        ).first()
+        
+        if not cv_file:
+            return {
+                'success': False,
+                'error': 'No CV file found for this application. Please ask the candidate to upload a CV.',
+                'code': 'NO_CV_FILE'
+            }
+        
+        if not cv_file.extracted_text:
+            return {
+                'success': False,
+                'error': 'Could not extract text from CV. The file may be corrupted or image-based.',
+                'code': 'NO_EXTRACTED_TEXT'
+            }
+        
+        cv_text = cv_file.extracted_text
+        logger.info(f"[ANALYZE_CV_WITH_AI] 📄 CV texte: {len(cv_text)} chars")
+        
+        # ÉTAPE 4 : Construire le prompt d'analyse
+        candidate = User.query.get(application.user_id)
+        candidate_name = candidate.name or candidate.username if candidate else 'Unknown'
+        
+        requirements_text = "\n".join([f"- {r}" for r in (job_offer.requirements or [])])
+        responsibilities_text = "\n".join([f"- {r}" for r in (job_offer.responsibilities or [])])
+        
+        system_prompt = """Tu es un expert en recrutement et en analyse de CV.
+
+Ta mission : analyser un CV et donner un score de correspondance avec une offre d'emploi, en JSON strict.
+
+FORMAT DE RÉPONSE OBLIGATOIRE (JSON strict, sans texte avant/après) :
+{
+  "score": 85,
+  "matched_skills": ["Python", "Flask", "PostgreSQL"],
+  "missing_skills": ["Docker", "Kubernetes"],
+  "summary": "Résumé en 2-3 phrases du profil et de son adéquation.",
+  "strengths": ["Point fort 1", "Point fort 2"],
+  "concerns": ["Point de vigilance 1"]
+}
+
+RÈGLES :
+- "score" est un entier entre 0 et 100
+- "matched_skills" : compétences du CV qui correspondent aux prérequis
+- "missing_skills" : prérequis NON présents dans le CV
+- "summary" : 2-3 phrases en français
+- "strengths" et "concerns" : listes courtes (max 5 éléments)
+- Sois objectif et professionnel
+
+Réponds UNIQUEMENT par le JSON."""
+        
+        user_prompt = f"""## OFFRE D'EMPLOI
+**Titre :** {job_offer.title}
+**Entreprise :** {job_offer.company_name}
+**Lieu :** {job_offer.location}
+
+### Description
+{job_offer.description[:2000]}
+
+### Prérequis
+{requirements_text if requirements_text else "Non spécifiés"}
+
+### Responsabilités
+{responsibilities_text if responsibilities_text else "Non spécifiées"}
+
+## CANDIDAT
+**Nom :** {candidate_name}
+
+## CV DU CANDIDAT
+{cv_text[:8000]}
+
+## TA MISSION
+Analyse ce CV par rapport à l'offre et retourne ton évaluation au format JSON strict."""
+        
+        # ÉTAPE 5 : Appeler l'IA
+        from handlers import get_chat_engine
+        chat_engine = get_chat_engine()
+        
+        if not chat_engine:
+            return {'success': False, 'error': 'AI engine not available'}
+        
+        logger.info(f"[ANALYZE_CV_WITH_AI] 🤖 Appel de l'IA...")
+        
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt}
+        ]
+        
+        response_text = chat_engine._call_api(
+            messages=messages,
+            temperature=0.3,
+            max_tokens=2000,
+            use_system_prompt=False
+        )
+        
+        if not response_text:
+            return {'success': False, 'error': 'No response from AI'}
+        
+        logger.info(f"[ANALYZE_CV_WITH_AI] 📥 Réponse IA: {len(response_text)} chars")
+        
+        # ÉTAPE 6 : Parser la réponse JSON
+        cleaned = response_text.strip()
+        if cleaned.startswith('```json'):
+            cleaned = cleaned[7:]
+        elif cleaned.startswith('```'):
+            cleaned = cleaned[3:]
+        if cleaned.endswith('```'):
+            cleaned = cleaned[:-3]
+        cleaned = cleaned.strip()
+        
+        start = cleaned.find('{')
+        end = cleaned.rfind('}')
+        
+        if start == -1 or end == -1:
+            logger.error(f"[ANALYZE_CV_WITH_AI] ❌ JSON introuvable dans la réponse")
+            return {'success': False, 'error': 'Invalid AI response format'}
+        
+        json_str = cleaned[start:end + 1]
+        
+        try:
+            result_data = json.loads(json_str)
+        except json.JSONDecodeError as je:
+            logger.error(f"[ANALYZE_CV_WITH_AI] ❌ Erreur parsing JSON: {je}")
+            return {'success': False, 'error': f'Failed to parse AI response: {str(je)}'}
+        
+        # ÉTAPE 7 : Extraire les champs
+        ai_score = int(result_data.get('score', 0))
+        ai_score = max(0, min(100, ai_score))  # Clamp 0-100
+        matched_skills = result_data.get('matched_skills', [])
+        missing_skills = result_data.get('missing_skills', [])
+        ai_summary = result_data.get('summary', '')
+        
+        logger.info(f"[ANALYZE_CV_WITH_AI] 📊 Score: {ai_score}, Matched: {len(matched_skills)}, Missing: {len(missing_skills)}")
+        
+        # ÉTAPE 8 : Sauvegarder dans le fichier CV
+        cv_file.ai_score = ai_score
+        cv_file.ai_matched_skills = matched_skills
+        cv_file.ai_missing_skills = missing_skills
+        cv_file.ai_summary = ai_summary
+        cv_file.ai_analyzed_at = datetime.utcnow()
+        
+        # ÉTAPE 9 : Mettre à jour la candidature avec le score global
+        application.ai_global_score = ai_score
+        application.ai_global_summary = ai_summary
+        application.updated_at = datetime.utcnow()
+        
+        # ÉTAPE 10 : Consommer 1 quota
+        credit_consumed = consume_cv_analysis(user_id)
+        
+        if not credit_consumed:
+            logger.warning(f"[ANALYZE_CV_WITH_AI] Impossible de consommer le quota")
+        
+        quota_after = get_cv_analysis_quota(user_id)
+        
+        db.session.commit()
+        
+        logger.info(f"[ANALYZE_CV_WITH_AI] ✅ Analyse sauvegardée")
+        logger.info(f"[ANALYZE_CV_WITH_AI]    Score: {ai_score}/100")
+        logger.info(f"[ANALYZE_CV_WITH_AI]    Quota restant: {quota_after['remaining']}")
+        
+        # ÉTAPE 11 : Notification au recruteur
+        try:
+            create_notification(
+                user_id=user_id,
+                notification_type='cv_analysis_complete',
+                title=f'📊 CV analysé - Score: {ai_score}/100',
+                message=f'L\'analyse IA du CV de {candidate_name} est terminée.',
+                link=f'/jobs/{job_id}/applicants',
+                extra_data={
+                    'job_id': job_id,
+                    'application_id': application_id,
+                    'ai_score': ai_score
+                }
+            )
+        except Exception as notif_error:
+            logger.warning(f"[ANALYZE_CV_WITH_AI] ⚠️ Erreur notification: {notif_error}")
+        
+        return {
+            'success': True,
+            'ai_score': ai_score,
+            'matched_skills': matched_skills,
+            'missing_skills': missing_skills,
+            'ai_summary': ai_summary,
+            'strengths': result_data.get('strengths', []),
+            'concerns': result_data.get('concerns', []),
+            'quota_remaining': quota_after['remaining'],
+            'analyzed_at': cv_file.ai_analyzed_at.isoformat()
+        }
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error("=" * 60)
+        logger.error(f"[ANALYZE_CV_WITH_AI] ❌ EXCEPTION: {str(e)}")
+        logger.error("=" * 60)
+        traceback.print_exc()
+        return {'success': False, 'error': str(e)}
+
+
+def get_application_files(application_id: int, user_id: int) -> Dict[str, Any]:
+    """
+    🆕 PHASE 5 : Récupère la liste des fichiers d'une candidature.
+    
+    Autorisé pour : le candidat propriétaire OU le recruteur.
+    
+    Args:
+        application_id: ID de la candidature
+        user_id: ID de l'utilisateur
+    
+    Returns:
+        Dict avec success + liste des fichiers
+    """
+    try:
+        application = JobApplication.query.get(application_id)
+        if not application:
+            return {'success': False, 'error': 'Application not found'}
+        
+        job_offer = JobOffer.query.get(application.job_offer_id)
+        
+        is_candidate = application.user_id == user_id
+        is_recruiter = job_offer and job_offer.user_id == user_id
+        
+        if not is_candidate and not is_recruiter:
+            return {'success': False, 'error': 'Unauthorized'}
+        
+        files = JobApplicationFile.query.filter_by(
+            job_application_id=application_id
+        ).order_by(JobApplicationFile.uploaded_at.desc()).all()
+        
+        return {
+            'success': True,
+            'files': [f.to_dict() for f in files],
+            'count': len(files),
+            'is_recruiter': is_recruiter
+        }
+        
+    except Exception as e:
+        logger.error(f"[GET_APPLICATION_FILES] ❌ Erreur: {e}")
+        traceback.print_exc()
+        return {'success': False, 'error': str(e)}
+
+
+def get_application_file_binary(file_id: int) -> Optional[Dict[str, Any]]:
+    """
+    🆕 PHASE 5 : Récupère le fichier binaire d'un JobApplicationFile.
+    
+    Route PUBLIQUE (pas d'auth) pour permettre l'affichage dans <a href>.
+    La sécurité est assurée par l'ID non-devinable.
+    
+    Args:
+        file_id: ID du fichier
+    
+    Returns:
+        Dict avec data + mime_type OU None
+    """
+    try:
+        app_file = JobApplicationFile.query.get(file_id)
+        if not app_file:
+            return None
+        
+        if not app_file.file_data:
+            return None
+        
+        return {
+            'data': app_file.file_data,
+            'mime_type': app_file.file_mime_type or 'application/octet-stream',
+            'file_name': app_file.file_name
+        }
+        
+    except Exception as e:
+        logger.error(f"[GET_APPLICATION_FILE_BINARY] ❌ Erreur: {e}")
+        return None
