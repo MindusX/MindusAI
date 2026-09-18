@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
+    <title>AI Site Builder · Mindus Forge</title>
+    <meta name="description" content="Generate your job offer mini-site with AI">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0.35; pointer-events: none; z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .sidebar, main { position: relative; z-index: 1; }
+        header { z-index: 10; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+
+        .hub-group { margin-bottom: 0.25rem; }
+        .hub-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.6rem 0.75rem; border-radius: 0.75rem; cursor: pointer;
+            transition: all 0.2s; font-weight: 600; font-size: 0.8125rem;
+            color: #1f2937; user-select: none;
+        }
+        .hub-header:hover { background: #f3f4f6; }
+        .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #6b7280; }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #9ca3af; }
+        .hub-header .hub-chevron.open { transform: rotate(180deg); }
+        .hub-body {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hub-body.open { max-height: 800px; }
+        .hub-body .hub-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.45rem 0.75rem 0.45rem 2.5rem;
+            border-radius: 0.5rem; transition: all 0.15s;
+            color: #4b5563; text-decoration: none;
+            font-size: 0.8125rem; font-weight: 400;
+        }
+        .hub-body .hub-link:hover { background: #f3f4f6; color: #0a66c2; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
+        .hub-body .hub-link.active-link {
+            background: #f3f4f6; color: #0a66c2; font-weight: 500;
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid #e5e7eb;
+            padding-top: 0.75rem; margin-top: 0.5rem;
+        }
+        .sidebar-footer .sidebar-link {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.6rem 0.75rem; border-radius: 0.75rem;
+            transition: all 0.2s; color: #dc2626;
+            text-decoration: none; font-weight: 500; font-size: 0.875rem;
+        }
+        .sidebar-footer .sidebar-link:hover { background: #fef2f2; color: #b91c1c; }
+        .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
+
+        .sidebar-user {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem; background: #f8fafc;
+            border-radius: 0.75rem; margin-bottom: 1rem; flex-shrink: 0;
+        }
+        .sidebar-user img {
+            width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+        }
+        .sidebar-user .placeholder-avatar {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #d1d5db; display: flex; align-items: center;
+            justify-content: center; font-weight: 700;
+            font-size: 16px; color: #6b7280;
+        }
+        .sidebar-user .user-info { flex: 1; min-width: 0; }
+        .sidebar-user .user-info .name {
+            font-weight: 600; font-size: 0.875rem; color: #111827;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sidebar-user .user-info .email {
+            font-size: 0.75rem; color: #6b7280;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* Cards style cohérent */
+        .build-card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Onglets */
+        .tab-btn {
+            padding: 0.75rem 1.25rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #6b7280;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            background: none;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+        }
+        .tab-btn:hover { color: #111827; }
+        .tab-btn.active {
+            color: #0a66c2;
+            border-bottom-color: #0a66c2;
+        }
+        .tab-btn.active i { color: #0a66c2; }
+
+        /* Niveau de génération */
+        .level-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: #4b5563;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+        }
+        .level-chip:hover { border-color: #d1d5db; }
+        .level-chip.active {
+            border-color: #0a66c2;
+            background: #eff6ff;
+            color: #0a66c2;
+        }
+        .level-chip .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+        }
+        .dot-fast { background: #10b981; }
+        .dot-pro { background: #3b82f6; }
+        .dot-advanced { background: #8b5cf6; }
+
+        /* Iframe preview */
+        .preview-frame {
+            width: 100%;
+            height: 700px;
+            border: 1px solid #e5e7eb;
+            border-radius: 1rem;
+            background: white;
+            overflow: hidden;
+        }
+
+        /* Badge quota */
+        .quota-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 999px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            background: #f0f9ff;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+        .quota-badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #fde68a;
+        }
+        .quota-badge.danger {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+
+        /* Bouton principal */
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, #0a66c2 0%, #0952a3 100%);
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(10, 102, 194, 0.25);
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(10, 102, 194, 0.35);
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: white;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-secondary:hover { background: #f9fafb; border-color: #d1d5db; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 1000;
+            animation: slideInRight 0.3s ease-out;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            max-width: 400px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .toast.success { background: #10b981; color: white; }
+        .toast.error { background: #ef4444; color: white; }
+        .toast.info { background: #3b82f6; color: white; }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Spinner */
+        .spinner {
+            width: 20px; height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Modal overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 1rem;
+        }
+
+        /* Video / preset card */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+        .preset-card {
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 1rem;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .preset-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -8px rgba(0,0,0,0.15);
+            border-color: #0a66c2;
+        }
+        .preset-card.selected { border-color: #0a66c2; background: #eff6ff; }
+        .preset-card .preview {
+            height: 140px;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .preset-card .preview .badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .badge-free { background: #d1fae5; color: #065f46; }
+        .badge-premium { background: #fef3c7; color: #92400e; }
+
+        @media (max-width: 640px) {
+            .preview-frame { height: 500px; }
+            .preset-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body class="h-dvh flex overflow-hidden">
+
+    <!-- Overlay mobile -->
+    <div id="sidebarOverlayMobile" onclick="closeSidebar()" 
+         class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
+         style="display: none;"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar"
+        class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
+        
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
+            <div class="flex items-center gap-2">
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-8 w-auto">
+                <span class="font-bold text-gray-900 text-xl">AI Site Builder</span>
+            </div>
+            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 lg:hidden">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="px-4 mb-4 min-w-[320px]">
+            <div class="sidebar-user">
+                <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
+                <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
+                <div class="user-info">
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else 'User' }}</div>
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else 'No email' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
+            
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="sparkles"></i> AI Site</span>
+                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
+                </div>
+                <div class="hub-body open">
+                    <a href="#" class="hub-link active-link"><i data-lucide="wand-2"></i> AI Builder</a>
+                    <a href="/job-site-presets" class="hub-link"><i data-lucide="palette"></i> Presets Gallery</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="package"></i> Buy Credits</a>
+                </div>
+            </div>
+
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+
+        <!-- HEADER -->
+        <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
+            <div class="flex items-center justify-between px-4 md:px-6 py-3">
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <a href="/my-jobs" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Back to my jobs">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </a>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <!-- Quota Badge -->
+                    <div id="quotaBadge" class="quota-badge">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span id="quotaText">Loading...</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- SCROLLABLE CONTENT -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
+
+                <!-- JOB INFO -->
+                <div class="build-card p-5 mb-6">
+                    <div class="flex items-start justify-between gap-4 flex-wrap">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-3 mb-2">
+                                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                                    <i data-lucide="briefcase" class="w-5 h-5 text-white"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h1 class="text-xl font-bold text-gray-900 truncate" id="jobTitle">Loading...</h1>
+                                    <p class="text-sm text-gray-500 truncate" id="jobCompany">—</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2 mt-2">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">
+                                    <i data-lucide="map-pin" class="w-3 h-3"></i>
+                                    <span id="jobLocation">—</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">
+                                    <i data-lucide="briefcase" class="w-3 h-3"></i>
+                                    <span id="jobType">—</span>
+                                </span>
+                                <span id="jobStatusBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium">
+                                    <i data-lucide="loader" class="w-3 h-3"></i>
+                                    <span>Loading...</span>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a href="/jobs/{{ job_id }}/edit" class="btn-secondary text-xs">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                                Edit Job
+                            </a>
+                            <a href="/jobs/{{ job_id }}" target="_blank" class="btn-secondary text-xs">
+                                <i data-lucide="external-link" class="w-4 h-4"></i>
+                                View Job
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TABS -->
+                <div class="build-card mb-6">
+                    <div class="flex border-b border-gray-200 overflow-x-auto">
+                        <button class="tab-btn active" data-tab="ai" onclick="switchTab('ai')">
+                            <i data-lucide="wand-2" class="w-4 h-4"></i>
+                            AI Generation
+                        </button>
+                        <button class="tab-btn" data-tab="presets" onclick="switchTab('presets')">
+                            <i data-lucide="palette" class="w-4 h-4"></i>
+                            Presets
+                        </button>
+                        <button class="tab-btn" data-tab="preview" onclick="switchTab('preview')">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                            Preview
+                        </button>
+                    </div>
+
+                    <!-- TAB: AI GENERATION -->
+                    <div id="tab-ai" class="tab-content p-5">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            
+                            <!-- Left: prompt + controls -->
+                            <div class="lg:col-span-2 space-y-5">
+                                
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-900 mb-2">
+                                        Describe your dream design
+                                        <span class="text-red-500">*</span>
+                                    </label>
+                                    <textarea id="userPrompt" rows="5"
+                                        class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all text-sm resize-none"
+                                        placeholder="Example: I want a modern, dark-themed site with a vibrant hero section. The company is a fast-growing AI startup. Use bold typography and smooth animations."></textarea>
+                                    <p class="mt-1.5 text-xs text-gray-500">Be as descriptive as possible. Mention colors, style, mood, and any specific elements you want.</p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-900 mb-2">Generation Level</label>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button class="level-chip active" data-level="fast" onclick="selectLevel('fast')">
+                                            <span class="dot dot-fast"></span>
+                                            Fast
+                                        </button>
+                                        <button class="level-chip" data-level="pro" onclick="selectLevel('pro')">
+                                            <span class="dot dot-pro"></span>
+                                            Pro
+                                        </button>
+                                        <button class="level-chip" data-level="advanced" onclick="selectLevel('advanced')">
+                                            <span class="dot dot-advanced"></span>
+                                            Advanced
+                                        </button>
+                                    </div>
+                                    <p class="mt-1.5 text-xs text-gray-500" id="levelDescription">Basic generation, fast and efficient.</p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-gray-900 mb-2">Optional Sections</label>
+                                    <div class="flex flex-wrap gap-2">
+                                        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer hover:bg-gray-100 transition-colors">
+                                            <input type="checkbox" value="about" class="optional-section accent-blue-600" checked>
+                                            About Company
+                                        </label>
+                                        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer hover:bg-gray-100 transition-colors">
+                                            <input type="checkbox" value="team" class="optional-section accent-blue-600">
+                                            Team
+                                        </label>
+                                        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer hover:bg-gray-100 transition-colors">
+                                            <input type="checkbox" value="culture" class="optional-section accent-blue-600">
+                                            Culture
+                                        </label>
+                                        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer hover:bg-gray-100 transition-colors">
+                                            <input type="checkbox" value="faq" class="optional-section accent-blue-600">
+                                            FAQ
+                                        </label>
+                                        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer hover:bg-gray-100 transition-colors">
+                                            <input type="checkbox" value="video" class="optional-section accent-blue-600">
+                                            Video
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap gap-3 pt-2">
+                                    <button id="btnGenerate" class="btn-primary" onclick="generateSite()">
+                                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                        <span>Generate with AI</span>
+                                    </button>
+                                    <button id="btnRegenerate" class="btn-secondary hidden" onclick="regenerateSite()">
+                                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                        <span>Regenerate</span>
+                                    </button>
+                                </div>
+
+                                <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 text-xs text-blue-800">
+                                    <div class="flex gap-2">
+                                        <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+                                        <div>
+                                            <strong>How it works:</strong> Each AI generation consumes 1 credit. Regenerate creates a new version (your previous version stays safe in the history). Presets below are 100% free.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: stats & actions -->
+                            <div class="space-y-4">
+                                
+                                <div class="bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200 rounded-xl p-4">
+                                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Current Template</h3>
+                                    <div id="templateStatus" class="text-sm text-gray-500">No template generated yet</div>
+                                </div>
+
+                                <div class="border border-gray-200 rounded-xl p-4">
+                                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">AI Site Status</h3>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm text-gray-700">Enabled on site</span>
+                                        <button id="toggleEnabled" onclick="toggleAiSite()" 
+                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors bg-gray-300 disabled:opacity-50"
+                                            disabled>
+                                            <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1"></span>
+                                        </button>
+                                    </div>
+                                    <p class="mt-2 text-xs text-gray-500">When enabled, your job page will use the AI-generated site instead of the default design.</p>
+                                </div>
+
+                                <a href="/job-site-presets" class="block border border-gray-200 rounded-xl p-4 hover:bg-gray-50 transition-colors">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                                            <i data-lucide="palette" class="w-5 h-5 text-purple-600"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <div class="text-sm font-semibold text-gray-900">Browse Presets</div>
+                                            <div class="text-xs text-gray-500">Free, ready-to-use designs</div>
+                                        </div>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-gray-400"></i>
+                                    </div>
+                                </a>
+
+                                <a href="/pricing" class="block border border-gray-200 rounded-xl p-4 hover:bg-gray-50 transition-colors">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+                                            <i data-lucide="package" class="w-5 h-5 text-amber-600"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <div class="text-sm font-semibold text-gray-900">Buy Credits</div>
+                                            <div class="text-xs text-gray-500">Get more AI generations</div>
+                                        </div>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-gray-400"></i>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: PRESETS -->
+                    <div id="tab-presets" class="tab-content p-5 hidden">
+                        <div class="mb-4 flex items-center justify-between flex-wrap gap-3">
+                            <div>
+                                <h3 class="text-lg font-bold text-gray-900">Available Presets</h3>
+                                <p class="text-sm text-gray-500">Apply a preset for free — no credit consumed.</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="preset-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-black text-white" data-filter="all" onclick="filterPresets('all')">All</button>
+                                <button class="preset-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600" data-filter="free" onclick="filterPresets('free')">Free</button>
+                                <button class="preset-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600" data-filter="premium" onclick="filterPresets('premium')">Premium</button>
+                            </div>
+                        </div>
+                        <div id="presetsGrid" class="preset-grid">
+                            <div class="col-span-full text-center py-12">
+                                <div class="spinner" style="border-color: #e5e7eb; border-top-color: #0a66c2; margin: 0 auto 12px;"></div>
+                                <p class="text-sm text-gray-500">Loading presets...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: PREVIEW -->
+                    <div id="tab-preview" class="tab-content p-5 hidden">
+                        <div id="previewEmpty" class="text-center py-16">
+                            <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i data-lucide="eye-off" class="w-8 h-8 text-gray-400"></i>
+                            </div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-1">No preview available</h3>
+                            <p class="text-sm text-gray-500 mb-4">Generate an AI site or apply a preset first.</p>
+                            <button class="btn-primary" onclick="switchTab('ai')">
+                                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                                Go to AI Generation
+                            </button>
+                        </div>
+                        
+                        <div id="previewContent" class="hidden">
+                            <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+                                <div>
+                                    <h3 class="text-lg font-bold text-gray-900">Preview</h3>
+                                    <p class="text-sm text-gray-500" id="previewMeta">—</p>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button class="btn-secondary text-xs" onclick="refreshPreview()">
+                                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                        Refresh
+                                    </button>
+                                    <button class="btn-primary text-xs" onclick="toggleAiSite(true)">
+                                        <i data-lucide="check" class="w-4 h-4"></i>
+                                        Use this design
+                                    </button>
+                                </div>
+                            </div>
+                            <iframe id="previewFrame" class="preview-frame" sandbox="allow-same-origin"></iframe>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toastContainer"></div>
+
+    <script>
+        // ============================================================
+        // STATE
+        // ============================================================
+        const JOB_ID = {{ job_id }};
+        let selectedLevel = 'fast';
+        let selectedPresetSlug = null;
+        let hasTemplate = false;
+        let aiSiteEnabled = false;
+        let currentQuota = null;
+
+        // ============================================================
+        // SIDEBAR
+        // ============================================================
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlayMobile');
+            const isOpen = sidebar.classList.contains('w-80');
+            
+            if (isOpen) {
+                sidebar.classList.remove('w-80', 'translate-x-0');
+                sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                overlay.style.display = 'none';
+            } else {
+                sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                sidebar.classList.add('w-80', 'translate-x-0');
+                if (window.innerWidth < 1024) overlay.style.display = 'block';
+            }
+            setTimeout(() => lucide.createIcons(), 100);
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlayMobile');
+            sidebar.classList.remove('w-80', 'translate-x-0');
+            sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+            overlay.style.display = 'none';
+        }
+
+        function toggleHub(header) {
+            const body = header.nextElementSibling;
+            const chevron = header.querySelector('.hub-chevron');
+            if (body) body.classList.toggle('open');
+            if (chevron) chevron.classList.toggle('open');
+        }
+
+        // ============================================================
+        // TOAST
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icons = { success: 'check-circle', error: 'x-circle', info: 'info' };
+            toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-5 h-5"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                toast.style.transition = 'all 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ============================================================
+        // TABS
+        // ============================================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            
+            if (tabName === 'preview' && hasTemplate) {
+                loadPreview();
+            }
+            if (tabName === 'presets' && !document.querySelector('#presetsGrid .preset-card')) {
+                loadPresets();
+            }
+            setTimeout(() => lucide.createIcons(), 50);
+        }
+
+        // ============================================================
+        // LEVEL SELECTOR
+        // ============================================================
+        function selectLevel(level) {
+            selectedLevel = level;
+            document.querySelectorAll('.level-chip').forEach(chip => {
+                chip.classList.toggle('active', chip.dataset.level === level);
+            });
+            const descriptions = {
+                'fast': 'Basic generation, fast and efficient.',
+                'pro': 'Optimized with tests & docs. Recommended.',
+                'advanced': 'Production-grade with security & best practices.'
+            };
+            document.getElementById('levelDescription').textContent = descriptions[level] || '';
+        }
+
+        // ============================================================
+        // QUOTA
+        // ============================================================
+        async function loadQuota() {
+            try {
+                const res = await fetch('/payments/quota-status');
+                const data = await res.json();
+                if (data.success && data.quotas) {
+                    currentQuota = data.quotas.ai_site;
+                    updateQuotaBadge();
+                }
+            } catch (e) {
+                console.error('Failed to load quota', e);
+            }
+        }
+
+        function updateQuotaBadge() {
+            const badge = document.getElementById('quotaBadge');
+            const text = document.getElementById('quotaText');
+            
+            if (!currentQuota) return;
+            
+            if (currentQuota.is_unlimited) {
+                badge.className = 'quota-badge';
+                text.textContent = 'Unlimited AI Sites';
+                badge.querySelector('i').setAttribute('data-lucide', 'infinity');
+            } else {
+                const remaining = currentQuota.remaining;
+                text.textContent = `${remaining} AI Site${remaining !== 1 ? 's' : ''} left`;
+                
+                if (remaining === 0) {
+                    badge.className = 'quota-badge danger';
+                    badge.querySelector('i').setAttribute('data-lucide', 'alert-circle');
+                } else if (remaining <= 2) {
+                    badge.className = 'quota-badge warning';
+                    badge.querySelector('i').setAttribute('data-lucide', 'alert-triangle');
+                } else {
+                    badge.className = 'quota-badge';
+                    badge.querySelector('i').setAttribute('data-lucide', 'sparkles');
+                }
+            }
+            lucide.createIcons();
+        }
+
+        // ============================================================
+        // LOAD JOB INFO
+        // ============================================================
+        async function loadJobInfo() {
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}`);
+                const data = await res.json();
+                if (data.success && data.job_offer) {
+                    const job = data.job_offer;
+                    document.getElementById('jobTitle').textContent = job.title || 'Untitled Job';
+                    document.getElementById('jobCompany').textContent = job.company_name || '—';
+                    document.getElementById('jobLocation').textContent = job.location || '—';
+                    document.getElementById('jobType').textContent = job.job_type || '—';
+                    
+                    // Status badge
+                    const badge = document.getElementById('jobStatusBadge');
+                    if (job.ai_site_enabled) {
+                        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium';
+                        badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active</span>';
+                    } else {
+                        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium';
+                        badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>Default design</span>';
+                    }
+                    aiSiteEnabled = job.ai_site_enabled || false;
+                    updateToggleButton();
+                    lucide.createIcons();
+                }
+            } catch (e) {
+                console.error('Failed to load job info', e);
+            }
+        }
+
+        // ============================================================
+        // LOAD AI SITE STATUS
+        // ============================================================
+        async function loadAiSiteStatus() {
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/status`);
+                const data = await res.json();
+                if (data.success) {
+                    hasTemplate = data.has_template;
+                    aiSiteEnabled = data.ai_site_enabled;
+                    
+                    const statusDiv = document.getElementById('templateStatus');
+                    const regenBtn = document.getElementById('btnRegenerate');
+                    
+                    if (hasTemplate) {
+                        statusDiv.innerHTML = `
+                            <div class="flex items-center gap-2 mb-2">
+                                <i data-lucide="check-circle" class="w-4 h-4 text-green-600"></i>
+                                <span class="font-semibold text-gray-900">Version ${data.version}</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-1">Level: <span class="font-medium">${data.generation_level || 'fast'}</span></p>
+                            <p class="text-xs text-gray-500">Created: ${data.created_at ? new Date(data.created_at).toLocaleDateString() : '—'}</p>
+                        `;
+                        regenBtn.classList.remove('hidden');
+                        document.getElementById('previewEmpty').classList.add('hidden');
+                        document.getElementById('previewContent').classList.remove('hidden');
+                    } else {
+                        statusDiv.innerHTML = '<p class="text-sm text-gray-500">No template generated yet</p>';
+                        regenBtn.classList.add('hidden');
+                        document.getElementById('previewEmpty').classList.remove('hidden');
+                        document.getElementById('previewContent').classList.add('hidden');
+                    }
+                    
+                    updateToggleButton();
+                    lucide.createIcons();
+                }
+            } catch (e) {
+                console.error('Failed to load AI site status', e);
+            }
+        }
+
+        function updateToggleButton() {
+            const btn = document.getElementById('toggleEnabled');
+            const knob = btn.querySelector('span');
+            
+            btn.disabled = !hasTemplate;
+            
+            if (aiSiteEnabled) {
+                btn.classList.remove('bg-gray-300');
+                btn.classList.add('bg-blue-600');
+                knob.classList.remove('translate-x-1');
+                knob.classList.add('translate-x-6');
+            } else {
+                btn.classList.add('bg-gray-300');
+                btn.classList.remove('bg-blue-600');
+                knob.classList.add('translate-x-1');
+                knob.classList.remove('translate-x-6');
+            }
+        }
+
+        // ============================================================
+        // GENERATE AI SITE
+        // ============================================================
+        async function generateSite() {
+            const prompt = document.getElementById('userPrompt').value.trim();
+            
+            if (!prompt || prompt.length < 10) {
+                showToast('Please write a more detailed prompt (min 10 characters)', 'error');
+                return;
+            }
+            
+            if (currentQuota && !currentQuota.is_unlimited && currentQuota.remaining <= 0) {
+                showToast('No AI Site credits remaining. Buy a pack or upgrade your plan.', 'error');
+                setTimeout(() => window.location.href = '/pricing', 1500);
+                return;
+            }
+            
+            const optionalSections = Array.from(document.querySelectorAll('.optional-section:checked')).map(c => c.value);
+            
+            const btn = document.getElementById('btnGenerate');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner"></div><span>Generating...</span>';
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_prompt: prompt,
+                        generation_level: selectedLevel,
+                        optional_sections: optionalSections
+                    })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast(`🎉 Site generated! ${data.fallback_sections_injected?.length || 0} fallback section(s) injected.`, 'success');
+                    hasTemplate = true;
+                    
+                    // Update quota
+                    if (data.quota_remaining !== undefined) {
+                        currentQuota.remaining = data.quota_remaining;
+                        updateQuotaBadge();
+                    }
+                    
+                    await loadAiSiteStatus();
+                    
+                    // Auto-switch to preview
+                    setTimeout(() => switchTab('preview'), 800);
+                } else {
+                    if (data.code === 'INSUFFICIENT_AI_SITE_CREDITS') {
+                        showToast('No credits remaining. Buy a pack or upgrade.', 'error');
+                        setTimeout(() => window.location.href = '/pricing', 1500);
+                    } else {
+                        showToast(data.error || 'Generation failed', 'error');
+                    }
+                }
+            } catch (e) {
+                showToast('Network error: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+            }
+        }
+
+        // ============================================================
+        // REGENERATE
+        // ============================================================
+        async function regenerateSite() {
+            const prompt = document.getElementById('userPrompt').value.trim();
+            
+            if (currentQuota && !currentQuota.is_unlimited && currentQuota.remaining <= 0) {
+                showToast('No AI Site credits remaining.', 'error');
+                return;
+            }
+            
+            const btn = document.getElementById('btnRegenerate');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner"></div><span>Regenerating...</span>';
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/regenerate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_prompt: prompt || null,
+                        generation_level: selectedLevel
+                    })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast(`✨ New version ${data.version} created!`, 'success');
+                    if (data.quota_remaining !== undefined) {
+                        currentQuota.remaining = data.quota_remaining;
+                        updateQuotaBadge();
+                    }
+                    await loadAiSiteStatus();
+                    setTimeout(() => switchTab('preview'), 800);
+                } else {
+                    showToast(data.error || 'Regeneration failed', 'error');
+                }
+            } catch (e) {
+                showToast('Network error: ' + e.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+            }
+        }
+
+        // ============================================================
+        // TOGGLE AI SITE
+        // ============================================================
+        async function toggleAiSite(forceEnable = null) {
+            if (!hasTemplate) {
+                showToast('Generate a template first', 'error');
+                return;
+            }
+            
+            const newValue = forceEnable !== null ? forceEnable : !aiSiteEnabled;
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/toggle`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled: newValue })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    aiSiteEnabled = data.ai_site_enabled;
+                    updateToggleButton();
+                    showToast(aiSiteEnabled ? '✅ AI Site enabled' : '⏸️ AI Site disabled', 'success');
+                    
+                    // Refresh job badge
+                    const badge = document.getElementById('jobStatusBadge');
+                    if (aiSiteEnabled) {
+                        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium';
+                        badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active</span>';
+                    } else {
+                        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium';
+                        badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>Default design</span>';
+                    }
+                    lucide.createIcons();
+                } else {
+                    showToast(data.error || 'Failed to toggle', 'error');
+                }
+            } catch (e) {
+                showToast('Network error: ' + e.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // LOAD PRESETS
+        // ============================================================
+        async function loadPresets() {
+            const grid = document.getElementById('presetsGrid');
+            
+            try {
+                const res = await fetch('/api/jobs/site-presets');
+                const data = await res.json();
+                
+                if (!data.success || !data.presets || data.presets.length === 0) {
+                    grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-500">No presets available</div>';
+                    return;
+                }
+                
+                grid.innerHTML = data.presets.map(preset => `
+                    <div class="preset-card" data-slug="${preset.slug}" data-free="${preset.is_free}" onclick="selectPreset('${preset.slug}', ${preset.is_free}, ${preset.is_accessible})">
+                        <div class="preview">
+                            <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
+                                <i data-lucide="layout-template" class="w-12 h-12 text-blue-400"></i>
+                            </div>
+                            <span class="badge ${preset.is_free ? 'badge-free' : 'badge-premium'}">
+                                ${preset.is_free ? 'Free' : 'Premium'}
+                            </span>
+                            ${!preset.is_accessible ? `
+                                <div class="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                    <i data-lucide="lock" class="w-8 h-8 text-white"></i>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="p-3">
+                            <div class="font-semibold text-sm text-gray-900">${preset.name}</div>
+                            <div class="text-xs text-gray-500 mt-1 line-clamp-2">${preset.description || ''}</div>
+                            ${preset.is_accessible ? `
+                                <button class="mt-3 w-full text-xs font-semibold py-2 px-3 rounded-lg bg-gray-100 hover:bg-blue-100 hover:text-blue-700 text-gray-700 transition-colors">
+                                    Apply this preset
+                                </button>
+                            ` : `
+                                <button class="mt-3 w-full text-xs font-semibold py-2 px-3 rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">
+                                    Upgrade required
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `).join('');
+                
+                lucide.createIcons();
+            } catch (e) {
+                grid.innerHTML = '<div class="col-span-full text-center py-12 text-red-500">Failed to load presets</div>';
+            }
+        }
+
+        function filterPresets(filter) {
+            document.querySelectorAll('.preset-filter-btn').forEach(btn => {
+                const active = btn.dataset.filter === filter;
+                btn.className = `preset-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${active ? 'bg-black text-white' : 'bg-gray-100 text-gray-600'}`;
+            });
+            
+            document.querySelectorAll('.preset-card').forEach(card => {
+                const isFree = card.dataset.free === 'true';
+                let show = true;
+                if (filter === 'free') show = isFree;
+                else if (filter === 'premium') show = !isFree;
+                card.style.display = show ? '' : 'none';
+            });
+        }
+
+        async function selectPreset(slug, isFree, isAccessible) {
+            if (!isAccessible) {
+                showToast('This preset requires a premium plan. Please upgrade.', 'error');
+                setTimeout(() => window.location.href = '/pricing', 1500);
+                return;
+            }
+            
+            const confirmed = confirm(`Apply the preset "${slug}" to this job?\n\nYour current design (if any) will be saved as a previous version. This does NOT consume a credit.`);
+            if (!confirmed) return;
+            
+            showToast('Applying preset...', 'info');
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/apply-preset`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ preset_slug: slug })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast(`✨ Preset "${data.preset_name}" applied!`, 'success');
+                    hasTemplate = true;
+                    await loadAiSiteStatus();
+                    setTimeout(() => switchTab('preview'), 800);
+                } else {
+                    showToast(data.error || 'Failed to apply preset', 'error');
+                }
+            } catch (e) {
+                showToast('Network error: ' + e.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // PREVIEW
+        // ============================================================
+        async function loadPreview() {
+            const iframe = document.getElementById('previewFrame');
+            const meta = document.getElementById('previewMeta');
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/preview`);
+                const data = await res.json();
+                
+                if (data.success) {
+                    const combinedHtml = `
+                        <!DOCTYPE html>
+                        <html>
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                            <style>${data.css || ''}</style>
+                        </head>
+                        <body>
+                            ${data.html || '<p>No content</p>'}
+                        </body>
+                        </html>
+                    `;
+                    iframe.srcdoc = combinedHtml;
+                    meta.textContent = `Version ${data.version} • ${data.generation_level || 'fast'} • ${data.created_at ? new Date(data.created_at).toLocaleString() : ''}`;
+                } else {
+                    iframe.srcdoc = '<p style="padding:20px;color:#666;">No preview available</p>';
+                    meta.textContent = '—';
+                }
+            } catch (e) {
+                console.error('Preview error', e);
+                iframe.srcdoc = '<p style="padding:20px;color:#dc2626;">Failed to load preview</p>';
+            }
+        }
+
+        function refreshPreview() {
+            loadPreview();
+            showToast('Preview refreshed', 'info');
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadQuota();
+            loadJobInfo();
+            loadAiSiteStatus();
+        });
+    </script>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</body>
+</html>
