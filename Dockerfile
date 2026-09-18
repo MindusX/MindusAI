@@ -68,6 +68,7 @@ COPY explore_routes.py .
 
 # VIP Codes
 COPY vip_routes.py .
+COPY job_site_fallbacks.py .
 
 # Administration
 COPY admin_routes.py .
