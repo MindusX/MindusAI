@@ -24,67 +24,30 @@
 
         /* ===== bottom nav ===== */
         .bottom-nav {
-            position:fixed;
-            bottom:0;
-            left:0;
-            right:0;
+            position:fixed; bottom:0; left:0; right:0;
             background:rgba(255,255,255,0.92);
             backdrop-filter:blur(10px);
             border-top:1px solid rgba(0,0,0,0.06);
-            display:flex;
-            justify-content:space-around;
+            display:flex; justify-content:space-around;
             padding:6px 0 env(safe-area-inset-bottom,8px) 0;
             z-index:40;
         }
         .bottom-nav a {
-            display:flex;
-            flex-direction:column;
-            align-items:center;
-            gap:2px;
-            font-size:10px;
-            font-weight:500;
-            color:#6b7280;
-            text-decoration:none;
-            padding:4px 8px;
-            border-radius:8px;
-            transition:0.2s;
-            position:relative;
+            display:flex; flex-direction:column; align-items:center; gap:2px;
+            font-size:10px; font-weight:500; color:#6b7280;
+            text-decoration:none; padding:4px 8px; border-radius:8px;
+            transition:0.2s; position:relative;
         }
         .bottom-nav a.active { color:#0a66c2; }
         .bottom-nav a i { width:22px; height:22px; }
-        .bottom-nav .nav-badge {
-            position:absolute;
-            top:0;
-            right:-2px;
-            background:#ef4444;
-            color:white;
-            font-size:9px;
-            font-weight:600;
-            min-width:16px;
-            height:16px;
-            border-radius:999px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            padding:0 4px;
-            border:2px solid white;
-        }
-        .bottom-nav .nav-badge.hidden { display:none; }
 
         /* ===== toast ===== */
         .toast {
-            position:fixed;
-            bottom:90px;
-            left:50%;
-            transform:translateX(-50%);
-            padding:10px 24px;
-            border-radius:40px;
-            color:white;
-            font-weight:500;
-            font-size:14px;
+            position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
+            padding:10px 24px; border-radius:40px; color:white;
+            font-weight:500; font-size:14px;
             box-shadow:0 8px 24px rgba(0,0,0,0.15);
-            z-index:999;
-            max-width:90%;
+            z-index:999; max-width:90%;
             animation:slideUp 0.25s ease;
         }
         .toast-success { background:#22c55e; }
@@ -95,50 +58,32 @@
 
         /* ===== form ===== */
         .form-card {
-            background:white;
-            border-radius:16px;
+            background:white; border-radius:16px;
             border:1px solid rgba(0,0,0,0.04);
             transition:0.15s;
         }
         .form-card:hover { border-color:rgba(0,0,0,0.08); }
 
         .form-label {
-            display:block;
-            font-size:0.875rem;
-            font-weight:600;
-            color:#1f2937;
-            margin-bottom:0.25rem;
+            display:block; font-size:0.875rem; font-weight:600;
+            color:#1f2937; margin-bottom:0.25rem;
         }
-        .form-label .required {
-            color:#ef4444;
-            margin-left:2px;
-        }
+        .form-label .required { color:#ef4444; margin-left:2px; }
+
         .form-input {
-            width:100%;
-            padding:0.5rem 0.75rem;
-            border:1px solid #d1d5db;
-            border-radius:0.5rem;
-            font-size:0.875rem;
-            font-family:inherit;
-            transition:all 0.2s;
-            background:white;
+            width:100%; padding:0.5rem 0.75rem;
+            border:1px solid #d1d5db; border-radius:0.5rem;
+            font-size:0.875rem; font-family:inherit;
+            transition:all 0.2s; background:white;
         }
         .form-input:focus {
-            outline:none;
-            border-color:#0a66c2;
+            outline:none; border-color:#0a66c2;
             box-shadow:0 0 0 3px rgba(10,102,194,0.1);
         }
-        .form-input.error {
-            border-color:#ef4444;
-            background:#fef2f2;
-        }
-        .form-input.error:focus {
-            box-shadow:0 0 0 3px rgba(239,68,68,0.1);
-        }
-        .form-input:disabled {
-            background:#f3f4f6;
-            cursor:not-allowed;
-        }
+        .form-input.error { border-color:#ef4444; background:#fef2f2; }
+        .form-input.error:focus { box-shadow:0 0 0 3px rgba(239,68,68,0.1); }
+        .form-input:disabled { background:#f3f4f6; cursor:not-allowed; }
+
         .form-select {
             appearance:none;
             background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
@@ -146,21 +91,9 @@
             background-position:right 0.75rem center;
             padding-right:2.5rem;
         }
-        .form-textarea {
-            min-height:120px;
-            resize:vertical;
-        }
-        .form-help {
-            font-size:0.75rem;
-            color:#6b7280;
-            margin-top:0.25rem;
-        }
-        .form-error {
-            font-size:0.75rem;
-            color:#ef4444;
-            margin-top:0.25rem;
-            display:none;
-        }
+        .form-textarea { min-height:120px; resize:vertical; }
+        .form-help { font-size:0.75rem; color:#6b7280; margin-top:0.25rem; }
+        .form-error { font-size:0.75rem; color:#ef4444; margin-top:0.25rem; display:none; }
         .form-error.visible { display:block; }
 
         /* ===== Company Autocomplete ===== */
@@ -193,9 +126,6 @@
             font-size:10px; font-weight:600; color:#6b7280; flex-shrink:0;
         }
         .company-suggestions .suggestion-item .company-name { font-weight:500; }
-        .company-suggestions .suggestion-item .company-industry {
-            font-size:0.7rem; color:#6b7280; margin-left:auto;
-        }
         .company-suggestions .no-results {
             padding:0.75rem; text-align:center; color:#9ca3af; font-size:0.875rem;
         }
@@ -338,17 +268,300 @@
         }
         .top-navbar .nav-btn .badge.hidden { display:none; }
 
+        /* ============================================================
+           🆕 MINI-SITE BUILDER STYLES
+           ============================================================ */
+
+        /* Section navigation pills */
+        .section-nav {
+            display:flex; gap:0.4rem; overflow-x:auto;
+            padding:0.5rem 0; margin-bottom:1rem;
+            scrollbar-width:none;
+        }
+        .section-nav::-webkit-scrollbar { display:none; }
+        .section-nav-item {
+            display:flex; align-items:center; gap:0.35rem;
+            padding:0.5rem 0.9rem; border-radius:9999px;
+            background:white; border:1px solid #e5e7eb;
+            font-size:0.8rem; font-weight:500; color:#4b5563;
+            cursor:pointer; white-space:nowrap;
+            transition:all 0.2s;
+        }
+        .section-nav-item:hover { background:#f9fafb; border-color:#d1d5db; }
+        .section-nav-item.active {
+            background:#0a66c2; color:white; border-color:#0a66c2;
+        }
+        .section-nav-item.active i { color:white; }
+        .section-nav-item i { width:14px; height:14px; }
+        .section-nav-item .badge-count {
+            background:rgba(255,255,255,0.25); padding:0 6px;
+            border-radius:10px; font-size:10px; font-weight:600;
+        }
+
+        /* Section panels (hidden by default except active) */
+        .builder-section { display:none; }
+        .builder-section.active { display:block; animation:fadeIn 0.3s ease; }
+        @keyframes fadeIn { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+        /* Image Uploader Component */
+        .image-uploader {
+            border:2px dashed #d1d5db; border-radius:0.75rem;
+            padding:1.5rem; text-align:center; cursor:pointer;
+            transition:all 0.2s; background:#fafbfc;
+            position:relative; overflow:hidden;
+        }
+        .image-uploader:hover {
+            border-color:#0a66c2; background:#f0f7ff;
+        }
+        .image-uploader.dragover {
+            border-color:#0a66c2; background:#e0efff;
+            transform:scale(1.01);
+        }
+        .image-uploader .upload-icon {
+            width:40px; height:40px; border-radius:50%;
+            background:#e0efff; color:#0a66c2;
+            display:inline-flex; align-items:center; justify-content:center;
+            margin-bottom:0.5rem;
+        }
+        .image-uploader .upload-title {
+            font-size:0.875rem; font-weight:600; color:#1f2937;
+            margin-bottom:0.15rem;
+        }
+        .image-uploader .upload-hint {
+            font-size:0.75rem; color:#6b7280;
+        }
+        .image-uploader input[type="file"] {
+            position:absolute; inset:0; opacity:0; cursor:pointer;
+        }
+
+        /* Preview images grid */
+        .media-grid {
+            display:grid; gap:0.75rem;
+            grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+            margin-top:0.75rem;
+        }
+        .media-item {
+            position:relative; aspect-ratio:1;
+            border-radius:0.5rem; overflow:hidden;
+            background:#f3f4f6; border:1px solid #e5e7eb;
+            cursor:grab; transition:all 0.2s;
+        }
+        .media-item:hover { transform:scale(1.02); box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+        .media-item.dragging { opacity:0.5; cursor:grabbing; }
+        .media-item.drag-over { border-color:#0a66c2; border-width:2px; }
+        .media-item img {
+            width:100%; height:100%; object-fit:cover;
+        }
+        .media-item .media-actions {
+            position:absolute; top:6px; right:6px;
+            display:flex; gap:4px; opacity:0;
+            transition:opacity 0.2s;
+        }
+        .media-item:hover .media-actions { opacity:1; }
+        .media-item .media-btn {
+            width:26px; height:26px; border-radius:50%;
+            background:rgba(0,0,0,0.7); color:white;
+            border:none; cursor:pointer;
+            display:flex; align-items:center; justify-content:center;
+            transition:all 0.15s;
+        }
+        .media-item .media-btn:hover { background:rgba(0,0,0,0.9); transform:scale(1.1); }
+        .media-item .media-btn.delete:hover { background:#ef4444; }
+        .media-item .media-btn svg { width:12px; height:12px; }
+
+        /* Cover preview (16:9) */
+        .cover-preview {
+            width:100%; aspect-ratio:16/6; border-radius:0.75rem;
+            background:#f3f4f6; border:1px solid #e5e7eb;
+            display:flex; align-items:center; justify-content:center;
+            overflow:hidden; position:relative;
+        }
+        .cover-preview img { width:100%; height:100%; object-fit:cover; }
+        .cover-preview .empty-state {
+            text-align:center; color:#9ca3af; font-size:0.875rem;
+        }
+
+        /* Logo preview (circle) */
+        .logo-preview {
+            width:96px; height:96px; border-radius:1rem;
+            background:#f3f4f6; border:1px solid #e5e7eb;
+            display:flex; align-items:center; justify-content:center;
+            overflow:hidden; position:relative;
+        }
+        .logo-preview img { width:100%; height:100%; object-fit:cover; }
+        .logo-preview .placeholder {
+            font-size:2rem; font-weight:700; color:#9ca3af;
+        }
+
+        /* Color picker */
+        .color-picker-row {
+            display:flex; align-items:center; gap:0.75rem;
+        }
+        .color-swatch {
+            width:48px; height:48px; border-radius:0.5rem;
+            border:2px solid #e5e7eb; cursor:pointer;
+            transition:all 0.15s; position:relative;
+            overflow:hidden;
+        }
+        .color-swatch input[type="color"] {
+            position:absolute; inset:0; opacity:0; cursor:pointer;
+            width:100%; height:100%;
+        }
+        .color-swatch:hover { border-color:#0a66c2; transform:scale(1.05); }
+
+        /* Team member card */
+        .team-member-card {
+            display:flex; gap:0.75rem; padding:0.75rem;
+            background:#f9fafb; border-radius:0.75rem;
+            border:1px solid #e5e7eb; margin-bottom:0.5rem;
+            align-items:center;
+        }
+        .team-member-avatar {
+            width:48px; height:48px; border-radius:50%;
+            background:#e5e7eb; flex-shrink:0;
+            display:flex; align-items:center; justify-content:center;
+            overflow:hidden; position:relative; cursor:pointer;
+        }
+        .team-member-avatar img { width:100%; height:100%; object-fit:cover; }
+        .team-member-avatar .placeholder {
+            font-size:1rem; color:#9ca3af; font-weight:600;
+        }
+        .team-member-avatar input[type="file"] {
+            position:absolute; inset:0; opacity:0; cursor:pointer;
+        }
+
+        /* FAQ item */
+        .faq-editor-item {
+            background:#f9fafb; border-radius:0.5rem;
+            padding:0.75rem; margin-bottom:0.5rem;
+            border:1px solid #e5e7eb; position:relative;
+        }
+        .faq-editor-item .faq-input {
+            width:100%; padding:0.4rem 0.6rem;
+            border:1px solid #d1d5db; border-radius:0.375rem;
+            font-size:0.8125rem; font-family:inherit;
+            margin-bottom:0.4rem;
+        }
+        .faq-editor-item .faq-input:focus {
+            outline:none; border-color:#0a66c2;
+            box-shadow:0 0 0 2px rgba(10,102,194,0.1);
+        }
+        .faq-editor-item .delete-faq {
+            position:absolute; top:6px; right:6px;
+            background:#fee2e2; color:#ef4444;
+            border:none; border-radius:50%; width:22px; height:22px;
+            cursor:pointer; font-size:14px; line-height:1;
+            display:flex; align-items:center; justify-content:center;
+        }
+        .faq-editor-item .delete-faq:hover { background:#fecaca; }
+
+        /* Culture value card */
+        .culture-value-card {
+            background:#f9fafb; border-radius:0.5rem;
+            padding:0.75rem; margin-bottom:0.5rem;
+            border:1px solid #e5e7eb; position:relative;
+        }
+        .culture-value-card .value-icon-picker {
+            display:flex; gap:0.3rem; flex-wrap:wrap; margin-bottom:0.5rem;
+        }
+        .culture-value-card .icon-option {
+            width:32px; height:32px; border-radius:0.375rem;
+            display:flex; align-items:center; justify-content:center;
+            background:white; border:1px solid #e5e7eb;
+            cursor:pointer; transition:all 0.15s;
+        }
+        .culture-value-card .icon-option:hover { border-color:#0a66c2; background:#f0f7ff; }
+        .culture-value-card .icon-option.selected {
+            border-color:#0a66c2; background:#e0efff;
+        }
+        .culture-value-card .icon-option i { width:16px; height:16px; color:#4b5563; }
+        .culture-value-card .icon-option.selected i { color:#0a66c2; }
+        .culture-value-card .delete-value {
+            position:absolute; top:6px; right:6px;
+            background:#fee2e2; color:#ef4444;
+            border:none; border-radius:50%; width:22px; height:22px;
+            cursor:pointer; font-size:14px; line-height:1;
+            display:flex; align-items:center; justify-content:center;
+        }
+
+        /* Preview panel (sticky iframe preview) */
+        .preview-toggle-btn {
+            position:fixed; bottom:90px; right:16px;
+            z-index:30;
+            background:#0a66c2; color:white;
+            padding:0.75rem 1rem; border-radius:9999px;
+            border:none; cursor:pointer;
+            box-shadow:0 8px 24px rgba(10,102,194,0.35);
+            display:flex; align-items:center; gap:0.4rem;
+            font-size:0.8125rem; font-weight:600;
+            transition:all 0.2s;
+        }
+        .preview-toggle-btn:hover {
+            background:#0550a0; transform:translateY(-2px);
+            box-shadow:0 12px 28px rgba(10,102,194,0.4);
+        }
+        .preview-modal {
+            position:fixed; inset:0; z-index:100;
+            background:rgba(0,0,0,0.6); backdrop-filter:blur(4px);
+            display:none; align-items:center; justify-content:center;
+            padding:1rem;
+        }
+        .preview-modal.show { display:flex; }
+        .preview-modal-content {
+            background:white; border-radius:1rem;
+            width:100%; max-width:1200px; height:90vh;
+            display:flex; flex-direction:column;
+            overflow:hidden; box-shadow:0 25px 50px rgba(0,0,0,0.3);
+        }
+        .preview-modal-header {
+            padding:0.75rem 1rem; border-bottom:1px solid #e5e7eb;
+            display:flex; align-items:center; justify-content:space-between;
+            background:#f9fafb;
+        }
+        .preview-modal-header h3 { font-size:0.9375rem; font-weight:600; }
+        .preview-modal-body {
+            flex:1; overflow:hidden; background:#f3f4f6;
+        }
+        .preview-modal-body iframe {
+            width:100%; height:100%; border:none; background:white;
+        }
+
+        /* Section divider */
+        .section-divider {
+            display:flex; align-items:center; gap:0.75rem;
+            margin:1.5rem 0 1rem 0;
+        }
+        .section-divider::before,
+        .section-divider::after {
+            content:''; flex:1; height:1px; background:#e5e7eb;
+        }
+        .section-divider span {
+            font-size:0.75rem; font-weight:600;
+            color:#9ca3af; text-transform:uppercase;
+            letter-spacing:0.05em;
+        }
+
+        /* Video preview */
+        .video-preview {
+            aspect-ratio:16/9; border-radius:0.5rem;
+            background:#f3f4f6; border:1px solid #e5e7eb;
+            display:flex; align-items:center; justify-content:center;
+            color:#9ca3af; font-size:0.875rem;
+            overflow:hidden; position:relative;
+        }
+        .video-preview iframe {
+            width:100%; height:100%; border:none;
+        }
+
         @media (max-width:640px) {
             .sidebar { width:320px; right:-340px; padding:1rem 0.75rem; }
             .form-card { padding:1rem; }
+            .preview-toggle-btn { bottom:80px; right:12px; padding:0.6rem 0.8rem; font-size:0.75rem; }
         }
         @media (max-width:480px) {
             .bottom-nav a { font-size:9px; }
             .bottom-nav a i { width:20px; height:20px; }
             .sidebar { width:290px; right:-310px; padding:0.75rem 0.5rem; }
-            .top-navbar .search-container { max-width:100px; }
-            .company-suggestions .suggestion-item { font-size:0.8rem; padding:0.4rem 0.6rem; }
-            .company-suggestions .suggestion-item .company-industry { display:none; }
         }
     </style>
 </head>
@@ -510,12 +723,13 @@
     <div id="notifications-container"></div>
 
     <!-- MAIN CONTENT -->
-    <main class="max-w-4xl mx-auto px-4 py-5">
+    <main class="max-w-5xl mx-auto px-4 py-5">
 
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <!-- Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
                 <h1 id="pageTitle" class="text-2xl font-bold text-gray-900">Post a Job</h1>
-                <p id="pageSubtitle" class="text-sm text-gray-500 mt-0.5">Fill in the details below to create your job listing</p>
+                <p id="pageSubtitle" class="text-sm text-gray-500 mt-0.5">Create a stunning mini-site for your job listing</p>
             </div>
             <div id="statusIndicator" class="hidden">
                 <span class="inline-flex items-center gap-2 px-3 py-1.5 bg-green-50 text-green-700 text-sm font-medium rounded-full">
@@ -525,15 +739,52 @@
             </div>
         </div>
 
-        <!-- DEBUG BANNER (Affiché uniquement en cas d'erreur) -->
+        <!-- 🆕 SECTION NAVIGATION PILLS -->
+        <div class="section-nav" id="sectionNav">
+            <button class="section-nav-item active" data-section="basics" onclick="switchSection('basics')">
+                <i data-lucide="info"></i> Basics
+            </button>
+            <button class="section-nav-item" data-section="description" onclick="switchSection('description')">
+                <i data-lucide="align-left"></i> Description
+            </button>
+            <button class="section-nav-item" data-section="requirements" onclick="switchSection('requirements')">
+                <i data-lucide="list-checks"></i> Requirements
+            </button>
+            <button class="section-nav-item" data-section="compensation" onclick="switchSection('compensation')">
+                <i data-lucide="coins"></i> Compensation
+            </button>
+            <button class="section-nav-item" data-section="branding" onclick="switchSection('branding')">
+                <i data-lucide="palette"></i> Branding
+            </button>
+            <button class="section-nav-item" data-section="gallery" onclick="switchSection('gallery')">
+                <i data-lucide="image"></i> Gallery <span class="badge-count" id="galleryCount">0</span>
+            </button>
+            <button class="section-nav-item" data-section="team" onclick="switchSection('team')">
+                <i data-lucide="users"></i> Team <span class="badge-count" id="teamCount">0</span>
+            </button>
+            <button class="section-nav-item" data-section="culture" onclick="switchSection('culture')">
+                <i data-lucide="sparkles"></i> Culture
+            </button>
+            <button class="section-nav-item" data-section="video" onclick="switchSection('video')">
+                <i data-lucide="video"></i> Video
+            </button>
+            <button class="section-nav-item" data-section="faq" onclick="switchSection('faq')">
+                <i data-lucide="help-circle"></i> FAQ
+            </button>
+            <button class="section-nav-item" data-section="settings" onclick="switchSection('settings')">
+                <i data-lucide="settings"></i> Settings
+            </button>
+        </div>
+
+        <!-- DEBUG BANNER -->
         <div id="debugBanner" class="hidden mb-4 p-4 bg-red-50 border border-red-200 rounded-xl">
             <div class="flex items-start gap-3">
                 <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5"></i>
                 <div class="flex-1">
-                    <h3 class="font-semibold text-red-900 mb-1">Erreur lors de la création</h3>
+                    <h3 class="font-semibold text-red-900 mb-1">Error</h3>
                     <p id="debugMessage" class="text-sm text-red-800"></p>
                     <details class="mt-2">
-                        <summary class="text-xs text-red-600 cursor-pointer hover:text-red-800">Détails techniques</summary>
+                        <summary class="text-xs text-red-600 cursor-pointer hover:text-red-800">Technical details</summary>
                         <pre id="debugDetails" class="mt-2 text-xs bg-red-100 p-2 rounded overflow-x-auto"></pre>
                     </details>
                 </div>
@@ -545,220 +796,500 @@
 
         <form id="jobForm" class="space-y-4" onsubmit="event.preventDefault(); submitJob();">
 
-            <!-- Section 1: Informations de base -->
-            <div class="form-card p-5">
-                <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="info" class="w-5 h-5 text-blue-600"></i> Basic Information
-                </h2>
+            <!-- ============================================================
+                 SECTION: BASICS
+                 ============================================================ -->
+            <div class="builder-section active" id="section-basics">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="info" class="w-5 h-5 text-blue-600"></i> Basic Information
+                    </h2>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="form-label" for="jobTitle">
-                            Job Title <span class="required">*</span>
-                        </label>
-                        <input type="text" id="jobTitle" class="form-input" placeholder="e.g. Senior Python Developer" required />
-                        <div class="form-error" id="jobTitleError">Job title is required</div>
-                    </div>
-                    <div>
-                        <label class="form-label" for="companyName">
-                            Company Name <span class="required">*</span>
-                        </label>
-                        <div class="company-autocomplete-container">
-                            <input type="text" id="companyName" class="form-input" placeholder="Start typing company name..." required autocomplete="off" />
-                            <button type="button" id="clearCompanyBtn" class="clear-btn" title="Clear">✕</button>
-                            <div id="companySuggestions" class="company-suggestions"></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label" for="jobTitle">Job Title <span class="required">*</span></label>
+                            <input type="text" id="jobTitle" class="form-input" placeholder="e.g. Senior Python Developer" required />
+                            <div class="form-error" id="jobTitleError">Job title is required</div>
                         </div>
-                        <div class="form-error" id="companyNameError">Company name is required</div>
+                        <div>
+                            <label class="form-label" for="companyName">Company Name <span class="required">*</span></label>
+                            <div class="company-autocomplete-container">
+                                <input type="text" id="companyName" class="form-input" placeholder="Start typing company name..." required autocomplete="off" />
+                                <button type="button" id="clearCompanyBtn" class="clear-btn" title="Clear">✕</button>
+                                <div id="companySuggestions" class="company-suggestions"></div>
+                            </div>
+                            <div class="form-error" id="companyNameError">Company name is required</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div>
+                            <label class="form-label" for="location">Location <span class="required">*</span></label>
+                            <input type="text" id="location" class="form-input" placeholder="e.g. Paris, France or Remote" required />
+                            <div class="form-error" id="locationError">Location is required</div>
+                        </div>
+                        <div>
+                            <label class="form-label" for="companyWebsite">Company Website</label>
+                            <input type="url" id="companyWebsite" class="form-input" placeholder="https://example.com" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div>
+                            <label class="form-label" for="workModel">Work Model <span class="required">*</span></label>
+                            <select id="workModel" class="form-input form-select" required>
+                                <option value="On-site">On-site</option>
+                                <option value="Remote">Remote</option>
+                                <option value="Hybrid">Hybrid</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="jobType">Job Type <span class="required">*</span></label>
+                            <select id="jobType" class="form-input form-select" required>
+                                <option value="Full-time">Full-time</option>
+                                <option value="Part-time">Part-time</option>
+                                <option value="Contract">Contract</option>
+                                <option value="Internship">Internship</option>
+                                <option value="Freelance">Freelance</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 SECTION: DESCRIPTION
+                 ============================================================ -->
+            <div class="builder-section" id="section-description">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="align-left" class="w-5 h-5 text-blue-600"></i> Description <span class="required">*</span>
+                    </h2>
+                    <textarea id="description" class="form-input form-textarea" rows="8" placeholder="Describe the role, the company culture, and what makes this opportunity unique..." required></textarea>
+                    <div class="form-error" id="descriptionError">Description is required</div>
+                    <p class="form-help">Minimum 20 characters. This is the main text on the job page.</p>
+
+                    <div class="section-divider"><span>About the company</span></div>
+
+                    <label class="form-label" for="aboutCompany">Our Story</label>
+                    <textarea id="aboutCompany" class="form-input form-textarea" rows="5" placeholder="Tell candidates about your company's mission, history, and values..."></textarea>
+                    <p class="form-help">This appears in the "About" section of your mini-site.</p>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 SECTION: REQUIREMENTS
+                 ============================================================ -->
+            <div class="builder-section" id="section-requirements">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-5 h-5 text-blue-600"></i> Responsibilities
+                    </h2>
+                    <p class="text-sm text-gray-500 mb-3">Key responsibilities. Press Enter after each.</p>
+                    <div class="tag-input-container" id="responsibilitiesContainer">
+                        <div id="responsibilitiesTags" class="flex flex-wrap gap-1.5"></div>
+                        <input type="text" id="responsibilitiesInput" class="tag-input-field" placeholder="Type a responsibility and press Enter..." />
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                    <div>
-                        <label class="form-label" for="companyLogo">Company Logo URL</label>
-                        <input type="url" id="companyLogo" class="form-input" placeholder="https://example.com/logo.png" />
+                <div class="form-card p-5 mt-4">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="shield" class="w-5 h-5 text-blue-600"></i> Requirements
+                    </h2>
+                    <p class="text-sm text-gray-500 mb-3">Required qualifications. Press Enter after each.</p>
+                    <div class="tag-input-container" id="requirementsContainer">
+                        <div id="requirementsTags" class="flex flex-wrap gap-1.5"></div>
+                        <input type="text" id="requirementsInput" class="tag-input-field" placeholder="Type a requirement and press Enter..." />
                     </div>
-                    <div>
-                        <label class="form-label" for="location">
-                            Location <span class="required">*</span>
+                </div>
+
+                <div class="form-card p-5 mt-4">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="gift" class="w-5 h-5 text-blue-600"></i> Benefits & Perks
+                    </h2>
+                    <p class="text-sm text-gray-500 mb-3">What you offer. Press Enter after each.</p>
+                    <div class="tag-input-container" id="benefitsContainer">
+                        <div id="benefitsTags" class="flex flex-wrap gap-1.5"></div>
+                        <input type="text" id="benefitsInput" class="tag-input-field" placeholder="Type a benefit and press Enter..." />
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 SECTION: COMPENSATION
+                 ============================================================ -->
+            <div class="builder-section" id="section-compensation">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="coins" class="w-5 h-5 text-blue-600"></i> Compensation
+                    </h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="form-label" for="salaryMin">Salary Min</label>
+                            <input type="number" id="salaryMin" class="form-input" placeholder="e.g. 50000" step="0.01" min="0" />
+                        </div>
+                        <div>
+                            <label class="form-label" for="salaryMax">Salary Max</label>
+                            <input type="number" id="salaryMax" class="form-input" placeholder="e.g. 80000" step="0.01" min="0" />
+                        </div>
+                        <div>
+                            <label class="form-label" for="salaryCurrency">Currency</label>
+                            <select id="salaryCurrency" class="form-input form-select">
+                                <option value="USD">$ USD</option>
+                                <option value="EUR">€ EUR</option>
+                                <option value="GBP">£ GBP</option>
+                                <option value="CAD">CA$ CAD</option>
+                                <option value="AUD">AU$ AUD</option>
+                                <option value="JPY">¥ JPY</option>
+                                <option value="CHF">Fr CHF</option>
+                                <option value="MAD">DH MAD</option>
+                                <option value="XOF">CFA XOF</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center gap-3">
+                        <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                            <input type="checkbox" id="salaryVisible" checked />
+                            Display salary publicly
                         </label>
-                        <input type="text" id="location" class="form-input" placeholder="e.g. Paris, France or Remote" required />
-                        <div class="form-error" id="locationError">Location is required</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Section 2: Type et modèle -->
-            <div class="form-card p-5">
-                <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="briefcase" class="w-5 h-5 text-blue-600"></i> Job Type & Work Model
-                </h2>
+            <!-- ============================================================
+                 SECTION: BRANDING
+                 ============================================================ -->
+            <div class="builder-section" id="section-branding">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="palette" class="w-5 h-5 text-blue-600"></i> Branding & Identity
+                    </h2>
+                    <p class="text-sm text-gray-500 mb-4">Customize the look and feel of your job mini-site.</p>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="form-label" for="workModel">Work Model <span class="required">*</span></label>
-                        <select id="workModel" class="form-input form-select" required>
-                            <option value="On-site">On-site</option>
-                            <option value="Remote">Remote</option>
-                            <option value="Hybrid">Hybrid</option>
-                        </select>
+                    <!-- Logo + Cover -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="form-label">Company Logo</label>
+                            <div class="logo-preview" id="logoPreview">
+                                <span class="placeholder" id="logoPlaceholder">LOGO</span>
+                                <img id="logoImg" src="" alt="Logo" style="display:none;">
+                            </div>
+                            <label class="image-uploader mt-2" style="padding:0.5rem;">
+                                <input type="file" id="logoInput" accept="image/*" onchange="handleLogoUpload(this)">
+                                <div class="upload-title" style="font-size:0.75rem;">
+                                    <i data-lucide="upload" class="w-3 h-3 inline"></i> Upload Logo
+                                </div>
+                            </label>
+                            <p class="form-help">Square, min 200×200px. Max 5MB.</p>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="form-label">Cover Image (Hero Banner)</label>
+                            <div class="cover-preview" id="coverPreview">
+                                <div class="empty-state">
+                                    <i data-lucide="image" class="w-6 h-6 mx-auto mb-1 opacity-50"></i>
+                                    <div style="font-size:0.75rem;">No cover image</div>
+                                </div>
+                            </div>
+                            <label class="image-uploader mt-2" style="padding:0.5rem;">
+                                <input type="file" id="coverInput" accept="image/*" onchange="handleCoverUpload(this)">
+                                <div class="upload-title" style="font-size:0.75rem;">
+                                    <i data-lucide="upload" class="w-3 h-3 inline"></i> Upload Cover
+                                </div>
+                            </label>
+                            <p class="form-help">Recommended: 1920×600px. Max 5MB.</p>
+                        </div>
                     </div>
-                    <div>
-                        <label class="form-label" for="jobType">Job Type <span class="required">*</span></label>
-                        <select id="jobType" class="form-input form-select" required>
-                            <option value="Full-time">Full-time</option>
-                            <option value="Part-time">Part-time</option>
-                            <option value="Contract">Contract</option>
-                            <option value="Internship">Internship</option>
-                            <option value="Freelance">Freelance</option>
-                        </select>
+
+                    <!-- Colors -->
+                    <div class="section-divider"><span>Brand Colors</span></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label">Primary Color</label>
+                            <div class="color-picker-row">
+                                <div class="color-swatch" id="primaryColorSwatch" style="background:#0a66c2;">
+                                    <input type="color" id="brandColor" value="#0a66c2" onchange="updateColorPreview('primary')">
+                                </div>
+                                <input type="text" id="brandColorHex" class="form-input" value="#0a66c2" maxlength="7" onchange="updateColorFromHex('primary')" style="flex:1;">
+                            </div>
+                            <p class="form-help">Used for buttons and accents.</p>
+                        </div>
+                        <div>
+                            <label class="form-label">Secondary Color</label>
+                            <div class="color-picker-row">
+                                <div class="color-swatch" id="secondaryColorSwatch" style="background:#f3f4f6;">
+                                    <input type="color" id="brandSecondaryColor" value="#f3f4f6" onchange="updateColorPreview('secondary')">
+                                </div>
+                                <input type="text" id="brandSecondaryColorHex" class="form-input" value="#f3f4f6" maxlength="7" onchange="updateColorFromHex('secondary')" style="flex:1;">
+                            </div>
+                            <p class="form-help">Used for backgrounds.</p>
+                        </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- Section 3: Description -->
-            <div class="form-card p-5">
-                <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="align-left" class="w-5 h-5 text-blue-600"></i> Description <span class="required">*</span>
-                </h2>
-                <textarea id="description" class="form-input form-textarea" rows="6" placeholder="Describe the role, responsibilities, and what makes this opportunity unique..." required></textarea>
-                <div class="form-error" id="descriptionError">Description is required</div>
-                <p class="form-help">Provide a detailed description of the job (minimum 20 characters).</p>
-            </div>
-
-            <!-- Section 4: Responsabilités -->
-            <div class="form-card p-5">
-                <h2 class="text-base font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="check-circle" class="w-5 h-5 text-blue-600"></i> Responsibilities
-                </h2>
-                <p class="text-sm text-gray-500 mb-3">Add key responsibilities for this role. Press Enter to add each item.</p>
-                <div class="tag-input-container" id="responsibilitiesContainer">
-                    <div id="responsibilitiesTags" class="flex flex-wrap gap-1.5"></div>
-                    <input type="text" id="responsibilitiesInput" class="tag-input-field" placeholder="Type a responsibility and press Enter..." />
-                </div>
-            </div>
-
-            <!-- Section 5: Exigences -->
-            <div class="form-card p-5">
-                <h2 class="text-base font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="shield" class="w-5 h-5 text-blue-600"></i> Requirements
-                </h2>
-                <p class="text-sm text-gray-500 mb-3">Add the qualifications and skills required. Press Enter to add each item.</p>
-                <div class="tag-input-container" id="requirementsContainer">
-                    <div id="requirementsTags" class="flex flex-wrap gap-1.5"></div>
-                    <input type="text" id="requirementsInput" class="tag-input-field" placeholder="Type a requirement and press Enter..." />
-                </div>
-            </div>
-
-            <!-- Section 6: Avantages -->
-            <div class="form-card p-5">
-                <h2 class="text-base font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                    <i data-lucide="gift" class="w-5 h-5 text-blue-600"></i> Benefits & Perks
-                </h2>
-                <p class="text-sm text-gray-500 mb-3">Add the benefits and perks offered. Press Enter to add each item.</p>
-                <div class="tag-input-container" id="benefitsContainer">
-                    <div id="benefitsTags" class="flex flex-wrap gap-1.5"></div>
-                    <input type="text" id="benefitsInput" class="tag-input-field" placeholder="Type a benefit and press Enter..." />
-                </div>
-            </div>
-
-            <!-- Section 7: Rémunération -->
-            <div class="form-card p-5">
-                <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="coins" class="w-5 h-5 text-blue-600"></i> Compensation
-                </h2>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label class="form-label" for="salaryMin">Salary Min</label>
-                        <input type="number" id="salaryMin" class="form-input" placeholder="e.g. 50000" step="0.01" min="0" />
+                    <!-- Company details -->
+                    <div class="section-divider"><span>Company Details</span></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label" for="companyTagline">Tagline / Slogan</label>
+                            <input type="text" id="companyTagline" class="form-input" placeholder="e.g. Building the future of work" maxlength="100" />
+                        </div>
+                        <div>
+                            <label class="form-label" for="companyIndustry">Industry</label>
+                            <input type="text" id="companyIndustry" class="form-input" placeholder="e.g. SaaS, Fintech, Healthcare" />
+                        </div>
+                        <div>
+                            <label class="form-label" for="companySize">Company Size</label>
+                            <select id="companySize" class="form-input form-select">
+                                <option value="">Select size</option>
+                                <option value="1-10">1-10 employees</option>
+                                <option value="11-50">11-50 employees</option>
+                                <option value="51-200">51-200 employees</option>
+                                <option value="201-500">201-500 employees</option>
+                                <option value="501-1000">501-1000 employees</option>
+                                <option value="1000+">1000+ employees</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="companyFounded">Founded Year</label>
+                            <input type="number" id="companyFounded" class="form-input" placeholder="e.g. 2015" min="1800" max="2030" />
+                        </div>
                     </div>
-                    <div>
-                        <label class="form-label" for="salaryMax">Salary Max</label>
-                        <input type="number" id="salaryMax" class="form-input" placeholder="e.g. 80000" step="0.01" min="0" />
-                    </div>
-                    <div>
-                        <label class="form-label" for="salaryCurrency">Currency</label>
-                        <select id="salaryCurrency" class="form-input form-select">
-                            <option value="USD">$ USD</option>
-                            <option value="EUR">€ EUR</option>
-                            <option value="GBP">£ GBP</option>
-                            <option value="CAD">CA$ CAD</option>
-                            <option value="AUD">AU$ AUD</option>
-                            <option value="JPY">¥ JPY</option>
-                            <option value="CHF">Fr CHF</option>
-                            <option value="MAD">DH MAD</option>
-                            <option value="XOF">CFA XOF</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="mt-3 flex items-center gap-3">
-                    <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-                        <input type="checkbox" id="salaryVisible" checked />
-                        Display salary publicly
-                    </label>
-                </div>
-            </div>
 
-            <!-- Section 8: Options -->
-            <div class="form-card p-5">
-                <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <i data-lucide="settings" class="w-5 h-5 text-blue-600"></i> Options
-                </h2>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label class="form-label" for="expiryDate">Expiry Date</label>
-                        <input type="date" id="expiryDate" class="form-input" />
-                        <p class="form-help">Leave empty for no expiry.</p>
-                    </div>
-                    <div>
-                        <label class="form-label" for="jobStatus">Status</label>
-                        <select id="jobStatus" class="form-input form-select">
-                            <option value="true">Active</option>
-                            <option value="false">Inactive</option>
-                        </select>
-                    </div>
-                    <div id="premiumToggleContainer" class="hidden">
-                        <label class="form-label">Premium Listing</label>
-                        <div class="flex items-center gap-3 mt-1">
+                    <!-- Display toggles -->
+                    <div class="section-divider"><span>Display Options</span></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <span class="text-sm font-medium text-gray-700">Show company info</span>
                             <label class="toggle-switch">
-                                <input type="checkbox" id="isPremium" />
+                                <input type="checkbox" id="showCompanyInfo" checked>
                                 <span class="toggle-slider"></span>
                             </label>
-                            <span class="text-sm text-gray-600" id="premiumLabel">Inactive</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <span class="text-sm font-medium text-gray-700">Show team section</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="showTeam">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <span class="text-sm font-medium text-gray-700">Show gallery</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="showGallery">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <span class="text-sm font-medium text-gray-700">Show video</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="showVideo">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <span class="text-sm font-medium text-gray-700">Show FAQ</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="showFaq">
+                                <span class="toggle-slider"></span>
+                            </label>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Actions -->
-            <div class="flex flex-wrap gap-3 pt-2">
-                <button type="button" id="submitBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3 rounded-xl transition flex items-center gap-2">
-                    <i data-lucide="send" class="w-4 h-4"></i>
-                    <span id="submitBtnText">Publish Job</span>
-                </button>
-                <button type="button" onclick="window.location.href='/jobs'" class="border border-gray-300 hover:border-gray-400 text-gray-700 font-medium px-6 py-3 rounded-xl transition">
-                    Cancel
-                </button>
-                <div id="deleteContainer" class="hidden ml-auto">
-                    <button type="button" onclick="deleteJob()" class="border border-red-300 hover:border-red-400 text-red-600 hover:bg-red-50 font-medium px-6 py-3 rounded-xl transition flex items-center gap-2">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        Delete Job
+            <!-- ============================================================
+                 SECTION: GALLERY
+                 ============================================================ -->
+            <div class="builder-section" id="section-gallery">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="image" class="w-5 h-5 text-blue-600"></i> Gallery
+                    </h2>
+                    <p class="text-sm text-gray-500 mb-3">Add up to 12 images. Drag to reorder. Click <i data-lucide="x" class="w-3 h-3 inline"></i> to remove.</p>
+
+                    <label class="image-uploader">
+                        <input type="file" id="galleryInput" accept="image/*" multiple onchange="handleGalleryUpload(this)">
+                        <div class="upload-icon"><i data-lucide="upload-cloud" class="w-5 h-5"></i></div>
+                        <div class="upload-title">Click to upload or drag & drop</div>
+                        <div class="upload-hint">PNG, JPG, WEBP · Max 5MB each · Up to 12 images</div>
+                    </label>
+
+                    <div class="media-grid" id="galleryGrid"></div>
+                    <p class="form-help mt-2" id="galleryHelp">0 / 12 images</p>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 SECTION: TEAM
+                 ============================================================ -->
+            <div class="builder-section" id="section-team">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="users" class="w-5 h-5 text-blue-600"></i> Meet the Team
+                    </h2>
+                    <p class="text-sm text-gray-500 mb-3">Add team members with photos, names, and roles.</p>
+
+                    <div id="teamList"></div>
+
+                    <button type="button" onclick="addTeamMember()" class="mt-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-medium rounded-lg transition flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Add Team Member
                     </button>
                 </div>
             </div>
 
-            <!-- Loading overlay -->
-            <div id="formLoader" class="hidden fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center">
-                <div class="text-center">
-                    <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-gray-300 border-t-blue-600"></div>
-                    <p class="text-gray-600 mt-3" id="loaderText">Saving your job...</p>
+            <!-- ============================================================
+                 SECTION: CULTURE
+                 ============================================================ -->
+            <div class="builder-section" id="section-culture">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-blue-600"></i> Culture & Values
+                    </h2>
+                    <p class="text-sm text-gray-500 mb-3">Show what makes your company special with value cards.</p>
+
+                    <div id="cultureList"></div>
+
+                    <button type="button" onclick="addCultureValue()" class="mt-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-medium rounded-lg transition flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Add Value
+                    </button>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 SECTION: VIDEO
+                 ============================================================ -->
+            <div class="builder-section" id="section-video">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="video" class="w-5 h-5 text-blue-600"></i> Company Video
+                    </h2>
+                    <p class="text-sm text-gray-500 mb-3">Add a YouTube or Vimeo video URL to showcase your culture.</p>
+
+                    <label class="form-label" for="videoUrl">Video URL</label>
+                    <input type="url" id="videoUrl" class="form-input" placeholder="https://www.youtube.com/watch?v=..." onchange="updateVideoPreview()" />
+
+                    <div class="video-preview mt-3" id="videoPreview">
+                        <div class="text-center">
+                            <i data-lucide="video" class="w-8 h-8 mx-auto mb-1 opacity-50"></i>
+                            <div style="font-size:0.75rem;">No video yet</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 SECTION: FAQ
+                 ============================================================ -->
+            <div class="builder-section" id="section-faq">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="help-circle" class="w-5 h-5 text-blue-600"></i> FAQ
+                    </h2>
+                    <p class="text-sm text-gray-500 mb-3">Answer common questions candidates might have.</p>
+
+                    <div id="faqList"></div>
+
+                    <button type="button" onclick="addFaqItem()" class="mt-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-medium rounded-lg transition flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Add Question
+                    </button>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 SECTION: SETTINGS
+                 ============================================================ -->
+            <div class="builder-section" id="section-settings">
+                <div class="form-card p-5">
+                    <h2 class="text-base font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="settings" class="w-5 h-5 text-blue-600"></i> Job Settings
+                    </h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="form-label" for="expiryDate">Expiry Date</label>
+                            <input type="date" id="expiryDate" class="form-input" />
+                            <p class="form-help">Leave empty for no expiry.</p>
+                        </div>
+                        <div>
+                            <label class="form-label" for="jobStatus">Status</label>
+                            <select id="jobStatus" class="form-input form-select">
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+                        </div>
+                        <div id="premiumToggleContainer" class="hidden">
+                            <label class="form-label">Premium Listing</label>
+                            <div class="flex items-center gap-3 mt-1">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="isPremium" />
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <span class="text-sm text-gray-600" id="premiumLabel">Inactive</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-divider"><span>Advanced</span></div>
+                    <label class="form-label" for="customCss">Custom CSS (Advanced)</label>
+                    <textarea id="customCss" class="form-input form-textarea" rows="5" placeholder="/* Custom CSS for your job mini-site */&#10;.hero { background-color: #your-color; }"></textarea>
+                    <p class="form-help">⚠️ Only CSS is allowed. Use with caution.</p>
+                </div>
+            </div>
+
+            <!-- ACTIONS -->
+            <div class="flex flex-wrap gap-3 pt-2 sticky bottom-4 bg-white/90 backdrop-blur rounded-xl p-3 border border-gray-100 shadow-lg">
+                <button type="button" id="submitBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition flex items-center gap-2 flex-1 sm:flex-none justify-center">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span id="submitBtnText">Publish Job</span>
+                </button>
+                <button type="button" onclick="openPreview()" class="border border-gray-300 hover:border-gray-400 text-gray-700 font-medium px-6 py-3 rounded-xl transition flex items-center gap-2 justify-center">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Preview</span>
+                </button>
+                <button type="button" onclick="window.location.href='/jobs'" class="border border-gray-300 hover:border-gray-400 text-gray-700 font-medium px-6 py-3 rounded-xl transition justify-center">
+                    Cancel
+                </button>
+                <div id="deleteContainer" class="hidden sm:ml-auto">
+                    <button type="button" onclick="deleteJob()" class="border border-red-300 hover:border-red-400 text-red-600 hover:bg-red-50 font-medium px-5 py-3 rounded-xl transition flex items-center gap-2">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Delete</span>
+                    </button>
                 </div>
             </div>
 
         </form>
 
     </main>
+
+    <!-- 🆕 PREVIEW BUTTON (Floating) -->
+    <button class="preview-toggle-btn" onclick="openPreview()" id="previewFab">
+        <i data-lucide="eye" class="w-4 h-4"></i>
+        <span>Preview</span>
+    </button>
+
+    <!-- 🆕 PREVIEW MODAL -->
+    <div class="preview-modal" id="previewModal" onclick="if(event.target===this) closePreview()">
+        <div class="preview-modal-content">
+            <div class="preview-modal-header">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="eye" class="w-5 h-5 text-blue-600"></i>
+                    <h3>Mini-Site Preview</h3>
+                    <span class="text-xs text-gray-500 ml-2">(live preview from your form)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="refreshPreview()" class="px-3 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition flex items-center gap-1">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+                    </button>
+                    <button onclick="closePreview()" class="p-1.5 hover:bg-gray-100 rounded-lg transition">
+                        <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="preview-modal-body">
+                <iframe id="previewIframe" title="Job Preview"></iframe>
+            </div>
+        </div>
+    </div>
 
     <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav" id="bottomNav">
@@ -773,7 +1304,7 @@
     {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
-         JAVASCRIPT COMPLET AVEC LOGS DÉTAILLÉS
+         JAVASCRIPT COMPLET
     ============================================================ -->
     <script>
         // ============================================================
@@ -810,7 +1341,7 @@
         ];
 
         // ============================================================
-        // CONFIGURATION
+        // CONFIGURATION & STATE
         // ============================================================
         let jobId = null;
         let isEditMode = false;
@@ -820,8 +1351,47 @@
         let requirements = [];
         let benefits = [];
 
+        // 🆕 Nouveaux états pour le mini-site
+        let galleryMedia = [];     // { id, previewUrl, file, existing }
+        let logoMedia = null;      // { id, previewUrl, file, existing }
+        let coverMedia = null;     // { id, previewUrl, file, existing }
+        let teamMembers = [];      // { id, name, role, photoUrl, photoFile, existing }
+        let cultureValues = [];    // { id, icon, title, description }
+        let faqItems = [];         // { id, question, answer }
+
         let selectedCompany = '';
         let companySuggestionsTimeout = null;
+
+        const MAX_GALLERY = 12;
+        const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+        const CULTURE_ICONS = [
+            'heart', 'zap', 'target', 'rocket', 'star', 'users',
+            'lightbulb', 'shield', 'globe', 'leaf', 'award', 'trending-up',
+            'smile', 'handshake', 'sparkles', 'gem'
+        ];
+
+        // ============================================================
+        // SECTION NAVIGATION
+        // ============================================================
+        function switchSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.builder-section').forEach(el => {
+                el.classList.remove('active');
+            });
+            // Show target
+            const target = document.getElementById(`section-${sectionId}`);
+            if (target) target.classList.add('active');
+
+            // Update nav pills
+            document.querySelectorAll('.section-nav-item').forEach(el => {
+                el.classList.toggle('active', el.dataset.section === sectionId);
+            });
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(initLucide, 50);
+        }
 
         // ============================================================
         // SIDEBAR FUNCTIONS
@@ -831,19 +1401,14 @@
             document.getElementById('sidebarOverlay').classList.toggle('open');
             setTimeout(reinitLucide, 100);
         }
-
         function closeSidebar() {
             document.getElementById('sidebar').classList.remove('open');
             document.getElementById('sidebarOverlay').classList.remove('open');
         }
-
         function toggleHub(header) {
             const body = header.nextElementSibling;
             const chevron = header.querySelector('.hub-chevron');
-            if (body) {
-                body.classList.toggle('open');
-                if (chevron) chevron.classList.toggle('open');
-            }
+            if (body) { body.classList.toggle('open'); if (chevron) chevron.classList.toggle('open'); }
         }
 
         // ============================================================
@@ -881,19 +1446,26 @@
             banner.classList.remove('hidden');
             setTimeout(initLucide, 50);
         }
-
         function hideDebugBanner() {
             document.getElementById('debugBanner').classList.add('hidden');
         }
 
         // ============================================================
-        // ESCAPE HTML
+        // UTIL
         // ============================================================
         function escapeHtml(text) {
             if (!text) return '';
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
+        }
+        function fileToDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
         }
 
         // ============================================================
@@ -908,7 +1480,6 @@
                     currentUserId = profile.id;
                     const avatarImg = document.getElementById('sidebar-avatar');
                     const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
-                    
                     if (profile.id) {
                         avatarImg.src = `/api/profile/avatar/${profile.id}`;
                         avatarImg.style.display = 'block';
@@ -918,7 +1489,6 @@
                         avatarPlaceholder.style.display = 'flex';
                         avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
                     }
-
                     document.getElementById('sidebar-name').textContent = profile.name || 'User';
                     document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
                 }
@@ -944,12 +1514,10 @@
             function showSuggestions(suggestions, query) {
                 suggestionsContainer.innerHTML = '';
                 suggestionsContainer.classList.add('show');
-
                 if (suggestions.length === 0) {
                     suggestionsContainer.innerHTML = `<div class="no-results">No company found. Press Enter to use "${escapeHtml(query)}"</div>`;
                     return;
                 }
-
                 suggestions.forEach(company => {
                     const item = document.createElement('div');
                     item.className = 'suggestion-item';
@@ -966,7 +1534,6 @@
                     item.innerHTML = `
                         <span class="company-icon">${initial}</span>
                         <span class="company-name">${displayName}</span>
-                        <span class="company-industry">🏢</span>
                     `;
                     item.addEventListener('click', () => selectCompany(company));
                     item.setAttribute('data-value', company);
@@ -985,19 +1552,10 @@
 
             input.addEventListener('input', function() {
                 const query = this.value.trim();
-                if (query.length > 0) {
-                    clearBtn.classList.add('visible');
-                } else {
-                    clearBtn.classList.remove('visible');
-                    suggestionsContainer.classList.remove('show');
-                    return;
-                }
+                if (query.length > 0) clearBtn.classList.add('visible');
+                else { clearBtn.classList.remove('visible'); suggestionsContainer.classList.remove('show'); return; }
                 clearTimeout(companySuggestionsTimeout);
-                if (COMPANIES.includes(query)) {
-                    selectedCompany = query;
-                    suggestionsContainer.classList.remove('show');
-                    return;
-                }
+                if (COMPANIES.includes(query)) { selectedCompany = query; suggestionsContainer.classList.remove('show'); return; }
                 companySuggestionsTimeout = setTimeout(() => {
                     const suggestions = filterCompanies(query);
                     showSuggestions(suggestions, query);
@@ -1010,10 +1568,7 @@
                     const query = this.value.trim();
                     if (query.length > 0) {
                         const selectedSuggestion = suggestionsContainer.querySelector('.suggestion-item.hover');
-                        if (selectedSuggestion) {
-                            selectCompany(selectedSuggestion.getAttribute('data-value'));
-                            return;
-                        }
+                        if (selectedSuggestion) { selectCompany(selectedSuggestion.getAttribute('data-value')); return; }
                         selectCompany(query);
                     }
                 }
@@ -1023,10 +1578,7 @@
                     if (items.length === 0) return;
                     let currentIndex = -1;
                     items.forEach((item, index) => {
-                        if (item.classList.contains('hover')) {
-                            currentIndex = index;
-                            item.classList.remove('hover');
-                        }
+                        if (item.classList.contains('hover')) { currentIndex = index; item.classList.remove('hover'); }
                     });
                     let newIndex = e.key === 'ArrowDown' ? currentIndex + 1 : currentIndex - 1;
                     if (newIndex < 0) newIndex = items.length - 1;
@@ -1062,17 +1614,6 @@
         // ============================================================
         function setupTagInput(inputId, containerId, tagsId, storage) {
             const input = document.getElementById(inputId);
-            const tagsContainer = document.getElementById(tagsId);
-
-            function renderTags() {
-                tagsContainer.innerHTML = storage.map((tag, index) => `
-                    <span class="tag-item">
-                        ${escapeHtml(tag)}
-                        <span class="tag-remove" onclick="removeTag(${index}, '${storage === responsibilities ? 'responsibilities' : storage === requirements ? 'requirements' : 'benefits'}')">×</span>
-                    </span>
-                `).join('');
-            }
-
             input.addEventListener('keydown', function(e) {
                 if (e.key === 'Enter') {
                     e.preventDefault();
@@ -1080,39 +1621,571 @@
                     if (value) {
                         storage.push(value);
                         this.value = '';
-                        renderTags();
+                        renderTagsForStorage(storage);
                         this.focus();
                     }
                 }
                 if (e.key === 'Backspace' && this.value === '' && storage.length > 0) {
                     storage.pop();
-                    renderTags();
+                    renderTagsForStorage(storage);
                 }
             });
+            renderTagsForStorage(storage);
+        }
 
-            renderTags();
+        function renderTagsForStorage(storage) {
+            let targetId = '';
+            let type = '';
+            if (storage === responsibilities) { targetId = 'responsibilitiesTags'; type = 'responsibilities'; }
+            else if (storage === requirements) { targetId = 'requirementsTags'; type = 'requirements'; }
+            else if (storage === benefits) { targetId = 'benefitsTags'; type = 'benefits'; }
+            
+            const container = document.getElementById(targetId);
+            if (!container) return;
+            container.innerHTML = storage.map((tag, index) => `
+                <span class="tag-item">
+                    ${escapeHtml(tag)}
+                    <span class="tag-remove" onclick="removeTag(${index}, '${type}')">×</span>
+                </span>
+            `).join('');
         }
 
         function removeTag(index, type) {
-            if (type === 'responsibilities') { responsibilities.splice(index, 1); renderTags('responsibilities'); }
-            else if (type === 'requirements') { requirements.splice(index, 1); renderTags('requirements'); }
-            else if (type === 'benefits') { benefits.splice(index, 1); renderTags('benefits'); }
+            if (type === 'responsibilities') { responsibilities.splice(index, 1); renderTagsForStorage(responsibilities); }
+            else if (type === 'requirements') { requirements.splice(index, 1); renderTagsForStorage(requirements); }
+            else if (type === 'benefits') { benefits.splice(index, 1); renderTagsForStorage(benefits); }
         }
 
-        function renderTags(type) {
-            if (type === 'responsibilities') {
-                document.getElementById('responsibilitiesTags').innerHTML = responsibilities.map((tag, index) => `
-                    <span class="tag-item">${escapeHtml(tag)}<span class="tag-remove" onclick="removeTag(${index}, 'responsibilities')">×</span></span>
-                `).join('');
-            } else if (type === 'requirements') {
-                document.getElementById('requirementsTags').innerHTML = requirements.map((tag, index) => `
-                    <span class="tag-item">${escapeHtml(tag)}<span class="tag-remove" onclick="removeTag(${index}, 'requirements')">×</span></span>
-                `).join('');
-            } else if (type === 'benefits') {
-                document.getElementById('benefitsTags').innerHTML = benefits.map((tag, index) => `
-                    <span class="tag-item">${escapeHtml(tag)}<span class="tag-remove" onclick="removeTag(${index}, 'benefits')">×</span></span>
+        // ============================================================
+        // 🆕 LOGO UPLOAD
+        // ============================================================
+        async function handleLogoUpload(input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            if (file.size > MAX_IMAGE_SIZE) { showToast('Image too large (max 5MB)', 'error'); input.value = ''; return; }
+            try {
+                const previewUrl = await fileToDataURL(file);
+                logoMedia = { id: null, previewUrl, file, existing: false };
+                renderLogoPreview();
+                showToast('Logo ready. Save to upload.', 'success');
+            } catch (e) { showToast('Error reading file', 'error'); }
+            input.value = '';
+        }
+
+        function renderLogoPreview() {
+            const img = document.getElementById('logoImg');
+            const placeholder = document.getElementById('logoPlaceholder');
+            if (logoMedia && logoMedia.previewUrl) {
+                img.src = logoMedia.previewUrl;
+                img.style.display = 'block';
+                placeholder.style.display = 'none';
+            } else {
+                img.style.display = 'none';
+                placeholder.style.display = 'block';
+            }
+        }
+
+        // ============================================================
+        // 🆕 COVER UPLOAD
+        // ============================================================
+        async function handleCoverUpload(input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            if (file.size > MAX_IMAGE_SIZE) { showToast('Image too large (max 5MB)', 'error'); input.value = ''; return; }
+            try {
+                const previewUrl = await fileToDataURL(file);
+                coverMedia = { id: null, previewUrl, file, existing: false };
+                renderCoverPreview();
+                showToast('Cover ready. Save to upload.', 'success');
+            } catch (e) { showToast('Error reading file', 'error'); }
+            input.value = '';
+        }
+
+        function renderCoverPreview() {
+            const container = document.getElementById('coverPreview');
+            if (coverMedia && coverMedia.previewUrl) {
+                container.innerHTML = `<img src="${coverMedia.previewUrl}" alt="Cover">`;
+            } else {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i data-lucide="image" class="w-6 h-6 mx-auto mb-1 opacity-50"></i>
+                        <div style="font-size:0.75rem;">No cover image</div>
+                    </div>
+                `;
+                setTimeout(initLucide, 50);
+            }
+        }
+
+        // ============================================================
+        // 🆕 GALLERY UPLOAD
+        // ============================================================
+        async function handleGalleryUpload(input) {
+            const files = Array.from(input.files || []);
+            if (!files.length) return;
+            const remaining = MAX_GALLERY - galleryMedia.length;
+            if (remaining <= 0) { showToast(`Max ${MAX_GALLERY} images allowed`, 'warning'); input.value = ''; return; }
+            const toAdd = files.slice(0, remaining);
+            for (const file of toAdd) {
+                if (file.size > MAX_IMAGE_SIZE) { showToast(`${file.name} too large (max 5MB)`, 'error'); continue; }
+                try {
+                    const previewUrl = await fileToDataURL(file);
+                    galleryMedia.push({ id: null, previewUrl, file, existing: false });
+                } catch (e) { console.error(e); }
+            }
+            renderGallery();
+            input.value = '';
+            if (files.length > remaining) showToast(`Only ${remaining} more images allowed`, 'warning');
+        }
+
+        function renderGallery() {
+            const grid = document.getElementById('galleryGrid');
+            const help = document.getElementById('galleryHelp');
+            const countEl = document.getElementById('galleryCount');
+            
+            grid.innerHTML = galleryMedia.map((m, i) => `
+                <div class="media-item" draggable="true" data-index="${i}">
+                    <img src="${m.previewUrl}" alt="Gallery image">
+                    <div class="media-actions">
+                        <button type="button" class="media-btn delete" onclick="removeGalleryImage(${i})" title="Remove">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            help.textContent = `${galleryMedia.length} / ${MAX_GALLERY} images`;
+            if (countEl) countEl.textContent = galleryMedia.length;
+            initLucide();
+            setupGalleryDragDrop();
+        }
+
+        function removeGalleryImage(index) {
+            if (!confirm('Remove this image?')) return;
+            galleryMedia.splice(index, 1);
+            renderGallery();
+        }
+
+        function setupGalleryDragDrop() {
+            const items = document.querySelectorAll('#galleryGrid .media-item');
+            let dragIndex = null;
+
+            items.forEach((item, index) => {
+                item.addEventListener('dragstart', (e) => {
+                    dragIndex = index;
+                    item.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+                item.addEventListener('dragend', () => {
+                    item.classList.remove('dragging');
+                    document.querySelectorAll('.media-item').forEach(el => el.classList.remove('drag-over'));
+                });
+                item.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    item.classList.add('drag-over');
+                });
+                item.addEventListener('dragleave', () => {
+                    item.classList.remove('drag-over');
+                });
+                item.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    item.classList.remove('drag-over');
+                    if (dragIndex === null || dragIndex === index) return;
+                    const [moved] = galleryMedia.splice(dragIndex, 1);
+                    galleryMedia.splice(index, 0, moved);
+                    renderGallery();
+                    dragIndex = null;
+                });
+            });
+        }
+
+        // ============================================================
+        // 🆕 TEAM MEMBERS
+        // ============================================================
+        function addTeamMember() {
+            teamMembers.push({ id: null, name: '', role: '', photoUrl: '', photoFile: null, existing: false });
+            renderTeam();
+        }
+
+        function renderTeam() {
+            const container = document.getElementById('teamList');
+            const countEl = document.getElementById('teamCount');
+            
+            if (teamMembers.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-400 italic py-4 text-center">No team members added yet.</p>`;
+            } else {
+                container.innerHTML = teamMembers.map((m, i) => `
+                    <div class="team-member-card">
+                        <label class="team-member-avatar">
+                            ${m.photoUrl 
+                                ? `<img src="${m.photoUrl}" alt="${m.name}">` 
+                                : `<span class="placeholder">${(m.name || 'U')[0].toUpperCase()}</span>`}
+                            <input type="file" accept="image/*" onchange="handleTeamPhoto(${i}, this)">
+                        </label>
+                        <div style="flex:1; display:grid; grid-template-columns:1fr 1fr; gap:0.4rem;">
+                            <input type="text" class="form-input" placeholder="Name" value="${escapeHtml(m.name)}" 
+                                   onchange="updateTeamMember(${i}, 'name', this.value)" style="font-size:0.8125rem;">
+                            <input type="text" class="form-input" placeholder="Role" value="${escapeHtml(m.role)}"
+                                   onchange="updateTeamMember(${i}, 'role', this.value)" style="font-size:0.8125rem;">
+                        </div>
+                        <button type="button" onclick="removeTeamMember(${i})" class="p-1.5 hover:bg-red-50 rounded-lg transition" title="Remove">
+                            <i data-lucide="trash-2" class="w-4 h-4 text-red-500"></i>
+                        </button>
+                    </div>
                 `).join('');
             }
+            if (countEl) countEl.textContent = teamMembers.length;
+            initLucide();
+        }
+
+        async function handleTeamPhoto(index, input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            if (file.size > MAX_IMAGE_SIZE) { showToast('Image too large (max 5MB)', 'error'); input.value = ''; return; }
+            try {
+                const previewUrl = await fileToDataURL(file);
+                teamMembers[index].photoUrl = previewUrl;
+                teamMembers[index].photoFile = file;
+                renderTeam();
+            } catch (e) { showToast('Error reading file', 'error'); }
+            input.value = '';
+        }
+
+        function updateTeamMember(index, field, value) {
+            teamMembers[index][field] = value;
+            // Re-render only if name changed (for avatar initial)
+            if (field === 'name' && !teamMembers[index].photoUrl) renderTeam();
+        }
+
+        function removeTeamMember(index) {
+            if (!confirm('Remove this team member?')) return;
+            teamMembers.splice(index, 1);
+            renderTeam();
+        }
+
+        // ============================================================
+        // 🆕 CULTURE VALUES
+        // ============================================================
+        function addCultureValue() {
+            cultureValues.push({ id: null, icon: 'sparkles', title: '', description: '' });
+            renderCulture();
+        }
+
+        function renderCulture() {
+            const container = document.getElementById('cultureList');
+            if (cultureValues.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-400 italic py-4 text-center">No values added yet.</p>`;
+                return;
+            }
+            container.innerHTML = cultureValues.map((v, i) => `
+                <div class="culture-value-card">
+                    <button type="button" class="delete-value" onclick="removeCultureValue(${i})">×</button>
+                    <div class="value-icon-picker">
+                        ${CULTURE_ICONS.map(icon => `
+                            <div class="icon-option ${v.icon === icon ? 'selected' : ''}" onclick="selectCultureIcon(${i}, '${icon}')">
+                                <i data-lucide="${icon}"></i>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <input type="text" class="form-input" placeholder="Value title (e.g. Innovation)" 
+                           value="${escapeHtml(v.title)}" onchange="updateCultureValue(${i}, 'title', this.value)" 
+                           style="font-size:0.8125rem; margin-bottom:0.4rem;">
+                    <textarea class="form-input" placeholder="Brief description" rows="2"
+                              onchange="updateCultureValue(${i}, 'description', this.value)"
+                              style="font-size:0.8125rem;">${escapeHtml(v.description)}</textarea>
+                </div>
+            `).join('');
+            initLucide();
+        }
+
+        function selectCultureIcon(index, icon) {
+            cultureValues[index].icon = icon;
+            renderCulture();
+        }
+
+        function updateCultureValue(index, field, value) {
+            cultureValues[index][field] = value;
+        }
+
+        function removeCultureValue(index) {
+            if (!confirm('Remove this value?')) return;
+            cultureValues.splice(index, 1);
+            renderCulture();
+        }
+
+        // ============================================================
+        // 🆕 FAQ
+        // ============================================================
+        function addFaqItem() {
+            faqItems.push({ id: null, question: '', answer: '' });
+            renderFaq();
+        }
+
+        function renderFaq() {
+            const container = document.getElementById('faqList');
+            if (faqItems.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-400 italic py-4 text-center">No FAQ items yet.</p>`;
+                return;
+            }
+            container.innerHTML = faqItems.map((f, i) => `
+                <div class="faq-editor-item">
+                    <button type="button" class="delete-faq" onclick="removeFaqItem(${i})">×</button>
+                    <input type="text" class="faq-input" placeholder="Question" value="${escapeHtml(f.question)}"
+                           onchange="updateFaqItem(${i}, 'question', this.value)">
+                    <textarea class="faq-input" placeholder="Answer" rows="2"
+                              onchange="updateFaqItem(${i}, 'answer', this.value)">${escapeHtml(f.answer)}</textarea>
+                </div>
+            `).join('');
+        }
+
+        function updateFaqItem(index, field, value) {
+            faqItems[index][field] = value;
+        }
+
+        function removeFaqItem(index) {
+            if (!confirm('Remove this FAQ?')) return;
+            faqItems.splice(index, 1);
+            renderFaq();
+        }
+
+        // ============================================================
+        // 🆕 VIDEO
+        // ============================================================
+        function updateVideoPreview() {
+            const url = document.getElementById('videoUrl').value.trim();
+            const preview = document.getElementById('videoPreview');
+            const embedUrl = getVideoEmbedUrl(url);
+            
+            if (embedUrl) {
+                preview.innerHTML = `<iframe src="${embedUrl}" allowfullscreen></iframe>`;
+            } else {
+                preview.innerHTML = `
+                    <div class="text-center">
+                        <i data-lucide="video" class="w-8 h-8 mx-auto mb-1 opacity-50"></i>
+                        <div style="font-size:0.75rem;">No video yet</div>
+                    </div>
+                `;
+                setTimeout(initLucide, 50);
+            }
+        }
+
+        function getVideoEmbedUrl(url) {
+            if (!url) return null;
+            // YouTube
+            let match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/);
+            if (match) return `https://www.youtube.com/embed/${match[1]}`;
+            // Vimeo
+            match = url.match(/vimeo\.com\/(\d+)/);
+            if (match) return `https://player.vimeo.com/video/${match[1]}`;
+            return null;
+        }
+
+        // ============================================================
+        // 🆕 COLOR PICKERS
+        // ============================================================
+        function updateColorPreview(which) {
+            if (which === 'primary') {
+                const val = document.getElementById('brandColor').value;
+                document.getElementById('brandColorHex').value = val;
+                document.getElementById('primaryColorSwatch').style.background = val;
+            } else {
+                const val = document.getElementById('brandSecondaryColor').value;
+                document.getElementById('brandSecondaryColorHex').value = val;
+                document.getElementById('secondaryColorSwatch').style.background = val;
+            }
+        }
+
+        function updateColorFromHex(which) {
+            if (which === 'primary') {
+                const val = document.getElementById('brandColorHex').value;
+                if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+                    document.getElementById('brandColor').value = val;
+                    document.getElementById('primaryColorSwatch').style.background = val;
+                }
+            } else {
+                const val = document.getElementById('brandSecondaryColorHex').value;
+                if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+                    document.getElementById('brandSecondaryColor').value = val;
+                    document.getElementById('secondaryColorSwatch').style.background = val;
+                }
+            }
+        }
+
+        // ============================================================
+        // 🆕 PREVIEW MODAL
+        // ============================================================
+        function openPreview() {
+            document.getElementById('previewModal').classList.add('show');
+            refreshPreview();
+            setTimeout(initLucide, 50);
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').classList.remove('show');
+        }
+
+        function refreshPreview() {
+            const iframe = document.getElementById('previewIframe');
+            const html = generatePreviewHTML();
+            iframe.srcdoc = html;
+        }
+
+        function generatePreviewHTML() {
+            // Récupérer les valeurs du formulaire
+            const title = document.getElementById('jobTitle').value || 'Job Title';
+            const company = document.getElementById('companyName').value || 'Company Name';
+            const location = document.getElementById('location').value || 'Location';
+            const description = document.getElementById('description').value || 'Job description will appear here...';
+            const aboutCompany = document.getElementById('aboutCompany').value || '';
+            const tagline = document.getElementById('companyTagline').value || '';
+            const website = document.getElementById('companyWebsite').value || '';
+            const industry = document.getElementById('companyIndustry').value || '';
+            const size = document.getElementById('companySize').value || '';
+            const primaryColor = document.getElementById('brandColorHex').value || '#0a66c2';
+            const videoUrl = document.getElementById('videoUrl').value || '';
+            const embedVideo = getVideoEmbedUrl(videoUrl);
+
+            const logoUrl = logoMedia?.previewUrl || '';
+            const coverUrl = coverMedia?.previewUrl || '';
+            const logoInitial = (company || 'C')[0].toUpperCase();
+
+            // Media gallery
+            const galleryHtml = galleryMedia.map(m => `
+                <img src="${m.previewUrl}" style="width:100%;height:180px;object-fit:cover;border-radius:12px;">
+            `).join('');
+
+            // Team
+            const teamHtml = teamMembers
+                .filter(m => m.name)
+                .map(m => `
+                    <div style="text-align:center;">
+                        <div style="width:80px;height:80px;border-radius:50%;background:#e5e7eb;margin:0 auto 8px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#6b7280;">
+                            ${m.photoUrl ? `<img src="${m.photoUrl}" style="width:100%;height:100%;object-fit:cover;">` : (m.name||'U')[0].toUpperCase()}
+                        </div>
+                        <div style="font-weight:600;font-size:14px;">${escapeHtml(m.name)}</div>
+                        <div style="font-size:12px;color:#6b7280;">${escapeHtml(m.role)}</div>
+                    </div>
+                `).join('');
+
+            // Culture
+            const cultureHtml = cultureValues
+                .filter(v => v.title)
+                .map(v => `
+                    <div style="padding:16px;background:#f9fafb;border-radius:12px;">
+                        <div style="font-weight:600;margin-bottom:4px;color:${primaryColor};">${escapeHtml(v.title)}</div>
+                        <div style="font-size:13px;color:#6b7280;">${escapeHtml(v.description)}</div>
+                    </div>
+                `).join('');
+
+            // FAQ
+            const faqHtml = faqItems
+                .filter(f => f.question)
+                .map(f => `
+                    <details style="padding:12px;background:#f9fafb;border-radius:8px;margin-bottom:8px;">
+                        <summary style="font-weight:600;cursor:pointer;font-size:14px;">${escapeHtml(f.question)}</summary>
+                        <p style="margin-top:8px;font-size:13px;color:#6b7280;">${escapeHtml(f.answer)}</p>
+                    </details>
+                `).join('');
+
+            return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',-apple-system,sans-serif;}
+    body{background:#f3f4f6;color:#111827;}
+    .hero{position:relative;background:${coverUrl ? `url('${coverUrl}') center/cover` : `linear-gradient(135deg, ${primaryColor}, ${primaryColor}dd)`};padding:60px 24px 40px;color:white;text-align:center;}
+    .hero-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.4);}
+    .hero-content{position:relative;z-index:1;}
+    .hero-logo{width:80px;height:80px;border-radius:16px;background:white;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:${primaryColor};overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.2);}
+    .hero-logo img{width:100%;height:100%;object-fit:cover;}
+    .hero h1{font-size:26px;margin-bottom:6px;}
+    .hero .tagline{opacity:0.9;font-size:15px;margin-bottom:16px;}
+    .hero .cta{display:inline-block;background:white;color:${primaryColor};padding:12px 28px;border-radius:999px;font-weight:600;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,0.2);}
+    .container{max-width:900px;margin:0 auto;padding:24px;}
+    .card{background:white;border-radius:16px;padding:24px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,0.05);}
+    .card h2{font-size:18px;margin-bottom:12px;color:${primaryColor};}
+    .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+    .tag{background:#f3f4f6;padding:4px 12px;border-radius:999px;font-size:12px;color:#374151;}
+    .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;}
+    .team{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:16px;}
+    .culture{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+    .video-wrapper{aspect-ratio:16/9;border-radius:12px;overflow:hidden;}
+    .video-wrapper iframe{width:100%;height:100%;border:none;}
+    .desc{font-size:14px;color:#374151;line-height:1.6;white-space:pre-wrap;}
+    .section-empty{text-align:center;color:#9ca3af;font-size:13px;padding:12px;font-style:italic;}
+</style>
+</head>
+<body>
+    <div class="hero">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <div class="hero-logo">${logoUrl ? `<img src="${logoUrl}">` : logoInitial}</div>
+            <h1>${escapeHtml(company)}</h1>
+            ${tagline ? `<div class="tagline">${escapeHtml(tagline)}</div>` : ''}
+            <a href="#apply" class="cta">Apply Now</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h2>${escapeHtml(title)}</h2>
+            <div class="tags">
+                <span class="tag">📍 ${escapeHtml(location)}</span>
+                ${industry ? `<span class="tag">🏢 ${escapeHtml(industry)}</span>` : ''}
+                ${size ? `<span class="tag">👥 ${escapeHtml(size)}</span>` : ''}
+                ${website ? `<span class="tag">🔗 Website</span>` : ''}
+            </div>
+        </div>
+
+        ${aboutCompany ? `
+        <div class="card">
+            <h2>About Us</h2>
+            <div class="desc">${escapeHtml(aboutCompany)}</div>
+        </div>` : ''}
+
+        <div class="card">
+            <h2>Job Description</h2>
+            <div class="desc">${escapeHtml(description)}</div>
+        </div>
+
+        ${galleryHtml ? `
+        <div class="card">
+            <h2>Gallery</h2>
+            <div class="gallery">${galleryHtml}</div>
+        </div>` : ''}
+
+        ${teamHtml ? `
+        <div class="card">
+            <h2>Meet the Team</h2>
+            <div class="team">${teamHtml}</div>
+        </div>` : ''}
+
+        ${cultureHtml ? `
+        <div class="card">
+            <h2>Our Values</h2>
+            <div class="culture">${cultureHtml}</div>
+        </div>` : ''}
+
+        ${embedVideo ? `
+        <div class="card">
+            <h2>Company Video</h2>
+            <div class="video-wrapper"><iframe src="${embedVideo}" allowfullscreen></iframe></div>
+        </div>` : ''}
+
+        ${faqHtml ? `
+        <div class="card">
+            <h2>FAQ</h2>
+            ${faqHtml}
+        </div>` : ''}
+
+        <div class="card" id="apply">
+            <h2>Apply Now</h2>
+            <p style="font-size:14px;color:#6b7280;">Click "Apply" on the job page to submit your application.</p>
+        </div>
+    </div>
+</body>
+</html>`;
         }
 
         // ============================================================
@@ -1126,17 +2199,18 @@
                 if (jobId && !isNaN(jobId)) {
                     isEditMode = true;
                     await fetchJobData(jobId);
+                    await loadMediaAndSections(jobId);
                 }
             }
         }
 
         async function fetchJobData(id) {
             try {
-                const response = await fetch(`/api/jobs/${id}`);
+                const response = await fetch(`/api/jobs/${id}/full`);
                 const data = await response.json();
 
-                if (data.success && data.job_offer) {
-                    const job = data.job_offer;
+                if (data.success && data.job) {
+                    const job = data.job;
                     if (!job.is_owner) {
                         showToast('You are not authorized to edit this job.', 'error');
                         window.location.href = '/jobs';
@@ -1147,19 +2221,19 @@
                     document.getElementById('companyName').value = job.company_name || '';
                     selectedCompany = job.company_name || '';
                     if (selectedCompany) document.getElementById('clearCompanyBtn').classList.add('visible');
-                    document.getElementById('companyLogo').value = job.company_logo_url || '';
                     document.getElementById('location').value = job.location || '';
+                    document.getElementById('companyWebsite').value = job.company_website || '';
                     document.getElementById('workModel').value = job.work_model || 'On-site';
                     document.getElementById('jobType').value = job.job_type || 'Full-time';
                     document.getElementById('description').value = job.description || '';
-                    
+                    document.getElementById('aboutCompany').value = job.about_company || '';
+
                     responsibilities = job.responsibilities || [];
                     requirements = job.requirements || [];
                     benefits = job.benefits || [];
-                    
-                    renderTags('responsibilities');
-                    renderTags('requirements');
-                    renderTags('benefits');
+                    renderTagsForStorage(responsibilities);
+                    renderTagsForStorage(requirements);
+                    renderTagsForStorage(benefits);
 
                     document.getElementById('salaryMin').value = job.salary_min || '';
                     document.getElementById('salaryMax').value = job.salary_max || '';
@@ -1174,8 +2248,58 @@
                     document.getElementById('isPremium').checked = job.is_premium || false;
                     updatePremiumLabel();
 
+                    // Branding
+                    document.getElementById('brandColor').value = job.brand_color || '#0a66c2';
+                    document.getElementById('brandColorHex').value = job.brand_color || '#0a66c2';
+                    document.getElementById('primaryColorSwatch').style.background = job.brand_color || '#0a66c2';
+                    document.getElementById('brandSecondaryColor').value = job.brand_secondary_color || '#f3f4f6';
+                    document.getElementById('brandSecondaryColorHex').value = job.brand_secondary_color || '#f3f4f6';
+                    document.getElementById('secondaryColorSwatch').style.background = job.brand_secondary_color || '#f3f4f6';
+                    document.getElementById('companyTagline').value = job.company_tagline || '';
+                    document.getElementById('companyIndustry').value = job.company_industry || '';
+                    document.getElementById('companySize').value = job.company_size || '';
+                    document.getElementById('companyFounded').value = job.company_founded || '';
+                    document.getElementById('showCompanyInfo').checked = job.show_company_info !== false;
+                    document.getElementById('showTeam').checked = job.show_team || false;
+                    document.getElementById('showGallery').checked = job.show_gallery || false;
+                    document.getElementById('showVideo').checked = job.show_video || false;
+                    document.getElementById('showFaq').checked = job.show_faq || false;
+                    document.getElementById('videoUrl').value = job.video_url || '';
+                    document.getElementById('customCss').value = job.custom_css || '';
+
+                    // Team
+                    teamMembers = (job.team_members || []).map(m => ({
+                        id: m.id || null,
+                        name: m.name || '',
+                        role: m.role || '',
+                        photoUrl: m.photo_url || '',
+                        photoFile: null,
+                        existing: !!m.photo_url
+                    }));
+                    renderTeam();
+
+                    // Culture
+                    cultureValues = (job.culture_values || []).map(v => ({
+                        id: v.id || null,
+                        icon: v.icon || 'sparkles',
+                        title: v.title || '',
+                        description: v.description || ''
+                    }));
+                    renderCulture();
+
+                    // FAQ
+                    faqItems = (job.faq || []).map(f => ({
+                        id: f.id || null,
+                        question: f.question || '',
+                        answer: f.answer || ''
+                    }));
+                    renderFaq();
+
+                    // Video preview
+                    updateVideoPreview();
+
                     document.getElementById('pageTitle').textContent = 'Edit Job';
-                    document.getElementById('pageSubtitle').textContent = 'Update your job listing details';
+                    document.getElementById('pageSubtitle').textContent = 'Update your mini-site';
                     document.getElementById('submitBtnText').textContent = 'Update Job';
                     document.getElementById('statusIndicator').classList.remove('hidden');
                     document.getElementById('statusText').textContent = job.is_active ? 'Published' : 'Draft';
@@ -1192,28 +2316,47 @@
             }
         }
 
+        async function loadMediaAndSections(jobId) {
+            try {
+                const response = await fetch(`/api/jobs/${jobId}/media`);
+                const data = await response.json();
+                
+                if (data.success && data.media) {
+                    data.media.forEach(m => {
+                        if (m.media_type === 'logo') {
+                            logoMedia = { id: m.id, previewUrl: m.image_url, file: null, existing: true };
+                            renderLogoPreview();
+                        } else if (m.media_type === 'cover') {
+                            coverMedia = { id: m.id, previewUrl: m.image_url, file: null, existing: true };
+                            renderCoverPreview();
+                        } else if (m.media_type === 'gallery') {
+                            galleryMedia.push({ id: m.id, previewUrl: m.image_url, file: null, existing: true });
+                        }
+                    });
+                    renderGallery();
+                }
+            } catch (error) {
+                console.error('Error loading media:', error);
+            }
+        }
+
         // ============================================================
         // PREMIUM TOGGLE
         // ============================================================
         document.getElementById('isPremium')?.addEventListener('change', updatePremiumLabel);
-
         function updatePremiumLabel() {
             const isChecked = document.getElementById('isPremium').checked;
             document.getElementById('premiumLabel').textContent = isChecked ? 'Active' : 'Inactive';
         }
 
         // ============================================================
-        // VALIDATION AMÉLIORÉE
+        // VALIDATION
         // ============================================================
         function validateForm() {
-            console.log('🔍 [VALIDATE] Début de la validation...');
-            
             let isValid = true;
             const errors = [];
 
-            // Titre
             const title = document.getElementById('jobTitle').value.trim();
-            console.log('   - Title:', title);
             if (!title) {
                 document.getElementById('jobTitle').classList.add('error');
                 document.getElementById('jobTitleError').classList.add('visible');
@@ -1224,9 +2367,7 @@
                 document.getElementById('jobTitleError').classList.remove('visible');
             }
 
-            // Company
             const company = document.getElementById('companyName').value.trim();
-            console.log('   - Company:', company);
             if (!company) {
                 document.getElementById('companyName').classList.add('error');
                 document.getElementById('companyNameError').classList.add('visible');
@@ -1237,9 +2378,7 @@
                 document.getElementById('companyNameError').classList.remove('visible');
             }
 
-            // Location
             const location = document.getElementById('location').value.trim();
-            console.log('   - Location:', location);
             if (!location) {
                 document.getElementById('location').classList.add('error');
                 document.getElementById('locationError').classList.add('visible');
@@ -1250,9 +2389,7 @@
                 document.getElementById('locationError').classList.remove('visible');
             }
 
-            // Description
             const description = document.getElementById('description').value.trim();
-            console.log('   - Description length:', description.length);
             if (!description || description.length < 20) {
                 document.getElementById('description').classList.add('error');
                 document.getElementById('descriptionError').classList.add('visible');
@@ -1264,42 +2401,69 @@
                 document.getElementById('descriptionError').classList.remove('visible');
             }
 
-            console.log('🔍 [VALIDATE] Résultat:', isValid ? '✅ VALIDE' : '❌ INVALIDE');
-            if (!isValid) console.log('🔍 [VALIDATE] Erreurs:', errors);
-            
             return { isValid, errors };
         }
 
         // ============================================================
-        // SUBMIT JOB - VERSION CORRIGÉE
+        // UPLOAD MEDIA FILES (après sauvegarde du job)
+        // ============================================================
+        async function uploadMediaForJob(jobId) {
+            const uploads = [];
+            
+            // Logo
+            if (logoMedia && logoMedia.file) {
+                uploads.push(uploadMediaFile(jobId, logoMedia.file, 'logo'));
+            }
+            // Cover
+            if (coverMedia && coverMedia.file) {
+                uploads.push(uploadMediaFile(jobId, coverMedia.file, 'cover'));
+            }
+            // Gallery (uniquement les nouvelles)
+            for (const m of galleryMedia) {
+                if (m.file) {
+                    uploads.push(uploadMediaFile(jobId, m.file, 'gallery'));
+                }
+            }
+            // Team photos
+            for (const member of teamMembers) {
+                if (member.photoFile) {
+                    uploads.push(uploadMediaFile(jobId, member.photoFile, 'team'));
+                }
+            }
+            
+            const results = await Promise.allSettled(uploads);
+            const failed = results.filter(r => r.status === 'rejected' || (r.value && !r.value.success));
+            return { total: uploads.length, failed: failed.length };
+        }
+
+        async function uploadMediaFile(jobId, file, mediaType) {
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('media_type', mediaType);
+                
+                const response = await fetch(`/api/jobs/${jobId}/media`, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin'
+                });
+                return await response.json();
+            } catch (err) {
+                console.error(`Upload error for ${mediaType}:`, err);
+                return { success: false, error: err.message };
+            }
+        }
+
+        // ============================================================
+        // SUBMIT JOB
         // ============================================================
         async function submitJob() {
-            console.log('🔥' + '='.repeat(60));
-            console.log('🔥 [SUBMIT] DÉBUT DE LA SOUMISSION');
-            console.log('🔥' + '='.repeat(60));
-            console.log('🔥 [SUBMIT] isEditMode:', isEditMode);
-            console.log('🔥 [SUBMIT] jobId:', jobId);
-            console.log('🔥 [SUBMIT] currentUserId:', currentUserId);
-
-            // Cacher le banner d'erreur précédent
             hideDebugBanner();
 
-            // ============================================================
-            // ÉTAPE 1: VALIDATION
-            // ============================================================
             const validation = validateForm();
-
             if (!validation.isValid) {
-                console.error('❌ [SUBMIT] VALIDATION ÉCHOUÉE');
-                console.error('❌ [SUBMIT] Erreurs:', validation.errors);
-                
                 showToast('❌ Please fix: ' + validation.errors.join(', '), 'error', 5000);
-                showDebugBanner(
-                    'Validation failed',
-                    'Missing fields: ' + validation.errors.join(', ')
-                );
-                
-                // Scroll vers le premier champ en erreur
+                showDebugBanner('Validation failed', 'Missing: ' + validation.errors.join(', '));
                 const firstError = document.querySelector('.form-input.error');
                 if (firstError) {
                     firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1308,34 +2472,27 @@
                 return;
             }
 
-            console.log('✅ [SUBMIT] Validation réussie');
-
-            // ============================================================
-            // ÉTAPE 2: PRÉPARER L'UI
-            // ============================================================
             const loader = document.getElementById('formLoader');
-            const loaderText = document.getElementById('loaderText');
             const submitBtn = document.getElementById('submitBtn');
 
-            loader.classList.remove('hidden');
+            if (loader) {
+                loader.classList.remove('hidden');
+                document.getElementById('loaderText').textContent = isEditMode ? 'Updating your job...' : 'Publishing your job...';
+            }
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Processing...';
-            loaderText.textContent = isEditMode ? 'Updating your job...' : 'Publishing your job...';
             initLucide();
 
-            // ============================================================
-            // ÉTAPE 3: CONSTRUIRE LES DONNÉES
-            // ============================================================
-            console.log('📦 [SUBMIT] Construction des données...');
-
+            // Construire les données
             const formData = {
                 title: document.getElementById('jobTitle').value.trim(),
                 company_name: document.getElementById('companyName').value.trim(),
-                company_logo_url: document.getElementById('companyLogo').value.trim() || null,
                 location: document.getElementById('location').value.trim(),
+                company_website: document.getElementById('companyWebsite').value.trim() || null,
                 work_model: document.getElementById('workModel').value,
                 job_type: document.getElementById('jobType').value,
                 description: document.getElementById('description').value.trim(),
+                about_company: document.getElementById('aboutCompany').value.trim() || null,
                 responsibilities: responsibilities || [],
                 requirements: requirements || [],
                 benefits: benefits || [],
@@ -1346,128 +2503,98 @@
                 expiry_date: document.getElementById('expiryDate').value || null,
                 is_active: document.getElementById('jobStatus').value === 'true',
                 is_premium: document.getElementById('isPremium')?.checked || false,
-                // ⭐ NOUVEAU: admin_status explicite
+                // Branding
+                brand_color: document.getElementById('brandColorHex').value,
+                brand_secondary_color: document.getElementById('brandSecondaryColorHex').value,
+                company_tagline: document.getElementById('companyTagline').value.trim() || null,
+                company_industry: document.getElementById('companyIndustry').value.trim() || null,
+                company_size: document.getElementById('companySize').value || null,
+                company_founded: parseInt(document.getElementById('companyFounded').value) || null,
+                show_company_info: document.getElementById('showCompanyInfo').checked,
+                show_team: document.getElementById('showTeam').checked,
+                show_gallery: document.getElementById('showGallery').checked,
+                show_video: document.getElementById('showVideo').checked,
+                show_faq: document.getElementById('showFaq').checked,
+                video_url: document.getElementById('videoUrl').value.trim() || null,
+                custom_css: document.getElementById('customCss').value.trim() || null,
+                // Sections
+                team_members: teamMembers.filter(m => m.name).map(m => ({
+                    name: m.name, role: m.role, photo_url: m.photoUrl
+                })),
+                culture_values: cultureValues.filter(v => v.title),
+                faq: faqItems.filter(f => f.question && f.answer),
                 admin_status: isEditMode ? undefined : 'pending'
             };
 
-            console.log('📦 [SUBMIT] Données à envoyer:');
-            console.log(JSON.stringify(formData, null, 2));
-
-            // ============================================================
-            // ÉTAPE 4: ENVOYER LA REQUÊTE
-            // ============================================================
             const url = isEditMode ? `/api/jobs/${jobId}` : '/api/jobs';
             const method = isEditMode ? 'PUT' : 'POST';
-
-            console.log(`🌐 [SUBMIT] Envoi ${method} vers ${url}`);
 
             try {
                 const response = await fetch(url, {
                     method: method,
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     credentials: 'same-origin',
                     body: JSON.stringify(formData)
                 });
 
-                console.log('📥 [SUBMIT] Réponse reçue. Status:', response.status);
-
-                // Lire le texte brut
                 const responseText = await response.text();
-                console.log('📥 [SUBMIT] Response text (100 premiers chars):', responseText.substring(0, 100));
-
                 let data;
                 try {
                     data = JSON.parse(responseText);
                 } catch (parseError) {
-                    console.error('❌ [SUBMIT] Erreur parsing JSON:', parseError);
-                    console.error('❌ [SUBMIT] Contenu brut complet:', responseText);
-                    
-                    throw new Error(
-                        `Server returned non-JSON response (${response.status}). ` +
-                        `Content preview: ${responseText.substring(0, 200)}`
-                    );
+                    throw new Error(`Server returned non-JSON response (${response.status}). Preview: ${responseText.substring(0, 200)}`);
                 }
 
-                console.log('📥 [SUBMIT] Données parsées:');
-                console.log(JSON.stringify(data, null, 2));
-
-                // ============================================================
-                // ÉTAPE 5: TRAITER LA RÉPONSE
-                // ============================================================
                 if (response.ok && data.success) {
                     const job = data.job_offer || {};
                     const jobIdFromResponse = job.id || jobId;
-                    
-                    console.log('✅ [SUBMIT] SUCCÈS! Job ID:', jobIdFromResponse);
-                    
-                    showToast(
-                        isEditMode ? '✅ Job updated successfully!' : '🎉 Job published successfully!', 
-                        'success'
-                    );
+
+                    // Upload des médias si nouveau job OU si nouveaux fichiers
+                    showToast('📤 Uploading media files...', 'info', 2000);
+                    try {
+                        const uploadResult = await uploadMediaForJob(jobIdFromResponse);
+                        if (uploadResult.failed > 0) {
+                            showToast(`⚠️ ${uploadResult.failed} media file(s) failed to upload`, 'warning', 4000);
+                        }
+                    } catch (err) {
+                        console.error('Media upload error:', err);
+                    }
+
+                    showToast(isEditMode ? '✅ Job updated!' : '🎉 Job published!', 'success');
                     
                     if (!isEditMode) {
-                        setTimeout(() => {
-                            showToast('⏳ Your job is pending admin review.', 'info', 3000);
-                        }, 500);
+                        setTimeout(() => showToast('⏳ Pending admin review.', 'info', 3000), 500);
                     }
-                    
+
                     setTimeout(() => {
                         window.location.href = `/jobs/${jobIdFromResponse}`;
-                    }, 1500);
+                    }, 1800);
                 } else {
-                    // ============================================================
-                    // ERREUR SERVEUR - AFFICHER LES DÉTAILS
-                    // ============================================================
-                    console.error('❌ [SUBMIT] ERREUR SERVEUR:');
-                    console.error('   Status:', response.status);
-                    console.error('   Error:', data.error);
-                    console.error('   Missing fields:', data.missing_fields);
-                    console.error('   Code:', data.code);
-                    console.error('   Type:', data.type);
-                    console.error('   Details:', data.details);
-                    
                     let errorMsg = data.error || data.message || `Server error (${response.status})`;
-                    let detailMsg = '';
-                    
-                    // Cas spécifiques
                     if (response.status === 401) {
-                        errorMsg = '❌ Session expirée. Veuillez vous reconnecter.';
+                        errorMsg = '❌ Session expired. Please reconnect.';
                         setTimeout(() => window.location.href = '/connect', 2000);
                     } else if (response.status === 403) {
-                        errorMsg = '❌ Vous n\'êtes pas autorisé à effectuer cette action.';
-                    } else if (response.status === 400) {
-                        if (data.missing_fields && data.missing_fields.length > 0) {
-                            errorMsg = `❌ Champs obligatoires manquants: ${data.missing_fields.join(', ')}`;
-                        }
+                        errorMsg = '❌ Unauthorized action.';
+                    } else if (response.status === 400 && data.missing_fields) {
+                        errorMsg = `❌ Missing fields: ${data.missing_fields.join(', ')}`;
                     } else if (response.status === 500) {
-                        errorMsg = '❌ Erreur serveur. Veuillez réessayer.';
-                        detailMsg = data.details || data.error || '';
+                        errorMsg = '❌ Server error. Please retry.';
                     }
-                    
+
                     showToast(errorMsg, 'error', 6000);
                     showDebugBanner(errorMsg, JSON.stringify(data, null, 2));
-                    
-                    // Restaurer le bouton
-                    loader.classList.add('hidden');
+
+                    if (loader) loader.classList.add('hidden');
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> ' + (isEditMode ? 'Update Job' : 'Publish Job');
                     initLucide();
                 }
             } catch (error) {
-                // ============================================================
-                // EXCEPTION RÉSEAU OU AUTRE
-                // ============================================================
-                console.error('❌❌❌ [SUBMIT] EXCEPTION:');
-                console.error('   Message:', error.message);
-                console.error('   Stack:', error.stack);
-                
+                console.error('❌ Submit exception:', error);
                 showToast('❌ ' + error.message, 'error', 6000);
                 showDebugBanner(error.message, error.stack || '');
-                
-                loader.classList.add('hidden');
+                if (loader) loader.classList.add('hidden');
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> ' + (isEditMode ? 'Update Job' : 'Publish Job');
                 initLucide();
@@ -1478,30 +2605,23 @@
         // DELETE JOB
         // ============================================================
         async function deleteJob() {
-            if (!confirm('Are you sure you want to delete this job? This action cannot be undone.')) {
-                return;
-            }
-
+            if (!confirm('Are you sure you want to delete this job? This action cannot be undone.')) return;
             const loader = document.getElementById('formLoader');
-            const loaderText = document.getElementById('loaderText');
-            loader.classList.remove('hidden');
-            loaderText.textContent = 'Deleting job...';
-
+            if (loader) { loader.classList.remove('hidden'); document.getElementById('loaderText').textContent = 'Deleting job...'; }
             try {
                 const response = await fetch(`/api/jobs/${jobId}`, { method: 'DELETE' });
                 const data = await response.json();
-
                 if (data.success) {
-                    showToast('🗑️ Job deleted successfully.', 'success');
+                    showToast('🗑️ Job deleted.', 'success');
                     setTimeout(() => { window.location.href = '/my-jobs'; }, 1000);
                 } else {
-                    showToast('Error: ' + (data.error || 'Failed to delete job'), 'error');
-                    loader.classList.add('hidden');
+                    showToast('Error: ' + (data.error || 'Failed to delete'), 'error');
+                    if (loader) loader.classList.add('hidden');
                 }
             } catch (error) {
                 console.error('Error deleting job:', error);
-                showToast('Network error. Please try again.', 'error');
-                loader.classList.add('hidden');
+                showToast('Network error.', 'error');
+                if (loader) loader.classList.add('hidden');
             }
         }
 
@@ -1516,18 +2636,10 @@
                     const count = data.count;
                     const navBadge = document.getElementById('nav-msg-badge');
                     const sidebarBadge = document.getElementById('sidebar-msg-badge');
-                    if (navBadge) {
-                        navBadge.textContent = count > 0 ? count : '0';
-                        navBadge.classList.toggle('hidden', count === 0);
-                    }
-                    if (sidebarBadge) {
-                        sidebarBadge.textContent = count > 0 ? count : '0';
-                        sidebarBadge.classList.toggle('hidden', count === 0);
-                    }
+                    if (navBadge) { navBadge.textContent = count > 0 ? count : '0'; navBadge.classList.toggle('hidden', count === 0); }
+                    if (sidebarBadge) { sidebarBadge.textContent = count > 0 ? count : '0'; sidebarBadge.classList.toggle('hidden', count === 0); }
                 }
-            } catch (error) {
-                console.error('Error updating message badge:', error);
-            }
+            } catch (error) { console.error('Error updating message badge:', error); }
         }
 
         async function updateNotificationBadge() {
@@ -1537,25 +2649,16 @@
                 if (data.success) {
                     const count = data.count || 0;
                     const badge = document.getElementById('notification-count');
-                    if (badge) {
-                        badge.textContent = count > 0 ? count : '0';
-                        badge.classList.toggle('hidden', count === 0);
-                    }
+                    if (badge) { badge.textContent = count > 0 ? count : '0'; badge.classList.toggle('hidden', count === 0); }
                 }
-            } catch (error) {
-                console.error('Error updating notification badge:', error);
-            }
+            } catch (error) { console.error('Error updating notification badge:', error); }
         }
 
         // ============================================================
         // INIT
         // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
-            console.log('🔥 [DOM] Page chargée');
-            console.log('🔥 [DOM] URL actuelle:', window.location.href);
-            
             initCompanyAutocomplete();
-            
             setupTagInput('responsibilitiesInput', 'responsibilitiesContainer', 'responsibilitiesTags', responsibilities);
             setupTagInput('requirementsInput', 'requirementsContainer', 'requirementsTags', requirements);
             setupTagInput('benefitsInput', 'benefitsContainer', 'benefitsTags', benefits);
@@ -1564,18 +2667,14 @@
             loadJobForEdit();
             updateMessageBadge();
             updateNotificationBadge();
-            
+
             // Bouton submit
             const submitBtn = document.getElementById('submitBtn');
             if (submitBtn) {
-                console.log('🔥 [DOM] Bouton submit trouvé');
                 submitBtn.addEventListener('click', function(e) {
-                    console.log('🔥 [CLICK] Bouton Publish Job cliqué!');
                     e.preventDefault();
                     submitJob();
                 });
-            } else {
-                console.error('❌ [DOM] Bouton submit NON trouvé !');
             }
 
             // Form submit
@@ -1583,14 +2682,12 @@
             if (form) {
                 form.addEventListener('submit', function(e) {
                     e.preventDefault();
-                    console.log('🔥 [FORM] Submit intercepted');
                     submitJob();
                 });
             }
-            
+
             setInterval(updateMessageBadge, 30000);
             setInterval(updateNotificationBadge, 30000);
-
             setTimeout(initLucide, 200);
         });
 
@@ -1604,6 +2701,7 @@
             if (e.key === 'Escape') {
                 closeSidebar();
                 hideDebugBanner();
+                closePreview();
             }
         });
     </script>
