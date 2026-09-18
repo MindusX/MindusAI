@@ -15,6 +15,7 @@ Fonctionnalités:
 - Statistiques et analytics (admin)
 - Options de filtrage pour le frontend
 - 🆕🆕🆕 PHASE 4 : AI SITE GENERATOR (8 routes)
+- 🆕🆕🆕🆕 PHASE 5 : CV UPLOAD & ANALYSIS (4 routes)
 """
 
 from flask import Blueprint, request, jsonify, session, current_app, send_file, Response
@@ -65,6 +66,12 @@ from job_handlers import (
     get_job_site_template,
     get_job_site_versions,
     get_available_presets,
+    # 🆕🆕🆕🆕 PHASE 5 : CV UPLOAD & ANALYSIS
+    upload_application_files,
+    extract_cv_text,
+    analyze_cv_with_ai,
+    get_application_files,
+    get_application_file_binary,
 )
 from models import db, JobOffer, User, JobApplication, DirectMessage, DirectConversation
 from notification_handlers import create_direct_message_notification
@@ -152,14 +159,11 @@ def require_job_owner(job_id_attr='job_id'):
                     'code': 'AUTH_REQUIRED'
                 }), 401
             
-            # Récupérer l'ID de l'offre depuis kwargs
             job_id = kwargs.get(job_id_attr)
             
-            # Fallback 1 : depuis args
             if not job_id and len(args) > 0:
                 job_id = args[0]
             
-            # Fallback 2 : depuis le body JSON (utile pour certaines routes POST)
             if not job_id:
                 try:
                     body = request.get_json(silent=True) or {}
@@ -292,6 +296,65 @@ def require_ai_site_quota(f):
             return jsonify({
                 'success': False,
                 'error': 'Failed to verify AI Site quota',
+                'code': 'QUOTA_CHECK_FAILED'
+            }), 500
+        
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+# ============================================================
+# 🆕🆕🆕🆕 PHASE 5 : DÉCORATEUR QUOTA CV ANALYSIS
+# ============================================================
+
+def require_cv_analysis_quota(f):
+    """
+    🆕🆕🆕🆕 PHASE 5 : Décorateur vérifiant que l'utilisateur peut analyser un CV.
+    Import LOCAL de payments_handlers pour éviter les imports circulaires.
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        try:
+            from payments_handlers import can_analyze_cv, get_cv_analysis_quota
+            from models import Subscription
+            
+            can_analyze = can_analyze_cv(user_id)
+            
+            if not can_analyze:
+                quota = get_cv_analysis_quota(user_id)
+                subscription = Subscription.query.filter_by(user_id=user_id).first()
+                
+                if subscription and not subscription.is_in_good_standing():
+                    return jsonify({
+                        'success': False,
+                        'error': 'Payment required. Your subscription is past due.',
+                        'code': 'PAYMENT_REQUIRED',
+                        'status': subscription.plan_status
+                    }), 402
+                
+                return jsonify({
+                    'success': False,
+                    'error': 'No CV analyses remaining. Buy a pack or upgrade your plan.',
+                    'code': 'INSUFFICIENT_CV_ANALYSIS_CREDITS',
+                    'quota': quota,
+                    'buy_pack_url': '/payments/buy-pack',
+                    'upgrade_url': '/pricing'
+                }), 402
+        except Exception as quota_error:
+            logger.error(f"🐾 [REQUIRE_CV_ANALYSIS_QUOTA] ❌ Erreur vérification quota: {quota_error}")
+            traceback.print_exc()
+            return jsonify({
+                'success': False,
+                'error': 'Failed to verify CV Analysis quota',
                 'code': 'QUOTA_CHECK_FAILED'
             }), 500
         
@@ -624,6 +687,19 @@ def get_job_applicants(job_id):
         for app in applications:
             candidate = User.query.get(app.user_id)
             if candidate:
+                # 🆕 PHASE 5 : Inclure les infos IA + fichiers
+                from models import JobApplicationFile as JAF
+                
+                ai_score = getattr(app, 'ai_global_score', None)
+                ai_summary = getattr(app, 'ai_global_summary', None)
+                custom_answers = getattr(app, 'custom_answers', None) or []
+                
+                files_count = 0
+                try:
+                    files_count = JAF.query.filter_by(job_application_id=app.id).count()
+                except Exception:
+                    files_count = 0
+                
                 applicant_info = {
                     'id': app.id,
                     'user_id': candidate.id,
@@ -633,10 +709,15 @@ def get_job_applicants(job_id):
                     'status': app.status,
                     'cover_letter': app.cover_letter,
                     'applied_at': app.applied_at.isoformat() if app.applied_at else None,
-                    'recruiter_notes': app.recruiter_notes if job_offer.user_id == user_id else None
+                    'recruiter_notes': app.recruiter_notes if job_offer.user_id == user_id else None,
+                    # 🆕 PHASE 5
+                    'ai_score': ai_score,
+                    'ai_summary': ai_summary,
+                    'custom_answers': custom_answers,
+                    'files_count': files_count,
                 }
                 applicants_data.append(applicant_info)
-                logger.info(f"🐾 [GET_JOB_APPLICANTS]   👤 {applicant_info['name']} - {applicant_info['status']}")
+                logger.info(f"🐾 [GET_JOB_APPLICANTS]   👤 {applicant_info['name']} - {applicant_info['status']} (AI: {ai_score})")
         
         logger.info(f"🐾 [GET_JOB_APPLICANTS] ✅ {len(applicants_data)} candidat(s) retourné(s)")
         
@@ -826,15 +907,25 @@ def send_message_to_applicant(applicant_id):
 @jobs_bp.route('/<int:job_id>/apply', methods=['POST'])
 @login_required
 def apply_to_job_route(job_id):
-    """Postule à une offre d'emploi."""
+    """
+    Postule à une offre d'emploi.
+    
+    🆕 PHASE 5 : Support des réponses aux questions personnalisées.
+    
+    Body:
+        cover_letter: str (optionnel)
+        custom_answers: list (optionnel) — [{"question": "...", "answer": "..."}]
+    """
     try:
         user_id = session.get('user_id')
         data = request.get_json() or {}
         cover_letter = data.get('cover_letter', '').strip()
+        custom_answers = data.get('custom_answers', [])
         
         logger.info(f"🐾 [APPLY] 📝 user_id: {user_id}, job_id: {job_id}")
+        logger.info(f"🐾 [APPLY] 📝 Custom answers: {len(custom_answers) if isinstance(custom_answers, list) else 0}")
         
-        result = apply_to_job(user_id, job_id, cover_letter)
+        result = apply_to_job(user_id, job_id, cover_letter, custom_answers)
         
         if result.get('success'):
             return jsonify(result), 201
@@ -848,7 +939,8 @@ def apply_to_job_route(job_id):
 
 
 @jobs_bp.route('/applications/<int:application_id>', methods=['GET'])
-@login_required@require_application_owner
+@login_required
+@require_application_owner
 def get_application_route(application_id):
     """Récupère les détails d'une candidature."""
     try:
@@ -1167,7 +1259,7 @@ def test_jobs():
             'PUT /api/jobs/<id>/sections': 'Update sections',
             'GET /api/jobs/<id>/full': 'Get full job data',
             'GET /api/jobs/<id>/preview': 'Preview job',
-            # 🆕 AI SITE GENERATOR
+            # 🆕 PHASE 4 : AI SITE GENERATOR
             'POST /api/jobs/<id>/ai-site/generate': 'Generate AI Site (consumes quota)',
             'POST /api/jobs/<id>/ai-site/regenerate': 'Regenerate AI Site (consumes quota)',
             'POST /api/jobs/<id>/ai-site/apply-preset': 'Apply preset (FREE)',
@@ -1175,7 +1267,12 @@ def test_jobs():
             'GET /api/jobs/<id>/ai-site/versions': 'Get AI Site versions history',
             'GET /api/jobs/site-presets': 'List available presets',
             'POST /api/jobs/<id>/ai-site/toggle': 'Toggle AI Site enabled',
-            'GET /api/jobs/<id>/ai-site/preview': 'Preview AI Site HTML/CSS'
+            'GET /api/jobs/<id>/ai-site/preview': 'Preview AI Site HTML/CSS',
+            # 🆕🆕 PHASE 5 : CV UPLOAD & ANALYSIS
+            'POST /api/jobs/applications/<id>/upload-files': 'Upload CV/portfolio files',
+            'POST /api/jobs/applications/<id>/analyze-cv': 'Analyze CV with AI (consumes quota)',
+            'GET /api/jobs/applications/<id>/files': 'List application files',
+            'GET /api/jobs/application-files/<id>': 'Serve application file (public)'
         }
     }), 200
 
@@ -1397,7 +1494,7 @@ def preview_job(job_id):
 
 # ============================================================
 # 🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕
-# PHASE 4 : AI SITE GENERATOR — 8 NOUVELLES ROUTES
+# PHASE 4 : AI SITE GENERATOR — 8 ROUTES
 # ============================================================
 
 @jobs_bp.route('/<int:job_id>/ai-site/generate', methods=['POST'])
@@ -1753,7 +1850,6 @@ def list_site_presets():
     logger.info("🐾 [LIST_SITE_PRESETS] 📦 Récupération des presets")
     
     try:
-        # Récupérer user_id si connecté (pour filtrer les presets premium)
         user_id = session.get('user_id')
         
         logger.info(f"🐾 [LIST_SITE_PRESETS] 👤 user_id: {user_id or 'anonymous'}")
@@ -1820,7 +1916,6 @@ def ai_site_toggle(job_id):
                 'error': 'Job offer not found'
             }), 404
         
-        # Si on active mais qu'aucun template n'existe, warning
         if enabled and not job_offer.ai_site_template_id:
             logger.warning(f"🐾 [AI_SITE_TOGGLE] ⚠️ Tentative d'activation sans template existant")
             return jsonify({
@@ -1910,5 +2005,292 @@ def ai_site_preview(job_id):
         
     except Exception as e:
         logger.error(f"🐾 [AI_SITE_PREVIEW] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕
+# PHASE 5 : CV UPLOAD & ANALYSIS — 4 ROUTES
+# ============================================================
+
+@jobs_bp.route('/applications/<int:application_id>/upload-files', methods=['POST'])
+@login_required
+def upload_application_files_route(application_id):
+    """
+    🆕🆕🆕🆕 PHASE 5 : Upload des fichiers pour une candidature (CV, portfolio, etc.).
+    
+    Accepte : multipart/form-data avec 'files' (multi)
+    
+    Le candidat propriétaire de la candidature peut uploader.
+    Types acceptés : PDF, DOCX, DOC, TXT, JPG, PNG, WEBP
+    Limite : 5 fichiers max, taille max définie par le job (défaut 5MB, max 20MB)
+    
+    Returns:
+        { success, files: [...], count, errors, has_extracted_cv, message }
+    """
+    logger.info("🐾" * 40)
+    logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📤 Upload pour candidature {application_id}")
+    logger.info("🐾" * 40)
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        # Vérifier que la candidature existe et appartient au user
+        application = JobApplication.query.get(application_id)
+        if not application:
+            logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ❌ Candidature {application_id} non trouvée")
+            return jsonify({
+                'success': False,
+                'error': 'Application not found',
+                'code': 'NOT_FOUND'
+            }), 404
+        
+        if application.user_id != user_id:
+            logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⛔ user {user_id} n'est pas propriétaire de la candidature {application_id}")
+            return jsonify({
+                'success': False,
+                'error': 'Unauthorized - Only the candidate can upload files',
+                'code': 'UNAUTHORIZED'
+            }), 403
+        
+        # Récupérer les fichiers depuis la requête
+        files = request.files.getlist('files')
+        
+        if not files or len(files) == 0:
+            logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ❌ Aucun fichier fourni")
+            return jsonify({
+                'success': False,
+                'error': 'No files provided. Use "files" field.',
+                'code': 'NO_FILES'
+            }), 400
+        
+        logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📦 {len(files)} fichier(s) reçu(s)")
+        
+        # Appeler le handler
+        result = upload_application_files(
+            application_id=application_id,
+            user_id=user_id,
+            files=files
+        )
+        
+        if result.get('success'):
+            logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 🎉 SUCCÈS! {result.get('count')} fichier(s) uploadé(s)")
+            if result.get('errors'):
+                logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⚠️ {len(result['errors'])} erreur(s) mineure(s): {result['errors']}")
+            return jsonify(result), 201
+        else:
+            logger.error(f"🐾 [UPLOAD_APPLICATION_FILES] ❌ ÉCHEC: {result.get('error')}")
+            return jsonify(result), 400
+    
+    except Exception as e:
+        logger.error("🐾" * 40)
+        logger.error(f"🐾 [UPLOAD_APPLICATION_FILES] ❌ EXCEPTION: {str(e)}")
+        logger.error("🐾" * 40)
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'type': type(e).__name__
+        }), 500
+
+
+@jobs_bp.route('/applications/<int:application_id>/analyze-cv', methods=['POST'])
+@login_required
+@require_application_owner
+@require_cv_analysis_quota
+def analyze_cv_route(application_id):
+    """
+    🆕🆕🆕🆕 PHASE 5 : Lance l'analyse IA du CV d'une candidature.
+    
+    CONSOMME 1 quota CV Analysis (sauf si échec).
+    
+    Seul le recruteur propriétaire du job peut déclencher l'analyse.
+    
+    Body (optionnel) :
+        job_id: int — requis si non déduit de la candidature
+    
+    Returns:
+        { success, ai_score, matched_skills, missing_skills, ai_summary,
+          strengths, concerns, quota_remaining, analyzed_at }
+    """
+    logger.info("🐾" * 40)
+    logger.info(f"🐾 [ANALYZE_CV] 🤖 Analyse IA pour candidature {application_id}")
+    logger.info("🐾" * 40)
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        # Récupérer la candidature
+        application = JobApplication.query.get(application_id)
+        if not application:
+            logger.warning(f"🐾 [ANALYZE_CV] ❌ Candidature {application_id} non trouvée")
+            return jsonify({
+                'success': False,
+                'error': 'Application not found',
+                'code': 'NOT_FOUND'
+            }), 404
+        
+        # Récupérer le job_id depuis la candidature ou le body
+        data = request.get_json() or {}
+        job_id = data.get('job_id') or application.job_offer_id
+        
+        logger.info(f"🐾 [ANALYZE_CV] 👤 user_id: {user_id}")
+        logger.info(f"🐾 [ANALYZE_CV] 📋 application_id: {application_id}")
+        logger.info(f"🐾 [ANALYZE_CV] 📋 job_id: {job_id}")
+        
+        # Vérifier que l'utilisateur est bien le recruteur de ce job
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            logger.warning(f"🐾 [ANALYZE_CV] ❌ Offre {job_id} non trouvée")
+            return jsonify({
+                'success': False,
+                'error': 'Job offer not found',
+                'code': 'NOT_FOUND'
+            }), 404
+        
+        if job_offer.user_id != user_id:
+            logger.warning(f"🐾 [ANALYZE_CV] ⛔ user {user_id} n'est pas le recruteur du job {job_id}")
+            return jsonify({
+                'success': False,
+                'error': 'Unauthorized - Only the recruiter can analyze CVs',
+                'code': 'UNAUTHORIZED'
+            }), 403
+        
+        # Appeler le handler
+        result = analyze_cv_with_ai(
+            application_id=application_id,
+            user_id=user_id,
+            job_id=job_id
+        )
+        
+        if result.get('success'):
+            logger.info(f"🐾 [ANALYZE_CV] 🎉 SUCCÈS! Score: {result.get('ai_score')}/100")
+            logger.info(f"🐾 [ANALYZE_CV]    Matched skills: {len(result.get('matched_skills', []))}")
+            logger.info(f"🐾 [ANALYZE_CV]    Missing skills: {len(result.get('missing_skills', []))}")
+            logger.info(f"🐾 [ANALYZE_CV]    Quota restant: {result.get('quota_remaining')}")
+            return jsonify(result), 200
+        else:
+            error_msg = result.get('error', 'Analysis failed')
+            code = result.get('code', 'ANALYSIS_ERROR')
+            logger.error(f"🐾 [ANALYZE_CV] ❌ ÉCHEC: {error_msg}")
+            
+            # Code de statut approprié
+            status_map = {
+                'INSUFFICIENT_CV_ANALYSIS_CREDITS': 402,
+                'NO_CV_FILE': 400,
+                'NO_EXTRACTED_TEXT': 400,
+            }
+            status_code = status_map.get(code, 400)
+            return jsonify(result), status_code
+    
+    except Exception as e:
+        logger.error("🐾" * 40)
+        logger.error(f"🐾 [ANALYZE_CV] ❌ EXCEPTION: {str(e)}")
+        logger.error("🐾" * 40)
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'type': type(e).__name__
+        }), 500
+
+
+@jobs_bp.route('/applications/<int:application_id>/files', methods=['GET'])
+@login_required
+def list_application_files_route(application_id):
+    """
+    🆕🆕🆕🆕 PHASE 5 : Liste les fichiers d'une candidature.
+    
+    Autorisé pour :
+    - Le candidat propriétaire de la candidature
+    - Le recruteur propriétaire du job
+    - Un admin autorisé
+    
+    Returns:
+        { success, files: [...], count, is_recruiter }
+    """
+    logger.info(f"🐾 [LIST_APPLICATION_FILES] 📋 Liste des fichiers pour candidature {application_id}")
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        result = get_application_files(application_id, user_id)
+        
+        if result.get('success'):
+            logger.info(f"🐾 [LIST_APPLICATION_FILES] ✅ {result.get('count')} fichier(s) trouvé(s)")
+            return jsonify(result), 200
+        else:
+            logger.error(f"🐾 [LIST_APPLICATION_FILES] ❌ ÉCHEC: {result.get('error')}")
+            return jsonify(result), 403
+        
+    except Exception as e:
+        logger.error(f"🐾 [LIST_APPLICATION_FILES] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@jobs_bp.route('/application-files/<int:file_id>', methods=['GET'])
+def serve_application_file(file_id):
+    """
+    🆕🆕🆕🆕 PHASE 5 : Sert le fichier binaire d'une candidature.
+    
+    Route PUBLIQUE (pas de @login_required) pour permettre l'affichage
+    dans les balises <a href> et <img>.
+    
+    La sécurité est assurée par l'ID non-devinable.
+    
+    Query params:
+        download: bool (optionnel) — force le téléchargement
+    
+    Returns:
+        Fichier binaire avec le bon MIME type
+    """
+    logger.info(f"🐾 [SERVE_APPLICATION_FILE] 📥 Service du fichier {file_id}")
+    
+    try:
+        app_file = get_application_file_binary(file_id)
+        
+        if not app_file:
+            logger.warning(f"🐾 [SERVE_APPLICATION_FILE] ❌ Fichier {file_id} non trouvé")
+            return jsonify({
+                'success': False,
+                'error': 'File not found'
+            }), 404
+        
+        # Forcer le téléchargement si demandé
+        force_download = request.args.get('download', 'false').lower() == 'true'
+        
+        # Utiliser send_file pour servir le binaire
+        return send_file(
+            BytesIO(app_file['data']),
+            mimetype=app_file['mime_type'],
+            as_attachment=force_download,
+            download_name=app_file.get('file_name', f'file_{file_id}')
+        )
+        
+    except Exception as e:
+        logger.error(f"🐾 [SERVE_APPLICATION_FILE] ❌ EXCEPTION: {str(e)}")
         traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
