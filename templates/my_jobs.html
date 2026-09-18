@@ -24,67 +24,39 @@
 
         /* ===== bottom nav ===== */
         .bottom-nav {
-            position:fixed;
-            bottom:0;
-            left:0;
-            right:0;
+            position:fixed; bottom:0; left:0; right:0;
             background:rgba(255,255,255,0.92);
             backdrop-filter:blur(10px);
             border-top:1px solid rgba(0,0,0,0.06);
-            display:flex;
-            justify-content:space-around;
+            display:flex; justify-content:space-around;
             padding:6px 0 env(safe-area-inset-bottom,8px) 0;
             z-index:40;
         }
         .bottom-nav a {
-            display:flex;
-            flex-direction:column;
-            align-items:center;
-            gap:2px;
-            font-size:10px;
-            font-weight:500;
-            color:#6b7280;
-            text-decoration:none;
-            padding:4px 8px;
-            border-radius:8px;
-            transition:0.2s;
-            position:relative;
+            display:flex; flex-direction:column; align-items:center; gap:2px;
+            font-size:10px; font-weight:500; color:#6b7280;
+            text-decoration:none; padding:4px 8px; border-radius:8px;
+            transition:0.2s; position:relative;
         }
         .bottom-nav a.active { color:#0a66c2; }
         .bottom-nav a i { width:22px; height:22px; }
         .bottom-nav .nav-badge {
-            position:absolute;
-            top:0;
-            right:-2px;
-            background:#ef4444;
-            color:white;
-            font-size:9px;
-            font-weight:600;
-            min-width:16px;
-            height:16px;
-            border-radius:999px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            padding:0 4px;
-            border:2px solid white;
+            position:absolute; top:0; right:-2px;
+            background:#ef4444; color:white;
+            font-size:9px; font-weight:600;
+            min-width:16px; height:16px; border-radius:999px;
+            display:flex; align-items:center; justify-content:center;
+            padding:0 4px; border:2px solid white;
         }
         .bottom-nav .nav-badge.hidden { display:none; }
 
         /* ===== toast ===== */
         .toast {
-            position:fixed;
-            bottom:90px;
-            left:50%;
-            transform:translateX(-50%);
-            padding:10px 24px;
-            border-radius:40px;
-            color:white;
-            font-weight:500;
-            font-size:14px;
+            position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
+            padding:10px 24px; border-radius:40px; color:white;
+            font-weight:500; font-size:14px;
             box-shadow:0 8px 24px rgba(0,0,0,0.15);
-            z-index:999;
-            max-width:90%;
+            z-index:999; max-width:90%;
             animation:slideUp 0.25s ease;
         }
         .toast-success { background:#22c55e; }
@@ -94,43 +66,52 @@
 
         /* ===== stats ===== */
         .stat-card {
-            background:white;
-            border-radius:12px;
+            background:white; border-radius:12px;
             border:1px solid rgba(0,0,0,0.04);
             padding:1rem 1.25rem;
-            transition:0.15s;
-            text-align:center;
+            transition:0.15s; text-align:center;
+            position:relative;
         }
         .stat-card:hover { border-color:rgba(0,0,0,0.08); }
         .stat-card .stat-number {
-            font-size:1.75rem;
-            font-weight:700;
-            color:#0a66c2;
+            font-size:1.75rem; font-weight:700; color:#0a66c2;
         }
         .stat-card .stat-label {
-            font-size:0.75rem;
-            color:#6b7280;
-            margin-top:0.15rem;
+            font-size:0.75rem; color:#6b7280; margin-top:0.15rem;
         }
         .stat-card .stat-icon {
-            display:inline-block;
-            padding:0.4rem;
-            border-radius:50%;
-            background:#eef3f8;
+            display:inline-block; padding:0.4rem;
+            border-radius:50%; background:#eef3f8;
             margin-bottom:0.3rem;
         }
+        .stat-card .stat-trend {
+            font-size:10px; color:#22c55e;
+            font-weight:600; margin-top:2px;
+            display:flex; align-items:center; justify-content:center; gap:2px;
+        }
+        .stat-card .stat-trend svg { width:10px; height:10px; }
 
         /* ===== job cards ===== */
         .job-card {
-            background:white;
-            border-radius:12px;
+            background:white; border-radius:12px;
             border:1px solid rgba(0,0,0,0.04);
             transition:all 0.2s ease;
+            overflow:hidden;
         }
         .job-card:hover {
             border-color:rgba(0,0,0,0.1);
             box-shadow:0 4px 12px rgba(0,0,0,0.04);
         }
+
+        /* Branding accent bar */
+        .job-card.has-branding::before {
+            content:'';
+            position:absolute;
+            left:0; top:0; bottom:0;
+            width:4px;
+            background:var(--job-brand, #0a66c2);
+        }
+        .job-card { position:relative; }
 
         .job-tag {
             display:inline-block;
@@ -149,13 +130,18 @@
         .job-tag.pending { background:#fef3c7; color:#92400e; }
         .job-tag.validated { background:#dcfce7; color:#166534; }
         .job-tag.rejected { background:#fee2e2; color:#991b1b; }
+        .job-tag.minisite {
+            background:linear-gradient(135deg, #e0efff, #dbeafe);
+            color:#1e40af;
+            display:inline-flex;
+            align-items:center;
+            gap:3px;
+        }
+        .job-tag.minisite svg { width:11px; height:11px; }
 
         .status-dot {
-            width:8px;
-            height:8px;
-            border-radius:50%;
-            display:inline-block;
-            margin-right:4px;
+            width:8px; height:8px; border-radius:50%;
+            display:inline-block; margin-right:4px;
         }
         .status-dot.active { background:#22c55e; }
         .status-dot.inactive { background:#ef4444; }
@@ -165,262 +151,194 @@
         .status-dot.rejected { background:#ef4444; }
 
         .applications-badge {
-            display:inline-flex;
-            align-items:center;
-            gap:4px;
-            padding:2px 10px;
-            border-radius:30px;
-            font-size:11px;
-            font-weight:500;
-            background:#dbeafe;
-            color:#1e40af;
+            display:inline-flex; align-items:center; gap:4px;
+            padding:2px 10px; border-radius:30px;
+            font-size:11px; font-weight:500;
+            background:#dbeafe; color:#1e40af;
         }
-        .applications-badge:hover {
-            background:#bfdbfe;
+        .applications-badge:hover { background:#bfdbfe; }
+
+        /* Mini-site indicator chips */
+        .media-chips {
+            display:flex; flex-wrap:wrap; gap:6px;
+            margin-top:8px;
         }
+        .media-chip {
+            display:inline-flex; align-items:center; gap:3px;
+            padding:3px 8px; border-radius:6px;
+            font-size:10px; font-weight:600;
+            background:#f3f4f6; color:#4b5563;
+            border:1px solid #e5e7eb;
+        }
+        .media-chip svg { width:11px; height:11px; }
+        .media-chip.images { background:#fef3c7; color:#92400e; border-color:#fde68a; }
+        .media-chip.team { background:#dbeafe; color:#1e40af; border-color:#bfdbfe; }
+        .media-chip.video { background:#fee2e2; color:#991b1b; border-color:#fecaca; }
+        .media-chip.culture { background:#ede9fe; color:#5b21b6; border-color:#ddd6fe; }
+        .media-chip.faq { background:#dcfce7; color:#166534; border-color:#bbf7d0; }
+
+        /* Action button - View Live */
+        .btn-view-live {
+            display:inline-flex; align-items:center; gap:4px;
+            padding:6px 12px; border-radius:8px;
+            font-size:12px; font-weight:600;
+            background:linear-gradient(135deg, #0a66c2, #0550a0);
+            color:white;
+            text-decoration:none;
+            transition:all 0.2s;
+            box-shadow:0 2px 6px rgba(10,102,194,0.25);
+        }
+        .btn-view-live:hover {
+            transform:translateY(-1px);
+            box-shadow:0 4px 12px rgba(10,102,194,0.35);
+        }
+        .btn-view-live svg { width:13px; height:13px; }
+
+        .btn-preview {
+            display:inline-flex; align-items:center; gap:4px;
+            padding:6px 12px; border-radius:8px;
+            font-size:12px; font-weight:600;
+            background:#f3f4f6; color:#4b5563;
+            border:1px solid #e5e7eb;
+            text-decoration:none;
+            transition:all 0.2s;
+        }
+        .btn-preview:hover {
+            background:#e5e7eb; color:#1f2937;
+        }
+        .btn-preview svg { width:13px; height:13px; }
 
         /* ===== Sidebar ===== */
         .sidebar {
-            position:fixed;
-            top:0;
-            right:-420px;
-            width:380px;
-            max-width:92vw;
-            height:100vh;
-            background:rgba(255,255,255,0.98);
-            backdrop-filter:blur(20px);
-            border-left:1px solid rgba(0,0,0,0.05);
+            position:fixed; top:0; right:-420px; width:380px; max-width:92vw;
+            height:100vh; background:rgba(255,255,255,0.98);
+            backdrop-filter:blur(20px); border-left:1px solid rgba(0,0,0,0.05);
             box-shadow:-10px 0 30px rgba(0,0,0,0.1);
             transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            z-index:50;
-            padding:1.5rem 1.25rem;
-            overflow-y:auto;
-            display:flex;
-            flex-direction:column;
+            z-index:50; padding:1.5rem 1.25rem; overflow-y:auto;
+            display:flex; flex-direction:column;
         }
         .sidebar.open { right:0; }
         .sidebar-overlay {
-            position:fixed;
-            top:0;
-            left:0;
-            width:100%;
-            height:100%;
-            background:rgba(0,0,0,0.3);
-            backdrop-filter:blur(4px);
-            z-index:40;
-            opacity:0;
-            visibility:hidden;
-            transition:all 0.3s ease;
+            position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.3); backdrop-filter:blur(4px);
+            z-index:40; opacity:0; visibility:hidden; transition:all 0.3s ease;
         }
         .sidebar-overlay.open { opacity:1; visibility:visible; }
 
-        .hub-group {
-            margin-bottom:0.25rem;
-        }
+        .hub-group { margin-bottom:0.25rem; }
         .hub-header {
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            padding:0.6rem 0.75rem;
-            border-radius:0.75rem;
-            cursor:pointer;
-            transition:all 0.2s;
-            font-weight:600;
-            font-size:0.8125rem;
-            color:#1f2937;
-            user-select:none;
+            display:flex; align-items:center; justify-content:space-between;
+            padding:0.6rem 0.75rem; border-radius:0.75rem; cursor:pointer;
+            transition:all 0.2s; font-weight:600; font-size:0.8125rem;
+            color:#1f2937; user-select:none;
         }
         .hub-header:hover { background:#f3f4f6; }
-        .hub-header .hub-icon {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-        }
-        .hub-header .hub-icon i {
-            width:1.25rem;
-            height:1.25rem;
-            color:#6b7280;
-        }
-        .hub-header .hub-chevron {
-            transition:transform 0.25s ease;
-            color:#9ca3af;
-        }
-        .hub-header .hub-chevron.open {
-            transform:rotate(180deg);
-        }
-        .hub-body {
-            max-height:0;
-            overflow:hidden;
-            transition:max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .hub-body.open {
-            max-height:800px;
-        }
+        .hub-header .hub-icon { display:flex; align-items:center; gap:0.75rem; }
+        .hub-header .hub-icon i { width:1.25rem; height:1.25rem; color:#6b7280; }
+        .hub-header .hub-chevron { transition:transform 0.25s ease; color:#9ca3af; }
+        .hub-header .hub-chevron.open { transform:rotate(180deg); }
+        .hub-body { max-height:0; overflow:hidden; transition:max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hub-body.open { max-height:800px; }
         .hub-body .hub-link {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            padding:0.45rem 0.75rem 0.45rem 2.5rem;
-            border-radius:0.5rem;
-            transition:all 0.15s;
-            color:#4b5563;
-            text-decoration:none;
-            font-size:0.8125rem;
-            font-weight:400;
+            display:flex; align-items:center; gap:0.75rem;
+            padding:0.45rem 0.75rem 0.45rem 2.5rem; border-radius:0.5rem;
+            transition:all 0.15s; color:#4b5563; text-decoration:none;
+            font-size:0.8125rem; font-weight:400;
         }
-        .hub-body .hub-link:hover {
-            background:#f3f4f6;
-            color:#0a66c2;
-        }
-        .hub-body .hub-link i {
-            width:1rem;
-            height:1rem;
-            color:#9ca3af;
-        }
-        .hub-body .hub-link.active-link {
-            background:#f3f4f6;
-            color:#0a66c2;
-            font-weight:500;
-        }
+        .hub-body .hub-link:hover { background:#f3f4f6; color:#0a66c2; }
+        .hub-body .hub-link i { width:1rem; height:1rem; color:#9ca3af; }
+        .hub-body .hub-link.active-link { background:#f3f4f6; color:#0a66c2; font-weight:500; }
 
-        .sidebar-footer {
-            border-top:1px solid #e5e7eb;
-            padding-top:0.75rem;
-            margin-top:0.5rem;
-        }
+        .sidebar-footer { border-top:1px solid #e5e7eb; padding-top:0.75rem; margin-top:0.5rem; }
         .sidebar-footer .sidebar-link {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            padding:0.6rem 0.75rem;
-            border-radius:0.75rem;
-            transition:all 0.2s;
-            color:#dc2626;
-            text-decoration:none;
-            font-weight:500;
-            font-size:0.875rem;
+            display:flex; align-items:center; gap:0.75rem;
+            padding:0.6rem 0.75rem; border-radius:0.75rem;
+            transition:all 0.2s; color:#dc2626; text-decoration:none;
+            font-weight:500; font-size:0.875rem;
         }
-        .sidebar-footer .sidebar-link:hover {
-            background:#fef2f2;
-            color:#b91c1c;
-        }
-        .sidebar-footer .sidebar-link i {
-            flex-shrink:0;
-            width:1.25rem;
-            height:1.25rem;
-        }
+        .sidebar-footer .sidebar-link:hover { background:#fef2f2; color:#b91c1c; }
+        .sidebar-footer .sidebar-link i { flex-shrink:0; width:1.25rem; height:1.25rem; }
 
         .sidebar-user {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            padding:0.75rem;
-            background:#f8fafc;
-            border-radius:0.75rem;
-            margin-bottom:1rem;
-            flex-shrink:0;
+            display:flex; align-items:center; gap:0.75rem;
+            padding:0.75rem; background:#f8fafc; border-radius:0.75rem;
+            margin-bottom:1rem; flex-shrink:0;
         }
-        .sidebar-user img {
-            width:40px;
-            height:40px;
-            border-radius:50%;
-            object-fit:cover;
-        }
+        .sidebar-user img { width:40px; height:40px; border-radius:50%; object-fit:cover; }
         .sidebar-user .placeholder-avatar {
-            width:40px;
-            height:40px;
-            border-radius:50%;
-            background:#d1d5db;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            font-weight:700;
-            font-size:16px;
-            color:#6b7280;
+            width:40px; height:40px; border-radius:50%; background:#d1d5db;
+            display:flex; align-items:center; justify-content:center;
+            font-weight:700; font-size:16px; color:#6b7280;
         }
-        .sidebar-user .user-info {
-            flex:1;
-            min-width:0;
-        }
+        .sidebar-user .user-info { flex:1; min-width:0; }
         .sidebar-user .user-info .name {
-            font-weight:600;
-            font-size:0.875rem;
-            color:#111827;
-            white-space:nowrap;
-            overflow:hidden;
-            text-overflow:ellipsis;
+            font-weight:600; font-size:0.875rem; color:#111827;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
         }
         .sidebar-user .user-info .email {
-            font-size:0.75rem;
-            color:#6b7280;
-            white-space:nowrap;
-            overflow:hidden;
-            text-overflow:ellipsis;
+            font-size:0.75rem; color:#6b7280;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
         }
 
         /* ===== Top navbar ===== */
         .top-navbar {
-            position:sticky;
-            top:0;
-            z-index:30;
-            background:rgba(255,255,255,0.92);
-            backdrop-filter:blur(12px);
-            border-bottom:1px solid rgba(0,0,0,0.05);
-            padding:0 1rem;
-            height:56px;
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
+            position:sticky; top:0; z-index:30;
+            background:rgba(255,255,255,0.92); backdrop-filter:blur(12px);
+            border-bottom:1px solid rgba(0,0,0,0.05); padding:0 1rem;
+            height:56px; display:flex; align-items:center; justify-content:space-between;
         }
-        .top-navbar .nav-left {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-        }
-        .top-navbar .nav-right {
-            display:flex;
-            align-items:center;
-            gap:0.5rem;
-        }
+        .top-navbar .nav-left { display:flex; align-items:center; gap:0.75rem; }
+        .top-navbar .nav-right { display:flex; align-items:center; gap:0.5rem; }
         .top-navbar .nav-btn {
-            padding:0.4rem;
-            border-radius:9999px;
-            background:transparent;
-            border:none;
-            cursor:pointer;
-            color:#4b5563;
-            transition:all 0.2s;
-            position:relative;
+            padding:0.4rem; border-radius:9999px; background:transparent;
+            border:none; cursor:pointer; color:#4b5563;
+            transition:all 0.2s; position:relative;
         }
-        .top-navbar .nav-btn:hover {
-            background:rgba(0,0,0,0.05);
-            color:#1f2937;
-        }
+        .top-navbar .nav-btn:hover { background:rgba(0,0,0,0.05); color:#1f2937; }
         .top-navbar .nav-btn .badge {
-            position:absolute;
-            top:-4px;
-            right:-4px;
-            background:#ef4444;
-            color:white;
-            font-size:0.55rem;
-            font-weight:600;
-            padding:0.05rem 0.35rem;
-            border-radius:9999px;
-            border:2px solid white;
-            min-width:18px;
-            height:18px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            line-height:1;
+            position:absolute; top:-4px; right:-4px; background:#ef4444;
+            color:white; font-size:0.55rem; font-weight:600;
+            padding:0.05rem 0.35rem; border-radius:9999px;
+            border:2px solid white; min-width:18px; height:18px;
+            display:flex; align-items:center; justify-content:center; line-height:1;
         }
         .top-navbar .nav-btn .badge.hidden { display:none; }
 
-        /* ===== Responsive ===== */
+        /* Sort dropdown */
+        .sort-select {
+            background:white; border:1px solid #e5e7eb;
+            border-radius:8px; padding:6px 12px;
+            font-size:13px; font-weight:500;
+            color:#374151; cursor:pointer;
+            outline:none;
+        }
+        .sort-select:focus {
+            border-color:#0a66c2;
+            box-shadow:0 0 0 3px rgba(10,102,194,0.1);
+        }
+
+        /* Empty state mini-site helper */
+        .minisite-empty-help {
+            background:linear-gradient(135deg, #eff6ff, #dbeafe);
+            border:1px dashed #93c5fd;
+            border-radius:10px;
+            padding:10px 12px;
+            margin-top:10px;
+            font-size:11px;
+            color:#1e40af;
+            display:flex;
+            align-items:center;
+            gap:8px;
+        }
+        .minisite-empty-help svg { width:14px; height:14px; flex-shrink:0; }
+
+        /* Responsive */
         @media (max-width:640px) {
             .sidebar { width:320px; right:-340px; padding:1rem 0.75rem; }
             .stat-card .stat-number { font-size:1.25rem; }
             .stat-grid { grid-template-columns: repeat(2, 1fr); }
+            .stat-grid .stat-card:nth-child(5) { grid-column: span 2; }
         }
         @media (max-width:480px) {
             .bottom-nav a { font-size:9px; }
@@ -432,14 +350,10 @@
 </head>
 <body>
 
-    <!-- ============================================================
-    SIDEBAR OVERLAY
-    ============================================================ -->
+    <!-- SIDEBAR OVERLAY -->
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-    <!-- ============================================================
-    SIDEBAR - AVEC HUBS ET MENUS DÉROULANTS
-    ============================================================ -->
+    <!-- SIDEBAR -->
     <div id="sidebar" class="sidebar">
         <div class="flex justify-between items-center mb-4 flex-shrink-0">
             <div class="flex items-center">
@@ -463,8 +377,6 @@
         </div>
 
         <div class="flex-1 overflow-y-auto pb-4">
-            
-            <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
@@ -480,7 +392,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Profile -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
@@ -495,7 +406,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Jobs -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
@@ -509,7 +419,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Messages -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
@@ -522,7 +431,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Settings -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
@@ -537,7 +445,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Support -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
@@ -550,7 +457,6 @@
                     <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
                 </div>
             </div>
-
         </div>
 
         <div class="sidebar-footer">
@@ -561,9 +467,7 @@
         </div>
     </div>
 
-    <!-- ============================================================
-    TOP NAVBAR
-    ============================================================ -->
+    <!-- TOP NAVBAR -->
     <nav class="top-navbar">
         <div class="nav-left">
             <button onclick="toggleSidebar()" class="nav-btn" aria-label="Menu">
@@ -601,14 +505,9 @@
         </div>
     </nav>
 
-    <!-- ============================================================
-    NOTIFICATIONS PANEL
-    ============================================================ -->
     <div id="notifications-container"></div>
 
-    <!-- ============================================================
-    MAIN CONTENT
-    ============================================================ -->
+    <!-- MAIN CONTENT -->
     <main class="max-w-6xl mx-auto px-4 py-5">
 
         <!-- En-tête -->
@@ -622,8 +521,8 @@
             </a>
         </div>
 
-        <!-- Statistiques -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 stat-grid">
+        <!-- 🆕 STATISTIQUES AVEC MINI-SITE COUNTER -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5 stat-grid">
             <div class="stat-card">
                 <div class="stat-icon"><i data-lucide="briefcase" class="w-5 h-5 text-blue-600"></i></div>
                 <div class="stat-number" id="statTotal">0</div>
@@ -643,6 +542,16 @@
                 <div class="stat-icon"><i data-lucide="crown" class="w-5 h-5 text-amber-500"></i></div>
                 <div class="stat-number text-amber-600" id="statPremium">0</div>
                 <div class="stat-label">Premium</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-purple-500"></i>
+                </div>
+                <div class="stat-number text-purple-600" id="statMinisite">0</div>
+                <div class="stat-label">Mini-sites</div>
+                <div class="stat-trend" id="minisiteTrend" style="display:none;">
+                    <i data-lucide="trending-up"></i> Active
+                </div>
             </div>
         </div>
 
@@ -667,6 +576,11 @@
                         <option value="true">Premium</option>
                         <option value="false">Standard</option>
                     </select>
+                    <select id="filterMinisite" class="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Mini-sites</option>
+                        <option value="true">With Mini-site</option>
+                        <option value="false">No Mini-site</option>
+                    </select>
                     <button onclick="applyFilters()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
                         <i data-lucide="filter" class="w-4 h-4 inline mr-1"></i> Filter
                     </button>
@@ -677,9 +591,19 @@
             </div>
         </div>
 
-        <!-- Résultats -->
+        <!-- Résultats + Sort -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <span id="resultsCount" class="text-sm text-gray-500">Loading...</span>
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-500">Sort by:</span>
+                <select id="sortBy" class="sort-select" onchange="applyFilters()">
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="applications">Most applications</option>
+                    <option value="views">Most views</option>
+                    <option value="minisite">Most complete mini-site</option>
+                </select>
+            </div>
         </div>
 
         <!-- Liste des offres -->
@@ -695,9 +619,7 @@
 
     </main>
 
-    <!-- ============================================================
-    BOTTOM NAVIGATION
-    ============================================================ -->
+    <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav" id="bottomNav">
         <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
         <a href="/search_profile"><i data-lucide="users"></i><span>Network</span></a>
@@ -705,19 +627,10 @@
         <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
     </nav>
 
-    <!-- ============================================================
-    TOAST CONTAINER
-    ============================================================ -->
     <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
 
-    <!-- ============================================================
-    INCLUDE NOTIFICATIONS PANEL
-    ============================================================ -->
     {% include 'notifications_panel.html' %}
 
-    <!-- ============================================================
-    JAVASCRIPT COMPLET
-    ============================================================ -->
     <script>
         // ============================================================
         // CONFIGURATION
@@ -728,7 +641,9 @@
         let filters = {
             q: '',
             is_active: null,
-            is_premium: null
+            is_premium: null,
+            has_minisite: null,
+            sort_by: 'newest'
         };
 
         // ============================================================
@@ -739,12 +654,10 @@
             document.getElementById('sidebarOverlay').classList.toggle('open');
             setTimeout(reinitLucide, 100);
         }
-
         function closeSidebar() {
             document.getElementById('sidebar').classList.remove('open');
             document.getElementById('sidebarOverlay').classList.remove('open');
         }
-
         function toggleHub(header) {
             const body = header.nextElementSibling;
             const chevron = header.querySelector('.hub-chevron');
@@ -755,7 +668,7 @@
         }
 
         // ============================================================
-        // LUCIDE INIT
+        // LUCIDE
         // ============================================================
         function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
         function initLucide() { if (window.lucide) lucide.createIcons(); }
@@ -775,6 +688,16 @@
                 toast.style.transition = 'opacity 0.3s';
                 setTimeout(() => toast.remove(), 300);
             }, 4000);
+        }
+
+        // ============================================================
+        // UTILS
+        // ============================================================
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
         }
 
         // ============================================================
@@ -810,12 +733,11 @@
         }
 
         // ============================================================
-        // LOAD MY JOBS
+        // LOAD MY JOBS (uses /full to get media info)
         // ============================================================
         async function loadMyJobs(page = 1) {
             const jobList = document.getElementById('jobList');
             const resultsCount = document.getElementById('resultsCount');
-            const pagination = document.getElementById('pagination');
 
             jobList.innerHTML = `
                 <div class="text-center py-12">
@@ -825,8 +747,8 @@
             `;
 
             try {
+                // Load basic offers list
                 let url = `/api/jobs/my-offers?page=${page}&per_page=20`;
-                
                 if (filters.q) url += `&q=${encodeURIComponent(filters.q)}`;
                 if (filters.is_active !== null && filters.is_active !== '') url += `&is_active=${filters.is_active}`;
                 if (filters.is_premium !== null && filters.is_premium !== '') url += `&is_premium=${filters.is_premium}`;
@@ -834,30 +756,7 @@
                 const response = await fetch(url);
                 const data = await response.json();
 
-                if (data.success) {
-                    const jobs = data.job_offers || [];
-                    totalPages = data.pagination?.total_pages || 1;
-                    currentPage = page;
-
-                    resultsCount.textContent = `${data.pagination?.total || 0} job(s) found`;
-
-                    if (jobs.length === 0) {
-                        jobList.innerHTML = `
-                            <div class="text-center py-16 bg-white rounded-xl border border-gray-100">
-                                <i data-lucide="briefcase" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i>
-                                <h3 class="text-lg font-medium text-gray-700">No job offers yet</h3>
-                                <p class="text-gray-400 text-sm mt-1">You haven't posted any jobs yet.</p>
-                                <a href="/jobs/create" class="mt-4 inline-block bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-full transition">Post Your First Job</a>
-                            </div>
-                        `;
-                    } else {
-                        jobList.innerHTML = jobs.map(job => renderJobCard(job)).join('');
-                    }
-
-                    renderPagination();
-                    loadStats();
-                    setTimeout(initLucide, 100);
-                } else {
+                if (!data.success) {
                     jobList.innerHTML = `
                         <div class="text-center py-16 bg-white rounded-xl border border-gray-100">
                             <i data-lucide="alert-circle" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
@@ -865,7 +764,95 @@
                             <p class="text-gray-400 text-sm mt-1">${data.error || 'Please try again later'}</p>
                         </div>
                     `;
+                    return;
                 }
+
+                let jobs = data.job_offers || [];
+                totalPages = data.pagination?.total_pages || 1;
+                currentPage = page;
+
+                // For each job, fetch full data to get media counts (parallel)
+                const fullJobPromises = jobs.map(job => 
+                    fetch(`/api/jobs/${job.id}/full`)
+                        .then(r => r.json())
+                        .then(d => d.success ? d.job : null)
+                        .catch(() => null)
+                );
+                const fullJobs = await Promise.all(fullJobPromises);
+
+                // Merge: attach media info to each job
+                const enrichedJobs = jobs.map((job, i) => {
+                    const full = fullJobs[i];
+                    if (full) {
+                        const media = full.media_by_type || {};
+                        job._hasLogo = !!media.logo;
+                        job._hasCover = !!media.cover;
+                        job._galleryCount = (media.gallery || []).length;
+                        job._teamCount = (full.team_members || []).length;
+                        job._cultureCount = (full.culture_values || []).length;
+                        job._faqCount = (full.faq || []).length;
+                        job._hasVideo = !!media.video || !!full.video_url;
+                        job._hasBranding = !!(full.brand_color || full.company_tagline);
+                        job._aboutLength = (full.about_company || '').length;
+                        job._minisiteScore = 
+                            (job._hasLogo ? 1 : 0) +
+                            (job._hasCover ? 1 : 0) +
+                            Math.min(job._galleryCount, 6) +
+                            Math.min(job._teamCount, 3) +
+                            Math.min(job._cultureCount, 3) +
+                            (job._hasVideo ? 2 : 0) +
+                            Math.min(job._faqCount, 3);
+                    } else {
+                        job._hasLogo = false;
+                        job._hasCover = false;
+                        job._galleryCount = 0;
+                        job._teamCount = 0;
+                        job._cultureCount = 0;
+                        job._faqCount = 0;
+                        job._hasVideo = false;
+                        job._hasBranding = false;
+                        job._minisiteScore = 0;
+                    }
+                    return job;
+                });
+
+                // Client-side filter: has_minisite
+                if (filters.has_minisite !== null && filters.has_minisite !== '') {
+                    const wantMinisite = filters.has_minisite === true || filters.has_minisite === 'true';
+                    jobs = enrichedJobs.filter(j => wantMinisite ? j._minisiteScore > 0 : j._minisiteScore === 0);
+                    resultsCount.textContent = `${jobs.length} job(s) shown (filtered client-side)`;
+                } else {
+                    jobs = enrichedJobs;
+                    resultsCount.textContent = `${data.pagination?.total || 0} job(s) found`;
+                }
+
+                // Client-side sort
+                if (filters.sort_by === 'oldest') {
+                    jobs.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+                } else if (filters.sort_by === 'applications') {
+                    jobs.sort((a, b) => (b.applications_count || 0) - (a.applications_count || 0));
+                } else if (filters.sort_by === 'views') {
+                    jobs.sort((a, b) => (b.views_count || 0) - (a.views_count || 0));
+                } else if (filters.sort_by === 'minisite') {
+                    jobs.sort((a, b) => b._minisiteScore - a._minisiteScore);
+                }
+
+                if (jobs.length === 0) {
+                    jobList.innerHTML = `
+                        <div class="text-center py-16 bg-white rounded-xl border border-gray-100">
+                            <i data-lucide="briefcase" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i>
+                            <h3 class="text-lg font-medium text-gray-700">No job offers found</h3>
+                            <p class="text-gray-400 text-sm mt-1">${filters.q || filters.is_active !== null || filters.has_minisite !== null ? 'Try adjusting your filters' : "You haven't posted any jobs yet."}</p>
+                            <a href="/jobs/create" class="mt-4 inline-block bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-full transition">Post Your First Job</a>
+                        </div>
+                    `;
+                } else {
+                    jobList.innerHTML = jobs.map(job => renderJobCard(job)).join('');
+                }
+
+                renderPagination();
+                loadStats();
+                setTimeout(initLucide, 100);
             } catch (error) {
                 console.error('Error loading my jobs:', error);
                 jobList.innerHTML = `
@@ -879,6 +866,9 @@
             }
         }
 
+        // ============================================================
+        // RENDER JOB CARD
+        // ============================================================
         function renderJobCard(job) {
             const isExpired = job.is_expired || false;
             const isActive = job.is_active && !isExpired;
@@ -887,7 +877,6 @@
             const statusText = isActive ? 'Active' : (isExpired ? 'Expired' : 'Inactive');
             const statusDotClass = isActive ? 'active' : (isExpired ? 'expired' : 'inactive');
             
-            // Admin status badge
             const adminStatus = job.admin_status || 'pending';
             const adminStatusClass = adminStatus === 'validated' ? 'validated' : (adminStatus === 'rejected' ? 'rejected' : 'pending');
             const adminStatusText = adminStatus.charAt(0).toUpperCase() + adminStatus.slice(1);
@@ -904,56 +893,97 @@
 
             const applicationsCount = job.applications_count || 0;
 
+            // 🆕 Mini-site info
+            const hasMinisite = job._minisiteScore > 0;
+            const brandColor = job.brand_color || '#0a66c2';
+            
+            // Media chips
+            const chips = [];
+            if (job._galleryCount > 0) chips.push(`<span class="media-chip images"><i data-lucide="image"></i> ${job._galleryCount} img</span>`);
+            if (job._teamCount > 0) chips.push(`<span class="media-chip team"><i data-lucide="users"></i> ${job._teamCount} team</span>`);
+            if (job._cultureCount > 0) chips.push(`<span class="media-chip culture"><i data-lucide="sparkles"></i> ${job._cultureCount} values</span>`);
+            if (job._faqCount > 0) chips.push(`<span class="media-chip faq"><i data-lucide="help-circle"></i> ${job._faqCount} FAQ</span>`);
+            if (job._hasVideo) chips.push(`<span class="media-chip video"><i data-lucide="video"></i> Video</span>`);
+
+            const hasBranding = job._hasBranding;
+            const cardClass = hasBranding ? 'job-card has-branding' : 'job-card';
+            const brandStyle = hasBranding ? `style="--job-brand:${brandColor};"` : '';
+
             return `
-                <div class="job-card p-4">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="flex-1 min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h3 class="font-semibold text-gray-900">${escapeHtml(job.title)}</h3>
-                                ${job.is_premium ? '<span class="job-tag premium">⭐ Premium</span>' : ''}
-                                <span class="job-tag ${statusClass}">
-                                    <span class="status-dot ${statusDotClass}"></span>${statusText}
-                                </span>
-                                <span class="job-tag ${adminStatusClass}">
-                                    ${adminStatusText}
-                                </span>
+                <div class="${cardClass}" ${brandStyle}>
+                    <div class="p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="font-semibold text-gray-900">${escapeHtml(job.title)}</h3>
+                                    ${job.is_premium ? '<span class="job-tag premium">⭐ Premium</span>' : ''}
+                                    ${hasMinisite ? `
+                                        <span class="job-tag minisite" title="Mini-site ${job._minisiteScore} points">
+                                            <i data-lucide="sparkles"></i> Mini-site
+                                        </span>
+                                    ` : ''}
+                                    <span class="job-tag ${statusClass}">
+                                        <span class="status-dot ${statusDotClass}"></span>${statusText}
+                                    </span>
+                                    <span class="job-tag ${adminStatusClass}">
+                                        ${adminStatusText}
+                                    </span>
+                                </div>
+                                <p class="text-gray-600 text-sm">${escapeHtml(job.company_name)}</p>
+                                <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                                    <span class="job-tag ${workModelClass}">${job.work_model}</span>
+                                    <span class="job-tag">📍 ${escapeHtml(job.location)}</span>
+                                    <span class="job-tag">📅 ${job.created_at ? new Date(job.created_at).toLocaleDateString() : 'Recently'}</span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-gray-500">
+                                    <span><i data-lucide="users" class="w-3.5 h-3.5 inline mr-1"></i>${applicationsCount} application${applicationsCount > 1 ? 's' : ''}</span>
+                                    <span><i data-lucide="eye" class="w-3.5 h-3.5 inline mr-1"></i>${job.views_count || 0} views</span>
+                                    <span><i data-lucide="coins" class="w-3.5 h-3.5 inline mr-1"></i>${salaryText}</span>
+                                </div>
+                                ${chips.length > 0 ? `
+                                    <div class="media-chips">
+                                        ${chips.join('')}
+                                    </div>
+                                ` : ''}
+                                ${!hasMinisite ? `
+                                    <div class="minisite-empty-help">
+                                        <i data-lucide="lightbulb"></i>
+                                        <span>Boost engagement by adding images, team info, and company culture — <a href="/jobs/${job.id}/edit" style="text-decoration:underline; font-weight:600;">build your mini-site</a></span>
+                                    </div>
+                                ` : ''}
                             </div>
-                            <p class="text-gray-600 text-sm">${escapeHtml(job.company_name)}</p>
-                            <div class="flex flex-wrap items-center gap-2 mt-1.5">
-                                <span class="job-tag ${workModelClass}">${job.work_model}</span>
-                                <span class="job-tag">📍 ${escapeHtml(job.location)}</span>
-                                <span class="job-tag">📅 ${job.created_at ? new Date(job.created_at).toLocaleDateString() : 'Recently'}</span>
+                            <div class="flex flex-col items-end gap-2 flex-shrink-0">
+                                <!-- Primary actions -->
+                                <div class="flex items-center gap-2 flex-wrap justify-end">
+                                    ${isActive ? `
+                                        <a href="/jobs/${job.id}" target="_blank" class="btn-view-live" title="View live mini-site">
+                                            <i data-lucide="external-link"></i> View Live
+                                        </a>
+                                    ` : ''}
+                                    <a href="/job-applicants/${job.id}" class="applications-badge">
+                                        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                                        ${applicationsCount} candidat${applicationsCount > 1 ? 's' : ''}
+                                    </a>
+                                </div>
+                                <!-- Secondary actions -->
+                                <div class="flex items-center gap-1 flex-wrap justify-end">
+                                    <a href="/jobs/${job.id}/edit" class="btn-preview" title="Edit mini-site">
+                                        <i data-lucide="palette"></i> Edit
+                                    </a>
+                                    <button onclick="toggleJobStatus(${job.id}, ${!isActive})" class="${isActive ? 'text-amber-600 hover:text-amber-700' : 'text-green-600 hover:text-green-700'} text-xs font-medium px-2.5 py-1.5 rounded-lg hover:bg-gray-100 transition">
+                                        ${isActive ? 'Deactivate' : 'Activate'}
+                                    </button>
+                                </div>
                             </div>
-                            <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-gray-500">
-                                <span><i data-lucide="users" class="w-3.5 h-3.5 inline mr-1"></i>${applicationsCount} application${applicationsCount > 1 ? 's' : ''}</span>
-                                <span><i data-lucide="eye" class="w-3.5 h-3.5 inline mr-1"></i>${job.views_count || 0} views</span>
-                                <span><i data-lucide="coins" class="w-3.5 h-3.5 inline mr-1"></i>${salaryText}</span>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 flex-shrink-0 flex-wrap">
-                            <!-- 🆕 BOUTON VOIR CANDIDATS -->
-                            <a href="/job-applicants/${job.id}" class="applications-badge text-blue-600 hover:text-blue-700 text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-blue-50 transition inline-flex items-center gap-1">
-                                <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                                ${applicationsCount} candidat${applicationsCount > 1 ? 's' : ''}
-                            </a>
-                            <a href="/jobs/${job.id}" class="text-blue-600 hover:text-blue-700 text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-blue-50 transition">View</a>
-                            <a href="/jobs/${job.id}/edit" class="text-gray-600 hover:text-gray-800 text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-gray-100 transition">Edit</a>
-                            <button onclick="toggleJobStatus(${job.id}, ${!isActive})" class="${isActive ? 'text-amber-600 hover:text-amber-700' : 'text-green-600 hover:text-green-700'} text-sm font-medium px-3 py-1.5 rounded-lg hover:bg-gray-100 transition">
-                                ${isActive ? 'Deactivate' : 'Activate'}
-                            </button>
                         </div>
                     </div>
                 </div>
             `;
         }
 
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
+        // ============================================================
+        // PAGINATION
+        // ============================================================
         function renderPagination() {
             const pagination = document.getElementById('pagination');
             if (totalPages <= 1) {
@@ -1004,22 +1034,40 @@
                     document.getElementById('statApplications').textContent = data.stats.total_applications || 0;
                     document.getElementById('statPremium').textContent = data.stats.premium_offers || 0;
                 }
+
+                // 🆕 Count mini-sites (client-side quick estimate from loaded jobs)
+                // We could add a dedicated endpoint later; for now, count via parallel fetch
+                // Actually just count from currently loaded DOM
+                const minisiteBadges = document.querySelectorAll('.job-tag.minisite');
+                document.getElementById('statMinisite').textContent = minisiteBadges.length;
+
+                const trend = document.getElementById('minisiteTrend');
+                if (minisiteBadges.length > 0) {
+                    trend.style.display = 'flex';
+                } else {
+                    trend.style.display = 'none';
+                }
+
             } catch (error) {
                 console.error('Error loading stats:', error);
             }
         }
 
         // ============================================================
-        // FILTER FUNCTIONS
+        // FILTERS
         // ============================================================
         function applyFilters() {
             const search = document.getElementById('filterSearch').value.trim();
             const status = document.getElementById('filterStatus').value;
             const premium = document.getElementById('filterPremium').value;
+            const minisite = document.getElementById('filterMinisite').value;
+            const sortBy = document.getElementById('sortBy').value;
 
             filters.q = search;
             filters.is_active = status !== '' ? status === 'true' : null;
             filters.is_premium = premium !== '' ? premium === 'true' : null;
+            filters.has_minisite = minisite !== '' ? minisite === 'true' : null;
+            filters.sort_by = sortBy;
 
             loadMyJobs(1);
         }
@@ -1028,9 +1076,17 @@
             document.getElementById('filterSearch').value = '';
             document.getElementById('filterStatus').value = '';
             document.getElementById('filterPremium').value = '';
+            document.getElementById('filterMinisite').value = '';
+            document.getElementById('sortBy').value = 'newest';
             document.getElementById('searchInput').value = '';
             
-            filters = { q: '', is_active: null, is_premium: null };
+            filters = {
+                q: '',
+                is_active: null,
+                is_premium: null,
+                has_minisite: null,
+                sort_by: 'newest'
+            };
             loadMyJobs(1);
         }
 
@@ -1058,7 +1114,7 @@
         }
 
         // ============================================================
-        // MESSAGE BADGE UPDATE
+        // BADGES
         // ============================================================
         async function updateMessageBadge() {
             try {
@@ -1082,9 +1138,6 @@
             }
         }
 
-        // ============================================================
-        // NOTIFICATION BADGE UPDATE
-        // ============================================================
         async function updateNotificationBadge() {
             try {
                 const response = await fetch('/api/notifications/unread-count');
