@@ -20,7 +20,7 @@
             background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
             min-height:100vh;
             overflow-x:hidden;
-            padding-bottom:76px; /* bottom nav */
+            padding-bottom:76px;
         }
 
         body::before {
@@ -343,7 +343,6 @@
         }
         .top-navbar .nav-btn .badge.hidden { display:none; }
 
-        /* Credits display in navbar */
         .credits-nav-item {
             display:flex;
             align-items:center;
@@ -377,7 +376,6 @@
             margin-left:4px;
         }
 
-        /* Credit popup card */
         .credit-popup {
             position:absolute;
             top:60px;
@@ -447,7 +445,6 @@
             margin:0.5rem 1rem;
         }
 
-        /* Notification & Messages badges */
         .notification-badge {
             position:absolute;
             top:-5px;
@@ -614,6 +611,301 @@
             border-left:4px solid #10b981;
         }
 
+        /* ============================================================
+           🆕 FORGE QUOTA CARD - NOUVEAU COMPOSANT
+           ============================================================ */
+        .quota-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 28px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .quota-card:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 20px 40px rgba(59, 130, 246, 0.1);
+            transform: translateY(-2px);
+        }
+        .quota-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .quota-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            position: relative;
+            z-index: 1;
+        }
+        .quota-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .quota-title-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .quota-title-text h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0 0 2px 0;
+        }
+        .quota-title-text p {
+            font-size: 12px;
+            color: #64748b;
+            margin: 0;
+        }
+        .quota-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #eff6ff;
+            color: #2563eb;
+            border: 1px solid #bfdbfe;
+        }
+        .quota-badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #fde68a;
+        }
+        .quota-badge.danger {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+        .quota-badge.success {
+            background: #dcfce7;
+            color: #166534;
+            border-color: #bbf7d0;
+        }
+
+        .quota-numbers {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+        .quota-current {
+            font-size: 56px;
+            font-weight: 900;
+            color: #0f172a;
+            line-height: 1;
+            letter-spacing: -2px;
+        }
+        .quota-separator {
+            font-size: 32px;
+            font-weight: 300;
+            color: #94a3b8;
+            line-height: 1;
+        }
+        .quota-total {
+            font-size: 32px;
+            font-weight: 700;
+            color: #64748b;
+            line-height: 1;
+        }
+        .quota-unit {
+            font-size: 14px;
+            color: #64748b;
+            margin-left: 8px;
+            align-self: flex-end;
+            padding-bottom: 8px;
+        }
+
+        .quota-progress-wrapper {
+            position: relative;
+            z-index: 1;
+            margin-bottom: 16px;
+        }
+        .quota-progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 500;
+        }
+        .quota-progress-header strong {
+            color: #0f172a;
+            font-weight: 700;
+        }
+        .quota-progress-bar {
+            height: 12px;
+            background: #f1f5f9;
+            border-radius: 100px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+        .quota-progress-fill {
+            height: 100%;
+            border-radius: 100px;
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .quota-progress-fill.warning {
+            background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+        }
+        .quota-progress-fill.danger {
+            background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+        }
+        .quota-progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .quota-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 1;
+            padding-top: 16px;
+            border-top: 1px solid #f1f5f9;
+        }
+        .quota-info {
+            font-size: 12px;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .quota-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .quota-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            border: none;
+            font-family: inherit;
+        }
+        .quota-btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+        .quota-btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        .quota-btn-secondary {
+            background: white;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+        .quota-btn-secondary:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+            color: #1e293b;
+        }
+        .quota-btn-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+        }
+        .quota-btn-warning:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
+
+        /* Quota warning banner */
+        .quota-warning-banner {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: 1px solid #fcd34d;
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+            z-index: 1;
+        }
+        .quota-warning-banner.danger {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border-color: #fca5a5;
+        }
+        .quota-warning-banner .banner-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .quota-warning-banner .banner-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .quota-warning-banner .banner-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #92400e;
+            margin-bottom: 2px;
+        }
+        .quota-warning-banner.danger .banner-title {
+            color: #991b1b;
+        }
+        .quota-warning-banner .banner-text {
+            font-size: 13px;
+            color: #a16207;
+            line-height: 1.4;
+        }
+        .quota-warning-banner.danger .banner-text {
+            color: #b91c1c;
+        }
+
         /* ===== Responsive ===== */
         @media (max-width:768px) {
             .sidebar { width:320px; right:-340px; padding:1rem 0.75rem; }
@@ -623,23 +915,29 @@
             .bottom-nav a i { width:20px; height:20px; }
             .credits-number { font-size:2.5rem; }
             .btn-primary, .btn-secondary { width:100%; justify-content:center; }
+            .quota-current { font-size: 44px; }
+            .quota-total { font-size: 24px; }
+            .quota-separator { font-size: 24px; }
+            .quota-card { padding: 20px; }
+            .quota-footer { flex-direction: column; align-items: stretch; }
+            .quota-actions { justify-content: center; }
+            .quota-btn { flex: 1; justify-content: center; }
         }
         @media (max-width:480px) {
             .sidebar { width:290px; right:-310px; padding:0.75rem 0.5rem; }
             .top-navbar .search-container { max-width:100px; }
+            .quota-current { font-size: 36px; }
+            .quota-total { font-size: 20px; }
+            .quota-separator { font-size: 20px; }
         }
     </style>
 </head>
 <body>
 
-    <!-- ============================================================
-    SIDEBAR OVERLAY
-    ============================================================ -->
+    <!-- SIDEBAR OVERLAY -->
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-    <!-- ============================================================
-    SIDEBAR - AVEC HUBS (STYLE UNIFORMISÉ)
-    ============================================================ -->
+    <!-- SIDEBAR -->
     <div id="sidebar" class="sidebar">
         <div class="flex justify-between items-center mb-4 flex-shrink-0">
             <div class="flex items-center">
@@ -663,7 +961,6 @@
         </div>
 
         <div class="flex-1 overflow-y-auto pb-4">
-            <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
@@ -679,7 +976,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Profile -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
@@ -694,7 +990,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Jobs -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
@@ -708,7 +1003,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Messages -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
@@ -721,7 +1015,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Settings -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
@@ -736,7 +1029,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Support -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
@@ -759,9 +1051,7 @@
         </div>
     </div>
 
-    <!-- ============================================================
-    TOP NAVBAR - IDENTIQUE À search_profile.html
-    ============================================================ -->
+    <!-- TOP NAVBAR -->
     <nav class="top-navbar">
         <div class="nav-left">
             <button onclick="toggleSidebar()" class="nav-btn" aria-label="Menu">
@@ -776,7 +1066,6 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <!-- CREDITS DISPLAY -->
             <div class="credits-nav-item" id="credits-nav-trigger">
                 <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                 <div>
@@ -786,7 +1075,6 @@
                 <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
             </div>
 
-            <!-- NOTIFICATION BELL -->
             <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
                 <i data-lucide="bell" class="w-5 h-5"></i>
                 <span id="notification-count" class="notification-badge hidden">0</span>
@@ -844,18 +1132,12 @@
         </div>
     </div>
 
-    <!-- ============================================================
-    NOTIFICATIONS PANEL
-    ============================================================ -->
     <div id="notifications-container"></div>
     {% include 'notifications_panel.html' %}
 
-    <!-- ============================================================
-    MAIN CONTENT
-    ============================================================ -->
+    <!-- MAIN CONTENT -->
     <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12">
 
-        <!-- Section Header -->
         <div class="section-header">
             <div class="section-badge">
                 <i data-lucide="coins"></i>
@@ -865,16 +1147,82 @@
             <p class="section-description">Manage your credits and track your usage across the platform</p>
         </div>
 
-        <!-- Loading State -->
         <div id="loadingState" class="flex justify-center py-12">
             <div class="loading-spinner"></div>
         </div>
 
-        <!-- Main Content (hidden by default) -->
         <div id="mainContent" style="display: none;">
 
-            <!-- Alert Banner -->
             <div id="alertBanner" class="mb-6 rounded-xl p-4" style="display: none;"></div>
+
+            <!-- ============================================================
+                 🆕 FORGE QUOTA CARD - COMPTEUR MENSUEL
+                 ============================================================ -->
+            <div class="mb-8">
+                <div class="quota-card">
+                    <div class="quota-header">
+                        <div class="quota-title">
+                            <div class="quota-title-icon">
+                                <i data-lucide="hammer" class="w-5 h-5"></i>
+                            </div>
+                            <div class="quota-title-text">
+                                <h3>Forge Generations</h3>
+                                <p>Code generation quota · Resets monthly</p>
+                            </div>
+                        </div>
+                        <span class="quota-badge" id="forgeQuotaBadge">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                            <span id="forgeQuotaBadgeText">Loading...</span>
+                        </span>
+                    </div>
+
+                    <div class="quota-numbers">
+                        <span class="quota-current" id="forgeQuotaUsed">0</span>
+                        <span class="quota-separator">/</span>
+                        <span class="quota-total" id="forgeQuotaTotal">0</span>
+                        <span class="quota-unit">generations this month</span>
+                    </div>
+
+                    <div class="quota-progress-wrapper">
+                        <div class="quota-progress-header">
+                            <span><strong id="forgeQuotaPercent">0%</strong> used</span>
+                            <span><strong id="forgeQuotaRemaining">0</strong> remaining</span>
+                        </div>
+                        <div class="quota-progress-bar">
+                            <div class="quota-progress-fill" id="forgeQuotaProgress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="quota-footer">
+                        <div class="quota-info">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                            <span id="forgeQuotaResetText">Resets on the 1st of next month</span>
+                        </div>
+                        <div class="quota-actions">
+                            <a href="/pricing" class="quota-btn quota-btn-secondary">
+                                <i data-lucide="arrow-up-circle" class="w-4 h-4"></i>
+                                Upgrade Plan
+                            </a>
+                            <a href="/pricing#packs" class="quota-btn quota-btn-primary">
+                                <i data-lucide="package" class="w-4 h-4"></i>
+                                Buy a Pack
+                            </a>
+                        </div>
+                    </div>
+
+                    <div id="forgeQuotaWarning" class="quota-warning-banner" style="display: none;">
+                        <div class="banner-icon">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600"></i>
+                        </div>
+                        <div class="banner-content">
+                            <div class="banner-title" id="forgeQuotaWarningTitle">Running low on generations</div>
+                            <div class="banner-text" id="forgeQuotaWarningText">
+                                You have 2 generations left this month. Consider upgrading or buying a pack.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Stats Grid -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -959,7 +1307,6 @@
             </div>
         </div>
 
-        <!-- Back to Dashboard Link -->
         <div class="text-center mt-12">
             <a href="/dashboard" class="inline-flex items-center gap-2 text-gray-500 hover:text-black font-medium transition-colors">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -968,9 +1315,7 @@
         </div>
     </main>
 
-    <!-- ============================================================
-    BOTTOM NAVIGATION
-    ============================================================ -->
+    <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav" id="bottomNav">
         <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
         <a href="/profile/connections"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
@@ -978,11 +1323,10 @@
         <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
     </nav>
 
-    <!-- ============================================================
-    JAVASCRIPT
-    ============================================================ -->
     <script>
-        // Plan mapping for display
+        // ============================================================
+        // PLAN CONFIGURATION
+        // ============================================================
         const PLAN_DISPLAY = {
             'free_tier': { name: 'Free', credits: 1, features: ['1 generation (one-time)', 'Basic Git Sync', 'Community support'] },
             'solo_web': { name: 'Indie', credits: 10, features: ['10 generations/month', 'Basic Git Sync', 'Community support', '1 active repository', '7-day history'] },
@@ -1005,10 +1349,28 @@
             'vip_enterprise': 10000
         };
 
+        // ============================================================
+        // 🆕 MONTHLY QUOTA BY PLAN (Forge Generations)
+        // ============================================================
+        const PLAN_FORGE_MONTHLY_QUOTA = {
+            'free_tier': 1,          // 1 génération one-time (reset aussi)
+            'solo_web': 100,         // 100/mois
+            'pro_web': 500,          // 500/mois
+            'api_dev': 2000,         // 2000/mois
+            'api_scale': 10000,      // 10000/mois
+            'vip_solo': 500,         // 500/mois
+            'vip_pro': 2000,         // 2000/mois
+            'vip_enterprise': 10000  // 10000/mois
+        };
+
         let currentPlanType = 'free_tier';
         let isVip = false;
+        let forgeQuotaUsed = 0;
+        let forgeQuotaTotal = 0;
 
-        // ========== SIDEBAR FUNCTIONS ==========
+        // ============================================================
+        // SIDEBAR
+        // ============================================================
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('open');
             document.getElementById('sidebarOverlay').classList.toggle('open');
@@ -1031,15 +1393,12 @@
 
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
 
-        function initLucide() {
-            if (window.lucide) lucide.createIcons();
-        }
+        function initLucide() { if (window.lucide) lucide.createIcons(); }
+        function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
 
-        function reinitLucide() {
-            setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
-        }
-
-        // ========== CREDIT POPUP ==========
+        // ============================================================
+        // CREDIT POPUP
+        // ============================================================
         function openCreditPopup() {
             document.getElementById('credit-popup').classList.add('show');
             setTimeout(reinitLucide, 50);
@@ -1057,7 +1416,14 @@
             }
         });
 
-        // ========== HELPERS ==========
+        document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openCreditPopup();
+        });
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
         function formatDate(dateString) {
             if (!dateString) return '--';
             try {
@@ -1087,7 +1453,99 @@
             if (window.lucide) lucide.createIcons();
         }
 
-        // ========== LOAD SIDEBAR USER INFO ==========
+        // ============================================================
+        // 🆕 RENDER FORGE QUOTA CARD
+        // ============================================================
+        function renderForgeQuota(data) {
+            // Déterminer le quota total selon le plan
+            const totalQuota = PLAN_FORGE_MONTHLY_QUOTA[currentPlanType] || 1;
+            
+            // Calculer combien a été utilisé
+            // Note : on utilise forge_credits pour calculer l'usage
+            const currentCredits = data.forge_credits || 0;
+            const used = Math.max(0, totalQuota - currentCredits);
+            const remaining = currentCredits;
+            const percent = totalQuota > 0 ? Math.min(100, Math.round((used / totalQuota) * 100)) : 0;
+
+            forgeQuotaUsed = used;
+            forgeQuotaTotal = totalQuota;
+
+            // Update numbers
+            document.getElementById('forgeQuotaUsed').textContent = used;
+            document.getElementById('forgeQuotaTotal').textContent = totalQuota;
+            document.getElementById('forgeQuotaPercent').textContent = `${percent}%`;
+            document.getElementById('forgeQuotaRemaining').textContent = remaining;
+
+            // Update progress bar
+            const progressFill = document.getElementById('forgeQuotaProgress');
+            progressFill.style.width = `${percent}%`;
+
+            // Update color based on percent
+            progressFill.classList.remove('warning', 'danger');
+            if (percent >= 90) {
+                progressFill.classList.add('danger');
+            } else if (percent >= 70) {
+                progressFill.classList.add('warning');
+            }
+
+            // Update badge
+            const badge = document.getElementById('forgeQuotaBadge');
+            const badgeText = document.getElementById('forgeQuotaBadgeText');
+            badge.classList.remove('success', 'warning', 'danger');
+
+            if (percent >= 90) {
+                badge.classList.add('danger');
+                badgeText.textContent = 'Critical';
+            } else if (percent >= 70) {
+                badge.classList.add('warning');
+                badgeText.textContent = 'Running low';
+            } else {
+                badge.classList.add('success');
+                badgeText.textContent = 'Healthy';
+            }
+
+            // Update reset text
+            const resetText = document.getElementById('forgeQuotaResetText');
+            if (data.current_period_end) {
+                resetText.textContent = `Resets on ${formatDate(data.current_period_end)}`;
+            } else {
+                // Calculer le 1er du mois prochain
+                const nextMonth = new Date();
+                nextMonth.setMonth(nextMonth.getMonth() + 1);
+                nextMonth.setDate(1);
+                resetText.textContent = `Resets on ${nextMonth.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+            }
+
+            // Warning banner
+            const warning = document.getElementById('forgeQuotaWarning');
+            const warningTitle = document.getElementById('forgeQuotaWarningTitle');
+            const warningText = document.getElementById('forgeQuotaWarningText');
+
+            warning.classList.remove('danger');
+
+            if (remaining === 0) {
+                warning.style.display = 'flex';
+                warning.classList.add('danger');
+                warningTitle.textContent = 'No generations remaining';
+                warningText.textContent = 'You have used all your monthly generations. Upgrade your plan or buy a pack to continue.';
+            } else if (remaining <= 2) {
+                warning.style.display = 'flex';
+                warningTitle.textContent = `Only ${remaining} generation${remaining > 1 ? 's' : ''} left`;
+                warningText.textContent = 'You are running low on generations this month. Consider upgrading or buying a pack.';
+            } else if (percent >= 70) {
+                warning.style.display = 'flex';
+                warningTitle.textContent = 'Running low on generations';
+                warningText.textContent = `You have used ${percent}% of your monthly quota. ${remaining} generations remaining.`;
+            } else {
+                warning.style.display = 'none';
+            }
+
+            reinitLucide();
+        }
+
+        // ============================================================
+        // LOAD SIDEBAR USER INFO
+        // ============================================================
         async function loadSidebarUserInfo() {
             try {
                 const response = await fetch('/api/profile/me');
@@ -1114,7 +1572,9 @@
             }
         }
 
-        // ========== LOAD CREDITS DATA ==========
+        // ============================================================
+        // LOAD CREDITS DATA
+        // ============================================================
         async function loadCreditsData() {
             try {
                 const [creditsResponse, subscriptionResponse] = await Promise.all([
@@ -1186,6 +1646,15 @@
 
                 currentPlanType = creditsData.plan_type || 'free_tier';
 
+                // ============================================================
+                // 🆕 RENDER FORGE QUOTA CARD
+                // ============================================================
+                const quotaData = {
+                    forge_credits: creditsData.forge_credits,
+                    current_period_end: subData.current_period_end
+                };
+                renderForgeQuota(quotaData);
+
                 // Show upgrade message only for free tier users
                 const upgradeMessageContainer = document.getElementById('upgrade-message-container');
                 if (upgradeMessageContainer) {
@@ -1201,10 +1670,6 @@
                     showAlert('Your payment is past due. Please update your payment method to continue using the service.', 'danger');
                 } else if (creditsData.plan_status === 'unpaid') {
                     showAlert('Your subscription has been suspended due to non-payment. Please update your payment information.', 'danger');
-                } else if (creditsData.forge_credits <= 3 && creditsData.forge_credits > 0) {
-                    showAlert(`You have only ${creditsData.forge_credits} credit${creditsData.forge_credits > 1 ? 's' : ''} left. Consider upgrading your plan to avoid interruption.`, 'warning');
-                } else if (creditsData.forge_credits === 0) {
-                    showAlert('You have no credits remaining. Please upgrade your plan to continue generating code.', 'danger');
                 }
 
                 // Load plan features
@@ -1229,6 +1694,8 @@
                 document.getElementById('loadingState').style.display = 'none';
                 document.getElementById('mainContent').style.display = 'block';
 
+                reinitLucide();
+
             } catch (error) {
                 console.error('Error loading credits data:', error);
                 document.getElementById('loadingState').innerHTML = `
@@ -1242,7 +1709,9 @@
             }
         }
 
-        // ========== LOAD RECENT ACTIVITY ==========
+        // ============================================================
+        // LOAD RECENT ACTIVITY
+        // ============================================================
         async function loadRecentActivity() {
             try {
                 const response = await axios.get('/forge/tasks?limit=5');
@@ -1297,7 +1766,9 @@
             }
         }
 
-        // ========== CHECK AUTH ==========
+        // ============================================================
+        // CHECK AUTH & LOAD
+        // ============================================================
         async function checkAuthAndLoad() {
             try {
                 const response = await axios.get('/api/session-status');
@@ -1314,7 +1785,9 @@
             }
         }
 
-        // ========== MESSAGES BADGE UPDATE ==========
+        // ============================================================
+        // BADGES UPDATE
+        // ============================================================
         async function updateMessageBadge() {
             try {
                 const response = await fetch('/api/messages/unread-count');
@@ -1362,7 +1835,9 @@
             }
         }
 
-        // ========== CREDITS REFRESH ==========
+        // ============================================================
+        // CREDITS REFRESH
+        // ============================================================
         let creditsInterval = null;
 
         function startCreditsRefresh() {
@@ -1372,13 +1847,9 @@
             }, 30000);
         }
 
-        // ========== EVENT LISTENERS ==========
-        document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openCreditPopup();
-        });
-
-        // ========== MUTATION OBSERVER ==========
+        // ============================================================
+        // MUTATION OBSERVER
+        // ============================================================
         const observer = new MutationObserver((mutations) => {
             mutations.forEach((mutation) => {
                 if (mutation.attributeName === 'class') {
@@ -1390,7 +1861,9 @@
         const popupElement = document.getElementById('credit-popup');
         if (popupElement) observer.observe(popupElement, { attributes: true });
 
-        // ========== INITIALISATION ==========
+        // ============================================================
+        // INITIALIZATION
+        // ============================================================
         window.addEventListener('load', () => {
             initLucide();
             checkAuthAndLoad();
