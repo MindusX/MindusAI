@@ -2,12 +2,82 @@
 migrations.py - Migrations automatiques au démarrage de l'application.
 ✅ Ajoute les colonnes admin_status, validation_notes, validated_at, validated_by
 🆕 NOUVEAU : Ajout de la table job_media et des colonnes branding pour job_offers
+🆕🆕🆕 NOUVEAU : 
+    - 13 nouveaux champs pour Subscription (AI Site + CV Analysis quotas)
+    - Table credit_packs
+    - Tables job_site_templates, job_site_presets
+    - Table job_application_files
+    - 11 nouveaux champs pour job_offers (AI Site + formulaire candidature)
+    - Seed des 5 presets officiels
 """
 
 import logging
 from sqlalchemy import text, inspect
+from datetime import datetime, timedelta
 
 logger = logging.getLogger(__name__)
+
+
+# ============================================================
+# 🆕🆕🆕 SEED : PRESETS OFFICIELS
+# ============================================================
+OFFICIAL_PRESETS = [
+    {
+        'name': 'Modern Dark',
+        'slug': 'modern-dark',
+        'description': 'Design sombre et moderne, parfait pour les startups tech.',
+        'is_free': True,
+        'preview_image_url': None,
+        'preview_url': None,
+        'html_template': '<div class="preset-modern-dark"><!-- Contenu injecté dynamiquement --></div>',
+        'css_template': ':root { --primary: #3b82f6; --bg: #0a0a0a; }',
+        'config_default': {'primary_color': '#3b82f6', 'bg_color': '#0a0a0a'}
+    },
+    {
+        'name': 'Corporate Blue',
+        'slug': 'corporate-blue',
+        'description': 'Design professionnel bleu, idéal pour les entreprises.',
+        'is_free': True,
+        'preview_image_url': None,
+        'preview_url': None,
+        'html_template': '<div class="preset-corporate-blue"><!-- Contenu injecté dynamiquement --></div>',
+        'css_template': ':root { --primary: #0a66c2; --bg: #ffffff; }',
+        'config_default': {'primary_color': '#0a66c2', 'bg_color': '#ffffff'}
+    },
+    {
+        'name': 'Minimal Light',
+        'slug': 'minimal-light',
+        'description': 'Design épuré et minimaliste, focus sur le contenu.',
+        'is_free': True,
+        'preview_image_url': None,
+        'preview_url': None,
+        'html_template': '<div class="preset-minimal-light"><!-- Contenu injecté dynamiquement --></div>',
+        'css_template': ':root { --primary: #111111; --bg: #fafafa; }',
+        'config_default': {'primary_color': '#111111', 'bg_color': '#fafafa'}
+    },
+    {
+        'name': 'Creative Gradient',
+        'slug': 'creative-gradient',
+        'description': 'Design créatif avec dégradés colorés, pour les studios créatifs.',
+        'is_free': False,  # Premium
+        'preview_image_url': None,
+        'preview_url': None,
+        'html_template': '<div class="preset-creative-gradient"><!-- Contenu injecté dynamiquement --></div>',
+        'css_template': ':root { --primary: #ec4899; --bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }',
+        'config_default': {'primary_color': '#ec4899', 'bg_color': '#667eea'}
+    },
+    {
+        'name': 'Elegant Serif',
+        'slug': 'elegant-serif',
+        'description': 'Design élégant avec typographie serif, pour un look premium.',
+        'is_free': False,  # Premium
+        'preview_image_url': None,
+        'preview_url': None,
+        'html_template': '<div class="preset-elegant-serif"><!-- Contenu injecté dynamiquement --></div>',
+        'css_template': ':root { --primary: #8b5a3c; --bg: #f5f0e8; font-family: Georgia, serif; }',
+        'config_default': {'primary_color': '#8b5a3c', 'bg_color': '#f5f0e8'}
+    }
+]
 
 
 def run_migrations(db):
@@ -49,7 +119,7 @@ def run_migrations(db):
             logger.info("✅ Table 'licenses' déjà présente")
         
         # ============================================================
-        # MIGRATION: Table job_offers (avec colonnes admin + branding)
+        # MIGRATION: Table job_offers (avec colonnes admin + branding + AI Site)
         # ============================================================
         if 'job_offers' not in tables:
             logger.info("🔄 Migration: Création de la table 'job_offers'...")
@@ -97,6 +167,17 @@ def run_migrations(db):
                     show_video BOOLEAN DEFAULT FALSE,
                     show_faq BOOLEAN DEFAULT FALSE,
                     custom_css TEXT,
+                    ai_site_template_id INTEGER,
+                    ai_site_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+                    ai_site_preset VARCHAR(50),
+                    require_cv BOOLEAN NOT NULL DEFAULT FALSE,
+                    require_cover_letter BOOLEAN NOT NULL DEFAULT FALSE,
+                    require_portfolio BOOLEAN NOT NULL DEFAULT FALSE,
+                    require_linkedin BOOLEAN NOT NULL DEFAULT FALSE,
+                    require_github BOOLEAN NOT NULL DEFAULT FALSE,
+                    custom_questions JSONB,
+                    accepted_file_types JSONB,
+                    max_file_size_mb INTEGER NOT NULL DEFAULT 5,
                     created_at TIMESTAMP DEFAULT NOW(),
                     updated_at TIMESTAMP DEFAULT NOW(),
                     expiry_date TIMESTAMP
@@ -108,9 +189,10 @@ def run_migrations(db):
                 CREATE INDEX IF NOT EXISTS idx_job_created_at ON job_offers(created_at);
                 CREATE INDEX IF NOT EXISTS idx_job_user ON job_offers(user_id);
                 CREATE INDEX IF NOT EXISTS idx_job_admin_status ON job_offers(admin_status);
+                CREATE INDEX IF NOT EXISTS idx_job_ai_site_enabled ON job_offers(ai_site_enabled);
             """))
             db.session.commit()
-            logger.info("✅ Table 'job_offers' créée (avec colonnes admin + branding)")
+            logger.info("✅ Table 'job_offers' créée (avec colonnes admin + branding + AI Site)")
         else:
             # Ajouter les colonnes manquantes
             logger.info("🔄 Vérification des colonnes de 'job_offers'...")
@@ -143,9 +225,7 @@ def run_migrations(db):
                 db.session.commit()
                 logger.info("   ✅ 'validated_by' ajoutée")
             
-            # ============================================================
-            # 🆕 NOUVELLES COLONNES : BRANDING & MINI-SITE
-            # ============================================================
+            # Colonnes branding
             branding_columns = {
                 'brand_color': "VARCHAR(20) DEFAULT '#0a66c2'",
                 'brand_secondary_color': "VARCHAR(20) DEFAULT '#f3f4f6'",
@@ -174,9 +254,47 @@ def run_migrations(db):
                     db.session.commit()
                     logger.info(f"   ✅ '{col_name}' ajoutée")
             
+            # ============================================================
+            # 🆕🆕🆕 NOUVELLES COLONNES : AI SITE GENERATOR
+            # ============================================================
+            ai_site_columns = {
+                'ai_site_template_id': "INTEGER",
+                'ai_site_enabled': "BOOLEAN NOT NULL DEFAULT FALSE",
+                'ai_site_preset': "VARCHAR(50)"
+            }
+            
+            for col_name, col_type in ai_site_columns.items():
+                if col_name not in columns:
+                    logger.info(f"   ➕ Ajout de '{col_name}' (AI Site)...")
+                    db.session.execute(text(f"ALTER TABLE job_offers ADD COLUMN {col_name} {col_type};"))
+                    db.session.commit()
+                    logger.info(f"   ✅ '{col_name}' ajoutée")
+            
+            # ============================================================
+            # 🆕🆕🆕 NOUVELLES COLONNES : FORMULAIRE DE CANDIDATURE ENRICHI
+            # ============================================================
+            application_form_columns = {
+                'require_cv': "BOOLEAN NOT NULL DEFAULT FALSE",
+                'require_cover_letter': "BOOLEAN NOT NULL DEFAULT FALSE",
+                'require_portfolio': "BOOLEAN NOT NULL DEFAULT FALSE",
+                'require_linkedin': "BOOLEAN NOT NULL DEFAULT FALSE",
+                'require_github': "BOOLEAN NOT NULL DEFAULT FALSE",
+                'custom_questions': "JSONB",
+                'accepted_file_types': "JSONB",
+                'max_file_size_mb': "INTEGER NOT NULL DEFAULT 5"
+            }
+            
+            for col_name, col_type in application_form_columns.items():
+                if col_name not in columns:
+                    logger.info(f"   ➕ Ajout de '{col_name}' (Formulaire)...")
+                    db.session.execute(text(f"ALTER TABLE job_offers ADD COLUMN {col_name} {col_type};"))
+                    db.session.commit()
+                    logger.info(f"   ✅ '{col_name}' ajoutée")
+            
             db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_job_admin_status ON job_offers(admin_status);"))
+            db.session.execute(text("CREATE INDEX IF NOT EXISTS idx_job_ai_site_enabled ON job_offers(ai_site_enabled);"))
             db.session.commit()
-            logger.info("   ✅ Index 'idx_job_admin_status' vérifié")
+            logger.info("   ✅ Index 'idx_job_admin_status' et 'idx_job_ai_site_enabled' vérifiés")
         
         # ============================================================
         # MIGRATION: Table job_applications
@@ -191,6 +309,9 @@ def run_migrations(db):
                     cover_letter TEXT,
                     status VARCHAR(50) DEFAULT 'pending',
                     recruiter_notes TEXT,
+                    custom_answers JSONB,
+                    ai_global_score INTEGER,
+                    ai_global_summary TEXT,
                     applied_at TIMESTAMP DEFAULT NOW(),
                     updated_at TIMESTAMP DEFAULT NOW(),
                     UNIQUE(user_id, job_offer_id)
@@ -203,7 +324,23 @@ def run_migrations(db):
             db.session.commit()
             logger.info("✅ Table 'job_applications' créée")
         else:
-            logger.info("✅ Table 'job_applications' déjà présente")
+            # Ajouter les colonnes AI manquantes
+            columns = [col['name'] for col in inspector.get_columns('job_applications')]
+            
+            application_ai_columns = {
+                'custom_answers': "JSONB",
+                'ai_global_score': "INTEGER",
+                'ai_global_summary': "TEXT"
+            }
+            
+            for col_name, col_type in application_ai_columns.items():
+                if col_name not in columns:
+                    logger.info(f"   ➕ Ajout de '{col_name}' à job_applications...")
+                    db.session.execute(text(f"ALTER TABLE job_applications ADD COLUMN {col_name} {col_type};"))
+                    db.session.commit()
+                    logger.info(f"   ✅ '{col_name}' ajoutée")
+            
+            logger.info("✅ Table 'job_applications' vérifiée")
         
         # ============================================================
         # 🆕🆕🆕 MIGRATION: Table job_media
@@ -234,6 +371,140 @@ def run_migrations(db):
             logger.info("✅ Table 'job_media' créée avec succès")
         else:
             logger.info("✅ Table 'job_media' déjà présente")
+        
+        # ============================================================
+        # 🆕🆕🆕 MIGRATION: Table job_site_templates (AI SITE GENERATOR)
+        # ============================================================
+        if 'job_site_templates' not in tables:
+            logger.info("🔄 Migration: Création de la table 'job_site_templates'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS job_site_templates (
+                    id SERIAL PRIMARY KEY,
+                    job_offer_id INTEGER NOT NULL REFERENCES job_offers(id) ON DELETE CASCADE,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    user_prompt TEXT,
+                    generated_html TEXT,
+                    generated_css TEXT,
+                    generated_config JSONB,
+                    generation_status VARCHAR(50) NOT NULL DEFAULT 'pending',
+                    generation_level VARCHAR(20) NOT NULL DEFAULT 'fast',
+                    ai_model_used VARCHAR(100),
+                    tokens_consumed INTEGER,
+                    generation_time_ms INTEGER,
+                    error_message TEXT,
+                    is_customized BOOLEAN NOT NULL DEFAULT FALSE,
+                    customization_count INTEGER NOT NULL DEFAULT 0,
+                    version INTEGER NOT NULL DEFAULT 1,
+                    parent_template_id INTEGER REFERENCES job_site_templates(id) ON DELETE SET NULL,
+                    user_rating INTEGER,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    updated_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_site_template_job ON job_site_templates(job_offer_id);
+                CREATE INDEX IF NOT EXISTS idx_site_template_user ON job_site_templates(user_id);
+                CREATE INDEX IF NOT EXISTS idx_site_template_status ON job_site_templates(generation_status);
+                CREATE INDEX IF NOT EXISTS idx_site_template_created ON job_site_templates(created_at);
+                CREATE INDEX IF NOT EXISTS idx_site_template_parent ON job_site_templates(parent_template_id);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'job_site_templates' créée avec succès")
+        else:
+            logger.info("✅ Table 'job_site_templates' déjà présente")
+        
+        # ============================================================
+        # 🆕🆕🆕 MIGRATION: Table job_site_presets
+        # ============================================================
+        if 'job_site_presets' not in tables:
+            logger.info("🔄 Migration: Création de la table 'job_site_presets'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS job_site_presets (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR(100) NOT NULL,
+                    slug VARCHAR(50) NOT NULL UNIQUE,
+                    description TEXT,
+                    preview_image_url TEXT,
+                    preview_url TEXT,
+                    html_template TEXT NOT NULL,
+                    css_template TEXT NOT NULL,
+                    config_default JSONB,
+                    is_free BOOLEAN NOT NULL DEFAULT TRUE,
+                    is_official BOOLEAN NOT NULL DEFAULT TRUE,
+                    usage_count INTEGER NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_preset_slug ON job_site_presets(slug);
+                CREATE INDEX IF NOT EXISTS idx_preset_free ON job_site_presets(is_free);
+                CREATE INDEX IF NOT EXISTS idx_preset_official ON job_site_presets(is_official);
+                CREATE INDEX IF NOT EXISTS idx_preset_usage ON job_site_presets(usage_count);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'job_site_presets' créée avec succès")
+        else:
+            logger.info("✅ Table 'job_site_presets' déjà présente")
+        
+        # ============================================================
+        # 🆕🆕🆕 SEED: Insertion des 5 presets officiels
+        # ============================================================
+        logger.info("🔄 Seed: Insertion des presets officiels...")
+        import json
+        for preset in OFFICIAL_PRESETS:
+            try:
+                db.session.execute(text("""
+                    INSERT INTO job_site_presets 
+                        (name, slug, description, preview_image_url, preview_url,
+                         html_template, css_template, config_default, is_free, is_official)
+                    VALUES 
+                        (:name, :slug, :description, :preview_image_url, :preview_url,
+                         :html_template, :css_template, :config_default, :is_free, :is_official)
+                    ON CONFLICT (slug) DO NOTHING
+                """), {
+                    'name': preset['name'],
+                    'slug': preset['slug'],
+                    'description': preset['description'],
+                    'preview_image_url': preset['preview_image_url'],
+                    'preview_url': preset['preview_url'],
+                    'html_template': preset['html_template'],
+                    'css_template': preset['css_template'],
+                    'config_default': json.dumps(preset['config_default']),
+                    'is_free': preset['is_free'],
+                    'is_official': True
+                })
+            except Exception as e:
+                logger.warning(f"   ⚠️ Erreur insertion preset {preset['slug']}: {e}")
+                continue
+        db.session.commit()
+        logger.info("✅ Presets officiels insérés (ou déjà présents)")
+        
+        # ============================================================
+        # 🆕🆕🆕 MIGRATION: Table job_application_files
+        # ============================================================
+        if 'job_application_files' not in tables:
+            logger.info("🔄 Migration: Création de la table 'job_application_files'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS job_application_files (
+                    id SERIAL PRIMARY KEY,
+                    job_application_id INTEGER NOT NULL REFERENCES job_applications(id) ON DELETE CASCADE,
+                    file_type VARCHAR(50) NOT NULL,
+                    file_name VARCHAR(255) NOT NULL,
+                    file_data BYTEA,
+                    file_mime_type VARCHAR(100),
+                    file_size INTEGER,
+                    extracted_text TEXT,
+                    ai_score INTEGER,
+                    ai_matched_skills JSONB,
+                    ai_missing_skills JSONB,
+                    ai_summary TEXT,
+                    ai_analyzed_at TIMESTAMP,
+                    uploaded_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_app_file_application ON job_application_files(job_application_id);
+                CREATE INDEX IF NOT EXISTS idx_app_file_type ON job_application_files(file_type);
+                CREATE INDEX IF NOT EXISTS idx_app_file_uploaded ON job_application_files(uploaded_at);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'job_application_files' créée avec succès")
+        else:
+            logger.info("✅ Table 'job_application_files' déjà présente")
         
         # ============================================================
         # MIGRATIONS USERS
@@ -278,6 +549,91 @@ def run_migrations(db):
                 logger.info("✅ 'cover_mime_type' ajoutée")
         
         # ============================================================
+        # 🆕🆕🆕 MIGRATION: Table subscriptions (13 nouveaux champs)
+        # ============================================================
+        if 'subscriptions' in tables:
+            logger.info("🔄 Vérification des colonnes de 'subscriptions'...")
+            columns = [col['name'] for col in inspector.get_columns('subscriptions')]
+            
+            # Champs AI Site Generator
+            ai_site_subscription_columns = {
+                'ai_site_generations_monthly': "INTEGER NOT NULL DEFAULT 0",
+                'ai_site_generations_used': "INTEGER NOT NULL DEFAULT 0",
+                'ai_site_generations_reset_at': "TIMESTAMP",
+                'ai_site_generations_lifetime': "INTEGER NOT NULL DEFAULT 0",
+                'ai_site_generations_bonus': "INTEGER NOT NULL DEFAULT 0"
+            }
+            
+            for col_name, col_type in ai_site_subscription_columns.items():
+                if col_name not in columns:
+                    logger.info(f"   ➕ Ajout de '{col_name}' à subscriptions...")
+                    db.session.execute(text(f"ALTER TABLE subscriptions ADD COLUMN {col_name} {col_type};"))
+                    db.session.commit()
+                    logger.info(f"   ✅ '{col_name}' ajoutée")
+            
+            # Champs CV Analysis
+            cv_analysis_subscription_columns = {
+                'cv_analysis_monthly': "INTEGER NOT NULL DEFAULT 0",
+                'cv_analysis_used': "INTEGER NOT NULL DEFAULT 0",
+                'cv_analysis_reset_at': "TIMESTAMP",
+                'cv_analysis_lifetime': "INTEGER NOT NULL DEFAULT 0",
+                'cv_analysis_bonus': "INTEGER NOT NULL DEFAULT 0"
+            }
+            
+            for col_name, col_type in cv_analysis_subscription_columns.items():
+                if col_name not in columns:
+                    logger.info(f"   ➕ Ajout de '{col_name}' à subscriptions...")
+                    db.session.execute(text(f"ALTER TABLE subscriptions ADD COLUMN {col_name} {col_type};"))
+                    db.session.commit()
+                    logger.info(f"   ✅ '{col_name}' ajoutée")
+            
+            # Champs options débloquées
+            feature_subscription_columns = {
+                'remove_watermark': "BOOLEAN NOT NULL DEFAULT FALSE",
+                'custom_domain_allowed': "BOOLEAN NOT NULL DEFAULT FALSE",
+                'premium_templates_access': "BOOLEAN NOT NULL DEFAULT FALSE"
+            }
+            
+            for col_name, col_type in feature_subscription_columns.items():
+                if col_name not in columns:
+                    logger.info(f"   ➕ Ajout de '{col_name}' à subscriptions...")
+                    db.session.execute(text(f"ALTER TABLE subscriptions ADD COLUMN {col_name} {col_type};"))
+                    db.session.commit()
+                    logger.info(f"   ✅ '{col_name}' ajoutée")
+            
+            logger.info("✅ Tous les nouveaux champs de subscriptions vérifiés")
+        
+        # ============================================================
+        # 🆕🆕🆕 MIGRATION: Table credit_packs
+        # ============================================================
+        if 'credit_packs' not in tables:
+            logger.info("🔄 Migration: Création de la table 'credit_packs'...")
+            db.session.execute(text("""
+                CREATE TABLE IF NOT EXISTS credit_packs (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    pack_type VARCHAR(50) NOT NULL,
+                    pack_category VARCHAR(20) NOT NULL,
+                    credits_added INTEGER NOT NULL,
+                    credits_consumed INTEGER NOT NULL DEFAULT 0,
+                    stripe_payment_intent_id VARCHAR(255),
+                    amount_paid_cents INTEGER NOT NULL DEFAULT 0,
+                    currency VARCHAR(10) NOT NULL DEFAULT 'EUR',
+                    is_used BOOLEAN NOT NULL DEFAULT FALSE,
+                    used_at TIMESTAMP,
+                    created_at TIMESTAMP DEFAULT NOW()
+                );
+                CREATE INDEX IF NOT EXISTS idx_credit_pack_user ON credit_packs(user_id);
+                CREATE INDEX IF NOT EXISTS idx_credit_pack_category ON credit_packs(pack_category);
+                CREATE INDEX IF NOT EXISTS idx_credit_pack_stripe ON credit_packs(stripe_payment_intent_id);
+                CREATE INDEX IF NOT EXISTS idx_credit_pack_created ON credit_packs(created_at);
+            """))
+            db.session.commit()
+            logger.info("✅ Table 'credit_packs' créée avec succès")
+        else:
+            logger.info("✅ Table 'credit_packs' déjà présente")
+        
+        # ============================================================
         # MIGRATION: Insertion des providers API par défaut
         # ============================================================
         if 'api_providers' in tables:
@@ -294,6 +650,28 @@ def run_migrations(db):
             """))
             db.session.commit()
             logger.info("✅ Providers API par défaut insérés")
+        
+        # ============================================================
+        # 🆕🆕🆕 MIGRATION: Initialiser les quotas pour users existants
+        # ============================================================
+        logger.info("🔄 Migration: Initialisation des quotas AI pour users existants...")
+        try:
+            # Initialiser les quotas selon le plan pour les subscriptions existantes
+            # qui n'ont pas encore de quotas (reset_at NULL)
+            result = db.session.execute(text("""
+                UPDATE subscriptions
+                SET 
+                    ai_site_generations_reset_at = NOW() + INTERVAL '30 days',
+                    cv_analysis_reset_at = NOW() + INTERVAL '30 days'
+                WHERE 
+                    ai_site_generations_reset_at IS NULL 
+                    OR cv_analysis_reset_at IS NULL
+            """))
+            db.session.commit()
+            logger.info(f"✅ {result.rowcount} subscriptions initialisées avec reset_at")
+        except Exception as init_error:
+            logger.warning(f"⚠️ Erreur initialisation quotas: {init_error}")
+            db.session.rollback()
         
         logger.info("=" * 60)
         logger.info("✅ TOUTES LES MIGRATIONS SONT TERMINÉES")
