@@ -1,6 +1,7 @@
 """
 models_core.py - Modèles de base (User, ApiKey, ContactMessage, Notification,
-ChatSession, ChatMessage, ForgeTask, Subscription, AuthorizedAdmin, VipCode, License)
+ChatSession, ChatMessage, ForgeTask, Subscription, AuthorizedAdmin, VipCode, License,
+CreditPack)
 """
 
 import logging
@@ -69,6 +70,7 @@ class User(db.Model):
     chat_sessions = db.relationship('ChatSession', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     forge_tasks = db.relationship('ForgeTask', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     subscription = db.relationship('Subscription', backref='user', uselist=False, cascade='all, delete-orphan')
+    credit_packs = db.relationship('CreditPack', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     shared_repositories = db.relationship('SharedRepository', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     personal_tokens = db.relationship('UserPersonalToken', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     contact_messages = db.relationship('ContactMessage', backref='user', lazy='dynamic', cascade='all, delete-orphan')
@@ -442,8 +444,17 @@ class ForgeTask(db.Model):
         return f'<ForgeTask {self.id}: {self.status} - {self.project_name or self.repository_name}>'
 
 
+# ============================================================
+# 🆕🆕🆕 SUBSCRIPTION - AVEC COMPTEURS AI SITE + CV ANALYSIS
+# ============================================================
 class Subscription(db.Model):
-    """Modèle des abonnements Stripe."""
+    """
+    Modèle des abonnements Stripe.
+    🆕 AJOUT : 13 nouveaux champs pour les quotas AI Site Generator + CV Analysis.
+    
+    IMPORTANT : Les forge_credits existants sont PRÉSERVÉS.
+    Les nouveaux compteurs sont INDÉPENDANTS pour éviter les régressions.
+    """
     __tablename__ = 'subscriptions'
     __table_args__ = (
         db.Index('idx_subscription_user', 'user_id'),
@@ -469,6 +480,31 @@ class Subscription(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
+    # ============================================================
+    # 🆕🆕🆕 NOUVEAUX CHAMPS : AI SITE GENERATOR QUOTAS
+    # ============================================================
+    ai_site_generations_monthly = db.Column(db.Integer, nullable=False, default=0)
+    ai_site_generations_used = db.Column(db.Integer, nullable=False, default=0)
+    ai_site_generations_reset_at = db.Column(db.DateTime, nullable=True)
+    ai_site_generations_lifetime = db.Column(db.Integer, nullable=False, default=0)
+    ai_site_generations_bonus = db.Column(db.Integer, nullable=False, default=0)
+    
+    # ============================================================
+    # 🆕🆕🆕 NOUVEAUX CHAMPS : CV ANALYSIS QUOTAS
+    # ============================================================
+    cv_analysis_monthly = db.Column(db.Integer, nullable=False, default=0)
+    cv_analysis_used = db.Column(db.Integer, nullable=False, default=0)
+    cv_analysis_reset_at = db.Column(db.DateTime, nullable=True)
+    cv_analysis_lifetime = db.Column(db.Integer, nullable=False, default=0)
+    cv_analysis_bonus = db.Column(db.Integer, nullable=False, default=0)
+    
+    # ============================================================
+    # 🆕🆕🆕 NOUVEAUX CHAMPS : OPTIONS DÉBLOQUÉES
+    # ============================================================
+    remove_watermark = db.Column(db.Boolean, nullable=False, default=False)
+    custom_domain_allowed = db.Column(db.Boolean, nullable=False, default=False)
+    premium_templates_access = db.Column(db.Boolean, nullable=False, default=False)
+    
     def to_dict(self):
         return {
             'id': self.id, 'user_id': self.user_id,
@@ -482,7 +518,23 @@ class Subscription(db.Model):
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None,
             'vip_activated_at': self.vip_activated_at.isoformat() if self.vip_activated_at else None,
-            'is_vip': self.plan_type.startswith('vip_') if self.plan_type else False
+            'is_vip': self.plan_type.startswith('vip_') if self.plan_type else False,
+            # 🆕 AI Site quotas
+            'ai_site_generations_monthly': self.ai_site_generations_monthly,
+            'ai_site_generations_used': self.ai_site_generations_used,
+            'ai_site_generations_reset_at': self.ai_site_generations_reset_at.isoformat() if self.ai_site_generations_reset_at else None,
+            'ai_site_generations_lifetime': self.ai_site_generations_lifetime,
+            'ai_site_generations_bonus': self.ai_site_generations_bonus,
+            # 🆕 CV Analysis quotas
+            'cv_analysis_monthly': self.cv_analysis_monthly,
+            'cv_analysis_used': self.cv_analysis_used,
+            'cv_analysis_reset_at': self.cv_analysis_reset_at.isoformat() if self.cv_analysis_reset_at else None,
+            'cv_analysis_lifetime': self.cv_analysis_lifetime,
+            'cv_analysis_bonus': self.cv_analysis_bonus,
+            # 🆕 Options débloquées
+            'remove_watermark': self.remove_watermark,
+            'custom_domain_allowed': self.custom_domain_allowed,
+            'premium_templates_access': self.premium_templates_access
         }
     
     def is_active(self): return self.plan_status == 'active'
@@ -497,8 +549,119 @@ class Subscription(db.Model):
     
     def add_forge_credits(self, amount): self.forge_credits += amount
     
+    # ============================================================
+    # 🆕 MÉTHODES POUR LES NOUVEAUX QUOTAS
+    # ============================================================
+    def get_ai_site_remaining(self) -> int:
+        """Retourne le nombre de générations AI Site restantes (mensuel + bonus)."""
+        monthly_remaining = max(0, self.ai_site_generations_monthly - self.ai_site_generations_used)
+        return monthly_remaining + self.ai_site_generations_bonus
+    
+    def get_cv_analysis_remaining(self) -> int:
+        """Retourne le nombre d'analyses CV restantes (mensuel + bonus)."""
+        monthly_remaining = max(0, self.cv_analysis_monthly - self.cv_analysis_used)
+        return monthly_remaining + self.cv_analysis_bonus
+    
+    def consume_ai_site_generation(self) -> bool:
+        """Consomme 1 génération AI Site (mensuel d'abord, puis bonus)."""
+        if self.ai_site_generations_used < self.ai_site_generations_monthly:
+            self.ai_site_generations_used += 1
+            self.ai_site_generations_lifetime += 1
+            return True
+        elif self.ai_site_generations_bonus > 0:
+            self.ai_site_generations_bonus -= 1
+            self.ai_site_generations_lifetime += 1
+            return True
+        return False
+    
+    def consume_cv_analysis(self) -> bool:
+        """Consomme 1 analyse CV (mensuel d'abord, puis bonus)."""
+        if self.cv_analysis_used < self.cv_analysis_monthly:
+            self.cv_analysis_used += 1
+            self.cv_analysis_lifetime += 1
+            return True
+        elif self.cv_analysis_bonus > 0:
+            self.cv_analysis_bonus -= 1
+            self.cv_analysis_lifetime += 1
+            return True
+        return False
+    
+    def add_ai_site_bonus(self, amount: int):
+        """Ajoute des crédits bonus AI Site (depuis un pack acheté)."""
+        self.ai_site_generations_bonus += amount
+    
+    def add_cv_analysis_bonus(self, amount: int):
+        """Ajoute des crédits bonus CV Analysis (depuis un pack acheté)."""
+        self.cv_analysis_bonus += amount
+    
     def __repr__(self):
         return f'<Subscription user_id={self.user_id} plan={self.plan_type} status={self.plan_status} credits={self.forge_credits}>'
+
+
+# ============================================================
+# 🆕🆕🆕 NOUVELLE TABLE : CreditPack
+# ============================================================
+class CreditPack(db.Model):
+    """
+    🆕 Table pour les packs de crédits one-shot achetés.
+    Les crédits sont CUMULABLES avec les quotas mensuels.
+    
+    Catégories :
+        - 'ai_site'      : Pack AI Site Generator
+        - 'cv_analysis'  : Pack CV Analysis
+    """
+    __tablename__ = 'credit_packs'
+    __table_args__ = (
+        db.Index('idx_credit_pack_user', 'user_id'),
+        db.Index('idx_credit_pack_category', 'pack_category'),
+        db.Index('idx_credit_pack_stripe', 'stripe_payment_intent_id'),
+        db.Index('idx_credit_pack_created', 'created_at'),
+        {'extend_existing': True}
+    )
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    pack_type = db.Column(db.String(50), nullable=False)      # ex: 'ai_site_5'
+    pack_category = db.Column(db.String(20), nullable=False)   # 'ai_site' ou 'cv_analysis'
+    credits_added = db.Column(db.Integer, nullable=False)      # Nombre de crédits ajoutés
+    credits_consumed = db.Column(db.Integer, nullable=False, default=0)  # Crédits déjà utilisés
+    stripe_payment_intent_id = db.Column(db.String(255), nullable=True)
+    amount_paid_cents = db.Column(db.Integer, nullable=False, default=0)
+    currency = db.Column(db.String(10), nullable=False, default='EUR')
+    is_used = db.Column(db.Boolean, nullable=False, default=False)  # True quand tous les crédits sont consommés
+    used_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'pack_type': self.pack_type,
+            'pack_category': self.pack_category,
+            'credits_added': self.credits_added,
+            'credits_consumed': self.credits_consumed,
+            'credits_remaining': max(0, self.credits_added - self.credits_consumed),
+            'stripe_payment_intent_id': self.stripe_payment_intent_id,
+            'amount_paid_cents': self.amount_paid_cents,
+            'amount_paid_eur': round(self.amount_paid_cents / 100.0, 2),
+            'currency': self.currency,
+            'is_used': self.is_used,
+            'used_at': self.used_at.isoformat() if self.used_at else None,
+            'created_at': self.created_at.isoformat() if self.created_at else None
+        }
+    
+    def consume_credits(self, amount: int = 1) -> bool:
+        """Consomme N crédits du pack."""
+        if self.credits_consumed + amount > self.credits_added:
+            return False
+        self.credits_consumed += amount
+        if self.credits_consumed >= self.credits_added:
+            self.is_used = True
+            self.used_at = datetime.utcnow()
+        return True
+    
+    def __repr__(self):
+        return f'<CreditPack {self.id}: {self.pack_type} ({self.credits_added - self.credits_consumed}/{self.credits_added} left)>'
 
 
 class AuthorizedAdmin(db.Model):
