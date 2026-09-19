@@ -6,6 +6,7 @@ AVEC SUPPORT DE L'ASSIGNATION DES CODES VIP À UN EMAIL UTILISATEUR.
 🆕🆕🆕 PHASE 2 : Ajout des quotas AI Site Generator + CV Analysis
 🆕🆕🆕 PHASE 2 : Ajout des packs de crédits one-shot (cumulables)
 🆕🆕🆕 PHASE 2 : Reset mensuel automatique des quotas
+🆕🆕🆕 PHASE 6+ : BYPASS SUPER ADMIN (via variables d'environnement)
 """
 
 import os
@@ -47,6 +48,139 @@ def init_stripe():
     except ImportError as e:
         logger.error(f"❌ Impossible d'importer Stripe: {e}")
         return None
+
+
+# ============================================================
+# 🆕🆕🆕 BYPASS SUPER ADMIN (SYSTEM CONTROL)
+# ============================================================
+# Permet au Super Admin (identifié par ADMIN_EMAIL) de bypasser
+# les quotas pour tester librement les 3 systèmes.
+#
+# Variables d'environnement à configurer sur Render :
+#   - ADMIN_EMAIL                        (obligatoire pour identifier le Super Admin)
+#   - BYPASS_ALL_QUOTAS_FOR_SUPER_ADMIN  (true/false, défaut: true)
+#   - BYPASS_FORGE_QUOTAS                (true/false, défaut: false)
+#   - BYPASS_AI_SITE_QUOTAS              (true/false, défaut: false)
+#   - BYPASS_CV_ANALYSIS_QUOTAS          (true/false, défaut: false)
+# ============================================================
+
+def _env_bool(key: str, default: bool = False) -> bool:
+    """Lit une variable d'environnement booléenne."""
+    value = os.environ.get(key, str(default)).strip().lower()
+    return value in ('true', '1', 'yes', 'on', 'enabled')
+
+
+def is_super_admin(user_id: int) -> bool:
+    """
+    🆕 Vérifie si un user_id correspond au Super Admin défini par ADMIN_EMAIL.
+    
+    Returns:
+        True si le user_id correspond à l'email ADMIN_EMAIL
+    """
+    try:
+        if not user_id:
+            return False
+        
+        super_admin_email = os.environ.get('ADMIN_EMAIL', '').strip().lower()
+        if not super_admin_email:
+            return False
+        
+        user = User.query.get(user_id)
+        if not user:
+            return False
+        
+        user_email = (user.custom_email or user.email or '').strip().lower()
+        return user_email == super_admin_email
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur is_super_admin: {e}")
+        return False
+
+
+def _is_bypass_all_enabled() -> bool:
+    """Vérifie si le bypass global pour Super Admin est activé."""
+    return _env_bool('BYPASS_ALL_QUOTAS_FOR_SUPER_ADMIN', default=True)
+
+
+def _is_bypass_forge_enabled() -> bool:
+    """Vérifie si le bypass global Forge est activé (pour tous les users)."""
+    return _env_bool('BYPASS_FORGE_QUOTAS', default=False)
+
+
+def _is_bypass_ai_site_enabled() -> bool:
+    """Vérifie si le bypass global AI Site est activé (pour tous les users)."""
+    return _env_bool('BYPASS_AI_SITE_QUOTAS', default=False)
+
+
+def _is_bypass_cv_analysis_enabled() -> bool:
+    """Vérifie si le bypass global CV Analysis est activé (pour tous les users)."""
+    return _env_bool('BYPASS_CV_ANALYSIS_QUOTAS', default=False)
+
+
+def should_skip_quota_consumption(user_id: int, system: str = 'forge') -> bool:
+    """
+    🆕 Fonction centrale qui détermine si on doit SKIP la consommation
+    de crédit pour un système donné.
+    
+    Règles (par priorité) :
+    1. Si BYPASS_<SYSTEM>_QUOTAS=true → skip pour TOUS les users
+    2. Si BYPASS_ALL_QUOTAS_FOR_SUPER_ADMIN=true ET user est Super Admin → skip
+    3. Sinon → ne pas skip (consommation normale)
+    
+    Args:
+        user_id: ID de l'utilisateur
+        system: 'forge' | 'ai_site' | 'cv_analysis'
+    
+    Returns:
+        True si on doit skip la consommation, False sinon
+    """
+    try:
+        # Règle 1 : Bypass global par système (pour tous les users)
+        if system == 'forge' and _is_bypass_forge_enabled():
+            logger.info(f"🎛️ [BYPASS-FORGE] Bypass GLOBAL activé - skip pour user {user_id}")
+            return True
+        
+        if system == 'ai_site' and _is_bypass_ai_site_enabled():
+            logger.info(f"🎛️ [BYPASS-AI-SITE] Bypass GLOBAL activé - skip pour user {user_id}")
+            return True
+        
+        if system == 'cv_analysis' and _is_bypass_cv_analysis_enabled():
+            logger.info(f"🎛️ [BYPASS-CV] Bypass GLOBAL activé - skip pour user {user_id}")
+            return True
+        
+        # Règle 2 : Bypass Super Admin (pour le Super Admin uniquement)
+        if _is_bypass_all_enabled() and is_super_admin(user_id):
+            logger.info(f"👑 [BYPASS-SUPER-ADMIN] Skip {system} pour Super Admin {user_id}")
+            return True
+        
+        return False
+        
+    except Exception as e:
+        logger.error(f"❌ Erreur should_skip_quota_consumption: {e}")
+        return False
+
+
+def get_system_control_status() -> Dict[str, Any]:
+    """
+    🆕 Retourne l'état actuel du système de bypass.
+    Utilisé par l'admin dashboard pour afficher l'état.
+    
+    Returns:
+        {
+            'super_admin_email': str,
+            'bypass_all_for_super_admin': bool,
+            'bypass_forge_global': bool,
+            'bypass_ai_site_global': bool,
+            'bypass_cv_analysis_global': bool,
+        }
+    """
+    return {
+        'super_admin_email': os.environ.get('ADMIN_EMAIL', '(non configuré)'),
+        'bypass_all_for_super_admin': _is_bypass_all_enabled(),
+        'bypass_forge_global': _is_bypass_forge_enabled(),
+        'bypass_ai_site_global': _is_bypass_ai_site_enabled(),
+        'bypass_cv_analysis_global': _is_bypass_cv_analysis_enabled(),
+    }
 
 
 # ============================================================
@@ -437,18 +571,23 @@ def get_ai_site_quota(user_id: int) -> Dict[str, Any]:
     🆕 Récupère les quotas AI Site de l'utilisateur.
     Effectue un reset automatique si nécessaire.
     
-    Returns:
-        {
-            'monthly': int (quota mensuel),
-            'used': int (utilisé ce mois),
-            'bonus': int (crédits packs),
-            'remaining': int (total restant = monthly - used + bonus),
-            'is_unlimited': bool,
-            'reset_at': str (ISO date),
-            'lifetime': int (total historique),
-        }
+    🎛️ BYPASS : Si Super Admin avec bypass activé, retourne un quota illimité.
     """
     try:
+        # 🎛️ VÉRIFIER LE BYPASS EN PREMIER
+        if should_skip_quota_consumption(user_id, 'ai_site'):
+            logger.info(f"🎛️ [GET-AI-SITE-QUOTA] Bypass actif pour user {user_id} - retour illimité")
+            return {
+                'monthly': -1,
+                'used': 0,
+                'bonus': 0,
+                'remaining': 999999,
+                'is_unlimited': True,
+                'reset_at': None,
+                'lifetime': 0,
+                'bypass_active': True,
+            }
+        
         subscription = _ensure_subscription_exists(user_id)
         if not subscription:
             return {
@@ -481,6 +620,7 @@ def get_ai_site_quota(user_id: int) -> Dict[str, Any]:
             'is_unlimited': is_unlimited,
             'reset_at': subscription.ai_site_generations_reset_at.isoformat() if subscription.ai_site_generations_reset_at else None,
             'lifetime': subscription.ai_site_generations_lifetime or 0,
+            'bypass_active': False,
         }
         
     except Exception as e:
@@ -495,8 +635,15 @@ def can_generate_ai_site(user_id: int) -> bool:
     """
     🆕 Vérifie si l'utilisateur peut générer un AI Site.
     Effectue un reset automatique si nécessaire.
+    
+    🎛️ BYPASS : Si Super Admin avec bypass activé, retourne True toujours.
     """
     try:
+        # 🎛️ VÉRIFIER LE BYPASS EN PREMIER
+        if should_skip_quota_consumption(user_id, 'ai_site'):
+            logger.info(f"🎛️ [CAN-GENERATE-AI-SITE] Bypass actif pour user {user_id} - autorisé")
+            return True
+        
         subscription = _ensure_subscription_exists(user_id)
         if not subscription:
             return False
@@ -538,8 +685,15 @@ def consume_ai_generation(user_id: int) -> bool:
     """
     🆕 Consomme 1 génération AI Site.
     Ordre : quota mensuel d'abord, puis bonus (packs).
+    
+    🎛️ BYPASS : Si Super Admin avec bypass activé, ne consomme rien.
     """
     try:
+        # 🎛️ VÉRIFIER LE BYPASS EN PREMIER
+        if should_skip_quota_consumption(user_id, 'ai_site'):
+            logger.info(f"🎛️ [CONSUME-AI-SITE] Bypass actif pour user {user_id} - PAS de consommation")
+            return True
+        
         subscription = _ensure_subscription_exists(user_id)
         if not subscription:
             return False
@@ -597,8 +751,24 @@ def get_cv_analysis_quota(user_id: int) -> Dict[str, Any]:
     """
     🆕 Récupère les quotas CV Analysis de l'utilisateur.
     Effectue un reset automatique si nécessaire.
+    
+    🎛️ BYPASS : Si Super Admin avec bypass activé, retourne un quota illimité.
     """
     try:
+        # 🎛️ VÉRIFIER LE BYPASS EN PREMIER
+        if should_skip_quota_consumption(user_id, 'cv_analysis'):
+            logger.info(f"🎛️ [GET-CV-QUOTA] Bypass actif pour user {user_id} - retour illimité")
+            return {
+                'monthly': -1,
+                'used': 0,
+                'bonus': 0,
+                'remaining': 999999,
+                'is_unlimited': True,
+                'reset_at': None,
+                'lifetime': 0,
+                'bypass_active': True,
+            }
+        
         subscription = _ensure_subscription_exists(user_id)
         if not subscription:
             return {
@@ -628,6 +798,7 @@ def get_cv_analysis_quota(user_id: int) -> Dict[str, Any]:
             'is_unlimited': is_unlimited,
             'reset_at': subscription.cv_analysis_reset_at.isoformat() if subscription.cv_analysis_reset_at else None,
             'lifetime': subscription.cv_analysis_lifetime or 0,
+            'bypass_active': False,
         }
         
     except Exception as e:
@@ -641,8 +812,15 @@ def get_cv_analysis_quota(user_id: int) -> Dict[str, Any]:
 def can_analyze_cv(user_id: int) -> bool:
     """
     🆕 Vérifie si l'utilisateur peut analyser un CV.
+    
+    🎛️ BYPASS : Si Super Admin avec bypass activé, retourne True toujours.
     """
     try:
+        # 🎛️ VÉRIFIER LE BYPASS EN PREMIER
+        if should_skip_quota_consumption(user_id, 'cv_analysis'):
+            logger.info(f"🎛️ [CAN-ANALYZE-CV] Bypass actif pour user {user_id} - autorisé")
+            return True
+        
         subscription = _ensure_subscription_exists(user_id)
         if not subscription:
             return False
@@ -678,8 +856,15 @@ def consume_cv_analysis(user_id: int) -> bool:
     """
     🆕 Consomme 1 analyse CV.
     Ordre : quota mensuel d'abord, puis bonus (packs).
+    
+    🎛️ BYPASS : Si Super Admin avec bypass activé, ne consomme rien.
     """
     try:
+        # 🎛️ VÉRIFIER LE BYPASS EN PREMIER
+        if should_skip_quota_consumption(user_id, 'cv_analysis'):
+            logger.info(f"🎛️ [CONSUME-CV] Bypass actif pour user {user_id} - PAS de consommation")
+            return True
+        
         subscription = _ensure_subscription_exists(user_id)
         if not subscription:
             return False
@@ -912,15 +1097,6 @@ def create_credit_pack_checkout(
     """
     🆕 Crée une session Stripe Checkout pour acheter un pack de crédits.
     Mode 'payment' (pas 'subscription') car c'est un one-shot.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        pack_type: Type de pack (ex: 'ai_site_5', 'cv_analysis_20')
-        success_url: URL de redirection après succès
-        cancel_url: URL de redirection après annulation
-    
-    Returns:
-        Dict avec session_id et url, ou None en cas d'erreur
     """
     try:
         stripe_client = init_stripe()
@@ -953,7 +1129,7 @@ def create_credit_pack_checkout(
                 },
                 'quantity': 1,
             }],
-            mode='payment',  # one-shot, pas d'abonnement
+            mode='payment',
             success_url=success_url,
             cancel_url=cancel_url,
             metadata={
@@ -961,7 +1137,7 @@ def create_credit_pack_checkout(
                 'pack_type': pack_type,
                 'pack_category': pack['category'],
                 'credits': pack['credits'],
-                'type': 'credit_pack',  # pour distinguer dans le webhook
+                'type': 'credit_pack',
             }
         )
         
@@ -985,16 +1161,6 @@ def add_credit_pack_to_user(
 ) -> bool:
     """
     🆕 Ajoute les crédits d'un pack à l'utilisateur après paiement réussi.
-    Crée un enregistrement CreditPack ET incrémente le bonus correspondant.
-    
-    Args:
-        user_id: ID de l'utilisateur
-        pack_type: Type de pack (ex: 'ai_site_5')
-        stripe_payment_intent_id: ID du PaymentIntent Stripe
-        amount_paid_cents: Montant payé en centimes
-    
-    Returns:
-        True si succès, False sinon
     """
     try:
         if pack_type not in PACKS_CATALOG:
@@ -1050,10 +1216,7 @@ def add_credit_pack_to_user(
 
 
 def get_packs_catalog() -> List[Dict[str, Any]]:
-    """
-    🆕 Retourne le catalogue des packs disponibles.
-    Utilisé par la page pricing.
-    """
+    """🆕 Retourne le catalogue des packs disponibles."""
     catalog = []
     for pack_type, pack in PACKS_CATALOG.items():
         catalog.append({
@@ -1101,7 +1264,7 @@ def get_billing_portal_url(user_id: int, return_url: str) -> Optional[str]:
 
 
 # ============================================================
-# GESTION DES ABONNEMENTS (MISE À JOUR AVEC QUOTAS)
+# GESTION DES ABONNEMENTS
 # ============================================================
 
 def activate_subscription(
@@ -1111,10 +1274,7 @@ def activate_subscription(
     current_period_start: datetime,
     current_period_end: datetime
 ) -> bool:
-    """
-    Active un abonnement pour un utilisateur.
-    🆕 Applique aussi les quotas AI Site + CV Analysis + Features.
-    """
+    """Active un abonnement pour un utilisateur."""
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         
@@ -1133,7 +1293,6 @@ def activate_subscription(
         subscription.canceled_at = None
         subscription.api_calls_count = 0
         
-        # 🆕 Appliquer tous les quotas du plan
         _apply_plan_quotas(subscription, plan_type)
         
         subscription.updated_at = datetime.utcnow()
@@ -1150,10 +1309,7 @@ def activate_subscription(
 
 
 def renew_subscription_monthly(user_id: int) -> bool:
-    """
-    Renouvelle l'abonnement mensuel.
-    🆕 Reset aussi les quotas AI Site + CV Analysis du mois.
-    """
+    """Renouvelle l'abonnement mensuel."""
     try:
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         
@@ -1164,7 +1320,6 @@ def renew_subscription_monthly(user_id: int) -> bool:
         if subscription.plan_type == 'free_tier':
             return True
         
-        # Réapplique les quotas du plan (reset mensuel)
         _apply_plan_quotas(subscription, subscription.plan_type)
         
         subscription.plan_status = 'active'
@@ -1203,7 +1358,6 @@ def cancel_subscription(user_id: int) -> bool:
         subscription.canceled_at = datetime.utcnow()
         subscription.stripe_subscription_id = None
         
-        # 🆕 Reset aux quotas free
         _apply_plan_quotas(subscription, 'free_tier')
         
         subscription.updated_at = datetime.utcnow()
@@ -1255,14 +1409,12 @@ def get_subscription_info(user_id: int) -> Optional[Dict[str, Any]]:
         
         result = subscription.to_dict()
         
-        # Ajouter les infos VIP
         if subscription.plan_type.startswith('vip_'):
             result['is_vip'] = True
             result['vip_activated_at'] = subscription.vip_activated_at.isoformat() if subscription.vip_activated_at else None
         else:
             result['is_vip'] = False
         
-        # 🆕 Ajouter les quotas formatés
         result['ai_site_quota'] = get_ai_site_quota(user_id)
         result['cv_analysis_quota'] = get_cv_analysis_quota(user_id)
         
@@ -1292,6 +1444,11 @@ def get_user_credits(user_id: int) -> int:
 def has_access_to_forge(user_id: int) -> bool:
     """Vérifie si l'utilisateur a des crédits Forge."""
     try:
+        # 🎛️ VÉRIFIER LE BYPASS EN PREMIER
+        if should_skip_quota_consumption(user_id, 'forge'):
+            logger.info(f"🎛️ [HAS-ACCESS-FORGE] Bypass actif pour user {user_id} - autorisé")
+            return True
+        
         subscription = _ensure_subscription_exists(user_id)
         if not subscription:
             return False
@@ -1328,8 +1485,17 @@ def has_access_to_api(user_id: int) -> bool:
 
 
 def use_forge_credit(user_id: int) -> bool:
-    """Utilise un crédit Forge."""
+    """
+    Utilise un crédit Forge.
+    
+    🎛️ BYPASS : Si Super Admin avec bypass activé, ne consomme rien.
+    """
     try:
+        # 🎛️ VÉRIFIER LE BYPASS EN PREMIER
+        if should_skip_quota_consumption(user_id, 'forge'):
+            logger.info(f"🎛️ [USE-FORGE-CREDIT] Bypass actif pour user {user_id} - PAS de consommation")
+            return True
+        
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         
         if not subscription:
@@ -1359,6 +1525,10 @@ def use_forge_credit(user_id: int) -> bool:
 def increment_api_calls_count(user_id: int) -> bool:
     """Incrémente le compteur d'appels API."""
     try:
+        # 🎛️ VÉRIFIER LE BYPASS
+        if should_skip_quota_consumption(user_id, 'forge'):
+            return True
+        
         subscription = Subscription.query.filter_by(user_id=user_id).first()
         
         if not subscription:
@@ -1388,7 +1558,7 @@ def increment_api_calls_count(user_id: int) -> bool:
 
 
 # ============================================================
-# GESTION DES CODES VIP AVEC ASSIGNED_EMAIL
+# GESTION DES CODES VIP
 # ============================================================
 
 def generate_vip_code(prefix: str = "VIP", length: int = 12) -> str:
@@ -1406,9 +1576,7 @@ def create_vip_code(
     expires_days: int = 30,
     assigned_email: str = None
 ) -> Optional[Dict]:
-    """
-    Crée un nouveau code VIP (fonction admin).
-    """
+    """Crée un nouveau code VIP (fonction admin)."""
     try:
         code = generate_vip_code()
         expires_at = datetime.utcnow() + timedelta(days=expires_days) if expires_days else None
@@ -1439,10 +1607,7 @@ def create_vip_code(
 
 
 def verify_vip_code(code: str, user_email: str = None) -> Tuple[bool, Optional[Dict], str]:
-    """
-    Vérifie si un code VIP est valide.
-    Vérifie également si le code est assigné à l'utilisateur.
-    """
+    """Vérifie si un code VIP est valide."""
     try:
         code_upper = code.strip().upper()
         vip_code = VipCode.query.filter_by(code=code_upper).first()
@@ -1478,10 +1643,7 @@ def verify_vip_code(code: str, user_email: str = None) -> Tuple[bool, Optional[D
 
 
 def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool, str, Optional[Dict]]:
-    """
-    Active un plan VIP pour un utilisateur.
-    🆕 Applique aussi les quotas AI Site + CV Analysis.
-    """
+    """Active un plan VIP pour un utilisateur."""
     try:
         user = User.query.get(user_id)
         if not user:
@@ -1520,10 +1682,8 @@ def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool
         subscription.plan_status = 'active'
         subscription.vip_activated_at = datetime.utcnow()
         
-        # 🆕 Appliquer tous les quotas du plan VIP
         _apply_plan_quotas(subscription, selected_plan)
         
-        # Incrémenter le compteur d'utilisation du code
         vip_code.used_count += 1
         vip_code.last_used_at = datetime.utcnow()
         vip_code.last_used_by = user_id
@@ -1552,10 +1712,7 @@ def activate_vip_plan(user_id: int, code: str, selected_plan: str) -> Tuple[bool
 # ============================================================
 
 def handle_stripe_webhook(payload: bytes, sig_header: str, webhook_secret: str) -> Tuple[bool, str]:
-    """
-    Gère les webhooks Stripe.
-    🆕 Support des packs de crédits (checkout.session.completed avec type=credit_pack).
-    """
+    """Gère les webhooks Stripe."""
     try:
         stripe_client = init_stripe()
         if not stripe_client:
@@ -1577,14 +1734,10 @@ def handle_stripe_webhook(payload: bytes, sig_header: str, webhook_secret: str) 
         
         logger.info(f"📨 Webhook reçu: {event_type}")
         
-        # ============================================================
-        # CHECKOUT SESSION COMPLETED (abonnements OU packs)
-        # ============================================================
         if event_type == 'checkout.session.completed':
             metadata = event_data.get('metadata', {})
-            session_type = metadata.get('type', 'subscription')  # par défaut: subscription
+            session_type = metadata.get('type', 'subscription')
             
-            # 🆕 Cas 1 : Achat d'un pack de crédits
             if session_type == 'credit_pack':
                 user_id = int(metadata.get('user_id', 0))
                 pack_type = metadata.get('pack_type')
@@ -1604,9 +1757,8 @@ def handle_stripe_webhook(payload: bytes, sig_header: str, webhook_secret: str) 
                     else:
                         logger.error(f"❌ Échec ajout pack {pack_type}")
                 else:
-                    logger.error(f"❌ Métadonnées manquantes pour pack: user_id={user_id}, pack_type={pack_type}")
+                    logger.error(f"❌ Métadonnées manquantes pour pack")
             
-            # Cas 2 : Abonnement classique
             else:
                 user_id = int(metadata.get('user_id', 0))
                 plan_type = metadata.get('plan_type', 'solo_web')
@@ -1650,7 +1802,6 @@ def handle_stripe_webhook(payload: bytes, sig_header: str, webhook_secret: str) 
                 if db_subscription:
                     cancel_subscription(db_subscription.user_id)
         
-        # 🆕 Cas : Payment Intent réussi (fallback pour packs)
         elif event_type == 'payment_intent.succeeded':
             metadata = event_data.get('metadata', {})
             if metadata.get('type') == 'credit_pack':
@@ -1711,9 +1862,7 @@ def get_all_vip_codes() -> list:
 
 
 def get_vip_codes_by_email(email: str) -> list:
-    """
-    Récupère tous les codes VIP assignés à un email spécifique.
-    """
+    """Récupère tous les codes VIP assignés à un email spécifique."""
     try:
         email_lower = email.lower().strip()
         codes = VipCode.query.filter(
