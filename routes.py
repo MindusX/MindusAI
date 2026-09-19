@@ -26,6 +26,7 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTE ADMIN POUR CRÉATION AUTOMATIQUE DE JOBS
 🆕🆕🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTE POUR LA PAGE DES CANDIDATS (JOB APPLICANTS)
 🆕🆕🆕🆕🆕🆕🆕🆕🆕 PHASE 4: ROUTES HTML POUR L'AI SITE BUILDER + PRESETS
+🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕 NOUVEAU: RENDU DYNAMIQUE DES MINI-SITES IA SUR /jobs/<id>
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -36,6 +37,7 @@ import logging
 import secrets
 import requests
 import re
+import html as html_module
 from urllib.parse import urlencode
 
 from handlers import (
@@ -79,7 +81,7 @@ from settings_handlers import (
 )
 
 # Importer les modèles PostgreSQL
-from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken, ContactMessage, GenerationTask, UserProfile, UserSkill, UserExperience, UserEducation, UserRecommendation, UserConnection, JobOffer, JobApplication
+from models import db, User, ChatSession, ChatMessage, ForgeTask, UserPersonalToken, ContactMessage, GenerationTask, UserProfile, UserSkill, UserExperience, UserEducation, UserRecommendation, UserConnection, JobOffer, JobApplication, JobSiteTemplate
 
 # Importer les handlers de notifications
 from notification_handlers import (
@@ -434,6 +436,358 @@ def extract_test_name(code: str) -> str:
         if match:
             return match.group(1).lower().replace(' ', '_')
     return None
+
+
+# ============================================================
+# 🆕🆕🆕 FONCTION HELPER : RENDU DYNAMIQUE DES MINI-SITES IA
+# ============================================================
+
+def render_ai_site_html(template, job_offer, current_user_id, is_owner):
+    """
+    🆕 Rend le HTML complet d'un mini-site IA autonome.
+    
+    Args:
+        template: Instance JobSiteTemplate contenant generated_html et generated_css
+        job_offer: Instance JobOffer avec toutes les métadonnées
+        current_user_id: ID de l'utilisateur connecté (None si anonyme)
+        is_owner: True si l'utilisateur connecté est le propriétaire du job
+    
+    Returns:
+        str: Document HTML complet prêt à être servi
+    """
+    # ============================================================
+    # 1. EXTRACTION DES DONNÉES (AVEC FALLBACKS SÉCURISÉS)
+    # ============================================================
+    job_title = job_offer.title or "Job Opportunity"
+    company_name = job_offer.company_name or "Company"
+    job_description = job_offer.description or ""
+    
+    # Extraire les couleurs (priorité au generated_config si présent, sinon brand du job)
+    primary_color = "#4F46E5"  # Défaut
+    secondary_color = "#7C3AED"  # Défaut
+    
+    generated_config = template.generated_config if template.generated_config else {}
+    if isinstance(generated_config, dict):
+        primary_color = generated_config.get('primary_color') or primary_color
+        secondary_color = generated_config.get('secondary_color') or secondary_color
+    
+    if job_offer.brand_color:
+        primary_color = job_offer.brand_color
+    if job_offer.brand_secondary_color:
+        secondary_color = job_offer.brand_secondary_color
+    
+    # ============================================================
+    # 2. PRÉPARATION DES MÉTADONNÉES (ÉCHAPPÉES POUR XSS)
+    # ============================================================
+    safe_title = html_module.escape(job_title)
+    safe_company = html_module.escape(company_name)
+    
+    # Meta description : début de la description du job (200 chars max)
+    meta_description_raw = job_description[:200] if job_description else f"Job opportunity at {company_name}"
+    safe_meta_description = html_module.escape(meta_description_raw)
+    
+    # OpenGraph
+    og_title = f"{safe_title} at {safe_company}"
+    og_description = safe_meta_description
+    og_type = "website"
+    og_url = request.url if request else f"/jobs/{job_offer.id}"
+    og_image = html_module.escape(job_offer.company_logo_url) if job_offer.company_logo_url else ""
+    
+    # ============================================================
+    # 3. CONSTRUCTION DES META OG (CONDITIONNEL POUR L'IMAGE)
+    # ============================================================
+    og_image_tag = f'<meta property="og:image" content="{og_image}">' if og_image else ''
+    
+    # ============================================================
+    # 4. PRÉPARATION DU BADGE OWNER (CONDITIONNEL)
+    # ============================================================
+    owner_badge_html = ''
+    if is_owner:
+        owner_badge_html = f'''
+    <a href="/jobs/{job_offer.id}/ai-builder" style="
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #ffffff;
+        color: {primary_color};
+        padding: 10px 16px;
+        border-radius: 10px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+        text-decoration: none;
+        font-family: 'Inter', sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        z-index: 99999;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    " onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 20px rgba(0,0,0,0.2)';" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 4px 14px rgba(0,0,0,0.15)';">
+        ✏️ Éditer ce mini-site
+    </a>
+'''
+    
+    # ============================================================
+    # 5. SCRIPT JS D'INTERCEPTION DU FORMULAIRE DE CANDIDATURE
+    # ============================================================
+    # NOTE: On n'échappe PAS le job_id (c'est un int), ni les URLs (construites côté serveur)
+    form_script = f'''
+<script>
+(function() {{
+    'use strict';
+    
+    var JOB_ID = {job_offer.id};
+    var APPLY_URL = '/api/jobs/' + JOB_ID + '/apply';
+    var UPLOAD_URL_BASE = '/api/jobs/applications/';
+    
+    function findApplicationForm() {{
+        // Chercher un formulaire qui contient un input[type=file], input[name=name], ou un bouton submit-btn
+        var forms = document.querySelectorAll('form');
+        for (var i = 0; i < forms.length; i++) {{
+            var f = forms[i];
+            if (f.querySelector('input[type=file]') || 
+                f.querySelector('input[name=name]') || 
+                f.querySelector('input[name="name"]') ||
+                f.querySelector('.submit-btn') ||
+                f.querySelector('button[type=submit]')) {{
+                return f;
+            }}
+        }}
+        return null;
+    }}
+    
+    function showMessage(form, text, isError) {{
+        var existing = form.querySelector('.mf-form-message');
+        if (existing) existing.remove();
+        
+        var msg = document.createElement('div');
+        msg.className = 'mf-form-message';
+        msg.textContent = text;
+        msg.style.cssText = 
+            'margin-top: 14px; padding: 12px 16px; border-radius: 8px; font-family: Inter, sans-serif; ' +
+            'font-size: 14px; font-weight: 500; ' +
+            (isError 
+                ? 'background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;'
+                : 'background: #D1FAE5; color: #065F46; border: 1px solid #6EE7B7;');
+        form.appendChild(msg);
+    }}
+    
+    function getFormValue(form, selectors) {{
+        for (var i = 0; i < selectors.length; i++) {{
+            var el = form.querySelector(selectors[i]);
+            if (el && el.value !== undefined && el.value !== null) {{
+                return el.value.trim();
+            }}
+        }}
+        return '';
+    }}
+    
+    function getCustomAnswers(form) {{
+        var answers = {{}};
+        var inputs = form.querySelectorAll('input[name^="custom_"], textarea[name^="custom_"], select[name^="custom_"]');
+        for (var i = 0; i < inputs.length; i++) {{
+            var inp = inputs[i];
+            var key = inp.name.replace(/^custom_/, '');
+            answers[key] = inp.value;
+        }}
+        return answers;
+    }}
+    
+    function initForm() {{
+        var form = findApplicationForm();
+        if (!form || form.dataset.mfBound === 'true') return;
+        form.dataset.mfBound = 'true';
+        
+        form.addEventListener('submit', function(e) {{
+            e.preventDefault();
+            
+            // Empêcher double soumission
+            var submitBtn = form.querySelector('.submit-btn, button[type=submit]');
+            if (submitBtn) {{
+                if (submitBtn.disabled) return;
+                submitBtn.disabled = true;
+                var originalText = submitBtn.textContent;
+                submitBtn.textContent = 'Envoi en cours...';
+            }}
+            
+            // Récupérer les valeurs
+            var name = getFormValue(form, ['input[name=name]', 'input[name="name"]', 'input[name=full_name]']);
+            var email = getFormValue(form, ['input[name=email]', 'input[name="email"]']);
+            var coverLetter = getFormValue(form, ['textarea[name=cover_letter]', 'textarea[name="cover_letter"]', 'textarea[name=coverLetter]', 'textarea[name=message]']);
+            var linkedin = getFormValue(form, ['input[name=linkedin]', 'input[name="linkedin"]']);
+            var github = getFormValue(form, ['input[name=github]', 'input[name="github"]']);
+            var portfolio = getFormValue(form, ['input[name=portfolio]', 'input[name="portfolio"]', 'input[name=website]']);
+            var customAnswers = getCustomAnswers(form);
+            
+            var payload = {{
+                cover_letter: coverLetter,
+                custom_answers: customAnswers
+            }};
+            
+            // Champs supplémentaires (utiles si l'API les accepte)
+            if (name) payload.name = name;
+            if (email) payload.email = email;
+            if (linkedin) payload.linkedin = linkedin;
+            if (github) payload.github = github;
+            if (portfolio) payload.portfolio = portfolio;
+            
+            // Collecter les fichiers
+            var fileInputs = form.querySelectorAll('input[type=file]');
+            var collectedFiles = [];
+            for (var i = 0; i < fileInputs.length; i++) {{
+                var fi = fileInputs[i];
+                if (fi.files && fi.files.length > 0) {{
+                    for (var j = 0; j < fi.files.length; j++) {{
+                        collectedFiles.push(fi.files[j]);
+                    }}
+                }}
+            }}
+            
+            // ÉTAPE 1 : POST /api/jobs/<id>/apply
+            fetch(APPLY_URL, {{
+                method: 'POST',
+                headers: {{ 'Content-Type': 'application/json' }},
+                credentials: 'same-origin',
+                body: JSON.stringify(payload)
+            }})
+            .then(function(resp) {{
+                return resp.json().then(function(data) {{
+                    return {{ status: resp.status, ok: resp.ok, data: data }};
+                }});
+            }})
+            .then(function(result) {{
+                if (!result.ok || !result.data || result.data.success === false) {{
+                    var errMsg = (result.data && (result.data.error || result.data.message)) || 'Erreur lors de l\\'envoi de la candidature.';
+                    throw new Error(errMsg);
+                }}
+                
+                var applicationId = result.data.application_id || (result.data.application && result.data.application.id) || result.data.id;
+                
+                // ÉTAPE 2 : Upload des fichiers si présents et si applicationId connu
+                if (collectedFiles.length > 0 && applicationId) {{
+                    var fd = new FormData();
+                    for (var k = 0; k < collectedFiles.length; k++) {{
+                        fd.append('files', collectedFiles[k]);
+                    }}
+                    
+                    return fetch(UPLOAD_URL_BASE + applicationId + '/upload-files', {{
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        body: fd
+                    }})
+                    .then(function(r) {{ return r.json().catch(function() {{ return {{}}; }}); }})
+                    .then(function(uploadData) {{
+                        return {{ applicationId: applicationId, upload: uploadData }};
+                    }});
+                }}
+                
+                return {{ applicationId: applicationId }};
+            }})
+            .then(function(finalResult) {{
+                showMessage(form, '✅ Votre candidature a bien été envoyée !', false);
+                if (submitBtn) {{
+                    submitBtn.textContent = 'Candidature envoyée ✓';
+                    submitBtn.disabled = true;
+                }}
+                // Reset seulement les champs non-fichiers et non-boutons
+                try {{
+                    form.reset();
+                }} catch (e) {{}}
+            }})
+            .catch(function(err) {{
+                console.error('[MF Apply] Error:', err);
+                showMessage(form, '❌ ' + (err && err.message ? err.message : 'Une erreur est survenue. Veuillez réessayer.'), true);
+                if (submitBtn) {{
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = originalText || 'Postuler';
+                }}
+            }});
+        }});
+    }}
+    
+    // Init au chargement + mutation observer pour les forms injectés dynamiquement
+    if (document.readyState === 'loading') {{
+        document.addEventListener('DOMContentLoaded', initForm);
+    }} else {{
+        initForm();
+    }}
+    
+    // Réessayer après un court délai (au cas où le HTML du mini-site injecte le form en JS)
+    setTimeout(initForm, 500);
+    setTimeout(initForm, 1500);
+}})();
+</script>
+'''
+    
+    # ============================================================
+    # 6. CONSTRUCTION DU DOCUMENT HTML COMPLET
+    # ============================================================
+    # NOTE IMPORTANTE:
+    # - generated_html N'EST PAS échappé (contenu de confiance généré côté serveur)
+    # - generated_css N'EST PAS échappé (contenu de confiance généré côté serveur)
+    # - Toutes les chaînes injectées via f-string dans les meta/title/og SONT échappées
+    
+    document = f'''<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{safe_title} at {safe_company}</title>
+    <meta name="description" content="{safe_meta_description}">
+    
+    <!-- OpenGraph -->
+    <meta property="og:title" content="{og_title}">
+    <meta property="og:description" content="{og_description}">
+    <meta property="og:type" content="{og_type}">
+    <meta property="og:url" content="{og_url}">
+    {og_image_tag}
+    
+    <!-- Twitter Card (bonus) -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{og_title}">
+    <meta name="twitter:description" content="{og_description}">
+    {f'<meta name="twitter:image" content="{og_image}">' if og_image else ''}
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- CSS du mini-site IA -->
+    <style>
+        :root {{
+            --mf-primary: {primary_color};
+            --mf-secondary: {secondary_color};
+        }}
+        
+        /* Reset minimal pour le mini-site autonome */
+        *, *::before, *::after {{
+            box-sizing: border-box;
+        }}
+        html, body {{
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }}
+        
+        /* CSS généré par l'IA (non échappé) */
+{template.generated_css or ''}
+    </style>
+</head>
+<body>
+    <!-- HTML généré par l'IA (non échappé) -->
+{template.generated_html or ''}
+    
+    <!-- Badge propriétaire (flottant) -->
+    {owner_badge_html}
+    
+    <!-- Script d'interception du formulaire de candidature -->
+    {form_script}
+</body>
+</html>'''
+    
+    return document
 
 
 def init_routes(app):
@@ -3381,25 +3735,112 @@ def init_routes(app):
     
     @app.route('/jobs/<int:job_id>')
     def job_detail_page(job_id):
-        """Page de détail d'une offre d'emploi."""
+        """
+        🆕🆕🆕 Page de détail d'une offre d'emploi.
+        
+        NOUVELLE LOGIQUE:
+        1. Si un mini-site IA est activé pour ce job, on sert le HTML autonome généré.
+        2. Sinon, on fallback sur le template statique classique "job_detail.html".
+        
+        L'incrémentation de views_count se fait dans tous les cas sauf si le visiteur
+        est le propriétaire du job.
+        """
         try:
-            user_id = session.get('user_id')
-            user_email = get_user_email_directly_from_baserow(app, user_id) if user_id else session.get('user_email')
+            # ============================================================
+            # 1. RÉCUPÉRATION DE L'OFFRE
+            # ============================================================
+            job_offer = JobOffer.query.get(job_id)
+            if not job_offer:
+                logger.warning(f"[JOB_DETAIL] Offre {job_id} introuvable")
+                return redirect(url_for('jobs_page'))
+            
+            # ============================================================
+            # 2. IDENTIFICATION DU VISITEUR
+            # ============================================================
+            current_user_id = session.get('user_id')
+            is_owner = (current_user_id is not None and current_user_id == job_offer.user_id)
+            
+            # ============================================================
+            # 3. VÉRIFICATION DU MINI-SITE IA
+            # ============================================================
+            ai_site_activated = (
+                job_offer.ai_site_enabled is True
+                and job_offer.ai_site_template_id is not None
+            )
+            
+            template = None
+            if ai_site_activated:
+                template = JobSiteTemplate.query.get(job_offer.ai_site_template_id)
+            
+            # ============================================================
+            # 4. VALIDATION DU TEMPLATE IA
+            # ============================================================
+            ai_site_valid = (
+                template is not None
+                and template.generation_status == 'completed'
+                and template.generated_html
+                and template.generated_html.strip() != ''
+            )
+            
+            # ============================================================
+            # 5. INCRÉMENTATION DE views_count (UNIQUEMENT SI VISITEUR != PROPRIÉTAIRE)
+            # ============================================================
+            if not is_owner:
+                try:
+                    job_offer.views_count = (job_offer.views_count or 0) + 1
+                    db.session.commit()
+                    logger.info(f"[JOB_DETAIL] views_count incrémenté pour job {job_id} (nouveau: {job_offer.views_count})")
+                except Exception as count_err:
+                    db.session.rollback()
+                    logger.warning(f"[JOB_DETAIL] Impossible d'incrémenter views_count: {count_err}")
+            
+            # ============================================================
+            # 6. BRANCHEMENT PRINCIPAL : MINI-SITE IA OU FALLBACK
+            # ============================================================
+            if ai_site_valid:
+                # ---------- RENDU MINI-SITE IA ----------
+                logger.info(f"[JOB_DETAIL] Rendition mini-site IA pour job {job_id} (template {template.id}, owner={is_owner})")
+                
+                try:
+                    html_content = render_ai_site_html(
+                        template=template,
+                        job_offer=job_offer,
+                        current_user_id=current_user_id,
+                        is_owner=is_owner
+                    )
+                    return Response(html_content, mimetype='text/html')
+                except Exception as render_err:
+                    logger.error(f"[JOB_DETAIL] Erreur rendu mini-site IA: {render_err}")
+                    import traceback
+                    traceback.print_exc()
+                    # On tombe volontairement dans le fallback ci-dessous
+            
+            # ---------- FALLBACK : TEMPLATE STATIQUE ----------
+            logger.info(f"[JOB_DETAIL] Fallback template statique pour job {job_id} (ai_enabled={job_offer.ai_site_enabled}, template_id={job_offer.ai_site_template_id})")
+            
+            user_email = None
+            if current_user_id:
+                try:
+                    user_email = get_user_email_directly_from_baserow(app, current_user_id)
+                except Exception:
+                    user_email = session.get('user_email')
             
             user_info = {
-                'id': user_id,
+                'id': current_user_id,
                 'email': user_email,
                 'name': session.get('user_name'),
                 'platform': session.get('user_platform'),
                 'avatar': session.get('user_avatar'),
                 'username': session.get('username'),
-                'is_admin': is_admin_user(user_id) if user_id else False
+                'is_admin': is_admin_user(current_user_id) if current_user_id else False
             }
             
             return render_template('job_detail.html', user=user_info, job_id=job_id)
             
         except Exception as e:
             logger.error(f"❌ Erreur dans job_detail_page: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return redirect(url_for('jobs_page'))
     
     @app.route('/jobs/create')
