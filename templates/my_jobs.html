@@ -7,44 +7,39 @@
     <title>Mindus Forge · My Jobs</title>
     <meta name="description" content="Manage your job offers on Mindus Forge">
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
         /* ============================================================
-           STYLES DE BASE (identiques au dashboard)
+           BASE — THÈME SOMBRE
         ============================================================ */
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #111111;
+            --bg-card-hover: #161616;
+            --bg-input: #161616;
+            --text-primary: #ededed;
+            --text-secondary: #a1a1a1;
+            --text-muted: #666666;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --accent: #2979FF;
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             font-family: 'Inter', sans-serif;
-            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+            background: var(--bg-dark);
             min-height: 100dvh;
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
+            color: var(--text-primary);
         }
 
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            opacity: 0.35; pointer-events: none; z-index: 0;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-        }
-
-        body::after {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            pointer-events: none; z-index: 0;
-            background-image: 
-                linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
-            background-size: 40px 40px;
-        }
-
-        .sidebar, main, .credit-popup, .modal-overlay {
+        .sidebar, main, .credit-popup {
             position: relative;
             z-index: 1;
         }
@@ -52,8 +47,8 @@
 
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
-        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
 
         .sidebar-transition {
             transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
@@ -65,14 +60,14 @@
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 0.6rem 0.75rem; border-radius: 0.75rem; cursor: pointer;
+            padding: 0.6rem 0.75rem; border-radius: 0; cursor: pointer;
             transition: all 0.2s; font-weight: 600; font-size: 0.8125rem;
-            color: #1f2937; user-select: none;
+            color: var(--text-primary); user-select: none;
         }
-        .hub-header:hover { background: #f3f4f6; }
+        .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
         .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
-        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #6b7280; }
-        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #9ca3af; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: var(--text-secondary); }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: var(--text-muted); }
         .hub-header .hub-chevron.open { transform: rotate(180deg); }
         .hub-body {
             max-height: 0; overflow: hidden;
@@ -82,104 +77,109 @@
         .hub-body .hub-link {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.45rem 0.75rem 0.45rem 2.5rem;
-            border-radius: 0.5rem; transition: all 0.15s;
-            color: #4b5563; text-decoration: none;
+            border-radius: 0; transition: all 0.15s;
+            color: var(--text-secondary); text-decoration: none;
             font-size: 0.8125rem; font-weight: 400;
         }
-        .hub-body .hub-link:hover { background: #f3f4f6; color: #0a66c2; }
-        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
-        .hub-body .hub-link.active-link { background: #f3f4f6; color: #0a66c2; font-weight: 500; }
+        .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: var(--text-muted); }
+        .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
 
         .sidebar-footer {
-            border-top: 1px solid #e5e7eb;
+            border-top: 1px solid var(--border-color);
             padding-top: 0.75rem; margin-top: 0.5rem;
         }
         .sidebar-footer .sidebar-link {
             display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.6rem 0.75rem; border-radius: 0.75rem;
-            transition: all 0.2s; color: #dc2626;
+            padding: 0.6rem 0.75rem; border-radius: 0;
+            transition: all 0.2s; color: #ef4444;
             text-decoration: none; font-weight: 500; font-size: 0.875rem;
         }
-        .sidebar-footer .sidebar-link:hover { background: #fef2f2; color: #b91c1c; }
+        .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
         .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
         .sidebar-user {
             display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.75rem; background: #f8fafc;
-            border-radius: 0.75rem; margin-bottom: 1rem; flex-shrink: 0;
+            padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
+            border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+            border: 1px solid var(--border-color);
         }
         .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
         .sidebar-user .placeholder-avatar {
             width: 40px; height: 40px; border-radius: 50%;
-            background: #d1d5db; display: flex; align-items: center;
+            background: #333; display: flex; align-items: center;
             justify-content: center; font-weight: 700;
-            font-size: 16px; color: #6b7280;
+            font-size: 16px; color: #aaa;
         }
         .sidebar-user .user-info { flex: 1; min-width: 0; }
         .sidebar-user .user-info .name {
-            font-weight: 600; font-size: 0.875rem; color: #111827;
+            font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .sidebar-user .user-info .email {
-            font-size: 0.75rem; color: #6b7280;
+            font-size: 0.75rem; color: var(--text-secondary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
         /* ============================================================
-           CREDIT POPUP + NAV ITEMS
+           CREDIT POPUP
         ============================================================ */
         .credit-popup {
             position: absolute;
             top: 60px; right: 80px;
-            background: white; border-radius: 20px;
-            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
+            background: var(--bg-card); border-radius: 0;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6);
             width: 280px; z-index: 200;
             opacity: 0; visibility: hidden;
             transition: opacity 0.2s ease, visibility 0.2s ease;
-            border: 1px solid rgba(0, 0, 0, 0.08);
         }
         .credit-popup.show { opacity: 1; visibility: visible; }
         .credit-popup-header {
             padding: 1rem;
-            background: linear-gradient(135deg, #1e293b, #0f172a);
-            border-radius: 20px 20px 0 0; color: white;
+            background: #0d0d0d;
+            border-bottom: 1px solid var(--border-color);
+            color: white;
         }
         .credit-amount-large { font-size: 2rem; font-weight: 800; }
         .credit-plan-badge {
-            display: inline-block; background: rgba(255, 255, 255, 0.2);
-            border-radius: 40px; padding: 0.2rem 0.7rem;
-            font-size: 0.7rem; margin-top: 0.5rem;
+            display: inline-block; background: rgba(255, 255, 255, 0.1);
+            padding: 0.2rem 0.7rem; font-size: 0.7rem; margin-top: 0.5rem;
+            border: 1px solid var(--border-color);
         }
         .upgrade-message {
-            background: #fef3c7; padding: 0.75rem; margin: 0.75rem;
-            border-radius: 12px; font-size: 0.75rem; color: #92400e;
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            padding: 0.75rem; margin: 0.75rem;
+            font-size: 0.75rem; color: #fbbf24;
         }
         .popup-action-btn {
             display: flex; align-items: center; gap: 0.75rem;
             width: 100%; padding: 0.75rem 1rem;
-            background: transparent; border: none; border-radius: 12px;
+            background: transparent; border: none;
             font-size: 0.875rem; font-weight: 500; cursor: pointer;
-            transition: background 0.2s; color: #1e293b; text-align: left;
+            transition: background 0.2s; color: var(--text-primary); text-align: left;
         }
-        .popup-action-btn:hover { background: #f1f5f9; }
-        .popup-divider { height: 1px; background: #e2e8f0; margin: 0.5rem 1rem; }
+        .popup-action-btn:hover { background: rgba(255, 255, 255, 0.05); }
+        .popup-divider { height: 1px; background: var(--border-color); margin: 0.5rem 1rem; }
 
         .credits-nav-item {
             display: flex; align-items: center; gap: 0.5rem;
-            background: rgba(0, 0, 0, 0.05);
-            padding: 0.5rem 1rem; border-radius: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border-color);
             cursor: pointer; transition: all 0.2s;
             margin-right: 0.5rem;
         }
         .credits-nav-item:hover {
-            background: rgba(0, 0, 0, 0.1);
+            background: rgba(255, 255, 255, 0.1);
             transform: translateY(-1px);
         }
-        .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: #1e293b; }
-        .credits-nav-label { font-size: 0.7rem; color: #64748b; }
+        .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+        .credits-nav-label { font-size: 0.7rem; color: var(--text-secondary); }
         .vip-dot {
             width: 8px; height: 8px; background: #f59e0b;
-            border-radius: 50%; display: inline-block; margin-left: 4px;
+            display: inline-block; margin-left: 4px;
         }
 
         /* ============================================================
@@ -189,8 +189,8 @@
             position: absolute; top: -5px; right: -5px;
             background: #ef4444; color: white;
             font-size: 0.6rem; font-weight: 600;
-            padding: 0.1rem 0.3rem; border-radius: 9999px;
-            border: 2px solid white;
+            padding: 0.1rem 0.3rem;
+            border: 2px solid var(--bg-dark);
             min-width: 18px; height: 18px;
             display: flex; align-items: center; justify-content: center;
             line-height: 1;
@@ -199,53 +199,31 @@
 
         .notif-bell-btn, .messages-btn {
             position: relative; padding: 0.5rem;
-            border-radius: 9999px; transition: all 0.2s;
+            transition: all 0.2s;
             background: transparent; border: none;
-            cursor: pointer; color: #4b5563;
+            cursor: pointer; color: var(--text-secondary);
         }
         .notif-bell-btn:hover, .messages-btn:hover {
-            background: rgba(0, 0, 0, 0.05); color: #1f2937;
+            background: rgba(255, 255, 255, 0.05); color: #ffffff;
         }
 
         /* ============================================================
-           🆕 AI QUOTA WIDGET (Phase 6)
+           AI QUOTA WIDGET
         ============================================================ */
         .ai-quota-widget {
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-            border-radius: 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
             padding: 1.5rem;
             color: white;
             position: relative;
             overflow: hidden;
             margin-bottom: 1.5rem;
         }
-        .ai-quota-widget::before {
-            content: "";
-            position: absolute;
-            top: -50%; right: -10%;
-            width: 300px; height: 300px;
-            background: radial-gradient(circle, rgba(59, 130, 246, 0.2), transparent 70%);
-            border-radius: 50%;
-            pointer-events: none;
-        }
-        .ai-quota-widget::after {
-            content: "";
-            position: absolute;
-            bottom: -40%; left: -5%;
-            width: 250px; height: 250px;
-            background: radial-gradient(circle, rgba(139, 92, 246, 0.15), transparent 70%);
-            border-radius: 50%;
-            pointer-events: none;
-        }
-        .ai-quota-widget > * { position: relative; z-index: 1; }
+        .ai-quota-widget:hover { border-color: var(--border-hover); }
 
         .quota-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 1.25rem;
-            flex-wrap: wrap;
-            gap: 12px;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 1.25rem; flex-wrap: wrap; gap: 12px;
         }
 
         .quota-grid {
@@ -255,90 +233,55 @@
         }
 
         .quota-item {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 0.75rem;
-            padding: 1rem;
-            transition: all 0.2s;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            padding: 1rem; transition: all 0.2s;
         }
-        .quota-item:hover {
-            background: rgba(255, 255, 255, 0.1);
-            transform: translateY(-2px);
-        }
-
+        .quota-item:hover { background: rgba(255, 255, 255, 0.06); transform: translateY(-2px); }
         .quota-item.critical {
-            background: rgba(239, 68, 68, 0.15);
+            background: rgba(239, 68, 68, 0.1);
             border-color: rgba(239, 68, 68, 0.3);
         }
-
         .quota-item.warning {
-            background: rgba(245, 158, 11, 0.15);
+            background: rgba(245, 158, 11, 0.1);
             border-color: rgba(245, 158, 11, 0.3);
         }
-
         .quota-label {
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: rgba(255, 255, 255, 0.6);
-            margin-bottom: 6px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.05em; color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
         }
         .quota-label svg { width: 12px; height: 12px; }
-
         .quota-value {
-            font-size: 1.75rem;
-            font-weight: 800;
-            color: white;
-            line-height: 1;
-            margin-bottom: 4px;
+            font-size: 1.75rem; font-weight: 800; color: white;
+            line-height: 1; margin-bottom: 4px;
         }
-
-        .quota-subtext {
-            font-size: 11px;
-            color: rgba(255, 255, 255, 0.5);
-        }
-
+        .quota-subtext { font-size: 11px; color: rgba(255, 255, 255, 0.4); }
         .quota-progress {
-            margin-top: 8px;
-            height: 4px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 2px;
-            overflow: hidden;
+            margin-top: 8px; height: 4px;
+            background: rgba(255, 255, 255, 0.1); overflow: hidden;
         }
         .quota-progress-fill {
-            height: 100%;
-            border-radius: 2px;
-            transition: width 0.4s ease;
+            height: 100%; transition: width 0.4s ease;
         }
 
         .btn-buy-credits {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 8px 16px;
-            background: white;
-            color: #0f172a;
-            border-radius: 999px;
-            font-weight: 700;
-            font-size: 13px;
-            text-decoration: none;
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; background: white; color: #0a0a0a;
+            font-weight: 700; font-size: 13px; text-decoration: none;
             transition: all 0.2s;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
         }
         .btn-buy-credits:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+            background: #e5e5e5;
         }
         .btn-buy-credits.urgent {
             background: linear-gradient(135deg, #ef4444, #dc2626);
             color: white;
             animation: pulse-glow 2s infinite;
         }
-
         @keyframes pulse-glow {
             0%, 100% { box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4); }
             50% { box-shadow: 0 4px 24px rgba(239, 68, 68, 0.7); }
@@ -348,28 +291,27 @@
            STAT CARDS
         ============================================================ */
         .stat-card {
-            background: rgba(255, 255, 255, 0.98);
-            backdrop-filter: blur(12px);
-            border-radius: 0.875rem;
+            background: var(--bg-card);
             padding: 1rem 1.25rem;
-            border: 1px solid rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border-color);
             transition: all 0.2s;
             text-align: center;
-            box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.06);
         }
         .stat-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.1);
+            border-color: var(--border-hover);
+            background: var(--bg-card-hover);
         }
         .stat-card .stat-number {
-            font-size: 1.75rem; font-weight: 700; color: #0a66c2;
+            font-size: 1.75rem; font-weight: 700; color: #ffffff;
         }
         .stat-card .stat-label {
-            font-size: 0.75rem; color: #6b7280; margin-top: 0.15rem;
+            font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.15rem;
         }
         .stat-card .stat-icon {
             display: inline-flex; padding: 0.4rem;
-            border-radius: 50%; background: #eef3f8;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
             margin-bottom: 0.3rem;
         }
 
@@ -377,208 +319,302 @@
            JOB CARDS
         ============================================================ */
         .job-card {
-            background: rgba(255, 255, 255, 0.98);
-            backdrop-filter: blur(12px);
-            border-radius: 0.875rem;
-            border: 1px solid rgba(0, 0, 0, 0.08);
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
             transition: all 0.2s ease;
             overflow: hidden;
             position: relative;
-            box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.06);
         }
         .job-card:hover {
-            border-color: rgba(0, 0, 0, 0.12);
-            box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.1);
+            border-color: var(--border-hover);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
             transform: translateY(-1px);
+            background: var(--bg-card-hover);
         }
-
         .job-card.has-branding::before {
             content: '';
             position: absolute;
             left: 0; top: 0; bottom: 0;
             width: 4px;
-            background: var(--job-brand, #0a66c2);
+            background: var(--job-brand, #2979FF);
         }
 
         .job-tag {
             display: inline-block;
-            padding: 2px 10px;
-            border-radius: 30px;
+            padding: 3px 11px;
             font-size: 11px;
             font-weight: 500;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
         }
-        .job-tag.premium { background:#fef3c7; color:#92400e; }
-        .job-tag.active { background:#e6f7e6; color:#0a7a0a; }
-        .job-tag.inactive { background:#fee2e2; color:#991b1b; }
-        .job-tag.expired { background:#fef3c7; color:#92400e; }
-        .job-tag.remote { background:#dbeafe; color:#1e40af; }
-        .job-tag.hybrid { background:#e6f7e6; color:#0a7a0a; }
-        .job-tag.onsite { background:#fee2e2; color:#991b1b; }
-        .job-tag.pending { background:#fef3c7; color:#92400e; }
-        .job-tag.validated { background:#dcfce7; color:#166534; }
-        .job-tag.rejected { background:#fee2e2; color:#991b1b; }
+        .job-tag.premium {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+        .job-tag.active {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .job-tag.inactive {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        .job-tag.expired {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+        .job-tag.remote {
+            background: rgba(59, 130, 246, 0.15);
+            color: #93c5fd;
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+        .job-tag.hybrid {
+            background: rgba(16, 185, 129, 0.15);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .job-tag.onsite {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        .job-tag.pending {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+        .job-tag.validated {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .job-tag.rejected {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
         .job-tag.minisite {
-            background:linear-gradient(135deg, #e0efff, #dbeafe);
-            color:#1e40af;
-            display:inline-flex;
-            align-items:center;
-            gap:3px;
+            background: linear-gradient(135deg, rgba(41, 121, 255, 0.2), rgba(139, 92, 246, 0.2));
+            color: #93c5fd;
+            border-color: rgba(41, 121, 255, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
         }
-        .job-tag.minisite svg { width:11px; height:11px; }
+        .job-tag.minisite svg { width: 11px; height: 11px; }
 
         .status-dot {
-            width:8px; height:8px; border-radius:50%;
-            display:inline-block; margin-right:4px;
+            width: 8px; height: 8px;
+            display: inline-block; margin-right: 5px;
+            vertical-align: middle;
         }
-        .status-dot.active { background:#22c55e; }
-        .status-dot.inactive { background:#ef4444; }
-        .status-dot.expired { background:#f59e0b; }
-        .status-dot.pending { background:#f59e0b; }
-        .status-dot.validated { background:#22c55e; }
-        .status-dot.rejected { background:#ef4444; }
+        .status-dot.active { background: #22c55e; }
+        .status-dot.inactive { background: #ef4444; }
+        .status-dot.expired { background: #f59e0b; }
+        .status-dot.pending { background: #f59e0b; }
+        .status-dot.validated { background: #22c55e; }
+        .status-dot.rejected { background: #ef4444; }
 
         .applications-badge {
-            display:inline-flex; align-items:center; gap:4px;
-            padding:2px 10px; border-radius:30px;
-            font-size:11px; font-weight:500;
-            background:#dbeafe; color:#1e40af;
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 11px;
+            font-size: 11px; font-weight: 500;
+            background: rgba(41, 121, 255, 0.15);
+            color: #93c5fd;
+            border: 1px solid rgba(41, 121, 255, 0.3);
             text-decoration: none;
             transition: all 0.2s;
         }
-        .applications-badge:hover { background:#bfdbfe; }
+        .applications-badge:hover {
+            background: rgba(41, 121, 255, 0.25);
+            color: #ffffff;
+        }
 
         .media-chips {
-            display:flex; flex-wrap:wrap; gap:6px;
-            margin-top:8px;
+            display: flex; flex-wrap: wrap; gap: 6px;
+            margin-top: 10px;
         }
         .media-chip {
-            display:inline-flex; align-items:center; gap:3px;
-            padding:3px 8px; border-radius:6px;
-            font-size:10px; font-weight:600;
-            background:#f3f4f6; color:#4b5563;
-            border:1px solid #e5e7eb;
+            display: inline-flex; align-items: center; gap: 3px;
+            padding: 3px 8px;
+            font-size: 10px; font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
         }
-        .media-chip svg { width:11px; height:11px; }
-        .media-chip.images { background:#fef3c7; color:#92400e; border-color:#fde68a; }
-        .media-chip.team { background:#dbeafe; color:#1e40af; border-color:#bfdbfe; }
-        .media-chip.video { background:#fee2e2; color:#991b1b; border-color:#fecaca; }
-        .media-chip.culture { background:#ede9fe; color:#5b21b6; border-color:#ddd6fe; }
-        .media-chip.faq { background:#dcfce7; color:#166534; border-color:#bbf7d0; }
+        .media-chip svg { width: 11px; height: 11px; }
+        .media-chip.images {
+            background: rgba(245, 158, 11, 0.12); color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+        .media-chip.team {
+            background: rgba(59, 130, 246, 0.12); color: #93c5fd;
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+        .media-chip.video {
+            background: rgba(239, 68, 68, 0.12); color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        .media-chip.culture {
+            background: rgba(139, 92, 246, 0.12); color: #c4b5fd;
+            border-color: rgba(139, 92, 246, 0.3);
+        }
+        .media-chip.faq {
+            background: rgba(16, 185, 129, 0.12); color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
 
         .btn-view-live {
-            display:inline-flex; align-items:center; gap:4px;
-            padding:6px 12px; border-radius:8px;
-            font-size:12px; font-weight:600;
-            background:linear-gradient(135deg, #0a66c2, #0550a0);
-            color:white;
-            text-decoration:none;
-            transition:all 0.2s;
-            box-shadow:0 2px 6px rgba(10,102,194,0.25);
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 6px 12px;
+            font-size: 12px; font-weight: 600;
+            background: #ffffff; color: #0a0a0a;
+            text-decoration: none;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
         }
         .btn-view-live:hover {
-            transform:translateY(-1px);
-            box-shadow:0 4px 12px rgba(10,102,194,0.35);
+            transform: translateY(-1px);
+            background: #e5e5e5;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
         }
-        .btn-view-live svg { width:13px; height:13px; }
+        .btn-view-live svg { width: 13px; height: 13px; }
 
         .btn-preview {
-            display:inline-flex; align-items:center; gap:4px;
-            padding:6px 12px; border-radius:8px;
-            font-size:12px; font-weight:600;
-            background:#f3f4f6; color:#4b5563;
-            border:1px solid #e5e7eb;
-            text-decoration:none;
-            transition:all 0.2s;
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 6px 12px;
+            font-size: 12px; font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            text-decoration: none;
+            transition: all 0.2s;
         }
         .btn-preview:hover {
-            background:#e5e7eb; color:#1f2937;
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border-color: var(--border-hover);
         }
-        .btn-preview svg { width:13px; height:13px; }
+        .btn-preview svg { width: 13px; height: 13px; }
 
         .btn-ai-builder {
-            display:inline-flex; align-items:center; gap:4px;
-            padding:6px 12px; border-radius:8px;
-            font-size:12px; font-weight:600;
-            background:linear-gradient(135deg, #8b5cf6, #6366f1);
-            color:white;
-            text-decoration:none;
-            transition:all 0.2s;
-            box-shadow:0 2px 6px rgba(139,92,246,0.25);
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 6px 12px;
+            font-size: 12px; font-weight: 600;
+            background: linear-gradient(135deg, #8b5cf6, #6366f1);
+            color: white;
+            text-decoration: none;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(139, 92, 246, 0.25);
         }
         .btn-ai-builder:hover {
-            transform:translateY(-1px);
-            box-shadow:0 4px 12px rgba(139,92,246,0.4);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
         }
-        .btn-ai-builder svg { width:13px; height:13px; }
+        .btn-ai-builder svg { width: 13px; height: 13px; }
 
-        /* Empty state help */
         .minisite-empty-help {
-            background:linear-gradient(135deg, #eff6ff, #dbeafe);
-            border:1px dashed #93c5fd;
-            border-radius:10px;
-            padding:10px 12px;
-            margin-top:10px;
-            font-size:11px;
-            color:#1e40af;
-            display:flex;
-            align-items:center;
-            gap:8px;
+            background: rgba(41, 121, 255, 0.08);
+            border: 1px dashed rgba(41, 121, 255, 0.3);
+            padding: 10px 12px; margin-top: 10px;
+            font-size: 11px; color: #93c5fd;
+            display: flex; align-items: center; gap: 8px;
         }
-        .minisite-empty-help svg { width:14px; height:14px; flex-shrink:0; }
+        .minisite-empty-help svg { width: 14px; height: 14px; flex-shrink: 0; }
 
-        /* Sort dropdown */
-        .sort-select {
-            background:white; border:1px solid #e5e7eb;
-            border-radius:8px; padding:6px 12px;
-            font-size:13px; font-weight:500;
-            color:#374151; cursor:pointer;
-            outline:none;
+        /* ============================================================
+           FILTER SELECTS
+        ============================================================ */
+        .dark-select {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.55rem 0.85rem;
+            font-size: 0.875rem;
+            outline: none;
+            transition: all 0.2s;
+            font-family: inherit;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a1a1a1' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            padding-right: 2.25rem;
+            cursor: pointer;
         }
-        .sort-select:focus {
-            border-color:#0a66c2;
-            box-shadow:0 0 0 3px rgba(10,102,194,0.1);
+        .dark-select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(41, 121, 255, 0.15);
+        }
+        .dark-select option { background: var(--bg-card); color: var(--text-primary); }
+
+        .dark-input {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.55rem 0.85rem 0.55rem 2.5rem;
+            font-size: 0.875rem;
+            outline: none;
+            transition: all 0.2s;
+            font-family: inherit;
+            width: 100%;
+        }
+        .dark-input::placeholder { color: #555; }
+        .dark-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(41, 121, 255, 0.15);
+            background: #1a1a1a;
         }
 
-        /* Bottom nav (mobile) */
+        /* ============================================================
+           BOTTOM NAV (mobile)
+        ============================================================ */
         .bottom-nav {
             position: fixed; bottom: 0; left: 0; right: 0;
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(10, 10, 10, 0.95);
             backdrop-filter: blur(10px);
-            border-top: 1px solid rgba(0, 0, 0, 0.06);
+            border-top: 1px solid var(--border-color);
             display: flex; justify-content: space-around;
             padding: 6px 0 env(safe-area-inset-bottom, 8px) 0;
             z-index: 40;
         }
         .bottom-nav a {
             display: flex; flex-direction: column; align-items: center; gap: 2px;
-            font-size: 10px; font-weight: 500; color: #6b7280;
-            text-decoration: none; padding: 4px 8px; border-radius: 8px;
+            font-size: 10px; font-weight: 500; color: var(--text-secondary);
+            text-decoration: none; padding: 4px 8px;
             transition: 0.2s; position: relative;
         }
-        .bottom-nav a.active { color: #0a66c2; }
+        .bottom-nav a.active { color: #ffffff; }
         .bottom-nav a i { width: 22px; height: 22px; }
         .bottom-nav .nav-badge {
             position: absolute; top: 0; right: -2px;
             background: #ef4444; color: white; font-size: 9px; font-weight: 600;
-            min-width: 16px; height: 16px; border-radius: 999px;
+            min-width: 16px; height: 16px;
             display: flex; align-items: center; justify-content: center;
-            padding: 0 4px; border: 2px solid white;
+            padding: 0 4px; border: 2px solid var(--bg-dark);
         }
         .bottom-nav .nav-badge.hidden { display: none; }
 
-        /* Toast */
+        /* ============================================================
+           TOAST
+        ============================================================ */
         .toast {
             position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
-            padding: 12px 24px; border-radius: 40px; color: white;
+            padding: 14px 26px; color: white;
             font-weight: 500; font-size: 14px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
             z-index: 999; max-width: 90%;
             animation: slideUp 0.25s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        .toast-success { background: #22c55e; }
-        .toast-error { background: #ef4444; }
-        .toast-info { background: #3b82f6; }
-        .toast-warning { background: #f59e0b; }
+        .toast-success { background: #16a34a; }
+        .toast-error { background: #dc2626; }
+        .toast-info { background: #2563eb; }
+        .toast-warning { background: #d97706; }
         @keyframes slideUp {
             from { opacity: 0; transform: translateX(-50%) translateY(12px); }
             to { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -595,25 +631,21 @@
 </head>
 <body class="h-dvh flex overflow-hidden">
 
-    <!-- ============================================================
-         OVERLAY MOBILE
-    ============================================================ -->
+    <!-- OVERLAY MOBILE -->
     <div id="sidebarOverlayMobile" onclick="closeSidebar()"
-         class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
+         class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
          style="display: none;"></div>
 
-    <!-- ============================================================
-         SIDEBAR (identique au dashboard)
-    ============================================================ -->
+    <!-- SIDEBAR -->
     <aside id="sidebar"
-        class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
+        class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
 
-        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-8 w-auto">
-                <span class="font-bold text-gray-900 text-xl">My Jobs</span>
+                <span class="font-bold text-white text-xl">My Jobs</span>
             </div>
-            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 lg:hidden">
+            <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
@@ -681,7 +713,7 @@
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
-                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
                 </div>
                 <div class="hub-body">
                     <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
@@ -727,25 +759,20 @@
         </div>
     </aside>
 
-    <!-- ============================================================
-         MAIN CONTENT
-    ============================================================ -->
+    <!-- MAIN CONTENT -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- ============================================================
-             TOP NAVBAR (identique au dashboard)
-        ============================================================ -->
-        <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
+        <!-- TOP NAVBAR -->
+        <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
                 <div class="flex items-center gap-2">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Toggle sidebar">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
                     <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
                 </div>
 
                 <div class="flex items-center space-x-2">
-                    <!-- CREDITS DISPLAY -->
                     <div class="credits-nav-item" id="credits-nav-trigger">
                         <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                         <div class="hidden sm:block">
@@ -755,18 +782,15 @@
                         <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                     </div>
 
-                    <!-- Search -->
-                    <button onclick="window.location.href='/jobs'" class="p-2 hover:bg-gray-100 rounded-full transition-colors" title="Browse jobs">
-                        <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
+                    <button onclick="window.location.href='/jobs'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="Browse jobs">
+                        <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
                     </button>
 
-                    <!-- Messages -->
                     <a href="/messages" class="messages-btn" title="Messages">
                         <i data-lucide="message-circle" class="w-5 h-5"></i>
                         <span id="nav-msg-badge" class="message-badge hidden">0</span>
                     </a>
 
-                    <!-- Notifications -->
                     <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
                         <i data-lucide="bell" class="w-5 h-5"></i>
                         <span id="notification-count" class="notification-badge hidden">0</span>
@@ -792,7 +816,7 @@
             <div class="p-3">
                 <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
                     <div class="flex items-start gap-2">
-                        <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
+                        <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
                         <div>
                             <strong>Upgrade for more features</strong><br>
                             <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
@@ -801,15 +825,15 @@
                 </div>
 
                 <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
-                    <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+                    <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
                     <span>Credits Management</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
-                    <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+                    <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
                     <span>View Pricing Plans</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
-                    <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+                    <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
                     <span>VIP Access</span>
                 </button>
                 <div class="popup-divider"></div>
@@ -820,35 +844,31 @@
             </div>
         </div>
 
-        <!-- ============================================================
-             SCROLLABLE CONTENT
-        ============================================================ -->
+        <!-- SCROLLABLE CONTENT -->
         <div class="flex-1 overflow-y-auto custom-scrollbar">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-8">
 
                 <!-- En-tête -->
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
                     <div>
-                        <h1 class="text-2xl font-bold text-gray-900">My Job Offers</h1>
-                        <p class="text-sm text-gray-600 mt-0.5">Manage all your job listings in one place</p>
+                        <h1 class="text-2xl font-bold text-white">My Job Offers</h1>
+                        <p class="text-sm text-gray-400 mt-1">Manage all your job listings in one place</p>
                     </div>
-                    <a href="/jobs/create" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-full transition inline-flex items-center gap-1.5">
+                    <a href="/jobs/create" class="bg-white hover:bg-gray-200 text-black text-sm font-semibold px-4 py-2 rounded-none transition inline-flex items-center gap-1.5">
                         <i data-lucide="plus" class="w-4 h-4"></i> Post a Job
                     </a>
                 </div>
 
-                <!-- ============================================================
-                     🆕 AI QUOTA WIDGET (Phase 6)
-                ============================================================ -->
+                <!-- AI QUOTA WIDGET -->
                 <div class="ai-quota-widget" id="aiQuotaWidget">
                     <div class="quota-header">
                         <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center border border-white/20">
+                            <div class="w-10 h-10 bg-white/5 border border-white/10 flex items-center justify-center">
                                 <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
                             </div>
                             <div>
                                 <h2 class="text-lg font-bold text-white">My AI Quotas</h2>
-                                <p class="text-xs text-white/60">Track your usage and buy more credits anytime</p>
+                                <p class="text-xs text-gray-500">Track your usage and buy more credits anytime</p>
                             </div>
                         </div>
                         <a href="/pricing#credit-packs" class="btn-buy-credits" id="buyCreditsBtn">
@@ -858,7 +878,6 @@
                     </div>
 
                     <div class="quota-grid" id="quotaGrid">
-                        <!-- Injected by JS -->
                         <div class="quota-item">
                             <div class="quota-label"><i data-lucide="loader"></i> Loading...</div>
                             <div class="quota-value">--</div>
@@ -874,67 +893,65 @@
                     </div>
                 </div>
 
-                <!-- ============================================================
-                     STATS
-                ============================================================ -->
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+                <!-- STATS -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
                     <div class="stat-card">
-                        <div class="stat-icon"><i data-lucide="briefcase" class="w-5 h-5 text-blue-600"></i></div>
+                        <div class="stat-icon"><i data-lucide="briefcase" class="w-5 h-5 text-blue-400"></i></div>
                         <div class="stat-number" id="statTotal">0</div>
                         <div class="stat-label">Total Jobs</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-icon"><i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i></div>
-                        <div class="stat-number text-green-600" id="statActive">0</div>
+                        <div class="stat-icon"><i data-lucide="check-circle" class="w-5 h-5 text-green-400"></i></div>
+                        <div class="stat-number text-green-400" id="statActive">0</div>
                         <div class="stat-label">Active</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-icon"><i data-lucide="users" class="w-5 h-5 text-blue-600"></i></div>
+                        <div class="stat-icon"><i data-lucide="users" class="w-5 h-5 text-blue-400"></i></div>
                         <div class="stat-number" id="statApplications">0</div>
                         <div class="stat-label">Applications</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-icon"><i data-lucide="crown" class="w-5 h-5 text-amber-500"></i></div>
-                        <div class="stat-number text-amber-600" id="statPremium">0</div>
+                        <div class="stat-icon"><i data-lucide="crown" class="w-5 h-5 text-amber-400"></i></div>
+                        <div class="stat-number text-amber-400" id="statPremium">0</div>
                         <div class="stat-label">Premium</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-icon"><i data-lucide="sparkles" class="w-5 h-5 text-purple-500"></i></div>
-                        <div class="stat-number text-purple-600" id="statMinisite">0</div>
+                        <div class="stat-icon"><i data-lucide="sparkles" class="w-5 h-5 text-purple-400"></i></div>
+                        <div class="stat-number text-purple-400" id="statMinisite">0</div>
                         <div class="stat-label">Mini-sites</div>
                     </div>
                 </div>
 
                 <!-- Filtres -->
-                <div class="bg-white/95 backdrop-blur-md rounded-xl border border-black/5 p-4 mb-5 shadow-sm">
+                <div class="bg-[#111111] border border-white/5 p-4 mb-6">
                     <div class="flex flex-wrap items-center gap-3">
                         <div class="flex-1 min-w-[180px]">
                             <div class="relative">
-                                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 z-10"></i>
                                 <input type="text" id="filterSearch" placeholder="Search jobs..."
-                                       class="w-full bg-gray-50 rounded-lg py-2 pl-9 pr-3 text-sm border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
+                                       class="dark-input" />
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <select id="filterStatus" class="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                            <select id="filterStatus" class="dark-select">
                                 <option value="">All Status</option>
                                 <option value="true">Active</option>
                                 <option value="false">Inactive</option>
                             </select>
-                            <select id="filterPremium" class="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                            <select id="filterPremium" class="dark-select">
                                 <option value="">All Types</option>
                                 <option value="true">Premium</option>
                                 <option value="false">Standard</option>
                             </select>
-                            <select id="filterMinisite" class="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                            <select id="filterMinisite" class="dark-select">
                                 <option value="">All Mini-sites</option>
                                 <option value="true">With Mini-site</option>
                                 <option value="false">No Mini-site</option>
                             </select>
-                            <button onclick="applyFilters()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
-                                <i data-lucide="filter" class="w-4 h-4 inline mr-1"></i> Filter
+                            <button onclick="applyFilters()" class="bg-white hover:bg-gray-200 text-black text-sm font-semibold px-4 py-2 rounded-none transition inline-flex items-center gap-1.5">
+                                <i data-lucide="filter" class="w-4 h-4"></i> Filter
                             </button>
-                            <button onclick="resetFilters()" class="text-gray-500 hover:text-gray-700 text-sm font-medium px-3 py-2 rounded-lg transition">
+                            <button onclick="resetFilters()" class="text-gray-400 hover:text-white text-sm font-medium px-3 py-2 rounded-none transition border border-white/10 hover:border-white/20">
                                 Reset
                             </button>
                         </div>
@@ -943,10 +960,10 @@
 
                 <!-- Résultats + Sort -->
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                    <span id="resultsCount" class="text-sm text-gray-500">Loading...</span>
+                    <span id="resultsCount" class="text-sm text-gray-400">Loading...</span>
                     <div class="flex items-center gap-2">
                         <span class="text-xs text-gray-500">Sort by:</span>
-                        <select id="sortBy" class="sort-select" onchange="applyFilters()">
+                        <select id="sortBy" class="dark-select" onchange="applyFilters()" style="font-size:0.8125rem; padding:0.5rem 2rem 0.5rem 0.75rem;">
                             <option value="newest">Newest first</option>
                             <option value="oldest">Oldest first</option>
                             <option value="applications">Most applications</option>
@@ -959,8 +976,8 @@
                 <!-- Liste des offres -->
                 <div id="jobList" class="space-y-3">
                     <div class="text-center py-12">
-                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gray-300 border-t-blue-600"></div>
-                        <p class="text-gray-500 mt-3">Loading your jobs...</p>
+                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-white/10 border-t-white"></div>
+                        <p class="text-gray-400 mt-3">Loading your jobs...</p>
                     </div>
                 </div>
 
@@ -970,9 +987,7 @@
             </div>
         </div>
 
-        <!-- ============================================================
-             BOTTOM NAVIGATION (mobile)
-        ============================================================ -->
+        <!-- BOTTOM NAVIGATION -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
             <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
             <a href="/search_profile"><i data-lucide="users"></i><span>Network</span></a>
@@ -985,9 +1000,7 @@
     <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] pointer-events-none"></div>
 
     <script>
-        // ============================================================
         // STATE
-        // ============================================================
         let currentUserId = null;
         let currentPage = 1;
         let totalPages = 1;
@@ -1004,9 +1017,7 @@
             cv_analysis: { remaining: 0, is_unlimited: false }
         };
 
-        // ============================================================
         // SIDEBAR
-        // ============================================================
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
@@ -1036,15 +1047,11 @@
             if (chevron) chevron.classList.toggle('open');
         }
 
-        // ============================================================
         // LUCIDE
-        // ============================================================
         function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
         function initLucide() { if (window.lucide) lucide.createIcons(); }
 
-        // ============================================================
         // TOAST
-        // ============================================================
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -1059,9 +1066,7 @@
             }, 4000);
         }
 
-        // ============================================================
         // UTILS
-        // ============================================================
         function escapeHtml(text) {
             if (!text) return '';
             const div = document.createElement('div');
@@ -1069,9 +1074,7 @@
             return div.innerHTML;
         }
 
-        // ============================================================
         // SIDEBAR USER
-        // ============================================================
         async function loadSidebarUser() {
             try {
                 const response = await fetch('/api/profile/me');
@@ -1101,23 +1104,17 @@
             }
         }
 
-        // ============================================================
-        // 🆕 LOAD AI QUOTAS (Phase 6)
-        // ============================================================
+        // AI QUOTAS
         async function loadQuotas() {
             try {
                 const response = await fetch('/payments/quota-status');
                 const data = await response.json();
-
                 if (data.success && data.quotas) {
                     quotas.forge = data.quotas.forge?.credits || 0;
                     quotas.ai_site = data.quotas.ai_site || { remaining: 0, is_unlimited: false, used: 0, total: 0, bonus: 0 };
                     quotas.cv_analysis = data.quotas.cv_analysis || { remaining: 0, is_unlimited: false, used: 0, total: 0, bonus: 0 };
-
                     renderQuotaWidget();
                     updateBuyButtonUrgency();
-                } else {
-                    console.error('Failed to load quotas:', data.error);
                 }
             } catch (error) {
                 console.error('Error loading quotas:', error);
@@ -1127,18 +1124,16 @@
         function renderQuotaWidget() {
             const grid = document.getElementById('quotaGrid');
 
-            // Forge credits
             const forgeCredits = quotas.forge;
             const forgeClass = forgeCredits <= 5 ? (forgeCredits === 0 ? 'critical' : 'warning') : '';
             const forgeHtml = `
                 <div class="quota-item ${forgeClass}">
                     <div class="quota-label"><i data-lucide="hammer"></i> Forge Credits</div>
                     <div class="quota-value">${forgeCredits}</div>
-                    <div class="quota-subtext">${forgeCredits === 0 ? 'No credits left' : `Available for code generation`}</div>
+                    <div class="quota-subtext">${forgeCredits === 0 ? 'No credits left' : 'Available for code generation'}</div>
                 </div>
             `;
 
-            // AI Site
             const aiSite = quotas.ai_site;
             let aiSiteValue, aiSiteSubtext, aiSiteClass = '', aiSiteProgress = '';
             if (aiSite.is_unlimited) {
@@ -1151,7 +1146,6 @@
                 aiSiteValue = remaining;
                 aiSiteSubtext = `${used} used / ${total} total`;
                 aiSiteClass = remaining === 0 ? 'critical' : (remaining <= 2 ? 'warning' : '');
-
                 const percent = total > 0 ? Math.min(100, (used / total) * 100) : 0;
                 aiSiteProgress = `
                     <div class="quota-progress">
@@ -1168,7 +1162,6 @@
                 </div>
             `;
 
-            // CV Analysis
             const cvAnalysis = quotas.cv_analysis;
             let cvValue, cvSubtext, cvClass = '', cvProgress = '';
             if (cvAnalysis.is_unlimited) {
@@ -1181,7 +1174,6 @@
                 cvValue = remaining;
                 cvSubtext = `${used} used / ${total} total`;
                 cvClass = remaining === 0 ? 'critical' : (remaining <= 2 ? 'warning' : '');
-
                 const percent = total > 0 ? Math.min(100, (used / total) * 100) : 0;
                 cvProgress = `
                     <div class="quota-progress">
@@ -1205,11 +1197,9 @@
         function updateBuyButtonUrgency() {
             const btn = document.getElementById('buyCreditsBtn');
             if (!btn) return;
-
             const aiCritical = !quotas.ai_site.is_unlimited && quotas.ai_site.remaining === 0;
             const cvCritical = !quotas.cv_analysis.is_unlimited && quotas.cv_analysis.remaining === 0;
             const forgeCritical = quotas.forge === 0;
-
             if (aiCritical || cvCritical || forgeCritical) {
                 btn.classList.add('urgent');
                 btn.querySelector('span').textContent = 'Buy Now';
@@ -1219,17 +1209,15 @@
             }
         }
 
-        // ============================================================
         // LOAD MY JOBS
-        // ============================================================
         async function loadMyJobs(page = 1) {
             const jobList = document.getElementById('jobList');
             const resultsCount = document.getElementById('resultsCount');
 
             jobList.innerHTML = `
                 <div class="text-center py-12">
-                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gray-300 border-t-blue-600"></div>
-                    <p class="text-gray-500 mt-3">Loading your jobs...</p>
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-white/10 border-t-white"></div>
+                    <p class="text-gray-400 mt-3">Loading your jobs...</p>
                 </div>
             `;
 
@@ -1244,10 +1232,10 @@
 
                 if (!data.success) {
                     jobList.innerHTML = `
-                        <div class="text-center py-16 bg-white/95 rounded-xl border border-black/5">
+                        <div class="text-center py-16 bg-[#111111] border border-white/5">
                             <i data-lucide="alert-circle" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
-                            <h3 class="text-lg font-medium text-gray-700">Error loading jobs</h3>
-                            <p class="text-gray-400 text-sm mt-1">${data.error || 'Please try again later'}</p>
+                            <h3 class="text-lg font-medium text-white">Error loading jobs</h3>
+                            <p class="text-gray-500 text-sm mt-1">${data.error || 'Please try again later'}</p>
                         </div>
                     `;
                     return;
@@ -1266,7 +1254,6 @@
                 );
                 const fullJobs = await Promise.all(fullJobPromises);
 
-                // Merge media info
                 const enrichedJobs = jobs.map((job, i) => {
                     const full = fullJobs[i];
                     if (full) {
@@ -1305,7 +1292,6 @@
                     return job;
                 });
 
-                // Client-side filter
                 if (filters.has_minisite !== null && filters.has_minisite !== '') {
                     const wantMinisite = filters.has_minisite === true || filters.has_minisite === 'true';
                     jobs = enrichedJobs.filter(j => wantMinisite ? j._minisiteScore > 0 : j._minisiteScore === 0);
@@ -1315,7 +1301,6 @@
                     resultsCount.textContent = `${data.pagination?.total || 0} job(s) found`;
                 }
 
-                // Sort
                 if (filters.sort_by === 'oldest') {
                     jobs.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
                 } else if (filters.sort_by === 'applications') {
@@ -1328,11 +1313,11 @@
 
                 if (jobs.length === 0) {
                     jobList.innerHTML = `
-                        <div class="text-center py-16 bg-white/95 rounded-xl border border-black/5">
-                            <i data-lucide="briefcase" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i>
-                            <h3 class="text-lg font-medium text-gray-700">No job offers found</h3>
-                            <p class="text-gray-400 text-sm mt-1">${filters.q || filters.is_active !== null || filters.has_minisite !== null ? 'Try adjusting your filters' : "You haven't posted any jobs yet."}</p>
-                            <a href="/jobs/create" class="mt-4 inline-block bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-full transition">Post Your First Job</a>
+                        <div class="text-center py-16 bg-[#111111] border border-white/5">
+                            <i data-lucide="briefcase" class="w-12 h-12 text-gray-600 mx-auto mb-3"></i>
+                            <h3 class="text-lg font-medium text-white">No job offers found</h3>
+                            <p class="text-gray-500 text-sm mt-1">${filters.q || filters.is_active !== null || filters.has_minisite !== null ? 'Try adjusting your filters' : "You haven't posted any jobs yet."}</p>
+                            <a href="/jobs/create" class="mt-4 inline-block bg-white hover:bg-gray-200 text-black font-semibold px-6 py-2 rounded-none transition">Post Your First Job</a>
                         </div>
                     `;
                 } else {
@@ -1345,23 +1330,20 @@
             } catch (error) {
                 console.error('Error loading my jobs:', error);
                 jobList.innerHTML = `
-                    <div class="text-center py-16 bg-white/95 rounded-xl border border-black/5">
+                    <div class="text-center py-16 bg-[#111111] border border-white/5">
                         <i data-lucide="wifi-off" class="w-12 h-12 text-red-400 mx-auto mb-3"></i>
-                        <h3 class="text-lg font-medium text-gray-700">Network error</h3>
-                        <p class="text-gray-400 text-sm mt-1">Please check your connection and try again</p>
-                        <button onclick="loadMyJobs(${currentPage})" class="mt-4 text-blue-600 hover:text-blue-700 text-sm font-medium">Retry</button>
+                        <h3 class="text-lg font-medium text-white">Network error</h3>
+                        <p class="text-gray-500 text-sm mt-1">Please check your connection and try again</p>
+                        <button onclick="loadMyJobs(${currentPage})" class="mt-4 text-blue-400 hover:text-blue-300 text-sm font-medium">Retry</button>
                     </div>
                 `;
             }
         }
 
-        // ============================================================
         // RENDER JOB CARD
-        // ============================================================
         function renderJobCard(job) {
             const isExpired = job.is_expired || false;
             const isActive = job.is_active && !isExpired;
-
             const statusClass = isActive ? 'active' : (isExpired ? 'expired' : 'inactive');
             const statusText = isActive ? 'Active' : (isExpired ? 'Expired' : 'Inactive');
             const statusDotClass = isActive ? 'active' : (isExpired ? 'expired' : 'inactive');
@@ -1380,7 +1362,7 @@
 
             const hasMinisite = job._minisiteScore > 0;
             const hasAiSite = job._hasAiSite;
-            const brandColor = job.brand_color || '#0a66c2';
+            const brandColor = job.brand_color || '#2979FF';
 
             const chips = [];
             if (job._galleryCount > 0) chips.push(`<span class="media-chip images"><i data-lucide="image"></i> ${job._galleryCount} img</span>`);
@@ -1399,7 +1381,7 @@
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div class="flex-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <h3 class="font-semibold text-gray-900">${escapeHtml(job.title)}</h3>
+                                    <h3 class="font-semibold text-white">${escapeHtml(job.title)}</h3>
                                     ${job.is_premium ? '<span class="job-tag premium">⭐ Premium</span>' : ''}
                                     ${hasAiSite ? `
                                         <span class="job-tag minisite" title="AI Site is active">
@@ -1417,13 +1399,13 @@
                                         ${adminStatusText}
                                     </span>
                                 </div>
-                                <p class="text-gray-600 text-sm">${escapeHtml(job.company_name)}</p>
-                                <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                                <p class="text-gray-400 text-sm mt-1">${escapeHtml(job.company_name)}</p>
+                                <div class="flex flex-wrap items-center gap-2 mt-2">
                                     <span class="job-tag ${workModelClass}">${job.work_model}</span>
                                     <span class="job-tag">📍 ${escapeHtml(job.location)}</span>
                                     <span class="job-tag">📅 ${job.created_at ? new Date(job.created_at).toLocaleDateString() : 'Recently'}</span>
                                 </div>
-                                <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-gray-500">
+                                <div class="flex flex-wrap items-center gap-3 mt-3 text-xs text-gray-500">
                                     <span><i data-lucide="users" class="w-3.5 h-3.5 inline mr-1"></i>${applicationsCount} application${applicationsCount > 1 ? 's' : ''}</span>
                                     <span><i data-lucide="eye" class="w-3.5 h-3.5 inline mr-1"></i>${job.views_count || 0} views</span>
                                 </div>
@@ -1435,7 +1417,7 @@
                                 ${!hasAiSite && !hasMinisite ? `
                                     <div class="minisite-empty-help">
                                         <i data-lucide="lightbulb"></i>
-                                        <span>Boost engagement with a mini-site! Generate one with AI in 30 seconds — <a href="/jobs/${job.id}/ai-builder" style="text-decoration:underline; font-weight:600;">Try AI Builder</a></span>
+                                        <span>Boost engagement with a mini-site! Generate one with AI in 30 seconds — <a href="/jobs/${job.id}/ai-builder" style="text-decoration:underline; font-weight:600; color:#93c5fd;">Try AI Builder</a></span>
                                     </div>
                                 ` : ''}
                             </div>
@@ -1466,9 +1448,7 @@
             `;
         }
 
-        // ============================================================
         // PAGINATION
-        // ============================================================
         function renderPagination() {
             const pagination = document.getElementById('pagination');
             if (totalPages <= 1) {
@@ -1478,37 +1458,35 @@
 
             let html = '';
             if (currentPage > 1) {
-                html += `<button onclick="loadMyJobs(${currentPage - 1})" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm">← Prev</button>`;
+                html += `<button onclick="loadMyJobs(${currentPage - 1})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">← Prev</button>`;
             }
 
             let startPage = Math.max(1, currentPage - 2);
             let endPage = Math.min(totalPages, currentPage + 2);
 
             if (startPage > 1) {
-                html += `<button onclick="loadMyJobs(1)" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm">1</button>`;
-                if (startPage > 2) html += `<span class="px-2 text-gray-400">...</span>`;
+                html += `<button onclick="loadMyJobs(1)" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">1</button>`;
+                if (startPage > 2) html += `<span class="px-2 text-gray-600">...</span>`;
             }
 
             for (let i = startPage; i <= endPage; i++) {
-                const active = i === currentPage ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-200 hover:bg-gray-50';
-                html += `<button onclick="loadMyJobs(${i})" class="px-3 py-1.5 rounded-lg border ${active} text-sm">${i}</button>`;
+                const active = i === currentPage ? 'bg-white text-black border-white font-semibold' : 'border-white/10 hover:bg-white/5 text-gray-300';
+                html += `<button onclick="loadMyJobs(${i})" class="px-3 py-1.5 border ${active} text-sm">${i}</button>`;
             }
 
             if (endPage < totalPages) {
-                if (endPage < totalPages - 1) html += `<span class="px-2 text-gray-400">...</span>`;
-                html += `<button onclick="loadMyJobs(${totalPages})" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm">${totalPages}</button>`;
+                if (endPage < totalPages - 1) html += `<span class="px-2 text-gray-600">...</span>`;
+                html += `<button onclick="loadMyJobs(${totalPages})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">${totalPages}</button>`;
             }
 
             if (currentPage < totalPages) {
-                html += `<button onclick="loadMyJobs(${currentPage + 1})" class="px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm">Next →</button>`;
+                html += `<button onclick="loadMyJobs(${currentPage + 1})" class="px-3 py-1.5 border border-white/10 hover:bg-white/5 text-sm text-gray-300">Next →</button>`;
             }
 
             pagination.innerHTML = html;
         }
 
-        // ============================================================
         // LOAD STATS
-        // ============================================================
         async function loadStats() {
             try {
                 const response = await fetch('/api/jobs/my-offers/stats');
@@ -1519,7 +1497,6 @@
                     document.getElementById('statApplications').textContent = data.stats.total_applications || 0;
                     document.getElementById('statPremium').textContent = data.stats.premium_offers || 0;
                 }
-
                 const minisiteBadges = document.querySelectorAll('.job-tag.minisite');
                 document.getElementById('statMinisite').textContent = minisiteBadges.length;
             } catch (error) {
@@ -1527,9 +1504,7 @@
             }
         }
 
-        // ============================================================
         // FILTERS
-        // ============================================================
         function applyFilters() {
             const search = document.getElementById('filterSearch').value.trim();
             const status = document.getElementById('filterStatus').value;
@@ -1563,32 +1538,7 @@
             loadMyJobs(1);
         }
 
-        // ============================================================
-        // TOGGLE STATUS
-        // ============================================================
-        async function toggleJobStatus(jobId, newStatus) {
-            try {
-                const response = await fetch(`/api/jobs/${jobId}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ is_active: newStatus })
-                });
-                const data = await response.json();
-                if (data.success) {
-                    showToast(newStatus ? '✅ Job activated' : '⏸️ Job deactivated', 'success');
-                    loadMyJobs(currentPage);
-                } else {
-                    showToast('Error: ' + (data.error || 'Failed to update status'), 'error');
-                }
-            } catch (error) {
-                console.error('Error toggling job status:', error);
-                showToast('Network error', 'error');
-            }
-        }
-
-        // ============================================================
         // BADGES + CREDITS
-        // ============================================================
         async function updateMessageBadge() {
             try {
                 const response = await fetch('/api/messages/unread-count');
@@ -1635,7 +1585,7 @@
                             if (navVipIndicator) navVipIndicator.style.display = 'inline-block';
                         } else {
                             popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
-                            popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
+                            popupPlanBadge.style.background = 'rgba(255,255,255,0.1)';
                             if (navVipIndicator) navVipIndicator.style.display = 'none';
                         }
                     }
@@ -1660,9 +1610,7 @@
             document.getElementById('credit-popup').classList.remove('show');
         }
 
-        // ============================================================
         // INIT
-        // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
             loadSidebarUser();
             loadQuotas();
@@ -1671,7 +1619,6 @@
             updateNotificationBadge();
             loadCredits();
 
-            // Credit popup
             document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
                 e.stopPropagation();
                 openCreditPopup();
