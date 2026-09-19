@@ -421,9 +421,6 @@
     font-weight: 600;
   }
 
-  /* ============================================================
-     FEATURE SECTION DIVIDER (dans la liste)
-  ============================================================ */
   .pricing-features .feature-group-title {
     padding: 12px 0 6px 0;
     font-family: 'Roboto Mono', monospace;
@@ -438,6 +435,261 @@
 
   .pricing-features .feature-group-title:first-child {
     padding-top: 0;
+  }
+
+  /* ============================================================
+     🆕 QUOTA TABLE (Phase 6)
+  ============================================================ */
+  .quota-table-wrapper {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    overflow-x: auto;
+  }
+
+  .quota-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 800px;
+    font-size: 13px;
+  }
+
+  .quota-table thead {
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .quota-table thead th {
+    padding: 16px 14px;
+    text-align: left;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #a1a1a1;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .quota-table tbody tr {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    transition: background 0.2s;
+  }
+
+  .quota-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .quota-table tbody tr:last-child { border-bottom: none; }
+
+  .quota-table tbody td {
+    padding: 14px;
+    color: #c0c0c0;
+    vertical-align: middle;
+  }
+
+  .quota-table tbody td:first-child {
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .quota-table .quota-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'Roboto Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .quota-table .quota-value.unlimited {
+    color: #10b981;
+  }
+
+  .quota-table .quota-value.empty {
+    color: #666;
+  }
+
+  .quota-table .quota-value.positive {
+    color: #ffffff;
+  }
+
+  .quota-plan-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .quota-pill-free { background: rgba(255,255,255,0.05); color: #a1a1a1; border: 1px solid rgba(255,255,255,0.08); }
+  .quota-pill-indie { background: rgba(59,130,246,0.1); color: #93c5fd; border: 1px solid rgba(59,130,246,0.2); }
+  .quota-pill-startup { background: rgba(139,92,246,0.1); color: #c4b5fd; border: 1px solid rgba(139,92,246,0.2); }
+  .quota-pill-scale { background: rgba(245,158,11,0.1); color: #fcd34d; border: 1px solid rgba(245,158,11,0.2); }
+  .quota-pill-enterprise { background: rgba(16,185,129,0.1); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.2); }
+  .quota-pill-vip { background: rgba(236,72,153,0.1); color: #f9a8d4; border: 1px solid rgba(236,72,153,0.2); }
+
+  /* ============================================================
+     🆕 CREDIT PACKS (Phase 6)
+  ============================================================ */
+  .pack-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 28px 24px;
+    transition: all 0.3s ease;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .pack-card:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-4px);
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.5);
+    background: var(--bg-card-hover);
+  }
+
+  .pack-card.highlight {
+    border: 2px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .pack-badge {
+    position: absolute;
+    top: -12px;
+    left: 24px;
+    background: #ffffff;
+    color: #000000;
+    padding: 4px 12px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .pack-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .pack-icon.ai-site {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(139,92,246,0.15));
+    color: #93c5fd;
+  }
+
+  .pack-icon.cv-analysis {
+    background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(245,158,11,0.15));
+    color: #6ee7b7;
+  }
+
+  .pack-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 4px;
+    letter-spacing: -0.5px;
+  }
+
+  .pack-credits {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+  }
+
+  .pack-credits strong {
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .pack-price {
+    font-size: 36px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: -1.5px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+  }
+
+  .pack-price-unit {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .pack-price-per-credit {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+    font-family: 'Roboto Mono', monospace;
+  }
+
+  .pack-features {
+    list-style: none;
+    margin-bottom: 24px;
+    flex: 1;
+  }
+
+  .pack-features li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 0;
+    font-size: 12px;
+    color: #c0c0c0;
+    line-height: 1.5;
+  }
+
+  .pack-features li i {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    margin-top: 3px;
+    color: #10b981;
+  }
+
+  .btn-buy-pack {
+    width: 100%;
+    padding: 12px;
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-buy-pack:hover {
+    background: #e5e5e5;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.15);
+  }
+
+  .btn-buy-pack:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
   }
 
   /* ============================================================
@@ -600,6 +852,37 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   /* ============================================================
+     🆕 PACK PURCHASE MODAL
+  ============================================================ */
+  .pack-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .pack-modal-overlay.show { display: flex; }
+
+  .pack-modal-content {
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    max-width: 480px;
+    width: 100%;
+    padding: 32px;
+    position: relative;
+    animation: modalSlideIn 0.3s ease-out;
+  }
+
+  @keyframes modalSlideIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ============================================================
      API HIGHLIGHT
   ============================================================ */
   .api-highlight {
@@ -621,10 +904,13 @@
     .pricing-price { font-size: 36px; }
     .legal-card { padding: 28px 24px; }
     .cta-card { padding: 40px 24px; }
+    .pack-modal-content { padding: 24px; }
+    .pack-price { font-size: 30px; }
   }
 
   @media (max-width: 480px) {
     .max-w-7xl { padding-left: 16px; padding-right: 16px; }
+    .pack-modal-content { padding: 20px; }
   }
   </style>
 </head>
@@ -848,13 +1134,13 @@
     </div>
   </section>
 
-  <!-- PRICING CARDS -->
+  <!-- ============================================================
+       PRICING CARDS
+  ============================================================ -->
   <section class="max-w-7xl mx-auto px-4 md:px-6 pb-16 md:pb-20">
     <div class="grid lg:grid-cols-4 md:grid-cols-2 grid-cols-1 gap-6">
       
-      <!-- ============================================================
-           PLAN INDIE
-      ============================================================ -->
+      <!-- PLAN INDIE -->
       <div class="pricing-card">
         <h3 class="pricing-plan-name">Indie</h3>
         <div class="pricing-price">
@@ -870,6 +1156,11 @@
           <li><i data-lucide="check"></i><span>7-day history</span></li>
           <li><i data-lucide="check"></i><span>Unlimited chat with AI</span></li>
           
+          <li class="feature-group-title">🆕 AI Site & CV</li>
+          <li><i data-lucide="check"></i><span><strong>5 AI Site generations</strong>/month</span></li>
+          <li><i data-lucide="check"></i><span><strong>5 CV analyses</strong>/month</span></li>
+          <li><i data-lucide="check"></i><span>Watermark removed</span></li>
+          
           <li class="feature-group-title">API Access</li>
           <li><i data-lucide="check"></i><span><strong>API access</strong> — Free tier (500 calls/day)</span></li>
           <li><i data-lucide="check"></i><span><strong>Chat API</strong> — Integrate AI into your systems</span></li>
@@ -884,9 +1175,7 @@
         </button>
       </div>
 
-      <!-- ============================================================
-           PLAN STARTUP (POPULAR)
-      ============================================================ -->
+      <!-- PLAN STARTUP (POPULAR) -->
       <div class="pricing-card popular">
         <div class="pricing-badge">
           <i data-lucide="crown" class="w-3 h-3"></i>
@@ -906,7 +1195,12 @@
           <li><i data-lucide="check"></i><span>5 active repositories</span></li>
           <li><i data-lucide="check"></i><span>30-day history</span></li>
           <li><i data-lucide="check"></i><span>Usage metrics</span></li>
-          <li><i data-lucide="check"></i><span>Unlimited chat with AI</span></li>
+          
+          <li class="feature-group-title">🆕 AI Site & CV</li>
+          <li><i data-lucide="check"></i><span><strong>20 AI Site generations</strong>/month</span></li>
+          <li><i data-lucide="check"></i><span><strong>50 CV analyses</strong>/month</span></li>
+          <li><i data-lucide="check"></i><span>Premium templates access</span></li>
+          <li><i data-lucide="check"></i><span>Watermark removed</span></li>
           
           <li class="feature-group-title">API Access</li>
           <li><i data-lucide="check"></i><span><strong>API access</strong> — 10,000 calls/day</span></li>
@@ -925,9 +1219,7 @@
         </button>
       </div>
 
-      <!-- ============================================================
-           PLAN SCALE
-      ============================================================ -->
+      <!-- PLAN SCALE -->
       <div class="pricing-card">
         <h3 class="pricing-plan-name">Scale</h3>
         <div class="pricing-price">
@@ -941,8 +1233,13 @@
           <li><i data-lucide="check"></i><span>Advanced resilience</span></li>
           <li><i data-lucide="check"></i><span>SSO</span></li>
           <li><i data-lucide="check"></i><span>90-day history</span></li>
-          <li><i data-lucide="check"></i><span>Custom code analysis</span></li>
-          <li><i data-lucide="check"></i><span>Team collaboration</span></li>
+          
+          <li class="feature-group-title">🆕 AI Site & CV</li>
+          <li><i data-lucide="check"></i><span><strong>50 AI Site generations</strong>/month</span></li>
+          <li><i data-lucide="check"></i><span><strong>200 CV analyses</strong>/month</span></li>
+          <li><i data-lucide="check"></i><span>Premium templates access</span></li>
+          <li><i data-lucide="check"></i><span>Custom domain allowed</span></li>
+          <li><i data-lucide="check"></i><span>Watermark removed</span></li>
           
           <li class="feature-group-title">API Access</li>
           <li><i data-lucide="check"></i><span><strong>Dedicated API</strong> — 50,000 calls/day</span></li>
@@ -962,9 +1259,7 @@
         </button>
       </div>
 
-      <!-- ============================================================
-           PLAN ENTERPRISE
-      ============================================================ -->
+      <!-- PLAN ENTERPRISE -->
       <div class="pricing-card">
         <h3 class="pricing-plan-name">Enterprise</h3>
         <div class="pricing-price" style="font-size: 36px;">
@@ -977,21 +1272,23 @@
           <li><i data-lucide="check"></i><span>On-premise deployment</span></li>
           <li><i data-lucide="check"></i><span>SSO & SAML</span></li>
           <li><i data-lucide="check"></i><span>24/7 dedicated support</span></li>
-          <li><i data-lucide="check"></i><span>Team training</span></li>
-          <li><i data-lucide="check"></i><span>Security audit</span></li>
-          <li><i data-lucide="check"></i><span>Custom integration</span></li>
+          
+          <li class="feature-group-title">🆕 AI Site & CV</li>
+          <li><i data-lucide="check"></i><span><strong>Unlimited AI Site</strong> generations</span></li>
+          <li><i data-lucide="check"></i><span><strong>Unlimited CV analyses</strong></span></li>
+          <li><i data-lucide="check"></i><span>Premium templates access</span></li>
+          <li><i data-lucide="check"></i><span>Custom domain allowed</span></li>
+          <li><i data-lucide="check"></i><span>Watermark removed</span></li>
           
           <li class="feature-group-title">API Access</li>
           <li><i data-lucide="check"></i><span><strong>Unlimited API calls</strong></span></li>
           <li><i data-lucide="check"></i><span><strong>Dedicated inference cluster</strong></span></li>
           <li><i data-lucide="check"></i><span><strong>Custom model fine-tuning</strong></span></li>
-          <li><i data-lucide="check"></i><span>Bring your own model (BYOM)</span></li>
           <li><i data-lucide="check"></i><span>Contractual SLA</span></li>
           
           <li class="feature-group-title">Talent & Jobs</li>
           <li><i data-lucide="check"></i><span><strong>Unlimited everything</strong></span></li>
           <li><i data-lucide="check"></i><span>Custom recruiter workflows</span></li>
-          <li><i data-lucide="check"></i><span>HRIS + ATS deep integration</span></li>
           <li><i data-lucide="check"></i><span>Dedicated account manager</span></li>
         </ul>
         <button onclick="contactSales()" class="btn-outline w-full py-3">
@@ -1005,6 +1302,323 @@
       <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 100px; padding: 12px 24px; display: inline-flex; align-items: center; font-size: 14px; color: #a0a0a0;">
         <i data-lucide="shield" class="w-4 h-4 mr-2 text-white"></i>
         Secure payment via Stripe · VAT applicable · Invoice provided
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       🆕 SECTION : QUOTAS AI SITE & CV ANALYSIS (Phase 6)
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="bar-chart-3"></i>
+        <span>AI_QUOTAS_COMPARISON</span>
+      </div>
+      <h2 class="section-heading">Compare <span class="text-gradient-modern">AI quotas</span></h2>
+      <p class="section-description">Every plan includes AI Site and CV Analysis quotas. Buy credit packs anytime to top up.</p>
+    </div>
+
+    <div class="quota-table-wrapper">
+      <table class="quota-table">
+        <thead>
+          <tr>
+            <th>Plan</th>
+            <th>Price</th>
+            <th>Forge Credits</th>
+            <th>🎨 AI Site Generations</th>
+            <th>📄 CV Analyses</th>
+            <th>Premium Templates</th>
+            <th>Watermark</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="quota-plan-pill quota-pill-free">Free</span></td>
+            <td>€0</td>
+            <td><span class="quota-value positive">10</span></td>
+            <td><span class="quota-value positive">0 + 1 bonus</span></td>
+            <td><span class="quota-value empty">0</span></td>
+            <td><span class="quota-value empty">—</span></td>
+            <td><span class="quota-value empty">ON</span></td>
+          </tr>
+          <tr>
+            <td><span class="quota-plan-pill quota-pill-indie">Indie</span></td>
+            <td>€29<span style="color:#666; font-size:11px;">/mo</span></td>
+            <td><span class="quota-value positive">100</span></td>
+            <td><span class="quota-value positive">5 / month</span></td>
+            <td><span class="quota-value positive">5 / month</span></td>
+            <td><span class="quota-value empty">—</span></td>
+            <td><span class="quota-value positive">OFF</span></td>
+          </tr>
+          <tr>
+            <td><span class="quota-plan-pill quota-pill-startup">Startup</span></td>
+            <td>€79<span style="color:#666; font-size:11px;">/mo</span></td>
+            <td><span class="quota-value positive">500</span></td>
+            <td><span class="quota-value positive">20 / month</span></td>
+            <td><span class="quota-value positive">50 / month</span></td>
+            <td><span class="quota-value positive">✓</span></td>
+            <td><span class="quota-value positive">OFF</span></td>
+          </tr>
+          <tr>
+            <td><span class="quota-plan-pill quota-pill-scale">Scale</span></td>
+            <td>€199<span style="color:#666; font-size:11px;">/mo</span></td>
+            <td><span class="quota-value positive">2,000</span></td>
+            <td><span class="quota-value positive">50 / month</span></td>
+            <td><span class="quota-value positive">200 / month</span></td>
+            <td><span class="quota-value positive">✓</span></td>
+            <td><span class="quota-value positive">OFF</span></td>
+          </tr>
+          <tr>
+            <td><span class="quota-plan-pill quota-pill-enterprise">Enterprise</span></td>
+            <td>Custom</td>
+            <td><span class="quota-value positive">10,000</span></td>
+            <td><span class="quota-value unlimited">∞ Unlimited</span></td>
+            <td><span class="quota-value unlimited">∞ Unlimited</span></td>
+            <td><span class="quota-value positive">✓</span></td>
+            <td><span class="quota-value positive">OFF</span></td>
+          </tr>
+          <tr>
+            <td><span class="quota-plan-pill quota-pill-vip">VIP Solo</span></td>
+            <td>Code</td>
+            <td><span class="quota-value positive">500</span></td>
+            <td><span class="quota-value positive">10 / month</span></td>
+            <td><span class="quota-value positive">10 / month</span></td>
+            <td><span class="quota-value empty">—</span></td>
+            <td><span class="quota-value positive">OFF</span></td>
+          </tr>
+          <tr>
+            <td><span class="quota-plan-pill quota-pill-vip">VIP Pro</span></td>
+            <td>Code</td>
+            <td><span class="quota-value positive">2,000</span></td>
+            <td><span class="quota-value positive">50 / month</span></td>
+            <td><span class="quota-value unlimited">∞ Unlimited</span></td>
+            <td><span class="quota-value positive">✓</span></td>
+            <td><span class="quota-value positive">OFF</span></td>
+          </tr>
+          <tr>
+            <td><span class="quota-plan-pill quota-pill-vip">VIP Enterprise</span></td>
+            <td>Code</td>
+            <td><span class="quota-value positive">10,000</span></td>
+            <td><span class="quota-value unlimited">∞ Unlimited</span></td>
+            <td><span class="quota-value unlimited">∞ Unlimited</span></td>
+            <td><span class="quota-value positive">✓</span></td>
+            <td><span class="quota-value positive">OFF</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="text-align: center; font-size: 13px; color: #888; margin-top: 20px;">
+      <i data-lucide="info" style="width:14px;height:14px;display:inline;vertical-align:middle;margin-right:4px;"></i>
+      Quotas reset on the 1st of every month. Unused monthly quotas do not carry over, but bonus credits from packs never expire.
+    </p>
+  </section>
+
+  <!-- ============================================================
+       🆕 SECTION : CREDIT PACKS (Phase 6)
+  ============================================================ -->
+  <section class="max-w-7xl mx-auto px-4 md:px-6 py-16 md:py-24">
+    <div class="section-header">
+      <div class="section-badge">
+        <i data-lucide="package"></i>
+        <span>CREDIT_PACKS</span>
+      </div>
+      <h2 class="section-heading">Top up <span class="text-gradient-modern">anytime</span></h2>
+      <p class="section-description">Need more AI Site or CV Analysis credits? Buy one-shot packs that never expire and stack on top of your monthly quota.</p>
+    </div>
+
+    <!-- AI Site Packs -->
+    <div style="margin-bottom: 40px;">
+      <h3 style="font-size: 20px; font-weight: 800; color: #ffffff; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; letter-spacing: -0.5px;">
+        <i data-lucide="palette" style="width:20px;height:20px;color:#93c5fd;"></i>
+        AI Site Generator Packs
+      </h3>
+      <p style="color: #888; font-size: 14px; margin-bottom: 24px;">Generate stunning mini-sites for your job offers. Packs stack with your monthly quota.</p>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        
+        <!-- Pack Découverte -->
+        <div class="pack-card">
+          <div class="pack-icon ai-site">
+            <i data-lucide="sparkles" style="width:24px;height:24px;"></i>
+          </div>
+          <h4 class="pack-name">Découverte</h4>
+          <p class="pack-credits"><strong>5</strong> AI Site generations</p>
+          <div class="pack-price">
+            <span class="pack-price-unit">€</span>9
+          </div>
+          <p class="pack-price-per-credit">€1.80 / generation</p>
+          <ul class="pack-features">
+            <li><i data-lucide="check"></i><span>5 mini-sites IA</span></li>
+            <li><i data-lucide="check"></i><span>All generation levels (Fast/Pro/Advanced)</span></li>
+            <li><i data-lucide="check"></i><span>Never expires</span></li>
+            <li><i data-lucide="check"></i><span>Instant activation</span></li>
+          </ul>
+          <button onclick="buyPack('ai_site_5')" class="btn-buy-pack">
+            <i data-lucide="shopping-cart" style="width:14px;height:14px;"></i>
+            Buy Pack
+          </button>
+        </div>
+
+        <!-- Pack Pro (POPULAIRE) -->
+        <div class="pack-card highlight">
+          <div class="pack-badge">
+            <i data-lucide="star" style="width:10px;height:10px;"></i>
+            POPULAIRE
+          </div>
+          <div class="pack-icon ai-site">
+            <i data-lucide="zap" style="width:24px;height:24px;"></i>
+          </div>
+          <h4 class="pack-name">Pro</h4>
+          <p class="pack-credits"><strong>20</strong> AI Site generations</p>
+          <div class="pack-price">
+            <span class="pack-price-unit">€</span>29
+          </div>
+          <p class="pack-price-per-credit">€1.45 / generation</p>
+          <ul class="pack-features">
+            <li><i data-lucide="check"></i><span>20 mini-sites IA</span></li>
+            <li><i data-lucide="check"></i><span>All generation levels</span></li>
+            <li><i data-lucide="check"></i><span>Never expires</span></li>
+            <li><i data-lucide="check"></i><span>Instant activation</span></li>
+            <li><i data-lucide="check"></i><span>Best value for teams</span></li>
+          </ul>
+          <button onclick="buyPack('ai_site_20')" class="btn-buy-pack">
+            <i data-lucide="shopping-cart" style="width:14px;height:14px;"></i>
+            Buy Pack
+          </button>
+        </div>
+
+        <!-- Pack Business -->
+        <div class="pack-card">
+          <div class="pack-badge" style="background:#10b981; color:#ffffff;">
+            <i data-lucide="crown" style="width:10px;height:10px;"></i>
+            MEILLEUR PRIX
+          </div>
+          <div class="pack-icon ai-site">
+            <i data-lucide="rocket" style="width:24px;height:24px;"></i>
+          </div>
+          <h4 class="pack-name">Business</h4>
+          <p class="pack-credits"><strong>50</strong> AI Site generations</p>
+          <div class="pack-price">
+            <span class="pack-price-unit">€</span>59
+          </div>
+          <p class="pack-price-per-credit">€1.18 / generation</p>
+          <ul class="pack-features">
+            <li><i data-lucide="check"></i><span>50 mini-sites IA</span></li>
+            <li><i data-lucide="check"></i><span>All generation levels</span></li>
+            <li><i data-lucide="check"></i><span>Never expires</span></li>
+            <li><i data-lucide="check"></i><span>Instant activation</span></li>
+            <li><i data-lucide="check"></i><span>Volume discount applied</span></li>
+          </ul>
+          <button onclick="buyPack('ai_site_50')" class="btn-buy-pack">
+            <i data-lucide="shopping-cart" style="width:14px;height:14px;"></i>
+            Buy Pack
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CV Analysis Packs -->
+    <div>
+      <h3 style="font-size: 20px; font-weight: 800; color: #ffffff; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; letter-spacing: -0.5px;">
+        <i data-lucide="file-search" style="width:20px;height:20px;color:#6ee7b7;"></i>
+        CV Analysis Packs
+      </h3>
+      <p style="color: #888; font-size: 14px; margin-bottom: 24px;">Analyze candidate CVs with AI. Get scores, matched skills, and hiring insights.</p>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        
+        <!-- Pack Recruteur -->
+        <div class="pack-card">
+          <div class="pack-icon cv-analysis">
+            <i data-lucide="user-check" style="width:24px;height:24px;"></i>
+          </div>
+          <h4 class="pack-name">Recruteur</h4>
+          <p class="pack-credits"><strong>20</strong> CV analyses</p>
+          <div class="pack-price">
+            <span class="pack-price-unit">€</span>19
+          </div>
+          <p class="pack-price-per-credit">€0.95 / analysis</p>
+          <ul class="pack-features">
+            <li><i data-lucide="check"></i><span>20 AI CV analyses</span></li>
+            <li><i data-lucide="check"></i><span>Match score (0-100)</span></li>
+            <li><i data-lucide="check"></i><span>Matched & missing skills</span></li>
+            <li><i data-lucide="check"></i><span>AI summary per candidate</span></li>
+            <li><i data-lucide="check"></i><span>Never expires</span></li>
+          </ul>
+          <button onclick="buyPack('cv_analysis_20')" class="btn-buy-pack">
+            <i data-lucide="shopping-cart" style="width:14px;height:14px;"></i>
+            Buy Pack
+          </button>
+        </div>
+
+        <!-- Pack Équipe (POPULAIRE) -->
+        <div class="pack-card highlight">
+          <div class="pack-badge">
+            <i data-lucide="star" style="width:10px;height:10px;"></i>
+            POPULAIRE
+          </div>
+          <div class="pack-icon cv-analysis">
+            <i data-lucide="users" style="width:24px;height:24px;"></i>
+          </div>
+          <h4 class="pack-name">Équipe</h4>
+          <p class="pack-credits"><strong>100</strong> CV analyses</p>
+          <div class="pack-price">
+            <span class="pack-price-unit">€</span>79
+          </div>
+          <p class="pack-price-per-credit">€0.79 / analysis</p>
+          <ul class="pack-features">
+            <li><i data-lucide="check"></i><span>100 AI CV analyses</span></li>
+            <li><i data-lucide="check"></i><span>Match score (0-100)</span></li>
+            <li><i data-lucide="check"></i><span>Matched & missing skills</span></li>
+            <li><i data-lucide="check"></i><span>AI summary per candidate</span></li>
+            <li><i data-lucide="check"></i><span>Bulk analysis friendly</span></li>
+            <li><i data-lucide="check"></i><span>Never expires</span></li>
+          </ul>
+          <button onclick="buyPack('cv_analysis_100')" class="btn-buy-pack">
+            <i data-lucide="shopping-cart" style="width:14px;height:14px;"></i>
+            Buy Pack
+          </button>
+        </div>
+
+        <!-- Pack Entreprise -->
+        <div class="pack-card">
+          <div class="pack-badge" style="background:#10b981; color:#ffffff;">
+            <i data-lucide="crown" style="width:10px;height:10px;"></i>
+            MEILLEUR PRIX
+          </div>
+          <div class="pack-icon cv-analysis">
+            <i data-lucide="building-2" style="width:24px;height:24px;"></i>
+          </div>
+          <h4 class="pack-name">Entreprise</h4>
+          <p class="pack-credits"><strong>500</strong> CV analyses</p>
+          <div class="pack-price">
+            <span class="pack-price-unit">€</span>299
+          </div>
+          <p class="pack-price-per-credit">€0.60 / analysis</p>
+          <ul class="pack-features">
+            <li><i data-lucide="check"></i><span>500 AI CV analyses</span></li>
+            <li><i data-lucide="check"></i><span>Match score (0-100)</span></li>
+            <li><i data-lucide="check"></i><span>Matched & missing skills</span></li>
+            <li><i data-lucide="check"></i><span>AI summary per candidate</span></li>
+            <li><i data-lucide="check"></i><span>Bulk analysis + export</span></li>
+            <li><i data-lucide="check"></i><span>Priority support</span></li>
+          </ul>
+          <button onclick="buyPack('cv_analysis_500')" class="btn-buy-pack">
+            <i data-lucide="shopping-cart" style="width:14px;height:14px;"></i>
+            Buy Pack
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 32px;">
+      <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 100px; padding: 12px 24px; display: inline-flex; align-items: center; font-size: 13px; color: #a0a0a0;">
+        <i data-lucide="shield" class="w-4 h-4 mr-2" style="color:#10b981;"></i>
+        Packs never expire · Credits stack with monthly quota · Instant activation after payment
       </div>
     </div>
   </section>
@@ -1062,7 +1676,6 @@
 
     </div>
 
-    <!-- Info banner -->
     <div style="background:#111;border:1px solid rgba(255,255,255,0.08);padding:20px;margin-top:24px;display:flex;align-items:flex-start;gap:12px;">
       <i data-lucide="info" class="w-5 h-5 text-white flex-shrink-0 mt-0.5"></i>
       <p style="color:#a0a0a0;font-size:14px;line-height:1.6;">
@@ -1096,6 +1709,14 @@
         <p>Yes, upgrades are instant (prorated). Downgrades take effect at the end of the cycle. You keep all your data and history.</p>
       </div>
       <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>How do AI Site quotas work?</span></h3>
+        <p>Each plan includes a monthly quota of AI Site generations (except Free which has 1 one-shot bonus). Quotas reset on the 1st of the month. Buy credit packs to add permanent extra credits that stack with your monthly quota.</p>
+      </div>
+      <div class="faq-card">
+        <h3><i data-lucide="circle-help"></i><span>What is a CV Analysis credit?</span></h3>
+        <p>1 credit = 1 CV analyzed with AI. You get a match score (0-100), matched skills, missing skills, and an AI-generated summary. Perfect for screening candidates efficiently. Packs never expire.</p>
+      </div>
+      <div class="faq-card">
         <h3><i data-lucide="circle-help"></i><span>What is the Chat API and how do I use it?</span></h3>
         <p>The Chat API lets you send conversation requests to our AI models and receive streamed responses. You can integrate it into your own apps, chatbots, IDEs, or any system. Available on every plan with different rate limits and models.</p>
       </div>
@@ -1113,7 +1734,7 @@
       </div>
       <div class="faq-card">
         <h3><i data-lucide="circle-help"></i><span>Is there a free trial?</span></h3>
-        <p>Yes, we offer 50 discovery generations with no commitment, no credit card required. Simply create an account.</p>
+        <p>Yes, we offer 10 discovery generations + 1 free AI Site generation with no commitment, no credit card required. Simply create an account.</p>
       </div>
       <div class="faq-card">
         <h3><i data-lucide="circle-help"></i><span>How does the Enterprise plan work?</span></h3>
@@ -1138,6 +1759,7 @@
       <p><strong>4. Warranty and SLA.</strong> Paid plans: 99.5% availability (excluding maintenance). Scale: 99.9% SLA. Enterprise: contractual SLA. AI may generate code that requires human review.</p>
       <p><strong>5. Intellectual property.</strong> You are the sole owner of the generated code. We claim no rights.</p>
       <p><strong>6. API usage.</strong> API rate limits and fair usage policies apply per plan. Abuse may result in throttling or suspension. You are responsible for securing your API keys.</p>
+      <p><strong>7. Credit packs.</strong> Credit packs are one-shot purchases. They never expire and stack with your monthly quota. Bonus credits are consumed AFTER your monthly quota is exhausted. Packs are non-refundable once used.</p>
       
       <div style="background: rgba(255,255,255,0.04); padding: 20px; border-left: 3px solid #ffffff; margin-top: 24px;">
         <p style="font-style: italic; color: #c0c0c0; margin-bottom: 6px;">"We believe in ethical pricing: you pay for the value you create, not for hot air. Forge with confidence."</p>
@@ -1255,6 +1877,55 @@
   </div>
 </footer>
 
+<!-- ============================================================
+     🆕 PACK PURCHASE MODAL (Phase 6)
+============================================================ -->
+<div id="packModal" class="pack-modal-overlay">
+  <div class="pack-modal-content" onclick="event.stopPropagation()">
+    <button onclick="closePackModal()" style="position:absolute;top:16px;right:16px;background:transparent;border:none;color:#888;cursor:pointer;padding:8px;border-radius:8px;">
+      <i data-lucide="x" style="width:20px;height:20px;"></i>
+    </button>
+    
+    <div style="margin-bottom:24px;">
+      <div class="section-badge" style="margin-bottom:16px;">
+        <i data-lucide="package"></i>
+        <span>CONFIRM_PURCHASE</span>
+      </div>
+      <h3 id="modalPackName" style="font-size:24px;font-weight:800;color:#ffffff;margin-bottom:6px;letter-spacing:-0.5px;">—</h3>
+      <p id="modalPackDescription" style="font-size:14px;color:#888;">—</p>
+    </div>
+
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);padding:20px;margin-bottom:24px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span style="font-size:13px;color:#888;">Credits</span>
+        <span id="modalPackCredits" style="font-size:16px;font-weight:700;color:#ffffff;">—</span>
+      </div>
+      <div style="height:1px;background:rgba(255,255,255,0.06);margin:12px 0;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:13px;color:#888;">Total</span>
+        <span id="modalPackPrice" style="font-size:24px;font-weight:800;color:#ffffff;letter-spacing:-1px;">—</span>
+      </div>
+    </div>
+
+    <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);padding:12px;margin-bottom:20px;display:flex;gap:10px;">
+      <i data-lucide="info" style="width:16px;height:16px;color:#6ee7b7;flex-shrink:0;margin-top:2px;"></i>
+      <p style="font-size:12px;color:#6ee7b7;line-height:1.5;margin:0;">
+        Credits will be added to your account immediately after payment. They never expire and stack with your monthly quota.
+      </p>
+    </div>
+
+    <div style="display:flex;gap:12px;">
+      <button onclick="closePackModal()" style="flex:1;padding:14px;background:transparent;border:1px solid rgba(255,255,255,0.15);color:#ffffff;font-weight:600;font-size:14px;cursor:pointer;transition:all 0.2s;">
+        Cancel
+      </button>
+      <button id="modalBuyBtn" onclick="confirmPackPurchase()" style="flex:1;padding:14px;background:#ffffff;border:none;color:#000000;font-weight:700;font-size:14px;cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;">
+        <i data-lucide="credit-card" style="width:16px;height:16px;"></i>
+        <span>Pay Now</span>
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
 // ============================================================
 // STRIPE
@@ -1264,6 +1935,61 @@ let stripe = null;
 let currentPlanType = 'free_tier';
 let isVip = false;
 let notifPanelOpen = false;
+let selectedPack = null;
+
+// ============================================================
+// 🆕 CATALOGUE DES PACKS (Phase 6)
+// ============================================================
+const PACKS_CATALOG = {
+  'ai_site_5': {
+    name: 'Pack Découverte',
+    description: '5 AI Site generations',
+    category: 'ai_site',
+    credits: 5,
+    price_eur: 9.00,
+    badge: null
+  },
+  'ai_site_20': {
+    name: 'Pack Pro',
+    description: '20 AI Site generations',
+    category: 'ai_site',
+    credits: 20,
+    price_eur: 29.00,
+    badge: 'POPULAIRE'
+  },
+  'ai_site_50': {
+    name: 'Pack Business',
+    description: '50 AI Site generations',
+    category: 'ai_site',
+    credits: 50,
+    price_eur: 59.00,
+    badge: 'MEILLEUR PRIX'
+  },
+  'cv_analysis_20': {
+    name: 'Pack Recruteur',
+    description: '20 CV analyses',
+    category: 'cv_analysis',
+    credits: 20,
+    price_eur: 19.00,
+    badge: null
+  },
+  'cv_analysis_100': {
+    name: 'Pack Équipe',
+    description: '100 CV analyses',
+    category: 'cv_analysis',
+    credits: 100,
+    price_eur: 79.00,
+    badge: 'POPULAIRE'
+  },
+  'cv_analysis_500': {
+    name: 'Pack Entreprise',
+    description: '500 CV analyses',
+    category: 'cv_analysis',
+    credits: 500,
+    price_eur: 299.00,
+    badge: 'MEILLEUR PRIX'
+  }
+};
 
 // ============================================================
 // ABSTRACT WOOD BRANCHES
@@ -1629,7 +2355,7 @@ document.getElementById('close-notif-panel-btn')?.addEventListener('click', clos
 document.getElementById('notif-overlay')?.addEventListener('click', closeNotifPanel);
 
 // ============================================================
-// STRIPE / CHECKOUT
+// STRIPE / CHECKOUT (Abonnements)
 // ============================================================
 function initStripe() {
   if (STRIPE_PUBLISHABLE_KEY && STRIPE_PUBLISHABLE_KEY !== 'pk_test_placeholder') {
@@ -1692,15 +2418,94 @@ async function initiateCheckout(planType) {
   }
 }
 
+// ============================================================
+// 🆕 ACHAT DE PACK DE CRÉDITS (Phase 6)
+// ============================================================
+function buyPack(packType) {
+  const pack = PACKS_CATALOG[packType];
+  if (!pack) {
+    showToast('Invalid pack type', 'error');
+    return;
+  }
+  selectedPack = packType;
+
+  // Update modal
+  document.getElementById('modalPackName').textContent = pack.name;
+  document.getElementById('modalPackDescription').textContent = pack.description;
+  document.getElementById('modalPackCredits').textContent = `${pack.credits} credit${pack.credits > 1 ? 's' : ''}`;
+  document.getElementById('modalPackPrice').textContent = `€${pack.price_eur.toFixed(2)}`;
+
+  // Show modal
+  document.getElementById('packModal').classList.add('show');
+  setTimeout(initLucide, 50);
+}
+
+function closePackModal() {
+  document.getElementById('packModal').classList.remove('show');
+  selectedPack = null;
+}
+
+async function confirmPackPurchase() {
+  if (!selectedPack) return;
+
+  const btn = document.getElementById('modalBuyBtn');
+  const originalHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<div class="loading-spinner"></div><span>Processing...</span>';
+
+  try {
+    // Check auth first
+    const sessionResponse = await axios.get('/api/session-status');
+    if (!sessionResponse.data.logged_in) {
+      sessionStorage.setItem('selected_pack', selectedPack);
+      sessionStorage.setItem('redirect_after_login', window.location.pathname);
+      window.location.href = '/connect';
+      return;
+    }
+
+    // Create checkout session
+    const response = await axios.post('/payments/buy-pack', {
+      pack_type: selectedPack
+    });
+
+    if (response.data.success && response.data.url) {
+      window.location.href = response.data.url;
+    } else {
+      throw new Error(response.data.error || 'Failed to create checkout session');
+    }
+  } catch (error) {
+    let errorMessage = 'Unable to process payment. Please try again later.';
+    if (error.response && error.response.data) errorMessage = error.response.data.error || errorMessage;
+    else if (error.message) errorMessage = error.message;
+    showToast(errorMessage, 'error');
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+    initLucide();
+  }
+}
+
+// Close modal on overlay click
+document.getElementById('packModal')?.addEventListener('click', function(e) {
+  if (e.target === this) closePackModal();
+});
+
 function contactSales() {
   window.location.href = 'mailto:sales@mindusforge.dev?subject=Enterprise%20Plan%20Inquiry';
 }
 
 function checkPendingPlan() {
+  // Check pending subscription
   const selectedPlan = sessionStorage.getItem('selected_plan');
   if (selectedPlan) {
     sessionStorage.removeItem('selected_plan');
     initiateCheckout(selectedPlan);
+    return;
+  }
+  // Check pending pack
+  const selectedPackStored = sessionStorage.getItem('selected_pack');
+  if (selectedPackStored) {
+    sessionStorage.removeItem('selected_pack');
+    buyPack(selectedPackStored);
   }
 }
 
@@ -1708,6 +2513,10 @@ function checkPaymentStatus() {
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('payment_canceled') === 'true') {
     showToast('Payment was canceled. You can try again anytime.', 'error');
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+  if (urlParams.get('pack_success') === 'true') {
+    showToast('🎉 Pack purchased successfully! Credits added to your account.', 'success');
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 }
