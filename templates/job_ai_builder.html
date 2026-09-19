@@ -7,38 +7,37 @@
     <title>AI Site Builder · Mindus Forge</title>
     <meta name="description" content="Generate your job offer mini-site with AI">
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
+        /* ============================================================
+           BASE — THÈME SOMBRE
+        ============================================================ */
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #111111;
+            --bg-card-hover: #161616;
+            --bg-input: #161616;
+            --text-primary: #ededed;
+            --text-secondary: #a1a1a1;
+            --text-muted: #666666;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --accent: #2979FF;
+            --accent-hover: #1e5fd0;
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             font-family: 'Inter', sans-serif;
-            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+            background: var(--bg-dark);
             min-height: 100dvh;
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            opacity: 0.35; pointer-events: none; z-index: 0;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-        }
-
-        body::after {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            pointer-events: none; z-index: 0;
-            background-image: 
-                linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
-            background-size: 40px 40px;
+            color: var(--text-primary);
         }
 
         .sidebar, main { position: relative; z-index: 1; }
@@ -46,24 +45,27 @@
 
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
-        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
 
         .sidebar-transition {
             transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
         }
 
+        /* ============================================================
+           HUBS SIDEBAR — THÈME SOMBRE
+        ============================================================ */
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 0.6rem 0.75rem; border-radius: 0.75rem; cursor: pointer;
+            padding: 0.6rem 0.75rem; border-radius: 0; cursor: pointer;
             transition: all 0.2s; font-weight: 600; font-size: 0.8125rem;
-            color: #1f2937; user-select: none;
+            color: var(--text-primary); user-select: none;
         }
-        .hub-header:hover { background: #f3f4f6; }
+        .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
         .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
-        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #6b7280; }
-        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #9ca3af; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: var(--text-secondary); }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: var(--text-muted); }
         .hub-header .hub-chevron.open { transform: rotate(180deg); }
         .hub-body {
             max-height: 0; overflow: hidden;
@@ -73,68 +75,76 @@
         .hub-body .hub-link {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.45rem 0.75rem 0.45rem 2.5rem;
-            border-radius: 0.5rem; transition: all 0.15s;
-            color: #4b5563; text-decoration: none;
+            border-radius: 0; transition: all 0.15s;
+            color: var(--text-secondary); text-decoration: none;
             font-size: 0.8125rem; font-weight: 400;
         }
-        .hub-body .hub-link:hover { background: #f3f4f6; color: #0a66c2; }
-        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
+        .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: var(--text-muted); }
         .hub-body .hub-link.active-link {
-            background: #f3f4f6; color: #0a66c2; font-weight: 500;
+            background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500;
         }
 
         .sidebar-footer {
-            border-top: 1px solid #e5e7eb;
+            border-top: 1px solid var(--border-color);
             padding-top: 0.75rem; margin-top: 0.5rem;
         }
         .sidebar-footer .sidebar-link {
             display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.6rem 0.75rem; border-radius: 0.75rem;
-            transition: all 0.2s; color: #dc2626;
+            padding: 0.6rem 0.75rem; border-radius: 0;
+            transition: all 0.2s; color: #ef4444;
             text-decoration: none; font-weight: 500; font-size: 0.875rem;
         }
-        .sidebar-footer .sidebar-link:hover { background: #fef2f2; color: #b91c1c; }
+        .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
         .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
         .sidebar-user {
             display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.75rem; background: #f8fafc;
-            border-radius: 0.75rem; margin-bottom: 1rem; flex-shrink: 0;
+            padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
+            border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+            border: 1px solid var(--border-color);
         }
         .sidebar-user img {
             width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
         }
         .sidebar-user .placeholder-avatar {
             width: 40px; height: 40px; border-radius: 50%;
-            background: #d1d5db; display: flex; align-items: center;
+            background: #333; display: flex; align-items: center;
             justify-content: center; font-weight: 700;
-            font-size: 16px; color: #6b7280;
+            font-size: 16px; color: #aaa;
         }
         .sidebar-user .user-info { flex: 1; min-width: 0; }
         .sidebar-user .user-info .name {
-            font-weight: 600; font-size: 0.875rem; color: #111827;
+            font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .sidebar-user .user-info .email {
-            font-size: 0.75rem; color: #6b7280;
+            font-size: 0.75rem; color: var(--text-secondary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
-        /* Cards style cohérent */
+        /* ============================================================
+           BUILD CARD — THÈME SOMBRE
+        ============================================================ */
         .build-card {
-            background: rgba(255, 255, 255, 0.98);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(0, 0, 0, 0.08);
-            border-radius: 1rem;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+        .build-card:hover {
+            border-color: var(--border-hover);
         }
 
-        /* Onglets */
+        /* ============================================================
+           TABS — THÈME SOMBRE
+        ============================================================ */
         .tab-btn {
-            padding: 0.75rem 1.25rem;
+            padding: 0.85rem 1.35rem;
             font-size: 0.875rem;
             font-weight: 600;
-            color: #6b7280;
+            color: var(--text-secondary);
             border-bottom: 2px solid transparent;
             transition: all 0.2s;
             display: inline-flex;
@@ -145,34 +155,43 @@
             border-top: none;
             border-left: none;
             border-right: none;
+            font-family: inherit;
         }
-        .tab-btn:hover { color: #111827; }
+        .tab-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.03); }
         .tab-btn.active {
-            color: #0a66c2;
-            border-bottom-color: #0a66c2;
+            color: #ffffff;
+            border-bottom-color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
         }
-        .tab-btn.active i { color: #0a66c2; }
+        .tab-btn.active i { color: #ffffff; }
 
-        /* Niveau de génération */
+        /* ============================================================
+           LEVEL CHIPS — THÈME SOMBRE
+        ============================================================ */
         .level-chip {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            padding: 0.5rem 1rem;
-            border: 2px solid #e5e7eb;
-            border-radius: 0.75rem;
+            padding: 0.6rem 1.1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0;
             font-size: 0.8125rem;
             font-weight: 600;
-            color: #4b5563;
+            color: var(--text-secondary);
             cursor: pointer;
             transition: all 0.2s;
-            background: white;
+            background: var(--bg-card);
+            font-family: inherit;
         }
-        .level-chip:hover { border-color: #d1d5db; }
+        .level-chip:hover {
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+            background: var(--bg-card-hover);
+        }
         .level-chip.active {
-            border-color: #0a66c2;
-            background: #eff6ff;
-            color: #0a66c2;
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
         }
         .level-chip .dot {
             width: 8px; height: 8px; border-radius: 50%;
@@ -181,61 +200,68 @@
         .dot-pro { background: #3b82f6; }
         .dot-advanced { background: #8b5cf6; }
 
-        /* Iframe preview */
+        /* ============================================================
+           PREVIEW FRAME
+        ============================================================ */
         .preview-frame {
             width: 100%;
             height: 700px;
-            border: 1px solid #e5e7eb;
-            border-radius: 1rem;
-            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            background: #ffffff;
             overflow: hidden;
         }
 
-        /* Badge quota */
+        /* ============================================================
+           QUOTA BADGE — THÈME SOMBRE
+        ============================================================ */
         .quota-badge {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            padding: 0.5rem 1rem;
-            border-radius: 999px;
+            padding: 0.55rem 1.1rem;
+            border-radius: 0;
             font-size: 0.8125rem;
             font-weight: 600;
-            background: #f0f9ff;
-            color: #0369a1;
-            border: 1px solid #bae6fd;
+            background: rgba(41, 121, 255, 0.12);
+            color: #93c5fd;
+            border: 1px solid rgba(41, 121, 255, 0.3);
         }
         .quota-badge.warning {
-            background: #fef3c7;
-            color: #92400e;
-            border-color: #fde68a;
+            background: rgba(245, 158, 11, 0.12);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.3);
         }
         .quota-badge.danger {
-            background: #fee2e2;
-            color: #991b1b;
-            border-color: #fecaca;
+            background: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.3);
         }
 
-        /* Bouton principal */
+        /* ============================================================
+           BUTTONS — THÈME SOMBRE
+        ============================================================ */
         .btn-primary {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
-            padding: 0.75rem 1.5rem;
-            background: linear-gradient(135deg, #0a66c2 0%, #0952a3 100%);
-            color: white;
+            padding: 0.8rem 1.6rem;
+            background: #ffffff;
+            color: #0a0a0a;
             border: none;
-            border-radius: 0.75rem;
+            border-radius: 0;
             font-size: 0.875rem;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
             transition: all 0.2s;
-            box-shadow: 0 4px 12px rgba(10, 102, 194, 0.25);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
             font-family: 'Inter', sans-serif;
         }
         .btn-primary:hover {
             transform: translateY(-1px);
-            box-shadow: 0 6px 20px rgba(10, 102, 194, 0.35);
+            background: #e5e5e5;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
         }
         .btn-primary:disabled {
             opacity: 0.5;
@@ -248,46 +274,54 @@
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
-            padding: 0.75rem 1.5rem;
-            background: white;
-            color: #374151;
-            border: 1px solid #e5e7eb;
-            border-radius: 0.75rem;
+            padding: 0.8rem 1.6rem;
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
             font-size: 0.875rem;
             font-weight: 600;
             cursor: pointer;
             transition: all 0.2s;
             font-family: 'Inter', sans-serif;
         }
-        .btn-secondary:hover { background: #f9fafb; border-color: #d1d5db; }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-hover);
+        }
 
-        /* Toast */
+        /* ============================================================
+           TOAST — THÈME SOMBRE
+        ============================================================ */
         .toast {
             position: fixed;
             bottom: 24px;
             right: 24px;
-            padding: 14px 20px;
-            border-radius: 12px;
+            padding: 14px 22px;
+            border-radius: 0;
             font-size: 14px;
             font-weight: 500;
             z-index: 1000;
             animation: slideInRight 0.3s ease-out;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
             max-width: 400px;
             display: flex;
             align-items: center;
             gap: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        .toast.success { background: #10b981; color: white; }
-        .toast.error { background: #ef4444; color: white; }
-        .toast.info { background: #3b82f6; color: white; }
+        .toast.success { background: #16a34a; color: white; }
+        .toast.error { background: #dc2626; color: white; }
+        .toast.info { background: #2563eb; color: white; }
 
         @keyframes slideInRight {
             from { opacity: 0; transform: translateX(20px); }
             to { opacity: 1; transform: translateX(0); }
         }
 
-        /* Spinner */
+        /* ============================================================
+           SPINNER
+        ============================================================ */
         .spinner {
             width: 20px; height: 20px;
             border: 3px solid rgba(255,255,255,0.3);
@@ -297,29 +331,18 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* Modal overlay */
-        .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            backdrop-filter: blur(4px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 100;
-            padding: 1rem;
-        }
-
-        /* Video / preset card */
+        /* ============================================================
+           PRESET GRID — THÈME SOMBRE
+        ============================================================ */
         .preset-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
             gap: 1rem;
         }
         .preset-card {
-            background: white;
-            border: 2px solid #e5e7eb;
-            border-radius: 1rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
             overflow: hidden;
             cursor: pointer;
             transition: all 0.2s;
@@ -327,33 +350,104 @@
         }
         .preset-card:hover {
             transform: translateY(-3px);
-            box-shadow: 0 12px 24px -8px rgba(0,0,0,0.15);
-            border-color: #0a66c2;
+            box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.6);
+            border-color: var(--border-hover);
         }
-        .preset-card.selected { border-color: #0a66c2; background: #eff6ff; }
+        .preset-card.selected {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+        }
         .preset-card .preview {
-            height: 140px;
-            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            height: 150px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #111111 100%);
             display: flex;
             align-items: center;
             justify-content: center;
             position: relative;
             overflow: hidden;
+            border-bottom: 1px solid var(--border-color);
         }
         .preset-card .preview .badge {
             position: absolute;
-            top: 8px;
-            right: 8px;
+            top: 10px;
+            right: 10px;
             padding: 3px 10px;
-            border-radius: 999px;
+            border-radius: 0;
             font-size: 10px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.05em;
         }
-        .badge-free { background: #d1fae5; color: #065f46; }
-        .badge-premium { background: #fef3c7; color: #92400e; }
+        .badge-free {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .badge-premium {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
 
+        .preset-filter-btn {
+            font-family: inherit;
+        }
+
+        /* ============================================================
+           TEXTAREA / INPUTS — THÈME SOMBRE
+        ============================================================ */
+        .dark-input {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            font-size: 0.875rem;
+            font-family: inherit;
+            color: var(--text-primary);
+            transition: all 0.2s;
+            resize: vertical;
+            line-height: 1.6;
+        }
+        .dark-input::placeholder { color: #555; }
+        .dark-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(41, 121, 255, 0.15);
+            background: #1a1a1a;
+        }
+
+        /* ============================================================
+           CHECKBOX PILLS — THÈME SOMBRE
+        ============================================================ */
+        .optional-section-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.9rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+            color: var(--text-secondary);
+        }
+        .optional-section-pill:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-hover);
+            color: var(--text-primary);
+        }
+        .optional-section-pill:has(input:checked) {
+            background: rgba(41, 121, 255, 0.12);
+            border-color: rgba(41, 121, 255, 0.4);
+            color: #93c5fd;
+        }
+
+        /* ============================================================
+           RESPONSIVE
+        ============================================================ */
         @media (max-width: 640px) {
             .preview-frame { height: 500px; }
             .preset-grid { grid-template-columns: 1fr 1fr; }
@@ -364,19 +458,19 @@
 
     <!-- Overlay mobile -->
     <div id="sidebarOverlayMobile" onclick="closeSidebar()" 
-         class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
+         class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
          style="display: none;"></div>
 
-    <!-- SIDEBAR -->
+    <!-- SIDEBAR — THÈME SOMBRE -->
     <aside id="sidebar"
-        class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
+        class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
         
-        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-8 w-auto">
-                <span class="font-bold text-gray-900 text-xl">AI Site Builder</span>
+                <span class="font-bold text-white text-xl">AI Site Builder</span>
             </div>
-            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 lg:hidden">
+            <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
@@ -441,14 +535,14 @@
     <!-- MAIN -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- HEADER -->
-        <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
+        <!-- HEADER — THÈME SOMBRE -->
+        <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
                 <div class="flex items-center gap-2">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
-                    <a href="/my-jobs" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Back to my jobs">
+                    <a href="/my-jobs" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Back to my jobs">
                         <i data-lucide="arrow-left" class="w-5 h-5"></i>
                     </a>
                     <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
@@ -472,36 +566,36 @@
                 <div class="build-card p-5 mb-6">
                     <div class="flex items-start justify-between gap-4 flex-wrap">
                         <div class="flex-1 min-w-0">
-                            <div class="flex items-center gap-3 mb-2">
-                                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center flex-shrink-0">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-11 h-11 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-none flex items-center justify-center flex-shrink-0">
                                     <i data-lucide="briefcase" class="w-5 h-5 text-white"></i>
                                 </div>
                                 <div class="min-w-0">
-                                    <h1 class="text-xl font-bold text-gray-900 truncate" id="jobTitle">Loading...</h1>
-                                    <p class="text-sm text-gray-500 truncate" id="jobCompany">—</p>
+                                    <h1 class="text-xl font-bold text-white truncate" id="jobTitle">Loading...</h1>
+                                    <p class="text-sm text-gray-400 truncate" id="jobCompany">—</p>
                                 </div>
                             </div>
                             <div class="flex flex-wrap gap-2 mt-2">
-                                <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 text-gray-300 rounded-none text-xs font-medium">
                                     <i data-lucide="map-pin" class="w-3 h-3"></i>
                                     <span id="jobLocation">—</span>
                                 </span>
-                                <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-medium">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/5 border border-white/10 text-gray-300 rounded-none text-xs font-medium">
                                     <i data-lucide="briefcase" class="w-3 h-3"></i>
                                     <span id="jobType">—</span>
                                 </span>
-                                <span id="jobStatusBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium">
+                                <span id="jobStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400">
                                     <i data-lucide="loader" class="w-3 h-3"></i>
                                     <span>Loading...</span>
                                 </span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
-                            <a href="/jobs/{{ job_id }}/edit" class="btn-secondary text-xs">
+                            <a href="/jobs/{{ job_id }}/edit" class="btn-secondary text-xs" style="padding: 0.6rem 1rem;">
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
                                 Edit Job
                             </a>
-                            <a href="/jobs/{{ job_id }}" target="_blank" class="btn-secondary text-xs">
+                            <a href="/jobs/{{ job_id }}" target="_blank" class="btn-secondary text-xs" style="padding: 0.6rem 1rem;">
                                 <i data-lucide="external-link" class="w-4 h-4"></i>
                                 View Job
                             </a>
@@ -511,7 +605,7 @@
 
                 <!-- TABS -->
                 <div class="build-card mb-6">
-                    <div class="flex border-b border-gray-200 overflow-x-auto">
+                    <div class="flex border-b border-white/5 overflow-x-auto">
                         <button class="tab-btn active" data-tab="ai" onclick="switchTab('ai')">
                             <i data-lucide="wand-2" class="w-4 h-4"></i>
                             AI Generation
@@ -527,25 +621,24 @@
                     </div>
 
                     <!-- TAB: AI GENERATION -->
-                    <div id="tab-ai" class="tab-content p-5">
+                    <div id="tab-ai" class="tab-content p-5 sm:p-6">
                         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             
                             <!-- Left: prompt + controls -->
-                            <div class="lg:col-span-2 space-y-5">
+                            <div class="lg:col-span-2 space-y-6">
                                 
                                 <div>
-                                    <label class="block text-sm font-semibold text-gray-900 mb-2">
+                                    <label class="block text-sm font-semibold text-white mb-2">
                                         Describe your dream design
-                                        <span class="text-red-500">*</span>
+                                        <span class="text-red-400">*</span>
                                     </label>
-                                    <textarea id="userPrompt" rows="5"
-                                        class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all text-sm resize-none"
+                                    <textarea id="userPrompt" rows="5" class="dark-input"
                                         placeholder="Example: I want a modern, dark-themed site with a vibrant hero section. The company is a fast-growing AI startup. Use bold typography and smooth animations."></textarea>
-                                    <p class="mt-1.5 text-xs text-gray-500">Be as descriptive as possible. Mention colors, style, mood, and any specific elements you want.</p>
+                                    <p class="mt-2 text-xs text-gray-500">Be as descriptive as possible. Mention colors, style, mood, and any specific elements you want.</p>
                                 </div>
 
                                 <div>
-                                    <label class="block text-sm font-semibold text-gray-900 mb-2">Generation Level</label>
+                                    <label class="block text-sm font-semibold text-white mb-3">Generation Level</label>
                                     <div class="flex flex-wrap gap-2">
                                         <button class="level-chip active" data-level="fast" onclick="selectLevel('fast')">
                                             <span class="dot dot-fast"></span>
@@ -560,30 +653,30 @@
                                             Advanced
                                         </button>
                                     </div>
-                                    <p class="mt-1.5 text-xs text-gray-500" id="levelDescription">Basic generation, fast and efficient.</p>
+                                    <p class="mt-2 text-xs text-gray-500" id="levelDescription">Basic generation, fast and efficient.</p>
                                 </div>
 
                                 <div>
-                                    <label class="block text-sm font-semibold text-gray-900 mb-2">Optional Sections</label>
+                                    <label class="block text-sm font-semibold text-white mb-3">Optional Sections</label>
                                     <div class="flex flex-wrap gap-2">
-                                        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer hover:bg-gray-100 transition-colors">
-                                            <input type="checkbox" value="about" class="optional-section accent-blue-600" checked>
+                                        <label class="optional-section-pill">
+                                            <input type="checkbox" value="about" class="optional-section accent-blue-500" checked>
                                             About Company
                                         </label>
-                                        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer hover:bg-gray-100 transition-colors">
-                                            <input type="checkbox" value="team" class="optional-section accent-blue-600">
+                                        <label class="optional-section-pill">
+                                            <input type="checkbox" value="team" class="optional-section accent-blue-500">
                                             Team
                                         </label>
-                                        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer hover:bg-gray-100 transition-colors">
-                                            <input type="checkbox" value="culture" class="optional-section accent-blue-600">
+                                        <label class="optional-section-pill">
+                                            <input type="checkbox" value="culture" class="optional-section accent-blue-500">
                                             Culture
                                         </label>
-                                        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer hover:bg-gray-100 transition-colors">
-                                            <input type="checkbox" value="faq" class="optional-section accent-blue-600">
+                                        <label class="optional-section-pill">
+                                            <input type="checkbox" value="faq" class="optional-section accent-blue-500">
                                             FAQ
                                         </label>
-                                        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium cursor-pointer hover:bg-gray-100 transition-colors">
-                                            <input type="checkbox" value="video" class="optional-section accent-blue-600">
+                                        <label class="optional-section-pill">
+                                            <input type="checkbox" value="video" class="optional-section accent-blue-500">
                                             Video
                                         </label>
                                     </div>
@@ -600,11 +693,11 @@
                                     </button>
                                 </div>
 
-                                <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 text-xs text-blue-800">
+                                <div class="bg-blue-500/10 border border-blue-500/20 rounded-none p-4 text-xs text-blue-200">
                                     <div class="flex gap-2">
-                                        <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+                                        <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5 text-blue-400"></i>
                                         <div>
-                                            <strong>How it works:</strong> Each AI generation consumes 1 credit. Regenerate creates a new version (your previous version stays safe in the history). Presets below are 100% free.
+                                            <strong class="text-blue-100">How it works:</strong> Each AI generation consumes 1 credit. Regenerate creates a new version (your previous version stays safe in the history). Presets below are 100% free.
                                         </div>
                                     </div>
                                 </div>
@@ -613,47 +706,47 @@
                             <!-- Right: stats & actions -->
                             <div class="space-y-4">
                                 
-                                <div class="bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200 rounded-xl p-4">
+                                <div class="bg-white/[0.03] border border-white/5 rounded-none p-4">
                                     <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Current Template</h3>
-                                    <div id="templateStatus" class="text-sm text-gray-500">No template generated yet</div>
+                                    <div id="templateStatus" class="text-sm text-gray-400">No template generated yet</div>
                                 </div>
 
-                                <div class="border border-gray-200 rounded-xl p-4">
+                                <div class="border border-white/5 rounded-none p-4">
                                     <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">AI Site Status</h3>
                                     <div class="flex items-center justify-between">
-                                        <span class="text-sm text-gray-700">Enabled on site</span>
+                                        <span class="text-sm text-gray-300">Enabled on site</span>
                                         <button id="toggleEnabled" onclick="toggleAiSite()" 
-                                            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors bg-gray-300 disabled:opacity-50"
+                                            class="relative inline-flex h-6 w-11 items-center rounded-none transition-colors bg-gray-700 disabled:opacity-50 border border-white/10"
                                             disabled>
-                                            <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform translate-x-1"></span>
+                                            <span class="inline-block h-4 w-4 transform rounded-none bg-white transition-transform translate-x-1"></span>
                                         </button>
                                     </div>
-                                    <p class="mt-2 text-xs text-gray-500">When enabled, your job page will use the AI-generated site instead of the default design.</p>
+                                    <p class="mt-2.5 text-xs text-gray-500">When enabled, your job page will use the AI-generated site instead of the default design.</p>
                                 </div>
 
-                                <a href="/job-site-presets" class="block border border-gray-200 rounded-xl p-4 hover:bg-gray-50 transition-colors">
+                                <a href="/job-site-presets" class="block border border-white/5 rounded-none p-4 hover:bg-white/[0.03] transition-colors">
                                     <div class="flex items-center gap-3">
-                                        <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                                            <i data-lucide="palette" class="w-5 h-5 text-purple-600"></i>
+                                        <div class="w-10 h-10 bg-purple-500/15 border border-purple-500/30 rounded-none flex items-center justify-center">
+                                            <i data-lucide="palette" class="w-5 h-5 text-purple-300"></i>
                                         </div>
                                         <div class="flex-1">
-                                            <div class="text-sm font-semibold text-gray-900">Browse Presets</div>
+                                            <div class="text-sm font-semibold text-white">Browse Presets</div>
                                             <div class="text-xs text-gray-500">Free, ready-to-use designs</div>
                                         </div>
-                                        <i data-lucide="arrow-right" class="w-4 h-4 text-gray-400"></i>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500"></i>
                                     </div>
                                 </a>
 
-                                <a href="/pricing" class="block border border-gray-200 rounded-xl p-4 hover:bg-gray-50 transition-colors">
+                                <a href="/pricing" class="block border border-white/5 rounded-none p-4 hover:bg-white/[0.03] transition-colors">
                                     <div class="flex items-center gap-3">
-                                        <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
-                                            <i data-lucide="package" class="w-5 h-5 text-amber-600"></i>
+                                        <div class="w-10 h-10 bg-amber-500/15 border border-amber-500/30 rounded-none flex items-center justify-center">
+                                            <i data-lucide="package" class="w-5 h-5 text-amber-300"></i>
                                         </div>
                                         <div class="flex-1">
-                                            <div class="text-sm font-semibold text-gray-900">Buy Credits</div>
+                                            <div class="text-sm font-semibold text-white">Buy Credits</div>
                                             <div class="text-xs text-gray-500">Get more AI generations</div>
                                         </div>
-                                        <i data-lucide="arrow-right" class="w-4 h-4 text-gray-400"></i>
+                                        <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500"></i>
                                     </div>
                                 </a>
                             </div>
@@ -661,34 +754,34 @@
                     </div>
 
                     <!-- TAB: PRESETS -->
-                    <div id="tab-presets" class="tab-content p-5 hidden">
-                        <div class="mb-4 flex items-center justify-between flex-wrap gap-3">
+                    <div id="tab-presets" class="tab-content p-5 sm:p-6 hidden">
+                        <div class="mb-5 flex items-center justify-between flex-wrap gap-3">
                             <div>
-                                <h3 class="text-lg font-bold text-gray-900">Available Presets</h3>
-                                <p class="text-sm text-gray-500">Apply a preset for free — no credit consumed.</p>
+                                <h3 class="text-lg font-bold text-white">Available Presets</h3>
+                                <p class="text-sm text-gray-400">Apply a preset for free — no credit consumed.</p>
                             </div>
                             <div class="flex gap-2">
-                                <button class="preset-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-black text-white" data-filter="all" onclick="filterPresets('all')">All</button>
-                                <button class="preset-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600" data-filter="free" onclick="filterPresets('free')">Free</button>
-                                <button class="preset-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600" data-filter="premium" onclick="filterPresets('premium')">Premium</button>
+                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white text-black" data-filter="all" onclick="filterPresets('all')">All</button>
+                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10" data-filter="free" onclick="filterPresets('free')">Free</button>
+                                <button class="preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10" data-filter="premium" onclick="filterPresets('premium')">Premium</button>
                             </div>
                         </div>
                         <div id="presetsGrid" class="preset-grid">
                             <div class="col-span-full text-center py-12">
-                                <div class="spinner" style="border-color: #e5e7eb; border-top-color: #0a66c2; margin: 0 auto 12px;"></div>
+                                <div class="spinner" style="border-color: #333; border-top-color: #ffffff; margin: 0 auto 12px;"></div>
                                 <p class="text-sm text-gray-500">Loading presets...</p>
                             </div>
                         </div>
                     </div>
 
                     <!-- TAB: PREVIEW -->
-                    <div id="tab-preview" class="tab-content p-5 hidden">
+                    <div id="tab-preview" class="tab-content p-5 sm:p-6 hidden">
                         <div id="previewEmpty" class="text-center py-16">
-                            <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <i data-lucide="eye-off" class="w-8 h-8 text-gray-400"></i>
+                            <div class="w-16 h-16 bg-white/5 border border-white/10 rounded-none flex items-center justify-center mx-auto mb-4">
+                                <i data-lucide="eye-off" class="w-8 h-8 text-gray-500"></i>
                             </div>
-                            <h3 class="text-lg font-semibold text-gray-900 mb-1">No preview available</h3>
-                            <p class="text-sm text-gray-500 mb-4">Generate an AI site or apply a preset first.</p>
+                            <h3 class="text-lg font-semibold text-white mb-1">No preview available</h3>
+                            <p class="text-sm text-gray-500 mb-5">Generate an AI site or apply a preset first.</p>
                             <button class="btn-primary" onclick="switchTab('ai')">
                                 <i data-lucide="wand-2" class="w-4 h-4"></i>
                                 Go to AI Generation
@@ -698,15 +791,15 @@
                         <div id="previewContent" class="hidden">
                             <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
                                 <div>
-                                    <h3 class="text-lg font-bold text-gray-900">Preview</h3>
-                                    <p class="text-sm text-gray-500" id="previewMeta">—</p>
+                                    <h3 class="text-lg font-bold text-white">Preview</h3>
+                                    <p class="text-sm text-gray-400" id="previewMeta">—</p>
                                 </div>
                                 <div class="flex gap-2">
-                                    <button class="btn-secondary text-xs" onclick="refreshPreview()">
+                                    <button class="btn-secondary text-xs" style="padding: 0.6rem 1rem;" onclick="refreshPreview()">
                                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                                         Refresh
                                     </button>
-                                    <button class="btn-primary text-xs" onclick="toggleAiSite(true)">
+                                    <button class="btn-primary text-xs" style="padding: 0.6rem 1rem;" onclick="toggleAiSite(true)">
                                         <i data-lucide="check" class="w-4 h-4"></i>
                                         Use this design
                                     </button>
@@ -884,13 +977,12 @@
                     document.getElementById('jobLocation').textContent = job.location || '—';
                     document.getElementById('jobType').textContent = job.job_type || '—';
                     
-                    // Status badge
                     const badge = document.getElementById('jobStatusBadge');
                     if (job.ai_site_enabled) {
-                        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium';
+                        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-green-500/15 border border-green-500/30 text-green-300';
                         badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active</span>';
                     } else {
-                        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium';
+                        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400';
                         badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>Default design</span>';
                     }
                     aiSiteEnabled = job.ai_site_enabled || false;
@@ -919,10 +1011,10 @@
                     if (hasTemplate) {
                         statusDiv.innerHTML = `
                             <div class="flex items-center gap-2 mb-2">
-                                <i data-lucide="check-circle" class="w-4 h-4 text-green-600"></i>
-                                <span class="font-semibold text-gray-900">Version ${data.version}</span>
+                                <i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i>
+                                <span class="font-semibold text-white">Version ${data.version}</span>
                             </div>
-                            <p class="text-xs text-gray-500 mb-1">Level: <span class="font-medium">${data.generation_level || 'fast'}</span></p>
+                            <p class="text-xs text-gray-500 mb-1">Level: <span class="font-medium text-gray-300">${data.generation_level || 'fast'}</span></p>
                             <p class="text-xs text-gray-500">Created: ${data.created_at ? new Date(data.created_at).toLocaleDateString() : '—'}</p>
                         `;
                         regenBtn.classList.remove('hidden');
@@ -950,15 +1042,15 @@
             btn.disabled = !hasTemplate;
             
             if (aiSiteEnabled) {
-                btn.classList.remove('bg-gray-300');
-                btn.classList.add('bg-blue-600');
-                knob.classList.remove('translate-x-1');
-                knob.classList.add('translate-x-6');
+                btn.classList.remove('bg-gray-700');
+                btn.classList.add('bg-white');
+                knob.classList.remove('translate-x-1', 'bg-white');
+                knob.classList.add('translate-x-6', 'bg-black');
             } else {
-                btn.classList.add('bg-gray-300');
-                btn.classList.remove('bg-blue-600');
-                knob.classList.add('translate-x-1');
-                knob.classList.remove('translate-x-6');
+                btn.classList.add('bg-gray-700');
+                btn.classList.remove('bg-white');
+                knob.classList.add('translate-x-1', 'bg-white');
+                knob.classList.remove('translate-x-6', 'bg-black');
             }
         }
 
@@ -1003,7 +1095,6 @@
                     showToast(`🎉 Site generated! ${data.fallback_sections_injected?.length || 0} fallback section(s) injected.`, 'success');
                     hasTemplate = true;
                     
-                    // Update quota
                     if (data.quota_remaining !== undefined) {
                         currentQuota.remaining = data.quota_remaining;
                         updateQuotaBadge();
@@ -1011,7 +1102,6 @@
                     
                     await loadAiSiteStatus();
                     
-                    // Auto-switch to preview
                     setTimeout(() => switchTab('preview'), 800);
                 } else {
                     if (data.code === 'INSUFFICIENT_AI_SITE_CREDITS') {
@@ -1103,13 +1193,12 @@
                     updateToggleButton();
                     showToast(aiSiteEnabled ? '✅ AI Site enabled' : '⏸️ AI Site disabled', 'success');
                     
-                    // Refresh job badge
                     const badge = document.getElementById('jobStatusBadge');
                     if (aiSiteEnabled) {
-                        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium';
+                        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-green-500/15 border border-green-500/30 text-green-300';
                         badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active</span>';
                     } else {
-                        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-medium';
+                        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400';
                         badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>Default design</span>';
                     }
                     lucide.createIcons();
@@ -1139,27 +1228,27 @@
                 grid.innerHTML = data.presets.map(preset => `
                     <div class="preset-card" data-slug="${preset.slug}" data-free="${preset.is_free}" onclick="selectPreset('${preset.slug}', ${preset.is_free}, ${preset.is_accessible})">
                         <div class="preview">
-                            <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
-                                <i data-lucide="layout-template" class="w-12 h-12 text-blue-400"></i>
+                            <div class="w-full h-full flex items-center justify-center">
+                                <i data-lucide="layout-template" class="w-12 h-12 text-blue-400 opacity-60"></i>
                             </div>
                             <span class="badge ${preset.is_free ? 'badge-free' : 'badge-premium'}">
                                 ${preset.is_free ? 'Free' : 'Premium'}
                             </span>
                             ${!preset.is_accessible ? `
-                                <div class="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                <div class="absolute inset-0 bg-black/60 flex items-center justify-center">
                                     <i data-lucide="lock" class="w-8 h-8 text-white"></i>
                                 </div>
                             ` : ''}
                         </div>
-                        <div class="p-3">
-                            <div class="font-semibold text-sm text-gray-900">${preset.name}</div>
+                        <div class="p-4">
+                            <div class="font-semibold text-sm text-white">${preset.name}</div>
                             <div class="text-xs text-gray-500 mt-1 line-clamp-2">${preset.description || ''}</div>
                             ${preset.is_accessible ? `
-                                <button class="mt-3 w-full text-xs font-semibold py-2 px-3 rounded-lg bg-gray-100 hover:bg-blue-100 hover:text-blue-700 text-gray-700 transition-colors">
+                                <button class="mt-3 w-full text-xs font-semibold py-2 px-3 rounded-none bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 text-gray-300 transition-colors">
                                     Apply this preset
                                 </button>
                             ` : `
-                                <button class="mt-3 w-full text-xs font-semibold py-2 px-3 rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">
+                                <button class="mt-3 w-full text-xs font-semibold py-2 px-3 rounded-none bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 transition-colors">
                                     Upgrade required
                                 </button>
                             `}
@@ -1169,14 +1258,18 @@
                 
                 lucide.createIcons();
             } catch (e) {
-                grid.innerHTML = '<div class="col-span-full text-center py-12 text-red-500">Failed to load presets</div>';
+                grid.innerHTML = '<div class="col-span-full text-center py-12 text-red-400">Failed to load presets</div>';
             }
         }
 
         function filterPresets(filter) {
             document.querySelectorAll('.preset-filter-btn').forEach(btn => {
                 const active = btn.dataset.filter === filter;
-                btn.className = `preset-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${active ? 'bg-black text-white' : 'bg-gray-100 text-gray-600'}`;
+                if (active) {
+                    btn.className = 'preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white text-black';
+                } else {
+                    btn.className = 'preset-filter-btn px-3.5 py-1.5 rounded-none text-xs font-semibold bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10';
+                }
             });
             
             document.querySelectorAll('.preset-card').forEach(card => {
@@ -1275,6 +1368,5 @@
         });
     </script>
 
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </body>
 </html>
