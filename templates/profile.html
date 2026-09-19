@@ -98,6 +98,7 @@
             border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
             border: 1px solid var(--border-color);
         }
+        .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
         .sidebar-user .placeholder-avatar {
             width: 40px; height: 40px; border-radius: 50%;
             background: #333; display: flex; align-items: center; justify-content: center;
@@ -431,6 +432,8 @@
 
         <div class="px-4 mb-4 min-w-[320px]">
             <div class="sidebar-user">
+                <!-- ✅ AVATAR IMG RESTAURÉ -->
+                <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
                 <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
                 <div class="user-info">
                     <div class="name" id="sidebar-name">User</div>
@@ -639,7 +642,7 @@
 
                         <!-- Cover (top, rounded corners) -->
                         <div class="profile-hero">
-                            <div id="cover-container" class="relative w-full aspect-[5/1]" style="background: linear-gradient(135deg, #1a1a1a, #0d0d0d);">
+                            <div id="cover-container" class="relative w-full aspect-[5/1]">
                                 <div id="cover-image" class="w-full h-full bg-cover bg-center cursor-pointer" style="background-image:linear-gradient(145deg,#1a1a1a,#0d0d0d);" onclick="openProfileEditPanel()"></div>
 
                                 <!-- Upload button (visible on own profile) -->
@@ -920,7 +923,7 @@
     {% include 'profile_edit.html' %}
 
     <!-- ============================================================
-         JAVASCRIPT — identique, fonctionnel
+         JAVASCRIPT — LOGIQUE BACKEND RESTAURÉE À L'IDENTIQUE
     ============================================================ -->
     <script>
         // CONFIG
@@ -1069,6 +1072,7 @@
                     isOwnProfile = data.is_own_profile || false;
                     currentUserId = data.profile.id;
 
+                    // ✅ URLs backend restauration identique
                     data.profile.avatar_url = `/api/profile/avatar/${data.profile.id}`;
                     data.profile.cover_image_url = `/api/profile/cover/${data.profile.id}`;
 
@@ -1091,16 +1095,20 @@
 
         // RENDER PROFILE
         function renderProfile(profile) {
+            // ✅ COVER — logique backend restaurée à l'identique
             const coverEl = document.getElementById('cover-image');
-            if (profile.cover_image_url && profile.has_cover) {
+            if (profile.cover_image_url) {
                 coverEl.style.backgroundImage = `url('${profile.cover_image_url}')`;
+                coverEl.classList.add('has-cover');
             } else {
                 coverEl.style.backgroundImage = 'linear-gradient(145deg,#1a1a1a,#0d0d0d)';
+                coverEl.classList.remove('has-cover');
             }
 
+            // ✅ AVATAR — logique backend restaurée à l'identique
             const avatarImg = document.getElementById('profile-avatar-img');
             const avatarPlaceholder = document.getElementById('profile-avatar-placeholder');
-            if (profile.avatar_url && profile.has_avatar) {
+            if (profile.avatar_url) {
                 avatarImg.src = profile.avatar_url;
                 avatarImg.style.display = 'block';
                 avatarPlaceholder.style.display = 'none';
@@ -1289,9 +1297,22 @@
             }
         }
 
+        // ✅ SIDEBAR USER — logique backend restaurée à l'identique
         function updateSidebarUserInfo(profile) {
+            const avatarImg = document.getElementById('sidebar-avatar');
             const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
-            avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+            const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : null;
+
+            if (avatarUrl) {
+                avatarImg.src = avatarUrl;
+                avatarImg.style.display = 'block';
+                avatarPlaceholder.style.display = 'none';
+            } else {
+                avatarImg.style.display = 'none';
+                avatarPlaceholder.style.display = 'flex';
+                avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+            }
+
             document.getElementById('sidebar-name').textContent = profile.name || 'User';
             document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
         }
