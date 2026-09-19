@@ -6,1598 +6,1327 @@
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
     <title>Mindus Forge · Profile</title>
     <meta name="description" content="View profile on Mindus Forge">
-    
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
-    
+
     <style>
-        /* ===== base ===== */
-        * { margin:0; padding:0; box-sizing:border-box; }
+        /* ============================================================
+           BASE — THÈME SOMBRE
+        ============================================================ */
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #111111;
+            --bg-card-hover: #161616;
+            --bg-input: #161616;
+            --text-primary: #ededed;
+            --text-secondary: #a1a1a1;
+            --text-muted: #666666;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --accent: #2979FF;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
             font-family: 'Inter', sans-serif;
-            background: #f3f4f6;
-            min-height:100vh;
-            overflow-x:hidden;
-            padding-bottom:76px; /* bottom nav */
+            background: var(--bg-dark);
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            color: var(--text-primary);
         }
 
-        /* ===== scrollable cards ===== */
-        .scrollbar-hide::-webkit-scrollbar { display:none; }
-        .scrollbar-hide { -ms-overflow-style:none; scrollbar-width:none; }
+        .sidebar, main, header, .credit-popup {
+            position: relative;
+            z-index: 1;
+        }
 
-        /* ===== bottom nav ===== */
-        .bottom-nav {
-            position:fixed;
-            bottom:0;
-            left:0;
-            right:0;
-            background:rgba(255,255,255,0.92);
-            backdrop-filter:blur(10px);
-            border-top:1px solid rgba(0,0,0,0.06);
-            display:flex;
-            justify-content:space-around;
-            padding:6px 0 env(safe-area-inset-bottom,8px) 0;
-            z-index:40;
-        }
-        .bottom-nav a {
-            display:flex;
-            flex-direction:column;
-            align-items:center;
-            gap:2px;
-            font-size:10px;
-            font-weight:500;
-            color:#6b7280;
-            text-decoration:none;
-            padding:4px 8px;
-            border-radius:8px;
-            transition:0.2s;
-            position:relative;
-        }
-        .bottom-nav a.active { color:#0a66c2; }
-        .bottom-nav a i { width:22px; height:22px; }
-        .bottom-nav .nav-badge {
-            position:absolute;
-            top:0;
-            right:-2px;
-            background:#ef4444;
-            color:white;
-            font-size:9px;
-            font-weight:600;
-            min-width:16px;
-            height:16px;
-            border-radius:999px;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            padding:0 4px;
-            border:2px solid white;
-        }
-        .bottom-nav .nav-badge.hidden { display:none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
 
-        /* ===== profile cards ===== */
-        .profile-card {
-            background:white;
-            border-radius:16px;
-            box-shadow:0 1px 3px rgba(0,0,0,0.04);
-            border:1px solid rgba(0,0,0,0.04);
-            transition:0.15s;
+        .sidebar-transition {
+            transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
         }
-        .profile-card:hover { border-color:rgba(0,0,0,0.08); }
 
         /* ============================================================
-        SIDEBAR - AVEC HUBS ET MENUS DÉROULANTS (STYLE UNIFORMISÉ)
+           SIDEBAR HUBS
         ============================================================ */
-        .sidebar {
-            position:fixed;
-            top:0;
-            right:-420px;
-            width:380px;
-            max-width:92vw;
-            height:100vh;
-            background:rgba(255,255,255,0.98);
-            backdrop-filter:blur(20px);
-            border-left:1px solid rgba(0,0,0,0.05);
-            box-shadow:-10px 0 30px rgba(0,0,0,0.1);
-            transition:right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            z-index:50;
-            padding:1.5rem 1.25rem;
-            overflow-y:auto;
-            display:flex;
-            flex-direction:column;
-        }
-        .sidebar.open { right:0; }
-        .sidebar-overlay {
-            position:fixed;
-            top:0;
-            left:0;
-            width:100%;
-            height:100%;
-            background:rgba(0,0,0,0.3);
-            backdrop-filter:blur(4px);
-            z-index:40;
-            opacity:0;
-            visibility:hidden;
-            transition:all 0.3s ease;
-        }
-        .sidebar-overlay.open { opacity:1; visibility:visible; }
-
-        .hub-group {
-            margin-bottom:0.25rem;
-        }
+        .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            padding:0.6rem 0.75rem;
-            border-radius:0.75rem;
-            cursor:pointer;
-            transition:all 0.2s;
-            font-weight:600;
-            font-size:0.8125rem;
-            color:#1f2937;
-            user-select:none;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.6rem 0.75rem; border-radius: 0;
+            cursor: pointer; transition: all 0.2s;
+            font-weight: 600; font-size: 0.8125rem;
+            color: var(--text-primary); user-select: none;
         }
-        .hub-header:hover { background:#f3f4f6; }
-        .hub-header .hub-icon {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-        }
-        .hub-header .hub-icon i {
-            width:1.25rem;
-            height:1.25rem;
-            color:#6b7280;
-        }
-        .hub-header .hub-chevron {
-            transition:transform 0.25s ease;
-            color:#9ca3af;
-        }
-        .hub-header .hub-chevron.open {
-            transform:rotate(180deg);
-        }
-        .hub-body {
-            max-height:0;
-            overflow:hidden;
-            transition:max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .hub-body.open {
-            max-height:800px;
-        }
+        .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
+        .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: var(--text-secondary); }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: var(--text-muted); }
+        .hub-header .hub-chevron.open { transform: rotate(180deg); }
+        .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hub-body.open { max-height: 800px; }
         .hub-body .hub-link {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            padding:0.45rem 0.75rem 0.45rem 2.5rem;
-            border-radius:0.5rem;
-            transition:all 0.15s;
-            color:#4b5563;
-            text-decoration:none;
-            font-size:0.8125rem;
-            font-weight:400;
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.45rem 0.75rem 0.45rem 2.5rem;
+            border-radius: 0; transition: all 0.15s;
+            color: var(--text-secondary); text-decoration: none;
+            font-size: 0.8125rem; font-weight: 400;
         }
-        .hub-body .hub-link:hover {
-            background:#f3f4f6;
-            color:#0a66c2;
-        }
-        .hub-body .hub-link i {
-            width:1rem;
-            height:1rem;
-            color:#9ca3af;
-        }
-        .hub-body .hub-link.active-link {
-            background:#f3f4f6;
-            color:#0a66c2;
-            font-weight:500;
-        }
+        .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: var(--text-muted); }
+        .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
 
-        .sidebar-footer {
-            border-top:1px solid #e5e7eb;
-            padding-top:0.75rem;
-            margin-top:0.5rem;
-        }
+        .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.5rem; }
         .sidebar-footer .sidebar-link {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            padding:0.6rem 0.75rem;
-            border-radius:0.75rem;
-            transition:all 0.2s;
-            color:#dc2626;
-            text-decoration:none;
-            font-weight:500;
-            font-size:0.875rem;
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.6rem 0.75rem; border-radius: 0;
+            transition: all 0.2s; color: #ef4444; text-decoration: none;
+            font-weight: 500; font-size: 0.875rem;
         }
-        .sidebar-footer .sidebar-link:hover {
-            background:#fef2f2;
-            color:#b91c1c;
-        }
-        .sidebar-footer .sidebar-link i {
-            flex-shrink:0;
-            width:1.25rem;
-            height:1.25rem;
-        }
+        .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
+        .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
         .sidebar-user {
-            display:flex;
-            align-items:center;
-            gap:0.75rem;
-            padding:0.75rem;
-            background:#f8fafc;
-            border-radius:0.75rem;
-            margin-bottom:1rem;
-            flex-shrink:0;
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
+            border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+            border: 1px solid var(--border-color);
         }
-        .sidebar-user img {
-            width:40px;
-            height:40px;
-            border-radius:50%;
-            object-fit:cover;
-        }
+        .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
         .sidebar-user .placeholder-avatar {
-            width:40px;
-            height:40px;
-            border-radius:50%;
-            background:#d1d5db;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            font-weight:700;
-            font-size:16px;
-            color:#6b7280;
+            width: 40px; height: 40px; border-radius: 50%;
+            background: #333; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 16px; color: #aaa;
         }
-        .sidebar-user .user-info {
-            flex:1;
-            min-width:0;
-        }
+        .sidebar-user .user-info { flex: 1; min-width: 0; }
         .sidebar-user .user-info .name {
-            font-weight:600;
-            font-size:0.875rem;
-            color:#111827;
-            white-space:nowrap;
-            overflow:hidden;
-            text-overflow:ellipsis;
+            font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .sidebar-user .user-info .email {
-            font-size:0.75rem;
-            color:#6b7280;
-            white-space:nowrap;
-            overflow:hidden;
-            text-overflow:ellipsis;
+            font-size: 0.75rem; color: var(--text-secondary);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
         /* ============================================================
-           PROFIL HEADER
-           ============================================================ */
+           CARDS — SOMBRE + coins arrondis conservés
+        ============================================================ */
+        .profile-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            transition: 0.15s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+        .profile-card:hover {
+            border-color: var(--border-hover);
+            background: var(--bg-card-hover);
+        }
+
+        /* ============================================================
+           HERO PROFILE
+        ============================================================ */
         .cover-image-placeholder {
             height: 140px;
-            background: linear-gradient(145deg, #b0c7db, #7f96b0);
+            background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
             border-radius: 16px 16px 0 0;
             background-size: cover;
             background-position: center;
             position: relative;
         }
-
         .cover-image-placeholder.has-cover {
             background-size: cover;
             background-position: center;
         }
 
         .profile-avatar {
-            width: 96px;
-            height: 96px;
+            width: 96px; height: 96px;
             border-radius: 50%;
-            border: 3px solid white;
+            border: 3px solid var(--bg-dark);
             object-fit: cover;
-            background: #d0d7de;
+            background: #333;
             flex-shrink: 0;
         }
-
         .profile-avatar-placeholder {
-            width: 96px;
-            height: 96px;
+            width: 96px; height: 96px;
             border-radius: 50%;
-            border: 3px solid white;
-            background: #d0d7de;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 36px;
-            font-weight: 700;
-            color: #5c6b7a;
-            flex-shrink: 0;
+            border: 3px solid var(--bg-dark);
+            background: #333;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 36px; font-weight: 700;
+            color: #aaa; flex-shrink: 0;
         }
 
         .platform-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.25rem 1rem;
-            border-radius: 9999px;
-            font-size: 0.75rem;
-            font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
+            display: inline-flex; align-items: center;
+            padding: 0.25rem 1rem; border-radius: 9999px;
+            font-size: 0.75rem; font-weight: 500;
+            text-transform: uppercase; letter-spacing: 0.05em;
         }
-
         .platform-github { background: #24292e; color: white; }
         .platform-gitlab { background: #fc6d26; color: white; }
         .platform-bitbucket { background: #0052cc; color: white; }
 
         .vip-badge {
             background: linear-gradient(135deg, #f59e0b, #d97706);
-            color: white;
-            padding: 2px 12px;
-            border-radius: 40px;
-            font-size: 11px;
-            font-weight: 600;
+            color: white; padding: 2px 12px;
+            border-radius: 40px; font-size: 11px; font-weight: 600;
             display: inline-block;
         }
 
         .presence-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            display: inline-block;
-            margin-right: 4px;
+            width: 10px; height: 10px;
+            border-radius: 50%; display: inline-block; margin-right: 4px;
         }
         .presence-dot.online { background: #22c55e; }
         .presence-dot.away { background: #f59e0b; }
-        .presence-dot.offline { background: #9ca3af; }
+        .presence-dot.offline { background: #666; }
 
         /* ============================================================
-           BOUTONS D'ACTION
-           ============================================================ */
+           BOUTONS
+        ============================================================ */
         .btn-primary {
-            background: #0a66c2;
-            border: none;
-            color: white;
-            padding: 8px 22px;
-            border-radius: 24px;
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
+            background: #ffffff; border: none; color: #0a0a0a;
+            padding: 8px 22px; border-radius: 24px;
+            font-weight: 700; font-size: 14px;
+            cursor: pointer; transition: all 0.2s;
+            display: inline-flex; align-items: center; gap: 6px;
+            font-family: inherit;
         }
         .btn-primary:hover {
-            background: #004182;
+            background: #e5e5e5;
             transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
         }
         .btn-primary:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            transform: none;
+            opacity: 0.5; cursor: not-allowed; transform: none;
         }
 
         .btn-outline {
-            border: 1px solid #0a66c2;
+            border: 1px solid var(--border-color);
             background: transparent;
-            color: #0a66c2;
-            padding: 8px 22px;
-            border-radius: 24px;
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
+            color: var(--text-primary);
+            padding: 8px 22px; border-radius: 24px;
+            font-weight: 600; font-size: 14px;
+            cursor: pointer; transition: all 0.2s;
+            display: inline-flex; align-items: center; gap: 6px;
+            font-family: inherit;
         }
         .btn-outline:hover {
-            background: #e8f0fe;
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-hover);
             transform: translateY(-1px);
         }
         .btn-outline:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: none;
+            opacity: 0.5; cursor: not-allowed; transform: none;
         }
 
         .btn-connect {
-            background: #0a66c2;
-            border: none;
-            color: white;
-            padding: 8px 22px;
-            border-radius: 24px;
-            font-weight: 600;
-            font-size: 14px;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
+            background: #ffffff; border: none; color: #0a0a0a;
+            padding: 8px 22px; border-radius: 24px;
+            font-weight: 700; font-size: 14px;
+            cursor: pointer; transition: all 0.2s;
+            display: inline-flex; align-items: center; gap: 6px;
+            font-family: inherit;
         }
         .btn-connect:hover {
-            background: #004182;
+            background: #e5e5e5;
             transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
         }
         .btn-connect.connected {
-            background: #e8f0fe;
-            color: #0a66c2;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
         }
-        .btn-connect.connected:hover {
-            background: #d0dff0;
-        }
+        .btn-connect.connected:hover { background: rgba(255, 255, 255, 0.12); }
         .btn-connect:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            transform: none;
+            opacity: 0.6; cursor: not-allowed; transform: none;
         }
 
         .btn-back {
-            background: transparent;
-            border: none;
-            color: #374151;
-            padding: 8px 16px;
-            border-radius: 24px;
-            font-weight: 500;
-            font-size: 14px;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
+            background: transparent; border: none;
+            color: var(--text-secondary);
+            padding: 8px 16px; border-radius: 24px;
+            font-weight: 500; font-size: 14px;
+            cursor: pointer; transition: all 0.2s;
+            display: inline-flex; align-items: center; gap: 6px;
+            font-family: inherit;
         }
         .btn-back:hover {
-            background: rgba(0,0,0,0.05);
+            background: rgba(255, 255, 255, 0.05);
+            color: #ffffff;
         }
 
         /* ============================================================
            SECTIONS
-           ============================================================ */
+        ============================================================ */
         .skill-tag {
             display: inline-block;
-            background: #eef3f8;
+            background: rgba(41, 121, 255, 0.12);
+            border: 1px solid rgba(41, 121, 255, 0.3);
             padding: 4px 14px;
             border-radius: 20px;
             font-size: 14px;
             margin: 0 8px 8px 0;
-            color: #191919;
+            color: #93c5fd;
             cursor: default;
         }
         .skill-tag .endorsement {
-            font-size: 12px;
-            color: #6b7a8a;
-            margin-left: 4px;
+            font-size: 12px; color: var(--text-muted); margin-left: 4px;
         }
 
-        .exp-item {
-            display: flex;
-            gap: 16px;
-            margin-bottom: 24px;
-        }
+        .exp-item { display: flex; gap: 16px; margin-bottom: 24px; }
         .exp-item:last-child { margin-bottom: 0; }
 
         .exp-logo {
-            width: 48px;
-            height: 48px;
-            background: #eef3f8;
+            width: 48px; height: 48px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
             border-radius: 8px;
             flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            color: #0a66c2;
-            overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: #93c5fd; overflow: hidden;
         }
-        .exp-logo img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+        .exp-logo img { width: 100%; height: 100%; object-fit: cover; }
 
-        .exp-title { font-weight: 600; font-size: 16px; }
-        .exp-company { color: #2c3e50; font-weight: 500; font-size: 14px; }
-        .exp-date { color: #6b7a8a; font-size: 13px; }
-        .exp-desc { margin-top: 4px; font-size: 14px; color: #2c3e50; }
+        .exp-title { font-weight: 600; font-size: 16px; color: #ffffff; }
+        .exp-company { color: var(--text-secondary); font-weight: 500; font-size: 14px; }
+        .exp-date { color: var(--text-muted); font-size: 13px; }
+        .exp-desc { margin-top: 4px; font-size: 14px; color: var(--text-secondary); }
 
         .project-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #e6e9ec;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border-color);
             padding: 10px 0;
         }
         .project-item:last-child { border-bottom: none; }
-        .project-name { font-weight: 500; }
+        .project-name { font-weight: 500; color: #ffffff; }
         .project-status {
             font-size: 13px;
-            background: #e8f0fe;
-            padding: 2px 12px;
-            border-radius: 30px;
-            color: #0a66c2;
+            background: rgba(41, 121, 255, 0.12);
+            border: 1px solid rgba(41, 121, 255, 0.3);
+            padding: 2px 12px; border-radius: 30px; color: #93c5fd;
         }
-        .project-status.success { background: #e6f7e6; color: #0a7a0a; }
-        .project-status.pending { background: #fef3c7; color: #92400e; }
-        .project-status.failed { background: #fee2e2; color: #991b1b; }
+        .project-status.success {
+            background: rgba(16, 185, 129, 0.12);
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #6ee7b7;
+        }
+        .project-status.pending {
+            background: rgba(245, 158, 11, 0.12);
+            border-color: rgba(245, 158, 11, 0.3);
+            color: #fbbf24;
+        }
+        .project-status.failed {
+            background: rgba(239, 68, 68, 0.12);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
 
         .rec-item {
-            font-size: 14px;
-            padding: 8px 0;
-            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px; padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
         }
         .rec-item:last-child { border-bottom: none; }
         .rec-author { font-weight: 600; }
 
         /* ============================================================
            LOADING & EMPTY
-           ============================================================ */
+        ============================================================ */
         .loading-placeholder {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 40px;
-            color: #6b7a8a;
+            display: flex; justify-content: center; align-items: center;
+            padding: 40px; color: var(--text-secondary);
         }
         .empty-state {
-            text-align: center;
-            padding: 20px;
-            color: #6b7a8a;
+            text-align: center; padding: 20px; color: var(--text-secondary);
         }
 
         .spinner {
             display: inline-block;
-            width: 24px;
-            height: 24px;
-            border: 3px solid rgba(0,0,0,0.1);
-            border-top-color: #0a66c2;
+            width: 24px; height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #ffffff;
             border-radius: 50%;
             animation: spin 0.6s linear infinite;
         }
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
+        @keyframes spin { to { transform: rotate(360deg); } }
 
         /* ============================================================
-           NOTIFICATIONS & MESSAGES BADGE
-           ============================================================ */
-        .notification-badge {
-            position: absolute;
-            top: -5px;
-            right: -5px;
-            background: #ef4444;
-            color: white;
-            font-size: 0.6rem;
-            font-weight: 600;
+           BADGES NAV
+        ============================================================ */
+        .notification-badge, .message-badge {
+            position: absolute; top: -5px; right: -5px;
+            background: #ef4444; color: white;
+            font-size: 0.6rem; font-weight: 600;
             padding: 0.1rem 0.3rem;
-            border-radius: 9999px;
-            border: 2px solid white;
-            min-width: 18px;
-            height: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            border-radius: 0;
+            border: 2px solid var(--bg-dark);
+            min-width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center;
             line-height: 1;
         }
-        .notification-badge.hidden { display: none; }
+        .notification-badge.hidden, .message-badge.hidden { display: none; }
 
-        .notif-bell-btn {
-            position: relative;
-            padding: 0.5rem;
-            border-radius: 9999px;
-            transition: all 0.2s;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            color: #4b5563;
+        .notif-bell-btn, .messages-btn {
+            position: relative; padding: 0.5rem;
+            border-radius: 0; transition: all 0.2s;
+            background: transparent; border: none;
+            cursor: pointer; color: var(--text-secondary);
         }
-        .notif-bell-btn:hover {
-            background: rgba(0, 0, 0, 0.05);
-            color: #1f2937;
+        .notif-bell-btn:hover, .messages-btn:hover {
+            background: rgba(255, 255, 255, 0.05); color: #ffffff;
         }
-
-        .messages-btn {
-            position: relative;
-            padding: 0.5rem;
-            border-radius: 9999px;
-            transition: all 0.2s;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            color: #4b5563;
-        }
-        .messages-btn:hover {
-            background: rgba(0, 0, 0, 0.05);
-            color: #1f2937;
-        }
-        .messages-btn .message-badge {
-            position: absolute;
-            top: -5px;
-            right: -5px;
-            background: #ef4444;
-            color: white;
-            font-size: 0.6rem;
-            font-weight: 600;
-            padding: 0.1rem 0.3rem;
-            border-radius: 9999px;
-            border: 2px solid white;
-            min-width: 18px;
-            height: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-        }
-        .messages-btn .message-badge.hidden { display: none; }
 
         /* ============================================================
            TOAST
-           ============================================================ */
+        ============================================================ */
         .toast {
-            position: fixed;
-            bottom: 90px;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 10px 24px;
-            border-radius: 40px;
-            color: white;
-            font-weight: 500;
-            font-size: 14px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-            z-index: 999;
-            max-width: 90%;
+            position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+            padding: 14px 26px; color: white;
+            font-weight: 500; font-size: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+            z-index: 999; max-width: 90%;
             animation: slideUp 0.25s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0;
         }
-        .toast-success { background: #22c55e; }
-        .toast-error { background: #ef4444; }
-        .toast-info { background: #3b82f6; }
+        .toast-success { background: #16a34a; }
+        .toast-error { background: #dc2626; }
+        .toast-info { background: #2563eb; }
         @keyframes slideUp {
             from { opacity: 0; transform: translateX(-50%) translateY(12px); }
             to { opacity: 1; transform: translateX(-50%) translateY(0); }
         }
 
         /* ============================================================
+           BOTTOM NAV
+        ============================================================ */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border-color);
+            display: flex; justify-content: space-around;
+            padding: 6px 0 env(safe-area-inset-bottom, 8px) 0;
+            z-index: 40;
+        }
+        .bottom-nav a {
+            display: flex; flex-direction: column; align-items: center;
+            gap: 2px; font-size: 10px; font-weight: 500;
+            color: var(--text-secondary); text-decoration: none;
+            padding: 4px 8px; border-radius: 0;
+            transition: 0.2s; position: relative;
+        }
+        .bottom-nav a.active { color: #ffffff; }
+        .bottom-nav a i { width: 22px; height: 22px; }
+        .bottom-nav .nav-badge {
+            position: absolute; top: 0; right: -2px;
+            background: #ef4444; color: white;
+            font-size: 9px; font-weight: 600;
+            min-width: 16px; height: 16px;
+            border-radius: 0;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0 4px; border: 2px solid var(--bg-dark);
+        }
+        .bottom-nav .nav-badge.hidden { display: none; }
+
+        /* ============================================================
            RESPONSIVE
-           ============================================================ */
+        ============================================================ */
         @media (max-width: 768px) {
-            .sidebar { width: 320px; right: -340px; padding: 1rem 0.75rem; }
-            .profile-container { padding: 0 12px; }
             .cover-image-placeholder { height: 100px; }
             .profile-avatar, .profile-avatar-placeholder { width: 72px; height: 72px; font-size: 28px; }
-            .profile-actions { flex-direction: column; }
-            .profile-actions .btn-primary, .profile-actions .btn-outline, .profile-actions .btn-connect {
-                width: 100%;
-                justify-content: center;
-            }
         }
 
-        @media (max-width: 480px) {
+        @media (max-width: 640px) {
             .bottom-nav a { font-size: 9px; }
             .bottom-nav a i { width: 20px; height: 20px; }
-            .sidebar { width: 290px; right: -310px; padding: 0.75rem 0.5rem; }
-            .profile-name { font-size: 20px; }
         }
     </style>
 </head>
-<body>
+<body class="h-dvh flex overflow-hidden">
 
-<!-- ============================================================
-SIDEBAR OVERLAY
-============================================================ -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+    <!-- ============================================================
+         OVERLAY MOBILE
+    ============================================================ -->
+    <div id="sidebarOverlayMobile" onclick="closeSidebar()"
+         class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
+         style="display: none;"></div>
 
-<!-- ============================================================
-SIDEBAR - AVEC HUBS ET MENUS DÉROULANTS (STYLE UNIFORMISÉ)
-============================================================ -->
-<div id="sidebar" class="sidebar">
-    <div class="flex justify-between items-center mb-4 flex-shrink-0">
-        <div class="flex items-center">
-            <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-                <span class="text-white font-bold text-sm">MF</span>
+    <!-- ============================================================
+         SIDEBAR — IDENTIQUE AU DASHBOARD
+    ============================================================ -->
+    <aside id="sidebar"
+        class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
+
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
+            <div class="flex items-center gap-2">
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
+                <span class="font-bold text-white text-xl">Profile</span>
             </div>
-            <span class="ml-3 font-semibold text-gray-900">Menu</span>
-        </div>
-        <button onclick="closeSidebar()" class="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
-            <i data-lucide="x" class="w-5 h-5 text-gray-500"></i>
-        </button>
-    </div>
-
-    <div class="sidebar-user">
-        <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
-        <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
-        <div class="user-info">
-            <div class="name" id="sidebar-name">User</div>
-            <div class="email" id="sidebar-email">Loading...</div>
-        </div>
-    </div>
-
-    <div class="flex-1 overflow-y-auto pb-4">
-        
-        <!-- HUB: Dashboard -->
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
-                <i data-lucide="chevron-down" class="hub-chevron open"></i>
-            </div>
-            <div class="hub-body open">
-                <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
-                <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
-                <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
-                <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
-                <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
-                <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
-            </div>
+            <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
         </div>
 
-        <!-- HUB: Profile -->
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
-                <i data-lucide="chevron-down" class="hub-chevron open"></i>
-            </div>
-            <div class="hub-body open">
-                <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
-                <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
-                <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
-                <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
-                <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
-            </div>
-        </div>
-
-        <!-- HUB: Jobs -->
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
-                <i data-lucide="chevron-down" class="hub-chevron"></i>
-            </div>
-            <div class="hub-body">
-                <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
-                <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
-                <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
-                <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
-            </div>
-        </div>
-
-        <!-- HUB: Messages -->
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
-                <i data-lucide="chevron-down" class="hub-chevron"></i>
-                <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
-            </div>
-            <div class="hub-body">
-                <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
-                <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
-            </div>
-        </div>
-
-        <!-- HUB: Settings -->
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
-                <i data-lucide="chevron-down" class="hub-chevron"></i>
-            </div>
-            <div class="hub-body">
-                <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
-                <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
-                <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
-                <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
-                <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
-            </div>
-        </div>
-
-        <!-- HUB: Support -->
-        <div class="hub-group">
-            <div class="hub-header" onclick="toggleHub(this)">
-                <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
-                <i data-lucide="chevron-down" class="hub-chevron"></i>
-            </div>
-            <div class="hub-body">
-                <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
-                <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
-                <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
-                <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
-            </div>
-        </div>
-
-    </div>
-
-    <div class="sidebar-footer">
-        <a href="/auth/logout" class="sidebar-link">
-            <i data-lucide="log-out"></i>
-            <span>Logout</span>
-        </a>
-    </div>
-</div>
-
-<!-- ============================================================
-TOP NAVBAR (sticky)
-============================================================ -->
-<nav class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-black/5 px-4 h-14 flex items-center justify-between">
-    <button onclick="history.back()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Back">
-        <i data-lucide="arrow-left" class="w-5 h-5 text-gray-700"></i>
-    </button>
-
-    <div class="flex-1 max-w-xs mx-3 relative">
-        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
-        <input type="text" id="searchInput" placeholder="Search profiles..."
-               class="w-full bg-gray-100 rounded-full py-1.5 pl-9 pr-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 transition"
-               onkeydown="if(event.key==='Enter') performSearch()" />
-    </div>
-
-    <div class="flex items-center space-x-2">
-        <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
-            <i data-lucide="message-circle" class="w-5 h-5"></i>
-            <span id="nav-msg-badge" class="message-badge hidden">0</span>
-        </a>
-
-        <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
-            <i data-lucide="bell" class="w-5 h-5"></i>
-            <span id="notification-count" class="notification-badge hidden">0</span>
-        </button>
-
-        <button onclick="toggleSidebar()" class="p-1.5 rounded-full hover:bg-gray-100 transition-colors" aria-label="Menu">
-            <i data-lucide="menu" class="w-5 h-5 text-gray-700"></i>
-        </button>
-    </div>
-</nav>
-
-<!-- ============================================================
-NOTIFICATIONS PANEL
-============================================================ -->
-<div id="notifications-container"></div>
-
-<!-- ============================================================
-MAIN CONTENT - PROFIL PUBLIC
-============================================================ -->
-<main class="max-w-5xl mx-auto px-4 py-4 space-y-5">
-
-    <!-- ==========================================================
-    BOUTON RETOUR
-    ========================================================== -->
-    <div class="mb-1">
-        <button onclick="window.history.back()" class="btn-back">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
-        </button>
-    </div>
-
-    <!-- ==========================================================
-    HERO LAYER (cover + avatar)
-    ========================================================== -->
-    <div class="relative profile-card overflow-hidden">
-        <!-- cover -->
-        <div id="cover-container" class="relative w-full aspect-[4/1] bg-gradient-to-r from-slate-300 to-slate-400">
-            <div id="cover-image" class="w-full h-full bg-cover bg-center" style="background-image:linear-gradient(145deg,#b0c7db,#7f96b0);"></div>
-        </div>
-
-        <!-- avatar -->
-        <div class="relative px-4 -mt-12 flex items-end gap-4 pb-3">
-            <div id="avatar-container">
-                <img id="profile-avatar-img" src="" alt="Avatar" class="w-20 h-20 rounded-full border-3 border-white object-cover bg-gray-200" style="display:none;" />
-                <div id="profile-avatar-placeholder" class="w-20 h-20 rounded-full border-3 border-white bg-gray-300 flex items-center justify-center text-3xl font-bold text-gray-600">U</div>
-            </div>
-
-            <!-- name + headline -->
-            <div class="flex-1 pt-6 pb-1">
-                <div class="flex items-center flex-wrap gap-2">
-                    <h1 id="profile-name" class="text-xl font-bold text-gray-900">Loading...</h1>
-                    <span id="vip-badge-container" class="hidden"><span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">VIP</span></span>
-                    <span id="platform-badge" class="bg-gray-800 text-white text-[10px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1"><i data-lucide="git-branch" class="w-3 h-3"></i><span id="platform-name">GitHub</span></span>
-                </div>
-                <p id="profile-headline" class="text-gray-600 text-sm mt-0.5">Loading...</p>
-                <div class="flex items-center gap-3 mt-0.5 flex-wrap text-sm">
-                    <span id="profile-location" class="text-gray-500 flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>Loading...</span></span>
-                    <span id="profile-connections" class="text-blue-600 font-medium flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5"></i><span id="connections-count">0</span> connections</span>
-                    <span id="presence-status" class="text-gray-500 flex items-center gap-1"><span id="presence-dot" class="w-2 h-2 rounded-full inline-block bg-gray-300"></span><span id="presence-text">Offline</span></span>
-                </div>
-
-                <!-- Actions -->
-                <div id="profile-actions" class="flex flex-wrap gap-3 mt-4">
-                    <!-- Les boutons seront générés dynamiquement -->
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==========================================================
-    GRILLE DE CONTENU (2 colonnes)
-    ========================================================== -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <!-- Colonne principale -->
-        <div class="lg:col-span-2 space-y-5">
-            
-            <!-- ABOUT -->
-            <div id="about-section" class="profile-card p-4">
-                <div class="flex items-center gap-2 mb-2">
-                    <i data-lucide="user" class="w-4 h-4"></i>
-                    <h2 class="text-sm font-semibold text-gray-900">About</h2>
-                </div>
-                <p id="profile-bio" class="text-gray-700 text-sm leading-relaxed">Loading...</p>
-            </div>
-
-            <!-- EXPERIENCE -->
-            <div id="experience-section" class="profile-card p-4">
-                <div class="flex items-center gap-2 mb-3">
-                    <i data-lucide="briefcase" class="w-4 h-4"></i>
-                    <h2 class="text-sm font-semibold text-gray-900">Experience</h2>
-                </div>
-                <div id="experience-list">
-                    <div class="text-sm text-gray-400">Loading experiences...</div>
-                </div>
-            </div>
-
-            <!-- EDUCATION -->
-            <div id="education-section" class="profile-card p-4">
-                <div class="flex items-center gap-2 mb-3">
-                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                    <h2 class="text-sm font-semibold text-gray-900">Education</h2>
-                </div>
-                <div id="education-list">
-                    <div class="text-sm text-gray-400">Loading education...</div>
-                </div>
-            </div>
-
-            <!-- PROJECTS -->
-            <div id="projects-section" class="profile-card p-4">
-                <div class="flex items-center gap-2 mb-3">
-                    <i data-lucide="hammer" class="w-4 h-4"></i>
-                    <h2 class="text-sm font-semibold text-gray-900">Generated Projects</h2>
-                </div>
-                <div id="projects-list">
-                    <div class="text-sm text-gray-400">Loading projects...</div>
-                </div>
-            </div>
-
-            <!-- RECOMMENDATIONS -->
-            <div id="recommendations-section" class="profile-card p-4">
-                <div class="flex items-center gap-2 mb-3">
-                    <i data-lucide="star" class="w-4 h-4"></i>
-                    <h2 class="text-sm font-semibold text-gray-900">Recommendations</h2>
-                </div>
-                <div id="recommendations-list">
-                    <div class="text-sm text-gray-400">Loading recommendations...</div>
+        <div class="px-4 mb-4 min-w-[320px]">
+            <div class="sidebar-user">
+                <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
+                <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
+                <div class="user-info">
+                    <div class="name" id="sidebar-name">User</div>
+                    <div class="email" id="sidebar-email">Loading...</div>
                 </div>
             </div>
         </div>
 
-        <!-- Colonne latérale -->
-        <div class="space-y-5">
-            
-            <!-- SKILLS -->
-            <div id="skills-section" class="profile-card p-4">
-                <div class="flex items-center gap-2 mb-3">
-                    <i data-lucide="cpu" class="w-4 h-4"></i>
-                    <h2 class="text-sm font-semibold text-gray-900">Skills</h2>
+        <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
+
+            <!-- HUB: Dashboard -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
-                <div id="skills-list">
-                    <div class="text-sm text-gray-400">Loading skills...</div>
+                <div class="hub-body">
+                    <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
+                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
+                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
+                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
+                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
                 </div>
             </div>
 
-            <!-- PEOPLE ALSO VIEWED -->
-            <div id="people-also-viewed" class="profile-card p-4">
-                <div class="flex items-center gap-2 mb-3">
-                    <i data-lucide="users" class="w-4 h-4"></i>
-                    <h2 class="text-sm font-semibold text-gray-900">People also viewed</h2>
+            <!-- HUB: Profile (actif) -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
+                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
                 </div>
-                <div id="people-list">
-                    <div class="text-sm text-gray-400">Loading suggestions...</div>
+                <div class="hub-body open">
+                    <a href="/profile" class="hub-link active-link"><i data-lucide="user"></i> My Profile</a>
+                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
+                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
+                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
+                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
                 </div>
             </div>
 
-            <!-- NETWORK INFO -->
-            <div id="network-info" class="profile-card p-4">
-                <div class="flex items-center gap-2 mb-3">
-                    <i data-lucide="network" class="w-4 h-4"></i>
-                    <h2 class="text-sm font-semibold text-gray-900">Network</h2>
+            <!-- HUB: Jobs -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
-                <div id="network-content">
-                    <div class="text-sm text-gray-400">Loading network info...</div>
+                <div class="hub-body">
+                    <a href="/jobs" class="hub-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
+                    <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
                 </div>
+            </div>
+
+            <!-- HUB: Messages -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
+                </div>
+                <div class="hub-body">
+                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
+                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
+                </div>
+            </div>
+
+            <!-- HUB: Settings -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
+                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
+                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
+                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
+                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
+                </div>
+            </div>
+
+            <!-- HUB: Support -->
+            <div class="hub-group">
+                <div class="hub-header" onclick="toggleHub(this)">
+                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
+                </div>
+                <div class="hub-body">
+                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
+                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
+                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
+                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
+            <a href="/auth/logout" class="sidebar-link">
+                <i data-lucide="log-out"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- ============================================================
+         MAIN CONTENT
+    ============================================================ -->
+    <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+
+        <!-- TOP NAVBAR — IDENTIQUE AU DASHBOARD -->
+        <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
+            <div class="flex items-center justify-between px-4 md:px-6 py-3 gap-3">
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="history.back()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all hidden sm:flex" title="Back">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1 hidden sm:block">
+                </div>
+
+                <!-- Search (centre) -->
+                <div class="flex-1 max-w-md relative hidden sm:block">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 z-10"></i>
+                    <input type="text" id="searchInput" placeholder="Search profiles..."
+                           class="w-full bg-white/5 border border-white/10 rounded-full py-2 pl-9 pr-4 text-sm outline-none text-white placeholder-gray-500 focus:bg-white/10 focus:border-white/20 transition"
+                           onkeydown="if(event.key==='Enter') performSearch()" />
+                </div>
+
+                <!-- Right side -->
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button onclick="window.location.href='/search_profile'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="Search">
+                        <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
+                    </button>
+
+                    <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                        <span id="nav-msg-badge" class="message-badge hidden">0</span>
+                    </a>
+
+                    <button id="notification-bell" class="notif-bell-btn">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span id="notification-count" class="notification-badge hidden">0</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- SCROLLABLE CONTENT -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 pb-24 lg:pb-8 space-y-5">
+
+                <!-- BOUTON RETOUR -->
+                <div>
+                    <button onclick="window.history.back()" class="btn-back">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
+                    </button>
+                </div>
+
+                <!-- HERO LAYER (cover + avatar) -->
+                <div class="relative profile-card overflow-hidden">
+                    <!-- Cover -->
+                    <div id="cover-container" class="relative w-full aspect-[4/1]">
+                        <div id="cover-image" class="w-full h-full bg-cover bg-center" style="background-image:linear-gradient(145deg,#1a1a1a,#0d0d0d);"></div>
+                    </div>
+
+                    <!-- Avatar -->
+                    <div class="relative px-4 -mt-12 flex items-end gap-4 pb-3 flex-wrap">
+                        <div id="avatar-container">
+                            <img id="profile-avatar-img" src="" alt="Avatar" class="w-20 h-20 rounded-full border-[3px] border-[#0a0a0a] object-cover bg-[#333]" style="display:none;" />
+                            <div id="profile-avatar-placeholder" class="w-20 h-20 rounded-full border-[3px] border-[#0a0a0a] bg-[#333] flex items-center justify-center text-3xl font-bold text-[#aaa]">U</div>
+                        </div>
+
+                        <!-- Name + headline -->
+                        <div class="flex-1 pt-6 pb-1 min-w-0">
+                            <div class="flex items-center flex-wrap gap-2">
+                                <h1 id="profile-name" class="text-xl font-bold text-white">Loading...</h1>
+                                <span id="vip-badge-container" class="hidden"><span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">VIP</span></span>
+                                <span id="platform-badge" class="bg-white/5 border border-white/10 text-white text-[10px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                    <i data-lucide="git-branch" class="w-3 h-3"></i>
+                                    <span id="platform-name">GitHub</span>
+                                </span>
+                            </div>
+                            <p id="profile-headline" class="text-gray-400 text-sm mt-0.5">Loading...</p>
+                            <div class="flex items-center gap-3 mt-1 flex-wrap text-sm">
+                                <span id="profile-location" class="text-gray-500 flex items-center gap-1">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                                    <span>Loading...</span>
+                                </span>
+                                <span id="profile-connections" class="text-blue-400 font-medium flex items-center gap-1">
+                                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                                    <span id="connections-count">0</span> connections
+                                </span>
+                                <span id="presence-status" class="text-gray-500 flex items-center gap-1">
+                                    <span id="presence-dot" class="w-2 h-2 rounded-full inline-block bg-gray-600"></span>
+                                    <span id="presence-text">Offline</span>
+                                </span>
+                            </div>
+
+                            <!-- Actions -->
+                            <div id="profile-actions" class="flex flex-wrap gap-3 mt-4"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GRILLE DE CONTENU -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- Colonne principale -->
+                    <div class="lg:col-span-2 space-y-5">
+
+                        <!-- ABOUT -->
+                        <div id="about-section" class="profile-card p-4">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i data-lucide="user" class="w-4 h-4 text-gray-400"></i>
+                                <h2 class="text-sm font-semibold text-white">About</h2>
+                            </div>
+                            <p id="profile-bio" class="text-gray-400 text-sm leading-relaxed">Loading...</p>
+                        </div>
+
+                        <!-- EXPERIENCE -->
+                        <div id="experience-section" class="profile-card p-4">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i data-lucide="briefcase" class="w-4 h-4 text-gray-400"></i>
+                                <h2 class="text-sm font-semibold text-white">Experience</h2>
+                            </div>
+                            <div id="experience-list">
+                                <div class="text-sm text-gray-500">Loading experiences...</div>
+                            </div>
+                        </div>
+
+                        <!-- EDUCATION -->
+                        <div id="education-section" class="profile-card p-4">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i data-lucide="graduation-cap" class="w-4 h-4 text-gray-400"></i>
+                                <h2 class="text-sm font-semibold text-white">Education</h2>
+                            </div>
+                            <div id="education-list">
+                                <div class="text-sm text-gray-500">Loading education...</div>
+                            </div>
+                        </div>
+
+                        <!-- PROJECTS -->
+                        <div id="projects-section" class="profile-card p-4">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i data-lucide="hammer" class="w-4 h-4 text-gray-400"></i>
+                                <h2 class="text-sm font-semibold text-white">Generated Projects</h2>
+                            </div>
+                            <div id="projects-list">
+                                <div class="text-sm text-gray-500">Loading projects...</div>
+                            </div>
+                        </div>
+
+                        <!-- RECOMMENDATIONS -->
+                        <div id="recommendations-section" class="profile-card p-4">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i data-lucide="star" class="w-4 h-4 text-gray-400"></i>
+                                <h2 class="text-sm font-semibold text-white">Recommendations</h2>
+                            </div>
+                            <div id="recommendations-list">
+                                <div class="text-sm text-gray-500">Loading recommendations...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Colonne latérale -->
+                    <div class="space-y-5">
+
+                        <!-- SKILLS -->
+                        <div id="skills-section" class="profile-card p-4">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i data-lucide="cpu" class="w-4 h-4 text-gray-400"></i>
+                                <h2 class="text-sm font-semibold text-white">Skills</h2>
+                            </div>
+                            <div id="skills-list">
+                                <div class="text-sm text-gray-500">Loading skills...</div>
+                            </div>
+                        </div>
+
+                        <!-- PEOPLE ALSO VIEWED -->
+                        <div id="people-also-viewed" class="profile-card p-4">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i data-lucide="users" class="w-4 h-4 text-gray-400"></i>
+                                <h2 class="text-sm font-semibold text-white">People also viewed</h2>
+                            </div>
+                            <div id="people-list">
+                                <div class="text-sm text-gray-500">Loading suggestions...</div>
+                            </div>
+                        </div>
+
+                        <!-- NETWORK INFO -->
+                        <div id="network-info" class="profile-card p-4">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i data-lucide="network" class="w-4 h-4 text-gray-400"></i>
+                                <h2 class="text-sm font-semibold text-white">Network</h2>
+                            </div>
+                            <div id="network-content">
+                                <div class="text-sm text-gray-500">Loading network info...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </div>
-    </div>
 
-</main>
+        <!-- BOTTOM NAV -->
+        <nav class="bottom-nav lg:hidden" id="bottomNav">
+            <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
+            <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="nav-msg-badge-bottom" class="nav-badge hidden">0</span></a>
+            <a href="/jobs"><i data-lucide="briefcase"></i><span>Jobs</span></a>
+            <a href="/profile" class="active"><i data-lucide="user"></i><span>Profile</span></a>
+        </nav>
+    </main>
 
-<!-- ============================================================
-BOTTOM NAVIGATION
-============================================================ -->
-<nav class="bottom-nav" id="bottomNav">
-    <a href="/dashboard" class="active"><i data-lucide="home"></i><span>Home</span></a>
-    <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="nav-msg-badge-bottom" class="nav-badge hidden">0</span></a>
-    <a href="/explore"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-    <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
-</nav>
+    <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
 
-<!-- ============================================================
-TOAST CONTAINER
-============================================================ -->
-<div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+    {% include 'notifications_panel.html' %}
 
-<!-- ============================================================
-INCLUSION DU PANEL DE NOTIFICATIONS
-============================================================ -->
-{% include 'notifications_panel.html' %}
+    <!-- ============================================================
+         JAVASCRIPT — LOGIQUE BACKEND INTACTE
+    ============================================================ -->
+    <script>
+        // CONFIG
+        let profileUserId = null;
+        let currentProfileData = null;
+        let isOwnProfile = false;
 
-<!-- ============================================================
-JAVASCRIPT - LOGIQUE COMPLÈTE AVEC CORRECTION DES IMAGES
-============================================================ -->
-<script>
-    // ============================================================
-    // CONFIGURATION
-    // ============================================================
-    let profileUserId = null;
-    let currentProfileData = null;
-    let isOwnProfile = false;
+        // SIDEBAR
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlayMobile');
+            const isOpen = sidebar.classList.contains('w-80');
+            if (isOpen) {
+                sidebar.classList.remove('w-80', 'translate-x-0');
+                sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                overlay.style.display = 'none';
+            } else {
+                sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                sidebar.classList.add('w-80', 'translate-x-0');
+                if (window.innerWidth < 1024) overlay.style.display = 'block';
+            }
+            setTimeout(reinitLucide, 100);
+        }
 
-    // ============================================================
-    // SIDEBAR FUNCTIONS
-    // ============================================================
-    function toggleSidebar() {
-        document.getElementById('sidebar').classList.toggle('open');
-        document.getElementById('sidebarOverlay').classList.toggle('open');
-        setTimeout(reinitLucide, 100);
-    }
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlayMobile');
+            sidebar.classList.remove('w-80', 'translate-x-0');
+            sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+            overlay.style.display = 'none';
+        }
 
-    function closeSidebar() {
-        document.getElementById('sidebar').classList.remove('open');
-        document.getElementById('sidebarOverlay').classList.remove('open');
-    }
-
-    function toggleHub(header) {
-        const body = header.nextElementSibling;
-        const chevron = header.querySelector('.hub-chevron');
-        if (body) {
-            body.classList.toggle('open');
+        function toggleHub(header) {
+            const body = header.nextElementSibling;
+            const chevron = header.querySelector('.hub-chevron');
+            if (body) body.classList.toggle('open');
             if (chevron) chevron.classList.toggle('open');
         }
-    }
 
-    // ============================================================
-    // LUCIDE INIT
-    // ============================================================
-    function reinitLucide() {
-        setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50);
-    }
-    function initLucide() {
-        if (window.lucide) lucide.createIcons();
-    }
+        // LUCIDE
+        function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
+        function initLucide() { if (window.lucide) lucide.createIcons(); }
 
-    // ============================================================
-    // SEARCH
-    // ============================================================
-    function performSearch() {
-        const query = document.getElementById('searchInput')?.value?.trim();
-        if (query && query.length >= 2) {
-            window.location.href = '/search_profile?q=' + encodeURIComponent(query);
-        } else if (query) {
-            showToast('Please enter at least 2 characters to search.', 'error');
+        // SEARCH
+        function performSearch() {
+            const query = document.getElementById('searchInput')?.value?.trim();
+            if (query && query.length >= 2) {
+                window.location.href = '/search_profile?q=' + encodeURIComponent(query);
+            } else if (query) {
+                showToast('Please enter at least 2 characters to search.', 'error');
+            }
         }
-    }
 
-    // ============================================================
-    // TOAST
-    // ============================================================
-    function showToast(message, type = 'info') {
-        const container = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        toast.className = `toast toast-${type}`;
-        toast.textContent = message;
-        container.appendChild(toast);
-        setTimeout(() => {
-            toast.style.opacity = '0';
-            toast.style.transition = 'opacity 0.3s';
-            setTimeout(() => toast.remove(), 300);
-        }, 4000);
-    }
+        // TOAST
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const typeClass = type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : 'toast-info';
+            toast.className = `toast ${typeClass}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
 
-    function showError(message) {
-        showToast(message, 'error');
-    }
+        function showError(message) { showToast(message, 'error'); }
 
-    // ============================================================
-    // FORMATAGE DES DATES
-    // ============================================================
-    function formatDate(dateStr) {
-        if (!dateStr) return '';
-        const date = new Date(dateStr);
-        return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-    }
+        // DATE HELPERS
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        }
 
-    function formatDateRange(startDate, endDate, isCurrent) {
-        const start = formatDate(startDate);
-        const end = isCurrent ? 'Present' : formatDate(endDate);
-        return `${start} – ${end}`;
-    }
+        function formatDateRange(startDate, endDate, isCurrent) {
+            const start = formatDate(startDate);
+            const end = isCurrent ? 'Present' : formatDate(endDate);
+            return `${start} – ${end}`;
+        }
 
-    // ============================================================
-    // CHARGEMENT DU PROFIL - AVEC URLs FORCÉES
-    // ============================================================
-    async function loadProfile(userId) {
-        try {
-            const url = `/api/profile/${userId}`;
-            const response = await fetch(url);
-            const data = await response.json();
-            
-            if (data.success && data.profile) {
-                currentProfileData = data.profile;
-                profileUserId = data.profile.id;
-                isOwnProfile = data.is_own_profile || false;
-                
-                // ✅ CORRECTION: FORCER LES URLs DES IMAGES
-                data.profile.avatar_url = `/api/profile/avatar/${data.profile.id}`;
-                data.profile.cover_image_url = `/api/profile/cover/${data.profile.id}`;
-                
-                renderProfile(data.profile);
-                updateSidebarUserInfo(data.profile);
-                return data.profile;
-            } else {
-                console.error('Error loading profile:', data.error);
-                showError('Failed to load profile. Please try again.');
+        // LOAD PROFILE
+        async function loadProfile(userId) {
+            try {
+                const url = `/api/profile/${userId}`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.success && data.profile) {
+                    currentProfileData = data.profile;
+                    profileUserId = data.profile.id;
+                    isOwnProfile = data.is_own_profile || false;
+
+                    // ✅ URLs backend restaurées
+                    data.profile.avatar_url = `/api/profile/avatar/${data.profile.id}`;
+                    data.profile.cover_image_url = `/api/profile/cover/${data.profile.id}`;
+
+                    renderProfile(data.profile);
+                    updateSidebarUserInfo(data.profile);
+                    return data.profile;
+                } else {
+                    console.error('Error loading profile:', data.error);
+                    showError('Failed to load profile. Please try again.');
+                    return null;
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+                showError('Network error loading profile.');
                 return null;
             }
-        } catch (error) {
-            console.error('Error loading profile:', error);
-            showError('Network error loading profile.');
-            return null;
-        }
-    }
-
-    // ============================================================
-    // AFFICHAGE DU PROFIL - AVEC URLs BYTEA
-    // ============================================================
-    function renderProfile(profile) {
-        // ========== COUVERTURE ==========
-        const coverEl = document.getElementById('cover-image');
-        if (profile.cover_image_url) {
-            coverEl.style.backgroundImage = `url('${profile.cover_image_url}')`;
-            coverEl.classList.add('has-cover');
-        } else {
-            coverEl.style.backgroundImage = 'linear-gradient(145deg, #b0c7db, #7f96b0)';
-            coverEl.classList.remove('has-cover');
         }
 
-        // ========== AVATAR ==========
-        const avatarImg = document.getElementById('profile-avatar-img');
-        const avatarPlaceholder = document.getElementById('profile-avatar-placeholder');
-        if (profile.avatar_url) {
-            avatarImg.src = profile.avatar_url;
-            avatarImg.style.display = 'block';
-            avatarPlaceholder.style.display = 'none';
-        } else {
-            avatarImg.style.display = 'none';
-            avatarPlaceholder.style.display = 'flex';
-            avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+        // RENDER PROFILE
+        function renderProfile(profile) {
+            // COVER
+            const coverEl = document.getElementById('cover-image');
+            if (profile.cover_image_url) {
+                coverEl.style.backgroundImage = `url('${profile.cover_image_url}')`;
+                coverEl.classList.add('has-cover');
+            } else {
+                coverEl.style.backgroundImage = 'linear-gradient(145deg,#1a1a1a,#0d0d0d)';
+                coverEl.classList.remove('has-cover');
+            }
+
+            // AVATAR
+            const avatarImg = document.getElementById('profile-avatar-img');
+            const avatarPlaceholder = document.getElementById('profile-avatar-placeholder');
+            if (profile.avatar_url) {
+                avatarImg.src = profile.avatar_url;
+                avatarImg.style.display = 'block';
+                avatarPlaceholder.style.display = 'none';
+            } else {
+                avatarImg.style.display = 'none';
+                avatarPlaceholder.style.display = 'flex';
+                avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+            }
+
+            document.getElementById('profile-name').textContent = profile.name || 'User';
+
+            const vipBadge = document.getElementById('vip-badge-container');
+            vipBadge.style.display = profile.is_vip ? 'inline' : 'none';
+
+            const platformName = document.getElementById('platform-name');
+            const platformBadge = document.getElementById('platform-badge');
+            if (profile.platform) {
+                platformName.textContent = profile.platform.charAt(0).toUpperCase() + profile.platform.slice(1);
+                platformBadge.className = `bg-white/5 border border-white/10 text-white text-[10px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1`;
+            }
+
+            document.getElementById('profile-headline').textContent = profile.headline || profile.bio || 'No headline set';
+            document.getElementById('profile-location').querySelector('span').textContent = profile.location || 'Location not set';
+            document.getElementById('connections-count').textContent = profile.connections_count || 0;
+
+            const presenceDot = document.getElementById('presence-dot');
+            const presenceText = document.getElementById('presence-text');
+            const status = profile.presence_status || 'offline';
+            presenceDot.className = `w-2 h-2 rounded-full inline-block ${status === 'online' ? 'bg-green-500' : status === 'away' ? 'bg-amber-400' : 'bg-gray-600'}`;
+            presenceText.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+
+            renderActions(profile);
+            document.getElementById('profile-bio').textContent = profile.bio || 'No bio provided yet.';
+            renderExperiences(profile.experiences || []);
+            renderEducations(profile.educations || []);
+            renderProjects(profile.projects || []);
+            renderRecommendations(profile.recommendations || []);
+            renderSkills(profile.skills || []);
+            renderPeopleAlsoViewed(profile.people_also_viewed || []);
+            renderNetworkInfo(profile);
+
+            setTimeout(initLucide, 100);
         }
 
-        // ========== NOM ==========
-        document.getElementById('profile-name').textContent = profile.name || 'User';
+        // ACTIONS
+        function renderActions(profile) {
+            const actionsContainer = document.getElementById('profile-actions');
+            actionsContainer.innerHTML = '';
 
-        // ========== VIP BADGE ==========
-        const vipBadge = document.getElementById('vip-badge-container');
-        if (profile.is_vip) {
-            vipBadge.style.display = 'inline';
-        } else {
-            vipBadge.style.display = 'none';
-        }
+            if (isOwnProfile) {
+                const editBtn = document.createElement('a');
+                editBtn.href = '/profile/edit';
+                editBtn.className = 'btn-primary';
+                editBtn.innerHTML = '<i data-lucide="pencil" class="w-4 h-4"></i> Edit Profile';
+                actionsContainer.appendChild(editBtn);
 
-        // ========== PLATFORM ==========
-        const platformName = document.getElementById('platform-name');
-        const platformBadge = document.getElementById('platform-badge');
-        if (profile.platform) {
-            platformName.textContent = profile.platform.charAt(0).toUpperCase() + profile.platform.slice(1);
-            platformBadge.className = `bg-gray-800 text-white text-[10px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1`;
-        }
+                const viewBtn = document.createElement('a');
+                viewBtn.href = '/profile';
+                viewBtn.className = 'btn-outline';
+                viewBtn.innerHTML = '<i data-lucide="eye" class="w-4 h-4"></i> View My Profile';
+                actionsContainer.appendChild(viewBtn);
+            } else {
+                const msgBtn = document.createElement('button');
+                msgBtn.className = 'btn-primary';
+                msgBtn.innerHTML = '<i data-lucide="message-circle" class="w-4 h-4"></i> Message';
+                msgBtn.onclick = () => {
+                    if (profile.id) {
+                        window.location.href = `/messages?user=${profile.id}`;
+                    } else {
+                        showToast('User ID not available', 'error');
+                    }
+                };
+                actionsContainer.appendChild(msgBtn);
 
-        // ========== HEADLINE ==========
-        document.getElementById('profile-headline').textContent = profile.headline || profile.bio || 'No headline set';
-
-        // ========== LOCATION ==========
-        document.getElementById('profile-location').querySelector('span').textContent = profile.location || 'Location not set';
-
-        // ========== CONNECTIONS ==========
-        document.getElementById('connections-count').textContent = profile.connections_count || 0;
-
-        // ========== PRÉSENCE ==========
-        const presenceDot = document.getElementById('presence-dot');
-        const presenceText = document.getElementById('presence-text');
-        const status = profile.presence_status || 'offline';
-        presenceDot.className = `w-2 h-2 rounded-full inline-block ${status === 'online' ? 'bg-green-500' : status === 'away' ? 'bg-amber-400' : 'bg-gray-300'}`;
-        presenceText.textContent = status.charAt(0).toUpperCase() + status.slice(1);
-
-        // ========== ACTIONS ==========
-        renderActions(profile);
-
-        // ========== ABOUT ==========
-        document.getElementById('profile-bio').textContent = profile.bio || 'No bio provided yet.';
-
-        // ========== EXPERIENCES ==========
-        renderExperiences(profile.experiences || []);
-
-        // ========== EDUCATION ==========
-        renderEducations(profile.educations || []);
-
-        // ========== PROJECTS ==========
-        renderProjects(profile.projects || []);
-
-        // ========== RECOMMANDATIONS ==========
-        renderRecommendations(profile.recommendations || []);
-
-        // ========== SKILLS ==========
-        renderSkills(profile.skills || []);
-
-        // ========== PEOPLE ALSO VIEWED ==========
-        renderPeopleAlsoViewed(profile.people_also_viewed || []);
-
-        // ========== NETWORK INFO ==========
-        renderNetworkInfo(profile);
-
-        setTimeout(initLucide, 100);
-    }
-
-    // ============================================================
-    // RENDU DES ACTIONS
-    // ============================================================
-    function renderActions(profile) {
-        const actionsContainer = document.getElementById('profile-actions');
-        actionsContainer.innerHTML = '';
-
-        if (isOwnProfile) {
-            // C'est notre propre profil, rediriger vers l'édition
-            const editBtn = document.createElement('a');
-            editBtn.href = '/profile/edit';
-            editBtn.className = 'btn-primary';
-            editBtn.innerHTML = '<i data-lucide="pencil" class="w-4 h-4"></i> Edit Profile';
-            actionsContainer.appendChild(editBtn);
-            
-            const viewBtn = document.createElement('a');
-            viewBtn.href = '/profile';
-            viewBtn.className = 'btn-outline';
-            viewBtn.innerHTML = '<i data-lucide="eye" class="w-4 h-4"></i> View My Profile';
-            actionsContainer.appendChild(viewBtn);
-        } else {
-            // Bouton Message
-            const msgBtn = document.createElement('button');
-            msgBtn.className = 'btn-primary';
-            msgBtn.innerHTML = '<i data-lucide="message-circle" class="w-4 h-4"></i> Message';
-            msgBtn.onclick = () => {
-                if (profile.id) {
-                    window.location.href = `/messages?user=${profile.id}`;
+                const connectBtn = document.createElement('button');
+                if (profile.is_connected) {
+                    connectBtn.className = 'btn-connect connected';
+                    connectBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Connected';
+                    connectBtn.disabled = true;
+                } else if (profile.has_pending_connection) {
+                    connectBtn.className = 'btn-outline';
+                    connectBtn.innerHTML = '<i data-lucide="clock" class="w-4 h-4"></i> Pending';
+                    connectBtn.disabled = true;
                 } else {
-                    showToast('User ID not available', 'error');
+                    connectBtn.className = 'btn-connect';
+                    connectBtn.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> Connect';
+                    connectBtn.onclick = () => sendConnectionRequest(profile.id);
                 }
-            };
-            actionsContainer.appendChild(msgBtn);
-
-            // Bouton Connect / Connected
-            const connectBtn = document.createElement('button');
-            if (profile.is_connected) {
-                connectBtn.className = 'btn-connect connected';
-                connectBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Connected';
-                connectBtn.disabled = true;
-            } else if (profile.has_pending_connection) {
-                connectBtn.className = 'btn-outline';
-                connectBtn.innerHTML = '<i data-lucide="clock" class="w-4 h-4"></i> Pending';
-                connectBtn.disabled = true;
-            } else {
-                connectBtn.className = 'btn-connect';
-                connectBtn.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> Connect';
-                connectBtn.onclick = () => sendConnectionRequest(profile.id);
+                actionsContainer.appendChild(connectBtn);
             }
-            actionsContainer.appendChild(connectBtn);
+
+            setTimeout(initLucide, 50);
         }
 
-        setTimeout(initLucide, 50);
-    }
+        // SEND CONNECTION
+        async function sendConnectionRequest(userId) {
+            try {
+                const response = await fetch('/api/profile/connections/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ to_user_id: userId })
+                });
+                const data = await response.json();
 
-    // ============================================================
-    // ENVOI DE DEMANDE DE CONNEXION
-    // ============================================================
-    async function sendConnectionRequest(userId) {
-        try {
-            const response = await fetch('/api/profile/connections/request', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ to_user_id: userId })
+                if (data.success) {
+                    showToast('Connection request sent successfully!', 'success');
+                    loadProfile(profileUserId);
+                } else {
+                    showToast('Error: ' + (data.error || 'Could not send connection request'), 'error');
+                }
+            } catch (error) {
+                console.error('Error sending connection request:', error);
+                showToast('Network error sending connection request.', 'error');
+            }
+        }
+
+        // EXPERIENCES
+        function renderExperiences(experiences) {
+            const container = document.getElementById('experience-list');
+            if (!experiences || experiences.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-500">No experiences added yet.</div>`;
+                return;
+            }
+
+            let html = '';
+            experiences.forEach(exp => {
+                const dateRange = formatDateRange(exp.start_date, exp.end_date, exp.is_current);
+                const logoContent = exp.company_logo_url
+                    ? `<img src="${exp.company_logo_url}" alt="${exp.company}">`
+                    : `<i data-lucide="building" class="w-4 h-4"></i>`;
+
+                html += `
+                    <div class="exp-item">
+                        <div class="exp-logo">${logoContent}</div>
+                        <div class="flex-1">
+                            <div class="exp-title">${exp.title || 'Position'}</div>
+                            <div class="exp-company">${exp.company || 'Company'} ${exp.is_current ? '· <span class="text-green-400 font-medium">Current</span>' : ''}</div>
+                            <div class="exp-date">${dateRange}</div>
+                            <div class="exp-desc">${exp.description || ''}</div>
+                        </div>
+                    </div>
+                `;
             });
-            const data = await response.json();
-            
-            if (data.success) {
-                showToast('Connection request sent successfully!', 'success');
-                loadProfile(profileUserId);
+            container.innerHTML = html;
+            setTimeout(initLucide, 50);
+        }
+
+        // EDUCATION
+        function renderEducations(educations) {
+            const container = document.getElementById('education-list');
+            if (!educations || educations.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-500">No education added yet.</div>`;
+                return;
+            }
+
+            let html = '';
+            educations.forEach(edu => {
+                const dateRange = formatDateRange(edu.start_date, edu.end_date, edu.is_current);
+                html += `
+                    <div class="exp-item">
+                        <div class="exp-logo"><i data-lucide="graduation-cap" class="w-4 h-4"></i></div>
+                        <div class="flex-1">
+                            <div class="exp-title">${edu.degree || 'Degree'} ${edu.field_of_study ? `· ${edu.field_of_study}` : ''}</div>
+                            <div class="exp-company">${edu.school || 'School'} ${edu.is_current ? '· <span class="text-green-400 font-medium">Current</span>' : ''}</div>
+                            <div class="exp-date">${dateRange}</div>
+                            <div class="exp-desc">${edu.description || ''}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            setTimeout(initLucide, 50);
+        }
+
+        // PROJECTS
+        function renderProjects(projects) {
+            const container = document.getElementById('projects-list');
+            if (!projects || projects.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-500">No generated projects yet.</div>`;
+                return;
+            }
+
+            let html = '';
+            projects.forEach(proj => {
+                const statusClass = proj.status === 'completed' ? 'success' :
+                                   (proj.status === 'failed' ? 'failed' : 'pending');
+                html += `
+                    <div class="project-item">
+                        <span class="project-name">${proj.project_name || proj.repository_name || 'Project'}</span>
+                        <span class="project-status ${statusClass}">${proj.status || 'Unknown'}</span>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            setTimeout(initLucide, 50);
+        }
+
+        // RECOMMENDATIONS
+        function renderRecommendations(recommendations) {
+            const container = document.getElementById('recommendations-list');
+            if (!recommendations || recommendations.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-500">No recommendations yet.</div>`;
+                return;
+            }
+
+            let html = '';
+            recommendations.forEach(rec => {
+                const author = rec.from_user?.name || 'Unknown';
+                html += `
+                    <div class="py-1.5 border-b border-white/5 last:border-0 text-sm">
+                        <span class="font-medium text-white">${author}</span>
+                        <span class="text-gray-400">— "${rec.content}"</span>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // SKILLS
+        function renderSkills(skills) {
+            const container = document.getElementById('skills-list');
+            if (!skills || skills.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-500">No skills added yet.</div>`;
+                return;
+            }
+
+            let html = '';
+            skills.forEach(skill => {
+                html += `
+                    <span class="skill-tag">
+                        ${skill.skill_name}
+                        <span class="endorsement">· ${skill.endorsements_count || 0} endorsements</span>
+                    </span>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // PEOPLE ALSO VIEWED
+        function renderPeopleAlsoViewed(people) {
+            const container = document.getElementById('people-list');
+            if (!people || people.length === 0) {
+                container.innerHTML = `<div class="text-sm text-gray-500">No suggestions available.</div>`;
+                return;
+            }
+
+            let html = '';
+            people.forEach(person => {
+                const avatarUrl = person.id ? `/api/profile/avatar/${person.id}` : person.avatar_url;
+                const avatarContent = avatarUrl
+                    ? `<img src="${avatarUrl}" alt="${person.name}" class="w-10 h-10 rounded-full object-cover border border-white/10">`
+                    : `<div class="w-10 h-10 bg-[#333] rounded-full flex items-center justify-center text-gray-400 font-bold text-sm">${(person.name || 'U')[0]}</div>`;
+
+                html += `
+                    <div class="flex items-center gap-3 mb-3 cursor-pointer hover:bg-white/5 p-2 rounded-lg transition-colors"
+                         onclick="window.location.href='/profile/${person.id}'">
+                        ${avatarContent}
+                        <div class="min-w-0">
+                            <div class="font-medium text-sm text-white truncate">${person.name || 'User'}</div>
+                            <div class="text-xs text-gray-500 truncate">${person.headline || person.bio || ''}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // NETWORK INFO
+        function renderNetworkInfo(profile) {
+            const container = document.getElementById('network-content');
+            const mutualConnections = profile.mutual_connections_count || 0;
+            const sharedGroups = profile.shared_groups_count || 0;
+
+            let html = '';
+            if (mutualConnections > 0) {
+                html += `
+                    <div class="flex items-center gap-2 text-sm text-gray-300 mb-1">
+                        <i data-lucide="users" class="w-4 h-4 text-blue-400"></i>
+                        <span>${mutualConnections} mutual connection${mutualConnections > 1 ? 's' : ''}</span>
+                    </div>
+                `;
+            }
+            if (sharedGroups > 0) {
+                html += `
+                    <div class="flex items-center gap-2 text-sm text-gray-300">
+                        <i data-lucide="layers" class="w-4 h-4 text-blue-400"></i>
+                        <span>${sharedGroups} shared group${sharedGroups > 1 ? 's' : ''}</span>
+                    </div>
+                `;
+            }
+            if (!html) {
+                html = `<div class="text-sm text-gray-500">No shared connections or groups.</div>`;
+            }
+
+            container.innerHTML = html;
+            setTimeout(initLucide, 50);
+        }
+
+        // SIDEBAR USER
+        function updateSidebarUserInfo(profile) {
+            const avatarImg = document.getElementById('sidebar-avatar');
+            const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
+
+            const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : profile.avatar_url;
+            if (avatarUrl && profile.id) {
+                avatarImg.src = avatarUrl;
+                avatarImg.style.display = 'block';
+                avatarPlaceholder.style.display = 'none';
             } else {
-                showToast('Error: ' + (data.error || 'Could not send connection request'), 'error');
+                avatarImg.style.display = 'none';
+                avatarPlaceholder.style.display = 'flex';
+                avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
             }
-        } catch (error) {
-            console.error('Error sending connection request:', error);
-            showToast('Network error sending connection request.', 'error');
-        }
-    }
 
-    // ============================================================
-    // RENDU DES EXPÉRIENCES
-    // ============================================================
-    function renderExperiences(experiences) {
-        const container = document.getElementById('experience-list');
-        if (!experiences || experiences.length === 0) {
-            container.innerHTML = `<div class="text-sm text-gray-400">No experiences added yet.</div>`;
-            return;
+            document.getElementById('sidebar-name').textContent = profile.name || 'User';
+            document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
         }
 
-        let html = '';
-        experiences.forEach(exp => {
-            const dateRange = formatDateRange(exp.start_date, exp.end_date, exp.is_current);
-            const logoContent = exp.company_logo_url 
-                ? `<img src="${exp.company_logo_url}" alt="${exp.company}">` 
-                : `<i data-lucide="building" class="w-4 h-4"></i>`;
-            
-            html += `
-                <div class="exp-item">
-                    <div class="exp-logo">${logoContent}</div>
-                    <div class="flex-1">
-                        <div class="exp-title">${exp.title || 'Position'}</div>
-                        <div class="exp-company">${exp.company || 'Company'} ${exp.is_current ? '· <span class="text-green-600 font-medium">Current</span>' : ''}</div>
-                        <div class="exp-date">${dateRange}</div>
-                        <div class="exp-desc">${exp.description || ''}</div>
-                    </div>
-                </div>
-            `;
-        });
+        // MESSAGES BADGE
+        async function updateMessageBadge() {
+            try {
+                const response = await fetch('/api/messages/unread-count');
+                const data = await response.json();
+                if (data.success) {
+                    const count = data.count;
+                    const navBadge = document.getElementById('nav-msg-badge');
+                    const navBadgeBottom = document.getElementById('nav-msg-badge-bottom');
+                    const sidebarBadge = document.getElementById('sidebar-msg-badge');
 
-        container.innerHTML = html;
-        setTimeout(initLucide, 50);
-    }
-
-    // ============================================================
-    // RENDU DES FORMATIONS
-    // ============================================================
-    function renderEducations(educations) {
-        const container = document.getElementById('education-list');
-        if (!educations || educations.length === 0) {
-            container.innerHTML = `<div class="text-sm text-gray-400">No education added yet.</div>`;
-            return;
-        }
-
-        let html = '';
-        educations.forEach(edu => {
-            const dateRange = formatDateRange(edu.start_date, edu.end_date, edu.is_current);
-            html += `
-                <div class="exp-item">
-                    <div class="exp-logo"><i data-lucide="graduation-cap" class="w-4 h-4"></i></div>
-                    <div class="flex-1">
-                        <div class="exp-title">${edu.degree || 'Degree'} ${edu.field_of_study ? `· ${edu.field_of_study}` : ''}</div>
-                        <div class="exp-company">${edu.school || 'School'} ${edu.is_current ? '· <span class="text-green-600 font-medium">Current</span>' : ''}</div>
-                        <div class="exp-date">${dateRange}</div>
-                        <div class="exp-desc">${edu.description || ''}</div>
-                    </div>
-                </div>
-            `;
-        });
-
-        container.innerHTML = html;
-        setTimeout(initLucide, 50);
-    }
-
-    // ============================================================
-    // RENDU DES PROJETS
-    // ============================================================
-    function renderProjects(projects) {
-        const container = document.getElementById('projects-list');
-        if (!projects || projects.length === 0) {
-            container.innerHTML = `<div class="text-sm text-gray-400">No generated projects yet.</div>`;
-            return;
-        }
-
-        let html = '';
-        projects.forEach(proj => {
-            const statusClass = proj.status === 'completed' ? 'success' : 
-                               (proj.status === 'failed' ? 'failed' : 'pending');
-            html += `
-                <div class="project-item">
-                    <span class="project-name">${proj.project_name || proj.repository_name || 'Project'}</span>
-                    <span class="project-status ${statusClass}">${proj.status || 'Unknown'}</span>
-                </div>
-            `;
-        });
-
-        container.innerHTML = html;
-        setTimeout(initLucide, 50);
-    }
-
-    // ============================================================
-    // RENDU DES RECOMMANDATIONS
-    // ============================================================
-    function renderRecommendations(recommendations) {
-        const container = document.getElementById('recommendations-list');
-        if (!recommendations || recommendations.length === 0) {
-            container.innerHTML = `<div class="text-sm text-gray-400">No recommendations yet.</div>`;
-            return;
-        }
-
-        let html = '';
-        recommendations.forEach(rec => {
-            const author = rec.from_user?.name || 'Unknown';
-            html += `
-                <div class="py-1.5 border-b border-gray-100 last:border-0 text-sm">
-                    <span class="font-medium">${author}</span>
-                    <span class="text-gray-600">— “${rec.content}”</span>
-                </div>
-            `;
-        });
-
-        container.innerHTML = html;
-    }
-
-    // ============================================================
-    // RENDU DES COMPÉTENCES
-    // ============================================================
-    function renderSkills(skills) {
-        const container = document.getElementById('skills-list');
-        if (!skills || skills.length === 0) {
-            container.innerHTML = `<div class="text-sm text-gray-400">No skills added yet.</div>`;
-            return;
-        }
-
-        let html = '';
-        skills.forEach(skill => {
-            html += `
-                <span class="skill-tag">
-                    ${skill.skill_name}
-                    <span class="endorsement">· ${skill.endorsements_count || 0} endorsements</span>
-                </span>
-            `;
-        });
-
-        container.innerHTML = html;
-    }
-
-    // ============================================================
-    // RENDU DE "PEOPLE ALSO VIEWED"
-    // ============================================================
-    function renderPeopleAlsoViewed(people) {
-        const container = document.getElementById('people-list');
-        if (!people || people.length === 0) {
-            container.innerHTML = `<div class="text-sm text-gray-400">No suggestions available.</div>`;
-            return;
-        }
-
-        let html = '';
-        people.forEach(person => {
-            const avatarUrl = person.id ? `/api/profile/avatar/${person.id}` : person.avatar_url;
-            const avatarContent = avatarUrl 
-                ? `<img src="${avatarUrl}" alt="${person.name}" class="w-10 h-10 rounded-full">`
-                : `<div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 font-bold text-sm">${(person.name || 'U')[0]}</div>`;
-            
-            html += `
-                <div class="flex items-center gap-3 mb-3 cursor-pointer hover:bg-gray-50 p-2 rounded-lg transition-colors"
-                     onclick="window.location.href='/profile/${person.id}'">
-                    ${avatarContent}
-                    <div>
-                        <div class="font-medium text-sm text-gray-900">${person.name || 'User'}</div>
-                        <div class="text-xs text-gray-500">${person.headline || person.bio || ''}</div>
-                    </div>
-                </div>
-            `;
-        });
-
-        container.innerHTML = html;
-    }
-
-    // ============================================================
-    // RENDU DES INFOS RÉSEAU
-    // ============================================================
-    function renderNetworkInfo(profile) {
-        const container = document.getElementById('network-content');
-        const mutualConnections = profile.mutual_connections_count || 0;
-        const sharedGroups = profile.shared_groups_count || 0;
-
-        let html = '';
-        if (mutualConnections > 0) {
-            html += `
-                <div class="flex items-center gap-2 text-sm text-gray-600 mb-1">
-                    <i data-lucide="users" class="w-4 h-4 text-blue-600"></i>
-                    <span>${mutualConnections} mutual connection${mutualConnections > 1 ? 's' : ''}</span>
-                </div>
-            `;
-        }
-        if (sharedGroups > 0) {
-            html += `
-                <div class="flex items-center gap-2 text-sm text-gray-600">
-                    <i data-lucide="layers" class="w-4 h-4 text-blue-600"></i>
-                    <span>${sharedGroups} shared group${sharedGroups > 1 ? 's' : ''}</span>
-                </div>
-            `;
-        }
-        if (!html) {
-            html = `<div class="text-sm text-gray-500">No shared connections or groups.</div>`;
-        }
-
-        container.innerHTML = html;
-        setTimeout(initLucide, 50);
-    }
-
-    // ============================================================
-    // SIDEBAR USER INFO
-    // ============================================================
-    function updateSidebarUserInfo(profile) {
-        const avatarImg = document.getElementById('sidebar-avatar');
-        const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
-        
-        const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : profile.avatar_url;
-        if (avatarUrl && profile.id) {
-            avatarImg.src = avatarUrl;
-            avatarImg.style.display = 'block';
-            avatarPlaceholder.style.display = 'none';
-        } else {
-            avatarImg.style.display = 'none';
-            avatarPlaceholder.style.display = 'flex';
-            avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
-        }
-
-        document.getElementById('sidebar-name').textContent = profile.name || 'User';
-        document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
-    }
-
-    // ============================================================
-    // MESSAGES BADGE UPDATE
-    // ============================================================
-    async function updateMessageBadge() {
-        try {
-            const response = await fetch('/api/messages/unread-count');
-            const data = await response.json();
-            if (data.success) {
-                const count = data.count;
-                const navBadge = document.getElementById('nav-msg-badge');
-                const navBadgeBottom = document.getElementById('nav-msg-badge-bottom');
-                const sidebarBadge = document.getElementById('sidebar-msg-badge');
-                
-                if (navBadge) {
-                    navBadge.textContent = count > 0 ? count : '0';
-                    navBadge.classList.toggle('hidden', count === 0);
+                    if (navBadge) {
+                        navBadge.textContent = count > 0 ? count : '0';
+                        navBadge.classList.toggle('hidden', count === 0);
+                    }
+                    if (navBadgeBottom) {
+                        navBadgeBottom.textContent = count > 0 ? count : '0';
+                        navBadgeBottom.classList.toggle('hidden', count === 0);
+                    }
+                    if (sidebarBadge) {
+                        sidebarBadge.textContent = count > 0 ? count : '0';
+                        sidebarBadge.classList.toggle('hidden', count === 0);
+                    }
                 }
-                if (navBadgeBottom) {
-                    navBadgeBottom.textContent = count > 0 ? count : '0';
-                    navBadgeBottom.classList.toggle('hidden', count === 0);
-                }
-                if (sidebarBadge) {
-                    sidebarBadge.textContent = count > 0 ? count : '0';
-                    sidebarBadge.classList.toggle('hidden', count === 0);
-                }
+            } catch (error) {
+                console.error('Error updating message badge:', error);
             }
-        } catch (error) {
-            console.error('Error updating message badge:', error);
-        }
-    }
-
-    // ============================================================
-    // INITIALISATION
-    // ============================================================
-    window.addEventListener('DOMContentLoaded', () => {
-        const pathParts = window.location.pathname.split('/');
-        let userId = null;
-        
-        if (pathParts.length >= 3) {
-            userId = parseInt(pathParts[2]);
-            if (isNaN(userId)) userId = null;
-        }
-        
-        if (userId) {
-            loadProfile(userId);
-        } else {
-            showError('Invalid user profile URL.');
-            document.getElementById('profile-name').textContent = 'User not found';
         }
 
-        updateMessageBadge();
-        setInterval(updateMessageBadge, 30000);
-        setTimeout(initLucide, 100);
-        setTimeout(initLucide, 300);
-    });
+        async function updateNotificationBadge() {
+            try {
+                const response = await fetch('/api/notifications/unread-count');
+                const data = await response.json();
+                if (data.success) {
+                    const count = data.count || 0;
+                    const badge = document.getElementById('notification-count');
+                    if (badge) {
+                        badge.textContent = count > 0 ? count : '0';
+                        badge.classList.toggle('hidden', count === 0);
+                    }
+                }
+            } catch (error) { console.error('Error updating notification badge:', error); }
+        }
 
-    const observer = new MutationObserver(() => {
-        setTimeout(initLucide, 50);
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
+        // INIT
+        window.addEventListener('DOMContentLoaded', () => {
+            const pathParts = window.location.pathname.split('/');
+            let userId = null;
 
-    // Close sidebar on escape
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeSidebar();
-    });
-</script>
+            if (pathParts.length >= 3) {
+                userId = parseInt(pathParts[2]);
+                if (isNaN(userId)) userId = null;
+            }
+
+            if (userId) {
+                loadProfile(userId);
+            } else {
+                showError('Invalid user profile URL.');
+                document.getElementById('profile-name').textContent = 'User not found';
+            }
+
+            updateMessageBadge();
+            updateNotificationBadge();
+            setInterval(updateMessageBadge, 30000);
+            setInterval(updateNotificationBadge, 30000);
+            setTimeout(initLucide, 100);
+            setTimeout(initLucide, 300);
+        });
+
+        const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
+        observer.observe(document.body, { childList: true, subtree: true });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeSidebar();
+        });
+    </script>
 
 </body>
 </html>
