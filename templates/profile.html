@@ -7,41 +7,36 @@
     <title>Mindus Forge · Profile</title>
     <meta name="description" content="Your Mindus Forge public profile">
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
         /* ============================================================
-           BASE
+           BASE — THÈME SOMBRE
         ============================================================ */
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #111111;
+            --bg-card-hover: #161616;
+            --bg-input: #161616;
+            --text-primary: #ededed;
+            --text-secondary: #a1a1a1;
+            --text-muted: #666666;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --accent: #2979FF;
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             font-family: 'Inter', sans-serif;
-            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+            background: var(--bg-dark);
             min-height: 100dvh;
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            opacity: 0.35; pointer-events: none; z-index: 0;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-        }
-
-        body::after {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            pointer-events: none; z-index: 0;
-            background-image: 
-                linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
-            background-size: 40px 40px;
+            color: var(--text-primary);
         }
 
         .sidebar, main, header, .credit-popup {
@@ -51,12 +46,9 @@
 
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
-        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
 
-        /* ============================================================
-           SIDEBAR TRANSITION
-        ============================================================ */
         .sidebar-transition {
             transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
         }
@@ -67,83 +59,82 @@
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 0.6rem 0.75rem; border-radius: 0.75rem;
+            padding: 0.6rem 0.75rem; border-radius: 0;
             cursor: pointer; transition: all 0.2s;
-            font-weight: 600; font-size: 0.8125rem; color: #1f2937;
-            user-select: none;
+            font-weight: 600; font-size: 0.8125rem;
+            color: var(--text-primary); user-select: none;
         }
-        .hub-header:hover { background: #f3f4f6; }
+        .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
         .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
-        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #6b7280; }
-        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #9ca3af; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: var(--text-secondary); }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: var(--text-muted); }
         .hub-header .hub-chevron.open { transform: rotate(180deg); }
         .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
         .hub-body.open { max-height: 800px; }
         .hub-body .hub-link {
             display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.45rem 0.75rem 0.45rem 2.5rem; border-radius: 0.5rem;
-            transition: all 0.15s; color: #4b5563; text-decoration: none;
+            padding: 0.45rem 0.75rem 0.45rem 2.5rem;
+            border-radius: 0; transition: all 0.15s;
+            color: var(--text-secondary); text-decoration: none;
             font-size: 0.8125rem; font-weight: 400;
         }
-        .hub-body .hub-link:hover { background: #f3f4f6; color: #0a66c2; }
-        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
-        .hub-body .hub-link.active-link { background: #f3f4f6; color: #0a66c2; font-weight: 500; }
+        .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: var(--text-muted); }
+        .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
 
-        /* ============================================================
-           SIDEBAR FOOTER
-        ============================================================ */
-        .sidebar-footer { border-top: 1px solid #e5e7eb; padding-top: 0.75rem; margin-top: 0.5rem; }
+        .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.5rem; }
         .sidebar-footer .sidebar-link {
             display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.6rem 0.75rem; border-radius: 0.75rem;
-            transition: all 0.2s; color: #dc2626; text-decoration: none;
+            padding: 0.6rem 0.75rem; border-radius: 0;
+            transition: all 0.2s; color: #ef4444; text-decoration: none;
             font-weight: 500; font-size: 0.875rem;
         }
-        .sidebar-footer .sidebar-link:hover { background: #fef2f2; color: #b91c1c; }
+        .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
         .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
-        /* ============================================================
-           SIDEBAR USER
-        ============================================================ */
         .sidebar-user {
             display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.75rem; background: #f8fafc;
-            border-radius: 0.75rem; margin-bottom: 1rem; flex-shrink: 0;
+            padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
+            border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+            border: 1px solid var(--border-color);
         }
         .sidebar-user .placeholder-avatar {
             width: 40px; height: 40px; border-radius: 50%;
-            background: #d1d5db; display: flex; align-items: center; justify-content: center;
-            font-weight: 700; font-size: 16px; color: #6b7280;
+            background: #333; display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 16px; color: #aaa;
         }
         .sidebar-user .user-info { flex: 1; min-width: 0; }
         .sidebar-user .user-info .name {
-            font-weight: 600; font-size: 0.875rem; color: #111827;
+            font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .sidebar-user .user-info .email {
-            font-size: 0.75rem; color: #6b7280;
+            font-size: 0.75rem; color: var(--text-secondary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
         /* ============================================================
-           CARDS
+           CARDS — SOMBRE + coins arrondis conservés
         ============================================================ */
         .profile-card {
-            background: white;
+            background: var(--bg-card);
             border-radius: 16px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-            border: 1px solid rgba(0,0,0,0.04);
+            border: 1px solid var(--border-color);
             transition: 0.15s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
         }
-        .profile-card:hover { border-color: rgba(0,0,0,0.08); }
+        .profile-card:hover {
+            border-color: var(--border-hover);
+            background: var(--bg-card-hover);
+        }
 
         /* ============================================================
-           HERO PROFILE CARD - BORDURE RONDE EN HAUT UNIQUEMENT
+           HERO PROFILE CARD
         ============================================================ */
         .profile-hero {
-            background: white;
+            background: var(--bg-card);
             border-radius: 16px 16px 0 0;
-            border: 1px solid rgba(0,0,0,0.06);
+            border: 1px solid var(--border-color);
             border-bottom: none;
             overflow: hidden;
             position: relative;
@@ -151,8 +142,8 @@
         }
 
         .profile-hero-body {
-            background: white;
-            border: 1px solid rgba(0,0,0,0.06);
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
             border-top: none;
             border-radius: 0 0 16px 16px;
             padding: 16px 20px 20px;
@@ -162,118 +153,97 @@
         /* ============================================================
            MISC
         ============================================================ */
-        .avatar-ring { border: 3px solid white; }
+        .avatar-ring { border: 3px solid var(--bg-dark); }
         .skill-tag {
             display: inline-block;
-            background: #eef3f8;
+            background: rgba(41, 121, 255, 0.12);
+            border: 1px solid rgba(41, 121, 255, 0.3);
             padding: 4px 14px;
             border-radius: 20px;
             font-size: 13px;
-            color: #191919;
+            color: #93c5fd;
             margin: 0 6px 8px 0;
         }
-        .skill-tag .endorsement { font-size: 11px; color: #6b7a8a; margin-left: 4px; }
+        .skill-tag .endorsement { font-size: 11px; color: var(--text-muted); margin-left: 4px; }
 
-        .exp-item {
-            display: flex;
-            gap: 14px;
-            margin-bottom: 20px;
-        }
+        .exp-item { display: flex; gap: 14px; margin-bottom: 20px; }
         .exp-item:last-child { margin-bottom: 0; }
         .exp-logo {
             width: 44px; height: 44px;
-            background: #eef3f8;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
             border-radius: 8px;
             flex-shrink: 0;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 18px;
-            color: #0a66c2;
+            color: #93c5fd;
             overflow: hidden;
         }
         .exp-logo img { width: 100%; height: 100%; object-fit: cover; }
-        .exp-title { font-weight: 600; font-size: 15px; }
-        .exp-company { color: #2c3e50; font-weight: 500; font-size: 13px; }
-        .exp-date { color: #6b7a8a; font-size: 12px; }
-        .exp-desc { margin-top: 2px; font-size: 13px; color: #2c3e50; }
+        .exp-title { font-weight: 600; font-size: 15px; color: #ffffff; }
+        .exp-company { color: var(--text-secondary); font-weight: 500; font-size: 13px; }
+        .exp-date { color: var(--text-muted); font-size: 12px; }
+        .exp-desc { margin-top: 2px; font-size: 13px; color: var(--text-secondary); }
 
         /* ============================================================
            SECTION HEADER
         ============================================================ */
         .section-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            display: flex; align-items: center; justify-content: space-between;
             margin-bottom: 0.75rem;
         }
         .section-header .section-title {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-weight: 600;
-            font-size: 1rem;
-            color: #1f2937;
+            display: flex; align-items: center; gap: 0.5rem;
+            font-weight: 600; font-size: 1rem; color: #ffffff;
         }
         .section-header .edit-icon {
-            color: #9ca3af;
-            cursor: pointer;
-            padding: 4px;
-            border-radius: 50%;
-            opacity: 0;
-            transition: 0.2s;
-            background: none;
-            border: none;
+            color: var(--text-muted); cursor: pointer; padding: 4px;
+            border-radius: 50%; opacity: 0; transition: 0.2s;
+            background: none; border: none;
         }
         .section-header .edit-icon.visible { opacity: 1; }
-        .section-header .edit-icon:hover { background: #e5e7eb; color: #0a66c2; }
+        .section-header .edit-icon:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
         .profile-card:hover .section-header .edit-icon.visible { opacity: 1; }
 
         /* ============================================================
            INLINE EDIT
         ============================================================ */
         .inline-edit {
-            display: none;
-            margin-top: 12px;
-            padding: 12px;
-            background: #f8fafc;
+            display: none; margin-top: 12px; padding: 12px;
+            background: var(--bg-input);
             border-radius: 8px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--border-color);
         }
         .inline-edit.active { display: block; }
         .inline-edit input, .inline-edit textarea {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #d1d5db;
+            width: 100%; padding: 8px 12px;
+            border: 1px solid var(--border-color);
             border-radius: 8px;
-            font-size: 14px;
-            font-family: inherit;
-            background: white;
+            font-size: 14px; font-family: inherit;
+            background: var(--bg-card);
             margin-bottom: 8px;
+            color: var(--text-primary);
         }
+        .inline-edit input::placeholder, .inline-edit textarea::placeholder { color: #555; }
         .inline-edit input:focus, .inline-edit textarea:focus {
             outline: none;
-            border-color: #0a66c2;
-            box-shadow: 0 0 0 3px rgba(10,102,194,0.1);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(41, 121, 255, 0.15);
         }
-        .inline-edit .edit-actions {
-            display: flex;
-            gap: 8px;
-            margin-top: 4px;
-        }
+        .inline-edit .edit-actions { display: flex; gap: 8px; margin-top: 4px; }
         .inline-edit .edit-actions button {
             padding: 6px 16px;
             border-radius: 20px;
-            font-size: 13px;
-            font-weight: 500;
-            cursor: pointer;
-            border: none;
-            transition: 0.2s;
+            font-size: 13px; font-weight: 500;
+            cursor: pointer; border: none; transition: 0.2s;
+            font-family: inherit;
         }
-        .inline-edit .edit-actions .save-btn { background: #0a66c2; color: white; }
-        .inline-edit .edit-actions .save-btn:hover { background: #004182; }
-        .inline-edit .edit-actions .cancel-btn { background: #e5e7eb; color: #374151; }
-        .inline-edit .edit-actions .cancel-btn:hover { background: #d1d5db; }
+        .inline-edit .edit-actions .save-btn { background: #ffffff; color: #0a0a0a; font-weight: 600; }
+        .inline-edit .edit-actions .save-btn:hover { background: #e5e5e5; }
+        .inline-edit .edit-actions .cancel-btn { background: rgba(255, 255, 255, 0.08); color: var(--text-primary); }
+        .inline-edit .edit-actions .cancel-btn:hover { background: rgba(255, 255, 255, 0.12); }
 
         /* ============================================================
            CAROUSEL
@@ -284,163 +254,119 @@
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 
         /* ============================================================
-           NOTIFICATION & MESSAGES BADGES
+           BADGES NAV
         ============================================================ */
-        .notification-badge {
-            position: absolute;
-            top: -5px;
-            right: -5px;
-            background: #ef4444;
-            color: white;
-            font-size: 0.6rem;
-            font-weight: 600;
+        .notification-badge, .message-badge {
+            position: absolute; top: -5px; right: -5px;
+            background: #ef4444; color: white;
+            font-size: 0.6rem; font-weight: 600;
             padding: 0.1rem 0.3rem;
-            border-radius: 9999px;
-            border: 2px solid white;
-            min-width: 18px;
-            height: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            border-radius: 0;
+            border: 2px solid var(--bg-dark);
+            min-width: 18px; height: 18px;
+            display: flex; align-items: center; justify-content: center;
             line-height: 1;
         }
-        .notification-badge.hidden { display: none; }
+        .notification-badge.hidden, .message-badge.hidden { display: none; }
 
         .notif-bell-btn, .messages-btn {
-            position: relative;
-            padding: 0.5rem;
-            border-radius: 9999px;
-            transition: all 0.2s;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            color: #4b5563;
+            position: relative; padding: 0.5rem;
+            border-radius: 0; transition: all 0.2s;
+            background: transparent; border: none;
+            cursor: pointer; color: var(--text-secondary);
         }
         .notif-bell-btn:hover, .messages-btn:hover {
-            background: rgba(0, 0, 0, 0.05);
-            color: #1f2937;
+            background: rgba(255, 255, 255, 0.05); color: #ffffff;
         }
-        .messages-btn .message-badge {
-            position: absolute;
-            top: -5px;
-            right: -5px;
-            background: #ef4444;
-            color: white;
-            font-size: 0.6rem;
-            font-weight: 600;
-            padding: 0.1rem 0.3rem;
-            border-radius: 9999px;
-            border: 2px solid white;
-            min-width: 18px;
-            height: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-        }
-        .messages-btn .message-badge.hidden { display: none; }
 
         /* ============================================================
            CREDIT POPUP
         ============================================================ */
         .credit-popup {
             position: absolute;
-            top: 60px;
-            right: 80px;
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 35px -10px rgba(0,0,0,0.2);
-            width: 280px;
-            z-index: 200;
-            opacity: 0;
-            visibility: hidden;
+            top: 60px; right: 80px;
+            background: var(--bg-card);
+            border-radius: 0;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6);
+            width: 280px; z-index: 200;
+            opacity: 0; visibility: hidden;
             transition: opacity 0.2s ease, visibility 0.2s ease;
-            border: 1px solid rgba(0,0,0,0.08);
         }
         .credit-popup.show { opacity: 1; visibility: visible; }
         .credit-popup-header {
             padding: 1rem;
-            background: linear-gradient(135deg, #1e293b, #0f172a);
-            border-radius: 20px 20px 0 0;
+            background: #0d0d0d;
+            border-bottom: 1px solid var(--border-color);
+            border-radius: 0;
             color: white;
         }
         .credit-amount-large { font-size: 2rem; font-weight: 800; }
         .credit-plan-badge {
             display: inline-block;
-            background: rgba(255,255,255,0.2);
-            border-radius: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 0;
             padding: 0.2rem 0.7rem;
             font-size: 0.7rem;
             margin-top: 0.5rem;
+            border: 1px solid var(--border-color);
         }
         .popup-action-btn {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            width: 100%;
-            padding: 0.75rem 1rem;
-            background: transparent;
-            border: none;
-            border-radius: 12px;
-            font-size: 0.875rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: background 0.2s;
-            color: #1e293b;
-            text-align: left;
+            display: flex; align-items: center; gap: 0.75rem;
+            width: 100%; padding: 0.75rem 1rem;
+            background: transparent; border: none;
+            border-radius: 0;
+            font-size: 0.875rem; font-weight: 500;
+            cursor: pointer; transition: background 0.2s;
+            color: var(--text-primary); text-align: left;
             font-family: 'Inter', sans-serif;
         }
-        .popup-action-btn:hover { background: #f1f5f9; }
-        .popup-divider { height: 1px; background: #e2e8f0; margin: 0.5rem 1rem; }
+        .popup-action-btn:hover { background: rgba(255, 255, 255, 0.05); }
+        .popup-divider { height: 1px; background: var(--border-color); margin: 0.5rem 1rem; }
+
+        .credits-nav-item {
+            display: flex; align-items: center; gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem 1rem;
+            border-radius: 0;
+            border: 1px solid var(--border-color);
+            cursor: pointer; transition: all 0.2s;
+            margin-right: 0.5rem;
+        }
+        .credits-nav-item:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
+        .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+        .credits-nav-label { font-size: 0.7rem; color: var(--text-secondary); }
+        .vip-dot { width: 8px; height: 8px; background: #f59e0b; display: inline-block; margin-left: 4px; }
 
         /* ============================================================
-           BOTTOM NAV (mobile uniquement)
+           BOTTOM NAV
         ============================================================ */
         .bottom-nav {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: rgba(255,255,255,0.92);
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(10, 10, 10, 0.95);
             backdrop-filter: blur(10px);
-            border-top: 1px solid rgba(0,0,0,0.06);
-            display: flex;
-            justify-content: space-around;
+            border-top: 1px solid var(--border-color);
+            display: flex; justify-content: space-around;
             padding: 6px 0 env(safe-area-inset-bottom, 8px) 0;
             z-index: 40;
         }
         .bottom-nav a {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 2px;
-            font-size: 10px;
-            font-weight: 500;
-            color: #6b7280;
-            text-decoration: none;
-            padding: 4px 8px;
-            border-radius: 8px;
-            transition: 0.2s;
-            position: relative;
+            display: flex; flex-direction: column; align-items: center;
+            gap: 2px; font-size: 10px; font-weight: 500;
+            color: var(--text-secondary); text-decoration: none;
+            padding: 4px 8px; border-radius: 0;
+            transition: 0.2s; position: relative;
         }
-        .bottom-nav a.active { color: #0a66c2; }
+        .bottom-nav a.active { color: #ffffff; }
         .bottom-nav a i { width: 22px; height: 22px; }
         .bottom-nav .nav-badge {
-            position: absolute;
-            top: 0;
-            right: -2px;
-            background: #ef4444;
-            color: white;
-            font-size: 9px;
-            font-weight: 600;
-            min-width: 16px;
-            height: 16px;
-            border-radius: 999px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 4px;
-            border: 2px solid white;
+            position: absolute; top: 0; right: -2px;
+            background: #ef4444; color: white;
+            font-size: 9px; font-weight: 600;
+            min-width: 16px; height: 16px;
+            border-radius: 0;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0 4px; border: 2px solid var(--bg-dark);
         }
         .bottom-nav .nav-badge.hidden { display: none; }
 
@@ -448,23 +374,19 @@
            TOAST
         ============================================================ */
         .toast {
-            position: fixed;
-            bottom: 90px;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 10px 24px;
-            border-radius: 40px;
-            color: white;
-            font-weight: 500;
-            font-size: 14px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-            z-index: 999;
-            max-width: 90%;
+            position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+            padding: 14px 26px; color: white;
+            font-weight: 500; font-size: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+            z-index: 999; max-width: 90%;
             animation: slideUp 0.25s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0;
         }
-        .toast-success { background: #22c55e; }
-        .toast-error { background: #ef4444; }
-        .toast-info { background: #3b82f6; }
+        .toast-success { background: #16a34a; }
+        .toast-error { background: #dc2626; }
+        .toast-info { background: #2563eb; }
+        .toast-warning { background: #d97706; }
         @keyframes slideUp {
             from { opacity: 0; transform: translateX(-50%) translateY(12px); }
             to { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -473,7 +395,8 @@
         /* ============================================================
            RESPONSIVE
         ============================================================ */
-        @media (max-width: 480px) {
+        @media (max-width: 640px) {
+            .credit-popup { right: 10px; width: 260px; }
             .bottom-nav a { font-size: 9px; }
             .bottom-nav a i { width: 20px; height: 20px; }
         }
@@ -482,26 +405,26 @@
 <body class="h-dvh flex overflow-hidden">
 
     <!-- ============================================================
-         OVERLAY MOBILE UNIQUEMENT
+         OVERLAY MOBILE
     ============================================================ -->
-    <div id="sidebarOverlayMobile" onclick="closeSidebar()" 
-         class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300" 
+    <div id="sidebarOverlayMobile" onclick="closeSidebar()"
+         class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
          style="display: none;">
     </div>
 
     <!-- ============================================================
-         SIDEBAR GAUCHE
+         SIDEBAR — IDENTIQUE AU DASHBOARD
     ============================================================ -->
-    <aside 
+    <aside
         id="sidebar"
-        class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
+        class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
     >
-        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
-                <span class="font-bold text-gray-900 text-xl">Menu</span>
+                <span class="font-bold text-white text-xl">Profile</span>
             </div>
-            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 lg:hidden">
+            <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
@@ -517,14 +440,14 @@
         </div>
 
         <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
-            
+
             <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
-                    <i data-lucide="chevron-down" class="hub-chevron open"></i>
+                    <i data-lucide="chevron-down" class="hub-chevron"></i>
                 </div>
-                <div class="hub-body open">
+                <div class="hub-body">
                     <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
                     <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
                     <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
@@ -534,7 +457,7 @@
                 </div>
             </div>
 
-            <!-- HUB: Profile -->
+            <!-- HUB: Profile (actif) -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
@@ -568,7 +491,7 @@
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
                     <i data-lucide="chevron-down" class="hub-chevron"></i>
-                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
+                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
                 </div>
                 <div class="hub-body">
                     <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
@@ -620,36 +543,41 @@
     ============================================================ -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- TOP NAVBAR -->
-        <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
+        <!-- TOP NAVBAR — IDENTIQUE AU DASHBOARD -->
+        <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3 gap-3">
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Toggle sidebar">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
-                    <button onclick="history.back()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Back">
+                    <button onclick="history.back()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all hidden sm:flex" title="Back">
                         <i data-lucide="arrow-left" class="w-5 h-5"></i>
                     </button>
+                    <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1 hidden sm:block">
                 </div>
 
                 <!-- Search (centre) -->
                 <div class="flex-1 max-w-md relative hidden sm:block">
-                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 z-10"></i>
                     <input type="text" id="searchInput" placeholder="Search profiles..."
-                           class="w-full bg-gray-100 rounded-full py-2 pl-9 pr-4 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-black transition"
+                           class="w-full bg-white/5 border border-white/10 rounded-full py-2 pl-9 pr-4 text-sm outline-none text-white placeholder-gray-500 focus:bg-white/10 focus:border-white/20 transition"
                            onkeydown="if(event.key==='Enter') performSearch()" />
                 </div>
 
                 <!-- Right side -->
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <div class="credits-nav-item" id="credits-nav-trigger" style="display:flex;align-items:center;gap:0.5rem;background:rgba(0,0,0,0.05);padding:0.5rem 1rem;border-radius:40px;cursor:pointer;transition:all 0.2s;">
-                        <i data-lucide="coins" class="w-4 h-4 text-black"></i>
+                    <div class="credits-nav-item" id="credits-nav-trigger">
+                        <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                         <div class="hidden sm:block">
-                            <span class="credits-nav-amount" id="nav-credits-amount" style="font-weight:700;font-size:0.9rem;color:#1e293b;">--</span>
-                            <span class="credits-nav-label" style="font-size:0.7rem;color:#64748b;"> credits</span>
+                            <span class="credits-nav-amount" id="nav-credits-amount">--</span>
+                            <span class="credits-nav-label"> credits</span>
                         </div>
-                        <span id="nav-vip-indicator" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;"></span>
+                        <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                     </div>
+
+                    <button onclick="window.location.href='/search_profile'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="Search">
+                        <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
+                    </button>
 
                     <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
                         <i data-lucide="message-circle" class="w-5 h-5"></i>
@@ -669,7 +597,7 @@
             <div class="credit-popup-header">
                 <div class="flex justify-between items-center">
                     <span class="text-sm font-medium">Your Credits</span>
-                    <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white" style="background:none;border:none;cursor:pointer;">
+                    <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
                         <i data-lucide="x" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -680,15 +608,15 @@
             </div>
             <div class="p-3">
                 <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
-                    <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+                    <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
                     <span>Credits Management</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
-                    <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+                    <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
                     <span>View Pricing Plans</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
-                    <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+                    <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
                     <span>VIP Access</span>
                 </button>
                 <div class="popup-divider"></div>
@@ -706,25 +634,23 @@
             <div class="w-full px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-8">
                 <div class="max-w-5xl mx-auto space-y-5">
 
-                    <!-- ==========================================================
-                    HERO PROFILE CARD - PLEINE LARGEUR
-                    ========================================================== -->
+                    <!-- HERO PROFILE CARD -->
                     <div class="w-full">
-                        
+
                         <!-- Cover (top, rounded corners) -->
                         <div class="profile-hero">
-                            <div id="cover-container" class="relative w-full aspect-[5/1] bg-gradient-to-r from-slate-300 to-slate-400">
-                                <div id="cover-image" class="w-full h-full bg-cover bg-center cursor-pointer" style="background-image:linear-gradient(145deg,#b0c7db,#7f96b0);" onclick="openProfileEditPanel()"></div>
-                                
+                            <div id="cover-container" class="relative w-full aspect-[5/1]" style="background: linear-gradient(135deg, #1a1a1a, #0d0d0d);">
+                                <div id="cover-image" class="w-full h-full bg-cover bg-center cursor-pointer" style="background-image:linear-gradient(145deg,#1a1a1a,#0d0d0d);" onclick="openProfileEditPanel()"></div>
+
                                 <!-- Upload button (visible on own profile) -->
-                                <div id="cover-upload-container" class="absolute bottom-2 right-2 bg-black/60 backdrop-blur text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1 cursor-pointer hover:bg-black/80 transition" style="display:none;">
+                                <div id="cover-upload-container" class="absolute bottom-2 right-2 bg-black/70 backdrop-blur text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-1 cursor-pointer hover:bg-black/90 transition border border-white/10" style="display:none;">
                                     <i data-lucide="camera" class="w-3.5 h-3.5"></i>
                                     <span>Change cover</span>
                                     <input type="file" id="cover-upload-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" />
                                 </div>
-                                
+
                                 <!-- Upload progress -->
-                                <div id="cover-upload-progress" class="absolute bottom-10 right-2 bg-black/70 px-3 py-1 rounded-md text-white text-xs hidden">
+                                <div id="cover-upload-progress" class="absolute bottom-10 right-2 bg-black/80 px-3 py-1 rounded-md text-white text-xs hidden border border-white/10">
                                     <div class="flex items-center gap-2">
                                         <span id="cover-progress-fill" class="block w-16 h-1 bg-white/20 rounded-full overflow-hidden">
                                             <span class="block h-full bg-blue-400 w-0 transition-all"></span>
@@ -738,62 +664,61 @@
                         <!-- Body (bottom, rounded corners) -->
                         <div class="profile-hero-body">
                             <div class="flex items-end gap-4 -mt-14 pb-2 flex-wrap sm:flex-nowrap">
-                                
+
                                 <!-- Avatar -->
                                 <div id="avatar-container" class="relative group flex-shrink-0 cursor-pointer" onclick="openProfileEditPanel()">
-                                    <img id="profile-avatar-img" src="" alt="Avatar" class="w-24 h-24 rounded-full avatar-ring object-cover bg-gray-200" style="display:none;" />
-                                    <div id="profile-avatar-placeholder" class="w-24 h-24 rounded-full avatar-ring bg-gray-300 flex items-center justify-center text-3xl font-bold text-gray-600">U</div>
-                                    
+                                    <img id="profile-avatar-img" src="" alt="Avatar" class="w-24 h-24 rounded-full avatar-ring object-cover bg-[#333]" style="display:none;" />
+                                    <div id="profile-avatar-placeholder" class="w-24 h-24 rounded-full avatar-ring bg-[#333] flex items-center justify-center text-3xl font-bold text-[#aaa]">U</div>
+
                                     <!-- Upload overlay (visible on own profile) -->
-                                    <div id="avatar-upload-container" class="absolute -bottom-1 -right-1 bg-blue-600 text-white rounded-full p-1.5 border-2 border-white cursor-pointer hover:bg-blue-700 transition" style="display:none;" onclick="event.stopPropagation();">
+                                    <div id="avatar-upload-container" class="absolute -bottom-1 -right-1 bg-white text-black rounded-full p-1.5 border-2 border-[#0a0a0a] cursor-pointer hover:bg-gray-200 transition" style="display:none;" onclick="event.stopPropagation();">
                                         <i data-lucide="camera" class="w-4 h-4"></i>
                                         <input type="file" id="avatar-upload-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" />
                                     </div>
-                                    
+
                                     <!-- Upload progress -->
-                                    <div id="avatar-upload-progress" class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-black/70 px-3 py-0.5 rounded text-white text-[10px] hidden whitespace-nowrap">
+                                    <div id="avatar-upload-progress" class="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-black/80 px-3 py-0.5 rounded text-white text-[10px] hidden whitespace-nowrap border border-white/10">
                                         <span id="avatar-progress-fill" class="inline-block w-12 h-1 bg-white/20 rounded-full overflow-hidden align-middle">
                                             <span class="block h-full bg-blue-400 w-0 transition-all"></span>
                                         </span>
                                         <span class="ml-1">Uploading</span>
                                     </div>
-                                    
-                                    <!-- Edit pencil (always visible on own profile) -->
-                                    <button id="avatar-edit-btn" class="absolute -bottom-1 -right-1 bg-white rounded-full p-1.5 border border-gray-200 shadow-sm hover:bg-gray-100 transition" style="display:none;" onclick="event.stopPropagation(); openProfileEditPanel();" title="Edit profile">
-                                        <i data-lucide="pencil" class="w-4 h-4 text-gray-600"></i>
+
+                                    <!-- Edit pencil -->
+                                    <button id="avatar-edit-btn" class="absolute -bottom-1 -right-1 bg-white rounded-full p-1.5 border border-[#0a0a0a] shadow-sm hover:bg-gray-200 transition" style="display:none;" onclick="event.stopPropagation(); openProfileEditPanel();" title="Edit profile">
+                                        <i data-lucide="pencil" class="w-4 h-4 text-black"></i>
                                     </button>
                                 </div>
 
                                 <!-- Name + info -->
                                 <div class="flex-1 pt-12 pb-1 min-w-0">
                                     <div class="flex items-center flex-wrap gap-2">
-                                        <h1 id="profile-name" class="text-2xl font-bold text-gray-900">Loading...</h1>
+                                        <h1 id="profile-name" class="text-2xl font-bold text-white">Loading...</h1>
                                         <span id="vip-badge-container" class="hidden">
                                             <span class="bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">VIP</span>
                                         </span>
-                                        <span id="platform-badge" class="bg-gray-800 text-white text-[10px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                        <span id="platform-badge" class="bg-white/5 border border-white/10 text-white text-[10px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
                                             <i data-lucide="git-branch" class="w-3 h-3"></i>
                                             <span id="platform-name">GitHub</span>
                                         </span>
                                     </div>
-                                    <p id="profile-headline" class="text-gray-600 text-sm mt-1">Loading...</p>
+                                    <p id="profile-headline" class="text-gray-400 text-sm mt-1">Loading...</p>
                                     <div class="flex items-center gap-3 mt-1.5 flex-wrap text-sm">
                                         <span id="profile-location" class="text-gray-500 flex items-center gap-1">
                                             <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                                             <span>Loading...</span>
                                         </span>
-                                        <span id="profile-connections" class="text-blue-600 font-medium flex items-center gap-1 cursor-pointer hover:underline">
+                                        <span id="profile-connections" class="text-blue-400 font-medium flex items-center gap-1 cursor-pointer hover:underline">
                                             <i data-lucide="users" class="w-3.5 h-3.5"></i>
                                             <span id="connections-count">0</span> connections
                                         </span>
                                         <span id="presence-status" class="text-gray-500 flex items-center gap-1">
-                                            <span id="presence-dot" class="w-2 h-2 rounded-full inline-block bg-gray-300"></span>
+                                            <span id="presence-dot" class="w-2 h-2 rounded-full inline-block bg-gray-600"></span>
                                             <span id="presence-text">Offline</span>
                                         </span>
                                     </div>
-                                    
-                                    <!-- Edit profile button -->
-                                    <button id="edit-profile-btn" class="mt-3 text-sm text-blue-600 font-medium hover:underline flex items-center gap-1" style="display:none;" onclick="openProfileEditPanel()">
+
+                                    <button id="edit-profile-btn" class="mt-3 text-sm text-blue-400 font-medium hover:underline flex items-center gap-1" style="display:none;" onclick="openProfileEditPanel()">
                                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Profile
                                     </button>
                                 </div>
@@ -801,66 +726,65 @@
                         </div>
                     </div>
 
-                    <!-- ==========================================================
-                    ACTION BUTTONS
-                    ========================================================== -->
+                    <!-- ACTION BUTTONS -->
                     <div class="flex items-center gap-2 flex-wrap">
-                        <button class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-5 py-2 rounded-full transition">My Objectives</button>
-                        <button class="border border-blue-600 text-blue-600 hover:bg-blue-50 font-semibold text-sm px-5 py-2 rounded-full transition">Add section</button>
-                        <button class="border border-gray-300 text-gray-600 hover:bg-gray-50 p-2 rounded-full transition">
+                        <button class="bg-white hover:bg-gray-200 text-black font-semibold text-sm px-5 py-2 rounded-full transition">My Objectives</button>
+                        <button class="border border-white/10 hover:border-white/20 text-gray-300 hover:text-white hover:bg-white/5 font-semibold text-sm px-5 py-2 rounded-full transition">Add section</button>
+                        <button class="border border-white/10 hover:border-white/20 text-gray-400 hover:text-white hover:bg-white/5 p-2 rounded-full transition">
                             <i data-lucide="more-horizontal" class="w-4 h-4"></i>
                         </button>
                     </div>
 
-                    <!-- ==========================================================
-                    OPEN TO WORK
-                    ========================================================== -->
-                    <div class="bg-emerald-50/60 rounded-xl px-4 py-3 border border-emerald-100/60 flex items-center justify-between">
+                    <!-- OPEN TO WORK -->
+                    <div class="bg-emerald-500/10 rounded-xl px-4 py-3 border border-emerald-500/30 flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <span class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">Open to work</span>
-                            <span class="text-sm text-gray-600">Frontend · React</span>
+                            <span class="bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold px-2.5 py-0.5 rounded-full">Open to work</span>
+                            <span class="text-sm text-gray-400">Frontend · React</span>
                         </div>
-                        <button class="text-gray-400 hover:text-gray-600 transition" onclick="openProfileEditPanel()">
+                        <button class="text-gray-500 hover:text-white transition" onclick="openProfileEditPanel()">
                             <i data-lucide="pencil" class="w-4 h-4"></i>
                         </button>
                     </div>
 
-                    <!-- ==========================================================
-                    SUGGESTIONS CAROUSEL
-                    ========================================================== -->
+                    <!-- SUGGESTIONS CAROUSEL -->
                     <div class="profile-card p-4">
-                        <div class="flex items-center gap-2 text-sm font-medium text-gray-700 mb-2">
-                            <i data-lucide="eye-off" class="w-4 h-4 text-gray-400"></i>
+                        <div class="flex items-center gap-2 text-sm font-medium text-gray-300 mb-2">
+                            <i data-lucide="eye-off" class="w-4 h-4 text-gray-500"></i>
                             <span>Private suggestions</span>
-                            <button class="ml-auto text-gray-400 hover:text-gray-600 transition" onclick="openProfileEditPanel()">
+                            <button class="ml-auto text-gray-500 hover:text-white transition" onclick="openProfileEditPanel()">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                         <div class="carousel-track scrollbar-hide" id="people-list">
-                            <div class="flex-1 min-w-[140px] bg-gray-50 rounded-xl p-3 text-center text-sm text-gray-500">Loading suggestions...</div>
+                            <div class="flex-1 min-w-[140px] bg-white/5 border border-white/10 rounded-xl p-3 text-center text-sm text-gray-500">Loading suggestions...</div>
                         </div>
                     </div>
 
-                    <!-- ==========================================================
-                    ANALYTICS DASHBOARD
-                    ========================================================== -->
+                    <!-- ANALYTICS DASHBOARD -->
                     <div class="profile-card p-4">
                         <div class="flex items-center justify-between mb-3">
-                            <span class="text-sm font-medium text-gray-700">Analytics</span>
-                            <button class="text-gray-400 hover:text-gray-600 transition" onclick="openProfileEditPanel()">
+                            <span class="text-sm font-medium text-gray-300">Analytics</span>
+                            <button class="text-gray-500 hover:text-white transition" onclick="openProfileEditPanel()">
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                         <div class="grid grid-cols-3 gap-2 text-center">
-                            <div><div class="text-lg font-bold text-gray-800" id="stat-views">0</div><div class="text-[11px] text-gray-500">Profile views</div></div>
-                            <div><div class="text-lg font-bold text-gray-800" id="stat-impressions">0</div><div class="text-[11px] text-gray-500">Post impressions</div></div>
-                            <div><div class="text-lg font-bold text-gray-800" id="stat-search">0</div><div class="text-[11px] text-gray-500">Search appearances</div></div>
+                            <div>
+                                <div class="text-lg font-bold text-white" id="stat-views">0</div>
+                                <div class="text-[11px] text-gray-500">Profile views</div>
+                            </div>
+                            <div>
+                                <div class="text-lg font-bold text-white" id="stat-impressions">0</div>
+                                <div class="text-[11px] text-gray-500">Post impressions</div>
+                            </div>
+                            <div>
+                                <div class="text-lg font-bold text-white" id="stat-search">0</div>
+                                <div class="text-[11px] text-gray-500">Search appearances</div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- ==========================================================
-                    ABOUT
-                    ========================================================== -->
+                    <!-- ABOUT -->
                     <div id="about-section" class="profile-card p-4">
                         <div class="section-header">
                             <h2 class="section-title"><i data-lucide="user" class="w-4 h-4"></i>About</h2>
@@ -869,7 +793,7 @@
                                 <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
                             </div>
                         </div>
-                        <p id="profile-bio" class="text-gray-700 text-sm leading-relaxed">Loading...</p>
+                        <p id="profile-bio" class="text-gray-400 text-sm leading-relaxed">Loading...</p>
                         <div id="inline-edit-about" class="inline-edit">
                             <textarea id="edit-bio-input" rows="4" placeholder="Tell us about yourself..."></textarea>
                             <div class="edit-actions">
@@ -879,9 +803,7 @@
                         </div>
                     </div>
 
-                    <!-- ==========================================================
-                    EXPERIENCE
-                    ========================================================== -->
+                    <!-- EXPERIENCE -->
                     <div id="experience-section" class="profile-card p-4">
                         <div class="section-header">
                             <h2 class="section-title"><i data-lucide="briefcase" class="w-4 h-4"></i>Experience</h2>
@@ -890,13 +812,13 @@
                                 <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
                             </div>
                         </div>
-                        <div id="experience-list"><div class="text-sm text-gray-400">Loading experiences...</div></div>
+                        <div id="experience-list"><div class="text-sm text-gray-500">Loading experiences...</div></div>
                         <div id="inline-edit-experience" class="inline-edit">
                             <input type="text" id="edit-exp-company" placeholder="Company" />
                             <input type="text" id="edit-exp-title" placeholder="Job title" />
                             <input type="date" id="edit-exp-start" />
                             <input type="date" id="edit-exp-end" />
-                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="edit-exp-current" /> I currently work here</label>
+                            <label class="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" id="edit-exp-current" /> I currently work here</label>
                             <textarea id="edit-exp-desc" rows="3" placeholder="Description..."></textarea>
                             <div class="edit-actions">
                                 <button class="save-btn" onclick="saveInlineEdit('experience')">Save</button>
@@ -905,9 +827,7 @@
                         </div>
                     </div>
 
-                    <!-- ==========================================================
-                    EDUCATION
-                    ========================================================== -->
+                    <!-- EDUCATION -->
                     <div id="education-section" class="profile-card p-4">
                         <div class="section-header">
                             <h2 class="section-title"><i data-lucide="graduation-cap" class="w-4 h-4"></i>Education</h2>
@@ -916,14 +836,14 @@
                                 <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
                             </div>
                         </div>
-                        <div id="education-list"><div class="text-sm text-gray-400">Loading education...</div></div>
+                        <div id="education-list"><div class="text-sm text-gray-500">Loading education...</div></div>
                         <div id="inline-edit-education" class="inline-edit">
                             <input type="text" id="edit-edu-school" placeholder="School" />
                             <input type="text" id="edit-edu-degree" placeholder="Degree" />
                             <input type="text" id="edit-edu-field" placeholder="Field of study" />
                             <input type="date" id="edit-edu-start" />
                             <input type="date" id="edit-edu-end" />
-                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="edit-edu-current" /> I currently study here</label>
+                            <label class="flex items-center gap-2 text-sm text-gray-300"><input type="checkbox" id="edit-edu-current" /> I currently study here</label>
                             <textarea id="edit-edu-desc" rows="3" placeholder="Description..."></textarea>
                             <div class="edit-actions">
                                 <button class="save-btn" onclick="saveInlineEdit('education')">Save</button>
@@ -932,9 +852,7 @@
                         </div>
                     </div>
 
-                    <!-- ==========================================================
-                    SKILLS
-                    ========================================================== -->
+                    <!-- SKILLS -->
                     <div id="skills-section" class="profile-card p-4">
                         <div class="section-header">
                             <h2 class="section-title"><i data-lucide="cpu" class="w-4 h-4"></i>Skills</h2>
@@ -943,7 +861,7 @@
                                 <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
                             </div>
                         </div>
-                        <div id="skills-list"><div class="text-sm text-gray-400">Loading skills...</div></div>
+                        <div id="skills-list"><div class="text-sm text-gray-500">Loading skills...</div></div>
                         <div id="inline-edit-skills" class="inline-edit">
                             <input type="text" id="edit-skill-name" placeholder="Skill name (e.g. Python)" />
                             <div class="edit-actions">
@@ -953,9 +871,7 @@
                         </div>
                     </div>
 
-                    <!-- ==========================================================
-                    RECOMMENDATIONS
-                    ========================================================== -->
+                    <!-- RECOMMENDATIONS -->
                     <div id="recommendations-section" class="profile-card p-4">
                         <div class="section-header">
                             <h2 class="section-title"><i data-lucide="star" class="w-4 h-4"></i>Recommendations</h2>
@@ -964,7 +880,7 @@
                                 <button class="edit-icon" onclick="openProfileEditPanel()" title="Open full editor"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>
                             </div>
                         </div>
-                        <div id="recommendations-list"><div class="text-sm text-gray-400">Loading recommendations...</div></div>
+                        <div id="recommendations-list"><div class="text-sm text-gray-500">Loading recommendations...</div></div>
                         <div id="inline-edit-recommendations" class="inline-edit">
                             <textarea id="edit-rec-content" rows="3" placeholder="Write a recommendation..."></textarea>
                             <div class="edit-actions">
@@ -974,9 +890,7 @@
                         </div>
                     </div>
 
-                    <!-- ==========================================================
-                    NETWORK INFO
-                    ========================================================== -->
+                    <!-- NETWORK INFO -->
                     <div id="network-info" class="profile-card p-4">
                         <div class="section-header">
                             <h2 class="section-title"><i data-lucide="network" class="w-4 h-4"></i>Network</h2>
@@ -984,21 +898,19 @@
                                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
-                        <div id="network-content"><div class="text-sm text-gray-400">Loading network info...</div></div>
+                        <div id="network-content"><div class="text-sm text-gray-500">Loading network info...</div></div>
                     </div>
 
                 </div>
             </div>
         </div>
 
-        <!-- ============================================================
-             BOTTOM NAVIGATION (mobile uniquement)
-        ============================================================ -->
+        <!-- BOTTOM NAV -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
-            <a href="/dashboard" class="active"><i data-lucide="home"></i><span>Home</span></a>
+            <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
             <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
             <a href="/jobs"><i data-lucide="briefcase"></i><span>Jobs</span></a>
-            <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
+            <a href="/profile" class="active"><i data-lucide="user"></i><span>Profile</span></a>
         </nav>
 
     </main>
@@ -1008,12 +920,10 @@
     {% include 'profile_edit.html' %}
 
     <!-- ============================================================
-         JAVASCRIPT
+         JAVASCRIPT — identique, fonctionnel
     ============================================================ -->
     <script>
-        // ============================================================
-        // CONFIGURATION
-        // ============================================================
+        // CONFIG
         let currentUserId = null;
         let profileUserId = null;
         let isOwnProfile = false;
@@ -1021,21 +931,19 @@
         let activeInlineEdit = null;
         let sidebarOpen = false;
 
-        // ============================================================
         // SIDEBAR
-        // ============================================================
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
-            sidebarOpen = !sidebarOpen;
-            if (sidebarOpen) {
-                sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-                sidebar.classList.add('w-80', 'translate-x-0');
-                if (window.innerWidth < 1024 && overlay) overlay.style.display = 'block';
-            } else {
+            const isOpen = sidebar.classList.contains('w-80');
+            if (isOpen) {
                 sidebar.classList.remove('w-80', 'translate-x-0');
                 sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-                if (overlay) overlay.style.display = 'none';
+                overlay.style.display = 'none';
+            } else {
+                sidebar.classList.remove('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
+                sidebar.classList.add('w-80', 'translate-x-0');
+                if (window.innerWidth < 1024) overlay.style.display = 'block';
             }
             setTimeout(reinitLucide, 100);
         }
@@ -1043,26 +951,18 @@
         function closeSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
-            sidebarOpen = false;
             sidebar.classList.remove('w-80', 'translate-x-0');
             sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
-            if (overlay) overlay.style.display = 'none';
+            overlay.style.display = 'none';
         }
 
         function toggleHub(header) {
             const body = header.nextElementSibling;
             const chevron = header.querySelector('.hub-chevron');
-            if (body) {
-                body.classList.toggle('open');
-                if (chevron) chevron.classList.toggle('open');
-            }
+            if (body) body.classList.toggle('open');
+            if (chevron) chevron.classList.toggle('open');
         }
 
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSidebar(); });
-
-        // ============================================================
-        // PROFILE EDIT PANEL
-        // ============================================================
         function openProfileEditPanel() {
             if (window.ProfileEditPanel) {
                 window.ProfileEditPanel.openPanel();
@@ -1071,15 +971,11 @@
             }
         }
 
-        // ============================================================
         // LUCIDE
-        // ============================================================
         function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
         function initLucide() { if (window.lucide) lucide.createIcons(); }
 
-        // ============================================================
         // SEARCH
-        // ============================================================
         function performSearch() {
             const query = document.getElementById('searchInput')?.value?.trim();
             if (query && query.length >= 2) {
@@ -1089,13 +985,12 @@
             }
         }
 
-        // ============================================================
         // TOAST
-        // ============================================================
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-            toast.className = `toast toast-${type}`;
+            const typeClass = type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : type === 'warning' ? 'toast-warning' : 'toast-info';
+            toast.className = `toast ${typeClass}`;
             toast.textContent = message;
             container.appendChild(toast);
             setTimeout(() => {
@@ -1105,9 +1000,7 @@
             }, 4000);
         }
 
-        // ============================================================
         // CREDIT POPUP
-        // ============================================================
         function openCreditPopup() { document.getElementById('credit-popup').classList.add('show'); setTimeout(reinitLucide, 50); }
         function closeCreditPopup() { document.getElementById('credit-popup').classList.remove('show'); }
 
@@ -1124,9 +1017,7 @@
             openCreditPopup();
         });
 
-        // ============================================================
         // CREDITS
-        // ============================================================
         async function loadCredits() {
             try {
                 const response = await fetch('/payments/credits');
@@ -1145,7 +1036,7 @@
                             if (navVip) navVip.style.display = 'inline-block';
                         } else {
                             popupPlan.textContent = (data.plan_name || 'Free').toUpperCase();
-                            popupPlan.style.background = 'rgba(255,255,255,0.2)';
+                            popupPlan.style.background = 'rgba(255,255,255,0.1)';
                             if (navVip) navVip.style.display = 'none';
                         }
                     }
@@ -1153,9 +1044,7 @@
             } catch (error) { console.error('Error loading credits:', error); }
         }
 
-        // ============================================================
         // DATE HELPERS
-        // ============================================================
         function formatDate(dateStr) {
             if (!dateStr) return '';
             const date = new Date(dateStr);
@@ -1167,9 +1056,7 @@
             return `${start} – ${end}`;
         }
 
-        // ============================================================
         // LOAD PROFILE
-        // ============================================================
         async function loadProfile(userId) {
             try {
                 const url = userId ? `/api/profile/${userId}` : '/api/profile/me';
@@ -1202,24 +1089,18 @@
             }
         }
 
-        // ============================================================
         // RENDER PROFILE
-        // ============================================================
         function renderProfile(profile) {
-            // COVER
             const coverEl = document.getElementById('cover-image');
-            if (profile.cover_image_url) {
+            if (profile.cover_image_url && profile.has_cover) {
                 coverEl.style.backgroundImage = `url('${profile.cover_image_url}')`;
-                coverEl.classList.add('has-cover');
             } else {
-                coverEl.style.backgroundImage = 'linear-gradient(145deg, #b0c7db, #7f96b0)';
-                coverEl.classList.remove('has-cover');
+                coverEl.style.backgroundImage = 'linear-gradient(145deg,#1a1a1a,#0d0d0d)';
             }
 
-            // AVATAR
             const avatarImg = document.getElementById('profile-avatar-img');
             const avatarPlaceholder = document.getElementById('profile-avatar-placeholder');
-            if (profile.avatar_url) {
+            if (profile.avatar_url && profile.has_avatar) {
                 avatarImg.src = profile.avatar_url;
                 avatarImg.style.display = 'block';
                 avatarPlaceholder.style.display = 'none';
@@ -1229,40 +1110,28 @@
                 avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
             }
 
-            // NAME
             document.getElementById('profile-name').textContent = profile.name || 'User';
-
-            // VIP
             document.getElementById('vip-badge-container').style.display = profile.is_vip ? 'inline' : 'none';
 
-            // PLATFORM
             const platformName = document.getElementById('platform-name');
             if (profile.platform) {
                 platformName.textContent = profile.platform.charAt(0).toUpperCase() + profile.platform.slice(1);
             }
 
-            // HEADLINE
             document.getElementById('profile-headline').textContent = profile.headline || profile.bio || 'No headline set';
-
-            // LOCATION
             document.getElementById('profile-location').querySelector('span').textContent = profile.location || 'Location not set';
-
-            // CONNECTIONS
             document.getElementById('connections-count').textContent = profile.connections_count || 0;
 
-            // PRESENCE
             const presenceDot = document.getElementById('presence-dot');
             const presenceText = document.getElementById('presence-text');
             const status = profile.presence_status || 'offline';
-            presenceDot.className = `w-2 h-2 rounded-full inline-block ${status === 'online' ? 'bg-green-500' : status === 'away' ? 'bg-amber-400' : 'bg-gray-300'}`;
+            presenceDot.className = `w-2 h-2 rounded-full inline-block ${status === 'online' ? 'bg-green-500' : status === 'away' ? 'bg-amber-400' : 'bg-gray-600'}`;
             presenceText.textContent = status.charAt(0).toUpperCase() + status.slice(1);
 
-            // ABOUT
             const bio = profile.bio || 'No bio provided yet.';
             document.getElementById('profile-bio').textContent = bio;
             document.getElementById('edit-bio-input').value = bio;
 
-            // RENDER SECTIONS
             renderExperiences(profile.experiences || []);
             renderEducations(profile.educations || []);
             renderSkills(profile.skills || []);
@@ -1270,12 +1139,10 @@
             renderPeopleAlsoViewed(profile.people_also_viewed || []);
             renderNetworkInfo(profile);
 
-            // STATS
             document.getElementById('stat-views').textContent = profile.profile_views || 0;
             document.getElementById('stat-impressions').textContent = profile.post_impressions || 0;
             document.getElementById('stat-search').textContent = profile.search_appearances || 0;
 
-            // EDIT ICONS VISIBILITY
             document.querySelectorAll('.edit-icon').forEach(icon => {
                 if (isOwnProfile) icon.classList.add('visible');
                 else icon.classList.remove('visible');
@@ -1283,17 +1150,14 @@
 
             updateUploadButtonsVisibility();
             updateEditButtonsVisibility();
-
             setTimeout(initLucide, 100);
         }
 
-        // ============================================================
         // RENDER HELPERS
-        // ============================================================
         function renderExperiences(experiences) {
             const container = document.getElementById('experience-list');
             if (!experiences || experiences.length === 0) {
-                container.innerHTML = `<div class="text-sm text-gray-400">No experiences added yet. Click the pencil to add one.</div>`;
+                container.innerHTML = `<div class="text-sm text-gray-500">No experiences added yet. Click the pencil to add one.</div>`;
                 return;
             }
             let html = '';
@@ -1305,7 +1169,7 @@
                         <div class="exp-logo">${logoContent}</div>
                         <div class="flex-1">
                             <div class="exp-title">${exp.title || 'Position'}</div>
-                            <div class="exp-company">${exp.company || 'Company'} ${exp.is_current ? '· <span class="text-green-600 font-medium">Current</span>' : ''}</div>
+                            <div class="exp-company">${exp.company || 'Company'} ${exp.is_current ? '· <span class="text-green-400 font-medium">Current</span>' : ''}</div>
                             <div class="exp-date">${dateRange}</div>
                             <div class="exp-desc">${exp.description || ''}</div>
                         </div>
@@ -1319,7 +1183,7 @@
         function renderEducations(educations) {
             const container = document.getElementById('education-list');
             if (!educations || educations.length === 0) {
-                container.innerHTML = `<div class="text-sm text-gray-400">No education added yet. Click the pencil to add one.</div>`;
+                container.innerHTML = `<div class="text-sm text-gray-500">No education added yet. Click the pencil to add one.</div>`;
                 return;
             }
             let html = '';
@@ -1330,7 +1194,7 @@
                         <div class="exp-logo"><i data-lucide="graduation-cap" class="w-4 h-4"></i></div>
                         <div class="flex-1">
                             <div class="exp-title">${edu.degree || 'Degree'} ${edu.field_of_study ? `· ${edu.field_of_study}` : ''}</div>
-                            <div class="exp-company">${edu.school || 'School'} ${edu.is_current ? '· <span class="text-green-600 font-medium">Current</span>' : ''}</div>
+                            <div class="exp-company">${edu.school || 'School'} ${edu.is_current ? '· <span class="text-green-400 font-medium">Current</span>' : ''}</div>
                             <div class="exp-date">${dateRange}</div>
                             <div class="exp-desc">${edu.description || ''}</div>
                         </div>
@@ -1344,7 +1208,7 @@
         function renderSkills(skills) {
             const container = document.getElementById('skills-list');
             if (!skills || skills.length === 0) {
-                container.innerHTML = `<div class="text-sm text-gray-400">No skills added yet. Click the pencil to add one.</div>`;
+                container.innerHTML = `<div class="text-sm text-gray-500">No skills added yet. Click the pencil to add one.</div>`;
                 return;
             }
             let html = '';
@@ -1357,13 +1221,13 @@
         function renderRecommendations(recommendations) {
             const container = document.getElementById('recommendations-list');
             if (!recommendations || recommendations.length === 0) {
-                container.innerHTML = `<div class="text-sm text-gray-400">No recommendations yet.</div>`;
+                container.innerHTML = `<div class="text-sm text-gray-500">No recommendations yet.</div>`;
                 return;
             }
             let html = '';
             recommendations.forEach(rec => {
                 const author = rec.from_user?.name || 'Unknown';
-                html += `<div class="py-1.5 border-b border-gray-100 last:border-0 text-sm"><span class="font-medium">${author}</span> <span class="text-gray-600">— "${rec.content}"</span></div>`;
+                html += `<div class="py-1.5 border-b border-white/5 last:border-0 text-sm"><span class="font-medium text-white">${author}</span> <span class="text-gray-400">— "${rec.content}"</span></div>`;
             });
             container.innerHTML = html;
         }
@@ -1371,17 +1235,17 @@
         function renderPeopleAlsoViewed(people) {
             const container = document.getElementById('people-list');
             if (!people || people.length === 0) {
-                container.innerHTML = `<div class="flex-1 min-w-[140px] bg-gray-50 rounded-xl p-3 text-center text-sm text-gray-400">No suggestions</div>`;
+                container.innerHTML = `<div class="flex-1 min-w-[140px] bg-white/5 border border-white/10 rounded-xl p-3 text-center text-sm text-gray-500">No suggestions</div>`;
                 return;
             }
             let html = '';
             people.forEach(person => {
                 const avatarUrl = person.id ? `/api/profile/avatar/${person.id}` : person.avatar_url;
-                const avatar = avatarUrl ? `<img src="${avatarUrl}" class="w-10 h-10 rounded-full mx-auto object-cover">` : `<div class="w-10 h-10 rounded-full mx-auto bg-gray-200 flex items-center justify-center text-gray-500 font-bold text-sm">${(person.name||'U')[0]}</div>`;
+                const avatar = avatarUrl ? `<img src="${avatarUrl}" class="w-10 h-10 rounded-full mx-auto object-cover border border-white/10">` : `<div class="w-10 h-10 rounded-full mx-auto bg-[#333] flex items-center justify-center text-gray-400 font-bold text-sm">${(person.name||'U')[0]}</div>`;
                 html += `
-                    <div class="flex-1 min-w-[140px] bg-gray-50 rounded-xl p-3 text-center cursor-pointer hover:bg-gray-100 transition" onclick="window.location.href='/profile/${person.id}'">
+                    <div class="flex-1 min-w-[140px] bg-white/5 border border-white/10 rounded-xl p-3 text-center cursor-pointer hover:bg-white/[0.07] transition" onclick="window.location.href='/profile/${person.id}'">
                         ${avatar}
-                        <div class="font-medium text-sm mt-1.5">${person.name || 'User'}</div>
+                        <div class="font-medium text-sm mt-1.5 text-white">${person.name || 'User'}</div>
                         <div class="text-xs text-gray-500 truncate">${person.headline || person.bio || ''}</div>
                     </div>
                 `;
@@ -1394,24 +1258,22 @@
             const mutual = profile.mutual_connections_count || 0;
             const shared = profile.shared_groups_count || 0;
             let html = '';
-            if (mutual > 0) html += `<div class="flex items-center gap-2 text-sm text-gray-600"><i data-lucide="users" class="w-4 h-4 text-blue-600"></i><span>${mutual} mutual connection${mutual > 1 ? 's' : ''}</span></div>`;
-            if (shared > 0) html += `<div class="flex items-center gap-2 text-sm text-gray-600 mt-1"><i data-lucide="layers" class="w-4 h-4 text-blue-600"></i><span>${shared} shared group${shared > 1 ? 's' : ''}</span></div>`;
-            container.innerHTML = html || `<div class="text-sm text-gray-400">No shared connections or groups.</div>`;
+            if (mutual > 0) html += `<div class="flex items-center gap-2 text-sm text-gray-300"><i data-lucide="users" class="w-4 h-4 text-blue-400"></i><span>${mutual} mutual connection${mutual > 1 ? 's' : ''}</span></div>`;
+            if (shared > 0) html += `<div class="flex items-center gap-2 text-sm text-gray-300 mt-1"><i data-lucide="layers" class="w-4 h-4 text-blue-400"></i><span>${shared} shared group${shared > 1 ? 's' : ''}</span></div>`;
+            container.innerHTML = html || `<div class="text-sm text-gray-500">No shared connections or groups.</div>`;
             setTimeout(initLucide, 50);
         }
 
-        // ============================================================
         // VISIBILITY
-        // ============================================================
         function updateUploadButtonsVisibility() {
             const avatarUpload = document.getElementById('avatar-upload-container');
             const coverUpload = document.getElementById('cover-upload-container');
             if (isOwnProfile) {
-                avatarUpload.style.display = 'flex';
-                coverUpload.style.display = 'flex';
+                if (avatarUpload) avatarUpload.style.display = 'flex';
+                if (coverUpload) coverUpload.style.display = 'flex';
             } else {
-                avatarUpload.style.display = 'none';
-                coverUpload.style.display = 'none';
+                if (avatarUpload) avatarUpload.style.display = 'none';
+                if (coverUpload) coverUpload.style.display = 'none';
             }
         }
 
@@ -1434,9 +1296,7 @@
             document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
         }
 
-        // ============================================================
         // INLINE EDIT
-        // ============================================================
         function toggleInlineEdit(section) {
             if (!isOwnProfile) return;
             const editDiv = document.getElementById(`inline-edit-${section}`);
@@ -1517,9 +1377,7 @@
             }
         }
 
-        // ============================================================
         // AVATAR UPLOAD
-        // ============================================================
         document.getElementById('avatar-upload-input')?.addEventListener('change', async function(e) {
             const file = this.files[0];
             if (!file) return;
@@ -1542,10 +1400,10 @@
                 const data = await response.json();
                 if (data.success) {
                     progressFill.style.width = '100%';
-                    setTimeout(() => { 
-                        progressDiv.classList.add('hidden'); 
-                        showToast('Avatar updated!', 'success'); 
-                        loadProfile(profileUserId); 
+                    setTimeout(() => {
+                        progressDiv.classList.add('hidden');
+                        showToast('Avatar updated!', 'success');
+                        loadProfile(profileUserId);
                     }, 500);
                 } else {
                     showToast('Error: ' + (data.error || 'Upload failed'), 'error');
@@ -1558,9 +1416,7 @@
             this.value = '';
         });
 
-        // ============================================================
         // COVER UPLOAD
-        // ============================================================
         document.getElementById('cover-upload-input')?.addEventListener('change', async function(e) {
             const file = this.files[0];
             if (!file) return;
@@ -1583,10 +1439,10 @@
                 const data = await response.json();
                 if (data.success) {
                     progressFill.style.width = '100%';
-                    setTimeout(() => { 
-                        progressDiv.classList.add('hidden'); 
-                        showToast('Cover updated!', 'success'); 
-                        loadProfile(profileUserId); 
+                    setTimeout(() => {
+                        progressDiv.classList.add('hidden');
+                        showToast('Cover updated!', 'success');
+                        loadProfile(profileUserId);
                     }, 500);
                 } else {
                     showToast('Error: ' + (data.error || 'Upload failed'), 'error');
@@ -1599,9 +1455,7 @@
             this.value = '';
         });
 
-        // ============================================================
         // MESSAGE BADGE
-        // ============================================================
         async function updateMessageBadge() {
             try {
                 const response = await fetch('/api/messages/unread-count');
@@ -1627,9 +1481,7 @@
             } catch (error) { console.error('Error updating message badge:', error); }
         }
 
-        // ============================================================
         // NOTIFICATION BADGE
-        // ============================================================
         async function updateNotificationBadge() {
             try {
                 const response = await fetch('/api/notifications/unread-count');
@@ -1649,9 +1501,7 @@
             showToast('Notifications panel coming soon', 'info');
         });
 
-        // ============================================================
         // INIT
-        // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
             const pathParts = window.location.pathname.split('/');
             let userId = null;
@@ -1672,6 +1522,13 @@
 
         const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
         observer.observe(document.body, { childList: true, subtree: true });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeSidebar();
+                closeCreditPopup();
+            }
+        });
 
         setTimeout(initLucide, 100);
         setTimeout(initLucide, 300);
