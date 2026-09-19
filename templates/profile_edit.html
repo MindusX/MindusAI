@@ -1,7 +1,7 @@
 <!-- ============================================================
      PANEL D'ÉDITION DE PROFIL - Mindus Forge
      Version : Drawer latéral avec toutes les sections d'édition
-     Corrections : affichage, z-index, transitions, gestion d'état
+     Thème : SOMBRE (fond #0a0a0a, cartes #111111)
      🆕 STOCKAGE DES IMAGES EN BASE DE DONNÉES (BYTEA)
      ============================================================ -->
 
@@ -30,7 +30,7 @@
         <div class="profile-edit-body">
 
             <!-- ==========================================================
-            SECTION 1 : PHOTOS (Avatar + Couverture) - 🆕 AVEC URLs DEPUIS LA BASE
+            SECTION 1 : PHOTOS (Avatar + Couverture)
             ========================================================== -->
             <div class="profile-edit-section">
                 <div class="profile-edit-section-header">
@@ -68,7 +68,7 @@
                     <div class="profile-edit-image-label">Cover Photo</div>
                     <div class="profile-edit-image-upload">
                         <div class="profile-edit-cover-preview" id="profile-edit-cover-preview">
-                            <div id="profile-edit-cover-img" class="profile-edit-cover-placeholder" style="background:linear-gradient(145deg,#b0c7db,#7f96b0);"></div>
+                            <div id="profile-edit-cover-img" class="profile-edit-cover-placeholder"></div>
                         </div>
                         <div class="profile-edit-image-actions">
                             <button class="profile-edit-upload-btn" onclick="document.getElementById('cover-upload-input-edit').click()">
@@ -200,7 +200,7 @@
 </div>
 
 <!-- ============================================================
-     MODAL : AJOUT/MODIFICATION EXPÉRIENCE (dans le panneau)
+     MODAL : AJOUT/MODIFICATION EXPÉRIENCE
      ============================================================ -->
 <div id="profile-edit-exp-modal" class="profile-edit-modal" style="display:none;">
     <div class="profile-edit-modal-overlay" onclick="ProfileEditPanel.closeModal('profile-edit-exp-modal')"></div>
@@ -310,9 +310,22 @@
 </div>
 
 <!-- ============================================================
-     STYLES CSS COMPLETS (AVEC CORRECTIONS)
+     STYLES CSS COMPLETS — THÈME SOMBRE avec coins arrondis conservés
      ============================================================ -->
 <style>
+    :root {
+        --bg-dark: #0a0a0a;
+        --bg-card: #111111;
+        --bg-card-hover: #161616;
+        --bg-input: #161616;
+        --text-primary: #ededed;
+        --text-secondary: #a1a1a1;
+        --text-muted: #666666;
+        --border-color: rgba(255, 255, 255, 0.08);
+        --border-hover: rgba(255, 255, 255, 0.15);
+        --accent: #2979FF;
+    }
+
     /* ===== Panel container ===== */
     .profile-edit-panel {
         position: fixed;
@@ -334,7 +347,7 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background: rgba(0, 0, 0, 0.3);
+        background: rgba(0, 0, 0, 0.6);
         backdrop-filter: blur(4px);
         -webkit-backdrop-filter: blur(4px);
         z-index: 1;
@@ -347,7 +360,7 @@
         visibility: visible;
     }
 
-    /* ===== Drawer ===== */
+    /* ===== Drawer — fond sombre, coins arrondis conservés à gauche ===== */
     .profile-edit-drawer {
         position: fixed;
         top: 0;
@@ -355,16 +368,19 @@
         width: 480px;
         max-width: 94vw;
         height: 100vh;
-        background: rgba(255, 255, 255, 0.98);
+        background: var(--bg-dark);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
-        border-left: 1px solid rgba(0, 0, 0, 0.08);
-        box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
+        border-left: 1px solid var(--border-color);
+        border-top-left-radius: 20px;
+        border-bottom-left-radius: 20px;
+        box-shadow: -10px 0 30px rgba(0, 0, 0, 0.6);
         z-index: 2;
         transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         display: flex;
         flex-direction: column;
         font-family: 'Inter', sans-serif;
+        color: var(--text-primary);
     }
     .profile-edit-panel.active .profile-edit-drawer {
         right: 0;
@@ -376,10 +392,10 @@
         justify-content: space-between;
         align-items: center;
         padding: 1rem 1.5rem;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+        border-bottom: 1px solid var(--border-color);
         flex-shrink: 0;
-        background: white;
-        border-radius: 0;
+        background: var(--bg-dark);
+        border-top-left-radius: 20px;
     }
     .profile-edit-title {
         display: flex;
@@ -389,7 +405,7 @@
     .profile-edit-title h3 {
         font-size: 1.125rem;
         font-weight: 700;
-        color: #0f172a;
+        color: #ffffff;
         margin: 0;
     }
     .profile-edit-status {
@@ -397,19 +413,19 @@
         font-weight: 600;
         padding: 0.15rem 0.6rem;
         border-radius: 9999px;
-        background: #fef3c7;
-        color: #92400e;
-        border: 1px solid #fcd34d;
+        background: rgba(245, 158, 11, 0.15);
+        color: #fbbf24;
+        border: 1px solid rgba(245, 158, 11, 0.3);
     }
     .profile-edit-status.public {
-        background: #d1fae5;
-        color: #065f46;
-        border-color: #6ee7b7;
+        background: rgba(16, 185, 129, 0.15);
+        color: #6ee7b7;
+        border-color: rgba(16, 185, 129, 0.3);
     }
     .profile-edit-status.private {
-        background: #fef3c7;
-        color: #92400e;
-        border-color: #fcd34d;
+        background: rgba(245, 158, 11, 0.15);
+        color: #fbbf24;
+        border-color: rgba(245, 158, 11, 0.3);
     }
     .profile-edit-close-btn {
         display: flex;
@@ -419,14 +435,14 @@
         height: 36px;
         border: none;
         background: transparent;
-        color: #64748b;
+        color: var(--text-secondary);
         cursor: pointer;
         border-radius: 8px;
         transition: all 0.2s;
     }
     .profile-edit-close-btn:hover {
-        background: #f1f5f9;
-        color: #1e293b;
+        background: rgba(255, 255, 255, 0.05);
+        color: #ffffff;
     }
 
     /* ===== Body (scrollable) ===== */
@@ -434,28 +450,25 @@
         flex: 1;
         overflow-y: auto;
         padding: 0.75rem 1.5rem 1rem;
-        background: #fafbfc;
+        background: var(--bg-dark);
     }
     .profile-edit-body::-webkit-scrollbar {
         width: 4px;
     }
     .profile-edit-body::-webkit-scrollbar-thumb {
-        background: #d1d5db;
+        background: #333;
         border-radius: 10px;
     }
 
     /* ===== Sections ===== */
     .profile-edit-section {
-        margin-bottom: 1.5rem;
-        border-bottom: 1px solid #f1f5f9;
-        padding-bottom: 1rem;
-        background: white;
+        margin-bottom: 1rem;
         padding: 1rem;
         border-radius: 12px;
-        border: 1px solid #f1f5f9;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
     }
     .profile-edit-section:last-child {
-        border-bottom: none;
         margin-bottom: 0;
     }
     .profile-edit-section-header {
@@ -470,12 +483,12 @@
         gap: 0.5rem;
         font-size: 0.875rem;
         font-weight: 600;
-        color: #0f172a;
+        color: #ffffff;
         margin: 0;
     }
     .profile-edit-section-hint {
         font-size: 0.7rem;
-        color: #94a3b8;
+        color: var(--text-muted);
     }
 
     /* ===== Images ===== */
@@ -488,7 +501,7 @@
     .profile-edit-image-label {
         font-size: 0.8rem;
         font-weight: 500;
-        color: #334155;
+        color: var(--text-primary);
         margin-bottom: 0.5rem;
     }
     .profile-edit-image-upload {
@@ -502,9 +515,9 @@
         height: 72px;
         border-radius: 50%;
         overflow: hidden;
-        border: 2px solid #e5e7eb;
+        border: 2px solid var(--border-color);
         flex-shrink: 0;
-        background: #f1f5f9;
+        background: var(--bg-input);
     }
     .profile-edit-avatar-preview img {
         width: 100%;
@@ -519,20 +532,21 @@
         justify-content: center;
         font-size: 28px;
         font-weight: 700;
-        color: #94a3b8;
-        background: #f1f5f9;
+        color: var(--text-secondary);
+        background: var(--bg-input);
     }
     .profile-edit-cover-preview {
         width: 160px;
         height: 60px;
         border-radius: 8px;
         overflow: hidden;
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--border-color);
         flex-shrink: 0;
     }
     .profile-edit-cover-placeholder {
         width: 100%;
         height: 100%;
+        background: linear-gradient(145deg, #333, #1a1a1a);
         background-size: cover;
         background-position: center;
     }
@@ -547,19 +561,19 @@
         align-items: center;
         gap: 0.3rem;
         padding: 0.3rem 0.8rem;
-        border: 1px solid #d1d5db;
+        border: 1px solid var(--border-color);
         border-radius: 6px;
-        background: white;
+        background: transparent;
         font-size: 0.75rem;
         font-weight: 500;
-        color: #334155;
+        color: var(--text-primary);
         cursor: pointer;
         transition: all 0.2s;
         font-family: 'Inter', sans-serif;
     }
     .profile-edit-upload-btn:hover {
-        background: #f8fafc;
-        border-color: #94a3b8;
+        background: rgba(255, 255, 255, 0.05);
+        border-color: var(--border-hover);
     }
     .profile-edit-remove-btn {
         display: flex;
@@ -569,18 +583,18 @@
         height: 32px;
         border: none;
         background: transparent;
-        color: #94a3b8;
+        color: var(--text-muted);
         cursor: pointer;
         border-radius: 6px;
         transition: all 0.2s;
     }
     .profile-edit-remove-btn:hover {
-        background: #fef2f2;
-        color: #ef4444;
+        background: rgba(239, 68, 68, 0.1);
+        color: #f87171;
     }
     .profile-edit-image-hint {
         font-size: 0.7rem;
-        color: #94a3b8;
+        color: var(--text-muted);
         margin-top: 0.35rem;
     }
     .profile-edit-progress {
@@ -588,24 +602,24 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.2rem 0.6rem;
-        background: #f1f5f9;
+        background: var(--bg-input);
         border-radius: 6px;
     }
     .profile-edit-progress-bar {
         width: 60px;
         height: 4px;
-        background: #e2e8f0;
+        background: rgba(255, 255, 255, 0.1);
         border-radius: 4px;
         overflow: hidden;
     }
     .profile-edit-progress-bar div {
         height: 100%;
-        background: #3b82f6;
+        background: #ffffff;
         transition: width 0.3s;
     }
     .profile-edit-progress-text {
         font-size: 0.65rem;
-        color: #64748b;
+        color: var(--text-secondary);
     }
 
     /* ===== Form ===== */
@@ -627,56 +641,65 @@
     .profile-edit-form-group label {
         font-size: 0.8rem;
         font-weight: 500;
-        color: #334155;
+        color: var(--text-primary);
     }
     .profile-edit-input {
         padding: 0.5rem 0.75rem;
-        border: 1px solid #d1d5db;
+        border: 1px solid var(--border-color);
         border-radius: 6px;
         font-size: 0.8125rem;
         font-family: 'Inter', sans-serif;
-        background: white;
+        background: var(--bg-input);
         transition: all 0.2s;
-        color: #0f172a;
+        color: var(--text-primary);
+    }
+    .profile-edit-input::placeholder {
+        color: #555;
     }
     .profile-edit-input:focus {
         outline: none;
-        border-color: #3b82f6;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(41, 121, 255, 0.15);
+        background: #1a1a1a;
     }
     .profile-edit-textarea {
         padding: 0.5rem 0.75rem;
-        border: 1px solid #d1d5db;
+        border: 1px solid var(--border-color);
         border-radius: 6px;
         font-size: 0.8125rem;
         font-family: 'Inter', sans-serif;
-        background: white;
+        background: var(--bg-input);
         resize: vertical;
         min-height: 60px;
         transition: all 0.2s;
-        color: #0f172a;
+        color: var(--text-primary);
+    }
+    .profile-edit-textarea::placeholder {
+        color: #555;
     }
     .profile-edit-textarea:focus {
         outline: none;
-        border-color: #3b82f6;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(41, 121, 255, 0.15);
+        background: #1a1a1a;
     }
     .profile-edit-hint {
         font-size: 0.7rem;
-        color: #94a3b8;
+        color: var(--text-muted);
     }
     .profile-edit-checkbox {
         display: flex;
         align-items: center;
         gap: 0.5rem;
         font-size: 0.8rem;
-        color: #334155;
+        color: var(--text-primary);
         cursor: pointer;
     }
     .profile-edit-checkbox input {
         width: 16px;
         height: 16px;
         cursor: pointer;
+        accent-color: #ffffff;
     }
 
     /* ===== Skills ===== */
@@ -690,11 +713,11 @@
         align-items: center;
         gap: 0.3rem;
         padding: 0.2rem 0.6rem 0.2rem 0.8rem;
-        background: #eef2ff;
+        background: rgba(41, 121, 255, 0.12);
         border-radius: 20px;
         font-size: 0.75rem;
-        color: #1e293b;
-        border: 1px solid #bfdbfe;
+        color: #93c5fd;
+        border: 1px solid rgba(41, 121, 255, 0.3);
     }
     .profile-edit-skill-tag .skill-remove {
         display: flex;
@@ -704,7 +727,7 @@
         height: 16px;
         border: none;
         background: transparent;
-        color: #94a3b8;
+        color: #60a5fa;
         cursor: pointer;
         border-radius: 50%;
         font-size: 12px;
@@ -712,8 +735,8 @@
         font-family: 'Inter', sans-serif;
     }
     .profile-edit-skill-tag .skill-remove:hover {
-        background: #fee2e2;
-        color: #ef4444;
+        background: rgba(239, 68, 68, 0.2);
+        color: #f87171;
     }
 
     /* ===== Lists (Experience, Education) ===== */
@@ -727,9 +750,9 @@
         justify-content: space-between;
         align-items: flex-start;
         padding: 0.5rem 0.75rem;
-        background: #f8fafc;
+        background: var(--bg-input);
         border-radius: 8px;
-        border: 1px solid #f1f5f9;
+        border: 1px solid var(--border-color);
         gap: 0.75rem;
     }
     .profile-edit-list-item .item-info {
@@ -739,15 +762,15 @@
     .profile-edit-list-item .item-title {
         font-weight: 600;
         font-size: 0.8125rem;
-        color: #0f172a;
+        color: #ffffff;
     }
     .profile-edit-list-item .item-subtitle {
         font-size: 0.75rem;
-        color: #64748b;
+        color: var(--text-secondary);
     }
     .profile-edit-list-item .item-desc {
         font-size: 0.75rem;
-        color: #475569;
+        color: var(--text-secondary);
         margin-top: 0.2rem;
     }
     .profile-edit-list-item .item-actions {
@@ -767,22 +790,22 @@
         border-radius: 6px;
         font-size: 13px;
         transition: all 0.2s;
-        color: #94a3b8;
+        color: var(--text-muted);
         font-family: 'Inter', sans-serif;
     }
     .profile-edit-list-item .item-actions .edit-btn:hover {
-        background: #dbeafe;
-        color: #3b82f6;
+        background: rgba(41, 121, 255, 0.15);
+        color: #93c5fd;
     }
     .profile-edit-list-item .item-actions .delete-btn:hover {
-        background: #fee2e2;
-        color: #ef4444;
+        background: rgba(239, 68, 68, 0.15);
+        color: #f87171;
     }
 
     /* ===== Empty state ===== */
     .profile-edit-empty {
         font-size: 0.8rem;
-        color: #94a3b8;
+        color: var(--text-muted);
         padding: 0.4rem 0;
     }
 
@@ -792,26 +815,27 @@
         justify-content: flex-end;
         align-items: center;
         padding: 0.75rem 1.5rem;
-        border-top: 1px solid rgba(0, 0, 0, 0.06);
+        border-top: 1px solid var(--border-color);
         flex-shrink: 0;
-        background: white;
+        background: var(--bg-dark);
         gap: 0.75rem;
-        border-radius: 0;
+        border-bottom-left-radius: 20px;
     }
     .profile-edit-cancel-btn {
         padding: 0.4rem 1.2rem;
-        border: 1px solid #d1d5db;
+        border: 1px solid var(--border-color);
         border-radius: 8px;
-        background: white;
+        background: transparent;
         font-size: 0.8125rem;
         font-weight: 500;
-        color: #64748b;
+        color: var(--text-secondary);
         cursor: pointer;
         transition: all 0.2s;
         font-family: 'Inter', sans-serif;
     }
     .profile-edit-cancel-btn:hover {
-        background: #f8fafc;
+        background: rgba(255, 255, 255, 0.05);
+        color: #ffffff;
     }
     .profile-edit-save-btn {
         display: flex;
@@ -819,40 +843,42 @@
         gap: 0.4rem;
         padding: 0.4rem 1.5rem;
         border: none;
-        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-        color: white;
+        background: #ffffff;
+        color: #0a0a0a;
         font-size: 0.8125rem;
         font-weight: 600;
         cursor: pointer;
         border-radius: 8px;
         transition: all 0.2s;
         font-family: 'Inter', sans-serif;
-        box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
     }
     .profile-edit-save-btn:hover {
         transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        background: #e5e5e5;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
     }
     .profile-edit-add-btn {
         display: flex;
         align-items: center;
         gap: 0.2rem;
         padding: 0.2rem 0.7rem;
-        border: 1px dashed #3b82f6;
+        border: 1px dashed rgba(255, 255, 255, 0.2);
         border-radius: 6px;
         background: transparent;
         font-size: 0.75rem;
         font-weight: 500;
-        color: #3b82f6;
+        color: var(--text-primary);
         cursor: pointer;
         transition: all 0.2s;
         font-family: 'Inter', sans-serif;
     }
     .profile-edit-add-btn:hover {
-        background: #eff6ff;
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.4);
     }
 
-    /* ===== Modal (popup dans le drawer) ===== */
+    /* ===== Modal ===== */
     .profile-edit-modal {
         position: fixed;
         top: 0;
@@ -870,18 +896,19 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background: rgba(0, 0, 0, 0.2);
+        background: rgba(0, 0, 0, 0.7);
         backdrop-filter: blur(2px);
     }
     .profile-edit-modal-content {
         position: relative;
-        background: white;
+        background: var(--bg-card);
         border-radius: 16px;
+        border: 1px solid var(--border-color);
         width: 420px;
         max-width: 92vw;
         max-height: 85vh;
         overflow-y: auto;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
         padding: 1.25rem 1.5rem 1rem;
     }
     .profile-edit-modal-header {
@@ -893,7 +920,7 @@
     .profile-edit-modal-header h4 {
         font-size: 1rem;
         font-weight: 700;
-        color: #0f172a;
+        color: #ffffff;
         margin: 0;
     }
     .profile-edit-modal-close {
@@ -904,14 +931,14 @@
         height: 32px;
         border: none;
         background: transparent;
-        color: #94a3b8;
+        color: var(--text-muted);
         cursor: pointer;
         border-radius: 6px;
         transition: all 0.2s;
     }
     .profile-edit-modal-close:hover {
-        background: #f1f5f9;
-        color: #1e293b;
+        background: rgba(255, 255, 255, 0.05);
+        color: #ffffff;
     }
     .profile-edit-modal-body {
         display: flex;
@@ -924,7 +951,7 @@
         gap: 0.5rem;
         margin-top: 0.75rem;
         padding-top: 0.5rem;
-        border-top: 1px solid #f1f5f9;
+        border-top: 1px solid var(--border-color);
     }
 
     /* ===== Toast ===== */
@@ -938,15 +965,16 @@
         color: white;
         font-weight: 500;
         font-size: 0.8125rem;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
         z-index: 1200;
         animation: slideUp 0.25s ease;
         max-width: 90%;
         font-family: 'Inter', sans-serif;
+        border: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .profile-edit-toast.success { background: #22c55e; }
-    .profile-edit-toast.error { background: #ef4444; }
-    .profile-edit-toast.info { background: #3b82f6; }
+    .profile-edit-toast.success { background: #16a34a; }
+    .profile-edit-toast.error { background: #dc2626; }
+    .profile-edit-toast.info { background: #2563eb; }
     @keyframes slideUp {
         from { opacity: 0; transform: translateX(-50%) translateY(12px); }
         to { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -966,12 +994,14 @@
         }
         .profile-edit-header {
             padding: 0.75rem 1rem;
+            border-top-left-radius: 0;
         }
         .profile-edit-body {
             padding: 0.5rem 1rem 0.75rem;
         }
         .profile-edit-footer {
             padding: 0.5rem 1rem;
+            border-bottom-left-radius: 0;
         }
         .profile-edit-form-row {
             grid-template-columns: 1fr;
@@ -994,11 +1024,10 @@
 </style>
 
 <!-- ============================================================
-     JAVASCRIPT COMPLET - GESTION DU PANEL (AVEC CORRECTIONS + BYTEA)
+     JAVASCRIPT COMPLET - GESTION DU PANEL (identique, fonctionnel)
      ============================================================ -->
 <script>
     const ProfileEditPanel = {
-        // État
         profileData: null,
         skills: [],
         experiences: [],
@@ -1006,11 +1035,7 @@
         isOpen: false,
         isLoading: false,
 
-        // ============================================================
-        // INITIALISATION
-        // ============================================================
         init() {
-            // Éléments du DOM
             this.panel = document.getElementById('profile-edit-panel');
             this.overlay = document.getElementById('profile-edit-overlay');
             this.closeBtn = document.getElementById('close-profile-edit-btn');
@@ -1020,11 +1045,9 @@
                 return;
             }
 
-            // S'assurer que le panneau est caché par défaut
             this.panel.style.display = 'none';
             this.panel.classList.remove('active');
 
-            // Écouteurs
             if (this.closeBtn) {
                 this.closeBtn.addEventListener('click', () => this.closePanel());
             }
@@ -1032,40 +1055,29 @@
                 this.overlay.addEventListener('click', () => this.closePanel());
             }
 
-            // Upload Avatar
             document.getElementById('avatar-upload-input-edit')?.addEventListener('change', (e) => {
                 this.uploadAvatar(e.target.files[0]);
             });
 
-            // Upload Cover
             document.getElementById('cover-upload-input-edit')?.addEventListener('change', (e) => {
                 this.uploadCover(e.target.files[0]);
             });
 
-            // Escape
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && this.isOpen) this.closePanel();
             });
 
-            console.log('⚙️ ProfileEditPanel initialisé');
+            console.log('⚙️ ProfileEditPanel initialisé (thème sombre)');
         },
 
-        // ============================================================
-        // OUVERTURE / FERMETURE (CORRIGÉ)
-        // ============================================================
         openPanel() {
             if (this.isOpen) return;
-
             this.isOpen = true;
             this.panel.style.display = 'block';
-
-            // Forcer le reflow pour que la transition fonctionne
             void this.panel.offsetWidth;
-
             this.panel.classList.add('active');
             this.overlay.classList.add('active');
             document.body.style.overflow = 'hidden';
-
             this.loadProfileData();
             setTimeout(() => {
                 if (window.lucide) lucide.createIcons();
@@ -1074,17 +1086,12 @@
 
         closePanel() {
             if (!this.isOpen) return;
-
             this.isOpen = false;
             this.panel.classList.remove('active');
             this.overlay.classList.remove('active');
             document.body.style.overflow = '';
-
-            // Fermer les modaux ouverts
             this.closeModal('profile-edit-exp-modal');
             this.closeModal('profile-edit-edu-modal');
-
-            // Cacher le panneau après la transition
             setTimeout(() => {
                 if (!this.isOpen) {
                     this.panel.style.display = 'none';
@@ -1096,9 +1103,6 @@
             this.isOpen ? this.closePanel() : this.openPanel();
         },
 
-        // ============================================================
-        // CHARGEMENT DES DONNÉES - 🆕 AVEC URLs DEPUIS LA BASE
-        // ============================================================
         async loadProfileData() {
             if (this.isLoading) return;
             this.isLoading = true;
@@ -1113,7 +1117,6 @@
                     this.experiences = data.profile.experiences || [];
                     this.educations = data.profile.educations || [];
 
-                    // 🆕 Mettre à jour les URLs des images pour utiliser les routes de la base
                     if (this.profileData.id) {
                         this.profileData.avatar_url = `/api/profile/avatar/${this.profileData.id}`;
                         this.profileData.cover_image_url = `/api/profile/cover/${this.profileData.id}`;
@@ -1136,9 +1139,6 @@
             this.isLoading = false;
         },
 
-        // ============================================================
-        // POPULATION DU FORMULAIRE
-        // ============================================================
         populateForm() {
             const p = this.profileData;
             if (!p) return;
@@ -1151,7 +1151,6 @@
             document.getElementById('edit-website-panel').value = p.website || '';
             document.getElementById('edit-phone-panel').value = p.phone || '';
 
-            // Mettre à jour le statut
             const status = document.getElementById('profile-edit-status');
             if (status) {
                 status.textContent = p.is_public ? 'Public' : 'Private';
@@ -1159,14 +1158,10 @@
             }
         },
 
-        // ============================================================
-        // AVATAR PREVIEW - 🆕 AVEC URL DEPUIS LA BASE
-        // ============================================================
         updateAvatarPreview() {
             const img = document.getElementById('profile-edit-avatar-img');
             const placeholder = document.getElementById('profile-edit-avatar-placeholder');
-            
-            // 🆕 Utiliser l'URL de la base si disponible
+
             if (this.profileData?.id) {
                 img.src = `/api/profile/avatar/${this.profileData.id}`;
                 img.style.display = 'block';
@@ -1178,25 +1173,18 @@
             }
         },
 
-        // ============================================================
-        // COVER PREVIEW - 🆕 AVEC URL DEPUIS LA BASE
-        // ============================================================
         updateCoverPreview() {
             const cover = document.getElementById('profile-edit-cover-img');
-            
-            // 🆕 Utiliser l'URL de la base si disponible
+
             if (this.profileData?.id) {
                 cover.style.backgroundImage = `url('/api/profile/cover/${this.profileData.id}')`;
                 cover.style.backgroundSize = 'cover';
                 cover.style.backgroundPosition = 'center';
             } else {
-                cover.style.backgroundImage = 'linear-gradient(145deg, #b0c7db, #7f96b0)';
+                cover.style.backgroundImage = 'linear-gradient(145deg, #333, #1a1a1a)';
             }
         },
 
-        // ============================================================
-        // UPLOAD AVATAR - 🆕 STOCKAGE EN BASE DE DONNÉES
-        // ============================================================
         async uploadAvatar(file) {
             if (!file) return;
             if (!file.type.startsWith('image/')) {
@@ -1236,11 +1224,9 @@
                         progress.style.display = 'none';
                         this.showToast('Avatar updated!', 'success');
                         if (this.profileData) {
-                            // 🆕 Utiliser la nouvelle URL depuis la base
                             this.profileData.avatar_url = `/api/profile/avatar/${this.profileData.id}`;
                         }
                         this.updateAvatarPreview();
-                        // Rafraîchir le profil principal
                         if (window.loadProfile) {
                             window.loadProfile();
                         }
@@ -1257,9 +1243,6 @@
             document.getElementById('avatar-upload-input-edit').value = '';
         },
 
-        // ============================================================
-        // UPLOAD COVER - 🆕 STOCKAGE EN BASE DE DONNÉES
-        // ============================================================
         async uploadCover(file) {
             if (!file) return;
             if (!file.type.startsWith('image/')) {
@@ -1299,7 +1282,6 @@
                         progress.style.display = 'none';
                         this.showToast('Cover updated!', 'success');
                         if (this.profileData) {
-                            // 🆕 Utiliser la nouvelle URL depuis la base
                             this.profileData.cover_image_url = `/api/profile/cover/${this.profileData.id}`;
                         }
                         this.updateCoverPreview();
@@ -1319,9 +1301,6 @@
             document.getElementById('cover-upload-input-edit').value = '';
         },
 
-        // ============================================================
-        // SUPPRESSION AVATAR / COVER
-        // ============================================================
         async removeAvatar() {
             if (!confirm('Remove your profile photo?')) return;
             try {
@@ -1366,9 +1345,6 @@
             }
         },
 
-        // ============================================================
-        // SKILLS
-        // ============================================================
         renderSkills() {
             const container = document.getElementById('profile-edit-skills-container');
             if (!this.skills || this.skills.length === 0) {
@@ -1380,7 +1356,7 @@
                 html += `
                     <span class="profile-edit-skill-tag">
                         ${skill.skill_name}
-                        <span style="font-size:0.65rem;color:#94a3b8;margin-left:0.2rem;">· ${skill.endorsements_count || 0}</span>
+                        <span style="font-size:0.65rem;color:var(--text-muted);margin-left:0.2rem;">· ${skill.endorsements_count || 0}</span>
                         <button class="skill-remove" onclick="ProfileEditPanel.removeSkill(${skill.id})">✕</button>
                     </span>
                 `;
@@ -1429,9 +1405,6 @@
             }
         },
 
-        // ============================================================
-        // EXPERIENCES
-        // ============================================================
         renderExperiences() {
             const container = document.getElementById('profile-edit-experiences-container');
             if (!this.experiences || this.experiences.length === 0) {
@@ -1539,9 +1512,6 @@
             }
         },
 
-        // ============================================================
-        // EDUCATION
-        // ============================================================
         renderEducations() {
             const container = document.getElementById('profile-edit-educations-container');
             if (!this.educations || this.educations.length === 0) {
@@ -1649,9 +1619,6 @@
             }
         },
 
-        // ============================================================
-        // SAUVEGARDE COMPLÈTE
-        // ============================================================
         async saveAll() {
             const data = {
                 name: document.getElementById('edit-name-panel').value.trim(),
@@ -1674,7 +1641,6 @@
                 if (result.success) {
                     this.showToast('Profile updated successfully!', 'success');
                     this.closePanel();
-                    // Rafraîchir la page principale
                     if (window.loadProfile) {
                         window.loadProfile();
                     } else {
@@ -1689,9 +1655,6 @@
             }
         },
 
-        // ============================================================
-        // UTILITAIRES
-        // ============================================================
         formatDateRange(startDate, endDate, isCurrent) {
             if (!startDate) return '';
             const start = new Date(startDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
@@ -1705,7 +1668,7 @@
         },
 
         showToast(message, type = 'info') {
-            const colors = { success: '#22c55e', error: '#ef4444', info: '#3b82f6' };
+            const colors = { success: '#16a34a', error: '#dc2626', info: '#2563eb' };
             const toast = document.createElement('div');
             toast.className = `profile-edit-toast ${type}`;
             toast.style.background = colors[type] || colors.info;
@@ -1719,18 +1682,13 @@
         }
     };
 
-    // ============================================================
-    // INITIALISATION (CORRIGÉ)
-    // ============================================================
     document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
             ProfileEditPanel.init();
-            // Exposer globalement pour les appels inline
             window.ProfileEditPanel = ProfileEditPanel;
-            console.log('✅ ProfileEditPanel ready');
+            console.log('✅ ProfileEditPanel ready (thème sombre)');
         }, 150);
     });
 
-    // Exposer également pour les appels depuis d'autres scripts
     window.ProfileEditPanel = ProfileEditPanel;
 </script>
