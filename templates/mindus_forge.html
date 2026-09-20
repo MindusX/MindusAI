@@ -27,7 +27,7 @@
     
     <style>
         /* ============================================================
-           VARIABLES DE THÈME (dark/light) — appliquées à TOUTE l'interface
+           VARIABLES DE THÈME (dark/light)
         ============================================================ */
         :root {
             --bg-page: #f5f5f0;
@@ -93,11 +93,7 @@
             --danger-text: #f87171;
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             font-family: 'Inter', sans-serif;
@@ -424,26 +420,6 @@
             font-weight: 500;
         }
         
-        .push-code-btn {
-            position: absolute;
-            top: 8px; right: 80px;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(4px);
-            border: none;
-            border-radius: 8px;
-            padding: 6px 12px;
-            cursor: pointer;
-            z-index: 10;
-            color: #e2e8f0;
-            font-size: 12px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.2s ease;
-            font-family: 'Inter', sans-serif;
-        }
-        .push-code-btn:hover { background: rgba(0, 0, 0, 0.8); color: white; }
-        
         .repo-item {
             transition: all 0.2s ease;
             cursor: pointer;
@@ -483,25 +459,6 @@
         html.dark .platform-badge.github { background: rgba(255,255,255,0.1); color: #e5e5e5; }
         html.dark .platform-badge.gitlab { background: rgba(252, 109, 38, 0.2); color: #ff8c5a; }
         html.dark .platform-badge.bitbucket { background: rgba(0, 82, 204, 0.25); color: #6ba3ff; }
-        
-        .active-repo-badge {
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-            color: white;
-            padding: 6px 14px;
-            border-radius: 100px;
-            font-size: 13px;
-            font-weight: 500;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
-            animation: slideInRight 0.3s ease-out;
-        }
-        
-        .active-repo-badge.analyzing {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            animation: pulse 1.5s infinite;
-        }
         
         @keyframes pulse {
             0%, 100% { opacity: 1; }
@@ -578,7 +535,7 @@
         }
 
         /* ============================================================
-           LEVEL SELECTOR (header)
+           LEVEL SELECTOR
         ============================================================ */
         .level-trigger {
             display: flex;
@@ -1032,7 +989,7 @@
         }
 
         /* ============================================================
-           PROFILE MODAL
+           🆕 PROFILE MODAL - BORDURES CARRÉES UNIQUEMENT ICI
         ============================================================ */
         .profile-modal-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -1049,7 +1006,7 @@
         .profile-modal-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 20px;
+            border-radius: 0 !important;
             width: 100%; max-width: 520px;
             max-height: 90vh; overflow-y: auto;
             box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
@@ -1061,7 +1018,7 @@
             border-bottom: 1px solid var(--border-color);
             position: sticky; top: 0;
             background: var(--bg-card);
-            border-radius: 20px 20px 0 0;
+            border-radius: 0 !important;
             z-index: 10;
         }
         .profile-modal-header h2 {
@@ -1074,7 +1031,7 @@
             display: flex; align-items: center; justify-content: center;
             border: none; background: transparent;
             color: var(--text-muted);
-            cursor: pointer; border-radius: 10px;
+            cursor: pointer; border-radius: 0 !important;
             transition: all 0.2s;
         }
         .profile-modal-close:hover { background: var(--bg-hover); color: var(--text-primary); }
@@ -1097,7 +1054,7 @@
             width: 100%; padding: 0.625rem 0.875rem;
             background: var(--bg-input);
             border: 1px solid var(--border-strong);
-            border-radius: 10px;
+            border-radius: 0 !important;
             color: var(--text-primary);
             font-size: 0.875rem;
             font-family: 'Inter', sans-serif;
@@ -1121,7 +1078,7 @@
             padding: 0.75rem 1rem;
             background: var(--bg-hover);
             border: 1px solid var(--border-color);
-            border-radius: 12px;
+            border-radius: 0 !important;
             margin-bottom: 0.5rem;
         }
         .theme-toggle-row span {
@@ -1133,7 +1090,7 @@
             position: relative;
             width: 48px; height: 26px;
             background: var(--border-strong);
-            border-radius: 999px;
+            border-radius: 0 !important;
             cursor: pointer;
             transition: all 0.3s;
             border: none;
@@ -1149,7 +1106,7 @@
             top: 3px; left: 3px;
             width: 20px; height: 20px;
             background: white;
-            border-radius: 50%;
+            border-radius: 0 !important;
             transition: all 0.3s;
             box-shadow: 0 1px 3px rgba(0,0,0,0.2);
         }
@@ -1162,14 +1119,14 @@
             padding: 0.5rem 0.75rem;
             background: var(--bg-hover);
             border: 1px solid var(--border-color);
-            border-radius: 10px;
+            border-radius: 0 !important;
             font-size: 0.75rem;
             color: var(--text-secondary);
             margin-bottom: 0.75rem;
         }
         .pat-status-inline .dot {
             width: 8px; height: 8px;
-            border-radius: 50%; flex-shrink: 0;
+            border-radius: 0 !important; flex-shrink: 0;
         }
         .pat-status-inline .dot.active { background: #10b981; }
         .pat-status-inline .dot.inactive { background: var(--text-faint); }
@@ -1179,7 +1136,7 @@
             width: 100%; padding: 0.75rem 1.5rem;
             background: var(--text-primary);
             color: var(--bg-page);
-            border: none; border-radius: 12px;
+            border: none; border-radius: 0 !important;
             font-size: 0.875rem; font-weight: 600;
             cursor: pointer; transition: all 0.2s;
             font-family: 'Inter', sans-serif;
@@ -1198,7 +1155,7 @@
             background: transparent;
             color: var(--danger-text);
             border: 1px solid var(--danger-text);
-            border-radius: 12px;
+            border-radius: 0 !important;
             font-size: 0.875rem; font-weight: 600;
             cursor: pointer; transition: all 0.2s;
             font-family: 'Inter', sans-serif;
@@ -1359,7 +1316,7 @@
     </div>
 
     <!-- ============================================================
-    PROFILE MODAL
+    PROFILE MODAL (bordures carrées uniquement ici)
     ============================================================ -->
     <div class="profile-modal-overlay" :class="{'active': profileModalOpen}" @click.self="closeProfileModal()">
         <div class="profile-modal-card" @click.stop>
@@ -1403,13 +1360,11 @@
                 <div class="profile-section" x-show="profileModalPlatform">
                     <div class="profile-section-title"><i data-lucide="key" class="w-3.5 h-3.5"></i> Personal Access Token</div>
                     
-                    <!-- Loading state -->
                     <div x-show="profileModalPatLoading" class="pat-status-inline">
-                        <div class="loading-spinner" style="width:12px;height:12px;border-width:2px;"></div>
+                        <div class="loading-spinner" style="width:12px;height:12px;border-width:2px;border-radius:0;"></div>
                         <span>Checking token status...</span>
                     </div>
                     
-                    <!-- Status -->
                     <div x-show="!profileModalPatLoading" class="pat-status-inline">
                         <span class="dot" :class="profileModalPatStatus === 'active' ? 'active' : (profileModalPatStatus === 'warning' ? 'warning' : 'inactive')"></span>
                         <span x-text="profileModalPatStatus === 'active' ? `✅ ${profileModalPlatform} token configured` : (profileModalPatStatus === 'warning' ? `⚠️ ${profileModalPlatform} token has limited permissions` : `❌ No ${profileModalPlatform} token configured`)"></span>
@@ -1421,7 +1376,7 @@
                     </div>
                     
                     <button class="profile-save-btn" @click="saveProfileModalToken()" :disabled="profileModalSavingToken">
-                        <div x-show="profileModalSavingToken" class="loading-spinner" style="width:14px;height:14px;border-width:2px;border-top-color:white;"></div>
+                        <div x-show="profileModalSavingToken" class="loading-spinner" style="width:14px;height:14px;border-width:2px;border-top-color:white;border-radius:0;"></div>
                         <i data-lucide="save" class="w-4 h-4" x-show="!profileModalSavingToken"></i>
                         <span x-text="profileModalSavingToken ? 'Saving...' : 'Save Token'"></span>
                     </button>
@@ -2061,38 +2016,104 @@
                     </div>
                 </div>
                 
+                <!-- ============================================================
+                     🆕 MODEL SELECTOR - 10 MODÈLES, GPT-4o PAR DÉFAUT
+                ============================================================ -->
                 <div x-show="modelMenuOpen" @click.outside="modelMenuOpen = false" class="fixed inset-0 z-50 flex items-center justify-center sm:absolute sm:inset-auto sm:bottom-full sm:right-0 sm:mb-3 w-full sm:w-[320px] p-4 sm:p-0" x-cloak>
                     <div class="bg-[var(--bg-card)] w-full rounded-2xl model-card overflow-hidden flex flex-col max-h-[85vh]">
                         <div class="overflow-y-auto custom-scrollbar p-2">
+                            <!-- Fast and cost-efficient -->
                             <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">Fast and cost-efficient</div>
+                            
                             <button @click="selectedModel = 'GPT-5 mini'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
                                 <div class="flex items-center gap-3">
                                     <div class="w-6 h-6 bg-[var(--bg-hover)] rounded flex items-center justify-center text-[10px] font-bold text-[var(--text-secondary)]">G5</div>
                                     <span class="text-[13px] text-[var(--text-secondary)]">GPT-5 mini</span>
                                 </div>
+                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-5 mini'"></i>
                             </button>
-                            <div class="h-px bg-[var(--border-color)] my-2"></div>
-                            <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">Versatile and highly intelligent</div>
-                            <button @click="selectedModel = 'Claude Haiku 4.5'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 bg-[var(--bg-hover)] rounded-xl">
+                            
+                            <button @click="selectedModel = 'Claude Haiku 4.5'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-6 h-6 bg-orange-500/20 text-orange-500 rounded flex items-center justify-center text-[10px] font-bold">A</div>
-                                    <span class="text-[13px] font-medium text-[var(--text-primary)]">Claude Haiku 4.5</span>
+                                    <div class="w-6 h-6 bg-orange-500/20 text-orange-500 rounded flex items-center justify-center text-[10px] font-bold">H</div>
+                                    <span class="text-[13px] text-[var(--text-secondary)]">Claude Haiku 4.5</span>
                                 </div>
-                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]"></i>
+                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Claude Haiku 4.5'"></i>
                             </button>
-                            <button @click="selectedModel = 'GPT-4o'; modelMenuOpen = false" class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
-                                <div class="w-6 h-6 bg-green-500/20 text-green-500 rounded flex items-center justify-center text-[10px] font-bold">O</div>
-                                <span class="text-[13px] text-[var(--text-secondary)]">GPT-4o</span>
+                            
+                            <button @click="selectedModel = 'Gemini 2.5 Flash'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-6 h-6 bg-yellow-500/20 text-yellow-500 rounded flex items-center justify-center text-[10px] font-bold">F</div>
+                                    <span class="text-[13px] text-[var(--text-secondary)]">Gemini 2.5 Flash</span>
+                                </div>
+                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Gemini 2.5 Flash'"></i>
                             </button>
+                            
+                            <button @click="selectedModel = 'GPT-4.1 mini'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-6 h-6 bg-teal-500/20 text-teal-500 rounded flex items-center justify-center text-[10px] font-bold">4m</div>
+                                    <span class="text-[13px] text-[var(--text-secondary)]">GPT-4.1 mini</span>
+                                </div>
+                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-4.1 mini'"></i>
+                            </button>
+                            
                             <div class="h-px bg-[var(--border-color)] my-2"></div>
-                            <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">Most powerful at complex tasks</div>
-                            <button @click="selectedModel = 'Claude Opus 4.1'; modelMenuOpen = false" class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
-                                <div class="w-6 h-6 bg-purple-500/20 text-purple-500 rounded flex items-center justify-center text-[10px] font-bold">Op</div>
-                                <span class="text-[13px] text-[var(--text-secondary)]">Claude Opus 4.1</span>
+                            
+                            <!-- Versatile and highly intelligent -->
+                            <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">Versatile and highly intelligent</div>
+                            
+                            <button @click="selectedModel = 'GPT-4o'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl" :class="selectedModel === 'GPT-4o' ? 'bg-[var(--bg-hover)]' : ''">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-6 h-6 bg-green-500/20 text-green-500 rounded flex items-center justify-center text-[10px] font-bold">O</div>
+                                    <span class="text-[13px] font-medium text-[var(--text-primary)]">GPT-4o</span>
+                                    <span class="text-[9px] font-bold text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded">DEFAULT</span>
+                                </div>
+                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-4o'"></i>
                             </button>
-                            <button @click="selectedModel = 'Gemini 2.5 Pro'; modelMenuOpen = false" class="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
-                                <div class="w-6 h-6 bg-blue-500/20 text-blue-500 rounded flex items-center justify-center text-[10px] font-bold">G</div>
-                                <span class="text-[13px] text-[var(--text-secondary)]">Gemini 2.5 Pro</span>
+                            
+                            <button @click="selectedModel = 'Claude Sonnet 4.5'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-6 h-6 bg-indigo-500/20 text-indigo-500 rounded flex items-center justify-center text-[10px] font-bold">S</div>
+                                    <span class="text-[13px] text-[var(--text-secondary)]">Claude Sonnet 4.5</span>
+                                </div>
+                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Claude Sonnet 4.5'"></i>
+                            </button>
+                            
+                            <button @click="selectedModel = 'Gemini 2.5 Pro'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-6 h-6 bg-blue-500/20 text-blue-500 rounded flex items-center justify-center text-[10px] font-bold">G</div>
+                                    <span class="text-[13px] text-[var(--text-secondary)]">Gemini 2.5 Pro</span>
+                                </div>
+                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Gemini 2.5 Pro'"></i>
+                            </button>
+                            
+                            <button @click="selectedModel = 'GPT-4.1'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-6 h-6 bg-emerald-500/20 text-emerald-500 rounded flex items-center justify-center text-[10px] font-bold">4.1</div>
+                                    <span class="text-[13px] text-[var(--text-secondary)]">GPT-4.1</span>
+                                </div>
+                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'GPT-4.1'"></i>
+                            </button>
+                            
+                            <div class="h-px bg-[var(--border-color)] my-2"></div>
+                            
+                            <!-- Most powerful -->
+                            <div class="px-3 py-2 text-[10px] font-bold text-[var(--text-faint)] uppercase tracking-wider">Most powerful at complex tasks</div>
+                            
+                            <button @click="selectedModel = 'Claude Opus 4.1'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-6 h-6 bg-purple-500/20 text-purple-500 rounded flex items-center justify-center text-[10px] font-bold">Op</div>
+                                    <span class="text-[13px] text-[var(--text-secondary)]">Claude Opus 4.1</span>
+                                </div>
+                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'Claude Opus 4.1'"></i>
+                            </button>
+                            
+                            <button @click="selectedModel = 'o1-preview'; modelMenuOpen = false" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-[var(--bg-hover)] rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-6 h-6 bg-pink-500/20 text-pink-500 rounded flex items-center justify-center text-[10px] font-bold">o1</div>
+                                    <span class="text-[13px] text-[var(--text-secondary)]">o1-preview</span>
+                                </div>
+                                <i data-lucide="check" class="w-4 h-4 text-[var(--text-primary)]" x-show="selectedModel === 'o1-preview'"></i>
                             </button>
                         </div>
                     </div>
@@ -2268,7 +2289,9 @@
                 // ============================================================
                 // ÉTATS DE L'APPLICATION
                 // ============================================================
-                sidebarOpen: false, modelMenuOpen: false, selectedModel: 'Claude Haiku 4.5',
+                sidebarOpen: false, 
+                modelMenuOpen: false, 
+                selectedModel: 'GPT-4o', // 🆕 GPT-4o par défaut
                 importMenuOpen: false, importedFiles: [], messages: [], isLoading: false,
                 isGenerating: false, isStreaming: false, isDragging: false, newChatMode: true, dragCounter: 0,
                 chatManagementOpen: false, chatInputFocused: false, currentChatTitle: 'New chat',
@@ -2318,7 +2341,7 @@
                 profileModalName: '',
                 profileModalEmail: '',
                 profileModalPlatform: '',
-                profileModalPatStatus: 'inactive', // 'active' | 'inactive' | 'warning'
+                profileModalPatStatus: 'inactive',
                 profileModalPatLoading: false,
                 profileModalToken: '',
                 profileModalSavingToken: false,
@@ -2371,7 +2394,6 @@
                         this.isDarkMode = false;
                         document.documentElement.classList.remove('dark');
                     } else {
-                        // Détection système
                         const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
                         this.isDarkMode = prefersDark;
                         if (prefersDark) document.documentElement.classList.add('dark');
@@ -2402,14 +2424,11 @@
                     this.profileModalPatStatus = 'inactive';
                     
                     try {
-                        // 1) Récupère la plateforme de l'utilisateur
                         const profileRes = await fetch(this.API_USER_PROFILE_URL);
                         if (profileRes.ok) {
                             const profileData = await profileRes.json();
                             this.profileModalPlatform = profileData.platform || '';
                         }
-                        
-                        // 2) Vérifie le token sur cette plateforme
                         if (this.profileModalPlatform) {
                             await this.loadProfileModalToken();
                         }
@@ -2423,14 +2442,11 @@
 
                 async loadProfileModalToken() {
                     if (!this.profileModalPlatform) return;
-                    
                     try {
                         const response = await fetch(`${this.API_USER_PAT_URL}/${this.profileModalPlatform}`);
                         if (response.ok) {
                             const data = await response.json();
-                            
                             if (data.has_token) {
-                                // Vérifier les scopes si disponibles
                                 const scopes = data.scopes || '';
                                 if (scopes && !scopes.includes('repo') && !scopes.includes('api') && !scopes.includes('write_repository') && !scopes.includes('repository:write')) {
                                     this.profileModalPatStatus = 'warning';
@@ -2487,13 +2503,11 @@
 
                 async deleteProfileModalToken() {
                     if (!confirm(`Delete your ${this.profileModalPlatform} token?`)) return;
-                    
                     try {
                         const response = await fetch(`${this.API_USER_PAT_URL}/${this.profileModalPlatform}`, {
                             method: 'DELETE'
                         });
                         const data = await response.json();
-                        
                         if (data.success) {
                             this.showSuccessToast('✅ Token deleted');
                             this.profileModalPatStatus = 'inactive';
@@ -2516,7 +2530,6 @@
                             })
                         });
                         const data = await response.json();
-                        
                         if (response.ok) {
                             this.userName = this.profileModalName;
                             this.userEmail = this.profileModalEmail;
@@ -2573,11 +2586,9 @@
                         this.showSuccessToast(`⚠️ Please upgrade to unlock ${this.selectedLevel.charAt(0).toUpperCase() + this.selectedLevel.slice(1)} level. Visit /pricing`);
                         return;
                     }
-                    
                     this.isSavingLevel = true;
                     const saved = await this.saveGenerationLevel(this.selectedLevel);
                     this.isSavingLevel = false;
-                    
                     if (saved) {
                         this.generationLevel = this.selectedLevel;
                         this.closeLevelPanel();
@@ -2640,7 +2651,6 @@
                         return;
                     }
                     if (this.isAnalyzingFull) return;
-                    
                     this.isAnalyzingFull = true;
                     this.analysisProgress = 0;
                     
@@ -2964,6 +2974,7 @@
                         formData.append('prompt', finalMessage);
                         formData.append('conversation_id', this.currentConversationId);
                         formData.append('generation_level', this.generationLevel);
+                        formData.append('model', this.selectedModel);
                         for (const file of filesToSend) { if (file.file) formData.append('files', file.file); }
                         
                         try {
@@ -2991,7 +3002,7 @@
                             const response = await fetch(this.API_MESSAGE_STREAM_URL, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ prompt: finalMessage, conversation_id: this.currentConversationId, generation_level: this.generationLevel })
+                                body: JSON.stringify({ prompt: finalMessage, conversation_id: this.currentConversationId, generation_level: this.generationLevel, model: this.selectedModel })
                             });
                             const result = await response.json();
                             if (result.success) {
@@ -3172,7 +3183,7 @@
                     if (!this.forgePrompt.trim()) { this.showForgeStatus('Please enter a prompt', 'error'); return; } 
                     this.forgeExecuting = true; this.showForgeStatus('Generating code with AI...', 'info'); 
                     try { 
-                        const requestBody = { prompt: this.forgePrompt, platform: 'github', repository_name: 'temp', project_context: this.forgeContext || '', generation_level: this.generationLevel };
+                        const requestBody = { prompt: this.forgePrompt, platform: 'github', repository_name: 'temp', project_context: this.forgeContext || '', generation_level: this.generationLevel, model: this.selectedModel };
                         const response = await fetch(this.API_FORGE_GENERATE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) }); 
                         const result = await response.json(); 
                         if (result.success && result.task_id) { this.pollForgeTask(result.task_id); this.showForgeStatus('Generation started!', 'success'); }
