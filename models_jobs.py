@@ -6,6 +6,8 @@ models_jobs.py - Modèles pour les offres d'emploi et candidatures
 🆕 NOUVEAU : Ajout des colonnes de branding/personnalisation pour le mini-site
 🆕🆕🆕 NOUVEAU : JobSiteTemplate, JobSitePreset, JobApplicationFile
 🆕🆕🆕 NOUVEAU : 11 champs pour le formulaire de candidature enrichi
+🆕🆕🆕🆕 NOUVEAU : 4 colonnes de streaming pour la génération temps réel
+                    (stream_buffer, stream_progress, chunk_count, stream_started_at)
 """
 
 from datetime import datetime
@@ -385,6 +387,12 @@ class JobSiteTemplate(db.Model):
         - generated_html  : HTML complet (doit contenir les sections obligatoires)
         - generated_css   : CSS custom
         - generated_config: JSON avec métadonnées (couleurs, fonts, layout)
+    
+    🆕🆕🆕🆕 NOUVEAU : 4 colonnes de streaming pour la génération temps réel :
+        - stream_buffer        : HTML/CSS partiel accumulé en cours de génération
+        - stream_progress      : Progression 0-100
+        - chunk_count          : Nombre de chunks reçus
+        - stream_started_at    : Timestamp de début de génération
     """
     __tablename__ = 'job_site_templates'
     __table_args__ = (
@@ -442,6 +450,23 @@ class JobSiteTemplate(db.Model):
     # Feedback utilisateur (👍/👎)
     user_rating = db.Column(db.Integer, nullable=True)  # 1 (👍) ou -1 (👎)
 
+    # ============================================================
+    # 🆕🆕🆕🆕 NOUVELLES COLONNES : STREAMING TEMPS RÉEL
+    # ============================================================
+    stream_buffer = db.Column(db.Text, nullable=True, default='')
+    # Contient le HTML/CSS partiel accumulé pendant la génération.
+    # Mis à jour par le worker thread toutes les ~500ms pour le polling SSE.
+    
+    stream_progress = db.Column(db.Integer, nullable=False, default=0)
+    # Progression 0-100. Estimée en fonction des chunks reçus.
+    
+    chunk_count = db.Column(db.Integer, nullable=False, default=0)
+    # Nombre total de chunks reçus du LLM (tokens ou morceaux).
+    
+    stream_started_at = db.Column(db.DateTime, nullable=True)
+    # Timestamp de début de génération. Utilisé pour détecter les timeouts
+    # (si started_at > 120s et status toujours 'generating' → marquer 'failed').
+
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -453,7 +478,16 @@ class JobSiteTemplate(db.Model):
         backref='child_templates'
     )
 
-    def to_dict(self, include_code=False):
+    def to_dict(self, include_code=False, include_stream=False):
+        """
+        Sérialise le template.
+        
+        Args:
+            include_code: si True, inclut generated_html et generated_css
+            include_stream: si True, inclut les champs de streaming
+                            (stream_buffer tronqué à 20 000 chars pour éviter
+                            des réponses JSON énormes)
+        """
         data = {
             'id': self.id,
             'job_offer_id': self.job_offer_id,
@@ -477,10 +511,108 @@ class JobSiteTemplate(db.Model):
             data['generated_html'] = self.generated_html
             data['generated_css'] = self.generated_css
             data['generated_config'] = self.generated_config or {}
+        if include_stream:
+            # Tronquer le buffer pour éviter des payloads énormes
+            buffer = self.stream_buffer or ''
+            if len(buffer) > 20000:
+                buffer = buffer[-20000:]  # garder les 20 derniers Ko
+            data['stream_buffer'] = buffer
+            data['stream_progress'] = self.stream_progress or 0
+            data['chunk_count'] = self.chunk_count or 0
+            data['stream_started_at'] = (
+                self.stream_started_at.isoformat()
+                if self.stream_started_at else None
+            )
         return data
 
+    def append_to_stream(self, chunk: str, max_buffer_size: int = 50000):
+        """
+        🆕 Ajoute un morceau au buffer de streaming et met à jour les compteurs.
+        
+        Appelé par le worker thread à chaque chunk reçu du LLM.
+        Ne commit PAS en DB — c'est à l'appelant de le faire (batch commit).
+        
+        Args:
+            chunk: le morceau de texte à ajouter
+            max_buffer_size: taille maximale du buffer (on tronque par la fin)
+        """
+        if not chunk:
+            return
+        
+        current = self.stream_buffer or ''
+        current += chunk
+        
+        # Tronquer si trop gros (on garde la fin, c'est ce que le user voit)
+        if len(current) > max_buffer_size:
+            current = current[-max_buffer_size:]
+        
+        self.stream_buffer = current
+        self.chunk_count = (self.chunk_count or 0) + 1
+    
+    def update_progress(self, new_progress: int):
+        """
+        🆕 Met à jour la progression (0-100), clampée.
+        """
+        try:
+            p = int(new_progress)
+        except (TypeError, ValueError):
+            p = 0
+        self.stream_progress = max(0, min(100, p))
+    
+    def mark_started(self):
+        """
+        🆕 Marque le début de la génération. Appelé par le worker thread
+        juste avant de commencer l'appel LLM.
+        """
+        self.generation_status = 'generating'
+        self.stream_started_at = datetime.utcnow()
+        self.stream_buffer = ''
+        self.stream_progress = 0
+        self.chunk_count = 0
+    
+    def mark_completed(self, html: str, css: str, config: dict = None,
+                       tokens_consumed: int = 0, generation_time_ms: int = 0):
+        """
+        🆕 Marque la génération comme terminée et stocke le résultat final.
+        """
+        self.generated_html = html
+        self.generated_css = css
+        self.generated_config = config or {}
+        self.generation_status = 'completed'
+        self.tokens_consumed = tokens_consumed
+        self.generation_time_ms = generation_time_ms
+        self.stream_progress = 100
+        self.error_message = None
+    
+    def mark_failed(self, error_message: str):
+        """
+        🆕 Marque la génération comme échouée.
+        """
+        self.generation_status = 'failed'
+        self.error_message = error_message[:2000] if error_message else 'Unknown error'
+    
+    def is_stale(self, timeout_seconds: int = 180) -> bool:
+        """
+        🆕 Détecte si la génération est bloquée (timeout).
+        
+        Args:
+            timeout_seconds: délai maximum autorisé pour une génération
+        
+        Returns:
+            True si la génération est en cours mais dépasse le timeout
+        """
+        if self.generation_status != 'generating':
+            return False
+        if not self.stream_started_at:
+            return True
+        elapsed = (datetime.utcnow() - self.stream_started_at).total_seconds()
+        return elapsed > timeout_seconds
+
     def __repr__(self):
-        return f'<JobSiteTemplate {self.id}: job={self.job_offer_id} v{self.version} ({self.generation_status})>'
+        return (
+            f'<JobSiteTemplate {self.id}: job={self.job_offer_id} '
+            f'v{self.version} ({self.generation_status})>'
+        )
 
 
 # ============================================================
