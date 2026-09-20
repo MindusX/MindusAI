@@ -12,6 +12,11 @@ migrations.py - Migrations automatiques au démarrage de l'application.
 🆕🆕🆕🆕 NOUVEAU :
     - 4 colonnes de streaming sur job_site_templates
       (stream_buffer, stream_progress, chunk_count, stream_started_at)
+🔧 CORRECTIF (20/09/2026) :
+    - Seed des presets : ajout explicite de 'usage_count' pour éviter NotNullViolation
+    - Rollback après chaque preset échoué pour éviter InFailedSqlTransaction
+    - ALTER COLUMN SET DEFAULT 0 sur usage_count pour réparer les tables anciennes
+    - Commit individuel par preset (plus granulaire, meilleure traçabilité)
 """
 
 import logging
@@ -472,17 +477,51 @@ def run_migrations(db):
         # ============================================================
         # 🆕🆕🆕 SEED: Insertion des 5 presets officiels
         # ============================================================
-        logger.info("🔄 Seed: Insertion des presets officiels...")
-        import json
+        # 🔧 CORRECTIF (20/09/2026) :
+        # - Ajout explicite de 'usage_count' pour éviter NotNullViolation
+        # - Rollback après chaque preset échoué pour éviter InFailedSqlTransaction
+        # - ALTER COLUMN SET DEFAULT 0 sur usage_count pour réparer les tables anciennes
+        # - Commit individuel par preset
+        # ============================================================
+        logger.info("=" * 60)
+        logger.info("🔄 Seed: Insertion des presets officiels")
+        logger.info("=" * 60)
+        
+        import json as json_module
+        
+        # Étape A : S'assurer que le DEFAULT 0 existe sur usage_count
+        # (au cas où la table aurait été créée par une ancienne version sans DEFAULT)
+        try:
+            logger.info("   🔧 Vérification du DEFAULT sur usage_count...")
+            db.session.execute(text("""
+                ALTER TABLE job_site_presets 
+                ALTER COLUMN usage_count SET DEFAULT 0
+            """))
+            db.session.commit()
+            logger.info("   ✅ DEFAULT 0 appliqué sur usage_count")
+        except Exception as alter_err:
+            logger.warning(f"   ⚠️ Impossible d'appliquer le DEFAULT (peut-être déjà présent): {alter_err}")
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
+        
+        # Étape B : Insérer chaque preset avec usage_count explicite
+        presets_inserted = 0
+        presets_skipped = 0
+        presets_failed = 0
+        
         for preset in OFFICIAL_PRESETS:
             try:
-                db.session.execute(text("""
+                result = db.session.execute(text("""
                     INSERT INTO job_site_presets 
                         (name, slug, description, preview_image_url, preview_url,
-                         html_template, css_template, config_default, is_free, is_official)
+                         html_template, css_template, config_default, 
+                         is_free, is_official, usage_count)
                     VALUES 
                         (:name, :slug, :description, :preview_image_url, :preview_url,
-                         :html_template, :css_template, :config_default, :is_free, :is_official)
+                         :html_template, :css_template, :config_default, 
+                         :is_free, :is_official, :usage_count)
                     ON CONFLICT (slug) DO NOTHING
                 """), {
                     'name': preset['name'],
@@ -492,15 +531,35 @@ def run_migrations(db):
                     'preview_url': preset['preview_url'],
                     'html_template': preset['html_template'],
                     'css_template': preset['css_template'],
-                    'config_default': json.dumps(preset['config_default']),
+                    'config_default': json_module.dumps(preset['config_default']),
                     'is_free': preset['is_free'],
-                    'is_official': True
+                    'is_official': True,
+                    'usage_count': 0,  # ✅ AJOUTÉ : explicite pour éviter NotNullViolation
                 })
+                
+                # rowcount = 1 si inséré, 0 si conflit ignoré
+                if result.rowcount > 0:
+                    presets_inserted += 1
+                    logger.info(f"   ✅ Preset inséré: {preset['slug']}")
+                else:
+                    presets_skipped += 1
+                    logger.debug(f"   ℹ️ Preset déjà présent: {preset['slug']}")
+                
+                # ✅ Commit individuel après chaque preset
+                db.session.commit()
+                
             except Exception as e:
+                presets_failed += 1
                 logger.warning(f"   ⚠️ Erreur insertion preset {preset['slug']}: {e}")
+                # ✅ CRUCIAL : rollback pour ne pas bloquer la transaction suivante
+                try:
+                    db.session.rollback()
+                except Exception:
+                    pass
                 continue
-        db.session.commit()
-        logger.info("✅ Presets officiels insérés (ou déjà présents)")
+        
+        logger.info(f"✅ Presets: {presets_inserted} insérés, {presets_skipped} déjà présents, {presets_failed} échoués")
+        logger.info("=" * 60)
         
         # ============================================================
         # 🆕🆕🆕 MIGRATION: Table job_application_files
@@ -665,18 +724,25 @@ def run_migrations(db):
         # ============================================================
         if 'api_providers' in tables:
             logger.info("🔄 Migration: Insertion des providers API par défaut...")
-            db.session.execute(text("""
-                INSERT INTO api_providers (name, display_name, base_url, default_model, is_active, priority)
-                VALUES 
-                    ('openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1', 'openrouter/free', true, 1),
-                    ('openai', 'OpenAI', 'https://api.openai.com/v1', 'gpt-3.5-turbo', true, 2),
-                    ('anthropic', 'Anthropic Claude', 'https://api.anthropic.com/v1', 'claude-3-haiku-20240307', true, 3),
-                    ('deepseek', 'DeepSeek', 'https://api.deepseek.com/v1', 'deepseek-chat', true, 4),
-                    ('groq', 'Groq', 'https://api.groq.com/openai/v1', 'llama3-70b-8192', true, 5)
-                ON CONFLICT (name) DO NOTHING
-            """))
-            db.session.commit()
-            logger.info("✅ Providers API par défaut insérés")
+            try:
+                db.session.execute(text("""
+                    INSERT INTO api_providers (name, display_name, base_url, default_model, is_active, priority)
+                    VALUES 
+                        ('openrouter', 'OpenRouter', 'https://openrouter.ai/api/v1', 'openrouter/free', true, 1),
+                        ('openai', 'OpenAI', 'https://api.openai.com/v1', 'gpt-3.5-turbo', true, 2),
+                        ('anthropic', 'Anthropic Claude', 'https://api.anthropic.com/v1', 'claude-3-haiku-20240307', true, 3),
+                        ('deepseek', 'DeepSeek', 'https://api.deepseek.com/v1', 'deepseek-chat', true, 4),
+                        ('groq', 'Groq', 'https://api.groq.com/openai/v1', 'llama3-70b-8192', true, 5)
+                    ON CONFLICT (name) DO NOTHING
+                """))
+                db.session.commit()
+                logger.info("✅ Providers API par défaut insérés")
+            except Exception as prov_err:
+                logger.warning(f"⚠️ Erreur insertion providers API: {prov_err}")
+                try:
+                    db.session.rollback()
+                except Exception:
+                    pass
         
         # ============================================================
         # 🆕🆕🆕 MIGRATION: Initialiser les quotas pour users existants
@@ -698,7 +764,10 @@ def run_migrations(db):
             logger.info(f"✅ {result.rowcount} subscriptions initialisées avec reset_at")
         except Exception as init_error:
             logger.warning(f"⚠️ Erreur initialisation quotas: {init_error}")
-            db.session.rollback()
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
         
         # ============================================================
         # 🆕🆕🆕🆕 MIGRATION: Nettoyer les générations bloquées
@@ -722,7 +791,10 @@ def run_migrations(db):
             logger.info(f"✅ {result.rowcount} génération(s) bloquée(s) marquée(s) comme échouée(s)")
         except Exception as cleanup_error:
             logger.warning(f"⚠️ Erreur nettoyage générations bloquées: {cleanup_error}")
-            db.session.rollback()
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
         
         logger.info("=" * 60)
         logger.info("✅ TOUTES LES MIGRATIONS SONT TERMINÉES")
