@@ -18,6 +18,11 @@ Fonctionnalités:
 - Gestion du branding et des sections riches du mini-site
 PHASE 4 : AI SITE GENERATOR (génération IA, régénération, presets, validation, fallbacks)
 PHASE 5 : CV UPLOAD & ANALYSIS (upload fichiers candidature, extraction texte CV, analyse IA)
+🆕 PHASE 4-STREAMING : Génération asynchrone en temps réel (SSE)
+    - generate_ai_site_streaming()    : point d'entrée (retourne immédiatement)
+    - _generate_ai_site_worker()      : worker thread qui streame les chunks
+    - get_generation_stream_state()   : helper de polling pour la route SSE
+    - cleanup_stale_generations()     : nettoyage des générations bloquées
 """
 
 import logging
@@ -30,6 +35,8 @@ import base64
 import os
 import re
 import io
+import time
+import threading
 from werkzeug.utils import secure_filename
 
 # ============================================================
@@ -53,6 +60,14 @@ ALLOWED_APPLICATION_FILE_TYPES = {
     'image/webp': 'webp',
 }
 MAX_APPLICATION_FILES = 5  # Nombre max de fichiers par candidature
+
+# ============================================================
+# 🆕 PHASE 4-STREAMING : CONSTANTES POUR LE STREAMING
+# ============================================================
+STREAM_BUFFER_FLUSH_INTERVAL = 0.6   # secondes entre chaque flush DB du buffer
+STREAM_MAX_DURATION_SECONDS = 180    # timeout maximum d'une génération
+STREAM_STALE_THRESHOLD_SECONDS = 240 # au-delà, une génération "generating" est considérée morte
+STREAM_ESTIMATED_TOTAL_CHARS = 40000 # estimation pour calculer la progression
 
 # ============================================================
 # IMPORT UNIFIÉ DE TOUS LES MODÈLES
@@ -766,16 +781,6 @@ def apply_to_job(
     Permet à un utilisateur de postuler à une offre d'emploi.
     
     🆕 PHASE 5 : Support des réponses aux questions personnalisées.
-    
-    Args:
-        user_id: ID du candidat
-        job_id: ID de l'offre
-        cover_letter: Lettre de motivation (optionnel)
-        custom_answers: Réponses aux questions personnalisées (optionnel)
-                       Format: [{"question": "Q1", "answer": "A1"}, ...]
-    
-    Returns:
-        Dict avec succès et objet application
     """
     logger.info(f"🐾 [APPLY_TO_JOB] 📝 user_id: {user_id}, job_id: {job_id}")
     logger.info(f"🐾 [APPLY_TO_JOB] 📝 cover_letter: {len(cover_letter or '')} chars")
@@ -803,7 +808,6 @@ def apply_to_job(
         if existing_application:
             return {'success': False, 'error': 'You have already applied to this job'}
         
-        # Validation des champs requis par le job
         validation_errors = []
         if job_offer.require_cover_letter and not cover_letter:
             validation_errors.append('Cover letter is required for this job')
@@ -814,7 +818,6 @@ def apply_to_job(
                 'error': '; '.join(validation_errors)
             }
         
-        # Normaliser custom_answers
         normalized_answers = []
         if custom_answers and isinstance(custom_answers, list):
             for ans in custom_answers:
@@ -1109,12 +1112,10 @@ def get_applicants_for_job(job_id: int, recruiter_id: int) -> Dict[str, Any]:
         for app in applications:
             candidate = User.query.get(app.user_id)
             if candidate:
-                # 🆕 PHASE 5 : Inclure les infos IA si présentes
                 ai_score = getattr(app, 'ai_global_score', None)
                 ai_summary = getattr(app, 'ai_global_summary', None)
                 custom_answers = getattr(app, 'custom_answers', None) or []
                 
-                # 🆕 Compter les fichiers uploadés
                 files_count = 0
                 try:
                     files_count = JobApplicationFile.query.filter_by(job_application_id=app.id).count()
@@ -1131,7 +1132,6 @@ def get_applicants_for_job(job_id: int, recruiter_id: int) -> Dict[str, Any]:
                     'cover_letter': app.cover_letter,
                     'applied_at': app.applied_at.isoformat() if app.applied_at else None,
                     'recruiter_notes': app.recruiter_notes if job_offer.user_id == recruiter_id else None,
-                    # 🆕 PHASE 5
                     'ai_score': ai_score,
                     'ai_summary': ai_summary,
                     'custom_answers': custom_answers,
@@ -1776,19 +1776,15 @@ def generate_ai_site(
     optional_sections: Optional[List[str]] = None
 ) -> Dict[str, Any]:
     """
-    Génère un mini-site IA pour une offre d'emploi.
+    Génère un mini-site IA pour une offre d'emploi (VERSION SYNCHRONE - LEGACY).
     
-    Processus :
-    1. Vérifie que l'utilisateur est propriétaire du job
-    2. Vérifie et consomme 1 quota AI Site
-    3. Appelle chat_engine.generate_job_site()
-    4. Valide le HTML généré
-    5. Injecte les fallbacks si nécessaire
-    6. Sauvegarde le template en DB
-    7. Crée une notification
+    ⚠️ Cette méthode bloque jusqu'à la fin de la génération.
+    Pour la nouvelle version streaming, utiliser generate_ai_site_streaming().
+    
+    Conservée pour compatibilité avec les routes qui n'utilisent pas SSE.
     """
     logger.info("=" * 60)
-    logger.info(f"[GENERATE_AI_SITE] Début - job_id={job_id}, user_id={user_id}")
+    logger.info(f"[GENERATE_AI_SITE] (SYNC) Début - job_id={job_id}, user_id={user_id}")
     logger.info(f"[GENERATE_AI_SITE] Niveau: {generation_level}")
     logger.info(f"[GENERATE_AI_SITE] Prompt: {user_prompt[:100]}...")
     logger.info("=" * 60)
@@ -1827,32 +1823,7 @@ def generate_ai_site(
             logger.error("[GENERATE_AI_SITE] Chat engine non disponible")
             return {'success': False, 'error': 'AI engine not available'}
         
-        job_data = {
-            'title': job_offer.title,
-            'company_name': job_offer.company_name,
-            'company_tagline': job_offer.company_tagline,
-            'company_website': job_offer.company_website,
-            'company_industry': job_offer.company_industry,
-            'location': job_offer.location,
-            'work_model': job_offer.work_model,
-            'job_type': job_offer.job_type,
-            'description': job_offer.description,
-            'about_company': job_offer.about_company,
-            'responsibilities': job_offer.responsibilities or [],
-            'requirements': job_offer.requirements or [],
-            'benefits': job_offer.benefits or [],
-            'salary_min': float(job_offer.salary_min) if job_offer.salary_min else None,
-            'salary_max': float(job_offer.salary_max) if job_offer.salary_max else None,
-            'salary_currency': job_offer.salary_currency,
-            'salary_visible': job_offer.salary_visible,
-            'require_cv': job_offer.require_cv,
-            'require_cover_letter': job_offer.require_cover_letter,
-            'require_portfolio': job_offer.require_portfolio,
-            'require_linkedin': job_offer.require_linkedin,
-            'require_github': job_offer.require_github,
-            'custom_questions': job_offer.custom_questions or [],
-        }
-        
+        job_data = _build_job_data_dict(job_offer)
         brand_color = job_offer.brand_color or '#0a66c2'
         brand_secondary_color = job_offer.brand_secondary_color or '#f3f4f6'
         
@@ -1998,6 +1969,702 @@ def generate_ai_site(
         return {'success': False, 'error': str(e)}
 
 
+def _build_job_data_dict(job_offer: JobOffer) -> Dict[str, Any]:
+    """
+    🆕 Helper : Construit le dictionnaire de données du job à passer à l'IA.
+    Factorisé pour être partagé entre generate_ai_site() et _generate_ai_site_worker().
+    """
+    return {
+        'title': job_offer.title,
+        'company_name': job_offer.company_name,
+        'company_tagline': job_offer.company_tagline,
+        'company_website': job_offer.company_website,
+        'company_industry': job_offer.company_industry,
+        'location': job_offer.location,
+        'work_model': job_offer.work_model,
+        'job_type': job_offer.job_type,
+        'description': job_offer.description,
+        'about_company': job_offer.about_company,
+        'responsibilities': job_offer.responsibilities or [],
+        'requirements': job_offer.requirements or [],
+        'benefits': job_offer.benefits or [],
+        'salary_min': float(job_offer.salary_min) if job_offer.salary_min else None,
+        'salary_max': float(job_offer.salary_max) if job_offer.salary_max else None,
+        'salary_currency': job_offer.salary_currency,
+        'salary_visible': job_offer.salary_visible,
+        'require_cv': job_offer.require_cv,
+        'require_cover_letter': job_offer.require_cover_letter,
+        'require_portfolio': job_offer.require_portfolio,
+        'require_linkedin': job_offer.require_linkedin,
+        'require_github': job_offer.require_github,
+        'custom_questions': job_offer.custom_questions or [],
+    }
+
+
+# ============================================================
+# 🆕 PHASE 4-STREAMING : GÉNÉRATION ASYNCHRONE EN TEMPS RÉEL
+# ============================================================
+
+
+def generate_ai_site_streaming(
+    job_id: int,
+    user_id: int,
+    user_prompt: str,
+    generation_level: str = 'fast',
+    optional_sections: Optional[List[str]] = None,
+    app=None
+) -> Dict[str, Any]:
+    """
+    🆕 PHASE 4-STREAMING : Lance une génération de mini-site en arrière-plan.
+    
+    Contrairement à generate_ai_site() qui bloque 10-40 secondes, cette fonction
+    retourne IMMÉDIATEMENT après avoir créé un JobSiteTemplate en status='generating'.
+    
+    Un thread en arrière-plan va :
+    1. Appeler chat_engine.generate_job_site_streaming()
+    2. Recevoir les chunks au fur et à mesure
+    3. Mettre à jour le template en DB (stream_buffer, stream_progress)
+    4. À la fin, marquer le template comme 'completed' avec le HTML/CSS final
+    
+    Le frontend peut ensuite ouvrir une connexion SSE sur
+    /api/jobs/ai-site/stream/<template_id> pour recevoir la progression en direct.
+    
+    Args:
+        job_id: ID de l'offre
+        user_id: ID du recruteur
+        user_prompt: Prompt en langage naturel
+        generation_level: 'fast' | 'pro' | 'advanced'
+        optional_sections: Sections optionnelles souhaitées
+        app: Instance Flask (nécessaire pour app.app_context() dans le thread)
+    
+    Returns:
+        {
+            'success': True,
+            'template_id': int,
+            'version': int,
+            'status': 'generating',
+            'stream_url': '/api/jobs/ai-site/stream/<id>',
+            'quota_remaining': int,
+            'job_id': int,
+            'job_title': str,
+        }
+    """
+    logger.info("=" * 60)
+    logger.info(f"[GENERATE_AI_SITE_STREAMING] 🚀 Début - job_id={job_id}, user_id={user_id}")
+    logger.info(f"[GENERATE_AI_SITE_STREAMING] Niveau: {generation_level}")
+    logger.info(f"[GENERATE_AI_SITE_STREAMING] Prompt: {user_prompt[:100]}...")
+    logger.info("=" * 60)
+    
+    try:
+        # ============================================================
+        # 1. VÉRIFICATIONS PRÉALABLES
+        # ============================================================
+        job_offer = JobOffer.query.get(job_id)
+        if not job_offer:
+            logger.error(f"[STREAMING] Job {job_id} non trouvé")
+            return {'success': False, 'error': 'Job offer not found'}
+        
+        if job_offer.user_id != user_id:
+            logger.warning(f"[STREAMING] User {user_id} n'est pas propriétaire du job {job_id}")
+            return {'success': False, 'error': 'Unauthorized - You are not the owner of this job'}
+        
+        logger.info(f"[STREAMING] Job trouvé: {job_offer.title}")
+        
+        # Vérifier le quota AVANT de créer le template
+        from payments_handlers import can_generate_ai_site, get_ai_site_quota
+        
+        if not can_generate_ai_site(user_id):
+            quota = get_ai_site_quota(user_id)
+            logger.warning(f"[STREAMING] Quota épuisé pour user {user_id}")
+            return {
+                'success': False,
+                'error': 'No AI Site generations remaining. Buy a pack or upgrade your plan.',
+                'code': 'INSUFFICIENT_AI_SITE_CREDITS',
+                'quota': quota
+            }
+        
+        quota_before = get_ai_site_quota(user_id)
+        logger.info(f"[STREAMING] Quota avant: {quota_before['remaining']} restantes")
+        
+        # ============================================================
+        # 2. CRÉATION IMMÉDIATE DU TEMPLATE (status='generating')
+        # ============================================================
+        existing_template = JobSiteTemplate.query.filter_by(
+            job_offer_id=job_id
+        ).order_by(JobSiteTemplate.version.desc()).first()
+        
+        version = 1
+        parent_template_id = None
+        if existing_template:
+            version = existing_template.version + 1
+            parent_template_id = existing_template.id
+            logger.info(f"[STREAMING] Nouvelle version: {version} (parent: {parent_template_id})")
+        
+        template = JobSiteTemplate(
+            job_offer_id=job_id,
+            user_id=user_id,
+            user_prompt=user_prompt,
+            generated_html=None,
+            generated_css=None,
+            generated_config=None,
+            generation_status='generating',
+            generation_level=generation_level,
+            ai_model_used='openrouter/free',
+            tokens_consumed=0,
+            generation_time_ms=0,
+            is_customized=False,
+            customization_count=0,
+            version=version,
+            parent_template_id=parent_template_id,
+            stream_buffer='',
+            stream_progress=0,
+            chunk_count=0,
+            stream_started_at=datetime.utcnow(),
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow()
+        )
+        
+        db.session.add(template)
+        db.session.flush()
+        template_id = template.id
+        
+        db.session.commit()
+        
+        logger.info(f"[STREAMING] ✅ Template créé: ID={template_id}, version={version}, status=generating")
+        
+        # ============================================================
+        # 3. LANCEMENT DU THREAD DE GÉNÉRATION
+        # ============================================================
+        if app is None:
+            # Fallback : essayer de récupérer l'app courante
+            try:
+                from flask import current_app
+                app = current_app._get_current_object()
+            except Exception as e:
+                logger.error(f"[STREAMING] Impossible de récupérer l'app Flask: {e}")
+                # Marquer le template comme échoué
+                template.mark_failed('Server configuration error (no app context)')
+                db.session.commit()
+                return {'success': False, 'error': 'Server configuration error'}
+        
+        # Préparer les données du job AVANT de lancer le thread
+        # (pour éviter de re-requêter depuis le thread)
+        job_data = _build_job_data_dict(job_offer)
+        brand_color = job_offer.brand_color or '#0a66c2'
+        brand_secondary_color = job_offer.brand_secondary_color or '#f3f4f6'
+        job_title = job_offer.title
+        
+        worker_thread = threading.Thread(
+            target=_generate_ai_site_worker,
+            args=(
+                app,             # Instance Flask
+                template_id,     # ID du template à mettre à jour
+                user_id,         # ID du recruteur
+                job_id,          # ID de l'offre
+                user_prompt,     # Prompt
+                job_data,        # Données du job (dict)
+                generation_level,# Niveau
+                brand_color,     # Couleur primaire
+                brand_secondary_color, # Couleur secondaire
+                optional_sections,     # Sections optionnelles
+            ),
+            daemon=True,  # Le thread mourra si l'app s'arrête
+            name=f'ai_site_worker_{template_id}'
+        )
+        worker_thread.start()
+        
+        logger.info(f"[STREAMING] 🧵 Thread de génération lancé (template_id={template_id})")
+        
+        # ============================================================
+        # 4. RETOUR IMMÉDIAT
+        # ============================================================
+        return {
+            'success': True,
+            'template_id': template_id,
+            'version': version,
+            'status': 'generating',
+            'stream_url': f'/api/jobs/ai-site/stream/{template_id}',
+            'quota_remaining': quota_before['remaining'],
+            'job_id': job_id,
+            'job_title': job_title,
+            'message': 'Generation started. Connect to stream_url to receive real-time updates.'
+        }
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"[GENERATE_AI_SITE_STREAMING] ❌ Exception: {e}")
+        traceback.print_exc()
+        return {'success': False, 'error': str(e)}
+
+
+def _generate_ai_site_worker(
+    app,
+    template_id: int,
+    user_id: int,
+    job_id: int,
+    user_prompt: str,
+    job_data: Dict[str, Any],
+    generation_level: str,
+    brand_color: str,
+    brand_secondary_color: str,
+    optional_sections: Optional[List[str]] = None
+):
+    """
+    🆕 PHASE 4-STREAMING : Worker thread qui exécute la génération en arrière-plan.
+    
+    Ce thread :
+    1. Entre dans app.app_context() pour accéder à la DB
+    2. Récupère le template
+    3. Appelle chat_engine.generate_job_site_streaming() avec des callbacks
+    4. Les callbacks mettent à jour le template en DB (avec batch commit)
+    5. À la fin : validation, injection fallbacks, mark_completed ou mark_failed
+    
+    ⚠️ IMPORTANT : Ce thread ne partage PAS la session SQLAlchemy du thread principal.
+    Il crée son propre contexte et utilise db.session (thread-local).
+    """
+    started_at = datetime.utcnow()
+    logger.info("=" * 60)
+    logger.info(f"[WORKER template={template_id}] 🧵 Thread démarré")
+    logger.info("=" * 60)
+    
+    with app.app_context():
+        template = None
+        try:
+            # ============================================================
+            # 1. RÉCUPÉRATION DU TEMPLATE
+            # ============================================================
+            template = JobSiteTemplate.query.get(template_id)
+            if not template:
+                logger.error(f"[WORKER template={template_id}] ❌ Template non trouvé")
+                return
+            
+            logger.info(f"[WORKER template={template_id}] ✅ Template trouvé (status={template.generation_status})")
+            
+            # ============================================================
+            # 2. RÉCUPÉRATION DU CHAT ENGINE
+            # ============================================================
+            from handlers import get_chat_engine
+            chat_engine = get_chat_engine()
+            
+            if not chat_engine:
+                logger.error(f"[WORKER template={template_id}] ❌ Chat engine non disponible")
+                template.mark_failed('AI engine not available')
+                db.session.commit()
+                return
+            
+            # ============================================================
+            # 3. CALLBACKS DE STREAMING
+            # ============================================================
+            # Buffer local pour accumuler les chunks HTML et CSS séparément
+            html_accumulator = {'content': ''}
+            css_accumulator = {'content': ''}
+            
+            # Timestamp du dernier flush DB
+            last_flush = {'time': time.time()}
+            
+            # Flag pour détecter si on a déjà écrit au moins une fois
+            first_chunk_received = {'flag': False}
+            
+            def on_section_start(section_name: str):
+                """Appelé quand une nouvelle section (html, css, config, sections) commence."""
+                logger.info(f"[WORKER template={template_id}] 📍 Section démarrée: {section_name}")
+                # On peut logger la transition dans le stream_buffer pour debug
+                try:
+                    current_buffer = template.stream_buffer or ''
+                    current_buffer += f"\n\n=== SECTION: {section_name.upper()} ===\n\n"
+                    template.stream_buffer = current_buffer
+                    db.session.commit()
+                except Exception as e:
+                    logger.warning(f"[WORKER] Erreur on_section_start: {e}")
+            
+            def on_chunk(section_name: str, chunk_text: str):
+                """
+                Appelé pour chaque morceau de texte reçu.
+                Accumule dans les buffers et flush périodiquement en DB.
+                """
+                if not chunk_text:
+                    return
+                
+                # Accumuler dans le bon buffer
+                if section_name == 'html':
+                    html_accumulator['content'] += chunk_text
+                elif section_name == 'css':
+                    css_accumulator['content'] += chunk_text
+                
+                # Le contenu affiché au user = HTML + CSS (HTML d'abord)
+                display_content = (
+                    html_accumulator['content'] +
+                    ('\n\n/* ===== CSS ===== */\n\n' + css_accumulator['content'] if css_accumulator['content'] else '')
+                )
+                
+                # Calcul de la progression (approximatif, basé sur la taille)
+                total_chars = len(html_accumulator['content']) + len(css_accumulator['content'])
+                progress = min(95, int((total_chars / STREAM_ESTIMATED_TOTAL_CHARS) * 100))
+                
+                # Flush DB seulement toutes les X secondes
+                now = time.time()
+                should_flush = (
+                    now - last_flush['time'] > STREAM_BUFFER_FLUSH_INTERVAL or
+                    not first_chunk_received['flag']
+                )
+                
+                if should_flush:
+                    try:
+                        # Tronquer le buffer si trop gros (garder les 50 000 derniers chars)
+                        buffer_to_save = display_content
+                        if len(buffer_to_save) > 50000:
+                            buffer_to_save = buffer_to_save[-50000:]
+                        
+                        template.stream_buffer = buffer_to_save
+                        template.stream_progress = progress
+                        template.chunk_count = (template.chunk_count or 0) + 1
+                        template.updated_at = datetime.utcnow()
+                        
+                        db.session.commit()
+                        last_flush['time'] = now
+                        first_chunk_received['flag'] = True
+                        
+                        # Log périodique (pas à chaque flush pour éviter de spammer)
+                        if progress % 20 == 0:
+                            logger.info(
+                                f"[WORKER template={template_id}] "
+                                f"📊 Progress: {progress}% "
+                                f"(HTML: {len(html_accumulator['content'])}ch, "
+                                f"CSS: {len(css_accumulator['content'])}ch)"
+                            )
+                    except Exception as flush_error:
+                        logger.warning(f"[WORKER] Erreur flush DB: {flush_error}")
+                        db.session.rollback()
+            
+            # ============================================================
+            # 4. APPEL DE LA GÉNÉRATION EN STREAMING
+            # ============================================================
+            logger.info(f"[WORKER template={template_id}] 🎨 Appel generate_job_site_streaming()...")
+            
+            gen_result = chat_engine.generate_job_site_streaming(
+                user_prompt=user_prompt,
+                job_data=job_data,
+                generation_level=generation_level,
+                brand_color=brand_color,
+                brand_secondary_color=brand_secondary_color,
+                optional_sections=optional_sections,
+                on_section_start=on_section_start,
+                on_chunk=on_chunk,
+            )
+            
+            # ============================================================
+            # 5. TRAITEMENT DU RÉSULTAT
+            # ============================================================
+            if not gen_result.get('success'):
+                error_msg = gen_result.get('error', 'Unknown error during generation')
+                logger.error(f"[WORKER template={template_id}] ❌ Échec génération: {error_msg}")
+                template.mark_failed(error_msg)
+                db.session.commit()
+                return
+            
+            html = gen_result.get('html', '')
+            css = gen_result.get('css', '')
+            config = gen_result.get('config', {})
+            sections_included = gen_result.get('sections_included', [])
+            tokens_consumed = gen_result.get('tokens_consumed', 0)
+            chunks_count = gen_result.get('chunks_count', 0)
+            
+            logger.info(
+                f"[WORKER template={template_id}] ✅ Génération terminée: "
+                f"HTML={len(html)}ch, CSS={len(css)}ch, chunks={chunks_count}"
+            )
+            
+            # ============================================================
+            # 6. VALIDATION + INJECTION FALLBACKS
+            # ============================================================
+            validation = validate_generated_html(html)
+            
+            logger.info(
+                f"[WORKER template={template_id}] 🔍 Validation: "
+                f"detected={validation['detected_sections']}, "
+                f"missing={validation['missing_sections']}"
+            )
+            
+            fallback_sections_injected = []
+            
+            if validation['missing_sections']:
+                logger.warning(
+                    f"[WORKER template={template_id}] ⚠️ Injection fallbacks pour: "
+                    f"{validation['missing_sections']}"
+                )
+                
+                html, injected = inject_fallback_sections(
+                    html=html,
+                    missing_sections=validation['missing_sections'],
+                    job_data=job_data,
+                    config={
+                        'brand_color': brand_color,
+                        'brand_secondary_color': brand_secondary_color,
+                        'remove_watermark': False,
+                    }
+                )
+                fallback_sections_injected = injected
+                
+                if FALLBACK_CSS.strip() not in css:
+                    css += "\n\n" + FALLBACK_CSS
+                
+                logger.info(f"[WORKER template={template_id}] 💉 Sections injectées: {injected}")
+            
+            # ============================================================
+            # 7. CONSOMMATION DU QUOTA
+            # ============================================================
+            from payments_handlers import consume_ai_generation, get_ai_site_quota
+            
+            credit_consumed = consume_ai_generation(user_id)
+            if not credit_consumed:
+                logger.warning(
+                    f"[WORKER template={template_id}] ⚠️ Impossible de consommer le quota"
+                )
+            
+            quota_after = get_ai_site_quota(user_id)
+            logger.info(
+                f"[WORKER template={template_id}] 💰 Quota après: "
+                f"{quota_after['remaining']} restantes"
+            )
+            
+            # ============================================================
+            # 8. FINALISATION DU TEMPLATE
+            # ============================================================
+            elapsed_ms = int((datetime.utcnow() - started_at).total_seconds() * 1000)
+            
+            template.mark_completed(
+                html=html,
+                css=css,
+                config=config,
+                tokens_consumed=tokens_consumed,
+                generation_time_ms=elapsed_ms
+            )
+            
+            # Vider le buffer de streaming (le HTML final est dans generated_html)
+            template.stream_buffer = ''
+            
+            db.session.commit()
+            
+            logger.info(
+                f"[WORKER template={template_id}] 🎉 Template marqué comme COMPLETED "
+                f"(durée: {elapsed_ms}ms)"
+            )
+            
+            # ============================================================
+            # 9. MISE À JOUR DE L'OFFRE
+            # ============================================================
+            job_offer = JobOffer.query.get(job_id)
+            if job_offer:
+                job_offer.ai_site_template_id = template.id
+                job_offer.ai_site_enabled = True
+                job_offer.updated_at = datetime.utcnow()
+                db.session.commit()
+                logger.info(f"[WORKER template={template_id}] ✅ Offre mise à jour avec template")
+            
+            # ============================================================
+            # 10. NOTIFICATION
+            # ============================================================
+            try:
+                create_notification(
+                    user_id=user_id,
+                    notification_type='ai_site_generated',
+                    title='🎨 Mini-site généré',
+                    message=f'Votre mini-site pour "{job_data.get("title", "Untitled")}" a été généré avec succès.',
+                    link=f'/jobs/{job_id}/ai-builder',
+                    extra_data={
+                        'job_id': job_id,
+                        'template_id': template.id,
+                        'version': template.version,
+                        'fallback_sections_injected': fallback_sections_injected,
+                    }
+                )
+                logger.info(f"[WORKER template={template_id}] 🔔 Notification envoyée")
+            except Exception as notif_error:
+                logger.warning(f"[WORKER template={template_id}] ⚠️ Erreur notification: {notif_error}")
+            
+            logger.info("=" * 60)
+            logger.info(f"[WORKER template={template_id}] ✅ SUCCÈS TOTAL")
+            logger.info("=" * 60)
+        
+        except Exception as e:
+            logger.error("=" * 60)
+            logger.error(f"[WORKER template={template_id}] ❌ EXCEPTION: {e}")
+            logger.error("=" * 60)
+            traceback.print_exc()
+            
+            # Essayer de marquer le template comme échoué
+            try:
+                if template:
+                    template.mark_failed(f'Worker exception: {str(e)}')
+                    db.session.commit()
+            except Exception as db_error:
+                logger.error(f"[WORKER template={template_id}] ❌ Impossible de marquer failed: {db_error}")
+                try:
+                    db.session.rollback()
+                except:
+                    pass
+
+
+def get_generation_stream_state(
+    template_id: int,
+    user_id: int
+) -> Dict[str, Any]:
+    """
+    🆕 PHASE 4-STREAMING : Récupère l'état actuel d'une génération en cours.
+    
+    Utilisé par la route SSE pour poller l'état du template et pousser
+    les mises à jour au client.
+    
+    Détecte aussi les générations stale (bloquées) et les marque comme échouées.
+    
+    Args:
+        template_id: ID du template
+        user_id: ID de l'utilisateur (pour vérifier les droits)
+    
+    Returns:
+        {
+            'success': bool,
+            'status': 'generating' | 'completed' | 'failed' | 'not_found',
+            'progress': int (0-100),
+            'chunk_count': int,
+            'stream_buffer': str (tronqué à 20000 chars),
+            'html': str (si completed),
+            'css': str (si completed),
+            'config': dict (si completed),
+            'error': str (si failed),
+            'elapsed_seconds': float,
+            'job_id': int,
+            'version': int,
+        }
+    """
+    try:
+        template = JobSiteTemplate.query.get(template_id)
+        
+        if not template:
+            return {
+                'success': False,
+                'status': 'not_found',
+                'error': 'Template not found',
+            }
+        
+        # Vérifier que l'utilisateur est propriétaire
+        if template.user_id != user_id:
+            return {
+                'success': False,
+                'status': 'forbidden',
+                'error': 'Unauthorized',
+            }
+        
+        # ============================================================
+        # DÉTECTION DE GÉNÉRATION STALE
+        # ============================================================
+        if template.is_stale(timeout_seconds=STREAM_STALE_THRESHOLD_SECONDS):
+            logger.warning(
+                f"[GET_STREAM_STATE] Template {template_id} est stale, "
+                f"marquage comme failed"
+            )
+            template.mark_failed('Generation timed out (stale)')
+            db.session.commit()
+        
+        # ============================================================
+        # CALCUL DU TEMPS ÉCOULÉ
+        # ============================================================
+        elapsed_seconds = 0.0
+        if template.stream_started_at:
+            elapsed_seconds = (datetime.utcnow() - template.stream_started_at).total_seconds()
+        
+        # ============================================================
+        # CONSTRUCTION DE LA RÉPONSE
+        # ============================================================
+        # Tronquer le buffer si trop gros (pour le SSE)
+        buffer = template.stream_buffer or ''
+        if len(buffer) > 20000:
+            buffer = buffer[-20000:]
+        
+        result = {
+            'success': True,
+            'status': template.generation_status,
+            'progress': template.stream_progress or 0,
+            'chunk_count': template.chunk_count or 0,
+            'stream_buffer': buffer,
+            'html': None,
+            'css': None,
+            'config': None,
+            'error': template.error_message,
+            'elapsed_seconds': round(elapsed_seconds, 1),
+            'job_id': template.job_offer_id,
+            'version': template.version,
+        }
+        
+        # Si terminé, inclure le résultat final
+        if template.generation_status == 'completed':
+            result['html'] = template.generated_html
+            result['css'] = template.generated_css
+            result['config'] = template.generated_config or {}
+            result['progress'] = 100
+        
+        return result
+    
+    except Exception as e:
+        logger.error(f"[GET_GENERATION_STREAM_STATE] ❌ Erreur: {e}")
+        traceback.print_exc()
+        return {
+            'success': False,
+            'status': 'error',
+            'error': str(e),
+        }
+
+
+def cleanup_stale_generations(timeout_seconds: int = STREAM_STALE_THRESHOLD_SECONDS) -> int:
+    """
+    🆕 PHASE 4-STREAMING : Nettoie les générations bloquées en 'generating'.
+    
+    Appelée périodiquement (ou au démarrage de l'app) pour marquer comme
+    'failed' les templates qui sont restés bloqués (crash serveur, redémarrage).
+    
+    Args:
+        timeout_seconds: Délai après lequel une génération est considérée morte
+    
+    Returns:
+        int: Nombre de générations nettoyées
+    """
+    try:
+        cutoff = datetime.utcnow() - timedelta(seconds=timeout_seconds)
+        
+        stale_templates = JobSiteTemplate.query.filter(
+            JobSiteTemplate.generation_status == 'generating',
+            JobSiteTemplate.stream_started_at < cutoff
+        ).all()
+        
+        count = 0
+        for template in stale_templates:
+            template.mark_failed('Generation interrupted (server restart or timeout)')
+            count += 1
+            logger.info(
+                f"[CLEANUP_STALE] Template {template.id} "
+                f"(started at {template.stream_started_at}) marqué failed"
+            )
+        
+        if count > 0:
+            db.session.commit()
+            logger.info(f"[CLEANUP_STALE] ✅ {count} génération(s) nettoyée(s)")
+        
+        return count
+    
+    except Exception as e:
+        logger.error(f"[CLEANUP_STALE] ❌ Erreur: {e}")
+        try:
+            db.session.rollback()
+        except:
+            pass
+        return 0
+
+
+# ============================================================
+# PHASE 4 : FONCTIONS LEGACY (RÉGÉNÉRATION, PRESETS, VALIDATION)
+# ============================================================
+
+
 def regenerate_ai_site(
     job_id: int,
     user_id: int,
@@ -2005,8 +2672,11 @@ def regenerate_ai_site(
     generation_level: str = 'fast'
 ) -> Dict[str, Any]:
     """
-    Régénère le mini-site IA pour une offre existante.
+    Régénère le mini-site IA pour une offre existante (VERSION SYNCHRONE).
     Crée une nouvelle version (parent_template_id).
+    
+    ⚠️ Version legacy. Pour la régénération streaming, passer par
+    generate_ai_site_streaming() avec le prompt précédent.
     """
     logger.info("=" * 60)
     logger.info(f"[REGENERATE_AI_SITE] Début - job_id={job_id}, user_id={user_id}")
@@ -2490,10 +3160,7 @@ def get_available_presets(user_id: Optional[int] = None) -> Dict[str, Any]:
 
 
 def _extract_text_from_pdf(file_data: bytes) -> str:
-    """
-    Extrait le texte d'un fichier PDF.
-    Utilise PyPDF2.
-    """
+    """Extrait le texte d'un fichier PDF."""
     try:
         from PyPDF2 import PdfReader
         reader = PdfReader(io.BytesIO(file_data))
@@ -2513,10 +3180,7 @@ def _extract_text_from_pdf(file_data: bytes) -> str:
 
 
 def _extract_text_from_docx(file_data: bytes) -> str:
-    """
-    Extrait le texte d'un fichier DOCX.
-    Utilise python-docx.
-    """
+    """Extrait le texte d'un fichier DOCX."""
     try:
         from docx import Document
         doc = Document(io.BytesIO(file_data))
@@ -2542,13 +3206,6 @@ def _extract_text_from_txt(file_data: bytes) -> str:
 def extract_cv_text(file_data: bytes, mime_type: str) -> str:
     """
     🆕 PHASE 5 : Extrait le texte d'un fichier CV selon son type MIME.
-    
-    Args:
-        file_data: Données binaires du fichier
-        mime_type: Type MIME du fichier
-    
-    Returns:
-        str: Texte extrait (peut être vide si non supporté)
     """
     logger.info(f"🐾 [EXTRACT_CV_TEXT] 📄 Extraction pour MIME: {mime_type}")
     
@@ -2579,29 +3236,12 @@ def upload_application_files(
 ) -> Dict[str, Any]:
     """
     🆕 PHASE 5 : Upload des fichiers pour une candidature.
-    
-    Processus :
-    1. Vérifie que la candidature existe et appartient à l'utilisateur
-    2. Vérifie les limites (nombre, taille)
-    3. Valide les types MIME
-    4. Stocke en DB (BYTEA)
-    5. Extrait le texte du CV (si PDF/DOCX/TXT)
-    6. Crée une notification pour le recruteur
-    
-    Args:
-        application_id: ID de la candidature
-        user_id: ID du candidat (pour vérification)
-        files: Liste de FileStorage (Werkzeug)
-    
-    Returns:
-        Dict avec success + liste des fichiers créés
     """
     logger.info("🐾" * 30)
     logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📤 Upload pour candidature {application_id}")
     logger.info("🐾" * 30)
     
     try:
-        # ÉTAPE 1 : Vérifier la candidature
         application = JobApplication.query.get(application_id)
         if not application:
             logger.error(f"🐾 [UPLOAD_APPLICATION_FILES] ❌ Candidature {application_id} non trouvée")
@@ -2617,7 +3257,6 @@ def upload_application_files(
         
         logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] ✅ Candidature OK - Job: {job_offer.title}")
         
-        # ÉTAPE 2 : Vérifier les limites actuelles
         existing_count = JobApplicationFile.query.filter_by(
             job_application_id=application_id
         ).count()
@@ -2629,7 +3268,6 @@ def upload_application_files(
                 'error': f'Maximum {MAX_APPLICATION_FILES} files per application (already have {existing_count})'
             }
         
-        # ÉTAPE 3 : Récupérer les types acceptés et la taille max
         accepted_types = job_offer.accepted_file_types or ['pdf', 'docx']
         max_size_mb = job_offer.max_file_size_mb or 5
         max_size_bytes = max_size_mb * 1024 * 1024
@@ -2637,7 +3275,6 @@ def upload_application_files(
         logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📋 Types acceptés: {accepted_types}")
         logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📋 Taille max: {max_size_mb} MB")
         
-        # ÉTAPE 4 : Traiter chaque fichier
         created_files = []
         errors = []
         cv_extracted_text = None
@@ -2651,7 +3288,6 @@ def upload_application_files(
             
             logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📄 Traitement: {filename} ({mime})")
             
-            # Valider le MIME
             if mime not in ALLOWED_APPLICATION_FILE_TYPES:
                 errors.append(f'{filename}: Type non autorisé ({mime})')
                 logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⚠️ MIME non autorisé: {mime}")
@@ -2659,13 +3295,11 @@ def upload_application_files(
             
             ext = ALLOWED_APPLICATION_FILE_TYPES[mime]
             
-            # Valider l'extension
             if ext not in accepted_types:
                 errors.append(f'{filename}: Extension .{ext} non acceptée par cette offre')
                 logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⚠️ Extension .{ext} non acceptée")
                 continue
             
-            # Lire le contenu
             try:
                 file_storage.seek(0)
                 file_data = file_storage.read()
@@ -2676,7 +3310,6 @@ def upload_application_files(
             
             file_size = len(file_data)
             
-            # Valider la taille
             if file_size > max_size_bytes:
                 errors.append(f'{filename}: Trop volumineux ({file_size // 1024 // 1024}MB > {max_size_mb}MB)')
                 logger.warning(f"🐾 [UPLOAD_APPLICATION_FILES] ⚠️ Fichier trop gros: {file_size} bytes")
@@ -2686,8 +3319,7 @@ def upload_application_files(
                 errors.append(f'{filename}: Fichier vide')
                 continue
             
-            # Déterminer le type de fichier (cv, portfolio, linkedin, github)
-            file_type = 'cv'  # Par défaut
+            file_type = 'cv'
             lower_name = filename.lower()
             if 'cv' in lower_name or 'resume' in lower_name:
                 file_type = 'cv'
@@ -2698,7 +3330,6 @@ def upload_application_files(
             elif 'github' in lower_name:
                 file_type = 'github'
             
-            # Extraire le texte si c'est un CV (PDF/DOCX/TXT)
             extracted_text = None
             if file_type == 'cv' and mime in (
                 'application/pdf',
@@ -2711,7 +3342,6 @@ def upload_application_files(
                     cv_extracted_text = extracted_text
                     logger.info(f"🐾 [UPLOAD_APPLICATION_FILES] 📄 Texte CV extrait: {len(extracted_text)} chars")
             
-            # Créer l'enregistrement
             app_file = JobApplicationFile(
                 job_application_id=application_id,
                 file_type=file_type,
@@ -2731,7 +3361,6 @@ def upload_application_files(
         
         db.session.commit()
         
-        # ÉTAPE 5 : Notification au recruteur
         if created_files:
             try:
                 candidate = User.query.get(user_id)
@@ -2777,29 +3406,12 @@ def analyze_cv_with_ai(
 ) -> Dict[str, Any]:
     """
     🆕 PHASE 5 : Analyse le CV d'une candidature avec l'IA.
-    
-    Processus :
-    1. Vérifie que l'utilisateur est le recruteur
-    2. Vérifie et consomme 1 quota CV Analysis
-    3. Récupère le texte du CV
-    4. Appelle l'IA avec un prompt d'analyse
-    5. Sauvegarde le score + résumé en DB
-    6. Crée une notification
-    
-    Args:
-        application_id: ID de la candidature
-        user_id: ID du recruteur
-        job_id: ID de l'offre
-    
-    Returns:
-        Dict avec success + ai_score, matched_skills, missing_skills, ai_summary
     """
     logger.info("=" * 60)
     logger.info(f"[ANALYZE_CV_WITH_AI] Début - app_id={application_id}, user_id={user_id}, job_id={job_id}")
     logger.info("=" * 60)
     
     try:
-        # ÉTAPE 1 : Vérifier la candidature et le job
         application = JobApplication.query.get(application_id)
         if not application:
             return {'success': False, 'error': 'Application not found'}
@@ -2817,7 +3429,6 @@ def analyze_cv_with_ai(
         
         logger.info(f"[ANALYZE_CV_WITH_AI] ✅ Candidature et job vérifiés")
         
-        # ÉTAPE 2 : Vérifier le quota
         from payments_handlers import can_analyze_cv, consume_cv_analysis, get_cv_analysis_quota
         
         if not can_analyze_cv(user_id):
@@ -2830,7 +3441,6 @@ def analyze_cv_with_ai(
                 'quota': quota
             }
         
-        # ÉTAPE 3 : Récupérer le CV
         cv_file = JobApplicationFile.query.filter_by(
             job_application_id=application_id,
             file_type='cv'
@@ -2853,7 +3463,6 @@ def analyze_cv_with_ai(
         cv_text = cv_file.extracted_text
         logger.info(f"[ANALYZE_CV_WITH_AI] 📄 CV texte: {len(cv_text)} chars")
         
-        # ÉTAPE 4 : Construire le prompt d'analyse
         candidate = User.query.get(application.user_id)
         candidate_name = candidate.name or candidate.username if candidate else 'Unknown'
         
@@ -2907,7 +3516,6 @@ Réponds UNIQUEMENT par le JSON."""
 ## TA MISSION
 Analyse ce CV par rapport à l'offre et retourne ton évaluation au format JSON strict."""
         
-        # ÉTAPE 5 : Appeler l'IA
         from handlers import get_chat_engine
         chat_engine = get_chat_engine()
         
@@ -2933,7 +3541,6 @@ Analyse ce CV par rapport à l'offre et retourne ton évaluation au format JSON 
         
         logger.info(f"[ANALYZE_CV_WITH_AI] 📥 Réponse IA: {len(response_text)} chars")
         
-        # ÉTAPE 6 : Parser la réponse JSON
         cleaned = response_text.strip()
         if cleaned.startswith('```json'):
             cleaned = cleaned[7:]
@@ -2958,28 +3565,24 @@ Analyse ce CV par rapport à l'offre et retourne ton évaluation au format JSON 
             logger.error(f"[ANALYZE_CV_WITH_AI] ❌ Erreur parsing JSON: {je}")
             return {'success': False, 'error': f'Failed to parse AI response: {str(je)}'}
         
-        # ÉTAPE 7 : Extraire les champs
         ai_score = int(result_data.get('score', 0))
-        ai_score = max(0, min(100, ai_score))  # Clamp 0-100
+        ai_score = max(0, min(100, ai_score))
         matched_skills = result_data.get('matched_skills', [])
         missing_skills = result_data.get('missing_skills', [])
         ai_summary = result_data.get('summary', '')
         
         logger.info(f"[ANALYZE_CV_WITH_AI] 📊 Score: {ai_score}, Matched: {len(matched_skills)}, Missing: {len(missing_skills)}")
         
-        # ÉTAPE 8 : Sauvegarder dans le fichier CV
         cv_file.ai_score = ai_score
         cv_file.ai_matched_skills = matched_skills
         cv_file.ai_missing_skills = missing_skills
         cv_file.ai_summary = ai_summary
         cv_file.ai_analyzed_at = datetime.utcnow()
         
-        # ÉTAPE 9 : Mettre à jour la candidature avec le score global
         application.ai_global_score = ai_score
         application.ai_global_summary = ai_summary
         application.updated_at = datetime.utcnow()
         
-        # ÉTAPE 10 : Consommer 1 quota
         credit_consumed = consume_cv_analysis(user_id)
         
         if not credit_consumed:
@@ -2990,10 +3593,7 @@ Analyse ce CV par rapport à l'offre et retourne ton évaluation au format JSON 
         db.session.commit()
         
         logger.info(f"[ANALYZE_CV_WITH_AI] ✅ Analyse sauvegardée")
-        logger.info(f"[ANALYZE_CV_WITH_AI]    Score: {ai_score}/100")
-        logger.info(f"[ANALYZE_CV_WITH_AI]    Quota restant: {quota_after['remaining']}")
         
-        # ÉTAPE 11 : Notification au recruteur
         try:
             create_notification(
                 user_id=user_id,
@@ -3034,15 +3634,6 @@ Analyse ce CV par rapport à l'offre et retourne ton évaluation au format JSON 
 def get_application_files(application_id: int, user_id: int) -> Dict[str, Any]:
     """
     🆕 PHASE 5 : Récupère la liste des fichiers d'une candidature.
-    
-    Autorisé pour : le candidat propriétaire OU le recruteur.
-    
-    Args:
-        application_id: ID de la candidature
-        user_id: ID de l'utilisateur
-    
-    Returns:
-        Dict avec success + liste des fichiers
     """
     try:
         application = JobApplication.query.get(application_id)
@@ -3077,15 +3668,6 @@ def get_application_files(application_id: int, user_id: int) -> Dict[str, Any]:
 def get_application_file_binary(file_id: int) -> Optional[Dict[str, Any]]:
     """
     🆕 PHASE 5 : Récupère le fichier binaire d'un JobApplicationFile.
-    
-    Route PUBLIQUE (pas d'auth) pour permettre l'affichage dans <a href>.
-    La sécurité est assurée par l'ID non-devinable.
-    
-    Args:
-        file_id: ID du fichier
-    
-    Returns:
-        Dict avec data + mime_type OU None
     """
     try:
         app_file = JobApplicationFile.query.get(file_id)
