@@ -1152,12 +1152,16 @@
         // ============================================================
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
+            if (!container) return;
+            
             const toast = document.createElement('div');
             toast.className = `toast ${type}`;
             const icons = { success: 'check-circle', error: 'x-circle', info: 'info' };
             toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-5 h-5"></i><span>${message}</span>`;
             container.appendChild(toast);
-            lucide.createIcons();
+            
+            try { lucide.createIcons(); } catch (e) {}
+            
             setTimeout(() => {
                 toast.style.opacity = '0';
                 toast.style.transform = 'translateX(20px)';
@@ -1176,7 +1180,8 @@
             document.querySelectorAll('.tab-content').forEach(content => {
                 content.classList.add('hidden');
             });
-            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
             
             if (tabName === 'preview' && hasTemplate) {
                 loadPreview();
@@ -1184,7 +1189,7 @@
             if (tabName === 'presets' && !document.querySelector('#presetsGrid .preset-card')) {
                 loadPresets();
             }
-            setTimeout(() => lucide.createIcons(), 50);
+            setTimeout(() => { try { lucide.createIcons(); } catch (e) {} }, 50);
         }
 
         // ============================================================
@@ -1200,51 +1205,83 @@
                 'pro': 'Optimized with tests & docs. Recommended.',
                 'advanced': 'Production-grade with security & best practices.'
             };
-            document.getElementById('levelDescription').textContent = descriptions[level] || '';
+            const descEl = document.getElementById('levelDescription');
+            if (descEl) descEl.textContent = descriptions[level] || '';
         }
 
         // ============================================================
         // QUOTA
         // ============================================================
+        // 🔧 CORRECTIF : gestion d'erreur silencieuse + guards anti-null
         async function loadQuota() {
             try {
                 const res = await fetch('/payments/quota-status');
+                if (!res.ok) {
+                    console.warn('[Quota] HTTP', res.status);
+                    return;
+                }
                 const data = await res.json();
-                if (data.success && data.quotas) {
+                if (data.success && data.quotas && data.quotas.ai_site) {
                     currentQuota = data.quotas.ai_site;
                     updateQuotaBadge();
+                } else {
+                    console.warn('[Quota] Invalid payload:', data);
                 }
             } catch (e) {
-                console.error('Failed to load quota', e);
+                // Non-bloquant : on ne montre PAS de toast rouge
+                console.warn('[Quota] Fetch failed (non-blocking):', e.message);
             }
         }
 
+        // 🔧 CORRECTIF PRINCIPAL : setIcon() défensif qui gère <i> ET <svg>
+        // Le bug venait de badge.querySelector('i') qui retourne null après
+        // que lucide.createIcons() ait remplacé les <i> par des <svg>.
         function updateQuotaBadge() {
             const badge = document.getElementById('quotaBadge');
             const text = document.getElementById('quotaText');
             
+            if (!badge || !text) return;   // 🛡️ Guard anti-null
             if (!currentQuota) return;
+            
+            // 🛡️ Helper : sélectionne l'icône, que ce soit <i> ou <svg>
+            const getIcon = () => badge.querySelector('svg, i');
+            const setIcon = (name) => {
+                const iconEl = getIcon();
+                if (!iconEl) return;
+                
+                // Si c'est déjà un <svg>, on le remplace par un <i> puis on rappelle lucide
+                if (iconEl.tagName.toLowerCase() === 'svg') {
+                    const newI = document.createElement('i');
+                    newI.setAttribute('data-lucide', name);
+                    newI.className = 'w-4 h-4';
+                    iconEl.replaceWith(newI);
+                } else {
+                    iconEl.setAttribute('data-lucide', name);
+                }
+            };
             
             if (currentQuota.is_unlimited) {
                 badge.className = 'quota-badge';
                 text.textContent = 'Unlimited AI Sites';
-                badge.querySelector('i').setAttribute('data-lucide', 'infinity');
+                setIcon('infinity');
             } else {
                 const remaining = currentQuota.remaining;
                 text.textContent = `${remaining} AI Site${remaining !== 1 ? 's' : ''} left`;
                 
                 if (remaining === 0) {
                     badge.className = 'quota-badge danger';
-                    badge.querySelector('i').setAttribute('data-lucide', 'alert-circle');
+                    setIcon('alert-circle');
                 } else if (remaining <= 2) {
                     badge.className = 'quota-badge warning';
-                    badge.querySelector('i').setAttribute('data-lucide', 'alert-triangle');
+                    setIcon('alert-triangle');
                 } else {
                     badge.className = 'quota-badge';
-                    badge.querySelector('i').setAttribute('data-lucide', 'sparkles');
+                    setIcon('sparkles');
                 }
             }
-            lucide.createIcons();
+            
+            // Re-render Lucide (remplace les <i> par des <svg>)
+            try { lucide.createIcons(); } catch (e) {}
         }
 
         // ============================================================
@@ -1256,22 +1293,30 @@
                 const data = await res.json();
                 if (data.success && data.job_offer) {
                     const job = data.job_offer;
-                    document.getElementById('jobTitle').textContent = job.title || 'Untitled Job';
-                    document.getElementById('jobCompany').textContent = job.company_name || '—';
-                    document.getElementById('jobLocation').textContent = job.location || '—';
-                    document.getElementById('jobType').textContent = job.job_type || '—';
-                    
+                    const titleEl = document.getElementById('jobTitle');
+                    const companyEl = document.getElementById('jobCompany');
+                    const locationEl = document.getElementById('jobLocation');
+                    const typeEl = document.getElementById('jobType');
                     const badge = document.getElementById('jobStatusBadge');
-                    if (job.ai_site_enabled) {
-                        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-green-500/15 border border-green-500/30 text-green-300';
-                        badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active</span>';
-                    } else {
-                        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400';
-                        badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>Default design</span>';
+                    
+                    if (titleEl) titleEl.textContent = job.title || 'Untitled Job';
+                    if (companyEl) companyEl.textContent = job.company_name || '—';
+                    if (locationEl) locationEl.textContent = job.location || '—';
+                    if (typeEl) typeEl.textContent = job.job_type || '—';
+                    
+                    if (badge) {
+                        if (job.ai_site_enabled) {
+                            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-green-500/15 border border-green-500/30 text-green-300';
+                            badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active</span>';
+                        } else {
+                            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400';
+                            badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>Default design</span>';
+                        }
                     }
+                    
                     aiSiteEnabled = job.ai_site_enabled || false;
                     updateToggleButton();
-                    lucide.createIcons();
+                    try { lucide.createIcons(); } catch (e) {}
                 }
             } catch (e) {
                 console.error('Failed to load job info', e);
@@ -1292,27 +1337,40 @@
                     const statusDiv = document.getElementById('templateStatus');
                     const regenBtn = document.getElementById('btnRegenerate');
                     
-                    if (hasTemplate) {
-                        statusDiv.innerHTML = `
-                            <div class="flex items-center gap-2 mb-2">
-                                <i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i>
-                                <span class="font-semibold text-white">Version ${data.version}</span>
-                            </div>
-                            <p class="text-xs text-gray-500 mb-1">Level: <span class="font-medium text-gray-300">${data.generation_level || 'fast'}</span></p>
-                            <p class="text-xs text-gray-500">Created: ${data.created_at ? new Date(data.created_at).toLocaleDateString() : '—'}</p>
-                        `;
-                        regenBtn.classList.remove('hidden');
-                        document.getElementById('previewEmpty').classList.add('hidden');
-                        document.getElementById('previewContent').classList.remove('hidden');
-                    } else {
-                        statusDiv.innerHTML = '<p class="text-sm text-gray-500">No template generated yet</p>';
-                        regenBtn.classList.add('hidden');
-                        document.getElementById('previewEmpty').classList.remove('hidden');
-                        document.getElementById('previewContent').classList.add('hidden');
+                    if (statusDiv) {
+                        if (hasTemplate) {
+                            statusDiv.innerHTML = `
+                                <div class="flex items-center gap-2 mb-2">
+                                    <i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i>
+                                    <span class="font-semibold text-white">Version ${data.version}</span>
+                                </div>
+                                <p class="text-xs text-gray-500 mb-1">Level: <span class="font-medium text-gray-300">${data.generation_level || 'fast'}</span></p>
+                                <p class="text-xs text-gray-500">Created: ${data.created_at ? new Date(data.created_at).toLocaleDateString() : '—'}</p>
+                            `;
+                        } else {
+                            statusDiv.innerHTML = '<p class="text-sm text-gray-500">No template generated yet</p>';
+                        }
+                    }
+                    
+                    if (regenBtn) {
+                        if (hasTemplate) regenBtn.classList.remove('hidden');
+                        else regenBtn.classList.add('hidden');
+                    }
+                    
+                    const previewEmpty = document.getElementById('previewEmpty');
+                    const previewContent = document.getElementById('previewContent');
+                    if (previewEmpty && previewContent) {
+                        if (hasTemplate) {
+                            previewEmpty.classList.add('hidden');
+                            previewContent.classList.remove('hidden');
+                        } else {
+                            previewEmpty.classList.remove('hidden');
+                            previewContent.classList.add('hidden');
+                        }
                     }
                     
                     updateToggleButton();
-                    lucide.createIcons();
+                    try { lucide.createIcons(); } catch (e) {}
                 }
             } catch (e) {
                 console.error('Failed to load AI site status', e);
@@ -1321,7 +1379,10 @@
 
         function updateToggleButton() {
             const btn = document.getElementById('toggleEnabled');
+            if (!btn) return;
+            
             const knob = btn.querySelector('span');
+            if (!knob) return;
             
             btn.disabled = !hasTemplate;
             
@@ -1344,32 +1405,47 @@
 
         function showLivePanel() {
             const panel = document.getElementById('livePanel');
+            if (!panel) return;
             panel.classList.remove('hidden');
-            // Scroll to panel
             setTimeout(() => {
                 panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 100);
-            lucide.createIcons();
+            try { lucide.createIcons(); } catch (e) {}
         }
 
         function hideLivePanel() {
             const panel = document.getElementById('livePanel');
-            panel.classList.add('hidden');
+            if (panel) panel.classList.add('hidden');
         }
 
         function resetLivePanel() {
-            document.getElementById('liveProgressFill').style.width = '0%';
-            document.getElementById('liveProgressFill').classList.add('indeterminate');
-            document.getElementById('liveProgressText').textContent = '0%';
-            document.getElementById('liveChunkCount').textContent = '0';
-            document.getElementById('liveCharCount').textContent = '0';
-            document.getElementById('liveElapsed').textContent = '0.0s';
-            document.getElementById('liveVersion').textContent = 'v—';
-            document.getElementById('liveCodeViewer').textContent = '';
-            document.getElementById('livePreviewFrame').srcdoc = '';
-            document.getElementById('liveStatusBadge').className = 'live-status-badge live-status-generating';
-            document.getElementById('liveStatusBadge').innerHTML = '<span class="live-pulse"></span><span id="liveStatusText">Generating</span>';
-            document.getElementById('liveCancelBtn').classList.remove('hidden');
+            const fill = document.getElementById('liveProgressFill');
+            const progressText = document.getElementById('liveProgressText');
+            const chunkCount = document.getElementById('liveChunkCount');
+            const charCount = document.getElementById('liveCharCount');
+            const elapsed = document.getElementById('liveElapsed');
+            const version = document.getElementById('liveVersion');
+            const codeViewer = document.getElementById('liveCodeViewer');
+            const previewFrame = document.getElementById('livePreviewFrame');
+            const statusBadge = document.getElementById('liveStatusBadge');
+            const cancelBtn = document.getElementById('liveCancelBtn');
+            
+            if (fill) {
+                fill.style.width = '0%';
+                fill.classList.add('indeterminate');
+            }
+            if (progressText) progressText.textContent = '0%';
+            if (chunkCount) chunkCount.textContent = '0';
+            if (charCount) charCount.textContent = '0';
+            if (elapsed) elapsed.textContent = '0.0s';
+            if (version) version.textContent = 'v—';
+            if (codeViewer) codeViewer.textContent = '';
+            if (previewFrame) previewFrame.srcdoc = '';
+            if (statusBadge) {
+                statusBadge.className = 'live-status-badge live-status-generating';
+                statusBadge.innerHTML = '<span class="live-pulse"></span><span id="liveStatusText">Generating</span>';
+            }
+            if (cancelBtn) cancelBtn.classList.remove('hidden');
         }
 
         function updateLiveProgress(data) {
@@ -1383,23 +1459,28 @@
             const fill = document.getElementById('liveProgressFill');
             const progressText = document.getElementById('liveProgressText');
             
-            if (progress > 0) {
-                fill.classList.remove('indeterminate');
-                fill.style.width = progress + '%';
+            if (fill) {
+                if (progress > 0) {
+                    fill.classList.remove('indeterminate');
+                    fill.style.width = progress + '%';
+                }
             }
-            progressText.textContent = progress + '%';
+            if (progressText) progressText.textContent = progress + '%';
 
             // Stats
-            document.getElementById('liveChunkCount').textContent = chunkCount;
-            document.getElementById('liveCharCount').textContent = buffer.length.toLocaleString();
-            document.getElementById('liveElapsed').textContent = elapsed.toFixed(1) + 's';
-            if (version) {
-                document.getElementById('liveVersion').textContent = 'v' + version;
-            }
+            const chunkCountEl = document.getElementById('liveChunkCount');
+            const charCountEl = document.getElementById('liveCharCount');
+            const elapsedEl = document.getElementById('liveElapsed');
+            const versionEl = document.getElementById('liveVersion');
+            
+            if (chunkCountEl) chunkCountEl.textContent = chunkCount;
+            if (charCountEl) charCountEl.textContent = buffer.length.toLocaleString();
+            if (elapsedEl) elapsedEl.textContent = elapsed.toFixed(1) + 's';
+            if (versionEl && version) versionEl.textContent = 'v' + version;
 
             // Code viewer (auto-scroll en bas)
             const codeViewer = document.getElementById('liveCodeViewer');
-            if (buffer) {
+            if (codeViewer && buffer) {
                 const wasAtBottom = 
                     codeViewer.scrollHeight - codeViewer.scrollTop - codeViewer.clientHeight < 60;
                 
@@ -1418,9 +1499,9 @@
 
         function updateLivePreview(buffer) {
             const iframe = document.getElementById('livePreviewFrame');
+            if (!iframe) return;
             
             // Construire un HTML "best effort" pour la preview
-            // (le buffer contient HTML + CSS mélangés, on essaie d'en extraire le HTML)
             let previewHtml = buffer;
             
             // Si on a un ===CSS===, couper avant
@@ -1432,12 +1513,10 @@
             // Nettoyer le marqueur initial ===HTML===
             previewHtml = previewHtml.replace(/^===HTML===\s*/, '');
             
-            // Ne pas essayer de "deviner" un doc complet : on laisse le navigateur gérer
             // Si ça ressemble à un doc HTML complet, on l'utilise direct
             const isComplete = previewHtml.includes('<!DOCTYPE') || previewHtml.includes('<html');
             
             if (!isComplete) {
-                // Ajouter un wrapper minimaliste pour éviter les erreurs
                 previewHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Inter,sans-serif;padding:20px;color:#333;}</style></head><body>${previewHtml}</body></html>`;
             }
             
@@ -1453,7 +1532,8 @@
             liveStartedAt = Date.now();
             liveElapsedTimer = setInterval(() => {
                 const elapsed = (Date.now() - liveStartedAt) / 1000;
-                document.getElementById('liveElapsed').textContent = elapsed.toFixed(1) + 's';
+                const elapsedEl = document.getElementById('liveElapsed');
+                if (elapsedEl) elapsedEl.textContent = elapsed.toFixed(1) + 's';
             }, 100);
         }
 
@@ -1469,7 +1549,7 @@
         // ============================================================
 
         function openLiveStream(templateId) {
-            closeLiveStream(); // Nettoyage préventif
+            closeLiveStream();
             
             liveTemplateId = templateId;
             liveIsActive = true;
@@ -1482,12 +1562,10 @@
                 liveEventSource = new EventSource(streamUrl);
             } catch (e) {
                 console.error('[Live] EventSource failed to construct:', e);
-                // Fallback immédiat
                 startPollingFallback();
                 return;
             }
             
-            // Message par défaut (data)
             liveEventSource.onmessage = (event) => {
                 try {
                     const data = JSON.parse(event.data);
@@ -1498,7 +1576,6 @@
                 }
             };
             
-            // Event "done"
             liveEventSource.addEventListener('done', (event) => {
                 try {
                     const data = JSON.parse(event.data);
@@ -1510,29 +1587,19 @@
                 }
             });
             
-            // Event "error"
             liveEventSource.addEventListener('error', (event) => {
-                // Attention : "error" est AUSSI déclenché pour les erreurs de connexion
-                // On doit différencier les deux cas
-                
-                // Essayer de parser le data (si c'est une vraie erreur serveur)
                 if (event.data) {
                     try {
                         const data = JSON.parse(event.data);
                         console.log('[Live] Server error event:', data);
                         handleLiveError(data.error || 'Generation failed');
                         return;
-                    } catch (e) {
-                        // Ignore, ce n'est pas un JSON
-                    }
+                    } catch (e) {}
                 }
                 
-                // Sinon, c'est une erreur de connexion EventSource
                 console.warn('[Live] EventSource connection error, readyState:', liveEventSource?.readyState);
                 
                 if (liveEventSource && liveEventSource.readyState === EventSource.CLOSED) {
-                    // Connexion fermée : soit erreur, soit terminé normalement
-                    // Si le statut n'est pas terminé, basculer en polling
                     if (liveIsActive && !liveFallbackMode) {
                         console.warn('[Live] SSE closed unexpectedly, switching to polling');
                         startPollingFallback();
@@ -1559,14 +1626,12 @@
             liveFallbackMode = true;
             closeLiveStream();
             
-            // Arrêter l'ancien polling si existant
             if (livePollTimer) {
                 clearInterval(livePollTimer);
             }
             
-            // Lancer le polling toutes les 600ms
             livePollTimer = setInterval(pollLiveState, 600);
-            pollLiveState(); // Premier appel immédiat
+            pollLiveState();
         }
 
         async function pollLiveState() {
@@ -1613,39 +1678,41 @@
         function handleLiveComplete(data) {
             console.log('[Live] Complete:', data);
             
-            // Stop tout
             liveIsActive = false;
             closeLiveStream();
             stopLivePolling();
             stopElapsedTimer();
             
-            // Mettre à jour le panel
             const badge = document.getElementById('liveStatusBadge');
-            badge.className = 'live-status-badge live-status-completed';
-            badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>Completed</span>';
+            if (badge) {
+                badge.className = 'live-status-badge live-status-completed';
+                badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>Completed</span>';
+            }
             
-            document.getElementById('liveProgressFill').classList.remove('indeterminate');
-            document.getElementById('liveProgressFill').style.width = '100%';
-            document.getElementById('liveProgressText').textContent = '100%';
-            document.getElementById('liveCancelBtn').classList.add('hidden');
+            const fill = document.getElementById('liveProgressFill');
+            const progressText = document.getElementById('liveProgressText');
+            const cancelBtn = document.getElementById('liveCancelBtn');
             
-            lucide.createIcons();
+            if (fill) {
+                fill.classList.remove('indeterminate');
+                fill.style.width = '100%';
+            }
+            if (progressText) progressText.textContent = '100%';
+            if (cancelBtn) cancelBtn.classList.add('hidden');
             
-            // Toast succès
+            try { lucide.createIcons(); } catch (e) {}
+            
             showToast('🎉 Site generated successfully!', 'success');
             
-            // Mise à jour quota local
             if (data.quota_remaining !== undefined && currentQuota) {
                 currentQuota.remaining = data.quota_remaining;
                 updateQuotaBadge();
             }
             
-            // Rafraîchir les infos du job + statut AI Site
             hasTemplate = true;
             loadAiSiteStatus();
             loadJobInfo();
             
-            // Attendre un peu puis rediriger vers l'onglet Preview
             setTimeout(() => {
                 hideLivePanel();
                 switchTab('preview');
@@ -1656,29 +1723,28 @@
         function handleLiveError(errorMessage) {
             console.log('[Live] Error:', errorMessage);
             
-            // Stop tout
             liveIsActive = false;
             closeLiveStream();
             stopLivePolling();
             stopElapsedTimer();
             
-            // Mettre à jour le panel
             const badge = document.getElementById('liveStatusBadge');
-            badge.className = 'live-status-badge live-status-failed';
-            badge.innerHTML = '<i data-lucide="alert-circle" class="w-3 h-3"></i><span>Failed</span>';
+            if (badge) {
+                badge.className = 'live-status-badge live-status-failed';
+                badge.innerHTML = '<i data-lucide="alert-circle" class="w-3 h-3"></i><span>Failed</span>';
+            }
             
-            document.getElementById('liveProgressFill').classList.remove('indeterminate');
-            document.getElementById('liveCancelBtn').classList.add('hidden');
+            const fill = document.getElementById('liveProgressFill');
+            const cancelBtn = document.getElementById('liveCancelBtn');
+            if (fill) fill.classList.remove('indeterminate');
+            if (cancelBtn) cancelBtn.classList.add('hidden');
             
-            lucide.createIcons();
+            try { lucide.createIcons(); } catch (e) {}
             
-            // Toast erreur
             showToast(errorMessage || 'Generation failed', 'error');
             
-            // Rembourser le quota local (best effort : on recharge depuis le serveur)
             setTimeout(() => loadQuota(), 500);
             
-            // Réactiver le bouton Generate
             setTimeout(() => {
                 hideLivePanel();
             }, 3000);
@@ -1697,7 +1763,6 @@
             showToast('Generation cancelled', 'info');
             hideLivePanel();
             
-            // Rafraîchir le quota (le crédit est consommé même si annulé)
             setTimeout(() => loadQuota(), 500);
         }
 
@@ -1705,7 +1770,8 @@
         // 🆕 GENERATE AI SITE (STREAMING)
         // ============================================================
         async function generateSite() {
-            const prompt = document.getElementById('userPrompt').value.trim();
+            const promptEl = document.getElementById('userPrompt');
+            const prompt = promptEl ? promptEl.value.trim() : '';
             
             if (!prompt || prompt.length < 10) {
                 showToast('Please write a more detailed prompt (min 10 characters)', 'error');
@@ -1725,19 +1791,18 @@
             
             const optionalSections = Array.from(document.querySelectorAll('.optional-section:checked')).map(c => c.value);
             
-            // Reset & afficher le panel live
             resetLivePanel();
             showLivePanel();
             startElapsedTimer();
             
-            // Désactiver le bouton
             const btn = document.getElementById('btnGenerate');
+            if (!btn) return;
+            
             const originalHtml = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = '<div class="spinner"></div><span>Starting...</span>';
             
             try {
-                // 🆕 Appel à la NOUVELLE route streaming
                 const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/generate-stream`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1751,34 +1816,27 @@
                 const data = await res.json();
                 
                 if (data.success && data.template_id) {
-                    // ✅ Génération lancée ! Ouvrir le stream SSE
                     console.log('[Generate] Stream started, template_id:', data.template_id);
                     
-                    // Mettre à jour version
-                    if (data.version) {
-                        document.getElementById('liveVersion').textContent = 'v' + data.version;
-                    }
+                    const versionEl = document.getElementById('liveVersion');
+                    if (versionEl && data.version) versionEl.textContent = 'v' + data.version;
                     
-                    // Mettre à jour le quota local immédiatement
                     if (data.quota_remaining !== undefined && currentQuota) {
                         currentQuota.remaining = data.quota_remaining;
                         updateQuotaBadge();
                     }
                     
-                    // Ouvrir la connexion SSE
                     openLiveStream(data.template_id);
                     
                     showToast('🚀 Generation started — watch it live!', 'info');
                     
-                    // Restaurer le bouton après un délai (le panel est déjà ouvert)
                     setTimeout(() => {
                         btn.disabled = false;
                         btn.innerHTML = originalHtml;
-                        lucide.createIcons();
+                        try { lucide.createIcons(); } catch (e) {}
                     }, 1000);
                     
                 } else {
-                    // ❌ Erreur au démarrage
                     if (data.code === 'INSUFFICIENT_AI_SITE_CREDITS') {
                         showToast('No credits remaining. Buy a pack or upgrade.', 'error');
                         hideLivePanel();
@@ -1792,7 +1850,7 @@
                     
                     btn.disabled = false;
                     btn.innerHTML = originalHtml;
-                    lucide.createIcons();
+                    try { lucide.createIcons(); } catch (e) {}
                 }
             } catch (e) {
                 console.error('[Generate] Network error:', e);
@@ -1801,7 +1859,7 @@
                 stopElapsedTimer();
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
-                lucide.createIcons();
+                try { lucide.createIcons(); } catch (e) {}
             }
         }
 
@@ -1809,7 +1867,8 @@
         // REGENERATE (via streaming aussi)
         // ============================================================
         async function regenerateSite() {
-            const prompt = document.getElementById('userPrompt').value.trim();
+            const promptEl = document.getElementById('userPrompt');
+            const prompt = promptEl ? promptEl.value.trim() : '';
             
             if (currentQuota && !currentQuota.is_unlimited && currentQuota.remaining <= 0) {
                 showToast('No AI Site credits remaining.', 'error');
@@ -1823,19 +1882,18 @@
             
             const optionalSections = Array.from(document.querySelectorAll('.optional-section:checked')).map(c => c.value);
             
-            // Reset & afficher le panel live
             resetLivePanel();
             showLivePanel();
             startElapsedTimer();
             
             const btn = document.getElementById('btnRegenerate');
+            if (!btn) return;
+            
             const originalHtml = btn.innerHTML;
             btn.disabled = true;
             btn.innerHTML = '<div class="spinner"></div><span>Starting...</span>';
             
             try {
-                // La régénération utilise la même route streaming
-                // (le backend crée automatiquement une nouvelle version)
                 const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/generate-stream`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1851,9 +1909,8 @@
                 if (data.success && data.template_id) {
                     console.log('[Regenerate] Stream started, template_id:', data.template_id);
                     
-                    if (data.version) {
-                        document.getElementById('liveVersion').textContent = 'v' + data.version;
-                    }
+                    const versionEl = document.getElementById('liveVersion');
+                    if (versionEl && data.version) versionEl.textContent = 'v' + data.version;
                     
                     if (data.quota_remaining !== undefined && currentQuota) {
                         currentQuota.remaining = data.quota_remaining;
@@ -1866,7 +1923,7 @@
                     setTimeout(() => {
                         btn.disabled = false;
                         btn.innerHTML = originalHtml;
-                        lucide.createIcons();
+                        try { lucide.createIcons(); } catch (e) {}
                     }, 1000);
                     
                 } else {
@@ -1882,7 +1939,7 @@
                     }
                     btn.disabled = false;
                     btn.innerHTML = originalHtml;
-                    lucide.createIcons();
+                    try { lucide.createIcons(); } catch (e) {}
                 }
             } catch (e) {
                 showToast('Network error: ' + e.message, 'error');
@@ -1890,7 +1947,7 @@
                 stopElapsedTimer();
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
-                lucide.createIcons();
+                try { lucide.createIcons(); } catch (e) {}
             }
         }
 
@@ -1920,14 +1977,16 @@
                     showToast(aiSiteEnabled ? '✅ AI Site enabled' : '⏸️ AI Site disabled', 'success');
                     
                     const badge = document.getElementById('jobStatusBadge');
-                    if (aiSiteEnabled) {
-                        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-green-500/15 border border-green-500/30 text-green-300';
-                        badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active</span>';
-                    } else {
-                        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400';
-                        badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>Default design</span>';
+                    if (badge) {
+                        if (aiSiteEnabled) {
+                            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-green-500/15 border border-green-500/30 text-green-300';
+                            badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active</span>';
+                        } else {
+                            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-xs font-medium bg-white/5 border border-white/10 text-gray-400';
+                            badge.innerHTML = '<i data-lucide="circle" class="w-3 h-3"></i><span>Default design</span>';
+                        }
                     }
-                    lucide.createIcons();
+                    try { lucide.createIcons(); } catch (e) {}
                 } else {
                     showToast(data.error || 'Failed to toggle', 'error');
                 }
@@ -1941,6 +2000,7 @@
         // ============================================================
         async function loadPresets() {
             const grid = document.getElementById('presetsGrid');
+            if (!grid) return;
             
             try {
                 const res = await fetch('/api/jobs/site-presets');
@@ -1982,7 +2042,7 @@
                     </div>
                 `).join('');
                 
-                lucide.createIcons();
+                try { lucide.createIcons(); } catch (e) {}
             } catch (e) {
                 grid.innerHTML = '<div class="col-span-full text-center py-12 text-red-400">Failed to load presets</div>';
             }
@@ -2047,6 +2107,7 @@
         async function loadPreview() {
             const iframe = document.getElementById('previewFrame');
             const meta = document.getElementById('previewMeta');
+            if (!iframe) return;
             
             try {
                 const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/preview`);
@@ -2067,10 +2128,10 @@
                         </html>
                     `;
                     iframe.srcdoc = combinedHtml;
-                    meta.textContent = `Version ${data.version} • ${data.generation_level || 'fast'} • ${data.created_at ? new Date(data.created_at).toLocaleString() : ''}`;
+                    if (meta) meta.textContent = `Version ${data.version} • ${data.generation_level || 'fast'} • ${data.created_at ? new Date(data.created_at).toLocaleString() : ''}`;
                 } else {
                     iframe.srcdoc = '<p style="padding:20px;color:#666;">No preview available</p>';
-                    meta.textContent = '—';
+                    if (meta) meta.textContent = '—';
                 }
             } catch (e) {
                 console.error('Preview error', e);
@@ -2096,7 +2157,7 @@
         // INIT
         // ============================================================
         document.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
+            try { lucide.createIcons(); } catch (e) {}
             loadQuota();
             loadJobInfo();
             loadAiSiteStatus();
