@@ -10,6 +10,7 @@ VERSION CORRIGÉE : Ajout du contexte d'application et remplacement de metadata 
 NOUVEAU: MÉTHODE generate_chunk POUR LA GÉNÉRATION PAR MORCEAUX (FONCTIONNALITÉ "CONTINUER")
 CHUNK SIZE PASSÉ À 1000 TOKENS
 PHASE 4 : AJOUT DE LA MÉTHODE generate_job_site POUR L'AI SITE GENERATOR
+🆕 NOUVEAU : STREAMING AI SITE GENERATOR (SSE + Délimiteurs)
 """
 
 import logging
@@ -17,7 +18,7 @@ import json
 import time
 import os
 import re
-from typing import List, Dict, Any, Optional, Generator
+from typing import List, Dict, Any, Optional, Generator, Callable
 from datetime import datetime
 
 import httpx
@@ -112,12 +113,10 @@ Ne réponds que par la liste. Pas d'autre texte."""
 
 
 # ============================================================
-# PHASE 4 : PROMPT SYSTÈME POUR L'AI SITE GENERATOR
+# PHASE 4 : PROMPT SYSTÈME POUR L'AI SITE GENERATOR (JSON legacy)
 # ============================================================
-# Ce prompt est utilisé SPÉCIFIQUEMENT pour la génération de mini-sites
-# d'offres d'emploi. Il impose un format JSON strict et des sections
-# obligatoires identifiables par attribut data-mf-section.
-# ============================================================
+# Ce prompt est utilisé par la méthode legacy generate_job_site()
+# (mode non-streaming, retourne du JSON).
 
 AI_JOB_SITE_SYSTEM_PROMPT = """Tu es un expert en design web et en création de pages de recrutement (career pages) pour des entreprises.
 
@@ -194,6 +193,252 @@ Génère le mini-site en respectant scrupuleusement ces contraintes.
 Rappel final : ta réponse est UNIQUEMENT le JSON, rien d'autre."""
 
 
+# ============================================================
+# 🆕 PHASE 4-STREAMING : PROMPT SYSTÈME AVEC DÉLIMITEURS
+# ============================================================
+# Ce prompt est utilisé par la méthode generate_job_site_streaming().
+# Il impose un format à DÉLIMITEURS (non-JSON) pour permettre le parsing
+# incrémental en temps réel. C'est la clé du streaming.
+#
+# FORMAT DE SORTIE :
+#   ===HTML===
+#   <!DOCTYPE html>...
+#   ===CSS===
+#   ...
+#   ===CONFIG===
+#   {...}
+#   ===SECTIONS===
+#   hero,description,apply,footer
+#   ===END===
+# ============================================================
+
+AI_JOB_SITE_STREAMING_SYSTEM_PROMPT = """Tu es un expert en design web et en création de pages de recrutement (career pages) pour des entreprises.
+
+Ta mission : générer un mini-site web COMPLET et PROFESSIONNEL pour une offre d'emploi, à partir d'un prompt en langage naturel fourni par le recruteur.
+
+====================================================================
+FORMAT DE SORTIE OBLIGATOIRE (DÉLIMITEURS)
+====================================================================
+
+Tu DOIS répondre en utilisant EXACTEMENT ces 5 délimiteurs, dans cet ordre,
+chacun seul sur sa propre ligne :
+
+===HTML===
+<le HTML complet ici, commençant par <!DOCTYPE html> et finissant par </html>>
+===CSS===
+<le CSS complet ici>
+===CONFIG===
+<un objet JSON sur une seule ligne avec les clés primary_color, secondary_color, font_family, layout>
+===SECTIONS===
+<la liste des sections incluses, séparées par des virgules, ex: hero,description,apply,footer,about>
+===END===
+
+RÈGLES ABSOLUES SUR LE FORMAT :
+- Ne JAMAIS ajouter de texte avant ===HTML===
+- Ne JAMAIS ajouter de texte après ===END===
+- Ne JAMAIS utiliser de balises ```markdown``` autour du HTML ou du CSS
+- Ne JAMAIS oublier un délimiteur
+- Les 5 délimiteurs doivent être EXACTEMENT : ===HTML===, ===CSS===, ===CONFIG===, ===SECTIONS===, ===END===
+
+====================================================================
+RÈGLES SUR LE CONTENU
+====================================================================
+
+1. TON HTML DOIT ÊTRE UN DOCUMENT COMPLET
+   - Commence par <!DOCTYPE html>
+   - Inclut <html>, <head>, <body>
+   - Utilise le viewport meta pour le responsive
+
+2. LES 4 SECTIONS OBLIGATOIRES DOIVENT ÊTRE PRÉSENTES ET IDENTIFIABLES
+   Chaque section doit avoir un attribut data-mf-section avec la valeur exacte :
+   - <section data-mf-section="hero">
+   - <section data-mf-section="description">
+   - <section data-mf-section="apply">
+   - <footer data-mf-section="footer">
+
+3. LE FORMULAIRE DE CANDIDATURE DOIT CONTENIR
+   - Un champ "Nom complet" (input type="text", required, name="name")
+   - Un champ "Email" (input type="email", required, name="email")
+   - Un champ CV si demandé (input type="file", name="cv")
+   - Un bouton de soumission avec la classe "submit-btn"
+   - L'attribut action="#" (le backend gère la soumission via JavaScript)
+
+4. LE CSS DOIT ÊTRE COMPLET
+   - Responsive (mobile-first)
+   - Utilise les couleurs de marque fournies
+   - Police lisible (Inter, system-ui, sans-serif recommandé)
+
+5. LES IMAGES
+   - Si le prompt mentionne des images, utilise des placeholders SVG inline ou des URL externes valides
+   - N'inclus PAS de base64 dans le HTML
+   - Utilise des balises <img> avec attribut alt
+
+6. INTERDICTIONS
+   - Ne JAMAIS utiliser d'iframe ou de script externe
+   - Ne JAMAIS inclure de balise <script> dans le HTML
+   - Ne JAMAIS inclure d'événements inline onXXX
+
+Rappel final : ta réponse commence par ===HTML=== et finit par ===END===. Rien d'autre."""
+
+
+# ============================================================
+# 🆕 CONSTANTES POUR LE PARSING DES DÉLIMITEURS
+# ============================================================
+
+DELIM_HTML = "===HTML==="
+DELIM_CSS = "===CSS==="
+DELIM_CONFIG = "===CONFIG==="
+DELIM_SECTIONS = "===SECTIONS==="
+DELIM_END = "===END==="
+
+ALL_DELIMITERS = [DELIM_HTML, DELIM_CSS, DELIM_CONFIG, DELIM_SECTIONS, DELIM_END]
+
+
+# ============================================================
+# 🆕 CLASSE : PARSEUR INCRÉMENTAL DE DÉLIMITEURS
+# ============================================================
+# Cette classe reçoit des chunks de texte brut au fur et à mesure
+# et détecte les transitions entre les sections (HTML → CSS → etc.).
+# Elle émet des callbacks quand une section change et quand du contenu
+# est disponible pour la section courante.
+# ============================================================
+
+class _StreamingDelimiterParser:
+    """
+    Parseur incrémental pour le format à délimiteurs.
+    
+    Utilisation :
+        parser = _StreamingDelimiterParser(on_section_start, on_chunk)
+        parser.feed(chunk)  # à chaque token reçu
+        parser.finalize()   # à la fin
+    
+    États possibles :
+        - 'waiting'   : on attend le premier délimiteur (===HTML===)
+        - 'html'      : on est dans la section HTML
+        - 'css'       : on est dans la section CSS
+        - 'config'    : on est dans la section CONFIG
+        - 'sections'  : on est dans la section SECTIONS
+        - 'done'      : on a reçu ===END===
+    """
+    
+    def __init__(
+        self,
+        on_section_start: Optional[Callable[[str], None]] = None,
+        on_chunk: Optional[Callable[[str, str], None]] = None
+    ):
+        """
+        Args:
+            on_section_start: callback(section_name) appelé quand une nouvelle section commence
+            on_chunk: callback(section_name, chunk_text) appelé pour chaque morceau de contenu
+        """
+        self.on_section_start = on_section_start
+        self.on_chunk = on_chunk
+        
+        self.state = 'waiting'
+        self.buffer = ""  # buffer temporaire pour la détection des délimiteurs
+        self.captured = {
+            'html': '',
+            'css': '',
+            'config': '',
+            'sections': '',
+        }
+    
+    def feed(self, chunk: str) -> None:
+        """Reçoit un nouveau morceau de texte brut."""
+        if not chunk:
+            return
+        
+        self.buffer += chunk
+        
+        # Boucle tant qu'on peut détecter quelque chose dans le buffer
+        while True:
+            # Chercher le prochain délimiteur dans le buffer
+            next_delim = None
+            next_delim_pos = -1
+            next_section_name = None
+            
+            for delim in ALL_DELIMITERS:
+                pos = self.buffer.find(delim)
+                if pos != -1 and (next_delim_pos == -1 or pos < next_delim_pos):
+                    next_delim = delim
+                    next_delim_pos = pos
+                    next_section_name = self._delim_to_section(delim)
+            
+            if next_delim is None:
+                # Aucun délimiteur trouvé.
+                # On peut émettre le contenu du buffer SAUF les derniers caractères
+                # qui pourraient être le début d'un délimiteur.
+                if self.state in ('html', 'css', 'config', 'sections'):
+                    safe_len = max(0, len(self.buffer) - 12)  # 12 = len("===SECTIONS===") - 1
+                    if safe_len > 0:
+                        safe_content = self.buffer[:safe_len]
+                        self.buffer = self.buffer[safe_len:]
+                        self._emit_content(safe_content)
+                break
+            
+            # Un délimiteur a été trouvé à la position next_delim_pos
+            # Tout ce qui est AVANT est du contenu pour la section courante
+            if next_delim_pos > 0:
+                before = self.buffer[:next_delim_pos]
+                if self.state in ('html', 'css', 'config', 'sections'):
+                    self._emit_content(before)
+            
+            # Consommer le délimiteur
+            self.buffer = self.buffer[next_delim_pos + len(next_delim):]
+            
+            # Transition d'état
+            if next_section_name == 'end':
+                self.state = 'done'
+                break
+            else:
+                self.state = next_section_name
+                if self.on_section_start:
+                    try:
+                        self.on_section_start(next_section_name)
+                    except Exception as e:
+                        logger.warning(f"[StreamingParser] Erreur on_section_start: {e}")
+    
+    def _emit_content(self, content: str) -> None:
+        """Émet un morceau de contenu pour la section courante."""
+        if not content:
+            return
+        
+        # Stocker dans captured
+        if self.state in self.captured:
+            self.captured[self.state] += content
+        
+        # Callback
+        if self.on_chunk and self.state in ('html', 'css', 'config', 'sections'):
+            try:
+                self.on_chunk(self.state, content)
+            except Exception as e:
+                logger.warning(f"[StreamingParser] Erreur on_chunk: {e}")
+    
+    def _delim_to_section(self, delim: str) -> str:
+        """Convertit un délimiteur en nom de section."""
+        mapping = {
+            DELIM_HTML: 'html',
+            DELIM_CSS: 'css',
+            DELIM_CONFIG: 'config',
+            DELIM_SECTIONS: 'sections',
+            DELIM_END: 'end',
+        }
+        return mapping.get(delim, 'unknown')
+    
+    def finalize(self) -> Dict[str, str]:
+        """Finalise le parsing et retourne toutes les sections capturées."""
+        # Émettre le reste du buffer s'il y en a
+        if self.buffer and self.state in ('html', 'css', 'config', 'sections'):
+            self._emit_content(self.buffer)
+            self.buffer = ""
+        
+        return dict(self.captured)
+    
+    def get_captured(self) -> Dict[str, str]:
+        """Retourne l'état actuel des sections capturées."""
+        return dict(self.captured)
+
+
 class ChatEngine:
     """
     Moteur de chat utilisant l'API OpenRouter avec la clé DEEPSEEK_API_KEY.
@@ -212,7 +457,8 @@ class ChatEngine:
         self.system_prompt = MINDUS_FORGE_SYSTEM_PROMPT
         self.extract_structure_prompt = EXTRACT_STRUCTURE_PROMPT
         self.ai_job_site_system_prompt = AI_JOB_SITE_SYSTEM_PROMPT
-        self.http_client = httpx.Client(timeout=120.0)
+        self.ai_job_site_streaming_system_prompt = AI_JOB_SITE_STREAMING_SYSTEM_PROMPT
+        self.http_client = httpx.Client(timeout=180.0)
         
         if self.api_key:
             logger.info("ChatEngine initialisé avec clé API OpenRouter")
@@ -320,6 +566,194 @@ class ChatEngine:
                     return ""
         
         return ""
+    
+    # ============================================================
+    # 🆕 NOUVELLE MÉTHODE : APPEL API EN STREAMING AVEC CALLBACK
+    # ============================================================
+    
+    def _call_api_streaming(
+        self,
+        messages: List[Dict[str, str]],
+        on_chunk: Callable[[str], None],
+        max_retries: int = 2,
+        temperature: float = 0.7,
+        max_tokens: int = 16000,
+        use_system_prompt: bool = False,
+        timeout: float = 180.0
+    ) -> Dict[str, Any]:
+        """
+        Appelle l'API OpenRouter en mode streaming.
+        
+        À chaque token reçu, la fonction `on_chunk(chunk_text)` est appelée.
+        La méthode bloque jusqu'à la fin de la génération ou une erreur.
+        
+        Args:
+            messages: Liste des messages
+            on_chunk: callback appelé pour chaque chunk de texte reçu
+            max_retries: Nombre de tentatives en cas d'erreur réseau
+            temperature: Température de génération
+            max_tokens: Nombre maximum de tokens
+            use_system_prompt: Si True, ajoute le prompt système Mindus Forge
+            timeout: Timeout total en secondes
+        
+        Returns:
+            {
+                'success': bool,
+                'full_text': str (texte complet accumulé),
+                'error': str (si échec),
+                'chunks_count': int,
+            }
+        """
+        if not self.api_key:
+            return {
+                'success': False,
+                'full_text': '',
+                'error': 'Aucune clé API configurée',
+                'chunks_count': 0,
+            }
+        
+        # Construction des messages
+        full_messages = []
+        if use_system_prompt and self.system_prompt and len(self.system_prompt.strip()) > 10:
+            full_messages.append({"role": "system", "content": self.system_prompt})
+        full_messages.extend(messages)
+        
+        payload = {
+            "model": self.model_name,
+            "messages": full_messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "top_p": 0.95,
+            "stream": True,
+        }
+        
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}",
+        }
+        
+        full_text = ""
+        chunks_count = 0
+        
+        for attempt in range(max_retries):
+            full_text = ""
+            chunks_count = 0
+            
+            try:
+                logger.info(f"[Streaming] Appel API OpenRouter (attempt {attempt + 1}/{max_retries})")
+                
+                with self.http_client.stream(
+                    "POST",
+                    f"{self.base_url}/chat/completions",
+                    json=payload,
+                    headers=headers,
+                    timeout=timeout,
+                ) as response:
+                    if response.status_code != 200:
+                        error_body = ""
+                        try:
+                            error_body = response.read().decode('utf-8')[:300]
+                        except Exception:
+                            pass
+                        
+                        logger.error(f"[Streaming] Erreur API: {response.status_code} - {error_body}")
+                        
+                        # Rate limit → retry
+                        if response.status_code == 429 and attempt < max_retries - 1:
+                            wait_time = (attempt + 1) * 3
+                            logger.info(f"[Streaming] Rate limit, attente {wait_time}s...")
+                            time.sleep(wait_time)
+                            continue
+                        
+                        return {
+                            'success': False,
+                            'full_text': full_text,
+                            'error': f'API error {response.status_code}: {error_body}',
+                            'chunks_count': chunks_count,
+                        }
+                    
+                    # Lire les lignes SSE
+                    for line in response.iter_lines():
+                        if not line:
+                            continue
+                        
+                        # Décoder si bytes
+                        if isinstance(line, bytes):
+                            line = line.decode('utf-8', errors='ignore')
+                        
+                        # Format SSE : "data: {...}" ou "data: [DONE]"
+                        if not line.startswith("data: "):
+                            continue
+                        
+                        data_str = line[6:].strip()
+                        
+                        if data_str == "[DONE]":
+                            logger.info(f"[Streaming] Fin du stream (chunks reçus: {chunks_count})")
+                            break
+                        
+                        try:
+                            chunk_data = json.loads(data_str)
+                        except json.JSONDecodeError:
+                            continue
+                        
+                        choices = chunk_data.get("choices", [])
+                        if not choices:
+                            continue
+                        
+                        delta = choices[0].get("delta", {})
+                        content = delta.get("content", "")
+                        
+                        if content:
+                            full_text += content
+                            chunks_count += 1
+                            
+                            try:
+                                on_chunk(content)
+                            except Exception as cb_err:
+                                logger.warning(f"[Streaming] Erreur callback on_chunk: {cb_err}")
+                
+                # Succès
+                logger.info(f"[Streaming] Terminé: {len(full_text)} chars, {chunks_count} chunks")
+                return {
+                    'success': True,
+                    'full_text': full_text,
+                    'error': None,
+                    'chunks_count': chunks_count,
+                }
+            
+            except httpx.TimeoutException:
+                logger.error(f"[Streaming] Timeout (attempt {attempt + 1})")
+                if attempt < max_retries - 1:
+                    time.sleep(2)
+                    continue
+                return {
+                    'success': False,
+                    'full_text': full_text,
+                    'error': 'Timeout pendant la génération',
+                    'chunks_count': chunks_count,
+                }
+            
+            except Exception as e:
+                error_msg = str(e)
+                logger.error(f"[Streaming] Exception (attempt {attempt + 1}): {error_msg}")
+                
+                if attempt < max_retries - 1 and ("rate" in error_msg.lower() or "429" in error_msg):
+                    time.sleep((attempt + 1) * 3)
+                    continue
+                
+                return {
+                    'success': False,
+                    'full_text': full_text,
+                    'error': error_msg,
+                    'chunks_count': chunks_count,
+                }
+        
+        return {
+            'success': False,
+            'full_text': full_text,
+            'error': 'Échec après tous les retries',
+            'chunks_count': chunks_count,
+        }
     
     def _build_messages(
         self,
@@ -1008,7 +1442,7 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
             yield f"Erreur: {str(e)}"
     
     # ============================================================
-    # PHASE 4 : MÉTHODE POUR L'AI SITE GENERATOR
+    # PHASE 4 : MÉTHODE POUR L'AI SITE GENERATOR (LEGACY JSON)
     # ============================================================
     
     def generate_job_site(
@@ -1021,37 +1455,10 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
         optional_sections: Optional[List[str]] = None
     ) -> Dict[str, Any]:
         """
-        Génère un mini-site web complet pour une offre d'emploi.
+        Génère un mini-site web complet pour une offre d'emploi (mode JSON legacy).
         
-        Cette méthode utilise le prompt système AI_JOB_SITE_SYSTEM_PROMPT qui impose :
-        - Un format JSON strict avec 4 clés : html, css, config, sections_included
-        - Les 4 sections obligatoires : hero, description, apply, footer
-        - Un HTML responsive et complet
-        
-        Args:
-            user_prompt: Le prompt en langage naturel du recruteur
-                        (ex: "Je veux un site sombre et moderne pour un dev senior React")
-            job_data: Dictionnaire contenant toutes les données du job :
-                - title, company_name, location, description
-                - work_model, job_type, salary_min, salary_max, salary_currency, salary_visible
-                - company_tagline, company_website, about_company
-                - responsibilities, requirements, benefits
-                - require_cv, require_cover_letter, custom_questions
-            generation_level: Niveau de génération ('fast', 'pro', 'advanced')
-            brand_color: Couleur primaire de la marque (hex)
-            brand_secondary_color: Couleur secondaire (hex)
-            optional_sections: Liste des sections optionnelles souhaitées
-                             (ex: ['about', 'team', 'culture', 'faq', 'video'])
-        
-        Returns:
-            Dictionnaire avec :
-            - success: bool
-            - html: str (HTML généré)
-            - css: str (CSS généré)
-            - config: dict (métadonnées : couleurs, fonts, layout, sections)
-            - sections_included: list (sections détectées)
-            - tokens_consumed: int (estimation)
-            - error: str (si échec)
+        ⚠️ Cette méthode est conservée pour compatibilité. Pour le streaming,
+        utiliser generate_job_site_streaming().
         """
         if not self.api_key:
             return {
@@ -1064,137 +1471,32 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
             }
         
         try:
-            logger.info(f"Génération AI Site (niveau: {generation_level})")
-            logger.info(f"   Prompt: {user_prompt[:100]}...")
-            logger.info(f"   Job title: {job_data.get('title', 'N/A')}")
-            logger.info(f"   Company: {job_data.get('company_name', 'N/A')}")
+            logger.info(f"Génération AI Site (legacy JSON, niveau: {generation_level})")
             
-            # ============================================================
-            # CONSTRUCTION DU CONTEXTE POUR L'IA
-            # ============================================================
-            context_parts = []
+            # Construire le contexte via une méthode helper partagée
+            full_context = self._build_job_site_context(
+                user_prompt=user_prompt,
+                job_data=job_data,
+                brand_color=brand_color,
+                brand_secondary_color=brand_secondary_color,
+                optional_sections=optional_sections,
+            )
             
-            # Identité du job
-            context_parts.append("## DONNÉES DE L'OFFRE D'EMPLOI")
-            context_parts.append(f"- Titre du poste : {job_data.get('title', 'Non spécifié')}")
-            context_parts.append(f"- Nom de l'entreprise : {job_data.get('company_name', 'Non spécifié')}")
-            
-            if job_data.get('company_tagline'):
-                context_parts.append(f"- Tagline entreprise : {job_data.get('company_tagline')}")
-            if job_data.get('company_website'):
-                context_parts.append(f"- Site web entreprise : {job_data.get('company_website')}")
-            if job_data.get('company_industry'):
-                context_parts.append(f"- Secteur : {job_data.get('company_industry')}")
-            
-            context_parts.append(f"- Localisation : {job_data.get('location', 'Non spécifié')}")
-            context_parts.append(f"- Modèle de travail : {job_data.get('work_model', 'Non spécifié')}")
-            context_parts.append(f"- Type de contrat : {job_data.get('job_type', 'Non spécifié')}")
-            
-            # Salaire (seulement si visible)
-            if job_data.get('salary_visible', True):
-                salary_min = job_data.get('salary_min')
-                salary_max = job_data.get('salary_max')
-                salary_currency = job_data.get('salary_currency', 'USD')
-                if salary_min and salary_max:
-                    context_parts.append(f"- Salaire : {salary_min} - {salary_max} {salary_currency}")
-                elif salary_min:
-                    context_parts.append(f"- Salaire : à partir de {salary_min} {salary_currency}")
-                elif salary_max:
-                    context_parts.append(f"- Salaire : jusqu'à {salary_max} {salary_currency}")
-            
-            # Description
-            if job_data.get('description'):
-                context_parts.append(f"\n## DESCRIPTION DU POSTE")
-                context_parts.append(job_data.get('description', '')[:3000])
-            
-            # About company
-            if job_data.get('about_company'):
-                context_parts.append(f"\n## À PROPOS DE L'ENTREPRISE")
-                context_parts.append(job_data.get('about_company', '')[:2000])
-            
-            # Responsabilités
-            responsibilities = job_data.get('responsibilities', [])
-            if responsibilities and isinstance(responsibilities, list):
-                context_parts.append(f"\n## RESPONSABILITÉS")
-                for r in responsibilities[:10]:
-                    context_parts.append(f"- {r}")
-            
-            # Prérequis
-            requirements = job_data.get('requirements', [])
-            if requirements and isinstance(requirements, list):
-                context_parts.append(f"\n## PRÉREQUIS")
-                for r in requirements[:10]:
-                    context_parts.append(f"- {r}")
-            
-            # Bénéfices
-            benefits = job_data.get('benefits', [])
-            if benefits and isinstance(benefits, list):
-                context_parts.append(f"\n## BÉNÉFICES")
-                for b in benefits[:10]:
-                    context_parts.append(f"- {b}")
-            
-            # Formulaire de candidature
-            context_parts.append(f"\n## CHAMPS DU FORMULAIRE DE CANDIDATURE")
-            context_parts.append(f"- Nom + Email : TOUJOURS inclus (auto-remplis)")
-            context_parts.append(f"- CV : {'REQUIS' if job_data.get('require_cv') else 'optionnel'}")
-            context_parts.append(f"- Lettre de motivation : {'REQUISE' if job_data.get('require_cover_letter') else 'optionnelle'}")
-            context_parts.append(f"- Portfolio : {'REQUIS' if job_data.get('require_portfolio') else 'optionnel'}")
-            context_parts.append(f"- LinkedIn : {'REQUIS' if job_data.get('require_linkedin') else 'optionnel'}")
-            context_parts.append(f"- GitHub : {'REQUIS' if job_data.get('require_github') else 'optionnel'}")
-            
-            # Questions custom
-            custom_questions = job_data.get('custom_questions', [])
-            if custom_questions and isinstance(custom_questions, list):
-                context_parts.append(f"\n## QUESTIONS PERSONNALISÉES À INCLURE")
-                for q in custom_questions[:5]:
-                    if isinstance(q, dict):
-                        context_parts.append(f"- {q.get('question', 'N/A')} (type: {q.get('type', 'text')}, requis: {q.get('required', False)})")
-            
-            # Couleurs de marque
-            context_parts.append(f"\n## COULEURS DE MARQUE")
-            context_parts.append(f"- Couleur primaire : {brand_color}")
-            context_parts.append(f"- Couleur secondaire : {brand_secondary_color}")
-            
-            # Sections optionnelles
-            if optional_sections and len(optional_sections) > 0:
-                context_parts.append(f"\n## SECTIONS OPTIONNELLES SOUHAITÉES")
-                for s in optional_sections:
-                    context_parts.append(f"- {s}")
-            
-            # Prompt utilisateur
-            context_parts.append(f"\n## STYLE DEMANDÉ PAR LE RECRUTEUR")
-            context_parts.append(user_prompt)
-            
-            # Assembler le contexte complet
-            full_context = "\n".join(context_parts)
-            
-            # ============================================================
-            # CONSTRUCTION DES MESSAGES POUR L'API
-            # ============================================================
             messages = [
                 {"role": "system", "content": self.ai_job_site_system_prompt},
                 {"role": "user", "content": full_context}
             ]
             
-            # ============================================================
-            # TEMPÉRATURE SELON LE NIVEAU
-            # ============================================================
             temperature = 0.5 if generation_level == 'fast' else (0.7 if generation_level == 'pro' else 0.9)
             
-            logger.info(f"Appel API pour AI Site (temperature: {temperature})")
-            
-            # ============================================================
-            # APPEL API AVEC MAX TOKENS ÉLEVÉS (HTML + CSS = long)
-            # ============================================================
             response_text = self._call_api(
                 messages=messages,
                 temperature=temperature,
-                max_tokens=16000,  # Plus élevé car HTML+CSS est long
-                use_system_prompt=False  # On utilise le prompt AI_JOB_SITE spécifique
+                max_tokens=16000,
+                use_system_prompt=False
             )
             
             if not response_text:
-                logger.error("Aucune réponse de l'API pour la génération AI Site")
                 return {
                     'success': False,
                     'error': 'Aucune réponse de l\'API',
@@ -1204,15 +1506,9 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
                     'sections_included': [],
                 }
             
-            # ============================================================
-            # PARSING DE LA RÉPONSE JSON
-            # ============================================================
-            logger.info(f"Réponse reçue ({len(response_text)} caractères), parsing JSON...")
-            
-            # Nettoyer les éventuels backticks markdown
+            # Parser le JSON
             cleaned_response = response_text.strip()
             
-            # Retirer les ```json ... ``` si présents
             if cleaned_response.startswith('```json'):
                 cleaned_response = cleaned_response[7:]
             elif cleaned_response.startswith('```'):
@@ -1223,13 +1519,10 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
             
             cleaned_response = cleaned_response.strip()
             
-            # Trouver le premier { et le dernier }
             start = cleaned_response.find('{')
             end = cleaned_response.rfind('}')
             
             if start == -1 or end == -1 or end <= start:
-                logger.error("Aucun objet JSON trouvé dans la réponse")
-                logger.error(f"Réponse (début): {cleaned_response[:500]}")
                 return {
                     'success': False,
                     'error': 'Format JSON invalide dans la réponse',
@@ -1237,7 +1530,6 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
                     'css': '',
                     'config': {},
                     'sections_included': [],
-                    'raw_response': response_text[:500],
                 }
             
             json_str = cleaned_response[start:end + 1]
@@ -1245,8 +1537,6 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
             try:
                 data = json.loads(json_str)
             except json.JSONDecodeError as je:
-                logger.error(f"Erreur parsing JSON: {je}")
-                logger.error(f"JSON (début): {json_str[:500]}")
                 return {
                     'success': False,
                     'error': f'Erreur parsing JSON: {str(je)}',
@@ -1254,19 +1544,14 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
                     'css': '',
                     'config': {},
                     'sections_included': [],
-                    'raw_response': response_text[:500],
                 }
             
-            # ============================================================
-            # VALIDATION DES CLÉS
-            # ============================================================
             html = data.get('html', '')
             css = data.get('css', '')
             config = data.get('config', {})
             sections_included = data.get('sections_included', [])
             
             if not html:
-                logger.error("HTML manquant dans la réponse JSON")
                 return {
                     'success': False,
                     'error': 'HTML manquant dans la réponse',
@@ -1276,9 +1561,7 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
                     'sections_included': sections_included,
                 }
             
-            # ============================================================
-            # VALIDATION DES 4 SECTIONS OBLIGATOIRES
-            # ============================================================
+            # Validation des sections
             required_sections = ['hero', 'description', 'apply', 'footer']
             detected_sections = []
             missing_sections = []
@@ -1289,20 +1572,7 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
                 else:
                     missing_sections.append(section)
             
-            if missing_sections:
-                logger.warning(f"Sections obligatoires manquantes: {missing_sections}")
-                # On log mais on ne bloque pas (le backend fera un fallback)
-            else:
-                logger.info(f"Toutes les sections obligatoires sont présentes: {detected_sections}")
-            
-            # Estimation des tokens consommés
             tokens_consumed = int(len(response_text) / 4)
-            
-            logger.info(f"AI Site généré avec succès:")
-            logger.info(f"   HTML: {len(html)} caractères")
-            logger.info(f"   CSS: {len(css)} caractères")
-            logger.info(f"   Sections: {sections_included}")
-            logger.info(f"   Tokens estimés: {tokens_consumed}")
             
             return {
                 'success': True,
@@ -1329,23 +1599,338 @@ Analyse ce dépôt: type de projet, stack technique, architecture, fonctionnalit
                 'sections_included': [],
             }
     
+    # ============================================================
+    # 🆕 PHASE 4-STREAMING : GÉNÉRATION EN TEMPS RÉEL
+    # ============================================================
+    
+    def generate_job_site_streaming(
+        self,
+        user_prompt: str,
+        job_data: Dict[str, Any],
+        generation_level: str = 'fast',
+        brand_color: str = '#0a66c2',
+        brand_secondary_color: str = '#f3f4f6',
+        optional_sections: Optional[List[str]] = None,
+        on_section_start: Optional[Callable[[str], None]] = None,
+        on_chunk: Optional[Callable[[str, str], None]] = None,
+    ) -> Dict[str, Any]:
+        """
+        🆕 Génère un mini-site web COMPLET en STREAMING.
+        
+        Cette méthode est la version streaming de generate_job_site().
+        Elle utilise le format à DÉLIMITEURS (===HTML===, ===CSS===, etc.)
+        pour permettre le parsing incrémental et l'affichage en temps réel.
+        
+        Args:
+            user_prompt: Le prompt en langage naturel du recruteur
+            job_data: Dictionnaire contenant toutes les données du job
+            generation_level: Niveau de génération ('fast', 'pro', 'advanced')
+            brand_color: Couleur primaire (hex)
+            brand_secondary_color: Couleur secondaire (hex)
+            optional_sections: Liste des sections optionnelles souhaitées
+            on_section_start: callback(section_name) appelé quand une section commence
+                              (utile pour les events SSE)
+            on_chunk: callback(section_name, chunk_text) appelé pour chaque morceau
+                     (utile pour push le contenu vers le frontend)
+        
+        Returns:
+            {
+                'success': bool,
+                'html': str,
+                'css': str,
+                'config': dict,
+                'sections_included': list,
+                'detected_sections': list,
+                'missing_sections': list,
+                'tokens_consumed': int,
+                'raw_response_length': int,
+                'error': str (si échec),
+                'chunks_count': int,
+            }
+        """
+        if not self.api_key:
+            return {
+                'success': False,
+                'error': 'Aucune clé API configurée',
+                'html': '',
+                'css': '',
+                'config': {},
+                'sections_included': [],
+                'chunks_count': 0,
+            }
+        
+        try:
+            logger.info(f"🎨 [Streaming] Génération AI Site (niveau: {generation_level})")
+            logger.info(f"   Prompt: {user_prompt[:100]}...")
+            logger.info(f"   Job title: {job_data.get('title', 'N/A')}")
+            
+            # Construire le contexte
+            full_context = self._build_job_site_context(
+                user_prompt=user_prompt,
+                job_data=job_data,
+                brand_color=brand_color,
+                brand_secondary_color=brand_secondary_color,
+                optional_sections=optional_sections,
+            )
+            
+            messages = [
+                {"role": "system", "content": self.ai_job_site_streaming_system_prompt},
+                {"role": "user", "content": full_context}
+            ]
+            
+            temperature = 0.5 if generation_level == 'fast' else (0.7 if generation_level == 'pro' else 0.9)
+            
+            # Créer le parseur incrémental
+            parser = _StreamingDelimiterParser(
+                on_section_start=on_section_start,
+                on_chunk=on_chunk,
+            )
+            
+            # Callback interne qui alimente le parser
+            def _feed_parser(chunk_text: str) -> None:
+                parser.feed(chunk_text)
+            
+            # Appel API en streaming
+            result = self._call_api_streaming(
+                messages=messages,
+                on_chunk=_feed_parser,
+                temperature=temperature,
+                max_tokens=16000,
+                use_system_prompt=False,
+                timeout=180.0,
+            )
+            
+            if not result.get('success'):
+                # Finaliser quand même pour récupérer ce qui a été parsé
+                captured = parser.finalize()
+                logger.error(f"[Streaming] Échec: {result.get('error')}")
+                return {
+                    'success': False,
+                    'error': result.get('error', 'Unknown error'),
+                    'html': captured.get('html', ''),
+                    'css': captured.get('css', ''),
+                    'config': {},
+                    'sections_included': [],
+                    'chunks_count': result.get('chunks_count', 0),
+                }
+            
+            # Finaliser le parsing
+            captured = parser.finalize()
+            
+            html = captured.get('html', '').strip()
+            css = captured.get('css', '').strip()
+            config_str = captured.get('config', '').strip()
+            sections_str = captured.get('sections', '').strip()
+            
+            logger.info(f"[Streaming] Parser finalisé:")
+            logger.info(f"   HTML: {len(html)} chars")
+            logger.info(f"   CSS: {len(css)} chars")
+            logger.info(f"   CONFIG: {len(config_str)} chars")
+            logger.info(f"   SECTIONS: {len(sections_str)} chars")
+            
+            # Parser le CONFIG (JSON)
+            config = {}
+            if config_str:
+                try:
+                    config = json.loads(config_str)
+                except json.JSONDecodeError:
+                    # Essayer d'extraire entre { et }
+                    s = config_str.find('{')
+                    e = config_str.rfind('}')
+                    if s != -1 and e != -1:
+                        try:
+                            config = json.loads(config_str[s:e+1])
+                        except Exception:
+                            config = {}
+            
+            # Parser les SECTIONS
+            sections_included = []
+            if sections_str:
+                sections_included = [
+                    s.strip() for s in sections_str.split(',') if s.strip()
+                ]
+            
+            # Validation des sections obligatoires
+            required_sections = ['hero', 'description', 'apply', 'footer']
+            detected_sections = []
+            missing_sections = []
+            
+            for section in required_sections:
+                if f'data-mf-section="{section}"' in html:
+                    detected_sections.append(section)
+                else:
+                    missing_sections.append(section)
+            
+            if not html:
+                return {
+                    'success': False,
+                    'error': 'HTML vide dans la réponse',
+                    'html': '',
+                    'css': css,
+                    'config': config,
+                    'sections_included': sections_included,
+                    'chunks_count': result.get('chunks_count', 0),
+                }
+            
+            tokens_consumed = int(result.get('full_text', '').__len__() / 4)
+            
+            logger.info(f"✅ [Streaming] Génération terminée avec succès")
+            logger.info(f"   HTML: {len(html)} chars")
+            logger.info(f"   CSS: {len(css)} chars")
+            logger.info(f"   Sections détectées: {detected_sections}")
+            logger.info(f"   Sections manquantes: {missing_sections}")
+            logger.info(f"   Tokens estimés: {tokens_consumed}")
+            
+            return {
+                'success': True,
+                'html': html,
+                'css': css,
+                'config': config,
+                'sections_included': sections_included,
+                'detected_sections': detected_sections,
+                'missing_sections': missing_sections,
+                'tokens_consumed': tokens_consumed,
+                'raw_response_length': len(result.get('full_text', '')),
+                'chunks_count': result.get('chunks_count', 0),
+            }
+        
+        except Exception as e:
+            logger.error(f"❌ Erreur generate_job_site_streaming: {e}")
+            import traceback
+            traceback.print_exc()
+            return {
+                'success': False,
+                'error': str(e),
+                'html': '',
+                'css': '',
+                'config': {},
+                'sections_included': [],
+                'chunks_count': 0,
+            }
+    
+    # ============================================================
+    # 🆕 HELPER PARTAGÉ : CONSTRUCTION DU CONTEXTE JOB SITE
+    # ============================================================
+    # Utilisé par generate_job_site() et generate_job_site_streaming()
+    # pour éviter la duplication de code.
+    # ============================================================
+    
+    def _build_job_site_context(
+        self,
+        user_prompt: str,
+        job_data: Dict[str, Any],
+        brand_color: str = '#0a66c2',
+        brand_secondary_color: str = '#f3f4f6',
+        optional_sections: Optional[List[str]] = None,
+    ) -> str:
+        """
+        Construit le contexte complet à envoyer à l'IA pour la génération
+        d'un mini-site de job. Factorisé pour être partagé entre la version
+        streaming et non-streaming.
+        """
+        context_parts = []
+        
+        # Identité du job
+        context_parts.append("## DONNÉES DE L'OFFRE D'EMPLOI")
+        context_parts.append(f"- Titre du poste : {job_data.get('title', 'Non spécifié')}")
+        context_parts.append(f"- Nom de l'entreprise : {job_data.get('company_name', 'Non spécifié')}")
+        
+        if job_data.get('company_tagline'):
+            context_parts.append(f"- Tagline entreprise : {job_data.get('company_tagline')}")
+        if job_data.get('company_website'):
+            context_parts.append(f"- Site web entreprise : {job_data.get('company_website')}")
+        if job_data.get('company_industry'):
+            context_parts.append(f"- Secteur : {job_data.get('company_industry')}")
+        
+        context_parts.append(f"- Localisation : {job_data.get('location', 'Non spécifié')}")
+        context_parts.append(f"- Modèle de travail : {job_data.get('work_model', 'Non spécifié')}")
+        context_parts.append(f"- Type de contrat : {job_data.get('job_type', 'Non spécifié')}")
+        
+        # Salaire
+        if job_data.get('salary_visible', True):
+            salary_min = job_data.get('salary_min')
+            salary_max = job_data.get('salary_max')
+            salary_currency = job_data.get('salary_currency', 'USD')
+            if salary_min and salary_max:
+                context_parts.append(f"- Salaire : {salary_min} - {salary_max} {salary_currency}")
+            elif salary_min:
+                context_parts.append(f"- Salaire : à partir de {salary_min} {salary_currency}")
+            elif salary_max:
+                context_parts.append(f"- Salaire : jusqu'à {salary_max} {salary_currency}")
+        
+        # Description
+        if job_data.get('description'):
+            context_parts.append(f"\n## DESCRIPTION DU POSTE")
+            context_parts.append(job_data.get('description', '')[:3000])
+        
+        # About
+        if job_data.get('about_company'):
+            context_parts.append(f"\n## À PROPOS DE L'ENTREPRISE")
+            context_parts.append(job_data.get('about_company', '')[:2000])
+        
+        # Responsabilités
+        responsibilities = job_data.get('responsibilities', [])
+        if responsibilities and isinstance(responsibilities, list):
+            context_parts.append(f"\n## RESPONSABILITÉS")
+            for r in responsibilities[:10]:
+                context_parts.append(f"- {r}")
+        
+        # Prérequis
+        requirements = job_data.get('requirements', [])
+        if requirements and isinstance(requirements, list):
+            context_parts.append(f"\n## PRÉREQUIS")
+            for r in requirements[:10]:
+                context_parts.append(f"- {r}")
+        
+        # Bénéfices
+        benefits = job_data.get('benefits', [])
+        if benefits and isinstance(benefits, list):
+            context_parts.append(f"\n## BÉNÉFICES")
+            for b in benefits[:10]:
+                context_parts.append(f"- {b}")
+        
+        # Formulaire
+        context_parts.append(f"\n## CHAMPS DU FORMULAIRE DE CANDIDATURE")
+        context_parts.append(f"- Nom + Email : TOUJOURS inclus (auto-remplis)")
+        context_parts.append(f"- CV : {'REQUIS' if job_data.get('require_cv') else 'optionnel'}")
+        context_parts.append(f"- Lettre de motivation : {'REQUISE' if job_data.get('require_cover_letter') else 'optionnelle'}")
+        context_parts.append(f"- Portfolio : {'REQUIS' if job_data.get('require_portfolio') else 'optionnel'}")
+        context_parts.append(f"- LinkedIn : {'REQUIS' if job_data.get('require_linkedin') else 'optionnel'}")
+        context_parts.append(f"- GitHub : {'REQUIS' if job_data.get('require_github') else 'optionnel'}")
+        
+        # Questions custom
+        custom_questions = job_data.get('custom_questions', [])
+        if custom_questions and isinstance(custom_questions, list):
+            context_parts.append(f"\n## QUESTIONS PERSONNALISÉES À INCLURE")
+            for q in custom_questions[:5]:
+                if isinstance(q, dict):
+                    context_parts.append(
+                        f"- {q.get('question', 'N/A')} "
+                        f"(type: {q.get('type', 'text')}, "
+                        f"requis: {q.get('required', False)})"
+                    )
+        
+        # Couleurs
+        context_parts.append(f"\n## COULEURS DE MARQUE")
+        context_parts.append(f"- Couleur primaire : {brand_color}")
+        context_parts.append(f"- Couleur secondaire : {brand_secondary_color}")
+        
+        # Sections optionnelles
+        if optional_sections and len(optional_sections) > 0:
+            context_parts.append(f"\n## SECTIONS OPTIONNELLES SOUHAITÉES")
+            for s in optional_sections:
+                context_parts.append(f"- {s}")
+        
+        # Prompt utilisateur
+        context_parts.append(f"\n## STYLE DEMANDÉ PAR LE RECRUTEUR")
+        context_parts.append(user_prompt)
+        
+        return "\n".join(context_parts)
+    
     def validate_job_site_html(self, html: str) -> Dict[str, Any]:
         """
         Valide le HTML généré pour un mini-site de job.
         Vérifie la présence des 4 sections obligatoires et détecte les éléments dangereux.
-        
-        Args:
-            html: Le HTML à valider
-        
-        Returns:
-            {
-                'valid': bool,
-                'missing_sections': list,
-                'detected_sections': list,
-                'warnings': list,
-                'has_script_tag': bool,
-                'has_inline_events': bool,
-            }
         """
         result = {
             'valid': True,
@@ -1406,4 +1991,15 @@ def format_conversation_for_ai(messages: List[Dict[str, Any]]) -> List[Dict[str,
     return formatted
 
 
-__all__ = ['ChatEngine', 'format_conversation_for_ai']
+__all__ = [
+    'ChatEngine',
+    'format_conversation_for_ai',
+    '_StreamingDelimiterParser',
+    'AI_JOB_SITE_STREAMING_SYSTEM_PROMPT',
+    'AI_JOB_SITE_SYSTEM_PROMPT',
+    'DELIM_HTML',
+    'DELIM_CSS',
+    'DELIM_CONFIG',
+    'DELIM_SECTIONS',
+    'DELIM_END',
+]
