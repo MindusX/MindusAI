@@ -161,6 +161,23 @@ app.config['DASHBOARD_URL'] = os.environ.get('DASHBOARD_URL', 'https://mindushub
 app.config['BASE_URL'] = os.environ.get('BASE_URL', 'https://mindushub.onrender.com')
 
 # ============================================================
+# 🆕 CONFIGURATION DU STREAMING (AI SITE GENERATOR)
+# ============================================================
+# Ces variables contrôlent le comportement du streaming SSE.
+# Elles peuvent être ajustées via variables d'environnement.
+# ============================================================
+app.config['AI_SITE_STREAM_ENABLED'] = os.environ.get('AI_SITE_STREAM_ENABLED', 'true').lower() == 'true'
+app.config['AI_SITE_CLEANUP_INTERVAL_MINUTES'] = int(os.environ.get('AI_SITE_CLEANUP_INTERVAL_MINUTES', '5'))
+app.config['AI_SITE_STALE_TIMEOUT_SECONDS'] = int(os.environ.get('AI_SITE_STALE_TIMEOUT_SECONDS', '240'))
+
+if app.config['AI_SITE_STREAM_ENABLED']:
+    logger.info("📡 AI Site Streaming: ✅ activé")
+    logger.info(f"   ⏱️ Intervalle de nettoyage: {app.config['AI_SITE_CLEANUP_INTERVAL_MINUTES']} min")
+    logger.info(f"   ⏱️ Timeout stale: {app.config['AI_SITE_STALE_TIMEOUT_SECONDS']}s")
+else:
+    logger.warning("📡 AI Site Streaming: ❌ désactivé (les routes SSE répondront 503)")
+
+# ============================================================
 # VÉRIFICATION DE LA CONFIGURATION OAuth
 # ============================================================
 required_vars = ['SECRET_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 
@@ -226,7 +243,8 @@ with app.app_context():
         # ============================================================
         # ⭐⭐⭐ APPEL À LA FONCTION run_migrations(db)
         # ⭐⭐⭐ Cette fonction gère TOUTES les migrations (Phase 1 incluses)
-        # ⭐⭐⭐ : admin_status, branding, AI Site, CV Analysis, presets, etc.
+        # ⭐⭐⭐ : admin_status, branding, AI Site, CV Analysis, presets,
+        # ⭐⭐⭐   colonnes de streaming, etc.
         # ============================================================
         logger.info("=" * 60)
         logger.info("🔄 APPEL DE LA FONCTION run_migrations() DEPUIS migrations.py")
@@ -445,6 +463,49 @@ with app.app_context():
                 else:
                     logger.warning(f"   ❌ Application Form Fields - Manquants: {missing_job_form}")
             
+            # ============================================================
+            # 🆕🆕🆕 VÉRIFICATION DES COLONNES DE STREAMING SUR JOB_SITE_TEMPLATES
+            # ============================================================
+            logger.info("-" * 60)
+            logger.info("🔍 VÉRIFICATION DES COLONNES STREAMING SUR JOB_SITE_TEMPLATES")
+            logger.info("-" * 60)
+            
+            if 'job_site_templates' in tables:
+                columns = [col['name'] for col in inspector.get_columns('job_site_templates')]
+                
+                streaming_fields = [
+                    'stream_buffer',
+                    'stream_progress',
+                    'chunk_count',
+                    'stream_started_at'
+                ]
+                missing_streaming = [f for f in streaming_fields if f not in columns]
+                
+                if not missing_streaming:
+                    logger.info(f"   ✅ Streaming Fields (4/4): OK")
+                    logger.info(f"      - stream_buffer       : buffer HTML/CSS partiel")
+                    logger.info(f"      - stream_progress     : progression 0-100")
+                    logger.info(f"      - chunk_count         : nombre de chunks reçus")
+                    logger.info(f"      - stream_started_at   : timestamp de début")
+                else:
+                    logger.warning(f"   ❌ Streaming Fields - Manquants: {missing_streaming}")
+                    logger.warning(f"      ⚠️ Les routes SSE ne fonctionneront pas correctement.")
+                    logger.warning(f"      ⚠️ Exécutez run_migrations() pour les ajouter.")
+                
+                # Compter les générations en cours
+                try:
+                    generating_count = db.session.execute(
+                        text("SELECT COUNT(*) FROM job_site_templates WHERE generation_status = 'generating'")
+                    ).scalar()
+                    if generating_count > 0:
+                        logger.info(f"   📊 {generating_count} génération(s) en cours au démarrage")
+                    else:
+                        logger.info(f"   📊 0 génération en cours")
+                except Exception as count_err:
+                    logger.warning(f"   ⚠️ Impossible de compter les générations en cours: {count_err}")
+            else:
+                logger.warning("   ⚠️ Table job_site_templates non trouvée")
+            
             logger.info("=" * 60)
             logger.info("✅ VÉRIFICATION AI SITE + CV ANALYSIS TERMINÉE")
             logger.info("=" * 60)
@@ -453,6 +514,41 @@ with app.app_context():
             logger.warning(f"⚠️ Erreur vérification tables AI Site: {e}")
             import traceback
             traceback.print_exc()
+        
+        # ============================================================
+        # 🆕🆕🆕 NETTOYAGE DES GÉNÉRATIONS STALE AU DÉMARRAGE
+        # ============================================================
+        # Si l'app a crashé ou a été redémarrée pendant une génération,
+        # les templates sont restés bloqués en 'generating'. On les marque
+        # comme 'failed' pour qu'ils ne bloquent pas l'UI.
+        # ============================================================
+        if app.config['AI_SITE_STREAM_ENABLED']:
+            logger.info("=" * 60)
+            logger.info("🧹 NETTOYAGE DES GÉNÉRATIONS STALE AU DÉMARRAGE")
+            logger.info("=" * 60)
+            
+            try:
+                from job_handlers import cleanup_stale_generations
+                
+                # Timeout = config (par défaut 240s)
+                timeout_s = app.config['AI_SITE_STALE_TIMEOUT_SECONDS']
+                
+                # Au démarrage, on est plus agressif : on marque TOUTE génération en cours comme failed
+                # (car si on redémarre, c'est qu'elles sont mortes)
+                cleaned = cleanup_stale_generations(timeout_seconds=0)
+                
+                if cleaned > 0:
+                    logger.info(f"🧹 {cleaned} génération(s) stale nettoyée(s) au démarrage")
+                    logger.info(f"   Ces templates ont été marqués comme 'failed'")
+                else:
+                    logger.info("✅ Aucune génération stale à nettoyer")
+                
+            except Exception as cleanup_err:
+                logger.warning(f"⚠️ Erreur nettoyage générations stale: {cleanup_err}")
+                import traceback
+                traceback.print_exc()
+            
+            logger.info("=" * 60)
         
         # ============================================================
         # CHARGEMENT AUTOMATIQUE DES DÉPÔTS OFFICIELS AU DÉMARRAGE
@@ -552,6 +648,69 @@ def start_call_cleanup():
 
 
 # ============================================================
+# 🆕🆕🆕 THREAD DE NETTOYAGE DES GÉNÉRATIONS STALE (AI SITE STREAMING)
+# ============================================================
+def start_ai_site_cleanup():
+    """
+    🆕 Démarre un thread de nettoyage périodique des générations AI Site bloquées.
+    
+    Toutes les X minutes (configurable via AI_SITE_CLEANUP_INTERVAL_MINUTES),
+    ce thread :
+    1. Cherche les templates en 'generating' depuis > AI_SITE_STALE_TIMEOUT_SECONDS
+    2. Les marque comme 'failed' avec un message d'erreur
+    3. Log le résultat
+    
+    Utilise un contexte d'application dédié pour éviter les conflits avec le thread principal.
+    """
+    import threading
+    import time
+    
+    interval_minutes = app.config.get('AI_SITE_CLEANUP_INTERVAL_MINUTES', 5)
+    timeout_seconds = app.config.get('AI_SITE_STALE_TIMEOUT_SECONDS', 240)
+    
+    def ai_site_cleanup_worker():
+        logger.info(
+            f"🧹 [AI_SITE_CLEANUP] Thread démarré "
+            f"(interval: {interval_minutes}min, timeout: {timeout_seconds}s)"
+        )
+        
+        # Premier cleanup après un délai de grâce (le temps que l'app soit stable)
+        time.sleep(60)
+        
+        while True:
+            try:
+                with app.app_context():
+                    from job_handlers import cleanup_stale_generations
+                    
+                    cleaned = cleanup_stale_generations(timeout_seconds=timeout_seconds)
+                    
+                    if cleaned > 0:
+                        logger.info(
+                            f"🧹 [AI_SITE_CLEANUP] {cleaned} génération(s) stale nettoyée(s) "
+                            f"(timeout: {timeout_seconds}s)"
+                        )
+                    else:
+                        logger.debug(
+                            f"🧹 [AI_SITE_CLEANUP] Aucune génération stale "
+                            f"(timeout: {timeout_seconds}s)"
+                        )
+            except Exception as e:
+                logger.error(f"❌ [AI_SITE_CLEANUP] Erreur: {e}")
+                import traceback
+                traceback.print_exc()
+            
+            # Attendre X minutes avant le prochain cleanup
+            time.sleep(interval_minutes * 60)
+    
+    thread = threading.Thread(target=ai_site_cleanup_worker, daemon=True)
+    thread.start()
+    logger.info(
+        f"🧹 Thread de nettoyage AI Site démarré "
+        f"(interval: {interval_minutes}min)"
+    )
+
+
+# ============================================================
 # ENREGISTREMENT DES BLUEPRINTS
 # ============================================================
 def register_blueprints():
@@ -636,6 +795,7 @@ def register_blueprints():
         logger.info("=" * 40)
         logger.info("💼✅ Blueprint Jobs ENREGISTRÉ AVEC SUCCÈS")
         logger.info("📍 Préfixe: /api/jobs")
+        logger.info("📡 Streaming SSE: /api/jobs/ai-site/stream/<id>")
         logger.info("=" * 40)
     except Exception as e:
         logger.error("=" * 40)
@@ -662,6 +822,12 @@ register_blueprints()
 
 # Démarrer le nettoyage des appels expirés
 start_call_cleanup()
+
+# 🆕 Démarrer le nettoyage périodique des générations AI Site stale
+if app.config['AI_SITE_STREAM_ENABLED']:
+    start_ai_site_cleanup()
+else:
+    logger.info("ℹ️ Nettoyage AI Site désactivé (streaming désactivé)")
 
 # Système de nommage (optionnel)
 try:
@@ -764,6 +930,21 @@ try:
 except Exception as e:
     logger.warning(f"⚠️ Erreur vérification champs job_offers: {e}")
 
+# ============================================================
+# 🆕🆕🆕 VÉRIFICATION DES COLONNES DE STREAMING
+# ============================================================
+try:
+    if 'job_site_templates' in db.metadata.tables:
+        tpl_columns = db.metadata.tables['job_site_templates'].columns
+        streaming_ready = all(f in tpl_columns for f in [
+            'stream_buffer', 'stream_progress', 'chunk_count', 'stream_started_at'
+        ])
+        logger.info(f"📊 Streaming Fields (JobSiteTemplate): {'✅ 4/4 champs' if streaming_ready else '❌ incomplet'}")
+    else:
+        logger.warning("⚠️ Table job_site_templates non trouvée dans metadata")
+except Exception as e:
+    logger.warning(f"⚠️ Erreur vérification streaming fields: {e}")
+
 logger.info("=" * 80)
 
 # ============================================================
@@ -780,6 +961,13 @@ with app.app_context():
                 text("SELECT COUNT(*) FROM job_site_presets")
             ).scalar()
             logger.info(f"📦 Presets officiels en DB: {preset_count}")
+        
+        # 🆕 Compter les générations en cours
+        if 'job_site_templates' in tables:
+            generating_count = db.session.execute(
+                text("SELECT COUNT(*) FROM job_site_templates WHERE generation_status = 'generating'")
+            ).scalar()
+            logger.info(f"🎨 Générations AI en cours: {generating_count}")
         
     except Exception as e:
         logger.warning(f"⚠️ Erreur vérification finale: {e}")
@@ -801,7 +989,7 @@ logger.info("   - Dashboard candidat avec suivi des candidatures")
 logger.info("   - Offres premium (admin)")
 logger.info("   - Analytics global (admin)")
 logger.info("")
-logger.info("🆕 AI JOB SITE GENERATOR (Phase 1 - Migration DB terminée)")
+logger.info("🆕 AI JOB SITE GENERATOR (Phase 4 - Streaming temps réel)")
 logger.info("   - Quotas AI Site: 5 champs sur subscriptions")
 logger.info("   - Quotas CV Analysis: 5 champs sur subscriptions")
 logger.info("   - Feature Flags: 3 champs sur subscriptions")
@@ -811,6 +999,13 @@ logger.info("   - Table job_site_presets: 5 presets officiels seedés")
 logger.info("   - Table job_application_files: upload CV + analyse IA")
 logger.info("   - JobOffer: 11 nouveaux champs (AI Site + Formulaire)")
 logger.info("   - JobApplication: 3 nouveaux champs (custom answers + AI score)")
+logger.info("")
+logger.info("📡 STREAMING SSE (temps réel):")
+logger.info("   - POST /api/jobs/<id>/ai-site/generate-stream   → lance + retourne immédiat")
+logger.info("   - GET  /api/jobs/ai-site/stream/<template_id>   → SSE progress")
+logger.info("   - GET  /api/jobs/ai-site/stream-state/<id>      → polling fallback")
+logger.info("   - POST /api/jobs/ai-site/cleanup-stale          → admin cleanup")
+logger.info("   - Nettoyage auto au démarrage + toutes les " + str(app.config.get('AI_SITE_CLEANUP_INTERVAL_MINUTES', 5)) + " min")
 logger.info("=" * 80)
 logger.info("🔍 LOGGING ACTIF EN MODE DEBUG")
 logger.info("   - Toutes les requêtes SQL sont affichées")
