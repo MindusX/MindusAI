@@ -16,13 +16,15 @@ Fonctionnalités:
 - Options de filtrage pour le frontend
 - 🆕🆕🆕 PHASE 4 : AI SITE GENERATOR (8 routes)
 - 🆕🆕🆕🆕 PHASE 5 : CV UPLOAD & ANALYSIS (4 routes)
+- 🆕🆕🆕🆕🆕 PHASE 4-STREAMING : Génération temps réel (SSE + polling)
 """
 
-from flask import Blueprint, request, jsonify, session, current_app, send_file, Response
+from flask import Blueprint, request, jsonify, session, current_app, send_file, Response, stream_with_context
 from datetime import datetime
 import logging
 import traceback
 import json
+import time
 from functools import wraps
 from io import BytesIO
 from werkzeug.utils import secure_filename
@@ -72,8 +74,12 @@ from job_handlers import (
     analyze_cv_with_ai,
     get_application_files,
     get_application_file_binary,
+    # 🆕🆕🆕🆕🆕 PHASE 4-STREAMING : Génération temps réel
+    generate_ai_site_streaming,
+    get_generation_stream_state,
+    cleanup_stale_generations,
 )
-from models import db, JobOffer, User, JobApplication, DirectMessage, DirectConversation
+from models import db, JobOffer, User, JobApplication, DirectMessage, DirectConversation, JobSiteTemplate
 from notification_handlers import create_direct_message_notification
 
 logger = logging.getLogger(__name__)
@@ -1260,8 +1266,8 @@ def test_jobs():
             'GET /api/jobs/<id>/full': 'Get full job data',
             'GET /api/jobs/<id>/preview': 'Preview job',
             # 🆕 PHASE 4 : AI SITE GENERATOR
-            'POST /api/jobs/<id>/ai-site/generate': 'Generate AI Site (consumes quota)',
-            'POST /api/jobs/<id>/ai-site/regenerate': 'Regenerate AI Site (consumes quota)',
+            'POST /api/jobs/<id>/ai-site/generate': 'Generate AI Site (BLOCKING, legacy)',
+            'POST /api/jobs/<id>/ai-site/regenerate': 'Regenerate AI Site (BLOCKING, legacy)',
             'POST /api/jobs/<id>/ai-site/apply-preset': 'Apply preset (FREE)',
             'GET /api/jobs/<id>/ai-site/status': 'Get AI Site status',
             'GET /api/jobs/<id>/ai-site/versions': 'Get AI Site versions history',
@@ -1272,7 +1278,12 @@ def test_jobs():
             'POST /api/jobs/applications/<id>/upload-files': 'Upload CV/portfolio files',
             'POST /api/jobs/applications/<id>/analyze-cv': 'Analyze CV with AI (consumes quota)',
             'GET /api/jobs/applications/<id>/files': 'List application files',
-            'GET /api/jobs/application-files/<id>': 'Serve application file (public)'
+            'GET /api/jobs/application-files/<id>': 'Serve application file (public)',
+            # 🆕🆕🆕 PHASE 4-STREAMING : Génération temps réel
+            'POST /api/jobs/<id>/ai-site/generate-stream': 'Start async AI Site generation (returns immediately)',
+            'GET /api/jobs/ai-site/stream/<template_id>': 'SSE stream for real-time generation progress',
+            'GET /api/jobs/ai-site/stream-state/<template_id>': 'Polling fallback for generation state',
+            'POST /api/jobs/ai-site/cleanup-stale': 'Clean up stale generations (admin)',
         }
     }), 200
 
@@ -1503,7 +1514,10 @@ def preview_job(job_id):
 @require_ai_site_quota
 def ai_site_generate(job_id):
     """
-    🆕🆕🆕 PHASE 4 : Génère un mini-site IA pour une offre d'emploi.
+    🆕🆕🆕 PHASE 4 : Génère un mini-site IA (VERSION SYNCHRONE - LEGACY).
+    
+    ⚠️ Cette route BLOQUE 10-40 secondes. Pour la version rapide, utiliser
+    POST /api/jobs/<id>/ai-site/generate-stream.
     
     CONSOMME 1 quota AI Site (sauf si échec).
     
@@ -1520,7 +1534,7 @@ def ai_site_generate(job_id):
         }
     """
     logger.info("🐾" * 40)
-    logger.info("🐾 [AI_SITE_GENERATE] 🎨 DÉBUT GÉNÉRATION MINI-SITE IA")
+    logger.info("🐾 [AI_SITE_GENERATE] 🎨 DÉBUT GÉNÉRATION MINI-SITE IA (SYNC)")
     logger.info("🐾" * 40)
     
     try:
@@ -1605,7 +1619,10 @@ def ai_site_generate(job_id):
 @require_ai_site_quota
 def ai_site_regenerate(job_id):
     """
-    🆕🆕🆕 PHASE 4 : Régénère le mini-site IA (nouvelle version).
+    🆕🆕🆕 PHASE 4 : Régénère le mini-site IA (VERSION SYNCHRONE - LEGACY).
+    
+    ⚠️ Cette route BLOQUE 10-40 secondes. Pour la version rapide, utiliser
+    POST /api/jobs/<id>/ai-site/generate-stream avec le prompt précédent.
     
     CONSOMME 1 quota AI Site (sauf si échec).
     Crée une nouvelle version avec parent_template_id.
@@ -1615,7 +1632,7 @@ def ai_site_regenerate(job_id):
         generation_level: str (optionnel)
     """
     logger.info("🐾" * 40)
-    logger.info("🐾 [AI_SITE_REGENERATE] 🔄 DÉBUT RÉGÉNÉRATION")
+    logger.info("🐾 [AI_SITE_REGENERATE] 🔄 DÉBUT RÉGÉNÉRATION (SYNC)")
     logger.info("🐾" * 40)
     
     try:
@@ -2294,3 +2311,538 @@ def serve_application_file(file_id):
         logger.error(f"🐾 [SERVE_APPLICATION_FILE] ❌ EXCEPTION: {str(e)}")
         traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕
+# PHASE 4-STREAMING : GÉNÉRATION TEMPS RÉEL (SSE + POLLING)
+# ============================================================
+# Ces routes permettent d'afficher la génération du mini-site IA
+# en temps réel dans l'interface, au lieu d'attendre 10-40 secondes.
+#
+# Flux :
+#   1. POST /api/jobs/<id>/ai-site/generate-stream   → retourne immédiatement
+#      { success, template_id, stream_url }
+#   2. GET  /api/jobs/ai-site/stream/<template_id>   → SSE (EventSource)
+#      pousse les chunks au fur et à mesure
+#   3. GET  /api/jobs/ai-site/stream-state/<template_id> → polling fallback
+#      si SSE non supporté par le navigateur/proxy
+# ============================================================
+
+
+@jobs_bp.route('/<int:job_id>/ai-site/generate-stream', methods=['POST'])
+@login_required
+@require_job_owner('job_id')
+@require_ai_site_quota
+def ai_site_generate_stream(job_id):
+    """
+    🆕🆕🆕🆕🆕 PHASE 4-STREAMING : Lance une génération de mini-site IA
+    en ARRIÈRE-PLAN et retourne IMMÉDIATEMENT.
+    
+    Contrairement à POST /ai-site/generate (bloquant 10-40s), cette route
+    retourne en ~100ms avec un template_id et une URL de stream SSE.
+    
+    Le frontend peut ensuite ouvrir une connexion EventSource sur
+    stream_url pour recevoir la progression en temps réel.
+    
+    CONSOMME 1 quota AI Site (sauf si échec au démarrage).
+    
+    Body:
+        user_prompt: str (obligatoire) — Description du style souhaité
+        generation_level: str (optionnel) — 'fast' | 'pro' | 'advanced'
+        optional_sections: list (optionnel) — ['about', 'team', 'faq', ...]
+    
+    Returns:
+        {
+            success: True,
+            template_id: int,
+            version: int,
+            status: 'generating',
+            stream_url: '/api/jobs/ai-site/stream/<template_id>',
+            poll_url: '/api/jobs/ai-site/stream-state/<template_id>',
+            quota_remaining: int,
+            job_id: int,
+            job_title: str,
+            message: str
+        }
+    """
+    logger.info("🐾" * 40)
+    logger.info("🐾 [AI_SITE_GENERATE_STREAM] 🚀 DÉBUT GÉNÉRATION ASYNC (STREAMING)")
+    logger.info("🐾" * 40)
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            logger.warning("🐾 [AI_SITE_GENERATE_STREAM] ❌ User not authenticated")
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        data = request.get_json() or {}
+        user_prompt = data.get('user_prompt', '').strip()
+        generation_level = data.get('generation_level', 'fast')
+        optional_sections = data.get('optional_sections', [])
+        
+        logger.info(f"🐾 [AI_SITE_GENERATE_STREAM] 👤 user_id: {user_id}")
+        logger.info(f"🐾 [AI_SITE_GENERATE_STREAM] 📋 job_id: {job_id}")
+        logger.info(f"🐾 [AI_SITE_GENERATE_STREAM] 🎯 niveau: {generation_level}")
+        logger.info(f"🐾 [AI_SITE_GENERATE_STREAM] 📝 prompt: {user_prompt[:150]}...")
+        logger.info(f"🐾 [AI_SITE_GENERATE_STREAM] 🧩 sections: {optional_sections}")
+        
+        # ============================================================
+        # VALIDATION DU PROMPT
+        # ============================================================
+        if not user_prompt or len(user_prompt) < 10:
+            logger.warning("🐾 [AI_SITE_GENERATE_STREAM] ❌ Prompt trop court")
+            return jsonify({
+                'success': False,
+                'error': 'user_prompt is required (minimum 10 characters)',
+                'code': 'INVALID_PROMPT'
+            }), 400
+        
+        # Valider le niveau
+        if generation_level not in ['fast', 'pro', 'advanced']:
+            logger.warning(f"🐾 [AI_SITE_GENERATE_STREAM] ⚠️ Niveau invalide, utilisation de 'fast'")
+            generation_level = 'fast'
+        
+        # Valider les sections optionnelles
+        if not isinstance(optional_sections, list):
+            optional_sections = []
+        
+        valid_optional_sections = ['about', 'team', 'culture', 'faq', 'video', 'gallery']
+        optional_sections = [s for s in optional_sections if s in valid_optional_sections]
+        
+        # ============================================================
+        # LANCER LA GÉNÉRATION EN ARRIÈRE-PLAN
+        # ============================================================
+        logger.info(f"🐾 [AI_SITE_GENERATE_STREAM] 🔄 Appel generate_ai_site_streaming()...")
+        
+        # Récupérer l'app Flask pour le thread
+        app_instance = current_app._get_current_object()
+        
+        result = generate_ai_site_streaming(
+            job_id=job_id,
+            user_id=user_id,
+            user_prompt=user_prompt,
+            generation_level=generation_level,
+            optional_sections=optional_sections if optional_sections else None,
+            app=app_instance
+        )
+        
+        # ============================================================
+        # TRAITEMENT DU RÉSULTAT
+        # ============================================================
+        if result.get('success'):
+            template_id = result.get('template_id')
+            
+            logger.info("🐾" * 40)
+            logger.info(f"🐾 [AI_SITE_GENERATE_STREAM] 🎉 GÉNÉRATION LANCÉE!")
+            logger.info(f"🐾 [AI_SITE_GENERATE_STREAM]    Template ID: {template_id}")
+            logger.info(f"🐾 [AI_SITE_GENERATE_STREAM]    Version: {result.get('version')}")
+            logger.info(f"🐾 [AI_SITE_GENERATE_STREAM]    Quota restant: {result.get('quota_remaining')}")
+            logger.info("🐾" * 40)
+            
+            # Enrichir le résultat avec les URLs de streaming
+            result['stream_url'] = f'/api/jobs/ai-site/stream/{template_id}'
+            result['poll_url'] = f'/api/jobs/ai-site/stream-state/{template_id}'
+            
+            return jsonify(result), 200
+        else:
+            error_msg = result.get('error', 'Failed to start generation')
+            code = result.get('code', 'GENERATION_START_FAILED')
+            logger.error(f"🐾 [AI_SITE_GENERATE_STREAM] ❌ ÉCHEC: {error_msg}")
+            
+            status_map = {
+                'INSUFFICIENT_AI_SITE_CREDITS': 402,
+            }
+            status_code = status_map.get(code, 400)
+            return jsonify(result), status_code
+    
+    except Exception as e:
+        logger.error("🐾" * 40)
+        logger.error(f"🐾 [AI_SITE_GENERATE_STREAM] ❌ EXCEPTION: {str(e)}")
+        logger.error("🐾" * 40)
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'type': type(e).__name__
+        }), 500
+
+
+@jobs_bp.route('/ai-site/stream/<int:template_id>', methods=['GET'])
+@login_required
+def ai_site_stream(template_id):
+    """
+    🆕🆕🆕🆕🆕 PHASE 4-STREAMING : Route SSE (Server-Sent Events) qui pousse
+    la progression de la génération en temps réel.
+    
+    Le frontend ouvre une connexion EventSource sur cette URL après avoir
+    appelé /ai-site/generate-stream.
+    
+    Format des events SSE :
+        data: {"status": "generating", "progress": 45, "chunk_count": 12, "stream_buffer": "..."}
+        
+        data: {"status": "generating", "progress": 70, ...}
+        
+        event: done
+        data: {"status": "completed", "template_id": 42, "version": 1}
+        
+        event: error
+        data: {"status": "failed", "error": "..."}
+    
+    La connexion se ferme automatiquement quand :
+        - Le statut est 'completed' (event 'done')
+        - Le statut est 'failed' (event 'error')
+        - Timeout après 180 secondes
+        - Le client se déconnecte (détection via GeneratorExit)
+    
+    Args:
+        template_id: ID du JobSiteTemplate (retourné par generate-stream)
+    
+    Returns:
+        Response avec mimetype 'text/event-stream'
+    """
+    logger.info(f"🐾 [AI_SITE_STREAM] 📡 Connexion SSE pour template_id: {template_id}")
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            logger.warning(f"🐾 [AI_SITE_STREAM] ❌ User not authenticated")
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        # ============================================================
+        # VÉRIFICATION DES DROITS
+        # ============================================================
+        template = JobSiteTemplate.query.get(template_id)
+        
+        if not template:
+            logger.warning(f"🐾 [AI_SITE_STREAM] ❌ Template {template_id} non trouvé")
+            return jsonify({
+                'success': False,
+                'error': 'Template not found',
+                'code': 'NOT_FOUND'
+            }), 404
+        
+        if template.user_id != user_id and not is_authorized_admin(user_id):
+            logger.warning(f"🐾 [AI_SITE_STREAM] ⛔ user {user_id} n'est pas propriétaire du template {template_id}")
+            return jsonify({
+                'success': False,
+                'error': 'Unauthorized',
+                'code': 'UNAUTHORIZED'
+            }), 403
+        
+        logger.info(
+            f"🐾 [AI_SITE_STREAM] ✅ Droits OK - "
+            f"status={template.generation_status}, user_id={user_id}"
+        )
+        
+        # ============================================================
+        # GÉNÉRATEUR SSE
+        # ============================================================
+        def event_stream():
+            """
+            Générateur qui yield les events SSE.
+            Polling interne toutes les 500ms sur get_generation_stream_state().
+            """
+            start_time = time.time()
+            timeout_seconds = 180  # 3 minutes max
+            poll_interval = 0.5    # 500ms entre chaque poll
+            last_status = None
+            last_progress = -1
+            last_buffer_len = 0
+            heartbeat_counter = 0
+            
+            try:
+                while True:
+                    # Check timeout
+                    elapsed = time.time() - start_time
+                    if elapsed > timeout_seconds:
+                        logger.warning(
+                            f"🐾 [AI_SITE_STREAM] ⏰ Timeout après {timeout_seconds}s "
+                            f"(template_id={template_id})"
+                        )
+                        yield "event: error\n"
+                        yield f"data: {json.dumps({'status': 'timeout', 'error': 'Generation timeout (180s)'})}\n\n"
+                        break
+                    
+                    # Poll l'état du template
+                    try:
+                        state = get_generation_stream_state(template_id, user_id)
+                    except Exception as poll_error:
+                        logger.error(f"🐾 [AI_SITE_STREAM] ❌ Erreur polling: {poll_error}")
+                        # Attendre un peu avant de réessayer
+                        time.sleep(poll_interval)
+                        continue
+                    
+                    if not state.get('success'):
+                        logger.warning(
+                            f"🐾 [AI_SITE_STREAM] ⚠️ État non-success: {state.get('status')}"
+                        )
+                        # Continuer à poller si l'erreur est temporaire
+                        if state.get('status') in ('not_found', 'forbidden'):
+                            yield "event: error\n"
+                            yield f"data: {json.dumps({'status': 'error', 'error': state.get('error', 'Unknown')})}\n\n"
+                            break
+                        
+                        time.sleep(poll_interval)
+                        continue
+                    
+                    current_status = state.get('status', 'unknown')
+                    current_progress = state.get('progress', 0)
+                    current_buffer = state.get('stream_buffer', '')
+                    current_buffer_len = len(current_buffer)
+                    chunk_count = state.get('chunk_count', 0)
+                    elapsed_sec = state.get('elapsed_seconds', elapsed)
+                    
+                    # ============================================================
+                    # ENVOYER UN EVENT SI :
+                    #   - Le statut a changé
+                    #   - La progression a changé
+                    #   - Le buffer a grandi de manière significative
+                    #   - Sinon : heartbeat toutes les 15s
+                    # ============================================================
+                    status_changed = (current_status != last_status)
+                    progress_changed = (current_progress != last_progress)
+                    buffer_grew = (current_buffer_len > last_buffer_len + 100)
+                    
+                    if status_changed or progress_changed or buffer_grew:
+                        # Envoi d'un event de mise à jour
+                        payload = {
+                            'status': current_status,
+                            'progress': current_progress,
+                            'chunk_count': chunk_count,
+                            'stream_buffer': current_buffer,
+                            'elapsed_seconds': elapsed_sec,
+                            'buffer_size': current_buffer_len,
+                        }
+                        
+                        yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+                        
+                        last_status = current_status
+                        last_progress = current_progress
+                        last_buffer_len = current_buffer_len
+                        heartbeat_counter = 0
+                    else:
+                        # Heartbeat toutes les 15 secondes pour garder la connexion
+                        heartbeat_counter += 1
+                        if heartbeat_counter * poll_interval >= 15:
+                            yield f": heartbeat {int(elapsed)}s\n\n"
+                            heartbeat_counter = 0
+                    
+                    # ============================================================
+                    # TERMINAISON
+                    # ============================================================
+                    if current_status == 'completed':
+                        logger.info(
+                            f"🐾 [AI_SITE_STREAM] ✅ Stream terminé (completed) "
+                            f"en {elapsed:.1f}s - template_id={template_id}"
+                        )
+                        
+                        done_payload = {
+                            'status': 'completed',
+                            'template_id': template_id,
+                            'version': state.get('version'),
+                            'job_id': state.get('job_id'),
+                            'progress': 100,
+                            'elapsed_seconds': elapsed_sec,
+                        }
+                        yield "event: done\n"
+                        yield f"data: {json.dumps(done_payload, ensure_ascii=False)}\n\n"
+                        break
+                    
+                    elif current_status == 'failed':
+                        error_msg = state.get('error', 'Generation failed')
+                        logger.warning(
+                            f"🐾 [AI_SITE_STREAM] ❌ Stream terminé (failed) - "
+                            f"template_id={template_id}, error={error_msg}"
+                        )
+                        
+                        error_payload = {
+                            'status': 'failed',
+                            'error': error_msg,
+                            'elapsed_seconds': elapsed_sec,
+                        }
+                        yield "event: error\n"
+                        yield f"data: {json.dumps(error_payload, ensure_ascii=False)}\n\n"
+                        break
+                    
+                    # Attendre avant le prochain poll
+                    time.sleep(poll_interval)
+            
+            except GeneratorExit:
+                # Le client s'est déconnecté
+                logger.info(
+                    f"🐾 [AI_SITE_STREAM] 🔌 Client déconnecté (GeneratorExit) "
+                    f"- template_id={template_id}"
+                )
+                # Ne rien yield, juste sortir proprement
+                raise
+            
+            except Exception as stream_error:
+                logger.error(
+                    f"🐾 [AI_SITE_STREAM] ❌ Erreur dans le stream: {stream_error}"
+                )
+                traceback.print_exc()
+                try:
+                    yield "event: error\n"
+                    yield f"data: {json.dumps({'status': 'error', 'error': str(stream_error)})}\n\n"
+                except Exception:
+                    pass
+        
+        # ============================================================
+        # RETOURNER LA RÉPONSE SSE
+        # ============================================================
+        # IMPORTANT : désactiver le buffering pour SSE
+        headers = {
+            'Cache-Control': 'no-cache',
+            'X-Accel-Buffering': 'no',  # Pour Nginx : désactiver le buffering
+            'Connection': 'keep-alive',
+            'Content-Type': 'text/event-stream; charset=utf-8',
+        }
+        
+        return Response(
+            stream_with_context(event_stream()),
+            mimetype='text/event-stream',
+            headers=headers,
+        )
+    
+    except Exception as e:
+        logger.error(f"🐾 [AI_SITE_STREAM] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'type': type(e).__name__
+        }), 500
+
+
+@jobs_bp.route('/ai-site/stream-state/<int:template_id>', methods=['GET'])
+@login_required
+def ai_site_stream_state(template_id):
+    """
+    🆕🆕🆕🆕🆕 PHASE 4-STREAMING : Endpoint de polling (fallback SSE).
+    
+    Utilisé si le navigateur/proxy ne supporte pas les EventSource,
+    ou en complément pour vérifier ponctuellement l'état.
+    
+    Contrairement à /stream (SSE), cette route retourne un JSON unique
+    avec l'état actuel. Le client doit appeler cette route périodiquement
+    (ex: toutes les 500ms) pour obtenir la progression.
+    
+    Args:
+        template_id: ID du JobSiteTemplate
+    
+    Returns:
+        {
+            success, status, progress, chunk_count, stream_buffer,
+            html, css, config, error, elapsed_seconds, job_id, version
+        }
+    """
+    logger.debug(f"🐾 [AI_SITE_STREAM_STATE] 📊 Poll pour template_id: {template_id}")
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        # Appeler le helper de job_handlers
+        state = get_generation_stream_state(template_id, user_id)
+        
+        if not state.get('success'):
+            status_code = 404 if state.get('status') == 'not_found' else 403
+            return jsonify(state), status_code
+        
+        return jsonify(state), 200
+    
+    except Exception as e:
+        logger.error(f"🐾 [AI_SITE_STREAM_STATE] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'type': type(e).__name__
+        }), 500
+
+
+@jobs_bp.route('/ai-site/cleanup-stale', methods=['POST'])
+@login_required
+def ai_site_cleanup_stale():
+    """
+    🆕🆕🆕🆕🆕 PHASE 4-STREAMING : Nettoie les générations bloquées.
+    
+    Marque comme 'failed' tous les templates restés en 'generating'
+    depuis plus de X secondes (par défaut 240s).
+    
+    Route ADMIN (réservée aux admins autorisés).
+    
+    Body (optionnel):
+        timeout_seconds: int (défaut 240)
+    
+    Returns:
+        { success, cleaned_count, message }
+    """
+    logger.info("🐾 [AI_SITE_CLEANUP_STALE] 🧹 Nettoyage des générations bloquées")
+    
+    try:
+        user_id = session.get('user_id')
+        
+        if not user_id:
+            return jsonify({
+                'success': False,
+                'error': 'User not authenticated',
+                'code': 'AUTH_REQUIRED'
+            }), 401
+        
+        if not is_authorized_admin(user_id):
+            logger.warning(f"🐾 [AI_SITE_CLEANUP_STALE] ⛔ user {user_id} n'est pas admin")
+            return jsonify({
+                'success': False,
+                'error': 'Unauthorized - Admin access required',
+                'code': 'UNAUTHORIZED'
+            }), 403
+        
+        data = request.get_json() or {}
+        timeout_seconds = data.get('timeout_seconds', 240)
+        
+        try:
+            timeout_seconds = int(timeout_seconds)
+            if timeout_seconds < 60:
+                timeout_seconds = 60
+        except (TypeError, ValueError):
+            timeout_seconds = 240
+        
+        logger.info(f"🐾 [AI_SITE_CLEANUP_STALE] Timeout: {timeout_seconds}s")
+        
+        cleaned_count = cleanup_stale_generations(timeout_seconds=timeout_seconds)
+        
+        logger.info(f"🐾 [AI_SITE_CLEANUP_STALE] ✅ {cleaned_count} génération(s) nettoyée(s)")
+        
+        return jsonify({
+            'success': True,
+            'cleaned_count': cleaned_count,
+            'timeout_seconds': timeout_seconds,
+            'message': f'{cleaned_count} stale generation(s) cleaned'
+        }), 200
+    
+    except Exception as e:
+        logger.error(f"🐾 [AI_SITE_CLEANUP_STALE] ❌ EXCEPTION: {str(e)}")
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'type': type(e).__name__
+        }), 500
