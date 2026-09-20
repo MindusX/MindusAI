@@ -9,6 +9,9 @@ migrations.py - Migrations automatiques au démarrage de l'application.
     - Table job_application_files
     - 11 nouveaux champs pour job_offers (AI Site + formulaire candidature)
     - Seed des 5 presets officiels
+🆕🆕🆕🆕 NOUVEAU :
+    - 4 colonnes de streaming sur job_site_templates
+      (stream_buffer, stream_progress, chunk_count, stream_started_at)
 """
 
 import logging
@@ -397,6 +400,10 @@ def run_migrations(db):
                     version INTEGER NOT NULL DEFAULT 1,
                     parent_template_id INTEGER REFERENCES job_site_templates(id) ON DELETE SET NULL,
                     user_rating INTEGER,
+                    stream_buffer TEXT DEFAULT '',
+                    stream_progress INTEGER NOT NULL DEFAULT 0,
+                    chunk_count INTEGER NOT NULL DEFAULT 0,
+                    stream_started_at TIMESTAMP,
                     created_at TIMESTAMP DEFAULT NOW(),
                     updated_at TIMESTAMP DEFAULT NOW()
                 );
@@ -407,9 +414,29 @@ def run_migrations(db):
                 CREATE INDEX IF NOT EXISTS idx_site_template_parent ON job_site_templates(parent_template_id);
             """))
             db.session.commit()
-            logger.info("✅ Table 'job_site_templates' créée avec succès")
+            logger.info("✅ Table 'job_site_templates' créée avec succès (avec colonnes streaming)")
         else:
-            logger.info("✅ Table 'job_site_templates' déjà présente")
+            # 🆕🆕🆕🆕 AJOUTER LES 4 COLONNES DE STREAMING SI MANQUANTES
+            logger.info("🔄 Vérification des colonnes de 'job_site_templates'...")
+            columns = [col['name'] for col in inspector.get_columns('job_site_templates')]
+            
+            streaming_columns = {
+                'stream_buffer': "TEXT DEFAULT ''",
+                'stream_progress': "INTEGER NOT NULL DEFAULT 0",
+                'chunk_count': "INTEGER NOT NULL DEFAULT 0",
+                'stream_started_at': "TIMESTAMP",
+            }
+            
+            for col_name, col_type in streaming_columns.items():
+                if col_name not in columns:
+                    logger.info(f"   ➕ Ajout de '{col_name}' (streaming)...")
+                    db.session.execute(text(
+                        f"ALTER TABLE job_site_templates ADD COLUMN {col_name} {col_type};"
+                    ))
+                    db.session.commit()
+                    logger.info(f"   ✅ '{col_name}' ajoutée")
+                else:
+                    logger.info(f"   ✅ '{col_name}' déjà présente")
         
         # ============================================================
         # 🆕🆕🆕 MIGRATION: Table job_site_presets
@@ -671,6 +698,30 @@ def run_migrations(db):
             logger.info(f"✅ {result.rowcount} subscriptions initialisées avec reset_at")
         except Exception as init_error:
             logger.warning(f"⚠️ Erreur initialisation quotas: {init_error}")
+            db.session.rollback()
+        
+        # ============================================================
+        # 🆕🆕🆕🆕 MIGRATION: Nettoyer les générations bloquées
+        # ============================================================
+        # Si une génération est restée bloquée en 'generating' depuis >10 min
+        # (crash serveur, redémarrage), on la marque comme 'failed'.
+        logger.info("🔄 Migration: Nettoyage des générations bloquées...")
+        try:
+            result = db.session.execute(text("""
+                UPDATE job_site_templates
+                SET 
+                    generation_status = 'failed',
+                    error_message = COALESCE(error_message, 'Generation interrupted (server restart)'),
+                    updated_at = NOW()
+                WHERE 
+                    generation_status = 'generating'
+                    AND stream_started_at IS NOT NULL
+                    AND stream_started_at < NOW() - INTERVAL '10 minutes'
+            """))
+            db.session.commit()
+            logger.info(f"✅ {result.rowcount} génération(s) bloquée(s) marquée(s) comme échouée(s)")
+        except Exception as cleanup_error:
+            logger.warning(f"⚠️ Erreur nettoyage générations bloquées: {cleanup_error}")
             db.session.rollback()
         
         logger.info("=" * 60)
