@@ -416,6 +416,10 @@
             box-shadow: 0 0 0 3px rgba(41, 121, 255, 0.15);
             background: #1a1a1a;
         }
+        .dark-input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
 
         /* ============================================================
            CHECKBOX PILLS — THÈME SOMBRE
@@ -446,11 +450,189 @@
         }
 
         /* ============================================================
+           🆕 LIVE GENERATION PANEL — NOUVEAU
+        ============================================================ */
+        .live-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            overflow: hidden;
+        }
+
+        .live-progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        .live-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%);
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 0;
+            box-shadow: 0 0 12px rgba(139, 92, 246, 0.5);
+        }
+        .live-progress-fill.indeterminate {
+            width: 30% !important;
+            animation: progressSlide 1.5s ease-in-out infinite;
+        }
+        @keyframes progressSlide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(400%); }
+        }
+
+        .live-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 0;
+            font-size: 0.6875rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border: 1px solid;
+        }
+        .live-status-generating {
+            background: rgba(59, 130, 246, 0.15);
+            color: #93c5fd;
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+        .live-status-generating .live-pulse {
+            width: 6px;
+            height: 6px;
+            background: #60a5fa;
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        .live-status-completed {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .live-status-failed {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
+
+        .live-code-viewer {
+            font-family: 'Roboto Mono', 'Courier New', monospace;
+            font-size: 0.7rem;
+            line-height: 1.5;
+            background: #0d0d0d;
+            color: #a1a1a1;
+            padding: 1rem;
+            border-radius: 0;
+            border: 1px solid var(--border-color);
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            position: relative;
+        }
+        .live-code-viewer::before {
+            content: 'READ-ONLY';
+            position: sticky;
+            top: 0;
+            display: inline-block;
+            background: rgba(139, 92, 246, 0.2);
+            color: #c4b5fd;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            padding: 0.2rem 0.6rem;
+            border-radius: 0;
+            margin-bottom: 0.75rem;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .live-code-viewer .code-fade-bottom {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: linear-gradient(to top, #0d0d0d, transparent);
+            pointer-events: none;
+        }
+
+        .live-preview-frame {
+            width: 100%;
+            height: 400px;
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .live-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .live-stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            padding: 0.75rem;
+        }
+        .live-stat-label {
+            font-size: 0.625rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 700;
+            margin-bottom: 0.35rem;
+        }
+        .live-stat-value {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #ffffff;
+            font-family: 'Roboto Mono', monospace;
+        }
+        .live-stat-value.accent { color: #93c5fd; }
+
+        .live-heartbeat {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.65rem;
+            color: #34d399;
+            font-family: 'Roboto Mono', monospace;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 0.2rem 0.5rem;
+            border-radius: 0;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .live-heartbeat-dot {
+            width: 5px;
+            height: 5px;
+            background: #34d399;
+            border-radius: 50%;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        /* ============================================================
            RESPONSIVE
         ============================================================ */
         @media (max-width: 640px) {
             .preview-frame { height: 500px; }
+            .live-preview-frame { height: 280px; }
             .preset-grid { grid-template-columns: 1fr 1fr; }
+            .live-code-viewer { font-size: 0.65rem; max-height: 250px; }
         }
     </style>
 </head>
@@ -603,6 +785,98 @@
                     </div>
                 </div>
 
+                <!-- ============================================================
+                     🆕 LIVE GENERATION PANEL (caché par défaut)
+                     ============================================================ -->
+                <div id="livePanel" class="live-panel mb-6 hidden">
+                    <!-- Header -->
+                    <div class="p-5 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-none flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="radio" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                    Live Generation
+                                    <span id="liveStatusBadge" class="live-status-badge live-status-generating">
+                                        <span class="live-pulse"></span>
+                                        <span id="liveStatusText">Generating</span>
+                                    </span>
+                                </h3>
+                                <p class="text-xs text-gray-400 mt-0.5">Watch your mini-site being built in real-time</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="liveCancelBtn" onclick="cancelLiveGeneration()" class="btn-secondary text-xs" style="padding: 0.55rem 1rem;">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress bar -->
+                    <div class="px-5 pt-4">
+                        <div class="flex items-center justify-between mb-2 text-xs">
+                            <span class="text-gray-400">Progress</span>
+                            <span id="liveProgressText" class="font-mono font-bold text-white">0%</span>
+                        </div>
+                        <div class="live-progress-bar">
+                            <div id="liveProgressFill" class="live-progress-fill indeterminate" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Stats grid -->
+                    <div class="p-5">
+                        <div class="live-stats-grid mb-5">
+                            <div class="live-stat-card">
+                                <div class="live-stat-label">Chunks</div>
+                                <div id="liveChunkCount" class="live-stat-value">0</div>
+                            </div>
+                            <div class="live-stat-card">
+                                <div class="live-stat-label">Chars</div>
+                                <div id="liveCharCount" class="live-stat-value">0</div>
+                            </div>
+                            <div class="live-stat-card">
+                                <div class="live-stat-label">Elapsed</div>
+                                <div id="liveElapsed" class="live-stat-value accent">0.0s</div>
+                            </div>
+                            <div class="live-stat-card">
+                                <div class="live-stat-label">Version</div>
+                                <div id="liveVersion" class="live-stat-value">v—</div>
+                            </div>
+                        </div>
+
+                        <!-- Preview + Code (2 colonnes) -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <!-- Preview partielle -->
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Live Preview</span>
+                                    <span class="live-heartbeat">
+                                        <span class="live-heartbeat-dot"></span>
+                                        streaming
+                                    </span>
+                                </div>
+                                <div class="relative">
+                                    <iframe id="livePreviewFrame" class="live-preview-frame" sandbox="allow-same-origin"></iframe>
+                                </div>
+                            </div>
+
+                            <!-- Code partiel -->
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Code Stream</span>
+                                    <span class="text-xs text-gray-600 font-mono">read-only</span>
+                                </div>
+                                <div class="relative">
+                                    <pre id="liveCodeViewer" class="live-code-viewer custom-scrollbar"></pre>
+                                    <div class="code-fade-bottom"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- TABS -->
                 <div class="build-card mb-6">
                     <div class="flex border-b border-white/5 overflow-x-auto">
@@ -697,7 +971,8 @@
                                     <div class="flex gap-2">
                                         <i data-lucide="info" class="w-4 h-4 flex-shrink-0 mt-0.5 text-blue-400"></i>
                                         <div>
-                                            <strong class="text-blue-100">How it works:</strong> Each AI generation consumes 1 credit. Regenerate creates a new version (your previous version stays safe in the history). Presets below are 100% free.
+                                            <strong class="text-blue-100">How it works:</strong> Each AI generation consumes 1 credit. Regenerate creates a new version (your previous version stays safe in the history). Presets below are 100% free. <br>
+                                            <strong class="text-blue-100">🆕 Live mode:</strong> You'll see your site being built in real-time. No need to wait!
                                         </div>
                                     </div>
                                 </div>
@@ -827,6 +1102,15 @@
         let hasTemplate = false;
         let aiSiteEnabled = false;
         let currentQuota = null;
+
+        // 🆕 État de la génération en streaming
+        let liveEventSource = null;         // Instance EventSource active
+        let livePollTimer = null;           // Timer de polling fallback
+        let liveTemplateId = null;          // ID du template en cours de génération
+        let liveStartedAt = 0;              // Timestamp de début
+        let liveElapsedTimer = null;        // Timer pour mise à jour du temps écoulé
+        let liveIsActive = false;           // Flag : génération en cours
+        let liveFallbackMode = false;       // True si SSE a échoué, on est en polling
 
         // ============================================================
         // SIDEBAR
@@ -1055,7 +1339,370 @@
         }
 
         // ============================================================
-        // GENERATE AI SITE
+        // 🆕 LIVE GENERATION — AFFICHAGE & MISE À JOUR
+        // ============================================================
+
+        function showLivePanel() {
+            const panel = document.getElementById('livePanel');
+            panel.classList.remove('hidden');
+            // Scroll to panel
+            setTimeout(() => {
+                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+            lucide.createIcons();
+        }
+
+        function hideLivePanel() {
+            const panel = document.getElementById('livePanel');
+            panel.classList.add('hidden');
+        }
+
+        function resetLivePanel() {
+            document.getElementById('liveProgressFill').style.width = '0%';
+            document.getElementById('liveProgressFill').classList.add('indeterminate');
+            document.getElementById('liveProgressText').textContent = '0%';
+            document.getElementById('liveChunkCount').textContent = '0';
+            document.getElementById('liveCharCount').textContent = '0';
+            document.getElementById('liveElapsed').textContent = '0.0s';
+            document.getElementById('liveVersion').textContent = 'v—';
+            document.getElementById('liveCodeViewer').textContent = '';
+            document.getElementById('livePreviewFrame').srcdoc = '';
+            document.getElementById('liveStatusBadge').className = 'live-status-badge live-status-generating';
+            document.getElementById('liveStatusBadge').innerHTML = '<span class="live-pulse"></span><span id="liveStatusText">Generating</span>';
+            document.getElementById('liveCancelBtn').classList.remove('hidden');
+        }
+
+        function updateLiveProgress(data) {
+            const progress = data.progress || 0;
+            const chunkCount = data.chunk_count || 0;
+            const buffer = data.stream_buffer || '';
+            const elapsed = data.elapsed_seconds || 0;
+            const version = data.version;
+
+            // Progress bar
+            const fill = document.getElementById('liveProgressFill');
+            const progressText = document.getElementById('liveProgressText');
+            
+            if (progress > 0) {
+                fill.classList.remove('indeterminate');
+                fill.style.width = progress + '%';
+            }
+            progressText.textContent = progress + '%';
+
+            // Stats
+            document.getElementById('liveChunkCount').textContent = chunkCount;
+            document.getElementById('liveCharCount').textContent = buffer.length.toLocaleString();
+            document.getElementById('liveElapsed').textContent = elapsed.toFixed(1) + 's';
+            if (version) {
+                document.getElementById('liveVersion').textContent = 'v' + version;
+            }
+
+            // Code viewer (auto-scroll en bas)
+            const codeViewer = document.getElementById('liveCodeViewer');
+            if (buffer) {
+                const wasAtBottom = 
+                    codeViewer.scrollHeight - codeViewer.scrollTop - codeViewer.clientHeight < 60;
+                
+                codeViewer.textContent = buffer;
+                
+                if (wasAtBottom) {
+                    codeViewer.scrollTop = codeViewer.scrollHeight;
+                }
+            }
+
+            // Preview partielle (met à jour seulement si on a assez de contenu)
+            if (buffer && buffer.length > 200) {
+                updateLivePreview(buffer);
+            }
+        }
+
+        function updateLivePreview(buffer) {
+            const iframe = document.getElementById('livePreviewFrame');
+            
+            // Construire un HTML "best effort" pour la preview
+            // (le buffer contient HTML + CSS mélangés, on essaie d'en extraire le HTML)
+            let previewHtml = buffer;
+            
+            // Si on a un ===CSS===, couper avant
+            const cssMarker = buffer.indexOf('===CSS===');
+            if (cssMarker > 0) {
+                previewHtml = buffer.substring(0, cssMarker);
+            }
+            
+            // Nettoyer le marqueur initial ===HTML===
+            previewHtml = previewHtml.replace(/^===HTML===\s*/, '');
+            
+            // Ne pas essayer de "deviner" un doc complet : on laisse le navigateur gérer
+            // Si ça ressemble à un doc HTML complet, on l'utilise direct
+            const isComplete = previewHtml.includes('<!DOCTYPE') || previewHtml.includes('<html');
+            
+            if (!isComplete) {
+                // Ajouter un wrapper minimaliste pour éviter les erreurs
+                previewHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Inter,sans-serif;padding:20px;color:#333;}</style></head><body>${previewHtml}</body></html>`;
+            }
+            
+            try {
+                iframe.srcdoc = previewHtml;
+            } catch (e) {
+                console.warn('Preview update failed:', e);
+            }
+        }
+
+        function startElapsedTimer() {
+            stopElapsedTimer();
+            liveStartedAt = Date.now();
+            liveElapsedTimer = setInterval(() => {
+                const elapsed = (Date.now() - liveStartedAt) / 1000;
+                document.getElementById('liveElapsed').textContent = elapsed.toFixed(1) + 's';
+            }, 100);
+        }
+
+        function stopElapsedTimer() {
+            if (liveElapsedTimer) {
+                clearInterval(liveElapsedTimer);
+                liveElapsedTimer = null;
+            }
+        }
+
+        // ============================================================
+        // 🆕 LIVE GENERATION — SSE (EventSource)
+        // ============================================================
+
+        function openLiveStream(templateId) {
+            closeLiveStream(); // Nettoyage préventif
+            
+            liveTemplateId = templateId;
+            liveIsActive = true;
+            liveFallbackMode = false;
+            
+            const streamUrl = `/api/jobs/ai-site/stream/${templateId}`;
+            console.log('[Live] Opening SSE:', streamUrl);
+            
+            try {
+                liveEventSource = new EventSource(streamUrl);
+            } catch (e) {
+                console.error('[Live] EventSource failed to construct:', e);
+                // Fallback immédiat
+                startPollingFallback();
+                return;
+            }
+            
+            // Message par défaut (data)
+            liveEventSource.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    console.log('[Live] Message:', data);
+                    updateLiveProgress(data);
+                } catch (e) {
+                    console.error('[Live] Parse error:', e);
+                }
+            };
+            
+            // Event "done"
+            liveEventSource.addEventListener('done', (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    console.log('[Live] Done event:', data);
+                    handleLiveComplete(data);
+                } catch (e) {
+                    console.error('[Live] Done parse error:', e);
+                    handleLiveComplete({});
+                }
+            });
+            
+            // Event "error"
+            liveEventSource.addEventListener('error', (event) => {
+                // Attention : "error" est AUSSI déclenché pour les erreurs de connexion
+                // On doit différencier les deux cas
+                
+                // Essayer de parser le data (si c'est une vraie erreur serveur)
+                if (event.data) {
+                    try {
+                        const data = JSON.parse(event.data);
+                        console.log('[Live] Server error event:', data);
+                        handleLiveError(data.error || 'Generation failed');
+                        return;
+                    } catch (e) {
+                        // Ignore, ce n'est pas un JSON
+                    }
+                }
+                
+                // Sinon, c'est une erreur de connexion EventSource
+                console.warn('[Live] EventSource connection error, readyState:', liveEventSource?.readyState);
+                
+                if (liveEventSource && liveEventSource.readyState === EventSource.CLOSED) {
+                    // Connexion fermée : soit erreur, soit terminé normalement
+                    // Si le statut n'est pas terminé, basculer en polling
+                    if (liveIsActive && !liveFallbackMode) {
+                        console.warn('[Live] SSE closed unexpectedly, switching to polling');
+                        startPollingFallback();
+                    }
+                }
+            });
+            
+            liveEventSource.onopen = () => {
+                console.log('[Live] SSE connection opened');
+            };
+        }
+
+        function closeLiveStream() {
+            if (liveEventSource) {
+                try {
+                    liveEventSource.close();
+                } catch (e) {}
+                liveEventSource = null;
+            }
+        }
+
+        function startPollingFallback() {
+            console.log('[Live] Switching to polling fallback');
+            liveFallbackMode = true;
+            closeLiveStream();
+            
+            // Arrêter l'ancien polling si existant
+            if (livePollTimer) {
+                clearInterval(livePollTimer);
+            }
+            
+            // Lancer le polling toutes les 600ms
+            livePollTimer = setInterval(pollLiveState, 600);
+            pollLiveState(); // Premier appel immédiat
+        }
+
+        async function pollLiveState() {
+            if (!liveTemplateId) {
+                stopLivePolling();
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/jobs/ai-site/stream-state/${liveTemplateId}`);
+                const data = await res.json();
+                
+                if (!data.success) {
+                    console.warn('[Live] Poll failed:', data.error);
+                    if (data.status === 'not_found') {
+                        handleLiveError('Template not found');
+                    }
+                    return;
+                }
+                
+                updateLiveProgress(data);
+                
+                if (data.status === 'completed') {
+                    handleLiveComplete(data);
+                } else if (data.status === 'failed') {
+                    handleLiveError(data.error || 'Generation failed');
+                }
+            } catch (e) {
+                console.error('[Live] Poll error:', e);
+            }
+        }
+
+        function stopLivePolling() {
+            if (livePollTimer) {
+                clearInterval(livePollTimer);
+                livePollTimer = null;
+            }
+        }
+
+        // ============================================================
+        // 🆕 LIVE GENERATION — GESTION DES ÉVÉNEMENTS
+        // ============================================================
+
+        function handleLiveComplete(data) {
+            console.log('[Live] Complete:', data);
+            
+            // Stop tout
+            liveIsActive = false;
+            closeLiveStream();
+            stopLivePolling();
+            stopElapsedTimer();
+            
+            // Mettre à jour le panel
+            const badge = document.getElementById('liveStatusBadge');
+            badge.className = 'live-status-badge live-status-completed';
+            badge.innerHTML = '<i data-lucide="check-circle" class="w-3 h-3"></i><span>Completed</span>';
+            
+            document.getElementById('liveProgressFill').classList.remove('indeterminate');
+            document.getElementById('liveProgressFill').style.width = '100%';
+            document.getElementById('liveProgressText').textContent = '100%';
+            document.getElementById('liveCancelBtn').classList.add('hidden');
+            
+            lucide.createIcons();
+            
+            // Toast succès
+            showToast('🎉 Site generated successfully!', 'success');
+            
+            // Mise à jour quota local
+            if (data.quota_remaining !== undefined && currentQuota) {
+                currentQuota.remaining = data.quota_remaining;
+                updateQuotaBadge();
+            }
+            
+            // Rafraîchir les infos du job + statut AI Site
+            hasTemplate = true;
+            loadAiSiteStatus();
+            loadJobInfo();
+            
+            // Attendre un peu puis rediriger vers l'onglet Preview
+            setTimeout(() => {
+                hideLivePanel();
+                switchTab('preview');
+                loadPreview();
+            }, 1500);
+        }
+
+        function handleLiveError(errorMessage) {
+            console.log('[Live] Error:', errorMessage);
+            
+            // Stop tout
+            liveIsActive = false;
+            closeLiveStream();
+            stopLivePolling();
+            stopElapsedTimer();
+            
+            // Mettre à jour le panel
+            const badge = document.getElementById('liveStatusBadge');
+            badge.className = 'live-status-badge live-status-failed';
+            badge.innerHTML = '<i data-lucide="alert-circle" class="w-3 h-3"></i><span>Failed</span>';
+            
+            document.getElementById('liveProgressFill').classList.remove('indeterminate');
+            document.getElementById('liveCancelBtn').classList.add('hidden');
+            
+            lucide.createIcons();
+            
+            // Toast erreur
+            showToast(errorMessage || 'Generation failed', 'error');
+            
+            // Rembourser le quota local (best effort : on recharge depuis le serveur)
+            setTimeout(() => loadQuota(), 500);
+            
+            // Réactiver le bouton Generate
+            setTimeout(() => {
+                hideLivePanel();
+            }, 3000);
+        }
+
+        function cancelLiveGeneration() {
+            if (!confirm('Cancel the generation? Your credit will not be refunded.')) {
+                return;
+            }
+            
+            liveIsActive = false;
+            closeLiveStream();
+            stopLivePolling();
+            stopElapsedTimer();
+            
+            showToast('Generation cancelled', 'info');
+            hideLivePanel();
+            
+            // Rafraîchir le quota (le crédit est consommé même si annulé)
+            setTimeout(() => loadQuota(), 500);
+        }
+
+        // ============================================================
+        // 🆕 GENERATE AI SITE (STREAMING)
         // ============================================================
         async function generateSite() {
             const prompt = document.getElementById('userPrompt').value.trim();
@@ -1071,15 +1718,27 @@
                 return;
             }
             
+            if (liveIsActive) {
+                showToast('A generation is already in progress', 'warning');
+                return;
+            }
+            
             const optionalSections = Array.from(document.querySelectorAll('.optional-section:checked')).map(c => c.value);
             
+            // Reset & afficher le panel live
+            resetLivePanel();
+            showLivePanel();
+            startElapsedTimer();
+            
+            // Désactiver le bouton
             const btn = document.getElementById('btnGenerate');
             const originalHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<div class="spinner"></div><span>Generating...</span>';
+            btn.innerHTML = '<div class="spinner"></div><span>Starting...</span>';
             
             try {
-                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/generate`, {
+                // 🆕 Appel à la NOUVELLE route streaming
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/generate-stream`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1091,29 +1750,55 @@
                 
                 const data = await res.json();
                 
-                if (data.success) {
-                    showToast(`🎉 Site generated! ${data.fallback_sections_injected?.length || 0} fallback section(s) injected.`, 'success');
-                    hasTemplate = true;
+                if (data.success && data.template_id) {
+                    // ✅ Génération lancée ! Ouvrir le stream SSE
+                    console.log('[Generate] Stream started, template_id:', data.template_id);
                     
-                    if (data.quota_remaining !== undefined) {
+                    // Mettre à jour version
+                    if (data.version) {
+                        document.getElementById('liveVersion').textContent = 'v' + data.version;
+                    }
+                    
+                    // Mettre à jour le quota local immédiatement
+                    if (data.quota_remaining !== undefined && currentQuota) {
                         currentQuota.remaining = data.quota_remaining;
                         updateQuotaBadge();
                     }
                     
-                    await loadAiSiteStatus();
+                    // Ouvrir la connexion SSE
+                    openLiveStream(data.template_id);
                     
-                    setTimeout(() => switchTab('preview'), 800);
+                    showToast('🚀 Generation started — watch it live!', 'info');
+                    
+                    // Restaurer le bouton après un délai (le panel est déjà ouvert)
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                        lucide.createIcons();
+                    }, 1000);
+                    
                 } else {
+                    // ❌ Erreur au démarrage
                     if (data.code === 'INSUFFICIENT_AI_SITE_CREDITS') {
                         showToast('No credits remaining. Buy a pack or upgrade.', 'error');
+                        hideLivePanel();
+                        stopElapsedTimer();
                         setTimeout(() => window.location.href = '/pricing', 1500);
                     } else {
-                        showToast(data.error || 'Generation failed', 'error');
+                        showToast(data.error || 'Failed to start generation', 'error');
+                        hideLivePanel();
+                        stopElapsedTimer();
                     }
+                    
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                    lucide.createIcons();
                 }
             } catch (e) {
+                console.error('[Generate] Network error:', e);
                 showToast('Network error: ' + e.message, 'error');
-            } finally {
+                hideLivePanel();
+                stopElapsedTimer();
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
                 lucide.createIcons();
@@ -1121,7 +1806,7 @@
         }
 
         // ============================================================
-        // REGENERATE
+        // REGENERATE (via streaming aussi)
         // ============================================================
         async function regenerateSite() {
             const prompt = document.getElementById('userPrompt').value.trim();
@@ -1131,37 +1816,78 @@
                 return;
             }
             
+            if (liveIsActive) {
+                showToast('A generation is already in progress', 'warning');
+                return;
+            }
+            
+            const optionalSections = Array.from(document.querySelectorAll('.optional-section:checked')).map(c => c.value);
+            
+            // Reset & afficher le panel live
+            resetLivePanel();
+            showLivePanel();
+            startElapsedTimer();
+            
             const btn = document.getElementById('btnRegenerate');
             const originalHtml = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<div class="spinner"></div><span>Regenerating...</span>';
+            btn.innerHTML = '<div class="spinner"></div><span>Starting...</span>';
             
             try {
-                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/regenerate`, {
+                // La régénération utilise la même route streaming
+                // (le backend crée automatiquement une nouvelle version)
+                const res = await fetch(`/api/jobs/${JOB_ID}/ai-site/generate-stream`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         user_prompt: prompt || null,
-                        generation_level: selectedLevel
+                        generation_level: selectedLevel,
+                        optional_sections: optionalSections
                     })
                 });
                 
                 const data = await res.json();
                 
-                if (data.success) {
-                    showToast(`✨ New version ${data.version} created!`, 'success');
-                    if (data.quota_remaining !== undefined) {
+                if (data.success && data.template_id) {
+                    console.log('[Regenerate] Stream started, template_id:', data.template_id);
+                    
+                    if (data.version) {
+                        document.getElementById('liveVersion').textContent = 'v' + data.version;
+                    }
+                    
+                    if (data.quota_remaining !== undefined && currentQuota) {
                         currentQuota.remaining = data.quota_remaining;
                         updateQuotaBadge();
                     }
-                    await loadAiSiteStatus();
-                    setTimeout(() => switchTab('preview'), 800);
+                    
+                    openLiveStream(data.template_id);
+                    showToast('🚀 Regeneration started — watch it live!', 'info');
+                    
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                        lucide.createIcons();
+                    }, 1000);
+                    
                 } else {
-                    showToast(data.error || 'Regeneration failed', 'error');
+                    if (data.code === 'INSUFFICIENT_AI_SITE_CREDITS') {
+                        showToast('No credits remaining.', 'error');
+                        hideLivePanel();
+                        stopElapsedTimer();
+                        setTimeout(() => window.location.href = '/pricing', 1500);
+                    } else {
+                        showToast(data.error || 'Failed to start regeneration', 'error');
+                        hideLivePanel();
+                        stopElapsedTimer();
+                    }
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                    lucide.createIcons();
                 }
             } catch (e) {
                 showToast('Network error: ' + e.message, 'error');
-            } finally {
+                hideLivePanel();
+                stopElapsedTimer();
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
                 lucide.createIcons();
@@ -1356,6 +2082,15 @@
             loadPreview();
             showToast('Preview refreshed', 'info');
         }
+
+        // ============================================================
+        // CLEANUP À LA FERMETURE
+        // ============================================================
+        window.addEventListener('beforeunload', () => {
+            closeLiveStream();
+            stopLivePolling();
+            stopElapsedTimer();
+        });
 
         // ============================================================
         // INIT
