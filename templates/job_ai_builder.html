@@ -313,6 +313,7 @@
         .toast.success { background: #16a34a; color: white; }
         .toast.error { background: #dc2626; color: white; }
         .toast.info { background: #2563eb; color: white; }
+        .toast.warning { background: #d97706; color: white; }
 
         @keyframes slideInRight {
             from { opacity: 0; transform: translateX(20px); }
@@ -450,7 +451,131 @@
         }
 
         /* ============================================================
-           🆕 LIVE GENERATION PANEL — NOUVEAU
+           🆕 STATUS BANNER — DRAFT / PUBLISHED
+        ============================================================ */
+        .status-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 1.25rem;
+            border-radius: 0;
+            margin-bottom: 1.25rem;
+            border: 1px solid;
+            flex-wrap: wrap;
+        }
+        .status-banner-draft {
+            background: rgba(245, 158, 11, 0.08);
+            border-color: rgba(245, 158, 11, 0.3);
+            color: #fbbf24;
+        }
+        .status-banner-published {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #34d399;
+        }
+        .status-banner-content {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1;
+            min-width: 200px;
+        }
+        .status-banner-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0;
+            flex-shrink: 0;
+        }
+        .status-banner-draft .status-banner-icon {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        .status-banner-published .status-banner-icon {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .status-banner-title {
+            font-weight: 700;
+            font-size: 0.9375rem;
+            color: #ffffff;
+            margin-bottom: 0.15rem;
+        }
+        .status-banner-subtitle {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+        .status-banner-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .btn-publish {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.7rem 1.35rem;
+            background: #ffffff;
+            color: #0a0a0a;
+            border: none;
+            border-radius: 0;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        .btn-publish:hover {
+            background: #e5e5e5;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+        }
+        .btn-publish:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-unpublish {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.7rem 1.2rem;
+            background: transparent;
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            border-radius: 0;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-unpublish:hover {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: rgba(245, 158, 11, 0.6);
+        }
+        .btn-skip {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0.35rem 0.5rem;
+            font-family: inherit;
+        }
+        .btn-skip:hover {
+            color: #ffffff;
+        }
+
+        /* ============================================================
+           🆕 LIVE GENERATION PANEL
         ============================================================ */
         .live-panel {
             background: var(--bg-card);
@@ -626,6 +751,121 @@
         }
 
         /* ============================================================
+           🆕 MODALE DE PUBLICATION
+        ============================================================ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            width: 100%;
+            max-width: 480px;
+            padding: 1.5rem;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7);
+            animation: modalSlideUp 0.25s ease-out;
+        }
+        @keyframes modalSlideUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .modal-icon {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0;
+            flex-shrink: 0;
+        }
+        .modal-icon-success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .modal-icon-warning {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.15rem;
+        }
+        .modal-subtitle {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+        .modal-body {
+            margin-bottom: 1.5rem;
+        }
+        .modal-body-text {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+        }
+        .modal-btn-cancel {
+            padding: 0.65rem 1.25rem;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 0;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .modal-btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-hover);
+        }
+        .modal-btn-confirm {
+            padding: 0.65rem 1.25rem;
+            background: #ffffff;
+            color: #0a0a0a;
+            border: none;
+            border-radius: 0;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .modal-btn-confirm:hover {
+            background: #e5e5e5;
+        }
+        .modal-btn-confirm:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* ============================================================
            RESPONSIVE
         ============================================================ */
         @media (max-width: 640px) {
@@ -633,6 +873,9 @@
             .live-preview-frame { height: 280px; }
             .preset-grid { grid-template-columns: 1fr 1fr; }
             .live-code-viewer { font-size: 0.65rem; max-height: 250px; }
+            .status-banner { flex-direction: column; align-items: stretch; }
+            .status-banner-actions { justify-content: stretch; }
+            .btn-publish, .btn-unpublish { flex: 1; justify-content: center; }
         }
     </style>
 </head>
@@ -744,6 +987,34 @@
         <div class="flex-1 overflow-y-auto custom-scrollbar">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
 
+                <!-- ============================================================
+                     🆕 STATUS BANNER — DRAFT / PUBLISHED
+                     ============================================================ -->
+                <div id="statusBanner" class="status-banner status-banner-draft" style="display:none;">
+                    <div class="status-banner-content">
+                        <div id="statusBannerIcon" class="status-banner-icon">
+                            <i id="statusBannerIconInner" data-lucide="circle-alert" class="w-5 h-5 text-amber-400"></i>
+                        </div>
+                        <div>
+                            <div id="statusBannerTitle" class="status-banner-title">Draft — not visible to candidates</div>
+                            <div id="statusBannerSubtitle" class="status-banner-subtitle">Finish your design, then click "Publish Job" when ready.</div>
+                        </div>
+                    </div>
+                    <div class="status-banner-actions">
+                        <button id="btnSkipPublish" class="btn-skip" onclick="skipAndPublish()">
+                            Skip design & publish now →
+                        </button>
+                        <button id="btnUnpublish" class="btn-unpublish" style="display:none;" onclick="unpublishJob()">
+                            <i data-lucide="eye-off" class="w-4 h-4"></i>
+                            Unpublish
+                        </button>
+                        <button id="btnPublish" class="btn-publish" onclick="openPublishModal()">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            Publish Job
+                        </button>
+                    </div>
+                </div>
+
                 <!-- JOB INFO -->
                 <div class="build-card p-5 mb-6">
                     <div class="flex items-start justify-between gap-4 flex-wrap">
@@ -777,7 +1048,7 @@
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
                                 Edit Job
                             </a>
-                            <a href="/jobs/{{ job_id }}" target="_blank" class="btn-secondary text-xs" style="padding: 0.6rem 1rem;">
+                            <a id="viewJobBtn" href="/jobs/{{ job_id }}" target="_blank" class="btn-secondary text-xs" style="padding: 0.6rem 1rem; display:none;">
                                 <i data-lucide="external-link" class="w-4 h-4"></i>
                                 View Job
                             </a>
@@ -786,7 +1057,7 @@
                 </div>
 
                 <!-- ============================================================
-                     🆕 LIVE GENERATION PANEL (caché par défaut)
+                     LIVE GENERATION PANEL (caché par défaut)
                      ============================================================ -->
                 <div id="livePanel" class="live-panel mb-6 hidden">
                     <!-- Header -->
@@ -848,7 +1119,6 @@
 
                         <!-- Preview + Code (2 colonnes) -->
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                            <!-- Preview partielle -->
                             <div>
                                 <div class="flex items-center justify-between mb-2">
                                     <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Live Preview</span>
@@ -862,7 +1132,6 @@
                                 </div>
                             </div>
 
-                            <!-- Code partiel -->
                             <div>
                                 <div class="flex items-center justify-between mb-2">
                                     <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Code Stream</span>
@@ -898,7 +1167,6 @@
                     <div id="tab-ai" class="tab-content p-5 sm:p-6">
                         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             
-                            <!-- Left: prompt + controls -->
                             <div class="lg:col-span-2 space-y-6">
                                 
                                 <div>
@@ -978,7 +1246,6 @@
                                 </div>
                             </div>
 
-                            <!-- Right: stats & actions -->
                             <div class="space-y-4">
                                 
                                 <div class="bg-white/[0.03] border border-white/5 rounded-none p-4">
@@ -1089,6 +1356,35 @@
         </div>
     </main>
 
+    <!-- ============================================================
+         🆕 MODALE DE PUBLICATION
+         ============================================================ -->
+    <div id="publishModal" class="modal-overlay" onclick="if(event.target===this) closePublishModal()">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div id="publishModalIcon" class="modal-icon modal-icon-success">
+                    <i data-lucide="rocket" class="w-5 h-5 text-emerald-400"></i>
+                </div>
+                <div>
+                    <div class="modal-title" id="publishModalTitle">Ready to publish?</div>
+                    <div class="modal-subtitle" id="publishModalSubtitle">Your job will be visible to candidates</div>
+                </div>
+            </div>
+            <div class="modal-body">
+                <p class="modal-body-text" id="publishModalText">
+                    Once published, your job offer becomes visible to all candidates on Mindus Forge. You can still edit or unpublish it later.
+                </p>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn-cancel" onclick="closePublishModal()">Cancel</button>
+                <button id="btnConfirmPublish" class="modal-btn-confirm" onclick="confirmPublish()">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span id="btnConfirmPublishText">Yes, publish</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- TOAST CONTAINER -->
     <div id="toastContainer"></div>
 
@@ -1102,15 +1398,16 @@
         let hasTemplate = false;
         let aiSiteEnabled = false;
         let currentQuota = null;
+        let currentJobIsActive = false;   // 🆕 État de publication du job
 
-        // 🆕 État de la génération en streaming
-        let liveEventSource = null;         // Instance EventSource active
-        let livePollTimer = null;           // Timer de polling fallback
-        let liveTemplateId = null;          // ID du template en cours de génération
-        let liveStartedAt = 0;              // Timestamp de début
-        let liveElapsedTimer = null;        // Timer pour mise à jour du temps écoulé
-        let liveIsActive = false;           // Flag : génération en cours
-        let liveFallbackMode = false;       // True si SSE a échoué, on est en polling
+        // État de la génération en streaming
+        let liveEventSource = null;
+        let livePollTimer = null;
+        let liveTemplateId = null;
+        let liveStartedAt = 0;
+        let liveElapsedTimer = null;
+        let liveIsActive = false;
+        let liveFallbackMode = false;
 
         // ============================================================
         // SIDEBAR
@@ -1118,6 +1415,7 @@
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
+            if (!sidebar || !overlay) return;
             const isOpen = sidebar.classList.contains('w-80');
             
             if (isOpen) {
@@ -1129,12 +1427,13 @@
                 sidebar.classList.add('w-80', 'translate-x-0');
                 if (window.innerWidth < 1024) overlay.style.display = 'block';
             }
-            setTimeout(() => lucide.createIcons(), 100);
+            setTimeout(() => { try { lucide.createIcons(); } catch (e) {} }, 100);
         }
 
         function closeSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
+            if (!sidebar || !overlay) return;
             sidebar.classList.remove('w-80', 'translate-x-0');
             sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
             overlay.style.display = 'none';
@@ -1156,7 +1455,7 @@
             
             const toast = document.createElement('div');
             toast.className = `toast ${type}`;
-            const icons = { success: 'check-circle', error: 'x-circle', info: 'info' };
+            const icons = { success: 'check-circle', error: 'x-circle', info: 'info', warning: 'alert-triangle' };
             toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-5 h-5"></i><span>${message}</span>`;
             container.appendChild(toast);
             
@@ -1212,7 +1511,6 @@
         // ============================================================
         // QUOTA
         // ============================================================
-        // 🔧 CORRECTIF : gestion d'erreur silencieuse + guards anti-null
         async function loadQuota() {
             try {
                 const res = await fetch('/payments/quota-status');
@@ -1228,28 +1526,22 @@
                     console.warn('[Quota] Invalid payload:', data);
                 }
             } catch (e) {
-                // Non-bloquant : on ne montre PAS de toast rouge
                 console.warn('[Quota] Fetch failed (non-blocking):', e.message);
             }
         }
 
-        // 🔧 CORRECTIF PRINCIPAL : setIcon() défensif qui gère <i> ET <svg>
-        // Le bug venait de badge.querySelector('i') qui retourne null après
-        // que lucide.createIcons() ait remplacé les <i> par des <svg>.
         function updateQuotaBadge() {
             const badge = document.getElementById('quotaBadge');
             const text = document.getElementById('quotaText');
             
-            if (!badge || !text) return;   // 🛡️ Guard anti-null
+            if (!badge || !text) return;
             if (!currentQuota) return;
             
-            // 🛡️ Helper : sélectionne l'icône, que ce soit <i> ou <svg>
             const getIcon = () => badge.querySelector('svg, i');
             const setIcon = (name) => {
                 const iconEl = getIcon();
                 if (!iconEl) return;
                 
-                // Si c'est déjà un <svg>, on le remplace par un <i> puis on rappelle lucide
                 if (iconEl.tagName.toLowerCase() === 'svg') {
                     const newI = document.createElement('i');
                     newI.setAttribute('data-lucide', name);
@@ -1280,7 +1572,6 @@
                 }
             }
             
-            // Re-render Lucide (remplace les <i> par des <svg>)
             try { lucide.createIcons(); } catch (e) {}
         }
 
@@ -1315,11 +1606,169 @@
                     }
                     
                     aiSiteEnabled = job.ai_site_enabled || false;
+                    currentJobIsActive = job.is_active || false;   // 🆕
+                    
                     updateToggleButton();
+                    updateStatusBanner();   // 🆕 Mise à jour du bandeau Draft/Published
                     try { lucide.createIcons(); } catch (e) {}
                 }
             } catch (e) {
                 console.error('Failed to load job info', e);
+            }
+        }
+
+        // ============================================================
+        // 🆕 STATUS BANNER — DRAFT / PUBLISHED
+        // ============================================================
+        function updateStatusBanner() {
+            const banner = document.getElementById('statusBanner');
+            if (!banner) return;
+            
+            const icon = document.getElementById('statusBannerIcon');
+            const iconInner = document.getElementById('statusBannerIconInner');
+            const title = document.getElementById('statusBannerTitle');
+            const subtitle = document.getElementById('statusBannerSubtitle');
+            const btnPublish = document.getElementById('btnPublish');
+            const btnUnpublish = document.getElementById('btnUnpublish');
+            const btnSkip = document.getElementById('btnSkipPublish');
+            const viewJobBtn = document.getElementById('viewJobBtn');
+            
+            banner.style.display = 'flex';
+            
+            if (currentJobIsActive) {
+                // État : Publié
+                banner.className = 'status-banner status-banner-published';
+                if (iconInner) {
+                    iconInner.setAttribute('data-lucide', 'check-circle');
+                    iconInner.className = 'w-5 h-5 text-emerald-400';
+                }
+                if (title) title.textContent = 'Published — visible to candidates';
+                if (subtitle) subtitle.textContent = 'Your job is live. You can still edit or unpublish it anytime.';
+                if (btnPublish) btnPublish.style.display = 'none';
+                if (btnSkip) btnSkip.style.display = 'none';
+                if (btnUnpublish) btnUnpublish.style.display = 'inline-flex';
+                if (viewJobBtn) viewJobBtn.style.display = 'inline-flex';
+            } else {
+                // État : Brouillon
+                banner.className = 'status-banner status-banner-draft';
+                if (iconInner) {
+                    iconInner.setAttribute('data-lucide', 'circle-alert');
+                    iconInner.className = 'w-5 h-5 text-amber-400';
+                }
+                if (title) title.textContent = 'Draft — not visible to candidates';
+                if (subtitle) subtitle.textContent = 'Finish your design, then click "Publish Job" when ready.';
+                if (btnPublish) btnPublish.style.display = 'inline-flex';
+                if (btnSkip) btnSkip.style.display = 'inline-block';
+                if (btnUnpublish) btnUnpublish.style.display = 'none';
+                if (viewJobBtn) viewJobBtn.style.display = 'none';
+            }
+            
+            try { lucide.createIcons(); } catch (e) {}
+        }
+
+        // ============================================================
+        // 🆕 PUBLISH / UNPUBLISH
+        // ============================================================
+        function openPublishModal() {
+            const modal = document.getElementById('publishModal');
+            if (modal) modal.classList.add('show');
+        }
+
+        function closePublishModal() {
+            const modal = document.getElementById('publishModal');
+            if (modal) modal.classList.remove('show');
+        }
+
+        async function confirmPublish() {
+            const btn = document.getElementById('btnConfirmPublish');
+            const btnText = document.getElementById('btnConfirmPublishText');
+            if (!btn) return;
+            
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;"></div><span>Publishing...</span>';
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_active: true })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    currentJobIsActive = true;
+                    updateStatusBanner();
+                    closePublishModal();
+                    showToast('🎉 Job published! It\'s now visible to candidates.', 'success');
+                    
+                    // Rediriger vers la page publique après 1.5s
+                    setTimeout(() => {
+                        window.location.href = `/jobs/${JOB_ID}`;
+                    }, 1500);
+                } else {
+                    showToast(data.error || 'Failed to publish job', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            } catch (e) {
+                showToast('Network error: ' + e.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        async function unpublishJob() {
+            if (!confirm('Unpublish this job? It will no longer be visible to candidates.')) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_active: false })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    currentJobIsActive = false;
+                    updateStatusBanner();
+                    showToast('⏸️ Job unpublished (now a draft)', 'info');
+                } else {
+                    showToast(data.error || 'Failed to unpublish', 'error');
+                }
+            } catch (e) {
+                showToast('Network error: ' + e.message, 'error');
+            }
+        }
+
+        async function skipAndPublish() {
+            if (!confirm('Skip the design step and publish now?\n\nYour job will be published with the default design. You can still design an AI site later.')) {
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/jobs/${JOB_ID}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_active: true })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast('🎉 Job published!', 'success');
+                    setTimeout(() => {
+                        window.location.href = `/jobs/${JOB_ID}`;
+                    }, 1200);
+                } else {
+                    showToast(data.error || 'Failed to publish', 'error');
+                }
+            } catch (e) {
+                showToast('Network error: ' + e.message, 'error');
             }
         }
 
@@ -1400,9 +1849,8 @@
         }
 
         // ============================================================
-        // 🆕 LIVE GENERATION — AFFICHAGE & MISE À JOUR
+        // LIVE GENERATION — AFFICHAGE & MISE À JOUR
         // ============================================================
-
         function showLivePanel() {
             const panel = document.getElementById('livePanel');
             if (!panel) return;
@@ -1455,7 +1903,6 @@
             const elapsed = data.elapsed_seconds || 0;
             const version = data.version;
 
-            // Progress bar
             const fill = document.getElementById('liveProgressFill');
             const progressText = document.getElementById('liveProgressText');
             
@@ -1467,7 +1914,6 @@
             }
             if (progressText) progressText.textContent = progress + '%';
 
-            // Stats
             const chunkCountEl = document.getElementById('liveChunkCount');
             const charCountEl = document.getElementById('liveCharCount');
             const elapsedEl = document.getElementById('liveElapsed');
@@ -1478,7 +1924,6 @@
             if (elapsedEl) elapsedEl.textContent = elapsed.toFixed(1) + 's';
             if (versionEl && version) versionEl.textContent = 'v' + version;
 
-            // Code viewer (auto-scroll en bas)
             const codeViewer = document.getElementById('liveCodeViewer');
             if (codeViewer && buffer) {
                 const wasAtBottom = 
@@ -1491,7 +1936,6 @@
                 }
             }
 
-            // Preview partielle (met à jour seulement si on a assez de contenu)
             if (buffer && buffer.length > 200) {
                 updateLivePreview(buffer);
             }
@@ -1501,19 +1945,15 @@
             const iframe = document.getElementById('livePreviewFrame');
             if (!iframe) return;
             
-            // Construire un HTML "best effort" pour la preview
             let previewHtml = buffer;
             
-            // Si on a un ===CSS===, couper avant
             const cssMarker = buffer.indexOf('===CSS===');
             if (cssMarker > 0) {
                 previewHtml = buffer.substring(0, cssMarker);
             }
             
-            // Nettoyer le marqueur initial ===HTML===
             previewHtml = previewHtml.replace(/^===HTML===\s*/, '');
             
-            // Si ça ressemble à un doc HTML complet, on l'utilise direct
             const isComplete = previewHtml.includes('<!DOCTYPE') || previewHtml.includes('<html');
             
             if (!isComplete) {
@@ -1545,9 +1985,8 @@
         }
 
         // ============================================================
-        // 🆕 LIVE GENERATION — SSE (EventSource)
+        // LIVE GENERATION — SSE
         // ============================================================
-
         function openLiveStream(templateId) {
             closeLiveStream();
             
@@ -1672,9 +2111,8 @@
         }
 
         // ============================================================
-        // 🆕 LIVE GENERATION — GESTION DES ÉVÉNEMENTS
+        // LIVE GENERATION — GESTION DES ÉVÉNEMENTS
         // ============================================================
-
         function handleLiveComplete(data) {
             console.log('[Live] Complete:', data);
             
@@ -1767,7 +2205,7 @@
         }
 
         // ============================================================
-        // 🆕 GENERATE AI SITE (STREAMING)
+        // GENERATE AI SITE (STREAMING)
         // ============================================================
         async function generateSite() {
             const promptEl = document.getElementById('userPrompt');
@@ -1864,7 +2302,7 @@
         }
 
         // ============================================================
-        // REGENERATE (via streaming aussi)
+        // REGENERATE
         // ============================================================
         async function regenerateSite() {
             const promptEl = document.getElementById('userPrompt');
@@ -2161,6 +2599,14 @@
             loadQuota();
             loadJobInfo();
             loadAiSiteStatus();
+        });
+
+        // ESC ferme la modale
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePublishModal();
+                closeSidebar();
+            }
         });
     </script>
 
