@@ -208,6 +208,62 @@
         }
 
         /* ============================================================
+           🆕 DRAFT ALERT BANNER
+        ============================================================ */
+        .draft-alert {
+            background: rgba(245, 158, 11, 0.08);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .draft-alert-icon {
+            width: 40px; height: 40px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            flex-shrink: 0;
+        }
+        .draft-alert-content { flex: 1; min-width: 200px; }
+        .draft-alert-title {
+            font-weight: 700; font-size: 0.9375rem;
+            color: #ffffff; margin-bottom: 0.15rem;
+        }
+        .draft-alert-subtitle {
+            font-size: 0.8125rem; color: #fbbf24;
+        }
+        .draft-alert-actions {
+            display: flex; gap: 0.5rem; flex-wrap: wrap;
+        }
+        .btn-view-drafts {
+            padding: 0.55rem 1rem;
+            background: #ffffff; color: #0a0a0a;
+            border: none; font-size: 0.8125rem; font-weight: 700;
+            cursor: pointer; transition: all 0.2s;
+            font-family: inherit;
+            display: inline-flex; align-items: center; gap: 0.35rem;
+        }
+        .btn-view-drafts:hover {
+            background: #e5e5e5;
+            transform: translateY(-1px);
+        }
+        .btn-dismiss-draft {
+            padding: 0.55rem 0.9rem;
+            background: transparent; color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            font-size: 0.8125rem; font-weight: 600;
+            cursor: pointer; transition: all 0.2s;
+            font-family: inherit;
+        }
+        .btn-dismiss-draft:hover {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: rgba(245, 158, 11, 0.5);
+        }
+
+        /* ============================================================
            AI QUOTA WIDGET
         ============================================================ */
         .ai-quota-widget {
@@ -338,6 +394,14 @@
             width: 4px;
             background: var(--job-brand, #2979FF);
         }
+        /* 🆕 Bordure orange pour les brouillons */
+        .job-card.is-draft::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 4px;
+            background: #f59e0b;
+        }
 
         .job-tag {
             display: inline-block;
@@ -367,6 +431,31 @@
             background: rgba(245, 158, 11, 0.15);
             color: #fbbf24;
             border-color: rgba(245, 158, 11, 0.3);
+        }
+        /* 🆕 Tag DRAFT */
+        .job-tag.draft {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.4);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .job-tag.published {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.4);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
         }
         .job-tag.remote {
             background: rgba(59, 130, 246, 0.15);
@@ -518,6 +607,43 @@
         }
         .btn-ai-builder svg { width: 13px; height: 13px; }
 
+        /* 🆕 Bouton "Continue design" pour les brouillons */
+        .btn-continue-design {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 6px 12px;
+            font-size: 12px; font-weight: 700;
+            background: #ffffff; color: #0a0a0a;
+            text-decoration: none;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+        .btn-continue-design:hover {
+            transform: translateY(-1px);
+            background: #e5e5e5;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+        .btn-continue-design svg { width: 13px; height: 13px; }
+
+        /* 🆕 Bouton "Publish" rapide */
+        .btn-publish-quick {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 6px 12px;
+            font-size: 12px; font-weight: 700;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            text-decoration: none;
+            transition: all 0.2s;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);
+        }
+        .btn-publish-quick:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.5);
+        }
+        .btn-publish-quick svg { width: 13px; height: 13px; }
+
         .minisite-empty-help {
             background: rgba(41, 121, 255, 0.08);
             border: 1px dashed rgba(41, 121, 255, 0.3);
@@ -620,6 +746,103 @@
             to { opacity: 1; transform: translateX(-50%) translateY(0); }
         }
 
+        /* ============================================================
+           🆕 MODALE DE PUBLICATION
+        ============================================================ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            width: 100%;
+            max-width: 480px;
+            padding: 1.5rem;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7);
+            animation: modalSlideUp 0.25s ease-out;
+        }
+        @keyframes modalSlideUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .modal-icon {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.15rem;
+        }
+        .modal-subtitle {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+        .modal-body { margin-bottom: 1.5rem; }
+        .modal-body-text {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+        }
+        .modal-btn-cancel {
+            padding: 0.65rem 1.25rem;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 0.8125rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        .modal-btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-hover);
+        }
+        .modal-btn-confirm {
+            padding: 0.65rem 1.25rem;
+            background: #ffffff;
+            color: #0a0a0a;
+            border: none;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .modal-btn-confirm:hover { background: #e5e5e5; }
+        .modal-btn-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+
         @media (max-width: 640px) {
             .credit-popup { right: 10px; width: 260px; }
             .stat-card .stat-number { font-size: 1.25rem; }
@@ -663,7 +886,6 @@
 
         <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
 
-            <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
@@ -679,7 +901,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Profile -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
@@ -694,7 +915,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Jobs (actif) -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
@@ -708,7 +928,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Messages -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
@@ -721,7 +940,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Settings -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
@@ -736,7 +954,6 @@
                 </div>
             </div>
 
-            <!-- HUB: Support -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
@@ -859,6 +1076,26 @@
                     </a>
                 </div>
 
+                <!-- 🆕 DRAFT ALERT BANNER (caché si pas de brouillons) -->
+                <div id="draftAlert" class="draft-alert" style="display: none;">
+                    <div class="draft-alert-icon">
+                        <i data-lucide="file-edit" class="w-5 h-5 text-amber-400"></i>
+                    </div>
+                    <div class="draft-alert-content">
+                        <div class="draft-alert-title" id="draftAlertTitle">You have drafts to finish</div>
+                        <div class="draft-alert-subtitle" id="draftAlertSubtitle">Some jobs are saved as drafts and not visible to candidates yet.</div>
+                    </div>
+                    <div class="draft-alert-actions">
+                        <button class="btn-view-drafts" onclick="filterDraftsOnly()">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                            <span>View drafts</span>
+                        </button>
+                        <button class="btn-dismiss-draft" onclick="dismissDraftAlert()">
+                            Dismiss
+                        </button>
+                    </div>
+                </div>
+
                 <!-- AI QUOTA WIDGET -->
                 <div class="ai-quota-widget" id="aiQuotaWidget">
                     <div class="quota-header">
@@ -894,7 +1131,7 @@
                 </div>
 
                 <!-- STATS -->
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+                <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 mb-6">
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="briefcase" class="w-5 h-5 text-blue-400"></i></div>
                         <div class="stat-number" id="statTotal">0</div>
@@ -903,7 +1140,12 @@
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="check-circle" class="w-5 h-5 text-green-400"></i></div>
                         <div class="stat-number text-green-400" id="statActive">0</div>
-                        <div class="stat-label">Active</div>
+                        <div class="stat-label">Published</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i data-lucide="file-edit" class="w-5 h-5 text-amber-400"></i></div>
+                        <div class="stat-number text-amber-400" id="statDrafts">0</div>
+                        <div class="stat-label">Drafts</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-icon"><i data-lucide="users" class="w-5 h-5 text-blue-400"></i></div>
@@ -935,8 +1177,8 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <select id="filterStatus" class="dark-select">
                                 <option value="">All Status</option>
-                                <option value="true">Active</option>
-                                <option value="false">Inactive</option>
+                                <option value="true">Published</option>
+                                <option value="false">Drafts</option>
                             </select>
                             <select id="filterPremium" class="dark-select">
                                 <option value="">All Types</option>
@@ -964,6 +1206,7 @@
                     <div class="flex items-center gap-2">
                         <span class="text-xs text-gray-500">Sort by:</span>
                         <select id="sortBy" class="dark-select" onchange="applyFilters()" style="font-size:0.8125rem; padding:0.5rem 2rem 0.5rem 0.75rem;">
+                            <option value="drafts_first">Drafts first (recommended)</option>
                             <option value="newest">Newest first</option>
                             <option value="oldest">Oldest first</option>
                             <option value="applications">Most applications</option>
@@ -996,11 +1239,40 @@
         </nav>
     </main>
 
+    <!-- 🆕 MODALE DE PUBLICATION RAPIDE -->
+    <div id="publishModal" class="modal-overlay" onclick="if(event.target===this) closePublishModal()">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-icon">
+                    <i data-lucide="rocket" class="w-5 h-5 text-emerald-400"></i>
+                </div>
+                <div>
+                    <div class="modal-title">Publish this job?</div>
+                    <div class="modal-subtitle" id="publishModalJobTitle">—</div>
+                </div>
+            </div>
+            <div class="modal-body">
+                <p class="modal-body-text">
+                    Once published, this job offer will be visible to all candidates on Mindus Forge. You can still edit or unpublish it later.
+                </p>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn-cancel" onclick="closePublishModal()">Cancel</button>
+                <button id="btnConfirmPublish" class="modal-btn-confirm" onclick="confirmPublish()">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span>Yes, publish</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast container -->
     <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] pointer-events-none"></div>
 
     <script>
+        // ============================================================
         // STATE
+        // ============================================================
         let currentUserId = null;
         let currentPage = 1;
         let totalPages = 1;
@@ -1009,18 +1281,23 @@
             is_active: null,
             is_premium: null,
             has_minisite: null,
-            sort_by: 'newest'
+            sort_by: 'drafts_first'   // 🆕 Drafts en premier par défaut
         };
         let quotas = {
             forge: 0,
             ai_site: { remaining: 0, is_unlimited: false },
             cv_analysis: { remaining: 0, is_unlimited: false }
         };
+        let currentDraftsCount = 0;       // 🆕 Compteur de brouillons
+        let pendingPublishJobId = null;   // 🆕 ID du job à publier
 
+        // ============================================================
         // SIDEBAR
+        // ============================================================
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
+            if (!sidebar || !overlay) return;
             const isOpen = sidebar.classList.contains('w-80');
             if (isOpen) {
                 sidebar.classList.remove('w-80', 'translate-x-0');
@@ -1036,6 +1313,7 @@
         function closeSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
+            if (!sidebar || !overlay) return;
             sidebar.classList.remove('w-80', 'translate-x-0');
             sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
             overlay.style.display = 'none';
@@ -1047,13 +1325,18 @@
             if (chevron) chevron.classList.toggle('open');
         }
 
+        // ============================================================
         // LUCIDE
-        function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
-        function initLucide() { if (window.lucide) lucide.createIcons(); }
+        // ============================================================
+        function reinitLucide() { setTimeout(() => { if (window.lucide) { try { lucide.createIcons(); } catch(e){} } }, 50); }
+        function initLucide() { if (window.lucide) { try { lucide.createIcons(); } catch(e){} } }
 
+        // ============================================================
         // TOAST
+        // ============================================================
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
+            if (!container) return;
             const toast = document.createElement('div');
             const typeClass = type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : type === 'warning' ? 'toast-warning' : 'toast-info';
             toast.className = `toast ${typeClass}`;
@@ -1066,7 +1349,9 @@
             }, 4000);
         }
 
+        // ============================================================
         // UTILS
+        // ============================================================
         function escapeHtml(text) {
             if (!text) return '';
             const div = document.createElement('div');
@@ -1074,7 +1359,9 @@
             return div.innerHTML;
         }
 
+        // ============================================================
         // SIDEBAR USER
+        // ============================================================
         async function loadSidebarUser() {
             try {
                 const response = await fetch('/api/profile/me');
@@ -1084,6 +1371,7 @@
                     currentUserId = profile.id;
                     const avatarImg = document.getElementById('sidebar-avatar');
                     const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
+                    if (!avatarImg || !avatarPlaceholder) return;
                     const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : null;
 
                     if (avatarUrl) {
@@ -1096,15 +1384,19 @@
                         avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
                     }
 
-                    document.getElementById('sidebar-name').textContent = profile.name || 'User';
-                    document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+                    const nameEl = document.getElementById('sidebar-name');
+                    const emailEl = document.getElementById('sidebar-email');
+                    if (nameEl) nameEl.textContent = profile.name || 'User';
+                    if (emailEl) emailEl.textContent = profile.email || 'No email configured';
                 }
             } catch (error) {
                 console.error('Error loading sidebar user:', error);
             }
         }
 
+        // ============================================================
         // AI QUOTAS
+        // ============================================================
         async function loadQuotas() {
             try {
                 const response = await fetch('/payments/quota-status');
@@ -1123,6 +1415,7 @@
 
         function renderQuotaWidget() {
             const grid = document.getElementById('quotaGrid');
+            if (!grid) return;
 
             const forgeCredits = quotas.forge;
             const forgeClass = forgeCredits <= 5 ? (forgeCredits === 0 ? 'critical' : 'warning') : '';
@@ -1209,10 +1502,13 @@
             }
         }
 
+        // ============================================================
         // LOAD MY JOBS
+        // ============================================================
         async function loadMyJobs(page = 1) {
             const jobList = document.getElementById('jobList');
             const resultsCount = document.getElementById('resultsCount');
+            if (!jobList) return;
 
             jobList.innerHTML = `
                 <div class="text-center py-12">
@@ -1238,6 +1534,7 @@
                             <p class="text-gray-500 text-sm mt-1">${data.error || 'Please try again later'}</p>
                         </div>
                     `;
+                    initLucide();
                     return;
                 }
 
@@ -1292,16 +1589,28 @@
                     return job;
                 });
 
+                // 🆕 Compter les brouillons pour le bandeau
+                currentDraftsCount = enrichedJobs.filter(j => !j.is_active).length;
+                updateDraftAlertBanner();
+
                 if (filters.has_minisite !== null && filters.has_minisite !== '') {
                     const wantMinisite = filters.has_minisite === true || filters.has_minisite === 'true';
                     jobs = enrichedJobs.filter(j => wantMinisite ? j._minisiteScore > 0 : j._minisiteScore === 0);
-                    resultsCount.textContent = `${jobs.length} job(s) shown (filtered client-side)`;
+                    if (resultsCount) resultsCount.textContent = `${jobs.length} job(s) shown (filtered client-side)`;
                 } else {
                     jobs = enrichedJobs;
-                    resultsCount.textContent = `${data.pagination?.total || 0} job(s) found`;
+                    if (resultsCount) resultsCount.textContent = `${data.pagination?.total || 0} job(s) found`;
                 }
 
-                if (filters.sort_by === 'oldest') {
+                // 🆕 Tri : drafts_first par défaut
+                if (filters.sort_by === 'drafts_first') {
+                    jobs.sort((a, b) => {
+                        const aIsDraft = !a.is_active ? 1 : 0;
+                        const bIsDraft = !b.is_active ? 1 : 0;
+                        if (aIsDraft !== bIsDraft) return bIsDraft - aIsDraft;
+                        return new Date(b.created_at) - new Date(a.created_at);
+                    });
+                } else if (filters.sort_by === 'oldest') {
                     jobs.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
                 } else if (filters.sort_by === 'applications') {
                     jobs.sort((a, b) => (b.applications_count || 0) - (a.applications_count || 0));
@@ -1309,6 +1618,8 @@
                     jobs.sort((a, b) => (b.views_count || 0) - (a.views_count || 0));
                 } else if (filters.sort_by === 'minisite') {
                     jobs.sort((a, b) => b._minisiteScore - a._minisiteScore);
+                } else {
+                    jobs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
                 }
 
                 if (jobs.length === 0) {
@@ -1325,7 +1636,7 @@
                 }
 
                 renderPagination();
-                loadStats();
+                loadStats(enrichedJobs);
                 setTimeout(initLucide, 100);
             } catch (error) {
                 console.error('Error loading my jobs:', error);
@@ -1337,11 +1648,60 @@
                         <button onclick="loadMyJobs(${currentPage})" class="mt-4 text-blue-400 hover:text-blue-300 text-sm font-medium">Retry</button>
                     </div>
                 `;
+                initLucide();
             }
         }
 
+        // ============================================================
+        // 🆕 DRAFT ALERT BANNER
+        // ============================================================
+        function updateDraftAlertBanner() {
+            const banner = document.getElementById('draftAlert');
+            const title = document.getElementById('draftAlertTitle');
+            const subtitle = document.getElementById('draftAlertSubtitle');
+
+            // Ne pas afficher si déjà dismissed dans cette session
+            if (sessionStorage.getItem('draftAlertDismissed') === 'true') {
+                if (banner) banner.style.display = 'none';
+                return;
+            }
+
+            if (!banner || currentDraftsCount === 0) {
+                if (banner) banner.style.display = 'none';
+                return;
+            }
+
+            banner.style.display = 'flex';
+            if (title) {
+                title.textContent = `You have ${currentDraftsCount} draft${currentDraftsCount > 1 ? 's' : ''} to finish`;
+            }
+            if (subtitle) {
+                subtitle.textContent = `Some jobs are saved as drafts and not visible to candidates yet. Publish them when ready.`;
+            }
+            initLucide();
+        }
+
+        function dismissDraftAlert() {
+            sessionStorage.setItem('draftAlertDismissed', 'true');
+            const banner = document.getElementById('draftAlert');
+            if (banner) banner.style.display = 'none';
+        }
+
+        function filterDraftsOnly() {
+            const statusSelect = document.getElementById('filterStatus');
+            if (statusSelect) statusSelect.value = 'false';
+            filters.is_active = false;
+            filters.sort_by = 'drafts_first';
+            const sortSelect = document.getElementById('sortBy');
+            if (sortSelect) sortSelect.value = 'drafts_first';
+            loadMyJobs(1);
+        }
+
+        // ============================================================
         // RENDER JOB CARD
+        // ============================================================
         function renderJobCard(job) {
+            const isDraft = !job.is_active;
             const isExpired = job.is_expired || false;
             const isActive = job.is_active && !isExpired;
             const statusClass = isActive ? 'active' : (isExpired ? 'expired' : 'inactive');
@@ -1372,8 +1732,41 @@
             if (job._hasVideo) chips.push(`<span class="media-chip video"><i data-lucide="video"></i> Video</span>`);
 
             const hasBranding = job._hasBranding;
-            const cardClass = hasBranding ? 'job-card has-branding' : 'job-card';
-            const brandStyle = hasBranding ? `style="--job-brand:${brandColor};"` : '';
+            // 🆕 Classe : draft ou branding
+            let cardClass = 'job-card';
+            let brandStyle = '';
+            if (isDraft) {
+                cardClass = 'job-card is-draft';
+            } else if (hasBranding) {
+                cardClass = 'job-card has-branding';
+                brandStyle = `style="--job-brand:${brandColor};"`;
+            }
+
+            // 🆕 Tag DRAFT ou Published
+            const draftTag = isDraft 
+                ? `<span class="job-tag draft"><i data-lucide="file-edit" class="w-3 h-3"></i> Draft</span>`
+                : `<span class="job-tag published"><i data-lucide="check-circle" class="w-3 h-3"></i> Published</span>`;
+
+            // 🆕 Actions principales selon l'état
+            const actionsHtml = isDraft ? `
+                <a href="/jobs/${job.id}/ai-builder" class="btn-continue-design" title="Continue designing">
+                    <i data-lucide="arrow-right"></i> Continue design
+                </a>
+                <button onclick="openPublishModal(${job.id}, '${escapeHtml(job.title).replace(/'/g, "\\'")}')" class="btn-publish-quick" title="Publish now">
+                    <i data-lucide="send"></i> Publish
+                </button>
+            ` : `
+                <a href="/jobs/${job.id}/ai-builder" class="btn-ai-builder" title="AI Site Builder">
+                    <i data-lucide="sparkles"></i> AI Builder
+                </a>
+            `;
+
+            // 🆕 "View" visible uniquement si publié
+            const viewLiveHtml = !isDraft ? `
+                <a href="/jobs/${job.id}" target="_blank" class="btn-view-live" title="View live">
+                    <i data-lucide="external-link"></i> View
+                </a>
+            ` : '';
 
             return `
                 <div class="${cardClass}" ${brandStyle}>
@@ -1383,6 +1776,7 @@
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h3 class="font-semibold text-white">${escapeHtml(job.title)}</h3>
                                     ${job.is_premium ? '<span class="job-tag premium">⭐ Premium</span>' : ''}
+                                    ${draftTag}
                                     ${hasAiSite ? `
                                         <span class="job-tag minisite" title="AI Site is active">
                                             <i data-lucide="sparkles"></i> AI Site
@@ -1392,9 +1786,11 @@
                                             <i data-lucide="palette"></i> Mini-site
                                         </span>
                                     ` : '')}
-                                    <span class="job-tag ${statusClass}">
-                                        <span class="status-dot ${statusDotClass}"></span>${statusText}
-                                    </span>
+                                    ${!isDraft ? `
+                                        <span class="job-tag ${statusClass}">
+                                            <span class="status-dot ${statusDotClass}"></span>${statusText}
+                                        </span>
+                                    ` : ''}
                                     <span class="job-tag ${adminStatusClass}">
                                         ${adminStatusText}
                                     </span>
@@ -1414,29 +1810,28 @@
                                         ${chips.join('')}
                                     </div>
                                 ` : ''}
-                                ${!hasAiSite && !hasMinisite ? `
+                                ${isDraft ? `
+                                    <div class="minisite-empty-help" style="background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.3); color: #fbbf24;">
+                                        <i data-lucide="alert-circle"></i>
+                                        <span>This job is a <strong>draft</strong> — not visible to candidates. Finish your design and click <strong>Publish</strong> to make it live.</span>
+                                    </div>
+                                ` : (!hasAiSite && !hasMinisite ? `
                                     <div class="minisite-empty-help">
                                         <i data-lucide="lightbulb"></i>
                                         <span>Boost engagement with a mini-site! Generate one with AI in 30 seconds — <a href="/jobs/${job.id}/ai-builder" style="text-decoration:underline; font-weight:600; color:#93c5fd;">Try AI Builder</a></span>
                                     </div>
-                                ` : ''}
+                                ` : '')}
                             </div>
                             <div class="flex flex-col items-end gap-2 flex-shrink-0">
                                 <div class="flex items-center gap-2 flex-wrap justify-end">
-                                    ${isActive ? `
-                                        <a href="/jobs/${job.id}" target="_blank" class="btn-view-live" title="View live">
-                                            <i data-lucide="external-link"></i> View
-                                        </a>
-                                    ` : ''}
+                                    ${viewLiveHtml}
                                     <a href="/job-applicants/${job.id}" class="applications-badge">
                                         <i data-lucide="users" class="w-3.5 h-3.5"></i>
                                         ${applicationsCount} candidat${applicationsCount > 1 ? 's' : ''}
                                     </a>
                                 </div>
                                 <div class="flex items-center gap-1 flex-wrap justify-end">
-                                    <a href="/jobs/${job.id}/ai-builder" class="btn-ai-builder" title="AI Site Builder">
-                                        <i data-lucide="sparkles"></i> AI Builder
-                                    </a>
+                                    ${actionsHtml}
                                     <a href="/jobs/${job.id}/edit" class="btn-preview" title="Edit job">
                                         <i data-lucide="palette"></i> Edit
                                     </a>
@@ -1448,9 +1843,65 @@
             `;
         }
 
+        // ============================================================
+        // 🆕 PUBLISH MODAL
+        // ============================================================
+        function openPublishModal(jobId, jobTitle) {
+            pendingPublishJobId = jobId;
+            const modal = document.getElementById('publishModal');
+            const titleEl = document.getElementById('publishModalJobTitle');
+            if (titleEl) titleEl.textContent = `"${jobTitle}"`;
+            if (modal) modal.classList.add('show');
+            initLucide();
+        }
+
+        function closePublishModal() {
+            const modal = document.getElementById('publishModal');
+            if (modal) modal.classList.remove('show');
+            pendingPublishJobId = null;
+        }
+
+        async function confirmPublish() {
+            if (!pendingPublishJobId) return;
+
+            const btn = document.getElementById('btnConfirmPublish');
+            if (!btn) return;
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:14px;height:14px;border-width:2px;"></div><span>Publishing...</span>';
+
+            try {
+                const res = await fetch(`/api/jobs/${pendingPublishJobId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ is_active: true })
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    showToast('🎉 Job published! It\'s now visible to candidates.', 'success');
+                    closePublishModal();
+                    // Recharger la liste
+                    setTimeout(() => loadMyJobs(currentPage), 500);
+                } else {
+                    showToast(data.error || 'Failed to publish job', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            } catch (e) {
+                showToast('Network error: ' + e.message, 'error');
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        // ============================================================
         // PAGINATION
+        // ============================================================
         function renderPagination() {
             const pagination = document.getElementById('pagination');
+            if (!pagination) return;
             if (totalPages <= 1) {
                 pagination.innerHTML = '';
                 return;
@@ -1486,31 +1937,50 @@
             pagination.innerHTML = html;
         }
 
+        // ============================================================
         // LOAD STATS
-        async function loadStats() {
+        // ============================================================
+        async function loadStats(enrichedJobs) {
             try {
                 const response = await fetch('/api/jobs/my-offers/stats');
                 const data = await response.json();
                 if (data.success && data.stats) {
-                    document.getElementById('statTotal').textContent = data.stats.total_offers || 0;
-                    document.getElementById('statActive').textContent = data.stats.active_offers || 0;
-                    document.getElementById('statApplications').textContent = data.stats.total_applications || 0;
-                    document.getElementById('statPremium').textContent = data.stats.premium_offers || 0;
+                    const totalEl = document.getElementById('statTotal');
+                    const activeEl = document.getElementById('statActive');
+                    const appsEl = document.getElementById('statApplications');
+                    const premiumEl = document.getElementById('statPremium');
+
+                    if (totalEl) totalEl.textContent = data.stats.total_offers || 0;
+                    if (activeEl) activeEl.textContent = data.stats.active_offers || 0;
+                    if (appsEl) appsEl.textContent = data.stats.total_applications || 0;
+                    if (premiumEl) premiumEl.textContent = data.stats.premium_offers || 0;
                 }
-                const minisiteBadges = document.querySelectorAll('.job-tag.minisite');
-                document.getElementById('statMinisite').textContent = minisiteBadges.length;
+
+                // 🆕 Compteur drafts
+                const draftsEl = document.getElementById('statDrafts');
+                if (draftsEl && Array.isArray(enrichedJobs)) {
+                    draftsEl.textContent = enrichedJobs.filter(j => !j.is_active).length;
+                }
+
+                // 🆕 Compteur mini-sites
+                const minisiteEl = document.getElementById('statMinisite');
+                if (minisiteEl && Array.isArray(enrichedJobs)) {
+                    minisiteEl.textContent = enrichedJobs.filter(j => j._minisiteScore > 0 || j._hasAiSite).length;
+                }
             } catch (error) {
                 console.error('Error loading stats:', error);
             }
         }
 
+        // ============================================================
         // FILTERS
+        // ============================================================
         function applyFilters() {
-            const search = document.getElementById('filterSearch').value.trim();
-            const status = document.getElementById('filterStatus').value;
-            const premium = document.getElementById('filterPremium').value;
-            const minisite = document.getElementById('filterMinisite').value;
-            const sortBy = document.getElementById('sortBy').value;
+            const search = document.getElementById('filterSearch')?.value.trim() || '';
+            const status = document.getElementById('filterStatus')?.value || '';
+            const premium = document.getElementById('filterPremium')?.value || '';
+            const minisite = document.getElementById('filterMinisite')?.value || '';
+            const sortBy = document.getElementById('sortBy')?.value || 'drafts_first';
 
             filters.q = search;
             filters.is_active = status !== '' ? status === 'true' : null;
@@ -1522,23 +1992,31 @@
         }
 
         function resetFilters() {
-            document.getElementById('filterSearch').value = '';
-            document.getElementById('filterStatus').value = '';
-            document.getElementById('filterPremium').value = '';
-            document.getElementById('filterMinisite').value = '';
-            document.getElementById('sortBy').value = 'newest';
+            const searchEl = document.getElementById('filterSearch');
+            const statusEl = document.getElementById('filterStatus');
+            const premiumEl = document.getElementById('filterPremium');
+            const minisiteEl = document.getElementById('filterMinisite');
+            const sortEl = document.getElementById('sortBy');
+
+            if (searchEl) searchEl.value = '';
+            if (statusEl) statusEl.value = '';
+            if (premiumEl) premiumEl.value = '';
+            if (minisiteEl) minisiteEl.value = '';
+            if (sortEl) sortEl.value = 'drafts_first';
 
             filters = {
                 q: '',
                 is_active: null,
                 is_premium: null,
                 has_minisite: null,
-                sort_by: 'newest'
+                sort_by: 'drafts_first'
             };
             loadMyJobs(1);
         }
 
+        // ============================================================
         // BADGES + CREDITS
+        // ============================================================
         async function updateMessageBadge() {
             try {
                 const response = await fetch('/api/messages/unread-count');
@@ -1603,14 +2081,18 @@
         }
 
         function openCreditPopup() {
-            document.getElementById('credit-popup').classList.add('show');
+            const popup = document.getElementById('credit-popup');
+            if (popup) popup.classList.add('show');
             setTimeout(reinitLucide, 50);
         }
         function closeCreditPopup() {
-            document.getElementById('credit-popup').classList.remove('show');
+            const popup = document.getElementById('credit-popup');
+            if (popup) popup.classList.remove('show');
         }
 
+        // ============================================================
         // INIT
+        // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
             loadSidebarUser();
             loadQuotas();
@@ -1619,10 +2101,13 @@
             updateNotificationBadge();
             loadCredits();
 
-            document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
-                e.stopPropagation();
-                openCreditPopup();
-            });
+            const creditTrigger = document.getElementById('credits-nav-trigger');
+            if (creditTrigger) {
+                creditTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openCreditPopup();
+                });
+            }
             document.addEventListener('click', (e) => {
                 const popup = document.getElementById('credit-popup');
                 const trigger = document.getElementById('credits-nav-trigger');
@@ -1631,9 +2116,12 @@
                 }
             });
 
-            document.getElementById('filterSearch')?.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') applyFilters();
-            });
+            const searchInput = document.getElementById('filterSearch');
+            if (searchInput) {
+                searchInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') applyFilters();
+                });
+            }
 
             setInterval(updateMessageBadge, 30000);
             setInterval(updateNotificationBadge, 30000);
@@ -1647,11 +2135,14 @@
             if (e.key === 'Escape') {
                 closeSidebar();
                 closeCreditPopup();
+                closePublishModal();
             }
         });
 
         const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
-        observer.observe(document.body, { childList: true, subtree: true });
+        if (document.body) {
+            observer.observe(document.body, { childList: true, subtree: true });
+        }
 
         setTimeout(initLucide, 100);
         setTimeout(initLucide, 300);
