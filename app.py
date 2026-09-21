@@ -805,6 +805,46 @@ def register_blueprints():
         import traceback
         traceback.print_exc()
 
+    # ============================================================
+    # 🆕🌐 BLUEPRINT API PUBLIC v1 (endpoints testables par clé API)
+    # ============================================================
+    try:
+        from api_public_routes import api_public_bp
+        app.register_blueprint(api_public_bp)
+        logger.info("=" * 40)
+        logger.info("🌐✅ Blueprint API Public v1 ENREGISTRÉ AVEC SUCCÈS")
+        logger.info("📍 Préfixe: /api/v1")
+        logger.info("🔗 Endpoints: /ping, /me, /credits, /keys")
+        logger.info("=" * 40)
+    except Exception as e:
+        logger.error("=" * 40)
+        logger.error(f"❌ ERREUR CRITIQUE: Échec enregistrement blueprint API Public v1")
+        logger.error(f"❌ Erreur: {e}")
+        logger.error("=" * 40)
+        import traceback
+        traceback.print_exc()
+
+    # ============================================================
+    # 🆕🔑 INITIALISATION DES ROUTES API KEYS (gestion + test proxy)
+    # ============================================================
+    try:
+        from api_keys_routes import init_api_keys_routes
+        init_api_keys_routes(app)
+        logger.info("=" * 40)
+        logger.info("🔑✅ Routes API Keys (gestion + test) INITIALISÉES")
+        logger.info("📍 Endpoints ajoutés:")
+        logger.info("   - GET  /api/user/api-keys/testable-endpoints")
+        logger.info("   - GET  /api/user/api-keys/<id>/details")
+        logger.info("   - POST /api/user/api-keys/test-key")
+        logger.info("=" * 40)
+    except Exception as e:
+        logger.error("=" * 40)
+        logger.error(f"❌ ERREUR CRITIQUE: Échec init api_keys_routes")
+        logger.error(f"❌ Erreur: {e}")
+        logger.error("=" * 40)
+        import traceback
+        traceback.print_exc()
+
     logger.info("=" * 60)
     logger.info("✅ TOUS LES BLUEPRINTS ENREGISTRÉS")
     logger.info("=" * 60)
@@ -999,6 +1039,12 @@ logger.info("   - Table job_site_presets: 5 presets officiels seedés")
 logger.info("   - Table job_application_files: upload CV + analyse IA")
 logger.info("   - JobOffer: 11 nouveaux champs (AI Site + Formulaire)")
 logger.info("   - JobApplication: 3 nouveaux champs (custom answers + AI score)")
+logger.info("")
+logger.info("🆕🌐 API PUBLIC v1 + TEST DE CLÉS")
+logger.info("   - Blueprint api_public_bp (préfixe /api/v1)")
+logger.info("   - Endpoints: /ping, /me, /credits, /keys")
+logger.info("   - Routes test proxy: /api/user/api-keys/test-key")
+logger.info("   - Whitelist: /api/user/api-keys/testable-endpoints")
 logger.info("")
 logger.info("📡 STREAMING SSE (temps réel):")
 logger.info("   - POST /api/jobs/<id>/ai-site/generate-stream   → lance + retourne immédiat")
