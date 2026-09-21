@@ -4,44 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
-    <title>Mindus Forge · Job Detail</title>
+    <title>Job Details · Mindus Forge</title>
     <meta name="description" content="View job details on Mindus Forge">
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
         /* ============================================================
-           STYLES DE BASE (identiques au dashboard)
+           BASE — THÈME SOMBRE
         ============================================================ */
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #111111;
+            --bg-card-hover: #161616;
+            --bg-input: #161616;
+            --text-primary: #ededed;
+            --text-secondary: #a1a1a1;
+            --text-muted: #666666;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --accent: #2979FF;
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             font-family: 'Inter', sans-serif;
-            background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+            background: var(--bg-dark);
             min-height: 100dvh;
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
-        }
-
-        body::before {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            opacity: 0.35; pointer-events: none; z-index: 0;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-        }
-
-        body::after {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            pointer-events: none; z-index: 0;
-            background-image: 
-                linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
-            background-size: 40px 40px;
+            color: var(--text-primary);
         }
 
         .sidebar, main, .credit-popup {
@@ -52,8 +47,8 @@
 
         .custom-scrollbar::-webkit-scrollbar { width: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
-        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+        .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
 
         .sidebar-transition {
             transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
@@ -65,14 +60,14 @@
         .hub-group { margin-bottom: 0.25rem; }
         .hub-header {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 0.6rem 0.75rem; border-radius: 0.75rem; cursor: pointer;
+            padding: 0.6rem 0.75rem; border-radius: 0; cursor: pointer;
             transition: all 0.2s; font-weight: 600; font-size: 0.8125rem;
-            color: #1f2937; user-select: none;
+            color: var(--text-primary); user-select: none;
         }
-        .hub-header:hover { background: #f3f4f6; }
+        .hub-header:hover { background: rgba(255, 255, 255, 0.05); }
         .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
-        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #6b7280; }
-        .hub-header .hub-chevron { transition: transform 0.25s ease; color: #9ca3af; }
+        .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: var(--text-secondary); }
+        .hub-header .hub-chevron { transition: transform 0.25s ease; color: var(--text-muted); }
         .hub-header .hub-chevron.open { transform: rotate(180deg); }
         .hub-body {
             max-height: 0; overflow: hidden;
@@ -82,104 +77,109 @@
         .hub-body .hub-link {
             display: flex; align-items: center; gap: 0.75rem;
             padding: 0.45rem 0.75rem 0.45rem 2.5rem;
-            border-radius: 0.5rem; transition: all 0.15s;
-            color: #4b5563; text-decoration: none;
+            border-radius: 0; transition: all 0.15s;
+            color: var(--text-secondary); text-decoration: none;
             font-size: 0.8125rem; font-weight: 400;
         }
-        .hub-body .hub-link:hover { background: #f3f4f6; color: #0a66c2; }
-        .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
-        .hub-body .hub-link.active-link { background: #f3f4f6; color: #0a66c2; font-weight: 500; }
+        .hub-body .hub-link:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+        .hub-body .hub-link i { width: 1rem; height: 1rem; color: var(--text-muted); }
+        .hub-body .hub-link.active-link { background: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
 
         .sidebar-footer {
-            border-top: 1px solid #e5e7eb;
+            border-top: 1px solid var(--border-color);
             padding-top: 0.75rem; margin-top: 0.5rem;
         }
         .sidebar-footer .sidebar-link {
             display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.6rem 0.75rem; border-radius: 0.75rem;
-            transition: all 0.2s; color: #dc2626;
+            padding: 0.6rem 0.75rem; border-radius: 0;
+            transition: all 0.2s; color: #ef4444;
             text-decoration: none; font-weight: 500; font-size: 0.875rem;
         }
-        .sidebar-footer .sidebar-link:hover { background: #fef2f2; color: #b91c1c; }
+        .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
         .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
         .sidebar-user {
             display: flex; align-items: center; gap: 0.75rem;
-            padding: 0.75rem; background: #f8fafc;
-            border-radius: 0.75rem; margin-bottom: 1rem; flex-shrink: 0;
+            padding: 0.75rem; background: rgba(255, 255, 255, 0.03);
+            border-radius: 0; margin-bottom: 1rem; flex-shrink: 0;
+            border: 1px solid var(--border-color);
         }
         .sidebar-user img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
         .sidebar-user .placeholder-avatar {
             width: 40px; height: 40px; border-radius: 50%;
-            background: #d1d5db; display: flex; align-items: center;
+            background: #333; display: flex; align-items: center;
             justify-content: center; font-weight: 700;
-            font-size: 16px; color: #6b7280;
+            font-size: 16px; color: #aaa;
         }
         .sidebar-user .user-info { flex: 1; min-width: 0; }
         .sidebar-user .user-info .name {
-            font-weight: 600; font-size: 0.875rem; color: #111827;
+            font-weight: 600; font-size: 0.875rem; color: var(--text-primary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .sidebar-user .user-info .email {
-            font-size: 0.75rem; color: #6b7280;
+            font-size: 0.75rem; color: var(--text-secondary);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
         /* ============================================================
-           CREDIT POPUP + NAV ITEMS
+           CREDIT POPUP
         ============================================================ */
         .credit-popup {
             position: absolute;
             top: 60px; right: 80px;
-            background: white; border-radius: 20px;
-            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.2);
+            background: var(--bg-card); border-radius: 0;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6);
             width: 280px; z-index: 200;
             opacity: 0; visibility: hidden;
             transition: opacity 0.2s ease, visibility 0.2s ease;
-            border: 1px solid rgba(0, 0, 0, 0.08);
         }
         .credit-popup.show { opacity: 1; visibility: visible; }
         .credit-popup-header {
             padding: 1rem;
-            background: linear-gradient(135deg, #1e293b, #0f172a);
-            border-radius: 20px 20px 0 0; color: white;
+            background: #0d0d0d;
+            border-bottom: 1px solid var(--border-color);
+            color: white;
         }
         .credit-amount-large { font-size: 2rem; font-weight: 800; }
         .credit-plan-badge {
-            display: inline-block; background: rgba(255, 255, 255, 0.2);
-            border-radius: 40px; padding: 0.2rem 0.7rem;
-            font-size: 0.7rem; margin-top: 0.5rem;
+            display: inline-block; background: rgba(255, 255, 255, 0.1);
+            padding: 0.2rem 0.7rem; font-size: 0.7rem; margin-top: 0.5rem;
+            border: 1px solid var(--border-color);
         }
         .upgrade-message {
-            background: #fef3c7; padding: 0.75rem; margin: 0.75rem;
-            border-radius: 12px; font-size: 0.75rem; color: #92400e;
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            padding: 0.75rem; margin: 0.75rem;
+            font-size: 0.75rem; color: #fbbf24;
         }
         .popup-action-btn {
             display: flex; align-items: center; gap: 0.75rem;
             width: 100%; padding: 0.75rem 1rem;
-            background: transparent; border: none; border-radius: 12px;
+            background: transparent; border: none;
             font-size: 0.875rem; font-weight: 500; cursor: pointer;
-            transition: background 0.2s; color: #1e293b; text-align: left;
+            transition: background 0.2s; color: var(--text-primary); text-align: left;
         }
-        .popup-action-btn:hover { background: #f1f5f9; }
-        .popup-divider { height: 1px; background: #e2e8f0; margin: 0.5rem 1rem; }
+        .popup-action-btn:hover { background: rgba(255, 255, 255, 0.05); }
+        .popup-divider { height: 1px; background: var(--border-color); margin: 0.5rem 1rem; }
 
         .credits-nav-item {
             display: flex; align-items: center; gap: 0.5rem;
-            background: rgba(0, 0, 0, 0.05);
-            padding: 0.5rem 1rem; border-radius: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border-color);
             cursor: pointer; transition: all 0.2s;
             margin-right: 0.5rem;
         }
         .credits-nav-item:hover {
-            background: rgba(0, 0, 0, 0.1);
+            background: rgba(255, 255, 255, 0.1);
             transform: translateY(-1px);
         }
-        .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: #1e293b; }
-        .credits-nav-label { font-size: 0.7rem; color: #64748b; }
+        .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+        .credits-nav-label { font-size: 0.7rem; color: var(--text-secondary); }
         .vip-dot {
             width: 8px; height: 8px; background: #f59e0b;
-            border-radius: 50%; display: inline-block; margin-left: 4px;
+            display: inline-block; margin-left: 4px;
         }
 
         /* ============================================================
@@ -189,8 +189,8 @@
             position: absolute; top: -5px; right: -5px;
             background: #ef4444; color: white;
             font-size: 0.6rem; font-weight: 600;
-            padding: 0.1rem 0.3rem; border-radius: 9999px;
-            border: 2px solid white;
+            padding: 0.1rem 0.3rem;
+            border: 2px solid var(--bg-dark);
             min-width: 18px; height: 18px;
             display: flex; align-items: center; justify-content: center;
             line-height: 1;
@@ -199,701 +199,523 @@
 
         .notif-bell-btn, .messages-btn {
             position: relative; padding: 0.5rem;
-            border-radius: 9999px; transition: all 0.2s;
+            transition: all 0.2s;
             background: transparent; border: none;
-            cursor: pointer; color: #4b5563;
+            cursor: pointer; color: var(--text-secondary);
         }
         .notif-bell-btn:hover, .messages-btn:hover {
-            background: rgba(0, 0, 0, 0.05); color: #1f2937;
+            background: rgba(255, 255, 255, 0.05); color: #ffffff;
         }
 
         /* ============================================================
-           🎨 MINI-SITE STYLES (hérités, gardés pour le design)
+           🆕 STATUS BLOCKS (Draft / Pending / Rejected / Not Found)
         ============================================================ */
-
-        /* Loading state */
-        .loading-wrapper {
-            min-height:60vh; display:flex; align-items:center; justify-content:center;
-            flex-direction:column;
+        .status-block {
+            max-width: 560px;
+            margin: 4rem auto;
+            padding: 2.5rem 2rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+        .status-block-icon {
+            width: 72px;
+            height: 72px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+        .status-block-icon.draft {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        .status-block-icon.pending {
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+        .status-block-icon.rejected {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .status-block-icon.notfound {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+        }
+        .status-block-icon.owner {
+            background: rgba(139, 92, 246, 0.15);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+        .status-block h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+        }
+        .status-block p {
+            font-size: 0.9375rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+        .status-block-actions {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn-status-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: #ffffff;
+            color: #0a0a0a;
+            border: none;
+            font-size: 0.875rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            font-family: inherit;
+        }
+        .btn-status-primary:hover {
+            background: #e5e5e5;
+            transform: translateY(-1px);
+        }
+        .btn-status-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            font-family: inherit;
+        }
+        .btn-status-secondary:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-hover);
         }
 
-        /* Hero section */
-        .hero {
-            position:relative; width:100%;
-            min-height:380px;
-            background:linear-gradient(135deg, var(--brand-color, #0a66c2), var(--brand-secondary-color, #0a66c2));
-            background-size:cover; background-position:center;
-            overflow:hidden;
-            border-radius:0;
+        /* Owner notice */
+        .owner-notice {
+            background: rgba(139, 92, 246, 0.08);
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
         }
-        .hero-overlay {
-            position:absolute; inset:0;
-            background:linear-gradient(180deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.6) 100%);
-            z-index:1;
+        .owner-notice-icon {
+            width: 40px; height: 40px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(139, 92, 246, 0.15);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            flex-shrink: 0;
         }
-        .hero-content {
-            position:relative; z-index:2;
-            max-width:1100px; margin:0 auto;
-            padding:60px 24px 40px;
-            display:flex; align-items:flex-end; gap:24px;
-            min-height:380px;
-            color:white;
+        .owner-notice-content { flex: 1; min-width: 200px; }
+        .owner-notice-title {
+            font-weight: 700; font-size: 0.9375rem;
+            color: #ffffff; margin-bottom: 0.15rem;
         }
-        .hero-logo {
-            width:96px; height:96px; border-radius:20px;
-            background:white; flex-shrink:0;
-            display:flex; align-items:center; justify-content:center;
-            font-weight:800; font-size:36px;
-            color:var(--brand-color, #0a66c2);
-            box-shadow:0 8px 32px rgba(0,0,0,0.3);
-            overflow:hidden;
-            border:4px solid rgba(255,255,255,0.3);
+        .owner-notice-subtitle {
+            font-size: 0.8125rem; color: #c4b5fd;
         }
-        .hero-logo img { width:100%; height:100%; object-fit:cover; }
-        .hero-info { flex:1; min-width:0; }
-        .hero-company {
-            font-size:16px; font-weight:500; opacity:0.95;
-            margin-bottom:6px;
-            display:flex; align-items:center; gap:8px;
+        .btn-owner-action {
+            padding: 0.55rem 1rem;
+            background: #ffffff; color: #0a0a0a;
+            border: none; font-size: 0.8125rem; font-weight: 700;
+            cursor: pointer; transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            font-family: inherit;
         }
-        .hero-title {
-            font-size:36px; font-weight:800; line-height:1.15;
-            margin-bottom:10px;
-            text-shadow:0 2px 8px rgba(0,0,0,0.3);
-        }
-        .hero-tagline {
-            font-size:16px; opacity:0.9; margin-bottom:16px;
-            max-width:600px;
-        }
-        .hero-tags {
-            display:flex; flex-wrap:wrap; gap:8px;
-            margin-bottom:20px;
-        }
-        .hero-tag {
-            display:inline-flex; align-items:center; gap:4px;
-            padding:6px 14px;
-            background:rgba(255,255,255,0.18);
-            backdrop-filter:blur(8px);
-            border:1px solid rgba(255,255,255,0.25);
-            border-radius:999px;
-            font-size:12px; font-weight:500;
-            color:white;
-        }
-        .hero-cta {
-            display:flex; flex-wrap:wrap; gap:10px;
-        }
-        .cta-btn {
-            display:inline-flex; align-items:center; gap:8px;
-            padding:12px 28px;
-            background:white;
-            color:var(--brand-color, #0a66c2);
-            border-radius:999px;
-            font-weight:600; font-size:15px;
-            text-decoration:none; cursor:pointer;
-            border:none;
-            transition:all 0.2s;
-            box-shadow:0 8px 24px rgba(0,0,0,0.2);
-        }
-        .cta-btn:hover { transform:translateY(-2px); box-shadow:0 12px 32px rgba(0,0,0,0.3); }
-        .cta-btn.secondary {
-            background:rgba(255,255,255,0.15);
-            backdrop-filter:blur(8px);
-            border:1px solid rgba(255,255,255,0.3);
-            color:white;
-        }
-        .cta-btn.secondary:hover { background:rgba(255,255,255,0.25); }
-        .cta-btn.disabled {
-            background:rgba(34,197,94,0.9);
-            color:white; cursor:default;
-        }
-        .cta-btn.disabled:hover { transform:none; box-shadow:0 8px 24px rgba(0,0,0,0.2); }
-
-        /* Sticky nav */
-        .site-nav {
-            position:sticky; top:56px;
-            z-index:20;
-            background:rgba(255,255,255,0.95);
-            backdrop-filter:blur(12px);
-            border-bottom:1px solid rgba(0,0,0,0.05);
-            box-shadow:0 1px 3px rgba(0,0,0,0.03);
-        }
-        .site-nav-inner {
-            max-width:1100px; margin:0 auto;
-            padding:0 24px;
-            display:flex; gap:4px;
-            overflow-x:auto;
-            scrollbar-width:none;
-        }
-        .site-nav-inner::-webkit-scrollbar { display:none; }
-        .site-nav-link {
-            padding:14px 16px;
-            font-size:13px; font-weight:500;
-            color:#6b7280; text-decoration:none;
-            border-bottom:2px solid transparent;
-            transition:all 0.2s;
-            white-space:nowrap;
-            cursor:pointer;
-        }
-        .site-nav-link:hover { color:var(--brand-color, #0a66c2); }
-        .site-nav-link.active {
-            color:var(--brand-color, #0a66c2);
-            border-bottom-color:var(--brand-color, #0a66c2);
+        .btn-owner-action:hover {
+            background: #e5e5e5;
+            transform: translateY(-1px);
         }
 
-        /* Main container */
-        .site-container {
-            max-width:1100px; margin:0 auto;
-            padding:32px 24px 60px;
+        /* ============================================================
+           JOB CONTENT (page publique)
+        ============================================================ */
+        .job-hero {
+            position: relative;
+            padding: 3rem 1.5rem;
+            background: linear-gradient(135deg, #161616 0%, #0a0a0a 100%);
+            border-bottom: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+        .job-hero::before {
+            content: '';
+            position: absolute;
+            top: -50%; right: -20%;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(41, 121, 255, 0.15), transparent 70%);
+            pointer-events: none;
+        }
+        .job-hero-content {
+            position: relative;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .job-hero h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 0.5rem;
+            line-height: 1.2;
+        }
+        .job-hero-company {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+        .job-hero-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .job-hero-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.4rem 0.85rem;
+            font-size: 0.8125rem;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            font-weight: 500;
+        }
+        .job-hero-tag.premium {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.3);
         }
 
-        /* Section */
-        .site-section {
-            padding:36px 0;
-            border-bottom:1px solid #e5e7eb;
+        .job-body {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
         }
-        .site-section:last-child { border-bottom:none; }
-        .section-title {
-            font-size:26px; font-weight:800;
-            color:#111827; margin-bottom:8px;
-            letter-spacing:-0.02em;
-        }
-        .section-subtitle {
-            font-size:14px; color:#6b7280;
-            margin-bottom:24px;
+        @media (max-width: 900px) {
+            .job-body { grid-template-columns: 1fr; }
         }
 
-        /* About section */
-        .about-text {
-            font-size:15px; line-height:1.75;
-            color:#374151;
-            white-space:pre-wrap;
+        .job-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+        .job-section h2 {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .job-section h2 i {
+            color: #2979FF;
+        }
+        .job-section p, .job-section li {
+            font-size: 0.9375rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+        .job-section ul {
+            list-style: none;
+            padding: 0;
+        }
+        .job-section ul li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .job-section ul li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: #2979FF;
+            font-weight: 700;
         }
 
-        /* Job description */
-        .job-description {
-            font-size:15px; line-height:1.75;
-            color:#374151;
-            white-space:pre-wrap;
+        .apply-sidebar {
+            position: sticky;
+            top: 1.5rem;
+            align-self: flex-start;
+        }
+        .apply-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .apply-card-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 1rem;
+        }
+        .apply-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .apply-meta-item:last-child { border-bottom: none; }
+        .apply-meta-item i { color: #2979FF; flex-shrink: 0; }
+
+        .btn-apply {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+            padding: 0.9rem 1.5rem;
+            background: #ffffff;
+            color: #0a0a0a;
+            border: none;
+            font-size: 0.9375rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            font-family: inherit;
+        }
+        .btn-apply:hover {
+            background: #e5e5e5;
+            transform: translateY(-1px);
+        }
+        .btn-apply:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
         }
 
-        /* Lists */
-        .detail-list { display:flex; flex-direction:column; gap:12px; }
-        .detail-item {
-            display:flex; align-items:flex-start; gap:12px;
-            padding:14px 16px;
-            background:#f9fafb;
-            border-radius:12px;
-            border:1px solid #f3f4f6;
-            transition:all 0.2s;
+        .btn-secondary-action {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            width: 100%;
+            padding: 0.75rem 1.25rem;
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            font-family: inherit;
+            margin-top: 0.5rem;
         }
-        .detail-item:hover {
-            background:white;
-            border-color:#e5e7eb;
-            box-shadow:0 2px 8px rgba(0,0,0,0.04);
-        }
-        .detail-icon {
-            width:24px; height:24px; border-radius:6px;
-            background:var(--brand-color-light, #e0efff);
-            color:var(--brand-color, #0a66c2);
-            display:flex; align-items:center; justify-content:center;
-            flex-shrink:0; margin-top:2px;
-        }
-        .detail-icon svg { width:14px; height:14px; }
-        .detail-text {
-            font-size:14px; color:#374151; line-height:1.6;
-            flex:1;
+        .btn-secondary-action:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--border-hover);
         }
 
-        /* Gallery */
+        /* Company info cards (gallery, team, culture, faq) */
         .gallery-grid {
-            display:grid;
-            grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
-            gap:12px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 0.75rem;
         }
-        .gallery-item {
-            aspect-ratio:1;
-            border-radius:14px;
-            overflow:hidden;
-            background:#f3f4f6;
-            cursor:pointer;
-            transition:all 0.25s;
-            position:relative;
+        .gallery-grid img {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            border: 1px solid var(--border-color);
         }
-        .gallery-item:hover { transform:scale(1.02); box-shadow:0 8px 24px rgba(0,0,0,0.1); }
-        .gallery-item img {
-            width:100%; height:100%; object-fit:cover;
-            transition:transform 0.3s;
-        }
-        .gallery-item:hover img { transform:scale(1.06); }
-        .gallery-caption {
-            position:absolute; bottom:0; left:0; right:0;
-            padding:10px 12px;
-            background:linear-gradient(0deg, rgba(0,0,0,0.75), transparent);
-            color:white; font-size:12px;
-            opacity:0; transition:opacity 0.2s;
-        }
-        .gallery-item:hover .gallery-caption { opacity:1; }
-
-        /* Team */
         .team-grid {
-            display:grid;
-            grid-template-columns:repeat(auto-fill, minmax(160px, 1fr));
-            gap:20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 1rem;
         }
-        .team-card {
-            text-align:center;
-            padding:20px 12px;
-            background:#f9fafb;
-            border-radius:16px;
-            transition:all 0.2s;
+        .team-member {
+            text-align: center;
         }
-        .team-card:hover {
-            background:white;
-            box-shadow:0 4px 16px rgba(0,0,0,0.06);
-            transform:translateY(-2px);
+        .team-member-avatar {
+            width: 72px; height: 72px;
+            border-radius: 50%;
+            background: #1a1a1a;
+            margin: 0 auto 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 2px solid var(--border-color);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #888;
         }
-        .team-avatar {
-            width:88px; height:88px; border-radius:50%;
-            background:linear-gradient(135deg, var(--brand-color, #0a66c2), var(--brand-secondary-color, #0a66c2));
-            margin:0 auto 12px;
-            display:flex; align-items:center; justify-content:center;
-            font-size:32px; font-weight:700; color:white;
-            overflow:hidden;
-            border:3px solid white;
-            box-shadow:0 4px 12px rgba(0,0,0,0.08);
+        .team-member-avatar img {
+            width: 100%; height: 100%;
+            object-fit: cover;
         }
-        .team-avatar img { width:100%; height:100%; object-fit:cover; }
-        .team-name {
-            font-size:14px; font-weight:600;
-            color:#111827; margin-bottom:2px;
+        .team-member-name {
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: #ffffff;
         }
-        .team-role {
-            font-size:12px; color:#6b7280;
+        .team-member-role {
+            font-size: 0.75rem;
+            color: var(--text-muted);
         }
 
-        /* Culture values */
         .culture-grid {
-            display:grid;
-            grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));
-            gap:16px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 0.75rem;
         }
-        .culture-card {
-            padding:24px 20px;
-            background:white;
-            border-radius:16px;
-            border:1px solid #e5e7eb;
-            transition:all 0.2s;
+        .culture-item {
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
         }
-        .culture-card:hover {
-            border-color:var(--brand-color, #0a66c2);
-            box-shadow:0 8px 24px rgba(0,0,0,0.06);
-            transform:translateY(-2px);
+        .culture-item-title {
+            font-weight: 700;
+            font-size: 0.9375rem;
+            color: #ffffff;
+            margin-bottom: 0.35rem;
         }
-        .culture-icon {
-            width:44px; height:44px; border-radius:12px;
-            background:var(--brand-color-light, #e0efff);
-            color:var(--brand-color, #0a66c2);
-            display:flex; align-items:center; justify-content:center;
-            margin-bottom:14px;
-        }
-        .culture-icon svg { width:20px; height:20px; }
-        .culture-title {
-            font-size:16px; font-weight:700;
-            color:#111827; margin-bottom:6px;
-        }
-        .culture-desc {
-            font-size:13px; color:#6b7280; line-height:1.6;
+        .culture-item-desc {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
         }
 
-        /* Video */
+        .faq-item {
+            background: var(--bg-card-hover);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .faq-item summary {
+            font-weight: 600;
+            font-size: 0.9375rem;
+            color: #ffffff;
+            cursor: pointer;
+            list-style: none;
+        }
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary::before {
+            content: '+';
+            display: inline-block;
+            width: 1.25rem;
+            color: #2979FF;
+            font-weight: 700;
+            transition: transform 0.2s;
+        }
+        .faq-item[open] summary::before {
+            content: '−';
+        }
+        .faq-item p {
+            margin-top: 0.5rem;
+            padding-left: 1.25rem;
+            font-size: 0.875rem;
+        }
+
         .video-wrapper {
-            position:relative; width:100%;
-            aspect-ratio:16/9;
-            border-radius:16px;
-            overflow:hidden;
-            background:#000;
-            box-shadow:0 8px 24px rgba(0,0,0,0.1);
+            aspect-ratio: 16/9;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
         }
         .video-wrapper iframe {
-            width:100%; height:100%; border:none;
+            width: 100%; height: 100%;
+            border: none;
         }
-
-        /* FAQ */
-        .faq-list { display:flex; flex-direction:column; gap:10px; }
-        .faq-item {
-            background:#f9fafb;
-            border-radius:14px;
-            border:1px solid #f3f4f6;
-            overflow:hidden;
-            transition:all 0.2s;
-        }
-        .faq-item:hover { border-color:#e5e7eb; }
-        .faq-item[open] { background:white; border-color:#e5e7eb; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
-        .faq-question {
-            display:flex; align-items:center; justify-content:space-between;
-            padding:18px 22px;
-            font-size:15px; font-weight:600;
-            color:#111827; cursor:pointer;
-            list-style:none;
-            gap:12px;
-        }
-        .faq-question::-webkit-details-marker { display:none; }
-        .faq-question::after {
-            content:'+';
-            font-size:22px; font-weight:400;
-            color:#9ca3af;
-            transition:transform 0.2s;
-            flex-shrink:0;
-        }
-        .faq-item[open] .faq-question::after {
-            content:'−';
-            color:var(--brand-color, #0a66c2);
-        }
-        .faq-answer {
-            padding:0 22px 20px;
-            font-size:14px; color:#6b7280; line-height:1.7;
-        }
-
-        /* Apply section */
-        .apply-card {
-            background:linear-gradient(135deg, var(--brand-color, #0a66c2), var(--brand-color-dark, #0550a0));
-            border-radius:20px;
-            padding:40px;
-            color:white;
-            text-align:center;
-            box-shadow:0 12px 40px rgba(10,102,194,0.25);
-        }
-        .apply-card h2 {
-            font-size:28px; font-weight:800; margin-bottom:8px;
-        }
-        .apply-card p {
-            font-size:15px; opacity:0.9; margin-bottom:24px;
-        }
-        .apply-form-group {
-            text-align:left;
-            max-width:600px;
-            margin:0 auto 16px;
-        }
-        .apply-form-label {
-            display:block;
-            font-size:13px; font-weight:600;
-            margin-bottom:6px;
-            color:rgba(255,255,255,0.95);
-        }
-        .apply-form-label .required {
-            color:#fca5a5; margin-left:2px;
-        }
-        .apply-card textarea,
-        .apply-card input[type="url"],
-        .apply-card input[type="text"] {
-            width:100%;
-            padding:12px 14px;
-            border-radius:12px;
-            border:none;
-            font-family:inherit; font-size:14px;
-            background:rgba(255,255,255,0.95);
-            color:#111827;
-        }
-        .apply-card textarea:focus,
-        .apply-card input:focus {
-            outline:none;
-            box-shadow:0 0 0 3px rgba(255,255,255,0.4);
-        }
-        .apply-card textarea {
-            resize:vertical; min-height:100px;
-        }
-        .apply-file-upload {
-            position:relative;
-            border:2px dashed rgba(255,255,255,0.4);
-            border-radius:12px;
-            padding:20px;
-            text-align:center;
-            cursor:pointer;
-            transition:all 0.2s;
-            background:rgba(255,255,255,0.1);
-        }
-        .apply-file-upload:hover {
-            border-color:rgba(255,255,255,0.7);
-            background:rgba(255,255,255,0.15);
-        }
-        .apply-file-upload input[type="file"] {
-            position:absolute; inset:0; opacity:0; cursor:pointer;
-        }
-        .apply-file-upload .upload-icon {
-            width:40px; height:40px; margin:0 auto 8px;
-            border-radius:50%;
-            background:rgba(255,255,255,0.2);
-            display:flex; align-items:center; justify-content:center;
-            color:white;
-        }
-        .apply-file-upload .upload-text {
-            font-size:13px; font-weight:500;
-            color:rgba(255,255,255,0.95);
-        }
-        .apply-file-upload .upload-hint {
-            font-size:11px;
-            color:rgba(255,255,255,0.7);
-            margin-top:3px;
-        }
-        .uploaded-files-list {
-            margin-top:12px;
-            display:flex;
-            flex-direction:column;
-            gap:6px;
-        }
-        .uploaded-file-item {
-            display:flex; align-items:center; justify-content:space-between;
-            padding:8px 12px;
-            background:rgba(255,255,255,0.15);
-            border-radius:8px;
-            font-size:12px;
-        }
-        .uploaded-file-item .file-info {
-            display:flex; align-items:center; gap:8px;
-            overflow:hidden;
-        }
-        .uploaded-file-item .file-info span {
-            overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-        }
-        .uploaded-file-item .remove-file {
-            background:rgba(255,255,255,0.2);
-            border:none; border-radius:50%;
-            width:22px; height:22px;
-            display:flex; align-items:center; justify-content:center;
-            cursor:pointer; color:white;
-            flex-shrink:0;
-        }
-        .uploaded-file-item .remove-file:hover {
-            background:rgba(239,68,68,0.8);
-        }
-        .apply-submit-btn {
-            display:inline-flex; align-items:center; gap:8px;
-            padding:14px 36px;
-            background:white;
-            color:var(--brand-color, #0a66c2);
-            border:none; border-radius:999px;
-            font-size:15px; font-weight:700;
-            cursor:pointer;
-            transition:all 0.2s;
-            box-shadow:0 8px 24px rgba(0,0,0,0.2);
-            margin-top:8px;
-        }
-        .apply-submit-btn:hover {
-            transform:translateY(-2px);
-            box-shadow:0 12px 32px rgba(0,0,0,0.3);
-        }
-        .apply-submit-btn:disabled {
-            opacity:0.6; cursor:not-allowed; transform:none;
-        }
-        .apply-info {
-            display:inline-flex; align-items:center; gap:8px;
-            padding:8px 16px;
-            background:rgba(255,255,255,0.15);
-            border-radius:999px;
-            font-size:12px;
-            margin-top:16px;
-        }
-
-        /* Question custom */
-        .custom-question-item {
-            margin-bottom:14px;
-        }
-
-        /* Closed banner */
-        .closed-banner {
-            background:#fef2f2;
-            border:1px solid #fecaca;
-            color:#991b1b;
-            padding:16px 20px;
-            border-radius:12px;
-            font-size:14px;
-            display:flex; align-items:center; gap:10px;
-            margin-bottom:24px;
-        }
-
-        /* Applied banner */
-        .applied-banner {
-            background:#f0fdf4;
-            border:1px solid #bbf7d0;
-            color:#166534;
-            padding:16px 20px;
-            border-radius:12px;
-            font-size:14px;
-            display:flex; align-items:center; gap:10px;
-            margin-bottom:24px;
-        }
-
-        /* Sidebar info card */
-        .info-card {
-            background:white;
-            border-radius:16px;
-            border:1px solid #e5e7eb;
-            padding:20px;
-        }
-        .info-card-title {
-            font-size:12px; font-weight:600;
-            color:#6b7280; text-transform:uppercase;
-            letter-spacing:0.05em;
-            margin-bottom:12px;
-        }
-        .info-row {
-            display:flex; justify-content:space-between;
-            align-items:center; gap:12px;
-            padding:8px 0;
-            font-size:14px;
-        }
-        .info-row + .info-row { border-top:1px solid #f3f4f6; }
-        .info-label { color:#6b7280; }
-        .info-value { color:#111827; font-weight:600; text-align:right; }
-
-        /* Recruiter card */
-        .recruiter-card {
-            display:flex; align-items:center; gap:12px;
-            padding:12px;
-            background:#f9fafb;
-            border-radius:12px;
-        }
-        .recruiter-avatar {
-            width:44px; height:44px; border-radius:50%;
-            background:#e5e7eb;
-            display:flex; align-items:center; justify-content:center;
-            font-weight:700; font-size:16px; color:#6b7280;
-            overflow:hidden; flex-shrink:0;
-        }
-        .recruiter-avatar img { width:100%; height:100%; object-fit:cover; }
-
-        /* Right column */
-        .side-column {
-            display:flex; flex-direction:column; gap:16px;
-        }
-
-        /* Main layout */
-        .site-layout {
-            display:grid;
-            grid-template-columns:1fr 320px;
-            gap:32px;
-            align-items:start;
-        }
-
-        /* Lightbox */
-        .lightbox {
-            position:fixed; inset:0;
-            background:rgba(0,0,0,0.92);
-            z-index:200;
-            display:none; align-items:center; justify-content:center;
-            padding:24px;
-        }
-        .lightbox.show { display:flex; }
-        .lightbox img {
-            max-width:100%; max-height:90vh;
-            border-radius:12px;
-            box-shadow:0 24px 64px rgba(0,0,0,0.5);
-        }
-        .lightbox-close {
-            position:absolute; top:20px; right:20px;
-            width:44px; height:44px; border-radius:50%;
-            background:rgba(255,255,255,0.15);
-            border:none; color:white;
-            display:flex; align-items:center; justify-content:center;
-            cursor:pointer; transition:all 0.2s;
-        }
-        .lightbox-close:hover { background:rgba(255,255,255,0.25); }
 
         /* ============================================================
            BOTTOM NAV (mobile)
         ============================================================ */
         .bottom-nav {
             position: fixed; bottom: 0; left: 0; right: 0;
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(10, 10, 10, 0.95);
             backdrop-filter: blur(10px);
-            border-top: 1px solid rgba(0, 0, 0, 0.06);
+            border-top: 1px solid var(--border-color);
             display: flex; justify-content: space-around;
             padding: 6px 0 env(safe-area-inset-bottom, 8px) 0;
             z-index: 40;
         }
         .bottom-nav a {
             display: flex; flex-direction: column; align-items: center; gap: 2px;
-            font-size: 10px; font-weight: 500; color: #6b7280;
-            text-decoration: none; padding: 4px 8px; border-radius: 8px;
+            font-size: 10px; font-weight: 500; color: var(--text-secondary);
+            text-decoration: none; padding: 4px 8px;
             transition: 0.2s; position: relative;
         }
-        .bottom-nav a.active { color: #0a66c2; }
+        .bottom-nav a.active { color: #ffffff; }
         .bottom-nav a i { width: 22px; height: 22px; }
         .bottom-nav .nav-badge {
             position: absolute; top: 0; right: -2px;
             background: #ef4444; color: white; font-size: 9px; font-weight: 600;
-            min-width: 16px; height: 16px; border-radius: 999px;
+            min-width: 16px; height: 16px;
             display: flex; align-items: center; justify-content: center;
-            padding: 0 4px; border: 2px solid white;
+            padding: 0 4px; border: 2px solid var(--bg-dark);
         }
         .bottom-nav .nav-badge.hidden { display: none; }
 
-        /* Toast */
+        /* ============================================================
+           TOAST
+        ============================================================ */
         .toast {
             position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
-            padding: 12px 24px; border-radius: 40px; color: white;
+            padding: 14px 26px; color: white;
             font-weight: 500; font-size: 14px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
             z-index: 999; max-width: 90%;
             animation: slideUp 0.25s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        .toast-success { background: #22c55e; }
-        .toast-error { background: #ef4444; }
-        .toast-info { background: #3b82f6; }
-        .toast-warning { background: #f59e0b; }
+        .toast-success { background: #16a34a; }
+        .toast-error { background: #dc2626; }
+        .toast-info { background: #2563eb; }
         @keyframes slideUp {
             from { opacity: 0; transform: translateX(-50%) translateY(12px); }
             to { opacity: 1; transform: translateX(-50%) translateY(0); }
         }
 
-        /* Responsive */
-        @media (max-width:900px) {
-            .site-layout { grid-template-columns:1fr; gap:24px; }
-            .side-column { order:-1; }
-        }
-        @media (max-width:640px) {
+        @media (max-width: 640px) {
             .credit-popup { right: 10px; width: 260px; }
-            .hero-content { padding:40px 20px 32px; min-height:320px; }
-            .hero-logo { width:72px; height:72px; font-size:28px; border-radius:16px; }
-            .hero-title { font-size:26px; }
-            .hero-company { font-size:14px; }
-            .hero-tagline { font-size:14px; }
-            .section-title { font-size:22px; }
-            .site-container { padding:24px 16px 40px; }
-            .site-nav-inner { padding:0 16px; }
-            .site-nav-link { padding:12px 12px; font-size:12px; }
-            .apply-card { padding:28px 20px; }
-            .apply-card h2 { font-size:22px; }
-            .team-grid { grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:14px; }
-            .team-avatar { width:72px; height:72px; font-size:26px; }
-            .culture-grid { grid-template-columns:1fr; }
-            .gallery-grid { grid-template-columns:repeat(2, 1fr); gap:8px; }
-            .bottom-nav a { font-size:9px; }
-            .bottom-nav a i { width:20px; height:20px; }
+            .job-hero h1 { font-size: 1.5rem; }
+            .status-block { padding: 1.75rem 1.25rem; margin: 2rem auto; }
+            .bottom-nav a { font-size: 9px; }
+            .bottom-nav a i { width: 20px; height: 20px; }
         }
     </style>
 </head>
 <body class="h-dvh flex overflow-hidden">
 
-    <!-- ============================================================
-         OVERLAY MOBILE
-    ============================================================ -->
+    <!-- OVERLAY MOBILE -->
     <div id="sidebarOverlayMobile" onclick="closeSidebar()"
-         class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
+         class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
          style="display: none;"></div>
 
-    <!-- ============================================================
-         SIDEBAR (identique au dashboard)
-    ============================================================ -->
+    <!-- SIDEBAR -->
     <aside id="sidebar"
-        class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
+        class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]">
 
-        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
+        <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
             <div class="flex items-center gap-2">
                 <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-8 w-auto">
-                <span class="font-bold text-gray-900 text-xl">Job Detail</span>
+                <span class="font-bold text-white text-xl">Job Details</span>
             </div>
-            <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 lg:hidden">
+            <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
                 <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
@@ -903,15 +725,14 @@
                 <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
                 <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
                 <div class="user-info">
-                    <div class="name" id="sidebar-name">User</div>
-                    <div class="email" id="sidebar-email">Loading...</div>
+                    <div class="name" id="sidebar-name">{{ user.name if user and user.name else 'User' }}</div>
+                    <div class="email" id="sidebar-email">{{ user.email if user and user.email else 'No email' }}</div>
                 </div>
             </div>
         </div>
 
         <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
 
-            <!-- HUB: Dashboard -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
@@ -919,30 +740,11 @@
                 </div>
                 <div class="hub-body">
                     <a href="/dashboard" class="hub-link"><i data-lucide="home"></i> Home</a>
-                    <a href="/mindus_forge" class="hub-link"><i data-lucide="hammer"></i> Mindus Forge</a>
-                    <a href="/all_project" class="hub-link"><i data-lucide="folder"></i> My Projects</a>
-                    <a href="/explore" class="hub-link"><i data-lucide="compass"></i> Explore Hub</a>
-                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
-                    <a href="/vip" class="hub-link"><i data-lucide="crown"></i> VIP Access</a>
+                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
+                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
                 </div>
             </div>
 
-            <!-- HUB: Profile -->
-            <div class="hub-group">
-                <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
-                    <i data-lucide="chevron-down" class="hub-chevron"></i>
-                </div>
-                <div class="hub-body">
-                    <a href="/profile" class="hub-link"><i data-lucide="user"></i> My Profile</a>
-                    <a href="/profile/edit" class="hub-link"><i data-lucide="pencil"></i> Edit Profile</a>
-                    <a href="/profile/settings" class="hub-link"><i data-lucide="settings"></i> Profile Settings</a>
-                    <a href="/search_profile" class="hub-link"><i data-lucide="search"></i> Search Profiles</a>
-                    <a href="/profile/connections" class="hub-link"><i data-lucide="users"></i> My Network</a>
-                </div>
-            </div>
-
-            <!-- HUB: Jobs (actif) -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
@@ -951,25 +753,9 @@
                 <div class="hub-body open">
                     <a href="/jobs" class="hub-link active-link"><i data-lucide="briefcase"></i> Browse Jobs</a>
                     <a href="/jobs/create" class="hub-link"><i data-lucide="plus"></i> Post a Job</a>
-                    <a href="/my-jobs" class="hub-link"><i data-lucide="building"></i> My Job Offers</a>
-                    <a href="/my-applications" class="hub-link"><i data-lucide="file-check"></i> My Applications</a>
                 </div>
             </div>
 
-            <!-- HUB: Messages -->
-            <div class="hub-group">
-                <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
-                    <i data-lucide="chevron-down" class="hub-chevron"></i>
-                    <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
-                </div>
-                <div class="hub-body">
-                    <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
-                    <a href="/calls" class="hub-link"><i data-lucide="phone"></i> Calls</a>
-                </div>
-            </div>
-
-            <!-- HUB: Settings -->
             <div class="hub-group">
                 <div class="hub-header" onclick="toggleHub(this)">
                     <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
@@ -977,24 +763,7 @@
                 </div>
                 <div class="hub-body">
                     <a href="/parametre" class="hub-link"><i data-lucide="settings"></i> General Settings</a>
-                    <a href="/api-keys" class="hub-link"><i data-lucide="key"></i> API Keys</a>
-                    <a href="/token-documentation" class="hub-link"><i data-lucide="book-open"></i> Token Guide</a>
-                    <a href="/documentation" class="hub-link"><i data-lucide="book-open"></i> Documentation</a>
-                    <a href="/generation-levels" class="hub-link"><i data-lucide="zap"></i> Generation Levels</a>
-                </div>
-            </div>
-
-            <!-- HUB: Support -->
-            <div class="hub-group">
-                <div class="hub-header" onclick="toggleHub(this)">
-                    <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
-                    <i data-lucide="chevron-down" class="hub-chevron"></i>
-                </div>
-                <div class="hub-body">
-                    <a href="/contact" class="hub-link"><i data-lucide="mail"></i> Contact Support</a>
-                    <a href="/about" class="hub-link"><i data-lucide="info"></i> About</a>
-                    <a href="/pricing" class="hub-link"><i data-lucide="credit-card"></i> Pricing</a>
-                    <a href="/admin" class="hub-link"><i data-lucide="shield"></i> Admin Panel</a>
+                    <a href="/credits" class="hub-link"><i data-lucide="coins"></i> Credits</a>
                 </div>
             </div>
         </div>
@@ -1007,25 +776,23 @@
         </div>
     </aside>
 
-    <!-- ============================================================
-         MAIN CONTENT
-    ============================================================ -->
+    <!-- MAIN -->
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
-        <!-- ============================================================
-             TOP NAVBAR (identique au dashboard)
-        ============================================================ -->
-        <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
+        <!-- HEADER -->
+        <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
             <div class="flex items-center justify-between px-4 md:px-6 py-3">
                 <div class="flex items-center gap-2">
-                    <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Toggle sidebar">
+                    <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
+                    <a href="/jobs" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Back to jobs">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </a>
                     <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
                 </div>
 
                 <div class="flex items-center space-x-2">
-                    <!-- CREDITS DISPLAY -->
                     <div class="credits-nav-item" id="credits-nav-trigger">
                         <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
                         <div class="hidden sm:block">
@@ -1035,18 +802,11 @@
                         <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
                     </div>
 
-                    <!-- Search -->
-                    <button onclick="window.location.href='/jobs'" class="p-2 hover:bg-gray-100 rounded-full transition-colors" title="Browse jobs">
-                        <i data-lucide="search" class="w-5 h-5 text-gray-700"></i>
-                    </button>
-
-                    <!-- Messages -->
                     <a href="/messages" class="messages-btn" title="Messages">
                         <i data-lucide="message-circle" class="w-5 h-5"></i>
                         <span id="nav-msg-badge" class="message-badge hidden">0</span>
                     </a>
 
-                    <!-- Notifications -->
                     <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
                         <i data-lucide="bell" class="w-5 h-5"></i>
                         <span id="notification-count" class="notification-badge hidden">0</span>
@@ -1072,7 +832,7 @@
             <div class="p-3">
                 <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
                     <div class="flex items-start gap-2">
-                        <i data-lucide="crown" class="w-4 h-4 text-amber-600 mt-0.5"></i>
+                        <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
                         <div>
                             <strong>Upgrade for more features</strong><br>
                             <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
@@ -1081,15 +841,15 @@
                 </div>
 
                 <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
-                    <i data-lucide="coins" class="w-5 h-5 text-gray-600"></i>
+                    <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
                     <span>Credits Management</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
-                    <i data-lucide="credit-card" class="w-5 h-5 text-gray-600"></i>
+                    <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
                     <span>View Pricing Plans</span>
                 </button>
                 <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
-                    <i data-lucide="crown" class="w-5 h-5 text-amber-600"></i>
+                    <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
                     <span>VIP Access</span>
                 </button>
                 <div class="popup-divider"></div>
@@ -1100,270 +860,30 @@
             </div>
         </div>
 
-        <!-- ============================================================
-             SCROLLABLE CONTENT
-        ============================================================ -->
+        <!-- SCROLLABLE CONTENT -->
         <div class="flex-1 overflow-y-auto custom-scrollbar">
-            
-            <!-- LOADING STATE -->
-            <div id="loadingState" class="loading-wrapper">
-                <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-gray-300 border-t-blue-600"></div>
-                <p class="text-gray-500 mt-3">Loading job details...</p>
-            </div>
 
-            <!-- JOB CONTENT (hidden initially) -->
-            <div id="jobContent" style="display:none;">
-
-                <!-- HERO SECTION -->
-                <section class="hero" id="heroSection">
-                    <div class="hero-overlay"></div>
-                    <div class="hero-content">
-                        <div class="hero-logo" id="heroLogo">
-                            <span id="heroLogoText">C</span>
-                        </div>
-                        <div class="hero-info">
-                            <div class="hero-company">
-                                <i data-lucide="building-2" class="w-4 h-4"></i>
-                                <span id="heroCompany">Loading...</span>
-                                <span id="heroIndustry" class="hidden"></span>
-                            </div>
-                            <h1 class="hero-title" id="heroTitle">Loading...</h1>
-                            <p class="hero-tagline" id="heroTagline"></p>
-                            <div class="hero-tags" id="heroTags"></div>
-                            <div class="hero-cta" id="heroCta">
-                                <button class="cta-btn" id="heroApplyBtn" onclick="scrollToApply()">
-                                    <i data-lucide="send" class="w-4 h-4"></i> Apply Now
-                                </button>
-                                <button class="cta-btn secondary" onclick="shareJob()">
-                                    <i data-lucide="share-2" class="w-4 h-4"></i> Share
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- STICKY SITE NAV -->
-                <nav class="site-nav" id="siteNav">
-                    <div class="site-nav-inner">
-                        <a class="site-nav-link active" data-target="about" onclick="scrollToSection('about')">About</a>
-                        <a class="site-nav-link" data-target="job" onclick="scrollToSection('job')">The Role</a>
-                        <a class="site-nav-link" data-target="responsibilities" onclick="scrollToSection('responsibilities')" id="navResponsibilities">Responsibilities</a>
-                        <a class="site-nav-link" data-target="requirements" onclick="scrollToSection('requirements')" id="navRequirements">Requirements</a>
-                        <a class="site-nav-link" data-target="benefits" onclick="scrollToSection('benefits')" id="navBenefits">Benefits</a>
-                        <a class="site-nav-link" data-target="gallery" onclick="scrollToSection('gallery')" id="navGallery">Gallery</a>
-                        <a class="site-nav-link" data-target="team" onclick="scrollToSection('team')" id="navTeam">Team</a>
-                        <a class="site-nav-link" data-target="culture" onclick="scrollToSection('culture')" id="navCulture">Culture</a>
-                        <a class="site-nav-link" data-target="video" onclick="scrollToSection('video')" id="navVideo">Video</a>
-                        <a class="site-nav-link" data-target="faq" onclick="scrollToSection('faq')" id="navFaq">FAQ</a>
-                        <a class="site-nav-link" data-target="apply" onclick="scrollToSection('apply')">Apply</a>
-                    </div>
-                </nav>
-
-                <!-- MAIN CONTENT -->
-                <div class="site-container">
-                    <div class="site-layout">
-
-                        <!-- MAIN COLUMN -->
-                        <div>
-
-                            <!-- Status banner -->
-                            <div id="statusBanner"></div>
-
-                            <!-- ABOUT SECTION -->
-                            <section class="site-section" id="section-about">
-                                <h2 class="section-title">About <span id="aboutCompanyName">the Company</span></h2>
-                                <p class="section-subtitle">Get to know us</p>
-                                <div class="about-text" id="aboutText">Loading...</div>
-                            </section>
-
-                            <!-- JOB DESCRIPTION -->
-                            <section class="site-section" id="section-job">
-                                <h2 class="section-title" id="jobSectionTitle">The Role</h2>
-                                <p class="section-subtitle" id="jobSectionSubtitle"></p>
-                                <div id="jobMetaTags" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;"></div>
-                                <div class="job-description" id="jobDescription">Loading...</div>
-                            </section>
-
-                            <!-- RESPONSIBILITIES -->
-                            <section class="site-section" id="section-responsibilities" style="display:none;">
-                                <h2 class="section-title">What You'll Do</h2>
-                                <p class="section-subtitle">Key responsibilities for this role</p>
-                                <div class="detail-list" id="responsibilitiesList"></div>
-                            </section>
-
-                            <!-- REQUIREMENTS -->
-                            <section class="site-section" id="section-requirements" style="display:none;">
-                                <h2 class="section-title">What We're Looking For</h2>
-                                <p class="section-subtitle">Required qualifications and skills</p>
-                                <div class="detail-list" id="requirementsList"></div>
-                            </section>
-
-                            <!-- BENEFITS -->
-                            <section class="site-section" id="section-benefits" style="display:none;">
-                                <h2 class="section-title">What We Offer</h2>
-                                <p class="section-subtitle">Benefits and perks</p>
-                                <div class="detail-list" id="benefitsList"></div>
-                            </section>
-
-                            <!-- GALLERY -->
-                            <section class="site-section" id="section-gallery" style="display:none;">
-                                <h2 class="section-title">Life at <span id="galleryCompanyName">Our Company</span></h2>
-                                <p class="section-subtitle">A glimpse into our world</p>
-                                <div class="gallery-grid" id="galleryGrid"></div>
-                            </section>
-
-                            <!-- TEAM -->
-                            <section class="site-section" id="section-team" style="display:none;">
-                                <h2 class="section-title">Meet the Team</h2>
-                                <p class="section-subtitle">The people you'll work with</p>
-                                <div class="team-grid" id="teamGrid"></div>
-                            </section>
-
-                            <!-- CULTURE -->
-                            <section class="site-section" id="section-culture" style="display:none;">
-                                <h2 class="section-title">Our Values</h2>
-                                <p class="section-subtitle">What drives us every day</p>
-                                <div class="culture-grid" id="cultureGrid"></div>
-                            </section>
-
-                            <!-- VIDEO -->
-                            <section class="site-section" id="section-video" style="display:none;">
-                                <h2 class="section-title">Discover Our Story</h2>
-                                <p class="section-subtitle">Watch our company video</p>
-                                <div class="video-wrapper" id="videoWrapper"></div>
-                            </section>
-
-                            <!-- FAQ -->
-                            <section class="site-section" id="section-faq" style="display:none;">
-                                <h2 class="section-title">Frequently Asked Questions</h2>
-                                <p class="section-subtitle">Everything you need to know</p>
-                                <div class="faq-list" id="faqList"></div>
-                            </section>
-
-                            <!-- APPLY SECTION -->
-                            <section class="site-section" id="section-apply">
-                                <div class="apply-card" id="applyCard">
-                                    <h2 id="applyTitle">Ready to Join Us?</h2>
-                                    <p id="applySubtitle">Submit your application and we'll get back to you soon.</p>
-
-                                    <div id="applyFormWrapper">
-                                        <!-- Dynamic form fields injected by JS -->
-                                    </div>
-
-                                    <div id="applySuccessMsg" style="display:none;">
-                                        <i data-lucide="check-circle" class="w-12 h-12 mx-auto mb-3"></i>
-                                        <h3 style="font-size:22px; margin-bottom:8px;">Application Received! 🎉</h3>
-                                        <p style="opacity:0.9;">We've shared your profile with the recruiter. Good luck!</p>
-                                    </div>
-                                </div>
-                            </section>
-
-                        </div>
-
-                        <!-- SIDE COLUMN -->
-                        <aside class="side-column">
-
-                            <!-- Quick facts -->
-                            <div class="info-card">
-                                <div class="info-card-title">Job Overview</div>
-                                <div class="info-row">
-                                    <span class="info-label">📍 Location</span>
-                                    <span class="info-value" id="sideLocation">-</span>
-                                </div>
-                                <div class="info-row">
-                                    <span class="info-label">🏢 Work Model</span>
-                                    <span class="info-value" id="sideWorkModel">-</span>
-                                </div>
-                                <div class="info-row">
-                                    <span class="info-label">💼 Job Type</span>
-                                    <span class="info-value" id="sideJobType">-</span>
-                                </div>
-                                <div class="info-row">
-                                    <span class="info-label">💰 Salary</span>
-                                    <span class="info-value" id="sideSalary">-</span>
-                                </div>
-                                <div class="info-row" id="sideSizeRow" style="display:none;">
-                                    <span class="info-label">👥 Company Size</span>
-                                    <span class="info-value" id="sideSize">-</span>
-                                </div>
-                                <div class="info-row" id="sideFoundedRow" style="display:none;">
-                                    <span class="info-label">📅 Founded</span>
-                                    <span class="info-value" id="sideFounded">-</span>
-                                </div>
-                                <div class="info-row" id="sideWebsiteRow" style="display:none;">
-                                    <span class="info-label">🔗 Website</span>
-                                    <span class="info-value"><a href="#" id="sideWebsite" target="_blank" style="color:var(--brand-color, #0a66c2); text-decoration:none;">Visit</a></span>
-                                </div>
-                            </div>
-
-                            <!-- Recruiter -->
-                            <div class="info-card">
-                                <div class="info-card-title">Posted By</div>
-                                <div class="recruiter-card">
-                                    <div class="recruiter-avatar" id="recruiterAvatar">
-                                        <span id="recruiterInitial">U</span>
-                                    </div>
-                                    <div style="flex:1; min-width:0;">
-                                        <div style="font-weight:600; font-size:14px;" id="recruiterName">Loading...</div>
-                                        <div style="font-size:12px; color:#6b7280;">Recruiter</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Job stats -->
-                            <div class="info-card">
-                                <div class="info-card-title">Activity</div>
-                                <div class="info-row">
-                                    <span class="info-label">👁️ Views</span>
-                                    <span class="info-value" id="sideViews">0</span>
-                                </div>
-                                <div class="info-row">
-                                    <span class="info-label">📩 Applications</span>
-                                    <span class="info-value" id="sideApplications">0</span>
-                                </div>
-                                <div class="info-row">
-                                    <span class="info-label">📅 Posted</span>
-                                    <span class="info-value" id="sidePosted">-</span>
-                                </div>
-                            </div>
-
-                            <!-- Owner actions -->
-                            <div class="info-card" id="ownerActions" style="display:none;">
-                                <div class="info-card-title">Owner Actions</div>
-                                <a href="#" id="sideEditBtn" class="cta-btn" style="display:flex; justify-content:center; background:var(--brand-color, #0a66c2); color:white; text-decoration:none; padding:10px 16px; font-size:13px; margin-bottom:8px;">
-                                    <i data-lucide="pencil" class="w-4 h-4"></i> Edit Job
-                                </a>
-                                <a href="#" id="sideApplicantsBtn" class="cta-btn secondary" style="display:flex; justify-content:center; background:#f3f4f6; color:#374151; border:1px solid #e5e7eb; text-decoration:none; padding:10px 16px; font-size:13px;">
-                                    <i data-lucide="users" class="w-4 h-4"></i> View Applicants
-                                </a>
-                            </div>
-
-                        </aside>
-
-                    </div>
+            <!-- ============================================================
+                 🆕 CONTAINER PRINCIPAL (rempli dynamiquement)
+                 ============================================================ -->
+            <div id="jobContent">
+                <!-- Loading spinner (remplacé par le JS) -->
+                <div class="text-center py-24">
+                    <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-white/10 border-t-white"></div>
+                    <p class="text-gray-400 mt-4">Loading job details...</p>
                 </div>
-
             </div>
+
         </div>
 
-        <!-- ============================================================
-             BOTTOM NAVIGATION (mobile)
-        ============================================================ -->
+        <!-- BOTTOM NAVIGATION -->
         <nav class="bottom-nav lg:hidden" id="bottomNav">
             <a href="/dashboard"><i data-lucide="home"></i><span>Home</span></a>
-            <a href="/search_profile"><i data-lucide="users"></i><span>Network</span><span id="bottom-msg-badge" class="nav-badge hidden">0</span></a>
+            <a href="/search_profile"><i data-lucide="users"></i><span>Network</span></a>
             <a href="/jobs" class="active"><i data-lucide="briefcase"></i><span>Jobs</span></a>
             <a href="/mindus_forge"><i data-lucide="plus"></i><span>Plus</span></a>
         </nav>
     </main>
-
-    <!-- LIGHTBOX -->
-    <div class="lightbox" id="lightbox" onclick="if(event.target===this) closeLightbox()">
-        <button class="lightbox-close" onclick="closeLightbox()">
-            <i data-lucide="x" class="w-6 h-6"></i>
-        </button>
-        <img id="lightboxImg" src="" alt="Preview">
-    </div>
 
     <!-- Toast container -->
     <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] pointer-events-none"></div>
@@ -1372,15 +892,11 @@
         // ============================================================
         // STATE
         // ============================================================
-        let jobId = null;
+        const JOB_ID = {{ job_id }};
         let jobData = null;
-        let fullJobData = null;
         let currentUserId = null;
         let isOwner = false;
         let hasApplied = false;
-        let isActive = true;
-        let isExpired = false;
-        let pendingFiles = []; // 🆕 Phase 5 : fichiers en attente d'upload
 
         // ============================================================
         // SIDEBAR
@@ -1388,6 +904,7 @@
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
+            if (!sidebar || !overlay) return;
             const isOpen = sidebar.classList.contains('w-80');
             if (isOpen) {
                 sidebar.classList.remove('w-80', 'translate-x-0');
@@ -1403,6 +920,7 @@
         function closeSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
+            if (!sidebar || !overlay) return;
             sidebar.classList.remove('w-80', 'translate-x-0');
             sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
             overlay.style.display = 'none';
@@ -1417,16 +935,17 @@
         // ============================================================
         // LUCIDE
         // ============================================================
-        function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
-        function initLucide() { if (window.lucide) lucide.createIcons(); }
+        function initLucide() { if (window.lucide) { try { lucide.createIcons(); } catch(e){} } }
+        function reinitLucide() { setTimeout(initLucide, 50); }
 
         // ============================================================
         // TOAST
         // ============================================================
-        function showToast(message, type = 'info', duration = 4000) {
+        function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
+            if (!container) return;
             const toast = document.createElement('div');
-            const typeClass = type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : type === 'warning' ? 'toast-warning' : 'toast-info';
+            const typeClass = type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : 'toast-info';
             toast.className = `toast ${typeClass}`;
             toast.textContent = message;
             container.appendChild(toast);
@@ -1434,16 +953,16 @@
                 toast.style.opacity = '0';
                 toast.style.transition = 'opacity 0.3s';
                 setTimeout(() => toast.remove(), 300);
-            }, duration);
+            }, 4000);
         }
 
         // ============================================================
         // UTILS
         // ============================================================
         function escapeHtml(text) {
-            if (text === null || text === undefined) return '';
+            if (!text) return '';
             const div = document.createElement('div');
-            div.textContent = String(text);
+            div.textContent = text;
             return div.innerHTML;
         }
 
@@ -1456,28 +975,22 @@
             return null;
         }
 
-        function hexToRgba(hex, alpha = 1) {
-            if (!hex) return `rgba(10,102,194,${alpha})`;
-            const r = parseInt(hex.slice(1, 3), 16);
-            const g = parseInt(hex.slice(3, 5), 16);
-            const b = parseInt(hex.slice(5, 7), 16);
-            return `rgba(${r},${g},${b},${alpha})`;
-        }
-
-        function darkenColor(hex, amount = 0.2) {
-            if (!hex) return '#0550a0';
-            const r = Math.max(0, parseInt(hex.slice(1, 3), 16) * (1 - amount));
-            const g = Math.max(0, parseInt(hex.slice(3, 5), 16) * (1 - amount));
-            const b = Math.max(0, parseInt(hex.slice(5, 7), 16) * (1 - amount));
-            return `#${Math.round(r).toString(16).padStart(2, '0')}${Math.round(g).toString(16).padStart(2, '0')}${Math.round(b).toString(16).padStart(2, '0')}`;
-        }
-
-        function formatFileSize(bytes) {
-            if (bytes === 0) return '0 B';
-            const k = 1024;
-            const sizes = ['B', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        function formatSalary(job) {
+            if (!job.salary_visible) return null;
+            if (!job.salary_min && !job.salary_max) return null;
+            const currencySymbols = {
+                'USD': '$', 'EUR': '€', 'GBP': '£', 'CAD': 'CA$', 'AUD': 'AU$',
+                'JPY': '¥', 'CHF': 'Fr', 'MAD': 'DH', 'XOF': 'CFA'
+            };
+            const symbol = currencySymbols[job.salary_currency] || job.salary_currency;
+            if (job.salary_min && job.salary_max) {
+                return `${symbol}${Number(job.salary_min).toLocaleString()} - ${symbol}${Number(job.salary_max).toLocaleString()}`;
+            } else if (job.salary_min) {
+                return `From ${symbol}${Number(job.salary_min).toLocaleString()}`;
+            } else if (job.salary_max) {
+                return `Up to ${symbol}${Number(job.salary_max).toLocaleString()}`;
+            }
+            return null;
         }
 
         // ============================================================
@@ -1492,8 +1005,11 @@
                     currentUserId = profile.id;
                     const avatarImg = document.getElementById('sidebar-avatar');
                     const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
-                    if (profile.id) {
-                        avatarImg.src = `/api/profile/avatar/${profile.id}`;
+                    if (!avatarImg || !avatarPlaceholder) return;
+                    const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : null;
+
+                    if (avatarUrl) {
+                        avatarImg.src = avatarUrl;
                         avatarImg.style.display = 'block';
                         avatarPlaceholder.style.display = 'none';
                     } else {
@@ -1501,8 +1017,11 @@
                         avatarPlaceholder.style.display = 'flex';
                         avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
                     }
-                    document.getElementById('sidebar-name').textContent = profile.name || 'User';
-                    document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+
+                    const nameEl = document.getElementById('sidebar-name');
+                    const emailEl = document.getElementById('sidebar-email');
+                    if (nameEl) nameEl.textContent = profile.name || 'User';
+                    if (emailEl) emailEl.textContent = profile.email || 'No email configured';
                 }
             } catch (error) {
                 console.error('Error loading sidebar user:', error);
@@ -1510,912 +1029,470 @@
         }
 
         // ============================================================
-        // LOAD JOB DETAIL
+        // 🆕 STATUS BLOCK RENDERERS
         // ============================================================
-        async function loadJobDetail() {
-            const pathParts = window.location.pathname.split('/');
-            jobId = parseInt(pathParts[pathParts.length - 1]);
+        function renderStatusBlock(type, config = {}) {
+            const container = document.getElementById('jobContent');
+            if (!container) return;
 
-            if (!jobId || isNaN(jobId)) {
-                renderError('Invalid Job ID', 'The job you\'re looking for doesn\'t exist.');
-                return;
-            }
-
-            try {
-                const response = await fetch(`/api/jobs/${jobId}/full`);
-                const data = await response.json();
-
-                if (data.success && data.job) {
-                    fullJobData = data.job;
-                    jobData = data.job;
-                    isOwner = jobData.is_owner || false;
-                    hasApplied = jobData.has_applied || false;
-                    isActive = jobData.is_active !== false;
-                    isExpired = jobData.is_expired === true;
-                    renderJobDetail(jobData);
-                } else {
-                    const fallback = await fetch(`/api/jobs/${jobId}`);
-                    const fbData = await fallback.json();
-                    if (fbData.success && fbData.job_offer) {
-                        fullJobData = fbData.job_offer;
-                        jobData = fbData.job_offer;
-                        isOwner = jobData.is_owner || false;
-                        hasApplied = jobData.has_applied || false;
-                        isActive = jobData.is_active !== false;
-                        isExpired = jobData.is_expired === true;
-                        renderJobDetail(jobData);
-                    } else {
-                        renderError('Job Not Found', fbData.error || 'The job you\'re looking for doesn\'t exist.');
-                    }
+            const blocks = {
+                notfound: {
+                    icon: 'search-x',
+                    iconClass: 'notfound',
+                    title: 'Job not found',
+                    subtitle: 'This job offer doesn\'t exist or has been removed.',
+                    primaryAction: { text: 'Browse jobs', href: '/jobs', icon: 'briefcase' },
+                    secondaryAction: { text: 'Go home', href: '/dashboard', icon: 'home' }
+                },
+                draft: {
+                    icon: 'file-edit',
+                    iconClass: 'draft',
+                    title: 'This job is a draft',
+                    subtitle: 'The recruiter is still working on this job offer. It will become visible to candidates once published.',
+                    primaryAction: { text: 'Browse other jobs', href: '/jobs', icon: 'briefcase' },
+                    secondaryAction: { text: 'Go home', href: '/dashboard', icon: 'home' }
+                },
+                pending: {
+                    icon: 'clock',
+                    iconClass: 'pending',
+                    title: 'This job is under review',
+                    subtitle: 'Our team is reviewing this job offer to ensure it meets our quality standards. It will be available soon.',
+                    primaryAction: { text: 'Browse other jobs', href: '/jobs', icon: 'briefcase' },
+                    secondaryAction: { text: 'Go home', href: '/dashboard', icon: 'home' }
+                },
+                rejected: {
+                    icon: 'shield-x',
+                    iconClass: 'rejected',
+                    title: 'This job is not available',
+                    subtitle: 'This job offer did not pass our review process and has been removed from the platform.',
+                    primaryAction: { text: 'Browse other jobs', href: '/jobs', icon: 'briefcase' },
+                    secondaryAction: { text: 'Go home', href: '/dashboard', icon: 'home' }
+                },
+                owner_draft: {
+                    icon: 'eye-off',
+                    iconClass: 'owner',
+                    title: 'Your job is currently a draft',
+                    subtitle: 'You\'re viewing your own draft job. It\'s not visible to candidates yet. Publish it when you\'re ready.',
+                    primaryAction: { text: 'Publish it now', href: `/jobs/${JOB_ID}/ai-builder`, icon: 'send' },
+                    secondaryAction: { text: 'Back to my jobs', href: '/my-jobs', icon: 'arrow-left' }
                 }
-            } catch (error) {
-                console.error('Error loading job:', error);
-                renderError('Network Error', 'Please check your connection and try again.');
-            }
+            };
+
+            const block = blocks[type] || blocks.notfound;
+            const iconColor = {
+                draft: 'text-amber-400',
+                pending: 'text-blue-400',
+                rejected: 'text-red-400',
+                notfound: 'text-gray-500',
+                owner: 'text-purple-400'
+            }[block.iconClass] || 'text-gray-500';
+
+            container.innerHTML = `
+                <div class="status-block">
+                    <div class="status-block-icon ${block.iconClass}">
+                        <i data-lucide="${block.icon}" class="w-9 h-9 ${iconColor}"></i>
+                    </div>
+                    <h1>${escapeHtml(block.title)}</h1>
+                    <p>${escapeHtml(block.subtitle)}</p>
+                    <div class="status-block-actions">
+                        <a href="${block.primaryAction.href}" class="btn-status-primary">
+                            <i data-lucide="${block.primaryAction.icon}" class="w-4 h-4"></i>
+                            ${escapeHtml(block.primaryAction.text)}
+                        </a>
+                        <a href="${block.secondaryAction.href}" class="btn-status-secondary">
+                            <i data-lucide="${block.secondaryAction.icon}" class="w-4 h-4"></i>
+                            ${escapeHtml(block.secondaryAction.text)}
+                        </a>
+                    </div>
+                </div>
+            `;
+            reinitLucide();
         }
 
-        function renderError(title, message) {
-            document.getElementById('loadingState').innerHTML = `
-                <div class="text-center py-16">
-                    <i data-lucide="alert-circle" class="w-14 h-14 text-red-400 mx-auto mb-4"></i>
-                    <h3 class="text-xl font-semibold text-gray-700 mb-1">${escapeHtml(title)}</h3>
-                    <p class="text-gray-400 text-sm">${escapeHtml(message)}</p>
-                    <a href="/jobs" class="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white rounded-full font-medium hover:bg-blue-700 transition">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to jobs
+        // ============================================================
+        // 🆕 OWNER NOTICE (en haut de la page si owner et publié)
+        // ============================================================
+        function renderOwnerNotice() {
+            if (!isOwner) return '';
+            if (!jobData.is_active) return ''; // draft → géré par le status block
+            return `
+                <div class="owner-notice" style="max-width: 1100px; margin: 1.5rem auto 0; padding-left: 1.5rem; padding-right: 1.5rem;">
+                    <div class="owner-notice-icon">
+                        <i data-lucide="user-check" class="w-5 h-5 text-purple-400"></i>
+                    </div>
+                    <div class="owner-notice-content">
+                        <div class="owner-notice-title">You are viewing your own job</div>
+                        <div class="owner-notice-subtitle">This is how candidates see it. You can edit or unpublish it anytime.</div>
+                    </div>
+                    <a href="/jobs/${JOB_ID}/ai-builder" class="btn-owner-action">
+                        <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                        Edit design
+                    </a>
+                    <a href="/my-jobs" class="btn-owner-action">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        My jobs
                     </a>
                 </div>
             `;
-            setTimeout(initLucide, 100);
         }
 
         // ============================================================
-        // RENDER JOB DETAIL
+        // 🆕 RENDER JOB PAGE
         // ============================================================
-        function renderJobDetail(job) {
-            document.getElementById('loadingState').style.display = 'none';
-            document.getElementById('jobContent').style.display = 'block';
+        function renderJobPage(job) {
+            const container = document.getElementById('jobContent');
+            if (!container) return;
 
-            const brandColor = job.brand_color || '#0a66c2';
-            const brandSecondary = job.brand_secondary_color || '#0a66c2';
-            document.documentElement.style.setProperty('--brand-color', brandColor);
-            document.documentElement.style.setProperty('--brand-secondary-color', brandSecondary);
-            document.documentElement.style.setProperty('--brand-color-light', hexToRgba(brandColor, 0.12));
-            document.documentElement.style.setProperty('--brand-color-dark', darkenColor(brandColor, 0.25));
+            const salaryText = formatSalary(job);
+            const responsibilities = Array.isArray(job.responsibilities) ? job.responsibilities : [];
+            const requirements = Array.isArray(job.requirements) ? job.requirements : [];
+            const benefits = Array.isArray(job.benefits) ? job.benefits : [];
+            const teamMembers = Array.isArray(job.team_members) ? job.team_members : [];
+            const cultureValues = Array.isArray(job.culture_values) ? job.culture_values : [];
+            const faqItems = Array.isArray(job.faq) ? job.faq : [];
 
-            if (job.custom_css) {
-                const style = document.createElement('style');
-                style.textContent = job.custom_css;
-                document.head.appendChild(style);
-            }
+            const videoEmbed = getVideoEmbedUrl(job.video_url);
 
-            // HERO
-            const heroSection = document.getElementById('heroSection');
-            const mediaByType = job.media_by_type || {};
-            const coverMedia = mediaByType.cover;
-            const logoMedia = mediaByType.logo;
+            // Récupérer les médias (gallery)
+            const media = job.media_by_type || {};
+            const gallery = media.gallery || [];
 
-            if (coverMedia && coverMedia.image_url) {
-                heroSection.style.backgroundImage = `url('${coverMedia.image_url}')`;
-                heroSection.style.backgroundSize = 'cover';
-                heroSection.style.backgroundPosition = 'center';
-            } else {
-                heroSection.style.backgroundImage = `linear-gradient(135deg, ${brandColor}, ${brandSecondary})`;
-            }
+            // Tags du hero
+            const heroTags = [];
+            if (job.job_type) heroTags.push({ icon: 'briefcase', text: job.job_type });
+            if (job.work_model) heroTags.push({ icon: 'laptop', text: job.work_model });
+            if (job.location) heroTags.push({ icon: 'map-pin', text: job.location });
+            if (job.is_premium) heroTags.push({ icon: 'star', text: 'Premium', extra: 'premium' });
 
-            const heroLogo = document.getElementById('heroLogo');
-            if (logoMedia && logoMedia.image_url) {
-                heroLogo.innerHTML = `<img src="${logoMedia.image_url}" alt="${escapeHtml(job.company_name || 'Logo')}">`;
-            } else {
-                heroLogo.innerHTML = `<span id="heroLogoText">${(job.company_name || 'C')[0].toUpperCase()}</span>`;
-            }
+            const heroTagsHtml = heroTags.map(tag => `
+                <span class="job-hero-tag ${tag.extra || ''}">
+                    <i data-lucide="${tag.icon}" class="w-3.5 h-3.5"></i>
+                    ${escapeHtml(tag.text)}
+                </span>
+            `).join('');
 
-            document.getElementById('heroCompany').textContent = job.company_name || 'Company';
-            if (job.company_industry) {
-                const indEl = document.getElementById('heroIndustry');
-                indEl.textContent = '· ' + job.company_industry;
-                indEl.classList.remove('hidden');
-            }
-            document.getElementById('heroTitle').textContent = job.title || 'Untitled Position';
-            const taglineEl = document.getElementById('heroTagline');
-            if (job.company_tagline) {
-                taglineEl.textContent = job.company_tagline;
-            } else {
-                taglineEl.style.display = 'none';
-            }
+            // Company info
+            const companyMetaItems = [];
+            if (job.company_website) companyMetaItems.push({ icon: 'globe', text: 'Website', link: job.company_website });
+            if (job.company_industry) companyMetaItems.push({ icon: 'building', text: job.company_industry });
+            if (job.company_size) companyMetaItems.push({ icon: 'users', text: job.company_size });
+            if (job.company_founded) companyMetaItems.push({ icon: 'calendar', text: `Founded ${job.company_founded}` });
+            if (salaryText) companyMetaItems.push({ icon: 'coins', text: salaryText });
 
-            const heroTags = document.getElementById('heroTags');
-            const tagsHtml = [];
-            if (job.location) tagsHtml.push(`<span class="hero-tag"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${escapeHtml(job.location)}</span>`);
-            if (job.work_model) tagsHtml.push(`<span class="hero-tag"><i data-lucide="laptop" class="w-3.5 h-3.5"></i> ${escapeHtml(job.work_model)}</span>`);
-            if (job.job_type) tagsHtml.push(`<span class="hero-tag"><i data-lucide="briefcase" class="w-3.5 h-3.5"></i> ${escapeHtml(job.job_type)}</span>`);
-            if (job.is_premium) tagsHtml.push(`<span class="hero-tag"><i data-lucide="crown" class="w-3.5 h-3.5"></i> Premium</span>`);
-            heroTags.innerHTML = tagsHtml.join('');
+            const companyMetaHtml = companyMetaItems.map(item => {
+                const content = `
+                    <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                    <span>${escapeHtml(item.text)}</span>
+                `;
+                return item.link
+                    ? `<a href="${escapeHtml(item.link)}" target="_blank" rel="noopener" class="apply-meta-item" style="text-decoration:none;color:inherit;">${content}</a>`
+                    : `<div class="apply-meta-item">${content}</div>`;
+            }).join('');
 
-            const heroApplyBtn = document.getElementById('heroApplyBtn');
+            // Apply button state
+            let applyButtonHtml = '';
             if (isOwner) {
-                heroApplyBtn.style.display = 'none';
+                applyButtonHtml = `
+                    <a href="/job-applicants/${JOB_ID}" class="btn-apply" style="background: #8b5cf6; color:white;">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        View applicants (${job.applications_count || 0})
+                    </a>
+                    <p style="font-size:0.75rem; color: var(--text-muted); text-align:center; margin-top:0.75rem;">
+                        You are the recruiter for this job
+                    </p>
+                `;
             } else if (hasApplied) {
-                heroApplyBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Applied';
-                heroApplyBtn.classList.add('disabled');
-                heroApplyBtn.disabled = true;
-            } else if (!isActive || isExpired) {
-                heroApplyBtn.style.display = 'none';
-            }
-
-            // STATUS BANNER
-            const statusBanner = document.getElementById('statusBanner');
-            if (hasApplied && !isOwner) {
-                statusBanner.innerHTML = `
-                    <div class="applied-banner">
-                        <i data-lucide="check-circle" class="w-5 h-5"></i>
-                        <span><strong>You've applied to this job.</strong> The recruiter has been notified.</span>
-                    </div>
-                `;
-            } else if (!isActive || isExpired) {
-                statusBanner.innerHTML = `
-                    <div class="closed-banner">
-                        <i data-lucide="alert-circle" class="w-5 h-5"></i>
-                        <span>${isExpired ? 'This job has expired.' : 'This job is no longer accepting applications.'}</span>
-                    </div>
+                applyButtonHtml = `
+                    <button class="btn-apply" disabled style="background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3);">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        You already applied
+                    </button>
+                    <a href="/my-applications" class="btn-secondary-action">
+                        <i data-lucide="file-check" class="w-4 h-4"></i>
+                        View my applications
+                    </a>
                 `;
             } else {
-                statusBanner.innerHTML = '';
+                applyButtonHtml = `
+                    <button class="btn-apply" onclick="openApplyModal()">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        Apply for this job
+                    </button>
+                    <p style="font-size:0.75rem; color: var(--text-muted); text-align:center; margin-top:0.75rem;">
+                        Take the next step in your career
+                    </p>
+                `;
             }
 
-            // ABOUT
-            const aboutText = job.about_company || '';
-            if (aboutText && job.show_company_info !== false) {
-                document.getElementById('aboutCompanyName').textContent = job.company_name || 'the Company';
-                document.getElementById('aboutText').textContent = aboutText;
-            } else {
-                document.getElementById('aboutText').textContent = 
-                    `${job.company_name || 'Our company'} is hiring for the position of ${job.title || 'this role'}. Learn more about us below.`;
-            }
-
-            // JOB DESCRIPTION
-            document.getElementById('jobSectionTitle').textContent = job.title || 'The Role';
-            document.getElementById('jobSectionSubtitle').textContent = `at ${job.company_name || 'the company'}`;
-            document.getElementById('jobDescription').textContent = job.description || 'No description provided.';
-
-            const jobMetaTags = document.getElementById('jobMetaTags');
-            const jobTagsHtml = [];
-            jobTagsHtml.push(`<span style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; background:#f3f4f6; border-radius:999px; font-size:12px; font-weight:500; color:#374151;"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${escapeHtml(job.location || 'N/A')}</span>`);
-            jobTagsHtml.push(`<span style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; background:#f3f4f6; border-radius:999px; font-size:12px; font-weight:500; color:#374151;"><i data-lucide="laptop" class="w-3.5 h-3.5"></i> ${escapeHtml(job.work_model || 'N/A')}</span>`);
-            jobTagsHtml.push(`<span style="display:inline-flex; align-items:center; gap:6px; padding:6px 14px; background:#f3f4f6; border-radius:999px; font-size:12px; font-weight:500; color:#374151;"><i data-lucide="briefcase" class="w-3.5 h-3.5"></i> ${escapeHtml(job.job_type || 'N/A')}</span>`);
-            jobMetaTags.innerHTML = jobTagsHtml.join('');
-
-            // RESPONSIBILITIES
-            if (job.responsibilities && job.responsibilities.length > 0) {
-                const section = document.getElementById('section-responsibilities');
-                section.style.display = 'block';
-                document.getElementById('navResponsibilities').style.display = 'block';
-                const list = document.getElementById('responsibilitiesList');
-                list.innerHTML = job.responsibilities.map(r => `
-                    <div class="detail-item">
-                        <div class="detail-icon"><i data-lucide="check"></i></div>
-                        <div class="detail-text">${escapeHtml(r)}</div>
-                    </div>
-                `).join('');
-            } else {
-                document.getElementById('navResponsibilities').style.display = 'none';
-            }
-
-            // REQUIREMENTS
-            if (job.requirements && job.requirements.length > 0) {
-                const section = document.getElementById('section-requirements');
-                section.style.display = 'block';
-                document.getElementById('navRequirements').style.display = 'block';
-                const list = document.getElementById('requirementsList');
-                list.innerHTML = job.requirements.map(r => `
-                    <div class="detail-item">
-                        <div class="detail-icon"><i data-lucide="shield-check"></i></div>
-                        <div class="detail-text">${escapeHtml(r)}</div>
-                    </div>
-                `).join('');
-            } else {
-                document.getElementById('navRequirements').style.display = 'none';
-            }
-
-            // BENEFITS
-            if (job.benefits && job.benefits.length > 0) {
-                const section = document.getElementById('section-benefits');
-                section.style.display = 'block';
-                document.getElementById('navBenefits').style.display = 'block';
-                const list = document.getElementById('benefitsList');
-                list.innerHTML = job.benefits.map(b => `
-                    <div class="detail-item">
-                        <div class="detail-icon"><i data-lucide="gift"></i></div>
-                        <div class="detail-text">${escapeHtml(b)}</div>
-                    </div>
-                `).join('');
-            } else {
-                document.getElementById('navBenefits').style.display = 'none';
-            }
-
-            // GALLERY
-            const galleryMedia = (mediaByType.gallery || []);
-            if (galleryMedia.length > 0 && job.show_gallery !== false) {
-                const section = document.getElementById('section-gallery');
-                section.style.display = 'block';
-                document.getElementById('navGallery').style.display = 'block';
-                document.getElementById('galleryCompanyName').textContent = job.company_name || 'Our Company';
-                const grid = document.getElementById('galleryGrid');
-                grid.innerHTML = galleryMedia.map(m => `
-                    <div class="gallery-item" onclick="openLightbox('${m.image_url}')">
-                        <img src="${m.image_url}" alt="${escapeHtml(m.alt_text || 'Gallery image')}" loading="lazy">
-                        ${m.caption ? `<div class="gallery-caption">${escapeHtml(m.caption)}</div>` : ''}
-                    </div>
-                `).join('');
-            } else {
-                document.getElementById('navGallery').style.display = 'none';
-            }
-
-            // TEAM
-            const teamMembers = job.team_members || [];
-            if (teamMembers.length > 0 && job.show_team !== false) {
-                const section = document.getElementById('section-team');
-                section.style.display = 'block';
-                document.getElementById('navTeam').style.display = 'block';
-                const grid = document.getElementById('teamGrid');
-                grid.innerHTML = teamMembers.map(m => {
-                    const initial = (m.name || 'U')[0].toUpperCase();
-                    const photoHtml = m.photo_url 
-                        ? `<img src="${m.photo_url}" alt="${escapeHtml(m.name || '')}">` 
-                        : initial;
-                    return `
-                        <div class="team-card">
-                            <div class="team-avatar">${photoHtml}</div>
-                            <div class="team-name">${escapeHtml(m.name || 'Team Member')}</div>
-                            <div class="team-role">${escapeHtml(m.role || '')}</div>
+            // Gallery section
+            let gallerySectionHtml = '';
+            if (gallery.length > 0) {
+                gallerySectionHtml = `
+                    <div class="job-section">
+                        <h2><i data-lucide="image" class="w-5 h-5"></i> Gallery</h2>
+                        <div class="gallery-grid">
+                            ${gallery.map(img => `
+                                <img src="${escapeHtml(img.image_url || '')}" alt="${escapeHtml(img.alt_text || 'Gallery image')}" loading="lazy">
+                            `).join('')}
                         </div>
-                    `;
-                }).join('');
-            } else {
-                document.getElementById('navTeam').style.display = 'none';
+                    </div>
+                `;
             }
 
-            // CULTURE
-            const cultureValues = job.culture_values || [];
+            // Team section
+            let teamSectionHtml = '';
+            if (teamMembers.length > 0) {
+                teamSectionHtml = `
+                    <div class="job-section">
+                        <h2><i data-lucide="users" class="w-5 h-5"></i> Meet the Team</h2>
+                        <div class="team-grid">
+                            ${teamMembers.map(m => {
+                                const initial = (m.name || 'U')[0].toUpperCase();
+                                const avatarContent = m.photo_url
+                                    ? `<img src="${escapeHtml(m.photo_url)}" alt="${escapeHtml(m.name || 'Team member')}">`
+                                    : initial;
+                                return `
+                                    <div class="team-member">
+                                        <div class="team-member-avatar">${avatarContent}</div>
+                                        <div class="team-member-name">${escapeHtml(m.name || '')}</div>
+                                        <div class="team-member-role">${escapeHtml(m.role || '')}</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Culture section
+            let cultureSectionHtml = '';
             if (cultureValues.length > 0) {
-                const section = document.getElementById('section-culture');
-                section.style.display = 'block';
-                document.getElementById('navCulture').style.display = 'block';
-                const grid = document.getElementById('cultureGrid');
-                grid.innerHTML = cultureValues.map(v => `
-                    <div class="culture-card">
-                        <div class="culture-icon"><i data-lucide="${escapeHtml(v.icon || 'sparkles')}"></i></div>
-                        <div class="culture-title">${escapeHtml(v.title || '')}</div>
-                        <div class="culture-desc">${escapeHtml(v.description || '')}</div>
-                    </div>
-                `).join('');
-            } else {
-                document.getElementById('navCulture').style.display = 'none';
-            }
-
-            // VIDEO
-            const videoUrl = job.video_url;
-            const embedUrl = getVideoEmbedUrl(videoUrl);
-            if (embedUrl && job.show_video !== false) {
-                const section = document.getElementById('section-video');
-                section.style.display = 'block';
-                document.getElementById('navVideo').style.display = 'block';
-                document.getElementById('videoWrapper').innerHTML = `
-                    <iframe src="${embedUrl}" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
-                `;
-            } else {
-                document.getElementById('navVideo').style.display = 'none';
-            }
-
-            // FAQ
-            const faqItems = job.faq || [];
-            if (faqItems.length > 0 && job.show_faq !== false) {
-                const section = document.getElementById('section-faq');
-                section.style.display = 'block';
-                document.getElementById('navFaq').style.display = 'block';
-                const list = document.getElementById('faqList');
-                list.innerHTML = faqItems.map(f => `
-                    <details class="faq-item">
-                        <summary class="faq-question">${escapeHtml(f.question || '')}</summary>
-                        <div class="faq-answer">${escapeHtml(f.answer || '')}</div>
-                    </details>
-                `).join('');
-            } else {
-                document.getElementById('navFaq').style.display = 'none';
-            }
-
-            // 🆕 APPLY SECTION with dynamic form
-            renderApplySection(job);
-
-            // SIDE COLUMN
-            document.getElementById('sideLocation').textContent = job.location || 'N/A';
-            document.getElementById('sideWorkModel').textContent = job.work_model || 'N/A';
-            document.getElementById('sideJobType').textContent = job.job_type || 'N/A';
-
-            let salaryText = 'Not disclosed';
-            if (job.salary_visible !== false && (job.salary_min || job.salary_max)) {
-                const curr = job.salary_currency || 'USD';
-                if (job.salary_min && job.salary_max) {
-                    salaryText = `${job.salary_min} - ${job.salary_max} ${curr}`;
-                } else if (job.salary_min) {
-                    salaryText = `From ${job.salary_min} ${curr}`;
-                } else {
-                    salaryText = `Up to ${job.salary_max} ${curr}`;
-                }
-            }
-            document.getElementById('sideSalary').textContent = salaryText;
-
-            if (job.company_size) {
-                document.getElementById('sideSizeRow').style.display = 'flex';
-                document.getElementById('sideSize').textContent = job.company_size;
-            }
-            if (job.company_founded) {
-                document.getElementById('sideFoundedRow').style.display = 'flex';
-                document.getElementById('sideFounded').textContent = job.company_founded;
-            }
-            if (job.company_website) {
-                document.getElementById('sideWebsiteRow').style.display = 'flex';
-                document.getElementById('sideWebsite').href = job.company_website;
-            }
-
-            if (job.creator) {
-                const recruiterAvatar = document.getElementById('recruiterAvatar');
-                const recruiterName = document.getElementById('recruiterName');
-                const creatorName = job.creator.name || 'Recruiter';
-                recruiterName.textContent = creatorName;
-                if (job.creator.avatar_url) {
-                    recruiterAvatar.innerHTML = `<img src="${job.creator.avatar_url}" alt="${escapeHtml(creatorName)}">`;
-                } else {
-                    recruiterAvatar.innerHTML = `<span>${creatorName[0].toUpperCase()}</span>`;
-                }
-            }
-
-            document.getElementById('sideViews').textContent = job.views_count || 0;
-            document.getElementById('sideApplications').textContent = job.applications_count || 0;
-            document.getElementById('sidePosted').textContent = job.created_at 
-                ? new Date(job.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                : 'Recently';
-
-            if (isOwner) {
-                const ownerActions = document.getElementById('ownerActions');
-                ownerActions.style.display = 'block';
-                document.getElementById('sideEditBtn').href = `/jobs/${job.id}/edit`;
-                document.getElementById('sideApplicantsBtn').href = `/job-applicants/${job.id}`;
-            }
-
-            setTimeout(initLucide, 100);
-            setTimeout(initLucide, 300);
-
-            setupScrollSpy();
-        }
-
-        // ============================================================
-        // 🆕 APPLY SECTION RENDERER (avec Phase 5)
-        // ============================================================
-        function renderApplySection(job) {
-            const applyCard = document.getElementById('applyCard');
-            const applyFormWrapper = document.getElementById('applyFormWrapper');
-            const applySuccess = document.getElementById('applySuccessMsg');
-            const applyTitle = document.getElementById('applyTitle');
-            const applySubtitle = document.getElementById('applySubtitle');
-
-            if (isOwner) {
-                applyCard.style.background = 'linear-gradient(135deg, #374151, #1f2937)';
-                applyTitle.textContent = 'Manage This Job';
-                applySubtitle.textContent = 'You are the owner of this job posting.';
-                applyFormWrapper.innerHTML = `
-                    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
-                        <a href="/jobs/${job.id}/edit" style="display:inline-flex; align-items:center; gap:8px; padding:12px 24px; background:white; color:#111827; border-radius:999px; font-weight:600; text-decoration:none;">
-                            <i data-lucide="pencil" class="w-4 h-4"></i> Edit Job
-                        </a>
-                        <a href="/job-applicants/${job.id}" style="display:inline-flex; align-items:center; gap:8px; padding:12px 24px; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); color:white; border-radius:999px; font-weight:600; text-decoration:none;">
-                            <i data-lucide="users" class="w-4 h-4"></i> View Applicants
-                        </a>
+                cultureSectionHtml = `
+                    <div class="job-section">
+                        <h2><i data-lucide="sparkles" class="w-5 h-5"></i> Our Values</h2>
+                        <div class="culture-grid">
+                            ${cultureValues.map(v => `
+                                <div class="culture-item">
+                                    <div class="culture-item-title">${escapeHtml(v.title || '')}</div>
+                                    <div class="culture-item-desc">${escapeHtml(v.description || '')}</div>
+                                </div>
+                            `).join('')}
+                        </div>
                     </div>
                 `;
-                applyFormWrapper.style.display = 'block';
-            } else if (hasApplied) {
-                applyFormWrapper.style.display = 'none';
-                applySuccess.style.display = 'block';
-            } else if (!isActive || isExpired) {
-                applyCard.style.background = 'linear-gradient(135deg, #6b7280, #4b5563)';
-                applyTitle.textContent = 'Applications Closed';
-                applySubtitle.textContent = isExpired ? 'This job posting has expired.' : 'This job is no longer accepting applications.';
-                applyFormWrapper.innerHTML = '';
-                applyFormWrapper.style.display = 'none';
-            } else {
-                // 🆕 Dynamic form with Phase 5 fields
-                applyFormWrapper.style.display = 'block';
-                applySuccess.style.display = 'none';
-                applyTitle.textContent = `Ready to Join ${job.company_name || 'Us'}?`;
-                applySubtitle.textContent = 'Submit your application — we read every one.';
+            }
 
-                const requireCv = job.require_cv || false;
-                const requireCoverLetter = job.require_cover_letter || false;
-                const requirePortfolio = job.require_portfolio || false;
-                const requireLinkedin = job.require_linkedin || false;
-                const requireGithub = job.require_github || false;
-                const customQuestions = job.custom_questions || [];
-                const acceptedFileTypes = (job.accepted_file_types || ['pdf', 'docx']).join(', ');
-                const maxFileSizeMb = job.max_file_size_mb || 5;
-
-                let formHtml = '';
-
-                // Cover letter (if required or optional)
-                formHtml += `
-                    <div class="apply-form-group">
-                        <label class="apply-form-label">
-                            Cover Letter ${requireCoverLetter ? '<span class="required">*</span>' : '<span style="opacity:0.6; font-weight:400;">(optional)</span>'}
-                        </label>
-                        <textarea id="applyCoverLetter" placeholder="Tell us why you're the perfect fit..." ${requireCoverLetter ? 'required' : ''}></textarea>
+            // Video section
+            let videoSectionHtml = '';
+            if (videoEmbed) {
+                videoSectionHtml = `
+                    <div class="job-section">
+                        <h2><i data-lucide="video" class="w-5 h-5"></i> Company Video</h2>
+                        <div class="video-wrapper">
+                            <iframe src="${videoEmbed}" allowfullscreen></iframe>
+                        </div>
                     </div>
                 `;
+            }
 
-                // CV Upload
-                if (requireCv) {
-                    formHtml += `
-                        <div class="apply-form-group">
-                            <label class="apply-form-label">
-                                Upload your CV <span class="required">*</span>
-                            </label>
-                            <div class="apply-file-upload">
-                                <input type="file" id="applyCvInput" accept=".pdf,.doc,.docx" onchange="handleCvUpload(this)">
-                                <div class="upload-icon"><i data-lucide="file-text" class="w-5 h-5"></i></div>
-                                <div class="upload-text">Click to upload your CV</div>
-                                <div class="upload-hint">PDF, DOC or DOCX · Max ${maxFileSizeMb}MB</div>
-                            </div>
-                            <div class="uploaded-files-list" id="cvFilesList"></div>
-                        </div>
-                    `;
-                }
-
-                // Portfolio URL
-                if (requirePortfolio) {
-                    formHtml += `
-                        <div class="apply-form-group">
-                            <label class="apply-form-label">
-                                Portfolio URL <span class="required">*</span>
-                            </label>
-                            <input type="url" id="applyPortfolio" placeholder="https://your-portfolio.com" required>
-                        </div>
-                    `;
-                }
-
-                // LinkedIn URL
-                if (requireLinkedin) {
-                    formHtml += `
-                        <div class="apply-form-group">
-                            <label class="apply-form-label">
-                                LinkedIn Profile <span class="required">*</span>
-                            </label>
-                            <input type="url" id="applyLinkedin" placeholder="https://linkedin.com/in/yourprofile" required>
-                        </div>
-                    `;
-                }
-
-                // GitHub URL
-                if (requireGithub) {
-                    formHtml += `
-                        <div class="apply-form-group">
-                            <label class="apply-form-label">
-                                GitHub Profile <span class="required">*</span>
-                            </label>
-                            <input type="url" id="applyGithub" placeholder="https://github.com/yourusername" required>
-                        </div>
-                    `;
-                }
-
-                // Additional files (if CV not required but job accepts files)
-                if (!requireCv) {
-                    formHtml += `
-                        <div class="apply-form-group">
-                            <label class="apply-form-label">
-                                Attach files <span style="opacity:0.6; font-weight:400;">(optional · ${acceptedFileTypes})</span>
-                            </label>
-                            <div class="apply-file-upload">
-                                <input type="file" id="applyFilesInput" multiple accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.webp" onchange="handleGenericFilesUpload(this)">
-                                <div class="upload-icon"><i data-lucide="paperclip" class="w-5 h-5"></i></div>
-                                <div class="upload-text">Click to attach files</div>
-                                <div class="upload-hint">Max ${maxFileSizeMb}MB per file · Up to 5 files</div>
-                            </div>
-                            <div class="uploaded-files-list" id="genericFilesList"></div>
-                        </div>
-                    `;
-                }
-
-                // Custom questions
-                if (customQuestions.length > 0) {
-                    formHtml += `<div class="apply-form-group"><label class="apply-form-label">Additional Questions</label></div>`;
-                    customQuestions.forEach((q, idx) => {
-                        const qText = q.question || '';
-                        const qType = q.type || 'text';
-                        const isRequired = q.required || false;
-                        
-                        formHtml += `
-                            <div class="apply-form-group custom-question-item">
-                                <label class="apply-form-label">
-                                    ${escapeHtml(qText)} ${isRequired ? '<span class="required">*</span>' : ''}
-                                </label>
-                        `;
-                        
-                        if (qType === 'textarea') {
-                            formHtml += `<textarea id="customQ_${idx}" placeholder="Your answer..." ${isRequired ? 'required' : ''}></textarea>`;
-                        } else if (qType === 'yes_no') {
-                            formHtml += `
-                                <select id="customQ_${idx}" style="width:100%; padding:12px 14px; border-radius:12px; border:none; background:rgba(255,255,255,0.95); color:#111827; font-family:inherit; font-size:14px;" ${isRequired ? 'required' : ''}>
-                                    <option value="">Select...</option>
-                                    <option value="yes">Yes</option>
-                                    <option value="no">No</option>
-                                </select>
-                            `;
-                        } else {
-                            formHtml += `<input type="text" id="customQ_${idx}" placeholder="Your answer..." ${isRequired ? 'required' : ''}>`;
-                        }
-                        
-                        formHtml += `</div>`;
-                    });
-                }
-
-                // Submit button
-                formHtml += `
-                    <div style="margin-top:16px;">
-                        <button class="apply-submit-btn" id="inlineApplyBtn" onclick="submitFullApplication()">
-                            <i data-lucide="send" class="w-4 h-4"></i>
-                            <span>Submit Application</span>
-                        </button>
-                    </div>
-                    <div class="apply-info">
-                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                        <span>Your profile will be shared with the recruiter</span>
+            // FAQ section
+            let faqSectionHtml = '';
+            if (faqItems.length > 0) {
+                faqSectionHtml = `
+                    <div class="job-section">
+                        <h2><i data-lucide="help-circle" class="w-5 h-5"></i> Frequently Asked Questions</h2>
+                        ${faqItems.map(f => `
+                            <details class="faq-item">
+                                <summary>${escapeHtml(f.question || '')}</summary>
+                                <p>${escapeHtml(f.answer || '')}</p>
+                            </details>
+                        `).join('')}
                     </div>
                 `;
-
-                applyFormWrapper.innerHTML = formHtml;
             }
-        }
 
-        // ============================================================
-        // 🆕 FILE UPLOAD HANDLERS (Phase 5)
-        // ============================================================
-        function handleCvUpload(input) {
-            const file = input.files?.[0];
-            if (!file) return;
-            
-            const maxSizeBytes = (jobData.max_file_size_mb || 5) * 1024 * 1024;
-            if (file.size > maxSizeBytes) {
-                showToast(`File too large (max ${jobData.max_file_size_mb || 5}MB)`, 'error');
-                input.value = '';
-                return;
-            }
-            
-            // Remove previous CV file if any
-            pendingFiles = pendingFiles.filter(f => f.type !== 'cv');
-            pendingFiles.push({ file, type: 'cv', name: file.name, size: file.size });
-            
-            renderCvList();
-            input.value = '';
-        }
+            container.innerHTML = `
+                ${renderOwnerNotice()}
 
-        function handleGenericFilesUpload(input) {
-            const files = Array.from(input.files || []);
-            if (!files.length) return;
-            
-            const maxSizeBytes = (jobData.max_file_size_mb || 5) * 1024 * 1024;
-            const existingGeneric = pendingFiles.filter(f => f.type !== 'cv').length;
-            const remaining = 5 - existingGeneric;
-            
-            if (remaining <= 0) {
-                showToast('Max 5 files allowed', 'warning');
-                input.value = '';
-                return;
-            }
-            
-            const toAdd = files.slice(0, remaining);
-            for (const file of toAdd) {
-                if (file.size > maxSizeBytes) {
-                    showToast(`${file.name} too large (max ${jobData.max_file_size_mb || 5}MB)`, 'error');
-                    continue;
-                }
-                pendingFiles.push({ file, type: 'generic', name: file.name, size: file.size });
-            }
-            
-            renderGenericList();
-            input.value = '';
-        }
-
-        function renderCvList() {
-            const container = document.getElementById('cvFilesList');
-            if (!container) return;
-            const cvFiles = pendingFiles.filter(f => f.type === 'cv');
-            container.innerHTML = cvFiles.map((f, i) => `
-                <div class="uploaded-file-item">
-                    <div class="file-info">
-                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                        <span>${escapeHtml(f.name)} (${formatFileSize(f.size)})</span>
+                <div class="job-hero">
+                    <div class="job-hero-content">
+                        <h1>${escapeHtml(job.title)}</h1>
+                        <div class="job-hero-company">${escapeHtml(job.company_name)}</div>
+                        <div class="job-hero-tags">${heroTagsHtml}</div>
                     </div>
-                    <button type="button" class="remove-file" onclick="removePendingFile('cv', ${i})">
-                        <i data-lucide="x" class="w-3 h-3"></i>
-                    </button>
                 </div>
-            `).join('');
-            initLucide();
-        }
 
-        function renderGenericList() {
-            const container = document.getElementById('genericFilesList');
-            if (!container) return;
-            const genericFiles = pendingFiles.filter(f => f.type === 'generic');
-            container.innerHTML = genericFiles.map((f, i) => `
-                <div class="uploaded-file-item">
-                    <div class="file-info">
-                        <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
-                        <span>${escapeHtml(f.name)} (${formatFileSize(f.size)})</span>
+                <div class="job-body">
+                    <div>
+                        <div class="job-section">
+                            <h2><i data-lucide="file-text" class="w-5 h-5"></i> Description</h2>
+                            <p style="white-space: pre-wrap;">${escapeHtml(job.description || 'No description available.')}</p>
+                        </div>
+
+                        ${job.about_company ? `
+                            <div class="job-section">
+                                <h2><i data-lucide="building" class="w-5 h-5"></i> About ${escapeHtml(job.company_name)}</h2>
+                                <p style="white-space: pre-wrap;">${escapeHtml(job.about_company)}</p>
+                            </div>
+                        ` : ''}
+
+                        ${responsibilities.length > 0 ? `
+                            <div class="job-section">
+                                <h2><i data-lucide="list-checks" class="w-5 h-5"></i> Responsibilities</h2>
+                                <ul>${responsibilities.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
+                            </div>
+                        ` : ''}
+
+                        ${requirements.length > 0 ? `
+                            <div class="job-section">
+                                <h2><i data-lucide="shield-check" class="w-5 h-5"></i> Requirements</h2>
+                                <ul>${requirements.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
+                            </div>
+                        ` : ''}
+
+                        ${benefits.length > 0 ? `
+                            <div class="job-section">
+                                <h2><i data-lucide="gift" class="w-5 h-5"></i> Benefits & Perks</h2>
+                                <ul>${benefits.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+                            </div>
+                        ` : ''}
+
+                        ${gallerySectionHtml}
+                        ${teamSectionHtml}
+                        ${cultureSectionHtml}
+                        ${videoSectionHtml}
+                        ${faqSectionHtml}
                     </div>
-                    <button type="button" class="remove-file" onclick="removePendingFile('generic', ${i})">
-                        <i data-lucide="x" class="w-3 h-3"></i>
-                    </button>
+
+                    <aside class="apply-sidebar">
+                        <div class="apply-card">
+                            <div class="apply-card-title">Ready to apply?</div>
+                            ${applyButtonHtml}
+                        </div>
+
+                        ${companyMetaHtml ? `
+                            <div class="apply-card">
+                                <div class="apply-card-title">Job details</div>
+                                ${companyMetaHtml}
+                            </div>
+                        ` : ''}
+
+                        <div class="apply-card">
+                            <div class="apply-card-title">Share this job</div>
+                            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                                <button onclick="copyJobLink()" class="btn-secondary-action" style="margin-top:0; width:auto; flex:1;">
+                                    <i data-lucide="link" class="w-4 h-4"></i>
+                                    Copy link
+                                </button>
+                                <button onclick="shareJob()" class="btn-secondary-action" style="margin-top:0; width:auto; flex:1;">
+                                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                                    Share
+                                </button>
+                            </div>
+                        </div>
+                    </aside>
                 </div>
-            `).join('');
-            initLucide();
-        }
+            `;
 
-        function removePendingFile(type, index) {
-            const filtered = pendingFiles.filter(f => f.type === type);
-            const toRemove = filtered[index];
-            pendingFiles = pendingFiles.filter(f => f !== toRemove);
-            if (type === 'cv') renderCvList();
-            else renderGenericList();
+            reinitLucide();
         }
 
         // ============================================================
-        // 🆕 SUBMIT FULL APPLICATION (Phase 5)
+        // SHARE / COPY
         // ============================================================
-        async function submitFullApplication() {
-            if (hasApplied) {
-                showToast('You have already applied to this job.', 'info');
-                return;
-            }
-            if (!currentUserId) {
-                showToast('Please login to apply.', 'error');
-                setTimeout(() => window.location.href = '/connect', 1500);
-                return;
-            }
+        function copyJobLink() {
+            const url = window.location.href;
+            navigator.clipboard.writeText(url).then(() => {
+                showToast('✅ Link copied to clipboard!', 'success');
+            }).catch(() => {
+                showToast('Failed to copy link', 'error');
+            });
+        }
 
-            // Validation
-            const job = jobData;
-            const errors = [];
-
-            // Cover letter
-            const coverLetterEl = document.getElementById('applyCoverLetter');
-            const coverLetter = coverLetterEl ? coverLetterEl.value.trim() : '';
-            if (job.require_cover_letter && !coverLetter) {
-                errors.push('Cover letter is required');
-            }
-
-            // CV
-            if (job.require_cv) {
-                const cvFiles = pendingFiles.filter(f => f.type === 'cv');
-                if (cvFiles.length === 0) {
-                    errors.push('Please upload your CV');
+        async function shareJob() {
+            const shareData = {
+                title: jobData?.title || 'Job Offer',
+                text: `Check out this job: ${jobData?.title} at ${jobData?.company_name}`,
+                url: window.location.href
+            };
+            if (navigator.share) {
+                try {
+                    await navigator.share(shareData);
+                } catch (e) {
+                    // User cancelled or error — ignore
                 }
+            } else {
+                copyJobLink();
             }
+        }
 
-            // Portfolio
-            const portfolioEl = document.getElementById('applyPortfolio');
-            const portfolio = portfolioEl ? portfolioEl.value.trim() : '';
-            if (job.require_portfolio && !portfolio) {
-                errors.push('Portfolio URL is required');
-            }
+        // ============================================================
+        // APPLY MODAL (placeholder — la vraie logique est dans le mini-site IA)
+        // ============================================================
+        function openApplyModal() {
+            // ⚠️ Note importante :
+            // Le formulaire de candidature est maintenant géré par le mini-site IA
+            // (render_ai_site_html dans routes.py) qui intercepte le formulaire
+            // et fait un POST /api/jobs/<id>/apply automatiquement.
+            //
+            // Ce fallback est utilisé SEULEMENT quand le mini-site IA n'est PAS activé,
+            // donc on affiche un message d'info invitant l'utilisateur à postuler via
+            // un lien générique.
+            showToast('📝 Application form coming soon. Please contact the recruiter directly.', 'info');
+        }
 
-            // LinkedIn
-            const linkedinEl = document.getElementById('applyLinkedin');
-            const linkedin = linkedinEl ? linkedinEl.value.trim() : '';
-            if (job.require_linkedin && !linkedin) {
-                errors.push('LinkedIn URL is required');
-            }
-
-            // GitHub
-            const githubEl = document.getElementById('applyGithub');
-            const github = githubEl ? githubEl.value.trim() : '';
-            if (job.require_github && !github) {
-                errors.push('GitHub URL is required');
-            }
-
-            // Custom questions
-            const customAnswers = [];
-            const customQuestions = job.custom_questions || [];
-            for (let i = 0; i < customQuestions.length; i++) {
-                const q = customQuestions[i];
-                const inputEl = document.getElementById(`customQ_${i}`);
-                const answer = inputEl ? inputEl.value.trim() : '';
-                if (q.required && !answer) {
-                    errors.push(`Question "${q.question}" is required`);
-                }
-                if (answer) {
-                    customAnswers.push({
-                        question: q.question,
-                        answer: answer
-                    });
-                }
-            }
-
-            if (errors.length > 0) {
-                showToast('❌ ' + errors[0], 'error', 5000);
-                return;
-            }
-
-            // Disable button
-            const btn = document.getElementById('inlineApplyBtn');
-            if (btn) {
-                btn.disabled = true;
-                btn.innerHTML = '<div class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div><span>Submitting...</span>';
-            }
-
+        // ============================================================
+        // LOAD JOB
+        // ============================================================
+        async function loadJob() {
             try {
-                // STEP 1: Submit application
-                console.log('🐾 [SUBMIT] Step 1: POST application');
-                const appResponse = await fetch(`/api/jobs/${jobId}/apply`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        cover_letter: coverLetter,
-                        custom_answers: customAnswers
-                    })
-                });
-                const appData = await appResponse.json();
+                const res = await fetch(`/api/jobs/${JOB_ID}/full`);
+                const data = await res.json();
 
-                if (!appData.success) {
-                    showToast('Error: ' + (appData.error || 'Failed to apply'), 'error');
-                    if (btn) {
-                        btn.disabled = false;
-                        btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>Submit Application</span>';
-                        initLucide();
+                if (!data.success || !data.job) {
+                    renderStatusBlock('notfound');
+                    return;
+                }
+
+                const job = data.job;
+                jobData = job;
+                isOwner = !!job.is_owner;
+                hasApplied = !!job.has_applied;
+
+                // 🆕 CAS 1 : Job en draft
+                if (!job.is_active) {
+                    if (isOwner) {
+                        renderStatusBlock('owner_draft');
+                    } else {
+                        renderStatusBlock('draft');
                     }
                     return;
                 }
 
-                const applicationId = appData.application?.id;
-                console.log('🐾 [SUBMIT] Application created:', applicationId);
-
-                // STEP 2: Upload files if any
-                if (pendingFiles.length > 0 && applicationId) {
-                    console.log(`🐾 [SUBMIT] Step 2: Upload ${pendingFiles.length} files`);
-                    if (btn) {
-                        btn.innerHTML = '<div class="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div><span>Uploading files...</span>';
-                    }
-
-                    const formData = new FormData();
-                    for (const f of pendingFiles) {
-                        formData.append('files', f.file);
-                    }
-
-                    try {
-                        const uploadResponse = await fetch(`/api/jobs/applications/${applicationId}/upload-files`, {
-                            method: 'POST',
-                            body: formData
-                        });
-                        const uploadData = await uploadResponse.json();
-                        
-                        if (uploadData.success) {
-                            console.log('🐾 [SUBMIT] Files uploaded:', uploadData.count);
-                        } else {
-                            console.warn('⚠️ File upload partially failed:', uploadData.error);
-                            showToast('Application submitted, but some files could not be uploaded.', 'warning', 5000);
-                        }
-                    } catch (uploadError) {
-                        console.error('⚠️ File upload error:', uploadError);
-                        showToast('Application submitted, but file upload failed. You can try uploading later.', 'warning', 5000);
-                    }
+                // 🆕 CAS 2 : En attente de validation admin
+                const adminStatus = job.admin_status || 'pending';
+                if (adminStatus === 'pending' && !isOwner) {
+                    renderStatusBlock('pending');
+                    return;
                 }
 
-                // STEP 3: Success
-                console.log('🐾 [SUBMIT] ✅ Success!');
-                showToast('🎉 Application submitted successfully!', 'success');
-                hasApplied = true;
-
-                // Update UI
-                document.getElementById('applyFormWrapper').style.display = 'none';
-                document.getElementById('applySuccessMsg').style.display = 'block';
-
-                const heroBtn = document.getElementById('heroApplyBtn');
-                if (heroBtn) {
-                    heroBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Applied';
-                    heroBtn.classList.add('disabled');
-                    heroBtn.disabled = true;
+                // 🆕 CAS 3 : Rejeté par l'admin
+                if (adminStatus === 'rejected' && !isOwner) {
+                    renderStatusBlock('rejected');
+                    return;
                 }
 
-                document.getElementById('statusBanner').innerHTML = `
-                    <div class="applied-banner">
-                        <i data-lucide="check-circle" class="w-5 h-5"></i>
-                        <span><strong>You've applied to this job.</strong> The recruiter has been notified.</span>
-                    </div>
-                `;
-
-                const newCount = (jobData.applications_count || 0) + 1;
-                document.getElementById('sideApplications').textContent = newCount;
-
-                pendingFiles = [];
-                initLucide();
+                // 🆕 CAS 4 : OK → afficher la page
+                renderJobPage(job);
 
             } catch (error) {
-                console.error('Error submitting application:', error);
-                showToast('Network error. Please try again.', 'error');
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>Submit Application</span>';
-                    initLucide();
-                }
+                console.error('Error loading job:', error);
+                renderStatusBlock('notfound');
             }
         }
 
         // ============================================================
-        // SCROLL SPY / NAV
-        // ============================================================
-        function scrollToSection(id) {
-            const target = document.getElementById(`section-${id}`);
-            if (!target) return;
-            const navOffset = 56 + 48 + 8;
-            const targetPosition = target.getBoundingClientRect().top + window.pageYOffset - navOffset;
-            window.scrollTo({ top: targetPosition, behavior: 'smooth' });
-        }
-
-        function scrollToApply() {
-            scrollToSection('apply');
-        }
-
-        function setupScrollSpy() {
-            const sections = document.querySelectorAll('.site-section');
-            const navLinks = document.querySelectorAll('.site-nav-link');
-
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        const id = entry.target.id.replace('section-', '');
-                        navLinks.forEach(link => {
-                            link.classList.toggle('active', link.dataset.target === id);
-                        });
-                    }
-                });
-            }, { rootMargin: '-100px 0px -70% 0px', threshold: 0 });
-
-            sections.forEach(section => observer.observe(section));
-        }
-
-        // ============================================================
-        // LIGHTBOX
-        // ============================================================
-        function openLightbox(src) {
-            document.getElementById('lightboxImg').src = src;
-            document.getElementById('lightbox').classList.add('show');
-        }
-        function closeLightbox() {
-            document.getElementById('lightbox').classList.remove('show');
-        }
-
-        // ============================================================
-        // SHARE
-        // ============================================================
-        function shareJob() {
-            const title = jobData?.title || 'Job';
-            const company = jobData?.company_name || 'Company';
-            if (navigator.share) {
-                navigator.share({
-                    title: `${title} at ${company}`,
-                    text: `Check out this job: ${title} at ${company}`,
-                    url: window.location.href
-                }).catch(() => {});
-            } else if (navigator.clipboard) {
-                navigator.clipboard.writeText(window.location.href).then(() => {
-                    showToast('Link copied to clipboard!', 'success');
-                }).catch(() => {
-                    showToast('Share: ' + window.location.href, 'info');
-                });
-            } else {
-                showToast('Share: ' + window.location.href, 'info');
-            }
-        }
-
-        // ============================================================
-        // BADGES
+        // BADGES + CREDITS
         // ============================================================
         async function updateMessageBadge() {
             try {
@@ -2424,11 +1501,7 @@
                 if (data.success) {
                     const count = data.count;
                     const navBadge = document.getElementById('nav-msg-badge');
-                    const sidebarBadge = document.getElementById('sidebar-msg-badge');
-                    const bottomBadge = document.getElementById('bottom-msg-badge');
                     if (navBadge) { navBadge.textContent = count > 0 ? count : '0'; navBadge.classList.toggle('hidden', count === 0); }
-                    if (sidebarBadge) { sidebarBadge.textContent = count > 0 ? count : '0'; sidebarBadge.classList.toggle('hidden', count === 0); }
-                    if (bottomBadge) { bottomBadge.textContent = count > 0 ? count : '0'; bottomBadge.classList.toggle('hidden', count === 0); }
                 }
             } catch (error) { console.error('Error updating message badge:', error); }
         }
@@ -2465,7 +1538,7 @@
                             if (navVipIndicator) navVipIndicator.style.display = 'inline-block';
                         } else {
                             popupPlanBadge.textContent = (data.plan_name || 'Free').toUpperCase();
-                            popupPlanBadge.style.background = 'rgba(255,255,255,0.2)';
+                            popupPlanBadge.style.background = 'rgba(255,255,255,0.1)';
                             if (navVipIndicator) navVipIndicator.style.display = 'none';
                         }
                     }
@@ -2479,17 +1552,17 @@
                         }
                     }
                 }
-            } catch (error) {
-                console.error('Error loading credits:', error);
-            }
+            } catch (error) { console.error('Error loading credits:', error); }
         }
 
         function openCreditPopup() {
-            document.getElementById('credit-popup').classList.add('show');
+            const popup = document.getElementById('credit-popup');
+            if (popup) popup.classList.add('show');
             setTimeout(reinitLucide, 50);
         }
         function closeCreditPopup() {
-            document.getElementById('credit-popup').classList.remove('show');
+            const popup = document.getElementById('credit-popup');
+            if (popup) popup.classList.remove('show');
         }
 
         // ============================================================
@@ -2497,16 +1570,18 @@
         // ============================================================
         window.addEventListener('DOMContentLoaded', () => {
             loadSidebarUser();
-            loadJobDetail();
+            loadJob();
             updateMessageBadge();
             updateNotificationBadge();
             loadCredits();
 
-            // Credit popup
-            document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
-                e.stopPropagation();
-                openCreditPopup();
-            });
+            const creditTrigger = document.getElementById('credits-nav-trigger');
+            if (creditTrigger) {
+                creditTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openCreditPopup();
+                });
+            }
             document.addEventListener('click', (e) => {
                 const popup = document.getElementById('credit-popup');
                 const trigger = document.getElementById('credits-nav-trigger');
@@ -2522,16 +1597,20 @@
             setTimeout(initLucide, 200);
         });
 
-        setTimeout(initLucide, 100);
-        setTimeout(initLucide, 300);
-
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeSidebar();
-                closeLightbox();
                 closeCreditPopup();
             }
         });
+
+        const observer = new MutationObserver(() => { setTimeout(initLucide, 50); });
+        if (document.body) {
+            observer.observe(document.body, { childList: true, subtree: true });
+        }
+
+        setTimeout(initLucide, 100);
+        setTimeout(initLucide, 300);
     </script>
 
 </body>
