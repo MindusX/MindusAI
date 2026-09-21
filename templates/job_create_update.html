@@ -772,6 +772,23 @@
         }
 
         /* ============================================================
+           🆕 DRAFT BADGE (mode création)
+        ============================================================ */
+        .draft-hint {
+            background: rgba(245, 158, 11, 0.08);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            border-radius: 0;
+            padding: 0.75rem 1rem;
+            font-size: 0.8125rem;
+            color: #fbbf24;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+        }
+        .draft-hint i { flex-shrink: 0; margin-top: 1px; }
+
+        /* ============================================================
            RESPONSIVE
         ============================================================ */
         @media (max-width: 640px) {
@@ -1018,13 +1035,22 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
                     <div>
                         <h1 id="pageTitle" class="text-2xl font-bold text-white">Post a Job</h1>
-                        <p id="pageSubtitle" class="text-sm text-gray-400 mt-1">Create a stunning mini-site for your job listing</p>
+                        <p id="pageSubtitle" class="text-sm text-gray-400 mt-1">Fill in the details, then design your mini-site</p>
                     </div>
                     <div id="statusIndicator" class="hidden">
                         <span class="inline-flex items-center gap-2 px-3 py-1.5 bg-green-500/10 border border-green-500/30 text-green-400 text-sm font-medium rounded-none">
                             <span class="w-2 h-2 bg-green-400 rounded-none animate-pulse"></span>
                             <span id="statusText">Published</span>
                         </span>
+                    </div>
+                </div>
+
+                <!-- 🆕 DRAFT HINT (mode création uniquement) -->
+                <div id="draftHint" class="draft-hint">
+                    <i data-lucide="info" class="w-4 h-4"></i>
+                    <div>
+                        <strong>Your job will be saved as a draft.</strong>
+                        After saving, you'll be redirected to the <strong>AI Site Builder</strong> where you can design your mini-site. Nothing is public until you click <em>"Publish"</em>.
                     </div>
                 </div>
 
@@ -1046,7 +1072,7 @@
                     </div>
                 </div>
 
-                <!-- AI SITE GENERATOR CARD -->
+                <!-- AI SITE GENERATOR CARD (visible en mode édition uniquement) -->
                 <div id="aiSiteCard" class="ai-site-card mb-6 hidden">
                     <div class="flex items-start justify-between gap-4 flex-wrap">
                         <div class="flex-1 min-w-0">
@@ -1651,9 +1677,10 @@
 
                     <!-- ACTIONS -->
                     <div class="flex flex-wrap gap-3 pt-2 sticky bottom-4 sticky-actions p-3 shadow-lg z-10">
+                        <!-- 🆕 Bouton principal : "Save & Continue →" en mode création, "Update Job" en mode édition -->
                         <button type="button" id="submitBtn" class="bg-white hover:bg-gray-200 text-black font-semibold px-6 py-3 rounded-none transition flex items-center gap-2 flex-1 sm:flex-none justify-center">
-                            <i data-lucide="send" class="w-4 h-4"></i>
-                            <span id="submitBtnText">Publish Job</span>
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span id="submitBtnText">Save & Continue →</span>
                         </button>
                         <button type="button" onclick="openPreview()" class="border border-white/10 hover:border-white/20 hover:bg-white/5 text-gray-300 font-medium px-6 py-3 rounded-none transition flex items-center gap-2 justify-center">
                             <i data-lucide="eye" class="w-4 h-4"></i>
@@ -1791,6 +1818,7 @@
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
+            if (!sidebar || !overlay) return;
             const isOpen = sidebar.classList.contains('w-80');
 
             if (isOpen) {
@@ -1807,6 +1835,7 @@
         function closeSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlayMobile');
+            if (!sidebar || !overlay) return;
             sidebar.classList.remove('w-80', 'translate-x-0');
             sidebar.classList.add('w-0', '-translate-x-full', 'lg:translate-x-[-100%]');
             overlay.style.display = 'none';
@@ -1817,8 +1846,8 @@
             if (body) body.classList.toggle('open');
             if (chevron) chevron.classList.toggle('open');
         }
-        function initLucide() { if (window.lucide) lucide.createIcons(); }
-        function reinitLucide() { setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 50); }
+        function initLucide() { if (window.lucide) { try { lucide.createIcons(); } catch(e){} } }
+        function reinitLucide() { setTimeout(() => { if (window.lucide) { try { lucide.createIcons(); } catch(e){} } }, 50); }
 
         // ============================================================
         // SECTION NAVIGATION
@@ -1841,6 +1870,7 @@
         // ============================================================
         function showToast(message, type = 'info', duration = 4000) {
             const container = document.getElementById('toast-container');
+            if (!container) return;
             const toast = document.createElement('div');
             const typeClass = type === 'success' ? 'toast-success' :
                              type === 'error' ? 'toast-error' :
@@ -1859,13 +1889,16 @@
         // DEBUG BANNER
         // ============================================================
         function showDebugBanner(message, details = '') {
+            const banner = document.getElementById('debugBanner');
+            if (!banner) return;
             document.getElementById('debugMessage').textContent = message;
             document.getElementById('debugDetails').textContent = details;
-            document.getElementById('debugBanner').classList.add('show');
+            banner.classList.add('show');
             setTimeout(initLucide, 50);
         }
         function hideDebugBanner() {
-            document.getElementById('debugBanner').classList.remove('show');
+            const banner = document.getElementById('debugBanner');
+            if (banner) banner.classList.remove('show');
         }
 
         // ============================================================
@@ -1898,6 +1931,7 @@
                     currentUserId = profile.id;
                     const avatarImg = document.getElementById('sidebar-avatar');
                     const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
+                    if (!avatarImg || !avatarPlaceholder) return;
                     if (profile.id) {
                         avatarImg.src = `/api/profile/avatar/${profile.id}`;
                         avatarImg.style.display = 'block';
@@ -1907,8 +1941,10 @@
                         avatarPlaceholder.style.display = 'flex';
                         avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
                     }
-                    document.getElementById('sidebar-name').textContent = profile.name || 'User';
-                    document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
+                    const nameEl = document.getElementById('sidebar-name');
+                    const emailEl = document.getElementById('sidebar-email');
+                    if (nameEl) nameEl.textContent = profile.name || 'User';
+                    if (emailEl) emailEl.textContent = profile.email || 'No email configured';
                 }
             } catch (error) {
                 console.error('Error loading sidebar user:', error);
@@ -1922,6 +1958,7 @@
             const input = document.getElementById('companyName');
             const suggestionsContainer = document.getElementById('companySuggestions');
             const clearBtn = document.getElementById('clearCompanyBtn');
+            if (!input || !suggestionsContainer || !clearBtn) return;
 
             function filterCompanies(query) {
                 if (!query || query.length < 1) return [];
@@ -1965,7 +2002,8 @@
                 suggestionsContainer.classList.remove('show');
                 clearBtn.classList.add('visible');
                 input.classList.remove('error');
-                document.getElementById('companyNameError').classList.remove('visible');
+                const errEl = document.getElementById('companyNameError');
+                if (errEl) errEl.classList.remove('visible');
             }
 
             input.addEventListener('input', function () {
@@ -2025,6 +2063,7 @@
         // ============================================================
         function setupTagInput(inputId, tagsId, storage) {
             const input = document.getElementById(inputId);
+            if (!input) return;
             input.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') {
                     e.preventDefault();
@@ -2081,6 +2120,7 @@
 
         function renderCustomQuestions() {
             const container = document.getElementById('customQuestionsList');
+            if (!container) return;
             if (customQuestions.length === 0) {
                 container.innerHTML = `<p class="text-sm text-gray-500 italic py-3 text-center">No custom questions added yet.</p>`;
                 return;
@@ -2133,6 +2173,7 @@
         function renderLogoPreview() {
             const img = document.getElementById('logoImg');
             const placeholder = document.getElementById('logoPlaceholder');
+            if (!img || !placeholder) return;
             if (logoMedia && logoMedia.previewUrl) {
                 img.src = logoMedia.previewUrl;
                 img.style.display = 'block';
@@ -2161,6 +2202,7 @@
 
         function renderCoverPreview() {
             const container = document.getElementById('coverPreview');
+            if (!container) return;
             if (coverMedia && coverMedia.previewUrl) {
                 container.innerHTML = `<img src="${coverMedia.previewUrl}" alt="Cover">`;
             } else {
@@ -2199,6 +2241,7 @@
             const grid = document.getElementById('galleryGrid');
             const help = document.getElementById('galleryHelp');
             const countEl = document.getElementById('galleryCount');
+            if (!grid) return;
 
             grid.innerHTML = galleryMedia.map((m, i) => `
                 <div class="media-item" draggable="true" data-index="${i}">
@@ -2211,7 +2254,7 @@
                 </div>
             `).join('');
 
-            help.textContent = `${galleryMedia.length} / ${MAX_GALLERY} images`;
+            if (help) help.textContent = `${galleryMedia.length} / ${MAX_GALLERY} images`;
             if (countEl) countEl.textContent = galleryMedia.length;
             initLucide();
             setupGalleryDragDrop();
@@ -2266,6 +2309,7 @@
         function renderTeam() {
             const container = document.getElementById('teamList');
             const countEl = document.getElementById('teamCount');
+            if (!container) return;
 
             if (teamMembers.length === 0) {
                 container.innerHTML = `<p class="text-sm text-gray-500 italic py-4 text-center">No team members added yet.</p>`;
@@ -2326,6 +2370,7 @@
 
         function renderCulture() {
             const container = document.getElementById('cultureList');
+            if (!container) return;
             if (cultureValues.length === 0) {
                 container.innerHTML = `<p class="text-sm text-gray-500 italic py-4 text-center">No values added yet.</p>`;
                 return;
@@ -2372,6 +2417,7 @@
 
         function renderFaq() {
             const container = document.getElementById('faqList');
+            if (!container) return;
             if (faqItems.length === 0) {
                 container.innerHTML = `<p class="text-sm text-gray-500 italic py-4 text-center">No FAQ items yet.</p>`;
                 return;
@@ -2398,8 +2444,11 @@
         // VIDEO
         // ============================================================
         function updateVideoPreview() {
-            const url = document.getElementById('videoUrl').value.trim();
+            const urlEl = document.getElementById('videoUrl');
+            if (!urlEl) return;
+            const url = urlEl.value.trim();
             const preview = document.getElementById('videoPreview');
+            if (!preview) return;
             const embedUrl = getVideoEmbedUrl(url);
 
             if (embedUrl) {
@@ -2459,16 +2508,18 @@
         // PREVIEW MODAL
         // ============================================================
         function openPreview() {
-            document.getElementById('previewModal').classList.add('show');
+            const modal = document.getElementById('previewModal');
+            if (modal) modal.classList.add('show');
             refreshPreview();
             setTimeout(initLucide, 50);
         }
         function closePreview() {
-            document.getElementById('previewModal').classList.remove('show');
+            const modal = document.getElementById('previewModal');
+            if (modal) modal.classList.remove('show');
         }
         function refreshPreview() {
             const iframe = document.getElementById('previewIframe');
-            iframe.srcdoc = generatePreviewHTML();
+            if (iframe) iframe.srcdoc = generatePreviewHTML();
         }
 
         function generatePreviewHTML() {
@@ -2590,16 +2641,17 @@
         }
 
         // ============================================================
-        // AI SITE CARD
+        // AI SITE CARD (Mode édition uniquement)
         // ============================================================
         async function loadAiSiteCard() {
             if (!jobId || !isEditMode) return;
 
             const card = document.getElementById('aiSiteCard');
+            if (!card) return;
             card.classList.remove('hidden');
 
             const btn = document.getElementById('aiSiteBtn');
-            btn.href = `/jobs/${jobId}/ai-builder`;
+            if (btn) btn.href = `/jobs/${jobId}/ai-builder`;
 
             try {
                 const [statusRes, quotaRes] = await Promise.all([
@@ -2615,20 +2667,23 @@
                 const quotaEl = document.getElementById('aiSiteQuota');
 
                 if (statusData.success && statusData.has_template) {
-                    badge.className = 'ai-badge-active';
-                    badge.innerHTML = `<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active (v${statusData.version})</span>`;
-                    btnText.textContent = 'Edit AI Site';
-
-                    if (statusData.ai_site_enabled) {
-                        badge.classList.add('ring-2', 'ring-emerald-500/30');
+                    if (badge) {
+                        badge.className = 'ai-badge-active';
+                        badge.innerHTML = `<i data-lucide="check-circle" class="w-3 h-3"></i><span>AI Site Active (v${statusData.version})</span>`;
+                        if (statusData.ai_site_enabled) {
+                            badge.classList.add('ring-2', 'ring-emerald-500/30');
+                        }
                     }
+                    if (btnText) btnText.textContent = 'Edit AI Site';
                 } else {
-                    badge.className = 'ai-badge-inactive';
-                    badge.innerHTML = `<i data-lucide="circle" class="w-3 h-3"></i><span>Not generated yet</span>`;
-                    btnText.textContent = 'Generate with AI';
+                    if (badge) {
+                        badge.className = 'ai-badge-inactive';
+                        badge.innerHTML = `<i data-lucide="circle" class="w-3 h-3"></i><span>Not generated yet</span>`;
+                    }
+                    if (btnText) btnText.textContent = 'Generate with AI';
                 }
 
-                if (quotaData.success && quotaData.quotas?.ai_site) {
+                if (quotaData.success && quotaData.quotas?.ai_site && quotaEl) {
                     const q = quotaData.quotas.ai_site;
                     if (q.is_unlimited) {
                         quotaEl.innerHTML = `<i data-lucide="infinity" class="w-3 h-3"></i><span>Unlimited generations</span>`;
@@ -2653,6 +2708,15 @@
                 jobId = parseInt(pathParts[editIndex - 1]);
                 if (jobId && !isNaN(jobId)) {
                     isEditMode = true;
+                    // Cacher le hint brouillon en mode édition
+                    const draftHint = document.getElementById('draftHint');
+                    if (draftHint) draftHint.style.display = 'none';
+                    // Changer le libellé du bouton
+                    const btnText = document.getElementById('submitBtnText');
+                    if (btnText) btnText.textContent = 'Update Job';
+                    const btnIcon = document.querySelector('#submitBtn i');
+                    if (btnIcon) btnIcon.setAttribute('data-lucide', 'save');
+
                     await fetchJobData(jobId);
                     await loadMediaAndSections(jobId);
                     await loadAiSiteCard();
@@ -2811,8 +2875,11 @@
         // ============================================================
         document.getElementById('isPremium')?.addEventListener('change', updatePremiumLabel);
         function updatePremiumLabel() {
-            const isChecked = document.getElementById('isPremium').checked;
-            document.getElementById('premiumLabel').textContent = isChecked ? 'Active' : 'Inactive';
+            const el = document.getElementById('isPremium');
+            const label = document.getElementById('premiumLabel');
+            if (el && label) {
+                label.textContent = el.checked ? 'Active' : 'Inactive';
+            }
         }
 
         // ============================================================
@@ -2909,7 +2976,7 @@
         }
 
         // ============================================================
-        // SUBMIT JOB
+        // SUBMIT JOB — 🆕 Nouveau flux Save & Continue
         // ============================================================
         async function submitJob() {
             hideDebugBanner();
@@ -2927,9 +2994,22 @@
             }
 
             const submitBtn = document.getElementById('submitBtn');
+            if (!submitBtn) return;
+
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Processing...';
+            submitBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Saving...';
             initLucide();
+
+            // 🆕 Déterminer la valeur de is_active selon le mode
+            // Mode création : is_active = false (brouillon)
+            // Mode édition : on respecte le champ "Status" du formulaire
+            let isActiveValue;
+            if (isEditMode) {
+                isActiveValue = document.getElementById('jobStatus').value === 'true';
+            } else {
+                // 🆕 Brouillon par défaut en création
+                isActiveValue = false;
+            }
 
             const formData = {
                 title: document.getElementById('jobTitle').value.trim(),
@@ -2948,7 +3028,7 @@
                 salary_currency: document.getElementById('salaryCurrency').value || 'USD',
                 salary_visible: document.getElementById('salaryVisible').checked,
                 expiry_date: document.getElementById('expiryDate').value || null,
-                is_active: document.getElementById('jobStatus').value === 'true',
+                is_active: isActiveValue,
                 is_premium: document.getElementById('isPremium')?.checked || false,
                 require_cv: document.getElementById('requireCv').checked,
                 require_cover_letter: document.getElementById('requireCoverLetter').checked,
@@ -3002,6 +3082,7 @@
                     const job = data.job_offer || {};
                     const jobIdFromResponse = job.id || jobId;
 
+                    // Upload des médias
                     showToast('📤 Uploading media files...', 'info', 2000);
                     try {
                         const uploadResult = await uploadMediaForJob(jobIdFromResponse);
@@ -3012,15 +3093,21 @@
                         console.error('Media upload error:', err);
                     }
 
-                    showToast(isEditMode ? '✅ Job updated!' : '🎉 Job published!', 'success');
-
-                    if (!isEditMode) {
-                        setTimeout(() => showToast('⏳ Pending admin review.', 'info', 3000), 500);
+                    // 🆕 Message + redirection adaptés au mode
+                    if (isEditMode) {
+                        // Mode édition : comportement classique (retour sur la page job)
+                        showToast('✅ Job updated successfully!', 'success');
+                        setTimeout(() => {
+                            window.location.href = `/jobs/${jobIdFromResponse}`;
+                        }, 1500);
+                    } else {
+                        // 🆕 Mode création : brouillon + redirection vers AI Builder
+                        showToast('✅ Job saved! Now let\'s design your mini-site 🎨', 'success', 4000);
+                        setTimeout(() => showToast('⏳ Opening AI Site Builder...', 'info', 2000), 800);
+                        setTimeout(() => {
+                            window.location.href = `/jobs/${jobIdFromResponse}/ai-builder`;
+                        }, 1800);
                     }
-
-                    setTimeout(() => {
-                        window.location.href = `/jobs/${jobIdFromResponse}`;
-                    }, 1800);
                 } else {
                     let errorMsg = data.error || data.message || `Server error (${response.status})`;
                     if (response.status === 401) {
@@ -3038,7 +3125,9 @@
                     showDebugBanner(errorMsg, JSON.stringify(data, null, 2));
 
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> ' + (isEditMode ? 'Update Job' : 'Publish Job');
+                    submitBtn.innerHTML = isEditMode
+                        ? '<i data-lucide="save" class="w-4 h-4"></i> Update Job'
+                        : '<i data-lucide="save" class="w-4 h-4"></i> Save & Continue →';
                     initLucide();
                 }
             } catch (error) {
@@ -3046,7 +3135,9 @@
                 showToast('❌ ' + error.message, 'error', 6000);
                 showDebugBanner(error.message, error.stack || '');
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> ' + (isEditMode ? 'Update Job' : 'Publish Job');
+                submitBtn.innerHTML = isEditMode
+                    ? '<i data-lucide="save" class="w-4 h-4"></i> Update Job'
+                    : '<i data-lucide="save" class="w-4 h-4"></i> Save & Continue →';
                 initLucide();
             }
         }
@@ -3142,11 +3233,13 @@
         }
 
         function openCreditPopup() {
-            document.getElementById('credit-popup').classList.add('show');
+            const popup = document.getElementById('credit-popup');
+            if (popup) popup.classList.add('show');
             setTimeout(reinitLucide, 50);
         }
         function closeCreditPopup() {
-            document.getElementById('credit-popup').classList.remove('show');
+            const popup = document.getElementById('credit-popup');
+            if (popup) popup.classList.remove('show');
         }
 
         // ============================================================
@@ -3164,14 +3257,20 @@
             updateNotificationBadge();
             loadCredits();
 
-            document.getElementById('submitBtn').addEventListener('click', (e) => {
-                e.preventDefault();
-                submitJob();
-            });
-            document.getElementById('jobForm').addEventListener('submit', (e) => {
-                e.preventDefault();
-                submitJob();
-            });
+            const submitBtn = document.getElementById('submitBtn');
+            if (submitBtn) {
+                submitBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    submitJob();
+                });
+            }
+            const form = document.getElementById('jobForm');
+            if (form) {
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    submitJob();
+                });
+            }
 
             document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
                 e.stopPropagation();
