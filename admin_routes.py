@@ -6,6 +6,7 @@ ET GESTION COMPLÈTE DES MESSAGES UTILISATEURS (CONTACT MESSAGES)
 AVEC SUPPORT DE L'ASSIGNATION DES CODES VIP À UN EMAIL UTILISATEUR.
 AVEC GESTION DES ALERTES DE SÉCURITÉ VIP.
 🆕🆕🆕 NOUVEAU: GESTION DES PROFILS UTILISATEURS (INITIALISATION AUTO)
+🆕🆕🆕🆕 NOUVEAU: GESTION DES CLÉS API (LISTE, STATS, RÉVOCATION, SUPPRESSION)
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, Response
@@ -34,7 +35,11 @@ from handlers import (
     get_authorized_admins,
     remove_authorized_admin_by_email
 )
-from models import db, User, Subscription, VipCode, AuthorizedAdmin, ContactMessage, Notification, UserProfile
+from models import (
+    db, User, Subscription, VipCode, AuthorizedAdmin, ContactMessage,
+    Notification, UserProfile,
+    ApiKey,  # 🆕 Nécessaire pour la gestion des clés API
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1291,6 +1296,520 @@ def admin_profiles_stats():
         
     except Exception as e:
         logger.error(f"❌ Erreur API profiles_stats: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🆕🆕🆕🆕 NOUVELLES ROUTES: GESTION DES CLÉS API (ADMIN)
+# ============================================================
+
+@admin_bp.route('/api/api-keys', methods=['GET'])
+@admin_required
+def api_admin_api_keys_list():
+    """
+    🆕 Liste PAGINÉE de toutes les clés API de tous les utilisateurs.
+    
+    Query params:
+        - page (int, default: 1)
+        - per_page (int, default: 20, max: 100)
+        - search (str, optional) : filtre par nom de clé, email, ou nom user
+        - status (str, optional) : 'active' | 'revoked' | 'all'
+        - user_id (int, optional) : filtre par utilisateur spécifique
+    
+    Réponse:
+        {
+            "success": true,
+            "api_keys": [
+                {
+                    "id": 5,
+                    "name": "Mindus",
+                    "user_id": 1,
+                    "user_email": "user@example.com",
+                    "user_name": "John Doe",
+                    "scopes": ["read", "write", "admin"],
+                    "status": "active",
+                    "created_at": "...",
+                    "last_used": "...",
+                    "hashed_key_prefix": "a1b2c3d4..."  // 10 premiers chars pour identifier
+                }
+            ],
+            "pagination": {
+                "current_page": 1,
+                "per_page": 20,
+                "total": 42,
+                "total_pages": 3,
+                "has_next": true,
+                "has_prev": false
+            }
+        }
+    """
+    try:
+        rollback_db_session()
+        
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 20, type=int)
+        per_page = min(per_page, 100)  # Max 100 par page
+        search = request.args.get('search', '').strip()
+        status_filter = request.args.get('status', 'all')
+        user_id_filter = request.args.get('user_id', None, type=int)
+        
+        # Base query : joindre ApiKey avec User
+        query = db.session.query(ApiKey, User).join(
+            User, ApiKey.user_id == User.id
+        )
+        
+        # Filtre par statut
+        if status_filter in ('active', 'revoked'):
+            query = query.filter(ApiKey.status == status_filter)
+        
+        # Filtre par user_id spécifique
+        if user_id_filter:
+            query = query.filter(ApiKey.user_id == user_id_filter)
+        
+        # Recherche (nom de clé OU email OU nom user)
+        if search:
+            search_pattern = f"%{search}%"
+            query = query.filter(
+                db.or_(
+                    ApiKey.name.ilike(search_pattern),
+                    User.email.ilike(search_pattern),
+                    User.custom_email.ilike(search_pattern),
+                    User.name.ilike(search_pattern),
+                    User.username.ilike(search_pattern)
+                )
+            )
+        
+        # Pagination manuelle (car query = tuple)
+        total = query.count()
+        offset = (page - 1) * per_page
+        rows = query.order_by(ApiKey.created_at.desc()).offset(offset).limit(per_page).all()
+        
+        api_keys = []
+        for api_key, user in rows:
+            # Ne JAMAIS exposer le hashed_key complet
+            hashed_prefix = (api_key.hashed_key[:10] + '...') if api_key.hashed_key else 'N/A'
+            
+            # Parser les scopes (string CSV → liste)
+            scopes_list = []
+            if api_key.scopes:
+                scopes_list = [s.strip() for s in str(api_key.scopes).split(',') if s.strip()]
+            
+            # Email public
+            user_email = user.custom_email or user.email
+            if user_email and '@users.noreply.github.com' in user_email:
+                user_email = None
+            
+            api_keys.append({
+                'id': api_key.id,
+                'name': api_key.name,
+                'user_id': api_key.user_id,
+                'user_email': user_email,
+                'user_name': user.name or user.username or 'Unknown',
+                'user_platform': user.platform,
+                'user_avatar': user.avatar_url,
+                'scopes': scopes_list,
+                'status': api_key.status,
+                'created_at': api_key.created_at.isoformat() + 'Z' if api_key.created_at else None,
+                'last_used': api_key.last_used.isoformat() + 'Z' if api_key.last_used else None,
+                'hashed_key_prefix': hashed_prefix,
+            })
+        
+        total_pages = (total + per_page - 1) // per_page if total > 0 else 1
+        
+        logger.info(
+            f"🔑 [ADMIN_API_KEYS] page={page} status={status_filter} "
+            f"search='{search}' → {len(api_keys)}/{total} clés"
+        )
+        
+        return jsonify({
+            'success': True,
+            'api_keys': api_keys,
+            'pagination': {
+                'current_page': page,
+                'per_page': per_page,
+                'total': total,
+                'total_pages': total_pages,
+                'has_next': page < total_pages,
+                'has_prev': page > 1,
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ [ADMIN_API_KEYS] Erreur list: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/api-keys/stats', methods=['GET'])
+@admin_required
+def api_admin_api_keys_stats():
+    """
+    🆕 Statistiques globales des clés API.
+    
+    Réponse:
+        {
+            "success": true,
+            "stats": {
+                "total_keys": 42,
+                "active_keys": 38,
+                "revoked_keys": 4,
+                "keys_with_read_only": 12,
+                "keys_with_write": 25,
+                "keys_with_admin": 5,
+                "users_with_keys": 15,
+                "users_without_keys": 3,
+                "total_users": 18,
+                "keys_created_last_7_days": 8,
+                "keys_created_last_30_days": 22,
+                "keys_used_last_7_days": 30
+            },
+            "top_users": [
+                { "user_id": 1, "user_name": "...", "key_count": 5 },
+                ...
+            ],
+            "recent_keys": [
+                { "id": 5, "name": "...", "created_at": "..." },
+                ...
+            ]
+        }
+    """
+    try:
+        rollback_db_session()
+        
+        now = datetime.utcnow()
+        seven_days_ago = now - timedelta(days=7)
+        thirty_days_ago = now - timedelta(days=30)
+        
+        # Stats de base
+        total_keys = ApiKey.query.count()
+        active_keys = ApiKey.query.filter_by(status='active').count()
+        revoked_keys = ApiKey.query.filter_by(status='revoked').count()
+        
+        # Stats par scopes (recherche dans la string CSV)
+        keys_with_read_only = ApiKey.query.filter(
+            ApiKey.scopes.like('%read%'),
+            ~ApiKey.scopes.like('%write%'),
+            ~ApiKey.scopes.like('%admin%')
+        ).count()
+        keys_with_write = ApiKey.query.filter(ApiKey.scopes.like('%write%')).count()
+        keys_with_admin = ApiKey.query.filter(ApiKey.scopes.like('%admin%')).count()
+        
+        # Users avec/sans clés
+        total_users = User.query.filter_by(is_active=True).count()
+        users_with_keys = db.session.query(ApiKey.user_id).distinct().count()
+        users_without_keys = max(0, total_users - users_with_keys)
+        
+        # Activité récente
+        keys_created_last_7_days = ApiKey.query.filter(
+            ApiKey.created_at >= seven_days_ago
+        ).count()
+        keys_created_last_30_days = ApiKey.query.filter(
+            ApiKey.created_at >= thirty_days_ago
+        ).count()
+        keys_used_last_7_days = ApiKey.query.filter(
+            ApiKey.last_used >= seven_days_ago
+        ).count()
+        
+        # Top users (par nombre de clés)
+        top_users_query = db.session.query(
+            ApiKey.user_id,
+            db.func.count(ApiKey.id).label('key_count')
+        ).group_by(ApiKey.user_id).order_by(
+            db.func.count(ApiKey.id).desc()
+        ).limit(5).all()
+        
+        top_users = []
+        for user_id, key_count in top_users_query:
+            user = User.query.get(user_id)
+            if user:
+                top_users.append({
+                    'user_id': user_id,
+                    'user_name': user.name or user.username or 'Unknown',
+                    'user_email': user.custom_email or user.email,
+                    'key_count': key_count,
+                })
+        
+        # Dernières clés créées (5 dernières)
+        recent_keys_query = ApiKey.query.order_by(
+            ApiKey.created_at.desc()
+        ).limit(5).all()
+        
+        recent_keys = []
+        for k in recent_keys_query:
+            user = User.query.get(k.user_id)
+            recent_keys.append({
+                'id': k.id,
+                'name': k.name,
+                'user_id': k.user_id,
+                'user_name': user.name or user.username if user else 'Unknown',
+                'created_at': k.created_at.isoformat() + 'Z' if k.created_at else None,
+            })
+        
+        logger.info(f"📊 [ADMIN_API_KEYS_STATS] {total_keys} clés totales")
+        
+        return jsonify({
+            'success': True,
+            'stats': {
+                'total_keys': total_keys,
+                'active_keys': active_keys,
+                'revoked_keys': revoked_keys,
+                'keys_with_read_only': keys_with_read_only,
+                'keys_with_write': keys_with_write,
+                'keys_with_admin': keys_with_admin,
+                'users_with_keys': users_with_keys,
+                'users_without_keys': users_without_keys,
+                'total_users': total_users,
+                'keys_created_last_7_days': keys_created_last_7_days,
+                'keys_created_last_30_days': keys_created_last_30_days,
+                'keys_used_last_7_days': keys_used_last_7_days,
+            },
+            'top_users': top_users,
+            'recent_keys': recent_keys,
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ [ADMIN_API_KEYS_STATS] Erreur: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/api-keys/<int:key_id>', methods=['GET'])
+@admin_required
+def api_admin_api_key_detail(key_id):
+    """
+    🆕 Détails d'une clé API spécifique.
+    
+    ⚠️ Le hashed_key complet n'est JAMAIS exposé (seulement les 10 premiers chars).
+    
+    Réponse:
+        {
+            "success": true,
+            "api_key": {
+                "id": 5,
+                "name": "Mindus",
+                "user": { "id": 1, "name": "...", "email": "...", "platform": "github" },
+                "scopes": ["read", "write"],
+                "status": "active",
+                "created_at": "...",
+                "last_used": "...",
+                "hashed_key_prefix": "a1b2c3d4e5..."
+            }
+        }
+    """
+    try:
+        rollback_db_session()
+        
+        api_key = ApiKey.query.get(key_id)
+        if not api_key:
+            return jsonify({'success': False, 'error': 'API key not found'}), 404
+        
+        user = User.query.get(api_key.user_id)
+        
+        # Ne JAMAIS exposer le hashed_key complet
+        hashed_prefix = (api_key.hashed_key[:10] + '...') if api_key.hashed_key else 'N/A'
+        
+        # Parser les scopes
+        scopes_list = []
+        if api_key.scopes:
+            scopes_list = [s.strip() for s in str(api_key.scopes).split(',') if s.strip()]
+        
+        user_email = None
+        if user:
+            user_email = user.custom_email or user.email
+            if user_email and '@users.noreply.github.com' in user_email:
+                user_email = None
+        
+        return jsonify({
+            'success': True,
+            'api_key': {
+                'id': api_key.id,
+                'name': api_key.name,
+                'user': {
+                    'id': user.id,
+                    'name': user.name or user.username if user else 'Unknown',
+                    'email': user_email,
+                    'platform': user.platform if user else None,
+                    'avatar_url': user.avatar_url if user else None,
+                } if user else None,
+                'scopes': scopes_list,
+                'status': api_key.status,
+                'created_at': api_key.created_at.isoformat() + 'Z' if api_key.created_at else None,
+                'last_used': api_key.last_used.isoformat() + 'Z' if api_key.last_used else None,
+                'hashed_key_prefix': hashed_prefix,
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ [ADMIN_API_KEY_DETAIL] Erreur: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/api-keys/<int:key_id>/revoke', methods=['POST'])
+@admin_required
+def api_admin_api_key_revoke(key_id):
+    """
+    🆕 Révoque une clé API (soft delete : status='revoked').
+    
+    La clé ne pourra plus être utilisée pour s'authentifier,
+    mais reste visible dans l'historique.
+    
+    Body: { "reason": "Compromised key" }  (optionnel)
+    
+    Réponse:
+        {
+            "success": true,
+            "message": "API key revoked successfully",
+            "key_id": 5,
+            "new_status": "revoked"
+        }
+    """
+    try:
+        rollback_db_session()
+        
+        admin_id = session.get('user_id')
+        
+        api_key = ApiKey.query.get(key_id)
+        if not api_key:
+            return jsonify({'success': False, 'error': 'API key not found'}), 404
+        
+        if api_key.status == 'revoked':
+            return jsonify({
+                'success': False,
+                'error': 'API key is already revoked'
+            }), 400
+        
+        # Récupérer la raison optionnelle
+        data = request.get_json() or {}
+        reason = data.get('reason', '').strip()
+        
+        # Soft delete
+        old_status = api_key.status
+        api_key.status = 'revoked'
+        db.session.commit()
+        
+        logger.warning(
+            f"🚫 [ADMIN_REVOKE_KEY] Admin {admin_id} a révoqué la clé {key_id} "
+            f"('{api_key.name}', user {api_key.user_id}) — raison: {reason or 'non spécifiée'}"
+        )
+        
+        # Créer une notification pour le propriétaire de la clé
+        try:
+            from notification_handlers import create_notification
+            create_notification(
+                user_id=api_key.user_id,
+                notification_type='api_key_revoked',
+                title='🚫 Votre clé API a été révoquée',
+                message=(
+                    f'Votre clé API "{api_key.name}" a été révoquée par un administrateur.'
+                    + (f' Raison: {reason}' if reason else '')
+                ),
+                link='/api-keys',
+                extra_data={
+                    'key_id': key_id,
+                    'key_name': api_key.name,
+                    'revoked_by': admin_id,
+                    'reason': reason,
+                }
+            )
+            logger.info(f"🔔 Notification de révocation envoyée à user {api_key.user_id}")
+        except Exception as notif_err:
+            logger.warning(f"⚠️ Impossible d'envoyer la notification de révocation: {notif_err}")
+        
+        return jsonify({
+            'success': True,
+            'message': 'API key revoked successfully',
+            'key_id': key_id,
+            'new_status': 'revoked',
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ [ADMIN_REVOKE_KEY] Erreur: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/api-keys/<int:key_id>', methods=['DELETE'])
+@admin_required
+def api_admin_api_key_delete(key_id):
+    """
+    🆕 Supprime DÉFINITIVEMENT une clé API (hard delete).
+    
+    ⚠️ Action irréversible. La clé disparaît complètement de la base.
+    
+    Réponse:
+        {
+            "success": true,
+            "message": "API key deleted permanently",
+            "key_id": 5
+        }
+    """
+    try:
+        rollback_db_session()
+        
+        admin_id = session.get('user_id')
+        
+        api_key = ApiKey.query.get(key_id)
+        if not api_key:
+            return jsonify({'success': False, 'error': 'API key not found'}), 404
+        
+        # Mémoriser les infos avant suppression
+        key_name = api_key.name
+        key_user_id = api_key.user_id
+        
+        # Hard delete
+        db.session.delete(api_key)
+        db.session.commit()
+        
+        logger.warning(
+            f"🗑️ [ADMIN_DELETE_KEY] Admin {admin_id} a SUPPRIMÉ définitivement "
+            f"la clé {key_id} ('{key_name}', user {key_user_id})"
+        )
+        
+        # Notification (optionnelle, mais utile)
+        try:
+            from notification_handlers import create_notification
+            create_notification(
+                user_id=key_user_id,
+                notification_type='api_key_deleted',
+                title='🗑️ Votre clé API a été supprimée',
+                message=f'Votre clé API "{key_name}" a été supprimée définitivement par un administrateur.',
+                link='/api-keys',
+                extra_data={
+                    'key_id': key_id,
+                    'key_name': key_name,
+                    'deleted_by': admin_id,
+                }
+            )
+        except Exception as notif_err:
+            logger.warning(f"⚠️ Impossible d'envoyer la notification de suppression: {notif_err}")
+        
+        return jsonify({
+            'success': True,
+            'message': 'API key deleted permanently',
+            'key_id': key_id,
+        })
+        
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"❌ [ADMIN_DELETE_KEY] Erreur: {e}")
         try:
             rollback_db_session()
         except:
