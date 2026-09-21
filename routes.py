@@ -32,6 +32,11 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
     - Les jobs pending/rejected ne sont pas accessibles aux visiteurs
     - Tracking des vues uniquement sur les jobs actifs et validés
     - admin_status transmis au template pour affichage côté frontend
+
+⚠️ IMPORTANT — DÉPLACEMENTS :
+    - Le blueprint `jobs_bp` est maintenant enregistré dans app.py → register_blueprints()
+    - Les routes /api/user/api-keys sont maintenant dans api_keys_routes.py
+    - Ne PAS les redéfinir ici → conflits Flask
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -115,9 +120,10 @@ from generation_handlers import (
 )
 
 # ============================================================
-# 🆕🆕🆕 IMPORTER LE BLUEPRINT JOBS ET LES HANDLERS ADMIN
+# 🆕🆕🆕 IMPORTER LES HANDLERS JOBS (mais PAS le blueprint jobs_bp)
 # ============================================================
-from jobs_routes import jobs_bp
+# ⚠️ Le blueprint jobs_bp est maintenant enregistré dans app.py → register_blueprints()
+# ⚠️ NE PAS l'importer ici → cela créait un double enregistrement.
 from job_handlers import (
     create_job_offer,
     get_job_offer,
@@ -366,7 +372,7 @@ def smart_file_detection(code: str, language: str) -> dict:
     if language == 'text' and re.search(r'^[\w\-]+==[\d\.]+$', code, re.MULTILINE):
         return {'path': 'requirements.txt', 'type': 'requirements'}
     
-    if language == 'dockerfile' or (code_lower.startswith('from ') and 'as ' in code_lower[:100]):
+    if language == 'dockerfile' or (code_lower.startswith('from ') and ' as ' in code_lower[:100]):
         return {'path': 'Dockerfile', 'type': 'docker'}
     
     default_names = {
@@ -799,14 +805,12 @@ def init_routes(app):
     """Initialise toutes les routes de l'application"""
     
     # ============================================================
-    # 🆕🆕🆕 ENREGISTRER LE BLUEPRINT JOBS
+    # ⚠️ IMPORTANT — LE BLUEPRINT JOBS EST ENREGISTRÉ DANS app.py
     # ============================================================
-    try:
-        app.register_blueprint(jobs_bp)
-        logger.info("🐾 [INIT_ROUTES] ✅ Blueprint 'jobs_bp' enregistré avec succès")
-    except Exception as e:
-        logger.error(f"🐾 [INIT_ROUTES] ❌ Erreur lors de l'enregistrement du blueprint 'jobs_bp': {e}")
-        raise
+    # Le blueprint `jobs_bp` est enregistré dans app.py → register_blueprints().
+    # NE PAS l'enregistrer ici → cela provoquait l'erreur :
+    #   "The name 'jobs' is already registered for this blueprint"
+    # ============================================================
     
     # Initialisation des moteurs
     deepseek_api_key = app.config.get('DEEPSEEK_API_KEY')
@@ -1654,81 +1658,9 @@ def init_routes(app):
             return jsonify({'success': False, 'error': str(e)}), 500
     
     # ==================== ROUTES API KEYS ====================
-    
-    @app.route('/api/user/api-keys', methods=['GET', 'POST'])
-    @login_required
-    def user_api_keys():
-        user_id = session.get('user_id')
-        
-        if not user_id:
-            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-        
-        if request.method == 'GET':
-            keys = get_user_api_keys(app, user_id)
-            safe_keys = []
-            for key in keys:
-                safe_keys.append({
-                    'id': key.get('id'),
-                    'name': key.get('Nom'),
-                    'created_at': key.get('Date_Creation'),
-                    'last_used': key.get('Dernier_Acces'),
-                    'status': key.get('Statut', 'active'),
-                    'scopes': key.get('Scopes', 'read')
-                })
-            return jsonify({'success': True, 'api_keys': safe_keys})
-        
-        try:
-            data = request.get_json()
-            name = data.get('name', '').strip()
-            
-            if not name:
-                return jsonify({'success': False, 'error': 'Name is required'}), 400
-            
-            raw_key, hashed_key = generate_api_key('mf')
-            scopes = data.get('scopes', 'read')
-            key_record = create_api_key_in_baserow(app, user_id, name, hashed_key, scopes)
-            
-            if key_record:
-                return jsonify({
-                    'success': True,
-                    'api_key': {
-                        'id': key_record.get('id'),
-                        'name': name,
-                        'key': raw_key,
-                        'created_at': key_record.get('Date_Creation'),
-                        'scopes': scopes
-                    }
-                })
-            else:
-                return jsonify({'success': False, 'error': 'Error creating API key'}), 500
-                
-        except Exception as e:
-            logger.error(f"Error creating API key: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
-    
-    @app.route('/api/user/api-keys/<int:key_id>', methods=['DELETE'])
-    @login_required
-    def delete_user_api_key(key_id):
-        user_id = session.get('user_id')
-        
-        if not user_id:
-            return jsonify({'success': False, 'error': 'User not authenticated'}), 401
-        
-        try:
-            keys = get_user_api_keys(app, user_id)
-            key_ids = [k.get('id') for k in keys]
-            
-            if key_id not in key_ids:
-                return jsonify({'success': False, 'error': 'API key not found'}), 404
-            
-            if delete_api_key_in_baserow(app, key_id):
-                return jsonify({'success': True})
-            else:
-                return jsonify({'success': False, 'error': 'Error deleting API key'}), 500
-                
-        except Exception as e:
-            logger.error(f"Error deleting API key: {str(e)}")
-            return jsonify({'success': False, 'error': str(e)}), 500
+    # ⚠️ DÉPLACÉES VERS api_keys_routes.py (initialisées dans register_blueprints())
+    # Ne PAS les redéfinir ici → conflit Flask "user_api_keys" déjà existant.
+    # ====================
     
     # ==================== ROUTES CONNECTED ACCOUNTS ====================
     
