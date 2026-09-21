@@ -27,6 +27,11 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 🆕🆕🆕🆕🆕🆕🆕🆕 NOUVEAU: ROUTE POUR LA PAGE DES CANDIDATS (JOB APPLICANTS)
 🆕🆕🆕🆕🆕🆕🆕🆕🆕 PHASE 4: ROUTES HTML POUR L'AI SITE BUILDER + PRESETS
 🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕 NOUVEAU: RENDU DYNAMIQUE DES MINI-SITES IA SUR /jobs/<id>
+🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕 PHASE 9 : GESTION DES ÉTATS DRAFT / PENDING / PUBLISHED
+    - Les drafts ne déclenchent PAS le rendu IA (même si template existe)
+    - Les jobs pending/rejected ne sont pas accessibles aux visiteurs
+    - Tracking des vues uniquement sur les jobs actifs et validés
+    - admin_status transmis au template pour affichage côté frontend
 """
 
 from flask import render_template, redirect, url_for, session, request, jsonify, Response, stream_with_context, abort
@@ -3733,17 +3738,37 @@ def init_routes(app):
             logger.error(f"❌ Erreur dans jobs_page: {str(e)}")
             return render_template('jobs.html', user={'name': 'Guest'})
     
+    # ============================================================
+    # 🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕 PHASE 9 : JOB DETAIL PAGE
+    # ============================================================
+    # GESTION DES ÉTATS :
+    #   1. not_found   → Job inexistant
+    #   2. draft       → is_active=False (brouillon) → visible que par owner
+    #   3. pending     → admin_status='pending' → en attente de validation
+    #   4. rejected    → admin_status='rejected' → rejeté par l'admin
+    #   5. active      → is_active=True + admin_status='validated'
+    #
+    # RÈGLES DE SÉCURITÉ :
+    #   - Le rendu IA n'est PAS appliqué pour les drafts (même si template existe)
+    #   - Le rendu IA n'est PAS appliqué pour pending/rejected
+    #   - views_count incrémenté UNIQUEMENT sur les jobs actifs et validés
+    #   - Le JS frontend gère l'affichage des 5 états
+    # ============================================================
+    
     @app.route('/jobs/<int:job_id>')
     def job_detail_page(job_id):
         """
         🆕🆕🆕 Page de détail d'une offre d'emploi.
         
-        NOUVELLE LOGIQUE:
-        1. Si un mini-site IA est activé pour ce job, on sert le HTML autonome généré.
-        2. Sinon, on fallback sur le template statique classique "job_detail.html".
+        NOUVELLE LOGIQUE (Phase 9) :
+        1. On vérifie l'état du job (draft / pending / rejected / active)
+        2. Le rendu IA n'est appliqué QUE si :
+           - Job est actif (is_active=True)
+           - Job est validé (admin_status='validated') OU visiteur est owner
+           - Le template IA existe et est valide
+        3. Sinon → on sert job_detail.html qui gère les états côté JS via /api/jobs/<id>/full
         
-        L'incrémentation de views_count se fait dans tous les cas sauf si le visiteur
-        est le propriétaire du job.
+        Le tracking des vues (views_count) se fait UNIQUEMENT sur les jobs actifs.
         """
         try:
             # ============================================================
@@ -3761,31 +3786,25 @@ def init_routes(app):
             is_owner = (current_user_id is not None and current_user_id == job_offer.user_id)
             
             # ============================================================
-            # 3. VÉRIFICATION DU MINI-SITE IA
+            # 3. VÉRIFICATION DU STATUT
             # ============================================================
-            ai_site_activated = (
-                job_offer.ai_site_enabled is True
-                and job_offer.ai_site_template_id is not None
-            )
+            is_active = bool(job_offer.is_active)
+            admin_status = job_offer.admin_status or 'pending'
             
-            template = None
-            if ai_site_activated:
-                template = JobSiteTemplate.query.get(job_offer.ai_site_template_id)
-            
-            # ============================================================
-            # 4. VALIDATION DU TEMPLATE IA
-            # ============================================================
-            ai_site_valid = (
-                template is not None
-                and template.generation_status == 'completed'
-                and template.generated_html
-                and template.generated_html.strip() != ''
-            )
+            # Le rendu IA n'est autorisé QUE si :
+            # - Job est actif
+            # - Job est validé OU visiteur est owner
+            job_publicly_visible = (is_active and admin_status == 'validated')
+            ai_site_allowed = (is_active and (admin_status == 'validated' or is_owner))
             
             # ============================================================
-            # 5. INCRÉMENTATION DE views_count (UNIQUEMENT SI VISITEUR != PROPRIÉTAIRE)
+            # 4. TRACKING DES VUES (UNIQUEMENT SI JOB PUBLIC)
             # ============================================================
-            if not is_owner:
+            # On ne compte PAS les vues sur :
+            # - Les drafts (owner ou pas)
+            # - Les jobs pending/rejected
+            # - Les vues du owner sur son propre job
+            if job_publicly_visible and not is_owner:
                 try:
                     job_offer.views_count = (job_offer.views_count or 0) + 1
                     db.session.commit()
@@ -3793,13 +3812,50 @@ def init_routes(app):
                 except Exception as count_err:
                     db.session.rollback()
                     logger.warning(f"[JOB_DETAIL] Impossible d'incrémenter views_count: {count_err}")
+            else:
+                if not job_publicly_visible:
+                    logger.info(f"[JOB_DETAIL] Pas de comptage vue: job {job_id} non public (is_active={is_active}, admin_status={admin_status})")
+                elif is_owner:
+                    logger.info(f"[JOB_DETAIL] Pas de comptage vue: owner consulte son propre job {job_id}")
+            
+            # ============================================================
+            # 5. VÉRIFICATION DU MINI-SITE IA
+            # ============================================================
+            # On vérifie le template UNIQUEMENT si le rendu IA est autorisé
+            ai_site_valid = False
+            template = None
+            
+            if ai_site_allowed:
+                ai_site_activated = (
+                    job_offer.ai_site_enabled is True
+                    and job_offer.ai_site_template_id is not None
+                )
+                
+                if ai_site_activated:
+                    template = JobSiteTemplate.query.get(job_offer.ai_site_template_id)
+                    
+                    ai_site_valid = (
+                        template is not None
+                        and template.generation_status == 'completed'
+                        and template.generated_html
+                        and template.generated_html.strip() != ''
+                    )
+                    
+                    if not ai_site_valid:
+                        logger.warning(f"[JOB_DETAIL] Template IA {job_offer.ai_site_template_id} invalide pour job {job_id}")
+                        logger.warning(f"   - template existe: {template is not None}")
+                        if template:
+                            logger.warning(f"   - status: {template.generation_status}")
+                            logger.warning(f"   - has_html: {bool(template.generated_html)}")
+            else:
+                logger.info(f"[JOB_DETAIL] Rendu IA NON autorisé pour job {job_id} (is_active={is_active}, admin_status={admin_status}, is_owner={is_owner})")
             
             # ============================================================
             # 6. BRANCHEMENT PRINCIPAL : MINI-SITE IA OU FALLBACK
             # ============================================================
             if ai_site_valid:
                 # ---------- RENDU MINI-SITE IA ----------
-                logger.info(f"[JOB_DETAIL] Rendition mini-site IA pour job {job_id} (template {template.id}, owner={is_owner})")
+                logger.info(f"[JOB_DETAIL] ✅ Rendition mini-site IA pour job {job_id} (template {template.id}, owner={is_owner})")
                 
                 try:
                     html_content = render_ai_site_html(
@@ -3810,13 +3866,15 @@ def init_routes(app):
                     )
                     return Response(html_content, mimetype='text/html')
                 except Exception as render_err:
-                    logger.error(f"[JOB_DETAIL] Erreur rendu mini-site IA: {render_err}")
+                    logger.error(f"[JOB_DETAIL] ❌ Erreur rendu mini-site IA: {render_err}")
                     import traceback
                     traceback.print_exc()
                     # On tombe volontairement dans le fallback ci-dessous
             
             # ---------- FALLBACK : TEMPLATE STATIQUE ----------
-            logger.info(f"[JOB_DETAIL] Fallback template statique pour job {job_id} (ai_enabled={job_offer.ai_site_enabled}, template_id={job_offer.ai_site_template_id})")
+            logger.info(f"[JOB_DETAIL] Fallback template statique pour job {job_id} "
+                       f"(ai_enabled={job_offer.ai_site_enabled}, template_id={job_offer.ai_site_template_id}, "
+                       f"is_active={is_active}, admin_status={admin_status}, is_owner={is_owner})")
             
             user_email = None
             if current_user_id:
