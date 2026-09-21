@@ -14,32 +14,38 @@
   
   <style>
     /* ============================================================
-       STYLES DE BASE (identiques à mindus_forge.html)
+       BASE — THÈME SOMBRE (aligné sur api_keys.html)
     ============================================================ */
+    :root {
+      --bg-dark: #0a0a0a;
+      --bg-card: #111111;
+      --bg-card-hover: #161616;
+      --bg-input: #161616;
+      --text-primary: #ededed;
+      --text-secondary: #a1a1a1;
+      --text-muted: #666666;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.15);
+      --accent: #2979FF;
+    }
+
     * { margin: 0; padding: 0; box-sizing: border-box; }
     
     body {
       font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
+      background: var(--bg-dark);
       min-height: 100dvh;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      color: var(--text-primary);
     }
-    
+
     body::before {
       content: "";
       position: fixed;
       top: 0; left: 0; width: 100%; height: 100%;
-      opacity: 0.35; pointer-events: none; z-index: 0;
+      opacity: 0.03; pointer-events: none; z-index: 0;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    }
-    
-    body::after {
-      content: "";
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      pointer-events: none; z-index: 0;
-      background-image: linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px);
-      background-size: 40px 40px;
     }
     
     .sidebar, main, nav, footer, .modal-overlay, .credit-popup, .notifications-panel {
@@ -48,282 +54,310 @@
     
     header, nav { z-index: 10; }
 
-    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
-    .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #333; border-radius: 0; }
+    .custom-scrollbar { scrollbar-width: thin; scrollbar-color: #333 transparent; }
 
     /* ============================================================
-       SIDEBAR TRANSITION (identique à mindus_forge.html)
+       SIDEBAR TRANSITION
     ============================================================ */
     .sidebar-transition {
       transition: width 0.3s ease-in-out, transform 0.3s ease-in-out;
     }
 
     /* ============================================================
-       SIDEBAR HUBS (aligné sur le dashboard)
+       SIDEBAR HUBS
     ============================================================ */
     .hub-group { margin-bottom: 0.25rem; }
     .hub-header {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 0.6rem 0.75rem; border-radius: 0.75rem;
+      padding: 0.6rem 0.75rem; border-radius: 0;
       cursor: pointer; transition: all 0.2s;
-      font-weight: 600; font-size: 0.8125rem; color: #1f2937;
+      font-weight: 600; font-size: 0.8125rem; color: var(--text-primary);
       user-select: none;
     }
-    .hub-header:hover { background: #f3f4f6; }
+    .hub-header:hover { background: rgba(255,255,255,0.05); }
     .hub-header .hub-icon { display: flex; align-items: center; gap: 0.75rem; }
-    .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: #6b7280; }
-    .hub-header .hub-chevron { transition: transform 0.25s ease; color: #9ca3af; }
+    .hub-header .hub-icon i { width: 1.25rem; height: 1.25rem; color: var(--text-secondary); }
+    .hub-header .hub-chevron { transition: transform 0.25s ease; color: var(--text-muted); }
     .hub-header .hub-chevron.open { transform: rotate(180deg); }
-    .hub-body { max-height: 0; overflow: hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-    .hub-body.open { max-height: 800px; }
-    .hub-body .hub-link {
-      display: flex; align-items: center; gap: 0.75rem;
-      padding: 0.45rem 0.75rem 0.45rem 2.5rem; border-radius: 0.5rem;
-      transition: all 0.15s; color: #4b5563; text-decoration: none;
-      font-size: 0.8125rem; font-weight: 400;
-    }
-    .hub-body .hub-link:hover { background: #f3f4f6; color: #0a66c2; }
-    .hub-body .hub-link i { width: 1rem; height: 1rem; color: #9ca3af; }
-    .hub-body .hub-link.active-link { background: #f3f4f6; color: #0a66c2; font-weight: 500; }
 
     /* ============================================================
        SIDEBAR FOOTER
     ============================================================ */
-    .sidebar-footer { border-top: 1px solid #e5e7eb; padding-top: 0.75rem; margin-top: 0.5rem; }
+    .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 0.75rem; margin-top: 0.5rem; }
     .sidebar-footer .sidebar-link {
       display: flex; align-items: center; gap: 0.75rem;
-      padding: 0.6rem 0.75rem; border-radius: 0.75rem;
-      transition: all 0.2s; color: #dc2626; text-decoration: none;
+      padding: 0.6rem 0.75rem; border-radius: 0;
+      transition: all 0.2s; color: #ef4444; text-decoration: none;
       font-weight: 500; font-size: 0.875rem;
     }
-    .sidebar-footer .sidebar-link:hover { background: #fef2f2; color: #b91c1c; }
+    .sidebar-footer .sidebar-link:hover { background: rgba(239, 68, 68, 0.1); color: #f87171; }
     .sidebar-footer .sidebar-link i { flex-shrink: 0; width: 1.25rem; height: 1.25rem; }
 
     /* ============================================================
-       ADMIN NAV ITEM (dans la sidebar)
+       ADMIN NAV ITEM (thème sombre)
     ============================================================ */
     .admin-nav-item {
       display: flex; align-items: center; gap: 0.75rem;
-      padding: 0.6rem 0.75rem; border-radius: 0.75rem;
+      padding: 0.6rem 0.75rem; border-radius: 0;
       cursor: pointer; transition: all 0.2s;
-      font-size: 0.8125rem; color: #4b5563; font-weight: 500;
+      font-size: 0.8125rem; color: var(--text-secondary); font-weight: 500;
       border: none; background: transparent; width: 100%; text-align: left;
       font-family: 'Inter', sans-serif;
     }
-    .admin-nav-item:hover { background: #f3f4f6; color: #0a66c2; }
-    .admin-nav-item.active { background: #f3f4f6; color: #0a66c2; font-weight: 600; }
-    .admin-nav-item i { width: 1.25rem; height: 1.25rem; flex-shrink: 0; color: #6b7280; }
-    .admin-nav-item.active i { color: #0a66c2; }
+    .admin-nav-item:hover { background: rgba(255,255,255,0.05); color: #ffffff; }
+    .admin-nav-item.active { background: rgba(255,255,255,0.08); color: #ffffff; font-weight: 600; }
+    .admin-nav-item i { width: 1.25rem; height: 1.25rem; flex-shrink: 0; color: var(--text-muted); }
+    .admin-nav-item.active i { color: #ffffff; }
 
     /* ============================================================
-       CARDS
+       CARDS — Thème sombre
     ============================================================ */
     .stat-card {
-      background: rgba(255,255,255,0.98);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(0,0,0,0.08);
-      border-radius: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 0;
       transition: all 0.2s ease;
-      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
-    .stat-card:hover { background: rgba(255,255,255,1); transform: translateY(-2px); box-shadow: 0 15px 30px -5px rgba(0,0,0,0.12); }
+    .stat-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+    }
 
     /* ============================================================
-       TABLES
+       TABLES — Thème sombre
     ============================================================ */
     .admin-table {
-      background: rgba(255,255,255,0.98);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(0,0,0,0.08);
-      border-radius: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 0;
       overflow-x: auto;
-      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
     .admin-table table { min-width: 800px; }
     .admin-table th {
-      background: rgba(0,0,0,0.02); padding: 0.875rem 1rem;
+      background: #0d0d0d;
+      padding: 0.875rem 1rem;
       text-align: left; font-size: 0.7rem; font-weight: 600;
       text-transform: uppercase; letter-spacing: 0.05em;
-      color: #64748b; border-bottom: 1px solid rgba(0,0,0,0.05);
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-color);
     }
-    .admin-table td { padding: 0.75rem 1rem; font-size: 0.8rem; border-bottom: 1px solid rgba(0,0,0,0.05); }
-    .admin-table tr:hover { background: rgba(0,0,0,0.02); }
+    .admin-table td {
+      padding: 0.75rem 1rem;
+      font-size: 0.8rem;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+    .admin-table tr:hover { background: rgba(255,255,255,0.02); }
 
     /* ============================================================
-       BADGES
+       BADGES — Thème sombre
     ============================================================ */
     .status-badge {
       display: inline-flex; align-items: center;
-      padding: 0.2rem 0.6rem; border-radius: 9999px;
+      padding: 0.2rem 0.6rem; border-radius: 0;
       font-size: 0.65rem; font-weight: 500;
+      border: 1px solid;
     }
-    .status-active { background: #dcfce7; color: #166534; }
-    .status-inactive { background: #fee2e2; color: #991b1b; }
-    .status-restricted { background: #fef3c7; color: #92400e; }
-    .status-pending { background: #fef3c7; color: #92400e; }
-    .status-used { background: #dbeafe; color: #1e40af; }
-    .status-unused { background: #dcfce7; color: #166534; }
-    .status-validated { background: #dcfce7; color: #166534; }
-    .status-rejected { background: #fee2e2; color: #991b1b; }
+    .status-active { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+    .status-inactive { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
+    .status-restricted { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
+    .status-pending { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
+    .status-used { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border-color: rgba(59, 130, 246, 0.3); }
+    .status-unused { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+    .status-validated { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+    .status-rejected { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
+    .status-revoked { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
 
     .message-status {
       display: inline-flex; align-items: center;
-      padding: 0.2rem 0.6rem; border-radius: 9999px;
+      padding: 0.2rem 0.6rem; border-radius: 0;
       font-size: 0.65rem; font-weight: 500;
+      border: 1px solid;
     }
-    .status-unread { background: #fee2e2; color: #dc2626; }
-    .status-read { background: #dbeafe; color: #2563eb; }
-    .status-replied { background: #d1fae5; color: #059669; }
-    .status-archived { background: #f1f5f9; color: #64748b; }
-    .status-spam { background: #fef3c7; color: #d97706; }
+    .status-unread { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
+    .status-read { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border-color: rgba(59, 130, 246, 0.3); }
+    .status-replied { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+    .status-archived { background: rgba(255, 255, 255, 0.05); color: #a1a1a1; border-color: var(--border-color); }
+    .status-spam { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
 
-    .alert-critical { background: #fee2e2; color: #dc2626; }
-    .alert-high { background: #fef3c7; color: #d97706; }
-    .alert-medium { background: #dbeafe; color: #2563eb; }
-    .alert-low { background: #f1f5f9; color: #475569; }
-    .alert-resolved { background: #d1fae5; color: #059669; }
+    .alert-critical { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
+    .alert-high { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
+    .alert-medium { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border-color: rgba(59, 130, 246, 0.3); }
+    .alert-low { background: rgba(255, 255, 255, 0.05); color: #a1a1a1; border-color: var(--border-color); }
+    .alert-resolved { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
 
     .plan-badge {
       display: inline-flex; align-items: center;
-      padding: 0.2rem 0.6rem; border-radius: 9999px;
+      padding: 0.2rem 0.6rem; border-radius: 0;
       font-size: 0.65rem; font-weight: 500;
+      border: 1px solid;
     }
-    .plan-free { background: #f1f5f9; color: #475569; }
-    .plan-vip-solo { background: #fef3c7; color: #92400e; }
-    .plan-vip-pro { background: #fed7aa; color: #9a3412; }
-    .plan-vip-enterprise { background: #e0e7ff; color: #3730a3; }
+    .plan-free { background: rgba(255,255,255,0.05); color: #a1a1a1; border-color: var(--border-color); }
+    .plan-vip-solo { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
+    .plan-vip-pro { background: rgba(249, 115, 22, 0.15); color: #fdba74; border-color: rgba(249, 115, 22, 0.3); }
+    .plan-vip-enterprise { background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.3); }
 
     .admin-badge {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 0.2rem 0.5rem; border-radius: 9999px;
+      padding: 0.2rem 0.5rem; border-radius: 0;
       font-size: 0.6rem; font-weight: 600;
-      background: #1e293b; color: #f59e0b;
+      background: rgba(245, 158, 11, 0.15); color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.3);
     }
     .super-admin-badge {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 0.2rem 0.5rem; border-radius: 9999px;
+      padding: 0.2rem 0.5rem; border-radius: 0;
       font-size: 0.6rem; font-weight: 600;
-      background: #1e293b; color: #f59e0b;
+      background: rgba(239, 68, 68, 0.15); color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
     }
     .profile-status {
       display: inline-flex; align-items: center;
-      padding: 0.2rem 0.6rem; border-radius: 9999px;
+      padding: 0.2rem 0.6rem; border-radius: 0;
       font-size: 0.65rem; font-weight: 500;
+      border: 1px solid;
     }
-    .profile-exists { background: #dcfce7; color: #166534; }
-    .profile-missing { background: #fee2e2; color: #991b1b; }
+    .profile-exists { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+    .profile-missing { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
 
     .provider-badge {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 0.2rem 0.5rem; border-radius: 9999px;
+      padding: 0.2rem 0.5rem; border-radius: 0;
       font-size: 0.6rem; font-weight: 600;
+      border: 1px solid;
     }
-    .provider-active { background: #dcfce7; color: #166534; }
-    .provider-inactive { background: #fee2e2; color: #991b1b; }
-    .key-active { background: #dbeafe; color: #1e40af; }
-    .key-inactive { background: #fef3c7; color: #92400e; }
+    .provider-active { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+    .provider-inactive { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
+    .key-active { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border-color: rgba(59, 130, 246, 0.3); }
+    .key-inactive { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
 
     /* ============================================================
-       BOUTONS - TOUS EN NOIR
+       SCOPES BADGES (pour la section API Keys)
+    ============================================================ */
+    .scope-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 0;
+      font-size: 0.65rem; font-weight: 500;
+      background: rgba(41, 121, 255, 0.12);
+      color: #93c5fd;
+      border: 1px solid rgba(41, 121, 255, 0.3);
+      margin: 2px 2px 2px 0;
+    }
+    .scope-badge.scope-admin {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+    .scope-badge.scope-write {
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    /* ============================================================
+       BOUTONS — Thème sombre
     ============================================================ */
     .btn-icon {
-      padding: 0.4rem; border-radius: 0.4rem;
+      padding: 0.4rem; border-radius: 0;
       transition: all 0.2s; cursor: pointer;
-      background: transparent; border: none;
-      color: #1e293b;
+      background: transparent; border: 1px solid transparent;
+      color: var(--text-primary);
     }
-    .btn-icon:hover { background: rgba(0,0,0,0.08); }
-    .btn-icon.text-red-500 { color: #1e293b !important; }
+    .btn-icon:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: var(--border-color);
+    }
+    .btn-icon.text-red-500 { color: var(--text-primary) !important; }
 
     .btn-primary {
-      background: #000; border: none; color: white;
-      padding: 10px 24px; border-radius: 12px; font-weight: 600;
+      background: #ffffff;
+      border: none; color: #0a0a0a;
+      padding: 10px 24px; border-radius: 0; font-weight: 700;
       font-size: 14px; cursor: pointer; transition: all 0.2s;
       display: inline-flex; align-items: center; gap: 8px;
       font-family: 'Inter', sans-serif;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.3);
     }
-    .btn-primary:hover { background: #1e293b; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-
-    .btn-success {
-      background: #000; border: none; color: white;
-      padding: 10px 24px; border-radius: 12px; font-weight: 600;
-      font-size: 14px; cursor: pointer; transition: all 0.2s;
-      display: inline-flex; align-items: center; gap: 8px;
-      font-family: 'Inter', sans-serif;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-    }
-    .btn-success:hover { background: #1e293b; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
-    .btn-success:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-primary:hover { background: #e5e5e5; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
     .btn-outline {
-      background: transparent; border: 1px solid #d1d5db; color: #1e293b;
-      padding: 10px 24px; border-radius: 12px; font-weight: 600;
+      background: transparent; border: 1px solid var(--border-color); color: var(--text-primary);
+      padding: 10px 24px; border-radius: 0; font-weight: 600;
       font-size: 14px; cursor: pointer; transition: all 0.2s;
       display: inline-flex; align-items: center; gap: 8px;
       font-family: 'Inter', sans-serif;
     }
-    .btn-outline:hover { background: #f3f4f6; border-color: #9ca3af; }
+    .btn-outline:hover { background: rgba(255,255,255,0.05); border-color: var(--border-hover); }
 
-    .btn-amber {
-      background: #000; border: none; color: white;
-      padding: 10px 24px; border-radius: 12px; font-weight: 600;
+    .btn-danger {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      border: none; color: white;
+      padding: 10px 24px; border-radius: 0; font-weight: 700;
       font-size: 14px; cursor: pointer; transition: all 0.2s;
       display: inline-flex; align-items: center; gap: 8px;
       font-family: 'Inter', sans-serif;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      box-shadow: 0 2px 10px rgba(239, 68, 68, 0.3);
     }
-    .btn-amber:hover { background: #1e293b; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
-    .btn-amber:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+    .btn-danger:hover { background: linear-gradient(135deg, #dc2626, #b91c1c); transform: translateY(-1px); }
 
-    /* Boutons avec couleurs spécifiques dans le HTML → forcés en noir */
+    /* Boutons avec couleurs spécifiques dans le HTML → noir/blanc */
     button[class*="bg-blue-"], button[class*="bg-green-"], button[class*="bg-amber-"], 
     button[class*="bg-red-"], button[class*="bg-purple-"], button[class*="bg-emerald-"] {
-      background: #000 !important;
-      color: white !important;
-      border-radius: 12px !important;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2) !important;
+      background: #ffffff !important;
+      color: #0a0a0a !important;
+      border-radius: 0 !important;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.3) !important;
       transition: all 0.2s ease !important;
+      font-weight: 700 !important;
     }
     button[class*="bg-blue-"]:hover, button[class*="bg-green-"]:hover, button[class*="bg-amber-"]:hover,
     button[class*="bg-red-"]:hover, button[class*="bg-purple-"]:hover, button[class*="bg-emerald-"]:hover {
-      background: #1e293b !important;
+      background: #e5e5e5 !important;
       transform: translateY(-1px);
-      box-shadow: 0 4px 16px rgba(0,0,0,0.3) !important;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5) !important;
     }
-    /* Boutons "light" (bg-blue-100, bg-red-100, bg-green-100, etc.) → noir clair */
     button[class*="bg-blue-100"], button[class*="bg-green-100"], button[class*="bg-red-100"],
     button[class*="bg-amber-100"], button[class*="bg-gray-100"] {
-      background: #f3f4f6 !important;
-      color: #1e293b !important;
-      border-radius: 12px !important;
-      border: 1px solid #e5e7eb !important;
+      background: rgba(255,255,255,0.05) !important;
+      color: var(--text-primary) !important;
+      border-radius: 0 !important;
+      border: 1px solid var(--border-color) !important;
     }
     button[class*="bg-blue-100"]:hover, button[class*="bg-green-100"]:hover, button[class*="bg-red-100"]:hover,
     button[class*="bg-amber-100"]:hover, button[class*="bg-gray-100"]:hover {
-      background: #e5e7eb !important;
+      background: rgba(255,255,255,0.1) !important;
+      border-color: var(--border-hover) !important;
     }
 
     /* ============================================================
-       MODAL
+       MODAL — Thème sombre
     ============================================================ */
     .modal-overlay {
       position: fixed; top: 0; left: 0;
       width: 100%; height: 100%;
-      background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
       display: none; align-items: center; justify-content: center;
       z-index: 100;
+      padding: 1rem;
     }
     .modal-overlay.show { display: flex; }
     .modal-container {
-      background: white; border-radius: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 0;
       max-width: 600px; width: 90%;
       max-height: 90vh; overflow-y: auto;
       padding: 1.5rem;
-      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8);
+      color: var(--text-primary);
     }
 
     /* ============================================================
@@ -331,18 +365,19 @@
     ============================================================ */
     .nav-tabs-container {
       display: flex; flex-wrap: wrap; gap: 0.25rem;
-      margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
       padding-bottom: 0.5rem;
     }
     .tab-btn {
-      padding: 0.5rem 1rem; border-radius: 0.5rem;
+      padding: 0.5rem 1rem; border-radius: 0;
       font-size: 0.875rem; font-weight: 500;
       transition: all 0.2s; cursor: pointer;
-      background: transparent; border: none; color: #64748b;
+      background: transparent; border: none; color: var(--text-secondary);
       font-family: 'Inter', sans-serif;
     }
-    .tab-btn:hover { background: #f1f5f9; color: #1e293b; }
-    .tab-btn.active { background: #000; color: white; }
+    .tab-btn:hover { background: rgba(255,255,255,0.05); color: #ffffff; }
+    .tab-btn.active { background: #ffffff; color: #0a0a0a; font-weight: 600; }
 
     @media (max-width: 768px) {
       .nav-tabs-container .tab-btn:not(.tab-btn-mobile-visible) { display: none; }
@@ -353,70 +388,95 @@
     }
 
     /* ============================================================
-       FORM INPUTS
+       FORM INPUTS — Thème sombre
     ============================================================ */
     .form-input {
       width: 100%; padding: 0.5rem 0.75rem;
-      border: 1px solid #e2e8f0; border-radius: 0.5rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 0;
       font-size: 0.875rem;
       font-family: 'Inter', sans-serif;
+      color: var(--text-primary);
+      outline: none;
+      transition: all 0.2s;
     }
-    .form-input:focus { outline: none; border-color: #000; box-shadow: 0 0 0 3px rgba(0,0,0,0.1); }
+    .form-input::placeholder { color: #555; }
+    .form-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(41, 121, 255, 0.15);
+      background: #1a1a1a;
+    }
+    select.form-input option { background: #111; color: var(--text-primary); }
 
     /* ============================================================
-       PAGINATION
+       PAGINATION — Thème sombre
     ============================================================ */
     .pagination-btn {
-      padding: 0.5rem 0.75rem; border-radius: 0.5rem;
-      background: white; border: 1px solid #e2e8f0;
+      padding: 0.5rem 0.75rem; border-radius: 0;
+      background: transparent; border: 1px solid var(--border-color);
       cursor: pointer; transition: all 0.2s;
       font-family: 'Inter', sans-serif;
       font-size: 0.875rem;
+      color: var(--text-primary);
     }
-    .pagination-btn:hover:not(:disabled) { background: #000; color: white; border-color: #000; }
-    .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .pagination-btn:hover:not(:disabled) {
+      background: #ffffff; color: #0a0a0a;
+      border-color: #ffffff;
+    }
+    .pagination-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
     /* ============================================================
        MORE MENU
     ============================================================ */
     .more-menu-card {
       position: absolute; top: 45px; right: 0;
-      background: white; border-radius: 0.75rem;
-      box-shadow: 0 20px 35px -10px rgba(0,0,0,0.2);
-      width: 240px; z-index: 60;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 0;
+      box-shadow: 0 20px 35px -10px rgba(0,0,0,0.6);
+      width: 260px; z-index: 60;
       opacity: 0; visibility: hidden;
       transition: all 0.2s ease;
-      border: 1px solid rgba(0,0,0,0.08);
     }
     .more-menu-card.show { opacity: 1; visibility: visible; }
     .more-menu-item {
       display: flex; align-items: center; gap: 0.75rem;
       width: 100%; padding: 0.7rem 1rem;
-      background: transparent; border: none; border-radius: 0.5rem;
+      background: transparent; border: none; border-radius: 0;
       font-size: 0.875rem; font-weight: 500; cursor: pointer;
-      transition: background 0.2s; color: #1e293b; text-align: left;
+      transition: background 0.2s; color: var(--text-primary); text-align: left;
       font-family: 'Inter', sans-serif;
     }
-    .more-menu-item:hover { background: #f1f5f9; }
+    .more-menu-item:hover { background: rgba(255,255,255,0.05); }
 
     /* ============================================================
        API PROVIDER CARD
     ============================================================ */
     .api-provider-card {
-      background: rgba(255,255,255,0.98); border-radius: 0.75rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 0;
       padding: 1rem; margin-bottom: 1rem;
-      border: 1px solid rgba(0,0,0,0.08); transition: all 0.2s;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      transition: all 0.2s;
     }
-    .api-provider-card:hover { background: white; box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+    .api-provider-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-hover);
+    }
 
     /* ============================================================
        MESSAGE DETAIL
     ============================================================ */
     .message-detail {
-      background: #f8fafc; border-radius: 12px; padding: 1rem;
+      background: #0a0a0a;
+      border: 1px solid var(--border-color);
+      border-radius: 0; padding: 1rem;
       margin: 1rem 0; white-space: pre-wrap; word-wrap: break-word;
       max-height: 300px; overflow-y: auto;
+      color: var(--text-primary);
+      font-size: 0.8125rem;
+      line-height: 1.6;
     }
 
     /* ============================================================
@@ -425,34 +485,35 @@
     .alert-item {
       display: flex; gap: 0.75rem; padding: 0.75rem 1.5rem;
       border-left: 4px solid transparent;
-      transition: all 0.15s ease; border-bottom: 1px solid rgba(0,0,0,0.05);
+      transition: all 0.15s ease;
+      border-bottom: 1px solid var(--border-color);
     }
-    .alert-item:hover { background: #f8fafc; }
+    .alert-item:hover { background: rgba(255,255,255,0.02); }
     .alert-item.critical { border-left-color: #dc2626; }
     .alert-item.high { border-left-color: #d97706; }
     .alert-item.medium { border-left-color: #2563eb; }
     .alert-item.low { border-left-color: #475569; }
     .alert-item.resolved { border-left-color: #059669; }
     .alert-item .alert-icon {
-      flex-shrink: 0; width: 36px; height: 36px; border-radius: 8px;
+      flex-shrink: 0; width: 36px; height: 36px; border-radius: 0;
       display: flex; align-items: center; justify-content: center; margin-top: 2px;
     }
 
     /* ============================================================
-       NOTIFICATIONS PANEL
+       NOTIFICATIONS PANEL — Thème sombre
     ============================================================ */
     .notifications-overlay {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0,0,0,0.3); backdrop-filter: blur(4px);
+      background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
       z-index: 999; opacity: 0; visibility: hidden; transition: all 0.3s ease;
     }
     .notifications-overlay.active { opacity: 1; visibility: visible; }
 
     .notifications-drawer {
       position: fixed; top: 0; right: -420px; width: 400px; max-width: 90vw;
-      height: 100vh; background: rgba(255,255,255,0.98); backdrop-filter: blur(20px);
-      border-left: 1px solid rgba(0,0,0,0.08);
-      box-shadow: -10px 0 30px rgba(0,0,0,0.15);
+      height: 100vh; background: var(--bg-card);
+      border-left: 1px solid var(--border-color);
+      box-shadow: -10px 0 30px rgba(0,0,0,0.6);
       z-index: 1000; transition: right 0.3s cubic-bezier(0.4,0,0.2,1);
       display: flex; flex-direction: column; font-family: 'Inter', sans-serif;
     }
@@ -460,107 +521,105 @@
 
     .notifications-header {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(0,0,0,0.06);
-      flex-shrink: 0; background: white;
+      padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0; background: #0d0d0d;
     }
-    .notifications-title { display: flex; align-items: center; gap: 0.75rem; }
-    .notifications-title h3 { font-size: 1.125rem; font-weight: 700; color: #0f172a; margin: 0; }
+    .notifications-title { display: flex; align-items: center; gap: 0.75rem; color: var(--text-primary); }
+    .notifications-title h3 { font-size: 1.125rem; font-weight: 700; color: var(--text-primary); margin: 0; }
     .notif-badge {
       display: inline-flex; align-items: center; justify-content: center;
       min-width: 22px; height: 22px; padding: 0 6px;
       background: #ef4444; color: white; font-size: 0.7rem; font-weight: 600;
-      border-radius: 9999px; line-height: 1;
+      border-radius: 0; line-height: 1;
     }
     .notifications-actions { display: flex; align-items: center; gap: 0.5rem; }
     .notif-action-btn {
       display: flex; align-items: center; gap: 0.4rem;
       padding: 0.4rem 0.8rem; border: none; background: transparent;
-      color: #64748b; font-size: 0.75rem; font-weight: 500;
-      cursor: pointer; border-radius: 8px; transition: all 0.2s;
+      color: var(--text-secondary); font-size: 0.75rem; font-weight: 500;
+      cursor: pointer; border-radius: 0; transition: all 0.2s;
       font-family: 'Inter', sans-serif;
     }
-    .notif-action-btn:hover { background: #f1f5f9; color: #1e293b; }
+    .notif-action-btn:hover { background: rgba(255,255,255,0.05); color: #ffffff; }
     .notif-close-btn {
       display: flex; align-items: center; justify-content: center;
       width: 36px; height: 36px; border: none; background: transparent;
-      color: #64748b; cursor: pointer; border-radius: 8px; transition: all 0.2s;
+      color: var(--text-secondary); cursor: pointer; border-radius: 0; transition: all 0.2s;
     }
-    .notif-close-btn:hover { background: #f1f5f9; color: #1e293b; }
+    .notif-close-btn:hover { background: rgba(255,255,255,0.05); color: #ffffff; }
 
     .notifications-list { flex: 1; overflow-y: auto; padding: 0.5rem 0; }
-    .notifications-list::-webkit-scrollbar { width: 4px; }
-    .notifications-list::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 10px; }
 
     .notif-item {
       display: flex; gap: 0.75rem; padding: 0.75rem 1.5rem;
       cursor: pointer; transition: all 0.15s ease;
       border-left: 3px solid transparent; position: relative;
     }
-    .notif-item:hover { background: #f8fafc; }
-    .notif-item.unread { background: #f0f9ff; border-left-color: #3b82f6; }
-    .notif-item.unread:hover { background: #e0f2fe; }
+    .notif-item:hover { background: rgba(255,255,255,0.03); }
+    .notif-item.unread { background: rgba(59, 130, 246, 0.08); border-left-color: #3b82f6; }
+    .notif-item.unread:hover { background: rgba(59, 130, 246, 0.12); }
     .notif-icon {
-      flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px;
+      flex-shrink: 0; width: 40px; height: 40px; border-radius: 0;
       display: flex; align-items: center; justify-content: center; margin-top: 2px;
     }
-    .notif-icon.success { background: #d1fae5; color: #059669; }
-    .notif-icon.error { background: #fee2e2; color: #dc2626; }
-    .notif-icon.info { background: #dbeafe; color: #2563eb; }
-    .notif-icon.warning { background: #fef3c7; color: #d97706; }
-    .notif-icon.system { background: #f1f5f9; color: #475569; }
+    .notif-icon.success { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+    .notif-icon.error { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+    .notif-icon.info { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+    .notif-icon.warning { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+    .notif-icon.system { background: rgba(255,255,255,0.05); color: #a1a1a1; }
     .notif-content { flex: 1; min-width: 0; }
-    .notif-title { font-weight: 600; color: #0f172a; font-size: 0.875rem; margin-bottom: 2px; }
-    .notif-message { color: #475569; font-size: 0.8125rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .notif-time { color: #94a3b8; font-size: 0.7rem; margin-top: 4px; }
+    .notif-title { font-weight: 600; color: var(--text-primary); font-size: 0.875rem; margin-bottom: 2px; }
+    .notif-message { color: var(--text-secondary); font-size: 0.8125rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .notif-time { color: var(--text-muted); font-size: 0.7rem; margin-top: 4px; }
     .notif-actions { display: flex; gap: 0.25rem; flex-shrink: 0; opacity: 0; transition: opacity 0.2s; }
     .notif-item:hover .notif-actions { opacity: 1; }
     .notif-action-icon {
       width: 28px; height: 28px; border: none; background: transparent;
-      color: #94a3b8; cursor: pointer; border-radius: 6px;
+      color: var(--text-muted); cursor: pointer; border-radius: 0;
       display: flex; align-items: center; justify-content: center; transition: all 0.2s;
     }
-    .notif-action-icon:hover { background: #f1f5f9; color: #1e293b; }
+    .notif-action-icon:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
     .notif-empty {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 3rem 1.5rem; color: #94a3b8; text-align: center;
+      padding: 3rem 1.5rem; color: var(--text-muted); text-align: center;
     }
-    .notif-empty i { width: 48px; height: 48px; margin-bottom: 1rem; color: #cbd5e1; }
+    .notif-empty i { width: 48px; height: 48px; margin-bottom: 1rem; color: #444; }
 
     .notifications-footer {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 0.75rem 1.5rem; border-top: 1px solid rgba(0,0,0,0.06);
-      flex-shrink: 0; background: white;
+      padding: 0.75rem 1.5rem; border-top: 1px solid var(--border-color);
+      flex-shrink: 0; background: #0d0d0d;
     }
     .notif-load-more-btn.hidden { display: none; }
     .notif-load-more-btn {
       display: flex; align-items: center; gap: 0.4rem;
       padding: 0.4rem 1rem; border: none; background: transparent;
-      color: #3b82f6; font-size: 0.75rem; font-weight: 500;
-      cursor: pointer; border-radius: 8px; transition: all 0.2s;
+      color: #93c5fd; font-size: 0.75rem; font-weight: 500;
+      cursor: pointer; border-radius: 0; transition: all 0.2s;
       font-family: 'Inter', sans-serif;
     }
-    .notif-load-more-btn:hover { background: #eff6ff; }
+    .notif-load-more-btn:hover { background: rgba(59, 130, 246, 0.1); }
     .notif-delete-all-btn {
       display: flex; align-items: center; gap: 0.4rem;
       padding: 0.4rem 0.8rem; border: none; background: transparent;
-      color: #94a3b8; font-size: 0.7rem; font-weight: 500;
-      cursor: pointer; border-radius: 8px; transition: all 0.2s;
+      color: var(--text-muted); font-size: 0.7rem; font-weight: 500;
+      cursor: pointer; border-radius: 0; transition: all 0.2s;
       font-family: 'Inter', sans-serif;
     }
-    .notif-delete-all-btn:hover { background: #fee2e2; color: #dc2626; }
+    .notif-delete-all-btn:hover { background: rgba(239, 68, 68, 0.1); color: #fca5a5; }
 
     .notif-bell-btn {
-      position: relative; padding: 0.5rem; border-radius: 9999px;
+      position: relative; padding: 0.5rem;
       transition: all 0.2s; background: transparent; border: none;
-      cursor: pointer; color: #4b5563;
+      cursor: pointer; color: var(--text-secondary);
     }
-    .notif-bell-btn:hover { background: rgba(0,0,0,0.05); color: #1f2937; }
+    .notif-bell-btn:hover { background: rgba(255,255,255,0.05); color: #ffffff; }
 
     .notification-badge {
       position: absolute; top: -5px; right: -5px;
       background: #ef4444; color: white; font-size: 0.6rem; font-weight: 600;
-      padding: 0.1rem 0.3rem; border-radius: 9999px;
-      border: 2px solid white; min-width: 18px; height: 18px;
+      padding: 0.1rem 0.3rem; border-radius: 0;
+      border: 2px solid var(--bg-dark); min-width: 18px; height: 18px;
       display: flex; align-items: center; justify-content: center; line-height: 1;
     }
     .notification-badge.hidden { display: none; }
@@ -571,7 +630,17 @@
     @keyframes fadeSlide { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
     .animate-content { animation: fadeSlide 0.3s ease-out; }
 
-    .logo-img { height: 32px; width: auto; }
+    /* ============================================================
+       LOADING SPINNER
+    ============================================================ */
+    .loading-spinner {
+      width: 40px; height: 40px;
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ============================================================
        RESPONSIVE
@@ -590,46 +659,57 @@
       .status-badge, .plan-badge, .message-status { font-size: 0.55rem; padding: 0.15rem 0.4rem; }
       .btn-icon { padding: 0.25rem; }
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Tout texte doit être lisible en sombre */
+    .text-gray-900 { color: var(--text-primary) !important; }
+    .text-gray-800 { color: var(--text-primary) !important; }
+    .text-gray-700 { color: var(--text-primary) !important; }
+    .text-gray-600 { color: var(--text-secondary) !important; }
+    .text-gray-500 { color: var(--text-muted) !important; }
+    .text-gray-400 { color: var(--text-muted) !important; }
+    .text-black { color: #0a0a0a !important; }
+    .bg-white { background: var(--bg-card) !important; }
+    .bg-gray-50 { background: #0d0d0d !important; }
+    .bg-gray-100 { background: rgba(255,255,255,0.05) !important; }
+    .hover\:bg-gray-100:hover { background: rgba(255,255,255,0.08) !important; }
+    .hover\:bg-gray-50:hover { background: rgba(255,255,255,0.03) !important; }
+    .border-gray-100 { border-color: var(--border-color) !important; }
+    .border-gray-200 { border-color: var(--border-color) !important; }
+    .border-b { border-color: var(--border-color) !important; }
+    .divide-gray-100 > * + * { border-color: var(--border-color) !important; }
   </style>
 </head>
 <body class="h-dvh flex overflow-hidden">
 
   <!-- ============================================================
-       OVERLAY MOBILE UNIQUEMENT (flou)
+       OVERLAY MOBILE
   ============================================================ -->
   <div id="sidebarOverlayMobile" onclick="closeSidebar()" 
-       class="fixed inset-0 bg-black/20 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300" 
+       class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300" 
        style="display: none;">
   </div>
 
   <!-- ============================================================
-       SIDEBAR GAUCHE (style aligné sur le dashboard)
+       SIDEBAR GAUCHE
   ============================================================ -->
   <aside 
     id="sidebar"
-    class="sidebar-transition border-r border-black/5 flex flex-col bg-white/95 backdrop-blur-md h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
+    class="sidebar-transition border-r border-white/5 flex flex-col bg-[#0a0a0a] h-full z-40 fixed lg:relative overflow-hidden shadow-xl w-0 -translate-x-full lg:translate-x-[-100%]"
   >
-    <!-- En-tête du sidebar -->
-    <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-black/5">
+    <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
       <div class="flex items-center gap-2">
-        <div class="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-          <span class="text-white font-bold text-sm">AD</span>
+        <div class="w-8 h-8 bg-white rounded-none flex items-center justify-center">
+          <span class="text-black font-bold text-sm">AD</span>
         </div>
-        <span class="font-bold text-gray-900 text-lg">Admin Panel</span>
+        <span class="font-bold text-white text-lg">Admin Panel</span>
       </div>
-      <button onclick="closeSidebar()" class="p-2 hover:bg-gray-100 rounded-lg text-gray-500 lg:hidden">
+      <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
 
-    <!-- Contenu du sidebar -->
     <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
       
-      <!-- Admin Navigation -->
       <div class="space-y-1">
         <button onclick="switchTab('users'); closeSidebar();" class="admin-nav-item" id="tab-users-nav">
           <i data-lucide="users"></i>
@@ -659,9 +739,10 @@
           <i data-lucide="shield"></i>
           <span>Admin Management</span>
         </button>
+        <!-- 🆕 API KEYS MANAGEMENT (nouvel onglet) -->
         <button onclick="switchTab('apikeys'); closeSidebar();" class="admin-nav-item" id="tab-apikeys-nav">
           <i data-lucide="key"></i>
-          <span>API Keys</span>
+          <span>API Keys Management</span>
         </button>
         <button onclick="switchTab('messages'); closeSidebar();" class="admin-nav-item" id="tab-messages-nav">
           <i data-lucide="mail"></i>
@@ -670,12 +751,12 @@
         <button onclick="switchTab('security'); closeSidebar();" class="admin-nav-item" id="tab-security-nav">
           <i data-lucide="shield-alert"></i>
           <span>Security</span>
-          <span id="sidebar-security-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+          <span id="sidebar-security-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-none hidden">0</span>
         </button>
         <button onclick="switchTab('notifications'); closeSidebar();" class="admin-nav-item" id="tab-notifications-nav">
           <i data-lucide="bell"></i>
           <span>Notifications</span>
-          <span id="sidebar-notif-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+          <span id="sidebar-notif-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-none hidden">0</span>
         </button>
         <button onclick="switchTab('settings'); closeSidebar();" class="admin-nav-item" id="tab-settings-nav">
           <i data-lucide="settings"></i>
@@ -685,7 +766,6 @@
 
     </div>
 
-    <!-- Pied de page du sidebar -->
     <div class="sidebar-footer px-4 pb-4 min-w-[320px]">
       <a href="/admin/logout" class="sidebar-link">
         <i data-lucide="log-out"></i>
@@ -700,20 +780,18 @@
   <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
     <!-- NAVBAR -->
-    <header class="flex-none bg-white/70 backdrop-blur-md border-b border-black/5 z-20">
+    <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
       <div class="flex items-center justify-between px-4 md:px-6 py-3">
-        <!-- Left side: Menu + Logo -->
         <div class="flex items-center gap-2">
-          <button onclick="toggleSidebar()" class="p-2 hover:bg-black/5 rounded-xl text-gray-700 transition-all" title="Toggle sidebar">
+          <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
           <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Logo" class="h-7 w-auto ml-1">
         </div>
 
-        <!-- Right side: Admin info + Dashboard link + Notif bell -->
         <div class="flex items-center space-x-3">
           <span class="text-xs text-gray-500 hidden sm:block" id="adminEmail">Admin</span>
-          <a href="/dashboard" class="text-sm text-gray-600 hover:text-black transition-colors hidden sm:block">Dashboard</a>
+          <a href="/dashboard" class="text-sm text-gray-400 hover:text-white transition-colors hidden sm:block">Dashboard</a>
           <button id="admin-notif-bell" class="notif-bell-btn">
             <i data-lucide="bell" class="w-5 h-5"></i>
             <span id="admin-notif-count" class="notification-badge hidden">0</span>
@@ -732,7 +810,7 @@
             <i data-lucide="users" class="w-4 h-4 inline mr-1"></i> Users
           </button>
           <button onclick="switchTab('vip')" class="tab-btn tab-btn-mobile-visible" id="tab-vip-btn">
-            <i data-lucide="crown" class="w-4 h-4 inline mr-1"></i> VIP Codes
+            <i data-lucide="crown" class="w-4 h-4 inline mr-1"></i> VIP
           </button>
           <button onclick="switchTab('licenses')" class="tab-btn tab-btn-mobile-visible" id="tab-licenses-btn">
             <i data-lucide="award" class="w-4 h-4 inline mr-1"></i> Licences
@@ -743,8 +821,8 @@
           <button onclick="switchTab('jobs')" class="tab-btn tab-btn-mobile-visible" id="tab-jobs-btn">
             <i data-lucide="briefcase" class="w-4 h-4 inline mr-1"></i> Jobs
           </button>
-          <button onclick="switchTab('analytics')" class="tab-btn" id="tab-analytics-btn">
-            <i data-lucide="bar-chart-3" class="w-4 h-4 inline mr-1"></i> Analytics
+          <button onclick="switchTab('apikeys')" class="tab-btn tab-btn-mobile-visible" id="tab-apikeys-btn">
+            <i data-lucide="key" class="w-4 h-4 inline mr-1"></i> API Keys
           </button>
           
           <div class="relative">
@@ -762,10 +840,6 @@
                   <i data-lucide="shield" class="w-5 h-5"></i>
                   <span>Admin Management</span>
                 </button>
-                <button onclick="switchTab('apikeys'); closeMoreMenu();" class="more-menu-item">
-                  <i data-lucide="key" class="w-5 h-5"></i>
-                  <span>API Keys</span>
-                </button>
                 <button onclick="switchTab('messages'); closeMoreMenu();" class="more-menu-item">
                   <i data-lucide="mail" class="w-5 h-5"></i>
                   <span>User Messages</span>
@@ -773,12 +847,12 @@
                 <button onclick="switchTab('security'); closeMoreMenu();" class="more-menu-item">
                   <i data-lucide="shield-alert" class="w-5 h-5"></i>
                   <span>Security</span>
-                  <span id="more-security-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+                  <span id="more-security-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-none hidden">0</span>
                 </button>
                 <button onclick="switchTab('notifications'); closeMoreMenu();" class="more-menu-item">
                   <i data-lucide="bell" class="w-5 h-5"></i>
                   <span>Notifications</span>
-                  <span id="more-notif-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+                  <span id="more-notif-badge" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-none hidden">0</span>
                 </button>
                 <button onclick="switchTab('settings'); closeMoreMenu();" class="more-menu-item">
                   <i data-lucide="settings" class="w-5 h-5"></i>
@@ -794,7 +868,7 @@
         ============================================================ -->
         <div id="users-tab" class="tab-content animate-content">
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
-            <h2 class="text-xl font-semibold text-gray-900">👥 User Management</h2>
+            <h2 class="text-xl font-semibold text-white">👥 User Management</h2>
             <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
               <input type="text" id="searchUsers" placeholder="Search by name or email..." class="form-input w-full sm:w-64 text-sm">
               <select id="planFilter" class="form-input text-sm w-full sm:w-32">
@@ -804,7 +878,7 @@
                 <option value="vip_pro">VIP Pro</option>
                 <option value="vip_enterprise">VIP Enterprise</option>
               </select>
-              <button onclick="loadUsers()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200">
+              <button onclick="loadUsers()" class="px-3 py-2 bg-gray-100 rounded-none text-sm">
                 <i data-lucide="search" class="w-4 h-4"></i>
               </button>
             </div>
@@ -836,10 +910,10 @@
         <div id="vip-tab" class="tab-content animate-content" style="display: none;">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="stat-card p-6">
-              <h3 class="text-lg font-semibold text-gray-900 mb-4">🎫 Generate VIP Code</h3>
+              <h3 class="text-lg font-semibold text-white mb-4">🎫 Generate VIP Code</h3>
               <div class="space-y-4">
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Plan Type</label>
+                  <label class="block text-sm font-medium text-gray-300 mb-1">Plan Type</label>
                   <select id="vipPlanType" class="form-input">
                     <option value="vip_solo">VIP Solo (500 credits)</option>
                     <option value="vip_pro">VIP Pro (2000 credits)</option>
@@ -847,45 +921,45 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Max Uses</label>
+                  <label class="block text-sm font-medium text-gray-300 mb-1">Max Uses</label>
                   <input type="number" id="vipMaxUses" value="1" min="1" max="100" class="form-input">
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Expires (days, optional)</label>
+                  <label class="block text-sm font-medium text-gray-300 mb-1">Expires (days, optional)</label>
                   <input type="number" id="vipExpiresDays" placeholder="Leave empty for no expiration" class="form-input">
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Assign to User (Email)</label>
+                  <label class="block text-sm font-medium text-gray-300 mb-1">Assign to User (Email)</label>
                   <div class="relative">
                     <input type="email" id="vipAssignedEmail" 
                            placeholder="user@example.com" 
                            class="form-input"
                            autocomplete="off">
-                    <div id="userSuggestions" class="absolute left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg hidden max-h-48 overflow-y-auto z-10"></div>
+                    <div id="userSuggestions" class="absolute left-0 right-0 mt-1 bg-[#161616] border border-white/10 rounded-none shadow-lg hidden max-h-48 overflow-y-auto z-10"></div>
                   </div>
-                  <p class="text-xs text-gray-400 mt-1">
+                  <p class="text-xs text-gray-500 mt-1">
                     <i data-lucide="info" class="w-3 h-3 inline mr-1"></i>
                     Leave empty for unrestricted use (any user)
                   </p>
                 </div>
-                <button onclick="generateVipCode()" class="w-full py-2.5 bg-black text-white rounded-xl font-medium hover:bg-gray-800 transition">
+                <button onclick="generateVipCode()" class="w-full py-2.5 bg-white text-black rounded-none font-bold hover:bg-gray-200 transition">
                   <i data-lucide="crown" class="w-4 h-4 inline mr-2"></i> Generate Code
                 </button>
-                <div id="generatedCode" class="hidden mt-3 p-3 bg-gray-100 rounded-lg text-center">
-                  <p class="text-sm text-gray-600">Generated Code:</p>
-                  <code class="text-sm font-mono bg-white px-2 py-1 rounded" id="generatedCodeValue"></code>
+                <div id="generatedCode" class="hidden mt-3 p-3 bg-black border border-white/10 rounded-none text-center">
+                  <p class="text-sm text-gray-400">Generated Code:</p>
+                  <code class="text-sm font-mono bg-white/5 px-2 py-1 rounded-none text-white" id="generatedCodeValue"></code>
                   <div id="assignInfo" class="mt-1"></div>
-                  <button onclick="copyGeneratedCode()" class="mt-2 text-xs text-blue-600 hover:underline">Copy</button>
+                  <button onclick="copyGeneratedCode()" class="mt-2 text-xs text-blue-400 hover:underline">Copy</button>
                 </div>
               </div>
             </div>
 
             <div class="stat-card p-6">
-              <h3 class="text-lg font-semibold text-gray-900 mb-4">📋 Existing VIP Codes</h3>
+              <h3 class="text-lg font-semibold text-white mb-4">📋 Existing VIP Codes</h3>
               <div class="admin-table overflow-x-auto">
                 <table class="w-full text-sm">
                   <thead>
-                    <tr class="border-b">
+                    <tr>
                       <th class="text-left py-2">Code</th>
                       <th class="text-left">Plan</th>
                       <th class="text-left">Uses</th>
@@ -909,19 +983,19 @@
         <div id="licenses-tab" class="tab-content animate-content" style="display: none;">
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
             <div>
-              <h2 class="text-xl font-semibold text-gray-900">🎟️ License Management</h2>
-              <p class="text-sm text-gray-500 mt-1">Generate and manage AppSumo / Trial licenses</p>
+              <h2 class="text-xl font-semibold text-white">🎟️ License Management</h2>
+              <p class="text-sm text-gray-400 mt-1">Generate and manage AppSumo / Trial licenses</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="generateLicenses()" class="px-4 py-2 bg-black text-white rounded-xl hover:bg-gray-800 transition flex items-center gap-2">
+              <button onclick="generateLicenses()" class="btn-primary">
                 <i data-lucide="file-plus" class="w-4 h-4"></i>
                 <span>Create File Licences</span>
               </button>
-              <button onclick="downloadLicenses()" class="px-4 py-2 bg-black text-white rounded-xl hover:bg-gray-800 transition flex items-center gap-2">
+              <button onclick="downloadLicenses()" class="btn-primary">
                 <i data-lucide="download" class="w-4 h-4"></i>
                 <span>Download File</span>
               </button>
-              <button onclick="refreshLicenses()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition flex items-center gap-1">
+              <button onclick="refreshLicenses()" class="btn-outline">
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                 <span>Refresh</span>
               </button>
@@ -931,29 +1005,29 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Total Licences</p>
-              <p class="text-xl font-bold" id="licTotal">0</p>
+              <p class="text-xl font-bold text-white" id="licTotal">0</p>
             </div>
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Used</p>
-              <p class="text-xl font-bold text-blue-600" id="licUsed">0</p>
+              <p class="text-xl font-bold text-blue-400" id="licUsed">0</p>
             </div>
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Unused</p>
-              <p class="text-xl font-bold text-green-600" id="licUnused">0</p>
+              <p class="text-xl font-bold text-green-400" id="licUnused">0</p>
             </div>
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Usage Rate</p>
-              <p class="text-xl font-bold text-amber-600" id="licUsageRate">0%</p>
+              <p class="text-xl font-bold text-amber-400" id="licUsageRate">0%</p>
             </div>
           </div>
 
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
             <div class="flex gap-2">
-              <button onclick="filterLicenses('all')" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="licFilterAll">All</button>
-              <button onclick="filterLicenses('unused')" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="licFilterUnused">Unused</button>
-              <button onclick="filterLicenses('used')" class="px-3 py-1.5 text-xs rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="licFilterUsed">Used</button>
+              <button onclick="filterLicenses('all')" class="px-3 py-1.5 text-xs rounded-none border border-white/10 hover:bg-white/5 transition text-white" id="licFilterAll">All</button>
+              <button onclick="filterLicenses('unused')" class="px-3 py-1.5 text-xs rounded-none border border-white/10 hover:bg-white/5 transition text-white" id="licFilterUnused">Unused</button>
+              <button onclick="filterLicenses('used')" class="px-3 py-1.5 text-xs rounded-none border border-white/10 hover:bg-white/5 transition text-white" id="licFilterUsed">Used</button>
             </div>
-            <span class="text-xs text-gray-400" id="licFilterLabel">Showing all licences</span>
+            <span class="text-xs text-gray-500" id="licFilterLabel">Showing all licences</span>
           </div>
 
           <div class="admin-table">
@@ -989,9 +1063,9 @@
         ============================================================ -->
         <div id="profiles-tab" class="tab-content animate-content" style="display: none;">
           <div class="flex items-center justify-between mb-6">
-            <h2 class="text-xl font-semibold text-gray-900">👤 Profile Management</h2>
+            <h2 class="text-xl font-semibold text-white">👤 Profile Management</h2>
             <div class="flex gap-2">
-              <button onclick="refreshProfileStats()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition">
+              <button onclick="refreshProfileStats()" class="btn-outline text-sm">
                 <i data-lucide="refresh-cw" class="w-4 h-4 inline mr-1"></i> Refresh
               </button>
             </div>
@@ -1000,27 +1074,27 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Total Users</p>
-              <p class="text-xl font-bold" id="profTotalUsers">0</p>
+              <p class="text-xl font-bold text-white" id="profTotalUsers">0</p>
             </div>
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">With Profile</p>
-              <p class="text-xl font-bold text-green-600" id="profWithProfile">0</p>
+              <p class="text-xl font-bold text-green-400" id="profWithProfile">0</p>
             </div>
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Without Profile</p>
-              <p class="text-xl font-bold text-red-600" id="profWithoutProfile">0</p>
+              <p class="text-xl font-bold text-red-400" id="profWithoutProfile">0</p>
             </div>
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Completion Rate</p>
-              <p class="text-xl font-bold text-blue-600" id="profCompletionRate">0%</p>
+              <p class="text-xl font-bold text-blue-400" id="profCompletionRate">0%</p>
             </div>
           </div>
 
           <div class="stat-card p-6 mb-6">
             <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <h3 class="text-lg font-semibold text-gray-900">🔄 Initialize Profiles</h3>
-                <p class="text-sm text-gray-500 mt-1">
+                <h3 class="text-lg font-semibold text-white">🔄 Initialize Profiles</h3>
+                <p class="text-sm text-gray-400 mt-1">
                   Create profiles for all users who don't have one yet. 
                   This will also make all profiles public.
                 </p>
@@ -1032,17 +1106,17 @@
             </div>
             
             <div id="init-profiles-result" class="mt-4 hidden">
-              <div id="init-profiles-success" class="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm hidden"></div>
-              <div id="init-profiles-error" class="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm hidden"></div>
+              <div id="init-profiles-success" class="p-3 bg-green-500/10 border border-green-500/30 rounded-none text-green-300 text-sm hidden"></div>
+              <div id="init-profiles-error" class="p-3 bg-red-500/10 border border-red-500/30 rounded-none text-red-300 text-sm hidden"></div>
             </div>
           </div>
 
           <div class="stat-card p-6">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4">📋 Users Without Profile</h3>
+            <h3 class="text-lg font-semibold text-white mb-4">📋 Users Without Profile</h3>
             <div class="admin-table overflow-x-auto">
               <table class="w-full text-sm">
                 <thead>
-                  <tr class="border-b">
+                  <tr>
                     <th class="text-left py-2">User</th>
                     <th class="text-left">Email</th>
                     <th class="text-left">Platform</th>
@@ -1063,15 +1137,15 @@
         <div id="jobs-tab" class="tab-content animate-content" style="display: none;">
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
             <div>
-              <h2 class="text-xl font-semibold text-gray-900">💼 Job Management</h2>
-              <p class="text-sm text-gray-500 mt-1">Review and validate job offers submitted by users</p>
+              <h2 class="text-xl font-semibold text-white">💼 Job Management</h2>
+              <p class="text-sm text-gray-400 mt-1">Review and validate job offers submitted by users</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="createAutoJob()" class="px-4 py-2 bg-black text-white rounded-xl hover:bg-gray-800 transition flex items-center gap-2">
+              <button onclick="createAutoJob()" class="btn-primary">
                 <i data-lucide="plus" class="w-4 h-4"></i>
                 <span>Create Auto Job</span>
               </button>
-              <button onclick="loadAdminJobs(currentJobsFilter)" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition flex items-center gap-1">
+              <button onclick="loadAdminJobs(currentJobsFilter)" class="btn-outline">
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                 <span>Refresh</span>
               </button>
@@ -1081,28 +1155,28 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Total</p>
-              <p class="text-xl font-bold" id="jobTotal">0</p>
+              <p class="text-xl font-bold text-white" id="jobTotal">0</p>
             </div>
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Pending</p>
-              <p class="text-xl font-bold text-amber-600" id="jobPending">0</p>
+              <p class="text-xl font-bold text-amber-400" id="jobPending">0</p>
             </div>
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Validated</p>
-              <p class="text-xl font-bold text-green-600" id="jobValidated">0</p>
+              <p class="text-xl font-bold text-green-400" id="jobValidated">0</p>
             </div>
             <div class="stat-card p-3 text-center">
               <p class="text-xs text-gray-500">Rejected</p>
-              <p class="text-xl font-bold text-red-600" id="jobRejected">0</p>
+              <p class="text-xl font-bold text-red-400" id="jobRejected">0</p>
             </div>
           </div>
 
           <div class="flex flex-wrap gap-2 mb-4">
-            <button onclick="filterJobs('pending')" class="px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="jobFilterPending">Pending</button>
-            <button onclick="filterJobs('validated')" class="px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="jobFilterValidated">Validated</button>
-            <button onclick="filterJobs('rejected')" class="px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="jobFilterRejected">Rejected</button>
-            <button onclick="filterJobs('all')" class="px-4 py-2 text-sm rounded-lg border border-gray-300 hover:bg-gray-100 transition" id="jobFilterAll">All</button>
-            <span class="text-xs text-gray-400 ml-auto self-center" id="jobFilterLabel">Showing pending jobs</span>
+            <button onclick="filterJobs('pending')" class="px-4 py-2 text-sm rounded-none border border-white/10 hover:bg-white/5 transition text-white" id="jobFilterPending">Pending</button>
+            <button onclick="filterJobs('validated')" class="px-4 py-2 text-sm rounded-none border border-white/10 hover:bg-white/5 transition text-white" id="jobFilterValidated">Validated</button>
+            <button onclick="filterJobs('rejected')" class="px-4 py-2 text-sm rounded-none border border-white/10 hover:bg-white/5 transition text-white" id="jobFilterRejected">Rejected</button>
+            <button onclick="filterJobs('all')" class="px-4 py-2 text-sm rounded-none border border-white/10 hover:bg-white/5 transition text-white" id="jobFilterAll">All</button>
+            <span class="text-xs text-gray-500 ml-auto self-center" id="jobFilterLabel">Showing pending jobs</span>
           </div>
 
           <div class="admin-table">
@@ -1140,20 +1214,20 @@
         ============================================================ -->
         <div id="analytics-tab" class="tab-content animate-content" style="display: none;">
           <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
-            <div class="stat-card p-3 md:p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">Total Users</p><h3 class="text-xl md:text-2xl font-bold" id="statTotalUsers">0</h3></div><i data-lucide="users" class="w-6 h-6 md:w-8 md:h-8 text-gray-400"></i></div></div>
-            <div class="stat-card p-3 md:p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">Active Users</p><h3 class="text-xl md:text-2xl font-bold" id="statActiveUsers">0</h3></div><i data-lucide="user-check" class="w-6 h-6 md:w-8 md:h-8 text-green-500"></i></div></div>
-            <div class="stat-card p-3 md:p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">VIP Subscribers</p><h3 class="text-xl md:text-2xl font-bold" id="statVipUsers">0</h3></div><i data-lucide="crown" class="w-6 h-6 md:w-8 md:h-8 text-amber-500"></i></div></div>
-            <div class="stat-card p-3 md:p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">Total Credits</p><h3 class="text-xl md:text-2xl font-bold" id="statTotalCredits">0</h3></div><i data-lucide="coins" class="w-6 h-6 md:w-8 md:h-8 text-amber-500"></i></div></div>
+            <div class="stat-card p-3 md:p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">Total Users</p><h3 class="text-xl md:text-2xl font-bold text-white" id="statTotalUsers">0</h3></div><i data-lucide="users" class="w-6 h-6 md:w-8 md:h-8 text-gray-500"></i></div></div>
+            <div class="stat-card p-3 md:p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">Active Users</p><h3 class="text-xl md:text-2xl font-bold text-white" id="statActiveUsers">0</h3></div><i data-lucide="user-check" class="w-6 h-6 md:w-8 md:h-8 text-green-400"></i></div></div>
+            <div class="stat-card p-3 md:p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">VIP Subscribers</p><h3 class="text-xl md:text-2xl font-bold text-white" id="statVipUsers">0</h3></div><i data-lucide="crown" class="w-6 h-6 md:w-8 md:h-8 text-amber-400"></i></div></div>
+            <div class="stat-card p-3 md:p-4"><div class="flex items-center justify-between"><div><p class="text-xs text-gray-500">Total Credits</p><h3 class="text-xl md:text-2xl font-bold text-white" id="statTotalCredits">0</h3></div><i data-lucide="coins" class="w-6 h-6 md:w-8 md:h-8 text-amber-400"></i></div></div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-3">Users by Platform</h4><canvas id="platformChart" height="200"></canvas></div>
-            <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-3">Subscription Distribution</h4><canvas id="subscriptionChart" height="200"></canvas></div>
+            <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-3 text-white">Users by Platform</h4><canvas id="platformChart" height="200"></canvas></div>
+            <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-3 text-white">Subscription Distribution</h4><canvas id="subscriptionChart" height="200"></canvas></div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-2">Forge Tasks</h4><div class="flex flex-wrap justify-between gap-2"><span>Total: <strong id="forgeTotal">0</strong></span><span>Completed: <strong id="forgeCompleted">0</strong></span><span>Failed: <strong id="forgeFailed">0</strong></span></div><div class="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden"><div id="forgeProgressBar" class="h-full bg-black rounded-full" style="width: 0%"></div></div></div>
-            <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-2">Chat Messages</h4><div class="flex justify-between"><span>Total Messages: <strong id="chatTotal">0</strong></span></div></div>
+            <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-2 text-white">Forge Tasks</h4><div class="flex flex-wrap justify-between gap-2 text-gray-300"><span>Total: <strong class="text-white" id="forgeTotal">0</strong></span><span>Completed: <strong class="text-white" id="forgeCompleted">0</strong></span><span>Failed: <strong class="text-white" id="forgeFailed">0</strong></span></div><div class="mt-2 h-2 bg-white/10 rounded-none overflow-hidden"><div id="forgeProgressBar" class="h-full bg-white rounded-none" style="width: 0%"></div></div></div>
+            <div class="stat-card p-4"><h4 class="text-sm font-semibold mb-2 text-white">Chat Messages</h4><div class="flex justify-between text-gray-300"><span>Total Messages: <strong class="text-white" id="chatTotal">0</strong></span></div></div>
           </div>
         </div>
 
@@ -1163,25 +1237,25 @@
         <div id="admins-tab" class="tab-content animate-content" style="display: none;">
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="stat-card p-6">
-              <h3 class="text-lg font-semibold text-gray-900 mb-4">➕ Add Administrator</h3>
-              <p class="text-sm text-gray-500 mb-4">Enter the email of the user you want to promote to administrator.</p>
+              <h3 class="text-lg font-semibold text-white mb-4">➕ Add Administrator</h3>
+              <p class="text-sm text-gray-400 mb-4">Enter the email of the user you want to promote to administrator.</p>
               <div class="space-y-4">
                 <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">User Email</label>
+                  <label class="block text-sm font-medium text-gray-300 mb-1">User Email</label>
                   <input type="email" id="adminEmailInput" placeholder="user@example.com" class="form-input">
                 </div>
-                <button onclick="addAdmin()" class="w-full py-2.5 bg-black text-white rounded-xl font-medium hover:bg-gray-800 transition">
+                <button onclick="addAdmin()" class="w-full py-2.5 bg-white text-black rounded-none font-bold hover:bg-gray-200 transition">
                   <i data-lucide="user-plus" class="w-4 h-4 inline mr-2"></i> Add as Administrator
                 </button>
               </div>
             </div>
 
             <div class="stat-card p-6">
-              <h3 class="text-lg font-semibold text-gray-900 mb-4">👑 Administrator List</h3>
+              <h3 class="text-lg font-semibold text-white mb-4">👑 Administrator List</h3>
               <div class="admin-table overflow-x-auto">
                 <table class="w-full text-sm">
                   <thead>
-                    <tr class="border-b">
+                    <tr>
                       <th class="text-left py-2">User</th>
                       <th class="text-left py-2">Email</th>
                       <th class="text-left py-2">Role</th>
@@ -1198,32 +1272,130 @@
         </div>
 
         <!-- ============================================================
-             TAB: API KEYS
+             🆕 TAB: API KEYS MANAGEMENT (nouveau)
         ============================================================ -->
         <div id="apikeys-tab" class="tab-content animate-content" style="display: none;">
+          
+          <!-- Header -->
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
-            <h2 class="text-xl font-semibold text-gray-900">🔑 API Keys Management</h2>
-            <div class="flex gap-2">
-              <button onclick="refreshApiProviders()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition">
-                <i data-lucide="refresh-cw" class="w-4 h-4 inline mr-1"></i> Refresh
-              </button>
-              <button onclick="showAddProviderModal()" class="px-3 py-2 bg-black text-white rounded-xl text-sm hover:bg-gray-800 transition">
-                <i data-lucide="plus" class="w-4 h-4 inline mr-1"></i> Add Provider
-              </button>
+            <div>
+              <h2 class="text-xl font-semibold text-white flex items-center gap-2">
+                <i data-lucide="key" class="w-5 h-5 text-blue-400"></i>
+                API Keys Management
+              </h2>
+              <p class="text-sm text-gray-400 mt-1">Monitor, revoke and delete API keys across all users</p>
+            </div>
+            <button onclick="loadAdminApiKeys(1); loadAdminApiKeysStats();" class="btn-outline">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-4 mb-6">
+            <div class="stat-card p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-gray-500">Total Keys</p>
+                  <h3 class="text-2xl font-bold text-white" id="apikTotal">0</h3>
+                </div>
+                <i data-lucide="key" class="w-7 h-7 text-gray-500"></i>
+              </div>
+            </div>
+            <div class="stat-card p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-gray-500">Active</p>
+                  <h3 class="text-2xl font-bold text-green-400" id="apikActive">0</h3>
+                </div>
+                <i data-lucide="check-circle" class="w-7 h-7 text-green-400"></i>
+              </div>
+            </div>
+            <div class="stat-card p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-gray-500">Revoked</p>
+                  <h3 class="text-2xl font-bold text-red-400" id="apikRevoked">0</h3>
+                </div>
+                <i data-lucide="x-circle" class="w-7 h-7 text-red-400"></i>
+              </div>
+            </div>
+            <div class="stat-card p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-gray-500">Users with Keys</p>
+                  <h3 class="text-2xl font-bold text-blue-400" id="apikUsers">0</h3>
+                </div>
+                <i data-lucide="users" class="w-7 h-7 text-blue-400"></i>
+              </div>
             </div>
           </div>
 
-          <div id="apiProvidersList" class="space-y-4">
-            <div class="text-center py-8 text-gray-500">Loading API providers...</div>
+          <!-- Filters -->
+          <div class="flex flex-col sm:flex-row gap-2 mb-4">
+            <input type="text" id="apikSearch" placeholder="Search by key name, email or user..." class="form-input flex-1 text-sm">
+            <select id="apikStatusFilter" class="form-input text-sm sm:w-40">
+              <option value="all">All status</option>
+              <option value="active">Active only</option>
+              <option value="revoked">Revoked only</option>
+            </select>
+            <button onclick="loadAdminApiKeys(1)" class="px-4 py-2 bg-white text-black rounded-none text-sm font-bold hover:bg-gray-200 transition">
+              <i data-lucide="search" class="w-4 h-4 inline mr-1"></i> Search
+            </button>
           </div>
 
-          <div class="mt-6 stat-card p-4">
-            <h3 class="text-md font-semibold text-gray-900 mb-3">📊 API Usage Statistics (Last 7 days)</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div><p class="text-xs text-gray-500">Total Calls</p><p class="text-xl font-bold" id="apiTotalCalls">0</p></div>
-              <div><p class="text-xs text-gray-500">Successful</p><p class="text-xl font-bold text-green-600" id="apiSuccessfulCalls">0</p></div>
-              <div><p class="text-xs text-gray-500">Success Rate</p><p class="text-xl font-bold" id="apiSuccessRate">0%</p></div>
-              <div><p class="text-xs text-gray-500">Active Providers</p><p class="text-xl font-bold" id="apiActiveProviders">0</p></div>
+          <!-- Table -->
+          <div class="admin-table">
+            <table class="w-full">
+              <thead>
+                <tr>
+                  <th class="w-16">ID</th>
+                  <th>Name</th>
+                  <th>User</th>
+                  <th>Scopes</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Last Used</th>
+                  <th class="w-32">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminApiKeysTableBody">
+                <tr><td colspan="8" class="text-center py-8 text-gray-500">
+                  <i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2 text-blue-500"></i>
+                  <p>Loading API keys...</p>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
+            <span class="text-sm text-gray-500" id="apikPaginationInfo">Showing 0-0 of 0</span>
+            <div class="flex gap-2">
+              <button onclick="prevAdminApiKeysPage()" class="pagination-btn" id="apikPrevBtn">Previous</button>
+              <button onclick="nextAdminApiKeysPage()" class="pagination-btn" id="apikNextBtn">Next</button>
+            </div>
+          </div>
+
+          <!-- Sidebar: Top users + Recent keys -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
+            <div class="stat-card p-5">
+              <h3 class="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+                Top 5 Users by Key Count
+              </h3>
+              <div id="apikTopUsers" class="space-y-2">
+                <p class="text-xs text-gray-500">Loading...</p>
+              </div>
+            </div>
+            <div class="stat-card p-5">
+              <h3 class="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                <i data-lucide="clock" class="w-4 h-4 text-blue-400"></i>
+                Recently Created Keys
+              </h3>
+              <div id="apikRecentKeys" class="space-y-2">
+                <p class="text-xs text-gray-500">Loading...</p>
+              </div>
             </div>
           </div>
         </div>
@@ -1233,16 +1405,16 @@
         ============================================================ -->
         <div id="messages-tab" class="tab-content animate-content" style="display: none;">
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Total</p><p class="text-xl font-bold" id="msgTotal">0</p></div>
-            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Unread</p><p class="text-xl font-bold text-red-600" id="msgUnread">0</p></div>
-            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Read</p><p class="text-xl font-bold text-blue-600" id="msgRead">0</p></div>
-            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Replied</p><p class="text-xl font-bold text-green-600" id="msgReplied">0</p></div>
-            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Archived</p><p class="text-xl font-bold text-gray-600" id="msgArchived">0</p></div>
-            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Last 7d</p><p class="text-xl font-bold text-purple-600" id="msgRecent">0</p></div>
+            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Total</p><p class="text-xl font-bold text-white" id="msgTotal">0</p></div>
+            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Unread</p><p class="text-xl font-bold text-red-400" id="msgUnread">0</p></div>
+            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Read</p><p class="text-xl font-bold text-blue-400" id="msgRead">0</p></div>
+            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Replied</p><p class="text-xl font-bold text-green-400" id="msgReplied">0</p></div>
+            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Archived</p><p class="text-xl font-bold text-gray-400" id="msgArchived">0</p></div>
+            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Last 7d</p><p class="text-xl font-bold text-purple-400" id="msgRecent">0</p></div>
           </div>
 
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
-            <h2 class="text-xl font-semibold text-gray-900">📬 User Messages</h2>
+            <h2 class="text-xl font-semibold text-white">📬 User Messages</h2>
             <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
               <input type="text" id="searchMessages" placeholder="Search by name, email or subject..." class="form-input w-full sm:w-64 text-sm">
               <select id="statusFilter" class="form-input text-sm w-full sm:w-32">
@@ -1253,10 +1425,10 @@
                 <option value="archived">Archived</option>
                 <option value="spam">Spam</option>
               </select>
-              <button onclick="exportMessages()" class="px-3 py-2 bg-black text-white rounded-xl text-sm hover:bg-gray-800 transition">
+              <button onclick="exportMessages()" class="btn-primary text-sm">
                 <i data-lucide="download" class="w-4 h-4 inline mr-1"></i> Export CSV
               </button>
-              <button onclick="loadMessages()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200">
+              <button onclick="loadMessages()" class="btn-outline text-sm">
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
               </button>
             </div>
@@ -1290,9 +1462,9 @@
           </div>
 
           <div class="mt-4 flex gap-2 justify-end">
-            <button onclick="bulkMarkAsRead()" class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg text-xs hover:bg-gray-200 transition">Mark as Read</button>
-            <button onclick="bulkArchive()" class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg text-xs hover:bg-gray-200 transition">Archive</button>
-            <button onclick="bulkDelete()" class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg text-xs hover:bg-gray-200 transition">Delete Selected</button>
+            <button onclick="bulkMarkAsRead()" class="btn-outline text-xs">Mark as Read</button>
+            <button onclick="bulkArchive()" class="btn-outline text-xs">Archive</button>
+            <button onclick="bulkDelete()" class="btn-outline text-xs">Delete Selected</button>
           </div>
         </div>
 
@@ -1301,22 +1473,22 @@
         ============================================================ -->
         <div id="security-tab" class="tab-content animate-content" style="display: none;">
           <div class="flex items-center justify-between mb-6">
-            <h2 class="text-xl font-semibold text-gray-900">🛡️ Security Alerts</h2>
+            <h2 class="text-xl font-semibold text-white">🛡️ Security Alerts</h2>
             <div class="flex gap-2">
-              <button onclick="refreshSecurityAlerts()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition">
+              <button onclick="refreshSecurityAlerts()" class="btn-outline text-sm">
                 <i data-lucide="refresh-cw" class="w-4 h-4 inline mr-1"></i> Refresh
               </button>
-              <button onclick="markAllSecurityResolved()" class="px-3 py-2 bg-black text-white rounded-xl text-sm hover:bg-gray-800 transition">
+              <button onclick="markAllSecurityResolved()" class="btn-primary text-sm">
                 <i data-lucide="check-check" class="w-4 h-4 inline mr-1"></i> Mark All Resolved
               </button>
             </div>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Total Alerts</p><p class="text-xl font-bold" id="secTotal">0</p></div>
-            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Critical</p><p class="text-xl font-bold text-red-600" id="secCritical">0</p></div>
-            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Unresolved</p><p class="text-xl font-bold text-amber-600" id="secUnresolved">0</p></div>
-            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Resolved</p><p class="text-xl font-bold text-green-600" id="secResolved">0</p></div>
+            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Total Alerts</p><p class="text-xl font-bold text-white" id="secTotal">0</p></div>
+            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Critical</p><p class="text-xl font-bold text-red-400" id="secCritical">0</p></div>
+            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Unresolved</p><p class="text-xl font-bold text-amber-400" id="secUnresolved">0</p></div>
+            <div class="stat-card p-3 text-center"><p class="text-xs text-gray-500">Resolved</p><p class="text-xl font-bold text-green-400" id="secResolved">0</p></div>
           </div>
 
           <div class="admin-table">
@@ -1352,15 +1524,15 @@
         ============================================================ -->
         <div id="notifications-tab" class="tab-content animate-content" style="display: none;">
           <div class="flex items-center justify-between mb-6">
-            <h2 class="text-xl font-semibold text-gray-900">🔔 Notifications</h2>
+            <h2 class="text-xl font-semibold text-white">🔔 Notifications</h2>
             <div class="flex gap-2">
-              <button onclick="refreshNotificationsTab()" class="px-3 py-2 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition">
+              <button onclick="refreshNotificationsTab()" class="btn-outline text-sm">
                 <i data-lucide="refresh-cw" class="w-4 h-4 inline mr-1"></i> Refresh
               </button>
-              <button onclick="markAllNotifRead()" class="px-3 py-2 bg-black text-white rounded-xl text-sm hover:bg-gray-800 transition">
+              <button onclick="markAllNotifRead()" class="btn-primary text-sm">
                 <i data-lucide="check-double" class="w-4 h-4 inline mr-1"></i> Mark All Read
               </button>
-              <button onclick="deleteAllNotif()" class="px-3 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200 transition">
+              <button onclick="deleteAllNotif()" class="btn-outline text-sm">
                 <i data-lucide="trash-2" class="w-4 h-4 inline mr-1"></i> Delete All
               </button>
             </div>
@@ -1368,7 +1540,7 @@
 
           <div id="admin-notif-container" class="admin-table">
             <div class="p-8 text-center text-gray-500">
-              <i data-lucide="bell" class="w-12 h-12 mx-auto mb-4 text-gray-300"></i>
+              <i data-lucide="bell" class="w-12 h-12 mx-auto mb-4 text-gray-600"></i>
               <p>Loading notifications...</p>
             </div>
           </div>
@@ -1387,12 +1559,12 @@
         ============================================================ -->
         <div id="settings-tab" class="tab-content animate-content" style="display: none;">
           <div class="stat-card p-6 max-w-2xl">
-            <h3 class="text-lg font-semibold text-gray-900 mb-4">⚙️ Global Settings</h3>
+            <h3 class="text-lg font-semibold text-white mb-4">⚙️ Global Settings</h3>
             <div class="space-y-4">
-              <div><label class="block text-sm font-medium text-gray-700 mb-1">Default Credits for New Users</label><input type="number" id="defaultCredits" value="10" class="form-input w-32"></div>
-              <div><label class="flex items-center"><input type="checkbox" id="maintenanceMode" class="mr-2"> <span class="text-sm text-gray-700">Maintenance Mode (site inaccessible)</span></label></div>
-              <div><label class="flex items-center"><input type="checkbox" id="allowRegistrations" class="mr-2" checked> <span class="text-sm text-gray-700">Allow New Registrations</span></label></div>
-              <button onclick="saveSettings()" class="px-4 py-2.5 bg-black text-white rounded-xl hover:bg-gray-800 transition">Save Settings</button>
+              <div><label class="block text-sm font-medium text-gray-300 mb-1">Default Credits for New Users</label><input type="number" id="defaultCredits" value="10" class="form-input w-32"></div>
+              <div><label class="flex items-center text-gray-300"><input type="checkbox" id="maintenanceMode" class="mr-2"> <span class="text-sm">Maintenance Mode (site inaccessible)</span></label></div>
+              <div><label class="flex items-center text-gray-300"><input type="checkbox" id="allowRegistrations" class="mr-2" checked> <span class="text-sm">Allow New Registrations</span></label></div>
+              <button onclick="saveSettings()" class="btn-primary">Save Settings</button>
             </div>
           </div>
         </div>
@@ -1408,19 +1580,19 @@
   <div id="messageDetailModal" class="modal-overlay">
     <div class="modal-container">
       <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold text-gray-900">Message Details</h3>
-        <button onclick="closeMessageModal()" class="text-gray-400 hover:text-gray-600">✕</button>
+        <h3 class="text-lg font-semibold text-white">Message Details</h3>
+        <button onclick="closeMessageModal()" class="text-gray-400 hover:text-white">✕</button>
       </div>
       <div id="messageDetailContent">
         <div class="space-y-3">
-          <div><label class="font-semibold text-gray-700">From:</label> <span id="detailName" class="text-gray-600"></span></div>
-          <div><label class="font-semibold text-gray-700">Email:</label> <span id="detailEmail" class="text-gray-600"></span></div>
-          <div><label class="font-semibold text-gray-700">Subject:</label> <span id="detailSubject" class="text-gray-600"></span></div>
-          <div><label class="font-semibold text-gray-700">Date:</label> <span id="detailDate" class="text-gray-600"></span></div>
-          <div><label class="font-semibold text-gray-700">Status:</label> <span id="detailStatus" class="text-gray-600"></span></div>
-          <div><label class="font-semibold text-gray-700">IP Address:</label> <span id="detailIp" class="text-gray-600 text-sm font-mono"></span></div>
-          <div><label class="font-semibold text-gray-700">Message:</label></div>
-          <div id="detailMessage" class="message-detail text-gray-700 text-sm"></div>
+          <div><label class="font-semibold text-gray-300">From:</label> <span id="detailName" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Email:</label> <span id="detailEmail" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Subject:</label> <span id="detailSubject" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Date:</label> <span id="detailDate" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Status:</label> <span id="detailStatus" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">IP Address:</label> <span id="detailIp" class="text-gray-400 text-sm font-mono"></span></div>
+          <div><label class="font-semibold text-gray-300">Message:</label></div>
+          <div id="detailMessage" class="message-detail"></div>
           <div class="flex gap-2 mt-4 flex-wrap">
             <select id="modalStatusSelect" class="form-input text-sm w-auto">
               <option value="unread">Unread</option>
@@ -1429,9 +1601,9 @@
               <option value="archived">Archived</option>
               <option value="spam">Spam</option>
             </select>
-            <button onclick="updateMessageStatus()" class="px-3 py-1.5 bg-black text-white rounded-lg text-sm">Update Status</button>
-            <button onclick="replyToMessage()" class="px-3 py-1.5 bg-black text-white rounded-lg text-sm">Reply by Email</button>
-            <button onclick="deleteCurrentMessage()" class="px-3 py-1.5 bg-black text-white rounded-lg text-sm">Delete</button>
+            <button onclick="updateMessageStatus()" class="btn-primary text-sm">Update Status</button>
+            <button onclick="replyToMessage()" class="btn-primary text-sm">Reply by Email</button>
+            <button onclick="deleteCurrentMessage()" class="btn-danger text-sm">Delete</button>
           </div>
         </div>
       </div>
@@ -1444,18 +1616,42 @@
   <div id="securityDetailModal" class="modal-overlay">
     <div class="modal-container">
       <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold text-gray-900">Security Alert Details</h3>
-        <button onclick="closeSecurityModal()" class="text-gray-400 hover:text-gray-600">✕</button>
+        <h3 class="text-lg font-semibold text-white">Security Alert Details</h3>
+        <button onclick="closeSecurityModal()" class="text-gray-400 hover:text-white">✕</button>
       </div>
       <div id="securityDetailContent">
         <div class="space-y-3">
-          <div><label class="font-semibold text-gray-700">Severity:</label> <span id="secDetailSeverity" class="text-gray-600"></span></div>
-          <div><label class="font-semibold text-gray-700">Code:</label> <span id="secDetailCode" class="text-gray-600 font-mono"></span></div>
-          <div><label class="font-semibold text-gray-700">Attempted By:</label> <span id="secDetailEmail" class="text-gray-600"></span></div>
-          <div><label class="font-semibold text-gray-700">IP Address:</label> <span id="secDetailIp" class="text-gray-600 font-mono"></span></div>
-          <div><label class="font-semibold text-gray-700">Date:</label> <span id="secDetailDate" class="text-gray-600"></span></div>
-          <div><label class="font-semibold text-gray-700">Status:</label> <span id="secDetailStatus" class="text-gray-600"></span></div>
-          <div><label class="font-semibold text-gray-700">Owner:</label> <span id="secDetailOwner" class="text-gray-600"></span></div>
+          <div><label class="font-semibold text-gray-300">Severity:</label> <span id="secDetailSeverity" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Code:</label> <span id="secDetailCode" class="text-gray-400 font-mono"></span></div>
+          <div><label class="font-semibold text-gray-300">Attempted By:</label> <span id="secDetailEmail" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">IP Address:</label> <span id="secDetailIp" class="text-gray-400 font-mono"></span></div>
+          <div><label class="font-semibold text-gray-300">Date:</label> <span id="secDetailDate" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Status:</label> <span id="secDetailStatus" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Owner:</label> <span id="secDetailOwner" class="text-gray-400"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       API KEY DETAIL MODAL (nouveau)
+  ============================================================ -->
+  <div id="apiKeyDetailModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-semibold text-white">API Key Details</h3>
+        <button onclick="closeApiKeyDetailModal()" class="text-gray-400 hover:text-white">✕</button>
+      </div>
+      <div id="apiKeyDetailContent">
+        <div class="space-y-3 text-sm">
+          <div><label class="font-semibold text-gray-300">ID:</label> <span id="akDetailId" class="text-gray-400 font-mono"></span></div>
+          <div><label class="font-semibold text-gray-300">Name:</label> <span id="akDetailName" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Owner:</label> <span id="akDetailOwner" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Scopes:</label> <span id="akDetailScopes" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Status:</label> <span id="akDetailStatus" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Hash (prefix):</label> <span id="akDetailHash" class="text-gray-400 font-mono"></span></div>
+          <div><label class="font-semibold text-gray-300">Created:</label> <span id="akDetailCreated" class="text-gray-400"></span></div>
+          <div><label class="font-semibold text-gray-300">Last used:</label> <span id="akDetailLastUsed" class="text-gray-400"></span></div>
         </div>
       </div>
     </div>
@@ -1485,7 +1681,7 @@
       </div>
 
       <div id="notif-list" class="notifications-list">
-        <div class="notif-loading">
+        <div class="notif-empty">
           <div class="loading-spinner"></div>
           <p>Chargement des notifications...</p>
         </div>
@@ -1543,6 +1739,12 @@
     let currentJobsFilter = 'pending';
     let totalJobsPages = 1;
     let jobsStats = { total: 0, pending: 0, validated: 0, rejected: 0 };
+
+    // 🆕 API Keys admin state
+    let currentAdminApiKeysPage = 1;
+    let totalAdminApiKeysPages = 1;
+    let currentAdminApiKeysFilter = 'all';
+    let currentAdminApiKeysSearch = '';
 
     let userSuggestionsTimeout = null;
     let sidebarOpen = false;
@@ -1615,7 +1817,9 @@
 
     function showToast(message, isError = false) {
       const toast = document.createElement('div');
-      toast.className = `fixed bottom-4 right-4 px-4 py-2 rounded-lg text-white z-50 ${isError ? 'bg-red-500' : 'bg-gray-900'}`;
+      toast.className = `fixed bottom-4 right-4 px-4 py-2 rounded-none text-white z-50 ${isError ? 'bg-red-600' : 'bg-gray-800'} border border-white/10 shadow-xl`;
+      toast.style.fontSize = '0.875rem';
+      toast.style.fontWeight = '500';
       toast.textContent = message;
       document.body.appendChild(toast);
       setTimeout(() => toast.remove(), 3000);
@@ -1647,7 +1851,7 @@
       if (tab === 'profiles') loadProfileStats();
       if (tab === 'jobs') loadAdminJobs(currentJobsFilter);
       if (tab === 'analytics') loadStats();
-      if (tab === 'apikeys') { loadApiProviders(); loadApiStats(); }
+      if (tab === 'apikeys') { loadAdminApiKeys(1); loadAdminApiKeysStats(); }
       if (tab === 'messages') { loadMessagesStats(); loadMessages(); }
       if (tab === 'security') { loadSecurityAlerts(); }
       if (tab === 'notifications') { loadAdminNotifications(); }
@@ -1679,12 +1883,12 @@
       if (!users || users.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-500">No users found</td></tr>'; return; }
       tbody.innerHTML = users.map(u => `
         <tr>
-          <td><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs">${u.name ? u.name.charAt(0) : 'U'}</div><span class="font-medium">${escapeHtml(u.name || u.username)}</span></div></td>
-          <td class="text-gray-600">${escapeHtml(u.email || '-')}</td>
+          <td><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-none bg-white/10 flex items-center justify-center text-xs text-white">${u.name ? u.name.charAt(0) : 'U'}</div><span class="font-medium text-white">${escapeHtml(u.name || u.username)}</span></div></td>
+          <td class="text-gray-400">${escapeHtml(u.email || '-')}</td>
           <td><span class="plan-badge plan-${u.plan_type.replace('_', '-')}">${u.plan_type === 'free_tier' ? 'Free' : u.plan_type.toUpperCase()}</span></td>
-          <td class="font-mono">${u.forge_credits}</td>
+          <td class="font-mono text-white">${u.forge_credits}</td>
           <td><span class="status-badge ${u.is_active ? 'status-active' : 'status-inactive'}">${u.is_active ? 'Active' : 'Suspended'}</span></td>
-          <td>${u.is_super_admin ? '<span class="super-admin-badge"><i data-lucide="crown" class="w-3 h-3"></i> Super Admin</span>' : (u.is_admin ? '<span class="admin-badge"><i data-lucide="shield" class="w-3 h-3"></i> Admin</span>' : '<span class="text-gray-400 text-xs">—</span>')}</td>
+          <td>${u.is_super_admin ? '<span class="super-admin-badge"><i data-lucide="crown" class="w-3 h-3"></i> Super Admin</span>' : (u.is_admin ? '<span class="admin-badge"><i data-lucide="shield" class="w-3 h-3"></i> Admin</span>' : '<span class="text-gray-600 text-xs">—</span>')}</td>
           <td><div class="flex gap-1"><button onclick="openUserModal(${u.id}, '${escapeHtml(u.name || '')}', '${escapeHtml(u.email || '')}', ${u.is_active}, ${u.is_admin}, '${u.plan_type}', ${u.forge_credits})" class="btn-icon"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="suspendUser(${u.id}, ${u.is_active})" class="btn-icon"><i data-lucide="${u.is_active ? 'pause-circle' : 'play-circle'}" class="w-4 h-4"></i></button><button onclick="restrictUser(${u.id})" class="btn-icon" title="Restrict"><i data-lucide="ban" class="w-4 h-4"></i></button><button onclick="deleteUser(${u.id})" class="btn-icon" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></td>
         </tr>
       `).join('');
@@ -1695,7 +1899,7 @@
       const modalHtml = `
         <div class="modal-overlay show" id="userModal">
           <div class="modal-container">
-            <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold">Edit User</h3><button onclick="closeUserModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
+            <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold text-white">Edit User</h3><button onclick="closeUserModal()" class="text-gray-400 hover:text-white">✕</button></div>
             <input type="text" id="editName" value="${escapeHtml(name)}" placeholder="Name" class="form-input mb-3">
             <input type="email" id="editEmail" value="${escapeHtml(email)}" placeholder="Email" class="form-input mb-3">
             <select id="editPlan" class="form-input mb-3">
@@ -1705,9 +1909,9 @@
               <option value="vip_enterprise" ${planType === 'vip_enterprise' ? 'selected' : ''}>VIP Enterprise (10000 credits)</option>
             </select>
             <input type="number" id="editCredits" value="${credits}" class="form-input mb-3" placeholder="Credits">
-            <label class="flex items-center mb-2 cursor-pointer"><input type="checkbox" id="editIsActive" ${isActive ? 'checked' : ''} class="mr-2"><span class="text-sm text-gray-700">Active Account</span></label>
-            <label class="flex items-center mb-4 cursor-pointer"><input type="checkbox" id="editIsAdmin" ${isAdmin ? 'checked' : ''} class="mr-2"><span class="text-sm text-gray-700">Admin (full access)</span></label>
-            <div class="flex gap-2"><button onclick="saveUserEdit(${id})" class="flex-1 py-2.5 bg-black text-white rounded-xl">Save</button><button onclick="closeUserModal()" class="flex-1 py-2.5 border rounded-xl">Cancel</button></div>
+            <label class="flex items-center mb-2 cursor-pointer text-gray-300"><input type="checkbox" id="editIsActive" ${isActive ? 'checked' : ''} class="mr-2"><span class="text-sm">Active Account</span></label>
+            <label class="flex items-center mb-4 cursor-pointer text-gray-300"><input type="checkbox" id="editIsAdmin" ${isAdmin ? 'checked' : ''} class="mr-2"><span class="text-sm">Admin (full access)</span></label>
+            <div class="flex gap-2"><button onclick="saveUserEdit(${id})" class="flex-1 btn-primary justify-center">Save</button><button onclick="closeUserModal()" class="flex-1 btn-outline justify-center">Cancel</button></div>
           </div>
         </div>
       `;
@@ -1758,10 +1962,10 @@
       const tbody = document.getElementById('adminsTableBody');
       if (!admins || admins.length === 0) { tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-gray-500">No administrators</td></tr>'; return; }
       tbody.innerHTML = admins.map(a => `
-        <tr class="border-b"><td class="py-2"><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs">${a.name ? a.name.charAt(0) : 'U'}</div>${escapeHtml(a.name)}</div></td>
-        <td class="py-2 text-gray-600">${escapeHtml(a.email)}</td>
+        <tr><td class="py-2"><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-none bg-white/10 flex items-center justify-center text-xs text-white">${a.name ? a.name.charAt(0) : 'U'}</div><span class="text-white">${escapeHtml(a.name)}</span></div></td>
+        <td class="py-2 text-gray-400">${escapeHtml(a.email)}</td>
         <td class="py-2">${a.is_super_admin ? '<span class="super-admin-badge"> Super Admin</span>' : '<span class="admin-badge"> Admin</span>'}</td>
-        <td class="py-2">${!a.is_super_admin ? `<button onclick="removeAdmin(${a.id})" class="btn-icon" title="Remove"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-gray-400">—</span>'}</td>
+        <td class="py-2">${!a.is_super_admin ? `<button onclick="removeAdmin(${a.id})" class="btn-icon" title="Remove"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-gray-600">—</span>'}</td>
         </tr>
       `).join('');
       setTimeout(initLucide, 50);
@@ -1785,12 +1989,12 @@
         const data = await response.json();
         if (data.success) {
           document.getElementById('vipCodesTableBody').innerHTML = data.codes.map(c => {
-            const assigned = c.assigned_email ? `<span class="text-xs text-amber-600 font-mono">${escapeHtml(c.assigned_email)}</span>` : '<span class="text-xs text-gray-400">—</span>';
-            return `<tr class="border-b">
-              <td class="py-2 font-mono text-xs">${c.code}</td>
-              <td class="py-2">${c.plan_type}</td>
-              <td class="py-2">${c.used_count}/${c.max_uses}</td>
-              <td class="py-2">${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'Never'}</td>
+            const assigned = c.assigned_email ? `<span class="text-xs text-amber-400 font-mono">${escapeHtml(c.assigned_email)}</span>` : '<span class="text-xs text-gray-600">—</span>';
+            return `<tr>
+              <td class="py-2 font-mono text-xs text-white">${c.code}</td>
+              <td class="py-2 text-gray-400">${c.plan_type}</td>
+              <td class="py-2 text-gray-400">${c.used_count}/${c.max_uses}</td>
+              <td class="py-2 text-gray-400">${c.expires_at ? new Date(c.expires_at).toLocaleDateString() : 'Never'}</td>
               <td class="py-2">${assigned}</td>
               <td class="py-2"><button onclick="deleteVipCode(${c.id})" class="btn-icon" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>
             </tr>`;
@@ -1826,12 +2030,12 @@
           
           const assignInfo = document.getElementById('assignInfo');
           if (codeData.assigned_email) {
-            assignInfo.innerHTML = `<span class="text-xs text-amber-600">
+            assignInfo.innerHTML = `<span class="text-xs text-amber-400">
               <i data-lucide="user" class="w-3 h-3 inline mr-1"></i>
               Assigned to: ${escapeHtml(codeData.assigned_email)}
             </span>`;
           } else {
-            assignInfo.innerHTML = `<span class="text-xs text-gray-400">
+            assignInfo.innerHTML = `<span class="text-xs text-gray-500">
               <i data-lucide="globe" class="w-3 h-3 inline mr-1"></i>
               No email restriction
             </span>`;
@@ -1886,13 +2090,13 @@
           
           if (data.success && data.users.length > 0) {
             suggestionsContainer.innerHTML = data.users.map(user => `
-              <div class="px-3 py-2 hover:bg-gray-100 cursor-pointer flex items-center gap-2" 
+              <div class="px-3 py-2 hover:bg-white/5 cursor-pointer flex items-center gap-2" 
                    onclick="selectUserSuggestion('${escapeHtml(user.email || user.username)}')">
-                <div class="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-xs flex-shrink-0">
+                <div class="w-6 h-6 rounded-none bg-white/10 flex items-center justify-center text-xs flex-shrink-0 text-white">
                   ${user.name ? user.name.charAt(0).toUpperCase() : 'U'}
                 </div>
                 <div>
-                  <div class="text-sm font-medium">${escapeHtml(user.name || user.username)}</div>
+                  <div class="text-sm font-medium text-white">${escapeHtml(user.name || user.username)}</div>
                   <div class="text-xs text-gray-500">${escapeHtml(user.email || user.username)}</div>
                 </div>
               </div>
@@ -1943,12 +2147,12 @@
           await loadLicensesStats();
         } else {
           document.getElementById('licensesTableBody').innerHTML = 
-            `<tr><td colspan="7" class="text-center py-8 text-red-500">Error loading licences: ${data.error || 'Unknown error'}</td></tr>`;
+            `<tr><td colspan="7" class="text-center py-8 text-red-400">Error loading licences: ${data.error || 'Unknown error'}</td></tr>`;
         }
       } catch(e) {
         console.error('Error loading licences:', e);
         document.getElementById('licensesTableBody').innerHTML = 
-          '<tr><td colspan="7" class="text-center py-8 text-red-500">Network error loading licences</td></tr>';
+          '<tr><td colspan="7" class="text-center py-8 text-red-400">Network error loading licences</td></tr>';
       }
       setTimeout(initLucide, 50);
     }
@@ -1959,7 +2163,7 @@
       if (!licenses || licenses.length === 0) {
         tbody.innerHTML = `
           <tr><td colspan="7" class="text-center py-8 text-gray-500">
-            <i data-lucide="award" class="w-8 h-8 mx-auto mb-2 text-gray-300"></i>
+            <i data-lucide="award" class="w-8 h-8 mx-auto mb-2 text-gray-600"></i>
             <p>No licences found</p>
             <p class="text-xs">Generate licences using the "Create File Licences" button</p>
           </td></tr>
@@ -1968,11 +2172,11 @@
       }
       
       tbody.innerHTML = licenses.map(l => `
-        <tr class="border-b hover:bg-gray-50">
-          <td class="font-mono text-xs">${escapeHtml(l.code)}</td>
+        <tr>
+          <td class="font-mono text-xs text-white">${escapeHtml(l.code)}</td>
           <td><span class="status-badge ${l.status === 'used' ? 'status-used' : 'status-unused'}">${l.status === 'used' ? 'Used' : 'Unused'}</span></td>
-          <td class="text-sm">${l.user_name ? escapeHtml(l.user_name) : (l.user_id ? `#${l.user_id}` : '-')}</td>
-          <td class="text-xs">${l.assigned_plan ? escapeHtml(l.assigned_plan.replace('vip_', '').toUpperCase()) : '-'}</td>
+          <td class="text-sm text-gray-400">${l.user_name ? escapeHtml(l.user_name) : (l.user_id ? `#${l.user_id}` : '-')}</td>
+          <td class="text-xs text-gray-400">${l.assigned_plan ? escapeHtml(l.assigned_plan.replace('vip_', '').toUpperCase()) : '-'}</td>
           <td class="text-xs text-gray-500">${l.created_at ? new Date(l.created_at).toLocaleDateString() : '-'}</td>
           <td class="text-xs text-gray-500">${l.used_at ? new Date(l.used_at).toLocaleDateString() : '-'}</td>
           <td>
@@ -2060,8 +2264,8 @@
       licensesCurrentPage = 1;
       
       document.querySelectorAll('[id^="licFilter"]').forEach(btn => {
-        btn.classList.remove('bg-gray-800', 'text-white');
-        btn.classList.add('border', 'border-gray-300');
+        btn.classList.remove('bg-white', 'text-black');
+        btn.classList.add('border', 'border-white/10');
       });
       
       const btnMap = {
@@ -2071,8 +2275,8 @@
       };
       const activeBtn = document.getElementById(btnMap[status]);
       if (activeBtn) {
-        activeBtn.classList.remove('border', 'border-gray-300');
-        activeBtn.classList.add('bg-gray-800', 'text-white');
+        activeBtn.classList.remove('border', 'border-white/10');
+        activeBtn.classList.add('bg-white', 'text-black');
       }
       
       document.getElementById('licFilterLabel').innerHTML = 
@@ -2179,17 +2383,17 @@
             
             if (usersWithoutProfile.length === 0) {
               tbody.innerHTML = `
-                <tr><td colspan="4" class="text-center py-4 text-green-600">
+                <tr><td colspan="4" class="text-center py-4 text-green-400">
                   <i data-lucide="check-circle" class="w-5 h-5 inline mr-2"></i>
                   All users have profiles!
                 </td></tr>
               `;
             } else {
               tbody.innerHTML = usersWithoutProfile.map(u => `
-                <tr class="border-b">
-                  <td class="py-2 font-medium">${escapeHtml(u.name || u.username)}</td>
-                  <td class="py-2 text-gray-600">${escapeHtml(u.email || '-')}</td>
-                  <td class="py-2">${u.platform || '-'}</td>
+                <tr>
+                  <td class="py-2 font-medium text-white">${escapeHtml(u.name || u.username)}</td>
+                  <td class="py-2 text-gray-400">${escapeHtml(u.email || '-')}</td>
+                  <td class="py-2 text-gray-400">${u.platform || '-'}</td>
                   <td class="py-2"><span class="status-badge status-inactive">Missing</span></td>
                 </tr>
               `).join('');
@@ -2199,7 +2403,7 @@
       } catch(e) {
         console.error('Error loading users without profile:', e);
         document.getElementById('profUsersWithoutProfileBody').innerHTML = `
-          <tr><td colspan="4" class="text-center py-4 text-red-500">Error loading users</td></tr>
+          <tr><td colspan="4" class="text-center py-4 text-red-400">Error loading users</td></tr>
         `;
       }
       setTimeout(initLucide, 50);
@@ -2235,7 +2439,7 @@
           successDiv.innerHTML = `
             <i data-lucide="check-circle" class="w-5 h-5 inline mr-2"></i>
             ${data.message}
-            <div class="mt-2 text-xs text-gray-600">
+            <div class="mt-2 text-xs text-gray-400">
               ${data.created} profiles created, ${data.already_existing} already public,
               ${data.total_users} users processed
             </div>
@@ -2281,7 +2485,7 @@
       const tbody = document.getElementById('jobsTableBody');
       tbody.innerHTML = `
         <tr><td colspan="6" class="text-center py-8 text-gray-500">
-          <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500"></i>
+          <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-400"></i>
           <p>Loading jobs...</p>
         </td></tr>
       `;
@@ -2310,8 +2514,8 @@
           document.getElementById('jobFilterLabel').innerHTML = statusLabels[status] || 'Jobs';
         } else {
           tbody.innerHTML = `
-            <tr><td colspan="6" class="text-center py-8 text-red-500">
-              <i data-lucide="alert-circle" class="w-8 h-8 mx-auto mb-2 text-red-300"></i>
+            <tr><td colspan="6" class="text-center py-8 text-red-400">
+              <i data-lucide="alert-circle" class="w-8 h-8 mx-auto mb-2"></i>
               <p>Error loading jobs: ${data.error || 'Unknown error'}</p>
             </td></tr>
           `;
@@ -2319,8 +2523,8 @@
       } catch(e) {
         console.error('Error loading jobs:', e);
         tbody.innerHTML = `
-          <tr><td colspan="6" class="text-center py-8 text-red-500">
-            <i data-lucide="alert-circle" class="w-8 h-8 mx-auto mb-2 text-red-300"></i>
+          <tr><td colspan="6" class="text-center py-8 text-red-400">
+            <i data-lucide="alert-circle" class="w-8 h-8 mx-auto mb-2"></i>
             <p>Network error loading jobs</p>
           </td></tr>
         `;
@@ -2334,19 +2538,19 @@
       if (!jobs || jobs.length === 0) {
         tbody.innerHTML = `
           <tr><td colspan="6" class="text-center py-8 text-gray-500">
-            <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 text-gray-300"></i>
+            <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-2 text-gray-600"></i>
             <p>No jobs found</p>
-            <p class="text-xs text-gray-400">${currentJobsFilter === 'pending' ? 'No pending jobs to review.' : ''}</p>
+            <p class="text-xs text-gray-600">${currentJobsFilter === 'pending' ? 'No pending jobs to review.' : ''}</p>
           </td></tr>
         `;
         return;
       }
       
       tbody.innerHTML = jobs.map(job => `
-        <tr class="border-b hover:bg-gray-50">
-          <td class="font-medium text-sm max-w-xs truncate" title="${escapeHtml(job.title)}">${escapeHtml(job.title)}</td>
-          <td class="text-sm">${escapeHtml(job.company_name)}</td>
-          <td class="text-xs text-gray-600">${job.user_name ? escapeHtml(job.user_name) : (job.user_email ? escapeHtml(job.user_email) : 'Unknown')}</td>
+        <tr>
+          <td class="font-medium text-sm max-w-xs truncate text-white" title="${escapeHtml(job.title)}">${escapeHtml(job.title)}</td>
+          <td class="text-sm text-gray-400">${escapeHtml(job.company_name)}</td>
+          <td class="text-xs text-gray-500">${job.user_name ? escapeHtml(job.user_name) : (job.user_email ? escapeHtml(job.user_email) : 'Unknown')}</td>
           <td><span class="status-badge ${job.admin_status === 'validated' ? 'status-validated' : job.admin_status === 'rejected' ? 'status-rejected' : 'status-pending'}">${escapeHtml(job.admin_status)}</span></td>
           <td class="text-xs text-gray-500">${job.created_at ? new Date(job.created_at).toLocaleDateString() : '-'}</td>
           <td>
@@ -2397,8 +2601,8 @@
 
     function filterJobs(status) {
       document.querySelectorAll('[id^="jobFilter"]').forEach(btn => {
-        btn.classList.remove('bg-gray-800', 'text-white');
-        btn.classList.add('border', 'border-gray-300');
+        btn.classList.remove('bg-white', 'text-black');
+        btn.classList.add('border', 'border-white/10');
       });
       
       const btnMap = {
@@ -2409,8 +2613,8 @@
       };
       const activeBtn = document.getElementById(btnMap[status]);
       if (activeBtn) {
-        activeBtn.classList.remove('border', 'border-gray-300');
-        activeBtn.classList.add('bg-gray-800', 'text-white');
+        activeBtn.classList.remove('border', 'border-white/10');
+        activeBtn.classList.add('bg-white', 'text-black');
       }
       
       loadAdminJobs(status, 1);
@@ -2526,8 +2730,8 @@
         document.getElementById('forgeTotal').innerText = d.forge.total_tasks; document.getElementById('forgeCompleted').innerText = d.forge.completed;
         document.getElementById('forgeFailed').innerText = d.forge.failed; const pct = d.forge.total_tasks ? (d.forge.completed/d.forge.total_tasks)*100 : 0;
         document.getElementById('forgeProgressBar').style.width = pct+'%'; document.getElementById('chatTotal').innerText = d.chat.total_messages;
-        if (platformChart) platformChart.destroy(); platformChart = new Chart(document.getElementById('platformChart'), { type: 'doughnut', data: { labels: ['GitHub', 'GitLab', 'Bitbucket'], datasets: [{ data: [d.users.by_platform.github||0, d.users.by_platform.gitlab||0, d.users.by_platform.bitbucket||0], backgroundColor: ['#24292e', '#fc6d26', '#0052cc'] }] } });
-        if (subscriptionChart) subscriptionChart.destroy(); subscriptionChart = new Chart(document.getElementById('subscriptionChart'), { type: 'bar', data: { labels: ['Free', 'VIP Solo', 'VIP Pro', 'VIP Enterprise'], datasets: [{ label: 'Users', data: [d.subscriptions.free||0, d.subscriptions.vip_solo||0, d.subscriptions.vip_pro||0, d.subscriptions.vip_enterprise||0], backgroundColor: '#000' }] } });
+        if (platformChart) platformChart.destroy(); platformChart = new Chart(document.getElementById('platformChart'), { type: 'doughnut', data: { labels: ['GitHub', 'GitLab', 'Bitbucket'], datasets: [{ data: [d.users.by_platform.github||0, d.users.by_platform.gitlab||0, d.users.by_platform.bitbucket||0], backgroundColor: ['#ededed', '#fc6d26', '#0052cc'] }] } });
+        if (subscriptionChart) subscriptionChart.destroy(); subscriptionChart = new Chart(document.getElementById('subscriptionChart'), { type: 'bar', data: { labels: ['Free', 'VIP Solo', 'VIP Pro', 'VIP Enterprise'], datasets: [{ label: 'Users', data: [d.subscriptions.free||0, d.subscriptions.vip_solo||0, d.subscriptions.vip_pro||0, d.subscriptions.vip_enterprise||0], backgroundColor: '#ffffff' }] } });
       } } catch(e) { console.error(e); }
     }
 
@@ -2573,11 +2777,11 @@
       }
       
       tbody.innerHTML = messages.map(msg => `
-        <tr class="border-b hover:bg-gray-50">
+        <tr>
           <td class="text-center"><input type="checkbox" class="message-checkbox" value="${msg.id}" onclick="toggleMessageSelect(${msg.id})"></td>
-          <td class="font-medium">${escapeHtml(msg.name)}</td>
-          <td class="text-gray-600">${escapeHtml(msg.email)}</td>
-          <td class="max-w-xs truncate">${escapeHtml(msg.subject)}</td>
+          <td class="font-medium text-white">${escapeHtml(msg.name)}</td>
+          <td class="text-gray-400">${escapeHtml(msg.email)}</td>
+          <td class="max-w-xs truncate text-gray-400">${escapeHtml(msg.subject)}</td>
           <td class="text-gray-500 text-sm">${new Date(msg.created_at).toLocaleDateString()}</td>
           <td><span class="message-status status-${msg.status}">${msg.status}</span></td>
           <td>
@@ -2722,288 +2926,282 @@
     document.getElementById('statusFilter')?.addEventListener('change', e => { currentStatusFilter = e.target.value; currentMsgPage = 1; loadMessages(); });
 
     // ============================================================
-    // API KEYS MANAGEMENT
+    // 🆕 API KEYS MANAGEMENT (nouveau)
     // ============================================================
     
-    async function loadApiProviders() {
+    async function loadAdminApiKeys(page = 1) {
+      currentAdminApiKeysPage = page;
+      const tbody = document.getElementById('adminApiKeysTableBody');
+      
+      tbody.innerHTML = `
+        <tr><td colspan="8" class="text-center py-8 text-gray-500">
+          <i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2 text-blue-400"></i>
+          <p>Loading API keys...</p>
+        </td></tr>
+      `;
+      
+      const status = document.getElementById('apikStatusFilter')?.value || 'all';
+      const search = document.getElementById('apikSearch')?.value.trim() || '';
+      
+      currentAdminApiKeysFilter = status;
+      currentAdminApiKeysSearch = search;
+      
       try {
-        const response = await fetch('/admin/api/providers/with-keys');
+        const url = `/admin/api/api-keys?page=${page}&per_page=20&status=${status}&search=${encodeURIComponent(search)}`;
+        const response = await fetch(url);
         const data = await response.json();
+        
         if (data.success) {
-          renderApiProviders(data.providers);
-          document.getElementById('apiActiveProviders').innerText = data.providers.filter(p => p.provider.is_active && p.has_active_key).length;
-        } else { document.getElementById('apiProvidersList').innerHTML = '<div class="text-center py-8 text-red-500">Error loading providers</div>'; }
-      } catch(e) { console.error(e); document.getElementById('apiProvidersList').innerHTML = '<div class="text-center py-8 text-gray-500">Error loading providers</div>'; }
+          renderAdminApiKeysTable(data.api_keys);
+          const pag = data.pagination;
+          totalAdminApiKeysPages = pag.total_pages || 1;
+          document.getElementById('apikPaginationInfo').innerHTML =
+            `Showing ${Math.min((pag.current_page-1)*pag.per_page+1, pag.total)}-${Math.min(pag.current_page*pag.per_page, pag.total)} of ${pag.total}`;
+          document.getElementById('apikPrevBtn').disabled = !pag.has_prev;
+          document.getElementById('apikNextBtn').disabled = !pag.has_next;
+        } else {
+          tbody.innerHTML = `
+            <tr><td colspan="8" class="text-center py-8 text-red-400">
+              <i data-lucide="alert-circle" class="w-6 h-6 mx-auto mb-2"></i>
+              <p>Error: ${escapeHtml(data.error || 'Unknown error')}</p>
+            </td></tr>
+          `;
+        }
+      } catch(e) {
+        console.error('Error loading admin API keys:', e);
+        tbody.innerHTML = `
+          <tr><td colspan="8" class="text-center py-8 text-red-400">
+            <i data-lucide="alert-circle" class="w-6 h-6 mx-auto mb-2"></i>
+            <p>Network error loading API keys</p>
+          </td></tr>
+        `;
+      }
+      setTimeout(initLucide, 50);
     }
 
-    function renderApiProviders(providers) {
-      if (!providers || providers.length === 0) {
-        document.getElementById('apiProvidersList').innerHTML = '<div class="text-center py-8 text-gray-500">No API providers configured</div>';
+    function renderAdminApiKeysTable(apiKeys) {
+      const tbody = document.getElementById('adminApiKeysTableBody');
+      
+      if (!apiKeys || apiKeys.length === 0) {
+        tbody.innerHTML = `
+          <tr><td colspan="8" class="text-center py-8 text-gray-500">
+            <i data-lucide="key" class="w-10 h-10 mx-auto mb-2 text-gray-600"></i>
+            <p>No API keys found</p>
+            <p class="text-xs text-gray-600">Try adjusting your filters or search query.</p>
+          </td></tr>
+        `;
         return;
       }
       
-      document.getElementById('apiProvidersList').innerHTML = providers.map(p => `
-        <div class="api-provider-card">
-          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-full bg-black flex items-center justify-center">
-                <i data-lucide="key" class="w-5 h-5 text-white"></i>
+      tbody.innerHTML = apiKeys.map(k => {
+        const scopesHtml = (k.scopes || []).map(s => {
+          const cls = s === 'admin' ? 'scope-admin' : (s === 'write' ? 'scope-write' : '');
+          return `<span class="scope-badge ${cls}">${escapeHtml(s)}</span>`;
+        }).join('');
+        
+        const statusClass = k.status === 'active' ? 'status-active' : 'status-revoked';
+        const userInitial = (k.user_name || 'U').charAt(0).toUpperCase();
+        
+        return `
+          <tr>
+            <td class="text-gray-500 font-mono text-xs">#${k.id}</td>
+            <td class="text-white font-medium">${escapeHtml(k.name)}</td>
+            <td>
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-none bg-white/10 flex items-center justify-center text-xs text-white flex-shrink-0">${userInitial}</div>
+                <div class="min-w-0">
+                  <div class="text-sm text-white truncate">${escapeHtml(k.user_name)}</div>
+                  <div class="text-xs text-gray-500 truncate">${escapeHtml(k.user_email || 'no email')}</div>
+                </div>
               </div>
-              <div>
-                <h3 class="font-semibold text-gray-900">${escapeHtml(p.provider.display_name)}</h3>
-                <p class="text-xs text-gray-500 font-mono">${escapeHtml(p.provider.name)}</p>
+            </td>
+            <td><div class="flex flex-wrap gap-1">${scopesHtml || '<span class="text-gray-600 text-xs">none</span>'}</div></td>
+            <td><span class="status-badge ${statusClass}">${escapeHtml(k.status)}</span></td>
+            <td class="text-xs text-gray-500">${k.created_at ? new Date(k.created_at).toLocaleDateString() : '-'}</td>
+            <td class="text-xs text-gray-500">${k.last_used ? new Date(k.last_used).toLocaleString() : 'Never'}</td>
+            <td>
+              <div class="flex gap-1">
+                <button onclick="viewAdminApiKey(${k.id})" class="btn-icon" title="View details">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+                ${k.status === 'active' ? `
+                  <button onclick="revokeAdminApiKey(${k.id}, '${escapeHtml(k.name)}')" class="btn-icon" title="Revoke key">
+                    <i data-lucide="ban" class="w-4 h-4"></i>
+                  </button>
+                ` : ''}
+                <button onclick="deleteAdminApiKey(${k.id}, '${escapeHtml(k.name)}')" class="btn-icon" title="Delete permanently">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
               </div>
-            </div>
-            <div class="flex gap-2 mt-2 sm:mt-0">
-              <span class="provider-badge ${p.provider.is_active ? 'provider-active' : 'provider-inactive'}">
-                <i data-lucide="${p.provider.is_active ? 'check-circle' : 'x-circle'}" class="w-3 h-3"></i> ${p.provider.is_active ? 'Active' : 'Inactive'}
-              </span>
-              <span class="provider-badge ${p.has_active_key ? 'key-active' : 'key-inactive'}">
-                <i data-lucide="${p.has_active_key ? 'key' : 'alert-circle'}" class="w-3 h-3"></i> ${p.has_active_key ? 'Key configured' : 'No key'}
-              </span>
-              <button onclick="showAddKeyModal(${p.provider.id}, '${escapeHtml(p.provider.display_name)}')" class="btn-icon" title="Add API Key"><i data-lucide="plus-circle" class="w-4 h-4"></i></button>
-              <button onclick="showProviderModal(${p.provider.id}, '${escapeHtml(p.provider.name)}', '${escapeHtml(p.provider.display_name)}', '${escapeHtml(p.provider.base_url)}', '${escapeHtml(p.provider.default_model)}', ${p.provider.is_active}, ${p.provider.priority})" class="btn-icon" title="Edit Provider"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
-            </div>
-          </div>
-          <div class="text-xs text-gray-500 mb-2">Base URL: <code class="bg-gray-100 px-1 rounded">${escapeHtml(p.provider.base_url)}</code> | Model: <code class="bg-gray-100 px-1 rounded">${escapeHtml(p.provider.default_model)}</code> | Priority: ${p.provider.priority}</div>
-          ${p.provider.description ? `<p class="text-xs text-gray-500 mb-2">${escapeHtml(p.provider.description)}</p>` : ''}
-          ${p.keys && p.keys.length > 0 ? `
-            <div class="mt-3 pt-3 border-t border-gray-100">
-              <p class="text-xs font-medium text-gray-700 mb-2">API Keys:</p>
-              ${p.keys.map(k => `
-                <div class="flex justify-between items-center text-xs py-1 border-b border-gray-50">
-                  <div class="flex items-center gap-2">
-                    <span class="provider-badge ${k.is_active && !k.is_expired ? 'key-active' : 'key-inactive'}">
-                      <i data-lucide="${k.is_active && !k.is_expired ? 'check' : 'x'}" class="w-3 h-3"></i>
-                    </span>
-                    <span class="font-mono text-gray-600">••••••••</span>
-                    <span class="text-gray-400">Added: ${k.created_at ? new Date(k.created_at).toLocaleDateString() : 'unknown'}</span>
-                    ${k.usage_count > 0 ? `<span class="text-gray-400">Uses: ${k.usage_count}</span>` : ''}
-                  </div>
-                  <div class="flex gap-1">
-                    <button onclick="testExistingKey(${k.id}, '${p.provider.name}')" class="btn-icon" title="Test Key"><i data-lucide="wifi" class="w-3 h-3"></i></button>
-                    <button onclick="deleteKey(${k.id})" class="btn-icon" title="Delete Key"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      setTimeout(initLucide, 50);
+    }
+
+    async function loadAdminApiKeysStats() {
+      try {
+        const response = await fetch('/admin/api/api-keys/stats');
+        const data = await response.json();
+        
+        if (data.success) {
+          const s = data.stats;
+          document.getElementById('apikTotal').innerText = s.total_keys || 0;
+          document.getElementById('apikActive').innerText = s.active_keys || 0;
+          document.getElementById('apikRevoked').innerText = s.revoked_keys || 0;
+          document.getElementById('apikUsers').innerText = s.users_with_keys || 0;
+          
+          // Top users
+          const topUsersDiv = document.getElementById('apikTopUsers');
+          if (data.top_users && data.top_users.length > 0) {
+            topUsersDiv.innerHTML = data.top_users.map((u, i) => `
+              <div class="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs text-gray-500 font-mono w-5">#${i+1}</span>
+                  <div class="min-w-0">
+                    <div class="text-sm text-white truncate">${escapeHtml(u.user_name)}</div>
+                    <div class="text-xs text-gray-500 truncate">${escapeHtml(u.user_email || '')}</div>
                   </div>
                 </div>
-              `).join('')}
-            </div>
-          ` : '<div class="mt-3 text-xs text-amber-600">⚠️ No API key configured. Add one to enable this provider.</div>'}
-        </div>
-      `).join('');
-      setTimeout(initLucide, 100);
-    }
-
-    async function loadApiStats() {
-      try {
-        const response = await fetch('/admin/api/stats/usage?days=7');
-        const data = await response.json();
-        if (data.success) {
-          document.getElementById('apiTotalCalls').innerText = data.total_calls || 0;
-          document.getElementById('apiSuccessfulCalls').innerText = data.successful_calls || 0;
-          document.getElementById('apiSuccessRate').innerText = Math.round(data.success_rate || 0) + '%';
-        }
-      } catch(e) { console.error(e); }
-    }
-
-    function showAddKeyModal(providerId, providerName) {
-      const modalHtml = `
-        <div class="modal-overlay show" id="addKeyModal">
-          <div class="modal-container">
-            <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold">Add API Key for ${escapeHtml(providerName)}</h3><button onclick="closeAddKeyModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
-            <div class="space-y-4">
-              <div><label class="block text-sm font-medium text-gray-700 mb-1">API Key</label><input type="password" id="newKeyValue" placeholder="sk-..." class="form-input"></div>
-              <div><label class="block text-sm font-medium text-gray-700 mb-1">Expires (days, optional)</label><input type="number" id="newKeyExpires" placeholder="Leave empty for no expiration" class="form-input"></div>
-              <div class="flex gap-2 flex-wrap">
-                <button onclick="testAndAddKey(${providerId})" class="flex-1 py-2.5 bg-black text-white rounded-xl">Test & Add</button>
-                <button onclick="forceAddKey(${providerId})" class="flex-1 py-2.5 bg-black text-white rounded-xl">⚡ Force Add (Skip Test)</button>
-                <button onclick="closeAddKeyModal()" class="flex-1 py-2.5 border rounded-xl">Cancel</button>
+                <span class="text-sm font-bold text-blue-400 flex-shrink-0">${u.key_count}</span>
               </div>
-              <div id="keyTestResult" class="hidden mt-2 p-2 rounded text-sm"></div>
-            </div>
-          </div>
-        </div>
-      `;
-      document.body.insertAdjacentHTML('beforeend', modalHtml);
-      setTimeout(initLucide, 50);
-    }
-
-    function closeAddKeyModal() { document.getElementById('addKeyModal')?.remove(); }
-
-    async function testAndAddKey(providerId) {
-      const keyValue = document.getElementById('newKeyValue').value.trim();
-      if (!keyValue) { showToast('Enter an API key', true); return; }
-      
-      const resultDiv = document.getElementById('keyTestResult');
-      resultDiv.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin inline mr-2"></i> Testing key...';
-      resultDiv.classList.remove('hidden');
-      setTimeout(initLucide, 50);
-      
-      try {
-        const testResponse = await fetch('/admin/api/keys/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider_id: providerId, key_value: keyValue }) });
-        const testData = await testResponse.json();
-        
-        if (testData.success) {
-          resultDiv.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 inline mr-2 text-green-600"></i> ${testData.message}`;
-          resultDiv.className = 'mt-2 p-2 rounded text-sm bg-green-50 text-green-700';
+            `).join('');
+          } else {
+            topUsersDiv.innerHTML = '<p class="text-xs text-gray-500">No data yet.</p>';
+          }
           
-          const expiresDays = document.getElementById('newKeyExpires').value ? parseInt(document.getElementById('newKeyExpires').value) : null;
-          const addResponse = await fetch(`/admin/api/providers/${providerId}/keys`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key_value: keyValue, expires_days: expiresDays }) });
-          const addData = await addResponse.json();
+          // Recent keys
+          const recentDiv = document.getElementById('apikRecentKeys');
+          if (data.recent_keys && data.recent_keys.length > 0) {
+            recentDiv.innerHTML = data.recent_keys.map(k => `
+              <div class="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
+                <div class="flex items-center gap-2 min-w-0">
+                  <i data-lucide="key" class="w-3.5 h-3.5 text-blue-400 flex-shrink-0"></i>
+                  <div class="min-w-0">
+                    <div class="text-sm text-white truncate">${escapeHtml(k.name)}</div>
+                    <div class="text-xs text-gray-500 truncate">by ${escapeHtml(k.user_name)}</div>
+                  </div>
+                </div>
+                <span class="text-xs text-gray-500 flex-shrink-0">${k.created_at ? new Date(k.created_at).toLocaleDateString() : '-'}</span>
+              </div>
+            `).join('');
+          } else {
+            recentDiv.innerHTML = '<p class="text-xs text-gray-500">No keys created yet.</p>';
+          }
           
-          if (addData.success) {
-            showToast('✅ API key added successfully');
-            closeAddKeyModal();
-            loadApiProviders();
-          } else { showToast(addData.error || 'Error adding key', true); }
-        } else {
-          resultDiv.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 inline mr-2 text-red-600"></i> ${testData.error || 'Invalid key'}`;
-          resultDiv.className = 'mt-2 p-2 rounded text-sm bg-red-50 text-red-700';
+          setTimeout(initLucide, 50);
         }
-        setTimeout(initLucide, 50);
-      } catch(e) { resultDiv.innerHTML = 'Error testing key'; resultDiv.className = 'mt-2 p-2 rounded text-sm bg-red-50 text-red-700'; }
-    }
-
-    async function forceAddKey(providerId) {
-      const keyValue = document.getElementById('newKeyValue').value.trim();
-      if (!keyValue) { showToast('Enter an API key', true); return; }
-      
-      const resultDiv = document.getElementById('keyTestResult');
-      resultDiv.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin inline mr-2"></i> Adding key directly (skipping test)...';
-      resultDiv.classList.remove('hidden');
-      setTimeout(initLucide, 50);
-      
-      try {
-        const expiresDays = document.getElementById('newKeyExpires').value ? parseInt(document.getElementById('newKeyExpires').value) : null;
-        
-        const addResponse = await fetch('/admin/api/keys/direct', { 
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' }, 
-          body: JSON.stringify({ 
-            provider_id: providerId, 
-            key_value: keyValue, 
-            expires_days: expiresDays 
-          }) 
-        });
-        
-        const addData = await addResponse.json();
-        
-        if (addData.success) {
-          resultDiv.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 inline mr-2 text-green-600"></i> ✅ Key added successfully (test skipped)!`;
-          resultDiv.className = 'mt-2 p-2 rounded text-sm bg-green-50 text-green-700';
-          showToast('✅ API key added successfully (force add)');
-          setTimeout(() => {
-            closeAddKeyModal();
-            loadApiProviders();
-          }, 1500);
-        } else {
-          resultDiv.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 inline mr-2 text-red-600"></i> Error: ${addData.error || 'Failed to add key'}`;
-          resultDiv.className = 'mt-2 p-2 rounded text-sm bg-red-50 text-red-700';
-          showToast(addData.error || 'Error adding key', true);
-        }
-        setTimeout(initLucide, 50);
-      } catch(e) { 
-        resultDiv.innerHTML = 'Error adding key'; 
-        resultDiv.className = 'mt-2 p-2 rounded text-sm bg-red-50 text-red-700';
-        showToast('Error adding key', true);
+      } catch(e) {
+        console.error('Error loading API keys stats:', e);
       }
     }
 
-    async function testExistingKey(keyId, providerName) {
-      showToast(`Testing key for ${providerName}...`);
+    async function viewAdminApiKey(keyId) {
       try {
-        const response = await fetch(`/admin/api/keys/${keyId}/test`, { method: 'GET' });
+        const response = await fetch(`/admin/api/api-keys/${keyId}`);
         const data = await response.json();
-        if (data.success) showToast(`✅ ${data.message}`);
-        else showToast(`❌ Key invalid: ${data.error}`, true);
-      } catch(e) { showToast('Error testing key', true); }
-    }
-
-    async function deleteKey(keyId) {
-      if (confirm('Delete this API key?')) {
-        await fetch(`/admin/api/keys/${keyId}`, { method: 'DELETE' });
-        showToast('Key deleted');
-        loadApiProviders();
+        
+        if (data.success) {
+          const k = data.api_key;
+          document.getElementById('akDetailId').textContent = '#' + k.id;
+          document.getElementById('akDetailName').textContent = k.name;
+          document.getElementById('akDetailOwner').textContent = k.user ? `${k.user.name} (${k.user.email || 'no email'})` : 'Unknown';
+          
+          const scopesHtml = (k.scopes || []).map(s => {
+            const cls = s === 'admin' ? 'scope-admin' : (s === 'write' ? 'scope-write' : '');
+            return `<span class="scope-badge ${cls}">${escapeHtml(s)}</span>`;
+          }).join(' ');
+          document.getElementById('akDetailScopes').innerHTML = scopesHtml || '<span class="text-gray-500">none</span>';
+          
+          const statusClass = k.status === 'active' ? 'status-active' : 'status-revoked';
+          document.getElementById('akDetailStatus').innerHTML = `<span class="status-badge ${statusClass}">${escapeHtml(k.status)}</span>`;
+          
+          document.getElementById('akDetailHash').textContent = k.hashed_key_prefix || 'N/A';
+          document.getElementById('akDetailCreated').textContent = k.created_at ? new Date(k.created_at).toLocaleString() : '-';
+          document.getElementById('akDetailLastUsed').textContent = k.last_used ? new Date(k.last_used).toLocaleString() : 'Never';
+          
+          document.getElementById('apiKeyDetailModal').classList.add('show');
+          setTimeout(initLucide, 50);
+        } else {
+          showToast('Error: ' + (data.error || 'Unknown'), true);
+        }
+      } catch(e) {
+        showToast('Network error', true);
       }
     }
 
-    function showProviderModal(id, name, displayName, baseUrl, defaultModel, isActive, priority) {
-      const modalHtml = `
-        <div class="modal-overlay show" id="providerModal">
-          <div class="modal-container">
-            <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold">Edit Provider</h3><button onclick="closeProviderModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
-            <div class="space-y-3">
-              <input type="text" id="editDisplayName" value="${escapeHtml(displayName)}" placeholder="Display Name" class="form-input">
-              <input type="text" id="editBaseUrl" value="${escapeHtml(baseUrl)}" placeholder="Base URL" class="form-input">
-              <input type="text" id="editDefaultModel" value="${escapeHtml(defaultModel)}" placeholder="Default Model" class="form-input">
-              <input type="number" id="editPriority" value="${priority}" placeholder="Priority (1=highest)" class="form-input">
-              <label class="flex items-center"><input type="checkbox" id="editIsActive" ${isActive ? 'checked' : ''} class="mr-2"><span class="text-sm text-gray-700">Active</span></label>
-              <div class="flex gap-2"><button onclick="saveProvider(${id})" class="flex-1 py-2.5 bg-black text-white rounded-xl">Save Changes</button><button onclick="closeProviderModal()" class="flex-1 py-2.5 border rounded-xl">Cancel</button></div>
-            </div>
-          </div>
-        </div>
-      `;
-      document.body.insertAdjacentHTML('beforeend', modalHtml);
-      setTimeout(initLucide, 50);
+    function closeApiKeyDetailModal() {
+      document.getElementById('apiKeyDetailModal').classList.remove('show');
     }
 
-    function closeProviderModal() { document.getElementById('providerModal')?.remove(); }
-
-    async function saveProvider(id) {
-      const data = {
-        display_name: document.getElementById('editDisplayName').value,
-        base_url: document.getElementById('editBaseUrl').value,
-        default_model: document.getElementById('editDefaultModel').value,
-        priority: parseInt(document.getElementById('editPriority').value),
-        is_active: document.getElementById('editIsActive').checked
-      };
+    async function revokeAdminApiKey(keyId, keyName) {
+      const reason = prompt(`Revoke key "${keyName}"?\n\nReason (optional):`, '');
+      if (reason === null) return; // Annulé
+      
       try {
-        const response = await fetch(`/admin/api/providers/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-        const result = await response.json();
-        if (result.success) { showToast('Provider updated'); closeProviderModal(); loadApiProviders(); }
-        else showToast(result.error || 'Error', true);
-      } catch(e) { showToast('Error', true); }
+        const response = await fetch(`/admin/api/api-keys/${keyId}/revoke`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: reason })
+        });
+        const data = await response.json();
+        
+        if (data.success) {
+          showToast('🚫 Key revoked successfully');
+          loadAdminApiKeys(currentAdminApiKeysPage);
+          loadAdminApiKeysStats();
+        } else {
+          showToast('❌ Error: ' + (data.error || 'Unknown'), true);
+        }
+      } catch(e) {
+        showToast('Network error', true);
+      }
     }
 
-    function showAddProviderModal() {
-      const modalHtml = `
-        <div class="modal-overlay show" id="addProviderModal">
-          <div class="modal-container">
-            <div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold">Add New Provider</h3><button onclick="closeAddProviderModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
-            <div class="space-y-3">
-              <input type="text" id="newProviderName" placeholder="Provider name (e.g., cohere)" class="form-input">
-              <input type="text" id="newProviderDisplayName" placeholder="Display Name (e.g., Cohere)" class="form-input">
-              <input type="text" id="newProviderBaseUrl" placeholder="Base URL" class="form-input">
-              <input type="text" id="newProviderDefaultModel" placeholder="Default Model" class="form-input">
-              <input type="number" id="newProviderPriority" value="10" placeholder="Priority" class="form-input">
-              <div class="flex gap-2"><button onclick="createProvider()" class="flex-1 py-2.5 bg-black text-white rounded-xl">Create Provider</button><button onclick="closeAddProviderModal()" class="flex-1 py-2.5 border rounded-xl">Cancel</button></div>
-            </div>
-          </div>
-        </div>
-      `;
-      document.body.insertAdjacentHTML('beforeend', modalHtml);
-      setTimeout(initLucide, 50);
-    }
-
-    function closeAddProviderModal() { document.getElementById('addProviderModal')?.remove(); }
-
-    async function createProvider() {
-      const data = {
-        name: document.getElementById('newProviderName').value.trim().toLowerCase(),
-        display_name: document.getElementById('newProviderDisplayName').value.trim(),
-        base_url: document.getElementById('newProviderBaseUrl').value.trim(),
-        default_model: document.getElementById('newProviderDefaultModel').value.trim(),
-        priority: parseInt(document.getElementById('newProviderPriority').value) || 10
-      };
-      if (!data.name || !data.display_name || !data.base_url || !data.default_model) { showToast('All fields required', true); return; }
+    async function deleteAdminApiKey(keyId, keyName) {
+      if (!confirm(`Delete key "${keyName}" PERMANENTLY?\n\n⚠️ This action is IRREVERSIBLE.\nThe key will disappear completely from the database.`)) return;
+      if (!confirm(`Final confirmation: Are you ABSOLUTELY sure?`)) return;
+      
       try {
-        const response = await fetch('/admin/api/providers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-        const result = await response.json();
-        if (result.success) { showToast('Provider created'); closeAddProviderModal(); loadApiProviders(); }
-        else showToast(result.error || 'Error', true);
-      } catch(e) { showToast('Error', true); }
+        const response = await fetch(`/admin/api/api-keys/${keyId}`, { method: 'DELETE' });
+        const data = await response.json();
+        
+        if (data.success) {
+          showToast('🗑️ Key deleted permanently');
+          loadAdminApiKeys(currentAdminApiKeysPage);
+          loadAdminApiKeysStats();
+        } else {
+          showToast('❌ Error: ' + (data.error || 'Unknown'), true);
+        }
+      } catch(e) {
+        showToast('Network error', true);
+      }
     }
 
-    function refreshApiProviders() { loadApiProviders(); loadApiStats(); }
+    function prevAdminApiKeysPage() {
+      if (currentAdminApiKeysPage > 1) {
+        loadAdminApiKeys(currentAdminApiKeysPage - 1);
+      }
+    }
+
+    function nextAdminApiKeysPage() {
+      if (currentAdminApiKeysPage < totalAdminApiKeysPages) {
+        loadAdminApiKeys(currentAdminApiKeysPage + 1);
+      }
+    }
+
+    // Event listeners pour les filtres API keys
+    document.getElementById('apikSearch')?.addEventListener('input', e => {
+      clearTimeout(window.__apikSearchTimeout);
+      window.__apikSearchTimeout = setTimeout(() => {
+        loadAdminApiKeys(1);
+      }, 400);
+    });
+    
+    document.getElementById('apikStatusFilter')?.addEventListener('change', () => {
+      loadAdminApiKeys(1);
+    });
 
     // ============================================================
     // SECURITY ALERTS
@@ -3013,7 +3211,7 @@
       try {
         document.getElementById('securityAlertsTableBody').innerHTML = `
           <tr><td colspan="7" class="text-center py-8 text-gray-500">
-            <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500"></i>
+            <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-400"></i>
             <p>Loading security alerts...</p>
           </td></tr>
         `;
@@ -3034,8 +3232,8 @@
           document.getElementById('secNextBtn').disabled = !pag.has_next;
         } else {
           document.getElementById('securityAlertsTableBody').innerHTML = `
-            <tr><td colspan="7" class="text-center py-8 text-red-500">
-              <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3 text-red-300"></i>
+            <tr><td colspan="7" class="text-center py-8 text-red-400">
+              <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
               <p>Error loading security alerts: ${data.error || 'Unknown error'}</p>
             </td></tr>
           `;
@@ -3043,8 +3241,8 @@
       } catch(e) {
         console.error('Error loading security alerts:', e);
         document.getElementById('securityAlertsTableBody').innerHTML = `
-          <tr><td colspan="7" class="text-center py-8 text-red-500">
-            <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3 text-red-300"></i>
+          <tr><td colspan="7" class="text-center py-8 text-red-400">
+            <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
             <p>Network error loading security alerts</p>
           </td></tr>
         `;
@@ -3058,7 +3256,7 @@
       if (securityAlerts.length === 0) {
         tbody.innerHTML = `
           <tr><td colspan="7" class="text-center py-8 text-gray-500">
-            <i data-lucide="shield-check" class="w-12 h-12 mx-auto mb-3 text-green-300"></i>
+            <i data-lucide="shield-check" class="w-12 h-12 mx-auto mb-3 text-green-400"></i>
             <p class="text-lg font-medium">No security alerts</p>
             <p class="text-sm">All VIP codes are secure.</p>
           </td></tr>
@@ -3071,10 +3269,10 @@
         const status = alert.is_read ? 'Resolved' : 'Active';
         
         return `
-          <tr class="border-b hover:bg-gray-50">
+          <tr>
             <td><span class="status-badge alert-${severity}">${severity.toUpperCase()}</span></td>
-            <td class="font-mono text-xs">${escapeHtml(alert.masked_code || 'N/A')}</td>
-            <td class="text-gray-600">${escapeHtml(alert.attempted_email || 'Unknown')}</td>
+            <td class="font-mono text-xs text-white">${escapeHtml(alert.masked_code || 'N/A')}</td>
+            <td class="text-gray-400">${escapeHtml(alert.attempted_email || 'Unknown')}</td>
             <td class="text-gray-500 text-xs font-mono">${escapeHtml(alert.attempted_ip || 'N/A')}</td>
             <td class="text-gray-500 text-sm">${new Date(alert.created_at).toLocaleString()}</td>
             <td><span class="status-badge ${alert.is_read ? 'alert-resolved' : 'alert-critical'}">${status}</span></td>
@@ -3198,7 +3396,7 @@
           notifList = [];
           document.getElementById('admin-notif-container').innerHTML = `
             <div class="p-8 text-center text-gray-500">
-              <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-500"></i>
+              <i data-lucide="loader" class="w-8 h-8 animate-spin mx-auto mb-3 text-blue-400"></i>
               <p>Loading notifications...</p>
             </div>
           `;
@@ -3227,8 +3425,8 @@
           updateNotifBadges();
         } else {
           document.getElementById('admin-notif-container').innerHTML = `
-            <div class="p-8 text-center text-red-500">
-              <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3 text-red-300"></i>
+            <div class="p-8 text-center text-red-400">
+              <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
               <p>Error loading notifications: ${data.error || 'Unknown error'}</p>
             </div>
           `;
@@ -3236,8 +3434,8 @@
       } catch(e) {
         console.error('Error loading notifications:', e);
         document.getElementById('admin-notif-container').innerHTML = `
-          <div class="p-8 text-center text-red-500">
-            <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3 text-red-300"></i>
+          <div class="p-8 text-center text-red-400">
+            <i data-lucide="alert-circle" class="w-12 h-12 mx-auto mb-3"></i>
             <p>Network error loading notifications</p>
           </div>
         `;
@@ -3251,7 +3449,7 @@
       if (notifList.length === 0) {
         container.innerHTML = `
           <div class="p-8 text-center text-gray-500">
-            <i data-lucide="bell-off" class="w-12 h-12 mx-auto mb-3 text-gray-300"></i>
+            <i data-lucide="bell-off" class="w-12 h-12 mx-auto mb-3 text-gray-600"></i>
             <p class="text-lg font-medium">No notifications</p>
             <p class="text-sm">You'll be notified about important events here.</p>
           </div>
@@ -3260,7 +3458,7 @@
       }
       
       container.innerHTML = `
-        <div class="divide-y divide-gray-100">
+        <div class="divide-y divide-white/5">
           ${notifList.map(notif => `
             <div class="notif-item ${!notif.is_read ? 'unread' : ''}" onclick="handleAdminNotifClick(${notif.id})">
               <div class="notif-icon ${getNotifIconType(notif.type)}">
@@ -3296,7 +3494,10 @@
         'new_contact_message': 'info',
         'system': 'system',
         'chat_message': 'info',
-        'vip_security_alert': 'warning'
+        'vip_security_alert': 'warning',
+        'api_key_created': 'info',
+        'api_key_revoked': 'warning',
+        'api_key_deleted': 'error'
       };
       return types[type] || 'system';
     }
@@ -3308,7 +3509,10 @@
         'new_contact_message': 'mail',
         'system': 'bell',
         'chat_message': 'message-circle',
-        'vip_security_alert': 'shield-alert'
+        'vip_security_alert': 'shield-alert',
+        'api_key_created': 'key',
+        'api_key_revoked': 'ban',
+        'api_key_deleted': 'trash-2'
       };
       return icons[type] || 'bell';
     }
@@ -3458,7 +3662,7 @@
     async function loadPanelNotifications() {
       const list = document.getElementById('notif-list');
       list.innerHTML = `
-        <div class="notif-loading">
+        <div class="notif-empty">
           <div class="loading-spinner"></div>
           <p>Chargement des notifications...</p>
         </div>
@@ -3635,11 +3839,11 @@
       loadLicensesStats();
       loadAdminJobs('pending');
       
-      document.getElementById('licFilterAll')?.classList.remove('border', 'border-gray-300');
-      document.getElementById('licFilterAll')?.classList.add('bg-gray-800', 'text-white');
+      document.getElementById('licFilterAll')?.classList.remove('border', 'border-white/10');
+      document.getElementById('licFilterAll')?.classList.add('bg-white', 'text-black');
       
-      document.getElementById('jobFilterPending')?.classList.remove('border', 'border-gray-300');
-      document.getElementById('jobFilterPending')?.classList.add('bg-gray-800', 'text-white');
+      document.getElementById('jobFilterPending')?.classList.remove('border', 'border-white/10');
+      document.getElementById('jobFilterPending')?.classList.add('bg-white', 'text-black');
       
       setInterval(updateNotifBadges, 30000);
       setInterval(updateSecurityBadges, 30000);
