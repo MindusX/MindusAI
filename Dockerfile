@@ -80,6 +80,7 @@ COPY api_providers_handlers.py .
 # Gestion des tokens personnels et API keys utilisateurs
 COPY api_keys_handlers.py .
 COPY api_keys_routes.py .
+COPY api_public_routes.py .
 
 # Paramètres utilisateurs
 COPY settings_handlers.py .
