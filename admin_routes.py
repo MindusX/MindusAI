@@ -7,12 +7,17 @@ AVEC SUPPORT DE L'ASSIGNATION DES CODES VIP À UN EMAIL UTILISATEUR.
 AVEC GESTION DES ALERTES DE SÉCURITÉ VIP.
 🆕🆕🆕 NOUVEAU: GESTION DES PROFILS UTILISATEURS (INITIALISATION AUTO)
 🆕🆕🆕🆕 NOUVEAU: GESTION DES CLÉS API (LISTE, STATS, RÉVOCATION, SUPPRESSION)
+🆕🆕🆕🆕🆕 NOUVEAU: GESTION COMPLÈTE DES JOBS (VOIR CODE SOURCE + TÉLÉCHARGER ZIP)
 """
 
 from flask import Blueprint, render_template, request, jsonify, session, redirect, url_for, Response
 from functools import wraps
 import logging
 import os
+import io
+import zipfile
+import json
+import re
 from datetime import datetime, timedelta
 import csv
 from io import StringIO
@@ -38,7 +43,9 @@ from handlers import (
 from models import (
     db, User, Subscription, VipCode, AuthorizedAdmin, ContactMessage,
     Notification, UserProfile,
-    ApiKey,  # 🆕 Nécessaire pour la gestion des clés API
+    ApiKey,           # 🆕 Nécessaire pour la gestion des clés API
+    JobOffer,         # 🆕 Nécessaire pour la gestion des jobs
+    JobSiteTemplate,  # 🆕 Nécessaire pour accéder au code généré par l'IA
 )
 
 logger = logging.getLogger(__name__)
@@ -74,6 +81,16 @@ def super_admin_required(f):
         
         return f(*args, **kwargs)
     return decorated_function
+
+
+def slugify(text):
+    """Convertit une chaîne en slug safe pour nom de fichier."""
+    if not text:
+        return 'untitled'
+    text = str(text).lower().strip()
+    text = re.sub(r'[^\w\s-]', '', text)
+    text = re.sub(r'[-\s]+', '-', text)
+    return text[:60] or 'untitled'
 
 
 # ==================== ROUTES HTML ====================
@@ -1319,58 +1336,27 @@ def api_admin_api_keys_list():
         - search (str, optional) : filtre par nom de clé, email, ou nom user
         - status (str, optional) : 'active' | 'revoked' | 'all'
         - user_id (int, optional) : filtre par utilisateur spécifique
-    
-    Réponse:
-        {
-            "success": true,
-            "api_keys": [
-                {
-                    "id": 5,
-                    "name": "Mindus",
-                    "user_id": 1,
-                    "user_email": "user@example.com",
-                    "user_name": "John Doe",
-                    "scopes": ["read", "write", "admin"],
-                    "status": "active",
-                    "created_at": "...",
-                    "last_used": "...",
-                    "hashed_key_prefix": "a1b2c3d4..."  // 10 premiers chars pour identifier
-                }
-            ],
-            "pagination": {
-                "current_page": 1,
-                "per_page": 20,
-                "total": 42,
-                "total_pages": 3,
-                "has_next": true,
-                "has_prev": false
-            }
-        }
     """
     try:
         rollback_db_session()
         
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 20, type=int)
-        per_page = min(per_page, 100)  # Max 100 par page
+        per_page = min(per_page, 100)
         search = request.args.get('search', '').strip()
         status_filter = request.args.get('status', 'all')
         user_id_filter = request.args.get('user_id', None, type=int)
         
-        # Base query : joindre ApiKey avec User
         query = db.session.query(ApiKey, User).join(
             User, ApiKey.user_id == User.id
         )
         
-        # Filtre par statut
         if status_filter in ('active', 'revoked'):
             query = query.filter(ApiKey.status == status_filter)
         
-        # Filtre par user_id spécifique
         if user_id_filter:
             query = query.filter(ApiKey.user_id == user_id_filter)
         
-        # Recherche (nom de clé OU email OU nom user)
         if search:
             search_pattern = f"%{search}%"
             query = query.filter(
@@ -1383,22 +1369,18 @@ def api_admin_api_keys_list():
                 )
             )
         
-        # Pagination manuelle (car query = tuple)
         total = query.count()
         offset = (page - 1) * per_page
         rows = query.order_by(ApiKey.created_at.desc()).offset(offset).limit(per_page).all()
         
         api_keys = []
         for api_key, user in rows:
-            # Ne JAMAIS exposer le hashed_key complet
             hashed_prefix = (api_key.hashed_key[:10] + '...') if api_key.hashed_key else 'N/A'
             
-            # Parser les scopes (string CSV → liste)
             scopes_list = []
             if api_key.scopes:
                 scopes_list = [s.strip() for s in str(api_key.scopes).split(',') if s.strip()]
             
-            # Email public
             user_email = user.custom_email or user.email
             if user_email and '@users.noreply.github.com' in user_email:
                 user_email = None
@@ -1452,33 +1434,6 @@ def api_admin_api_keys_list():
 def api_admin_api_keys_stats():
     """
     🆕 Statistiques globales des clés API.
-    
-    Réponse:
-        {
-            "success": true,
-            "stats": {
-                "total_keys": 42,
-                "active_keys": 38,
-                "revoked_keys": 4,
-                "keys_with_read_only": 12,
-                "keys_with_write": 25,
-                "keys_with_admin": 5,
-                "users_with_keys": 15,
-                "users_without_keys": 3,
-                "total_users": 18,
-                "keys_created_last_7_days": 8,
-                "keys_created_last_30_days": 22,
-                "keys_used_last_7_days": 30
-            },
-            "top_users": [
-                { "user_id": 1, "user_name": "...", "key_count": 5 },
-                ...
-            ],
-            "recent_keys": [
-                { "id": 5, "name": "...", "created_at": "..." },
-                ...
-            ]
-        }
     """
     try:
         rollback_db_session()
@@ -1487,12 +1442,10 @@ def api_admin_api_keys_stats():
         seven_days_ago = now - timedelta(days=7)
         thirty_days_ago = now - timedelta(days=30)
         
-        # Stats de base
         total_keys = ApiKey.query.count()
         active_keys = ApiKey.query.filter_by(status='active').count()
         revoked_keys = ApiKey.query.filter_by(status='revoked').count()
         
-        # Stats par scopes (recherche dans la string CSV)
         keys_with_read_only = ApiKey.query.filter(
             ApiKey.scopes.like('%read%'),
             ~ApiKey.scopes.like('%write%'),
@@ -1501,12 +1454,10 @@ def api_admin_api_keys_stats():
         keys_with_write = ApiKey.query.filter(ApiKey.scopes.like('%write%')).count()
         keys_with_admin = ApiKey.query.filter(ApiKey.scopes.like('%admin%')).count()
         
-        # Users avec/sans clés
         total_users = User.query.filter_by(is_active=True).count()
         users_with_keys = db.session.query(ApiKey.user_id).distinct().count()
         users_without_keys = max(0, total_users - users_with_keys)
         
-        # Activité récente
         keys_created_last_7_days = ApiKey.query.filter(
             ApiKey.created_at >= seven_days_ago
         ).count()
@@ -1517,7 +1468,6 @@ def api_admin_api_keys_stats():
             ApiKey.last_used >= seven_days_ago
         ).count()
         
-        # Top users (par nombre de clés)
         top_users_query = db.session.query(
             ApiKey.user_id,
             db.func.count(ApiKey.id).label('key_count')
@@ -1536,7 +1486,6 @@ def api_admin_api_keys_stats():
                     'key_count': key_count,
                 })
         
-        # Dernières clés créées (5 dernières)
         recent_keys_query = ApiKey.query.order_by(
             ApiKey.created_at.desc()
         ).limit(5).all()
@@ -1588,23 +1537,6 @@ def api_admin_api_keys_stats():
 def api_admin_api_key_detail(key_id):
     """
     🆕 Détails d'une clé API spécifique.
-    
-    ⚠️ Le hashed_key complet n'est JAMAIS exposé (seulement les 10 premiers chars).
-    
-    Réponse:
-        {
-            "success": true,
-            "api_key": {
-                "id": 5,
-                "name": "Mindus",
-                "user": { "id": 1, "name": "...", "email": "...", "platform": "github" },
-                "scopes": ["read", "write"],
-                "status": "active",
-                "created_at": "...",
-                "last_used": "...",
-                "hashed_key_prefix": "a1b2c3d4e5..."
-            }
-        }
     """
     try:
         rollback_db_session()
@@ -1615,10 +1547,8 @@ def api_admin_api_key_detail(key_id):
         
         user = User.query.get(api_key.user_id)
         
-        # Ne JAMAIS exposer le hashed_key complet
         hashed_prefix = (api_key.hashed_key[:10] + '...') if api_key.hashed_key else 'N/A'
         
-        # Parser les scopes
         scopes_list = []
         if api_key.scopes:
             scopes_list = [s.strip() for s in str(api_key.scopes).split(',') if s.strip()]
@@ -1663,19 +1593,6 @@ def api_admin_api_key_detail(key_id):
 def api_admin_api_key_revoke(key_id):
     """
     🆕 Révoque une clé API (soft delete : status='revoked').
-    
-    La clé ne pourra plus être utilisée pour s'authentifier,
-    mais reste visible dans l'historique.
-    
-    Body: { "reason": "Compromised key" }  (optionnel)
-    
-    Réponse:
-        {
-            "success": true,
-            "message": "API key revoked successfully",
-            "key_id": 5,
-            "new_status": "revoked"
-        }
     """
     try:
         rollback_db_session()
@@ -1692,11 +1609,9 @@ def api_admin_api_key_revoke(key_id):
                 'error': 'API key is already revoked'
             }), 400
         
-        # Récupérer la raison optionnelle
         data = request.get_json() or {}
         reason = data.get('reason', '').strip()
         
-        # Soft delete
         old_status = api_key.status
         api_key.status = 'revoked'
         db.session.commit()
@@ -1706,7 +1621,6 @@ def api_admin_api_key_revoke(key_id):
             f"('{api_key.name}', user {api_key.user_id}) — raison: {reason or 'non spécifiée'}"
         )
         
-        # Créer une notification pour le propriétaire de la clé
         try:
             from notification_handlers import create_notification
             create_notification(
@@ -1725,9 +1639,8 @@ def api_admin_api_key_revoke(key_id):
                     'reason': reason,
                 }
             )
-            logger.info(f"🔔 Notification de révocation envoyée à user {api_key.user_id}")
         except Exception as notif_err:
-            logger.warning(f"⚠️ Impossible d'envoyer la notification de révocation: {notif_err}")
+            logger.warning(f"⚠️ Impossible d'envoyer la notification: {notif_err}")
         
         return jsonify({
             'success': True,
@@ -1751,15 +1664,6 @@ def api_admin_api_key_revoke(key_id):
 def api_admin_api_key_delete(key_id):
     """
     🆕 Supprime DÉFINITIVEMENT une clé API (hard delete).
-    
-    ⚠️ Action irréversible. La clé disparaît complètement de la base.
-    
-    Réponse:
-        {
-            "success": true,
-            "message": "API key deleted permanently",
-            "key_id": 5
-        }
     """
     try:
         rollback_db_session()
@@ -1770,11 +1674,9 @@ def api_admin_api_key_delete(key_id):
         if not api_key:
             return jsonify({'success': False, 'error': 'API key not found'}), 404
         
-        # Mémoriser les infos avant suppression
         key_name = api_key.name
         key_user_id = api_key.user_id
         
-        # Hard delete
         db.session.delete(api_key)
         db.session.commit()
         
@@ -1783,7 +1685,6 @@ def api_admin_api_key_delete(key_id):
             f"la clé {key_id} ('{key_name}', user {key_user_id})"
         )
         
-        # Notification (optionnelle, mais utile)
         try:
             from notification_handlers import create_notification
             create_notification(
@@ -1799,7 +1700,7 @@ def api_admin_api_key_delete(key_id):
                 }
             )
         except Exception as notif_err:
-            logger.warning(f"⚠️ Impossible d'envoyer la notification de suppression: {notif_err}")
+            logger.warning(f"⚠️ Impossible d'envoyer la notification: {notif_err}")
         
         return jsonify({
             'success': True,
@@ -1810,6 +1711,497 @@ def api_admin_api_key_delete(key_id):
     except Exception as e:
         db.session.rollback()
         logger.error(f"❌ [ADMIN_DELETE_KEY] Erreur: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# ============================================================
+# 🆕🆕🆕🆕🆕 NOUVELLES ROUTES: GESTION DES JOBS (ADMIN)
+# ============================================================
+
+@admin_bp.route('/api/jobs/all', methods=['GET'])
+@admin_required
+def api_admin_all_jobs():
+    """
+    🆕 Liste PAGINÉE de TOUS les jobs (tous users, tous statuts).
+    
+    Query params:
+        - page (int, default: 1)
+        - per_page (int, default: 20, max: 100)
+        - search (str, optional) : filtre par titre, company, email, ou nom user
+        - status (str, optional) : 'pending' | 'validated' | 'rejected' | 'all'
+        - has_ai (str, optional) : 'yes' | 'no' | 'all' → jobs avec/sans template IA
+    """
+    try:
+        rollback_db_session()
+        
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 20, type=int)
+        per_page = min(per_page, 100)
+        search = request.args.get('search', '').strip()
+        status_filter = request.args.get('status', 'all')
+        has_ai_filter = request.args.get('has_ai', 'all')
+        
+        query = db.session.query(JobOffer, User).join(
+            User, JobOffer.user_id == User.id
+        )
+        
+        # Filtre par statut admin
+        if status_filter in ('pending', 'validated', 'rejected'):
+            query = query.filter(JobOffer.admin_status == status_filter)
+        
+        # Filtre par présence de template IA
+        if has_ai_filter == 'yes':
+            query = query.filter(JobOffer.ai_site_template_id.isnot(None))
+        elif has_ai_filter == 'no':
+            query = query.filter(JobOffer.ai_site_template_id.is_(None))
+        
+        # Recherche
+        if search:
+            search_pattern = f"%{search}%"
+            query = query.filter(
+                db.or_(
+                    JobOffer.title.ilike(search_pattern),
+                    JobOffer.company_name.ilike(search_pattern),
+                    User.email.ilike(search_pattern),
+                    User.custom_email.ilike(search_pattern),
+                    User.name.ilike(search_pattern),
+                    User.username.ilike(search_pattern)
+                )
+            )
+        
+        total = query.count()
+        offset = (page - 1) * per_page
+        rows = query.order_by(JobOffer.created_at.desc()).offset(offset).limit(per_page).all()
+        
+        jobs = []
+        for job, user in rows:
+            # Récupérer le template IA si présent
+            template_status = None
+            template_id = None
+            if job.ai_site_template_id:
+                template = JobSiteTemplate.query.get(job.ai_site_template_id)
+                if template:
+                    template_status = template.generation_status
+                    template_id = template.id
+            
+            user_email = user.custom_email or user.email
+            if user_email and '@users.noreply.github.com' in user_email:
+                user_email = None
+            
+            jobs.append({
+                'id': job.id,
+                'title': job.title,
+                'company_name': job.company_name,
+                'location': job.location,
+                'job_type': job.job_type,
+                'is_active': job.is_active,
+                'is_premium': job.is_premium,
+                'admin_status': job.admin_status or 'pending',
+                'views_count': job.views_count or 0,
+                'applications_count': job.applications.count() if hasattr(job, 'applications') else 0,
+                'has_ai_template': job.ai_site_template_id is not None,
+                'ai_template_id': template_id,
+                'ai_template_status': template_status,
+                'ai_site_enabled': job.ai_site_enabled or False,
+                'user_id': job.user_id,
+                'user_email': user_email,
+                'user_name': user.name or user.username or 'Unknown',
+                'user_platform': user.platform,
+                'user_avatar': user.avatar_url,
+                'created_at': job.created_at.isoformat() + 'Z' if job.created_at else None,
+                'updated_at': job.updated_at.isoformat() + 'Z' if job.updated_at else None,
+            })
+        
+        total_pages = (total + per_page - 1) // per_page if total > 0 else 1
+        
+        logger.info(
+            f"💼 [ADMIN_ALL_JOBS] page={page} status={status_filter} "
+            f"has_ai={has_ai_filter} search='{search}' → {len(jobs)}/{total} jobs"
+        )
+        
+        return jsonify({
+            'success': True,
+            'jobs': jobs,
+            'pagination': {
+                'current_page': page,
+                'per_page': per_page,
+                'total': total,
+                'total_pages': total_pages,
+                'has_next': page < total_pages,
+                'has_prev': page > 1,
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ [ADMIN_ALL_JOBS] Erreur: {e}")
+        import traceback
+        traceback.print_exc()
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/jobs/all/stats', methods=['GET'])
+@admin_required
+def api_admin_all_jobs_stats():
+    """
+    🆕 Statistiques globales des jobs.
+    """
+    try:
+        rollback_db_session()
+        
+        now = datetime.utcnow()
+        seven_days_ago = now - timedelta(days=7)
+        
+        total_jobs = JobOffer.query.count()
+        pending_jobs = JobOffer.query.filter_by(admin_status='pending').count()
+        validated_jobs = JobOffer.query.filter_by(admin_status='validated').count()
+        rejected_jobs = JobOffer.query.filter_by(admin_status='rejected').count()
+        
+        with_ai = JobOffer.query.filter(JobOffer.ai_site_template_id.isnot(None)).count()
+        without_ai = total_jobs - with_ai
+        
+        # Templates en cours de génération
+        templates_generating = JobSiteTemplate.query.filter_by(
+            generation_status='generating'
+        ).count()
+        templates_completed = JobSiteTemplate.query.filter_by(
+            generation_status='completed'
+        ).count()
+        templates_failed = JobSiteTemplate.query.filter_by(
+            generation_status='failed'
+        ).count()
+        
+        # Activité récente
+        jobs_created_last_7_days = JobOffer.query.filter(
+            JobOffer.created_at >= seven_days_ago
+        ).count()
+        
+        logger.info(f"📊 [ADMIN_ALL_JOBS_STATS] {total_jobs} jobs, {with_ai} avec IA")
+        
+        return jsonify({
+            'success': True,
+            'stats': {
+                'total_jobs': total_jobs,
+                'pending_jobs': pending_jobs,
+                'validated_jobs': validated_jobs,
+                'rejected_jobs': rejected_jobs,
+                'with_ai_template': with_ai,
+                'without_ai_template': without_ai,
+                'templates_generating': templates_generating,
+                'templates_completed': templates_completed,
+                'templates_failed': templates_failed,
+                'jobs_created_last_7_days': jobs_created_last_7_days,
+            }
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ [ADMIN_ALL_JOBS_STATS] Erreur: {e}")
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/admin/api/jobs/<int:job_id>/code', methods=['GET'])
+@admin_bp.route('/api/jobs/<int:job_id>/code', methods=['GET'])
+@admin_required
+def api_admin_job_code(job_id):
+    """
+    🆕 Récupère le code source (HTML + CSS + Config) d'un job.
+    
+    Réponse:
+        {
+            "success": true,
+            "job": { "id": 12, "title": "...", "company_name": "..." },
+            "template": {
+                "id": 5,
+                "html": "...",
+                "css": "...",
+                "config": {...},
+                "generation_status": "completed",
+                "generation_level": "pro",
+                "created_at": "..."
+            },
+            "has_html": true,
+            "has_css": false,
+            "html_size": 12345,
+            "css_size": 0,
+            "files": ["index.html"]   // liste des fichiers qui seront dans le ZIP
+        }
+    """
+    try:
+        rollback_db_session()
+        
+        job = JobOffer.query.get(job_id)
+        if not job:
+            return jsonify({'success': False, 'error': 'Job not found'}), 404
+        
+        if not job.ai_site_template_id:
+            return jsonify({
+                'success': False,
+                'error': 'This job has no AI-generated template',
+                'code': 'NO_TEMPLATE',
+                'job_id': job_id,
+            }), 404
+        
+        template = JobSiteTemplate.query.get(job.ai_site_template_id)
+        if not template:
+            return jsonify({
+                'success': False,
+                'error': 'Template not found in database',
+                'code': 'TEMPLATE_NOT_FOUND',
+            }), 404
+        
+        html = template.generated_html or ''
+        css = template.generated_css or ''
+        config = template.generated_config or {}
+        
+        # Construire la liste des fichiers
+        files = ['index.html', 'metadata.json', 'README.md']
+        if css and css.strip():
+            files.insert(1, 'styles.css')
+        
+        logger.info(
+            f"💻 [ADMIN_JOB_CODE] job={job_id} template={template.id} "
+            f"html={len(html)} chars css={len(css)} chars"
+        )
+        
+        return jsonify({
+            'success': True,
+            'job': {
+                'id': job.id,
+                'title': job.title,
+                'company_name': job.company_name,
+                'location': job.location,
+                'admin_status': job.admin_status,
+                'ai_site_enabled': job.ai_site_enabled,
+                'user_id': job.user_id,
+            },
+            'template': {
+                'id': template.id,
+                'html': html,
+                'css': css,
+                'config': config,
+                'generation_status': template.generation_status,
+                'generation_level': template.generation_level,
+                'ai_model_used': template.ai_model_used,
+                'tokens_consumed': template.tokens_consumed,
+                'generation_time_ms': template.generation_time_ms,
+                'created_at': template.created_at.isoformat() + 'Z' if template.created_at else None,
+            },
+            'has_html': bool(html and html.strip()),
+            'has_css': bool(css and css.strip()),
+            'html_size': len(html),
+            'css_size': len(css),
+            'files': files,
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ [ADMIN_JOB_CODE] Erreur: {e}")
+        import traceback
+        traceback.print_exc()
+        try:
+            rollback_db_session()
+        except:
+            pass
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@admin_bp.route('/api/jobs/<int:job_id>/download', methods=['GET'])
+@admin_required
+def api_admin_job_download(job_id):
+    """
+    🆕 Télécharge un ZIP contenant le code source du job (HTML + CSS + metadata).
+    
+    Le ZIP s'adapte automatiquement :
+        - Si CSS vide → ZIP avec juste index.html + metadata.json + README.md
+        - Si CSS présent → ZIP avec index.html + styles.css + metadata.json + README.md
+    
+    Nom du fichier : job_<id>_<slugified_title>.zip
+    """
+    try:
+        rollback_db_session()
+        
+        job = JobOffer.query.get(job_id)
+        if not job:
+            return jsonify({'success': False, 'error': 'Job not found'}), 404
+        
+        if not job.ai_site_template_id:
+            return jsonify({
+                'success': False,
+                'error': 'This job has no AI-generated template',
+                'code': 'NO_TEMPLATE',
+            }), 404
+        
+        template = JobSiteTemplate.query.get(job.ai_site_template_id)
+        if not template:
+            return jsonify({
+                'success': False,
+                'error': 'Template not found',
+                'code': 'TEMPLATE_NOT_FOUND',
+            }), 404
+        
+        if not template.generated_html or not template.generated_html.strip():
+            return jsonify({
+                'success': False,
+                'error': 'Template has no HTML content',
+                'code': 'EMPTY_HTML',
+            }), 404
+        
+        html_content = template.generated_html
+        css_content = template.generated_css or ''
+        config_content = template.generated_config or {}
+        
+        # Récupérer le user
+        user = User.query.get(job.user_id)
+        
+        # Construire les métadonnées
+        metadata = {
+            'job': {
+                'id': job.id,
+                'title': job.title,
+                'company_name': job.company_name,
+                'location': job.location,
+                'job_type': job.job_type,
+                'work_model': job.work_model,
+                'admin_status': job.admin_status,
+                'ai_site_enabled': job.ai_site_enabled,
+                'created_at': job.created_at.isoformat() if job.created_at else None,
+                'updated_at': job.updated_at.isoformat() if job.updated_at else None,
+            },
+            'user': {
+                'id': user.id if user else None,
+                'name': (user.name or user.username) if user else None,
+                'email': (user.custom_email or user.email) if user else None,
+            } if user else None,
+            'template': {
+                'id': template.id,
+                'generation_status': template.generation_status,
+                'generation_level': template.generation_level,
+                'ai_model_used': template.ai_model_used,
+                'tokens_consumed': template.tokens_consumed,
+                'generation_time_ms': template.generation_time_ms,
+                'created_at': template.created_at.isoformat() if template.created_at else None,
+                'config': config_content,
+            },
+            'export': {
+                'exported_at': datetime.utcnow().isoformat() + 'Z',
+                'exported_by': 'admin',
+                'mindus_forge_version': '1.0',
+            }
+        }
+        
+        # Construire le README
+        readme_content = f"""# Job Site — {job.title} at {job.company_name}
+
+Generated by **Mindus Forge** on {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')} UTC
+
+## Job Information
+
+- **Job ID**: {job.id}
+- **Title**: {job.title}
+- **Company**: {job.company_name}
+- **Location**: {job.location}
+- **Job Type**: {job.job_type}
+- **Work Model**: {job.work_model}
+- **Admin Status**: {job.admin_status}
+- **AI Site Enabled**: {'Yes' if job.ai_site_enabled else 'No'}
+- **Owner**: {(user.name or user.username) if user else 'Unknown'} ({(user.custom_email or user.email) if user else 'no email'})
+
+## Template Information
+
+- **Template ID**: {template.id}
+- **Generation Status**: {template.generation_status}
+- **Generation Level**: {template.generation_level}
+- **AI Model Used**: {template.ai_model_used or 'N/A'}
+- **Tokens Consumed**: {template.tokens_consumed or 'N/A'}
+- **Generation Time**: {template.generation_time_ms or 'N/A'} ms
+
+## Files
+
+"""
+        
+        if css_content and css_content.strip():
+            readme_content += """- `index.html` — Main HTML page
+- `styles.css` — Additional CSS styles (referenced from index.html)
+- `metadata.json` — Job + template metadata (machine-readable)
+- `README.md` — This file
+
+## How to view
+
+1. Extract the ZIP archive
+2. Open `index.html` in your web browser (double-click)
+3. The site will render exactly as it appears in production
+"""
+        else:
+            readme_content += """- `index.html` — Main HTML page (contains ALL styles inline)
+- `metadata.json` — Job + template metadata (machine-readable)
+- `README.md` — This file
+
+## How to view
+
+1. Extract the ZIP archive
+2. Open `index.html` in your web browser (double-click)
+3. The site will render exactly as it appears in production
+"""
+        
+        readme_content += """
+---
+
+_Exported from the Mindus Forge admin dashboard._
+"""
+        
+        # Créer le ZIP en mémoire
+        zip_buffer = io.BytesIO()
+        
+        with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+            # 1. index.html (TOUJOURS)
+            zip_file.writestr('index.html', html_content)
+            
+            # 2. styles.css (SEULEMENT si présent)
+            if css_content and css_content.strip():
+                zip_file.writestr('styles.css', css_content)
+            
+            # 3. metadata.json
+            zip_file.writestr('metadata.json', json.dumps(metadata, indent=2, ensure_ascii=False))
+            
+            # 4. README.md
+            zip_file.writestr('README.md', readme_content)
+        
+        zip_buffer.seek(0)
+        
+        # Nom du fichier
+        safe_title = slugify(job.title)
+        filename = f"job_{job.id}_{safe_title}.zip"
+        
+        logger.info(
+            f"📦 [ADMIN_JOB_DOWNLOAD] job={job_id} → {filename} "
+            f"({len(zip_buffer.getvalue())} bytes)"
+        )
+        
+        return Response(
+            zip_buffer.getvalue(),
+            mimetype='application/zip',
+            headers={
+                'Content-Disposition': f'attachment; filename="{filename}"',
+                'Content-Type': 'application/zip',
+                'X-Job-Id': str(job_id),
+                'X-Template-Id': str(template.id),
+            }
+        )
+        
+    except Exception as e:
+        logger.error(f"❌ [ADMIN_JOB_DOWNLOAD] Erreur: {e}")
+        import traceback
+        traceback.print_exc()
         try:
             rollback_db_session()
         except:
