@@ -12,6 +12,14 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   
+  <!-- 🆕 CodeMirror pour l'affichage du code source des jobs -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+  
   <style>
     /* ============================================================
        BASE — THÈME SOMBRE (aligné sur api_keys.html)
@@ -174,6 +182,9 @@
     .status-validated { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
     .status-rejected { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
     .status-revoked { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
+    .status-completed { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+    .status-generating { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border-color: rgba(59, 130, 246, 0.3); }
+    .status-failed { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
 
     .message-status {
       display: inline-flex; align-items: center;
@@ -239,7 +250,7 @@
     .key-inactive { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.3); }
 
     /* ============================================================
-       SCOPES BADGES (pour la section API Keys)
+       SCOPES BADGES
     ============================================================ */
     .scope-badge {
       display: inline-flex; align-items: center; gap: 4px;
@@ -360,6 +371,81 @@
       color: var(--text-primary);
     }
 
+    /* Modal large pour le code viewer */
+    .modal-container.modal-wide {
+      max-width: 1200px;
+      width: 95%;
+      height: 90vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+    }
+
+    /* ============================================================
+       CODE VIEWER MODAL
+    ============================================================ */
+    .code-viewer-tabs {
+      display: flex; flex-wrap: wrap; gap: 0.25rem;
+      padding: 1rem 1.5rem 0.5rem;
+      border-bottom: 1px solid var(--border-color);
+      background: #0d0d0d;
+    }
+    .code-tab {
+      padding: 0.5rem 1rem; border-radius: 0;
+      font-size: 0.8125rem; font-weight: 500;
+      transition: all 0.2s; cursor: pointer;
+      background: transparent; border: none;
+      color: var(--text-secondary);
+      font-family: 'Inter', sans-serif;
+    }
+    .code-tab:hover { background: rgba(255,255,255,0.05); color: #ffffff; }
+    .code-tab.active {
+      background: #ffffff;
+      color: #0a0a0a;
+      font-weight: 600;
+    }
+
+    .code-tab-content {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      display: none;
+      background: #0d0d0d;
+    }
+    .code-tab-content.active {
+      display: block;
+    }
+
+    .code-tab-content .CodeMirror {
+      height: 100%;
+      font-size: 13px;
+      font-family: 'Roboto Mono', 'Menlo', monospace;
+      background: #0d0d0d !important;
+      color: #ededed;
+    }
+    .code-tab-content .CodeMirror-gutters {
+      background: #0a0a0a !important;
+      border-right: 1px solid var(--border-color) !important;
+    }
+    .code-tab-content .CodeMirror-linenumber { color: #444 !important; }
+
+    .code-modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--border-color);
+      background: #0d0d0d;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .code-modal-header-info {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      background: #0d0d0d;
+    }
+
     /* ============================================================
        NAV TABS
     ============================================================ */
@@ -451,21 +537,6 @@
     .more-menu-item:hover { background: rgba(255,255,255,0.05); }
 
     /* ============================================================
-       API PROVIDER CARD
-    ============================================================ */
-    .api-provider-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 0;
-      padding: 1rem; margin-bottom: 1rem;
-      transition: all 0.2s;
-    }
-    .api-provider-card:hover {
-      background: var(--bg-card-hover);
-      border-color: var(--border-hover);
-    }
-
-    /* ============================================================
        MESSAGE DETAIL
     ============================================================ */
     .message-detail {
@@ -477,26 +548,6 @@
       color: var(--text-primary);
       font-size: 0.8125rem;
       line-height: 1.6;
-    }
-
-    /* ============================================================
-       ALERTS
-    ============================================================ */
-    .alert-item {
-      display: flex; gap: 0.75rem; padding: 0.75rem 1.5rem;
-      border-left: 4px solid transparent;
-      transition: all 0.15s ease;
-      border-bottom: 1px solid var(--border-color);
-    }
-    .alert-item:hover { background: rgba(255,255,255,0.02); }
-    .alert-item.critical { border-left-color: #dc2626; }
-    .alert-item.high { border-left-color: #d97706; }
-    .alert-item.medium { border-left-color: #2563eb; }
-    .alert-item.low { border-left-color: #475569; }
-    .alert-item.resolved { border-left-color: #059669; }
-    .alert-item .alert-icon {
-      flex-shrink: 0; width: 36px; height: 36px; border-radius: 0;
-      display: flex; align-items: center; justify-content: center; margin-top: 2px;
     }
 
     /* ============================================================
@@ -649,8 +700,8 @@
       .admin-table th, .admin-table td { padding: 0.5rem; font-size: 0.7rem; }
       .stat-card h3 { font-size: 1.2rem; }
       .modal-container { width: 95%; padding: 1rem; }
+      .modal-container.modal-wide { width: 100%; height: 100%; max-height: 100vh; }
       .tab-btn { padding: 0.4rem 0.7rem; font-size: 0.75rem; }
-      .api-provider-card { padding: 0.75rem; }
       .notifications-drawer { width: 100%; max-width: 100%; right: -100%; }
       .notifications-panel.active .notifications-drawer { right: 0; }
     }
@@ -731,6 +782,11 @@
           <i data-lucide="briefcase"></i>
           <span>Jobs</span>
         </button>
+        <!-- 🆕 ALL JOBS (nouvel onglet admin) -->
+        <button onclick="switchTab('alljobs'); closeSidebar();" class="admin-nav-item" id="tab-alljobs-nav">
+          <i data-lucide="folder-search"></i>
+          <span>All Jobs (Code)</span>
+        </button>
         <button onclick="switchTab('analytics'); closeSidebar();" class="admin-nav-item" id="tab-analytics-nav">
           <i data-lucide="bar-chart-3"></i>
           <span>Analytics</span>
@@ -739,7 +795,6 @@
           <i data-lucide="shield"></i>
           <span>Admin Management</span>
         </button>
-        <!-- 🆕 API KEYS MANAGEMENT (nouvel onglet) -->
         <button onclick="switchTab('apikeys'); closeSidebar();" class="admin-nav-item" id="tab-apikeys-nav">
           <i data-lucide="key"></i>
           <span>API Keys Management</span>
@@ -820,6 +875,10 @@
           </button>
           <button onclick="switchTab('jobs')" class="tab-btn tab-btn-mobile-visible" id="tab-jobs-btn">
             <i data-lucide="briefcase" class="w-4 h-4 inline mr-1"></i> Jobs
+          </button>
+          <!-- 🆕 ALL JOBS TAB -->
+          <button onclick="switchTab('alljobs')" class="tab-btn tab-btn-mobile-visible" id="tab-alljobs-btn">
+            <i data-lucide="folder-search" class="w-4 h-4 inline mr-1"></i> All Jobs
           </button>
           <button onclick="switchTab('apikeys')" class="tab-btn tab-btn-mobile-visible" id="tab-apikeys-btn">
             <i data-lucide="key" class="w-4 h-4 inline mr-1"></i> API Keys
@@ -1132,7 +1191,7 @@
         </div>
 
         <!-- ============================================================
-             TAB: JOBS
+             TAB: JOBS (validation admin)
         ============================================================ -->
         <div id="jobs-tab" class="tab-content animate-content" style="display: none;">
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
@@ -1210,6 +1269,119 @@
         </div>
 
         <!-- ============================================================
+             🆕 TAB: ALL JOBS (Code viewer + ZIP download)
+        ============================================================ -->
+        <div id="alljobs-tab" class="tab-content animate-content" style="display: none;">
+          
+          <!-- Header -->
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
+            <div>
+              <h2 class="text-xl font-semibold text-white flex items-center gap-2">
+                <i data-lucide="folder-search" class="w-5 h-5 text-blue-400"></i>
+                All Jobs (Admin View)
+              </h2>
+              <p class="text-sm text-gray-400 mt-1">Browse every job, view the AI-generated code and download it as a ZIP</p>
+            </div>
+            <button onclick="loadAdminAllJobs(1); loadAdminAllJobsStats();" class="btn-outline">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-4 mb-6">
+            <div class="stat-card p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-gray-500">Total Jobs</p>
+                  <h3 class="text-2xl font-bold text-white" id="alljobsTotal">0</h3>
+                </div>
+                <i data-lucide="briefcase" class="w-7 h-7 text-gray-500"></i>
+              </div>
+            </div>
+            <div class="stat-card p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-gray-500">With AI Site</p>
+                  <h3 class="text-2xl font-bold text-green-400" id="alljobsWithAi">0</h3>
+                </div>
+                <i data-lucide="sparkles" class="w-7 h-7 text-green-400"></i>
+              </div>
+            </div>
+            <div class="stat-card p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-gray-500">Without AI</p>
+                  <h3 class="text-2xl font-bold text-amber-400" id="alljobsWithoutAi">0</h3>
+                </div>
+                <i data-lucide="briefcase" class="w-7 h-7 text-amber-400"></i>
+              </div>
+            </div>
+            <div class="stat-card p-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-xs text-gray-500">Generating</p>
+                  <h3 class="text-2xl font-bold text-blue-400" id="alljobsGenerating">0</h3>
+                </div>
+                <i data-lucide="loader" class="w-7 h-7 text-blue-400"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filters -->
+          <div class="flex flex-col sm:flex-row gap-2 mb-4">
+            <input type="text" id="alljobsSearch" placeholder="Search by title, company or user..." class="form-input flex-1 text-sm">
+            <select id="alljobsStatusFilter" class="form-input text-sm sm:w-44">
+              <option value="all">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="validated">Validated</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <select id="alljobsAiFilter" class="form-input text-sm sm:w-44">
+              <option value="all">All jobs</option>
+              <option value="yes">With AI site</option>
+              <option value="no">Without AI site</option>
+            </select>
+            <button onclick="loadAdminAllJobs(1)" class="px-4 py-2 bg-white text-black rounded-none text-sm font-bold hover:bg-gray-200 transition">
+              <i data-lucide="search" class="w-4 h-4 inline mr-1"></i> Search
+            </button>
+          </div>
+
+          <!-- Table -->
+          <div class="admin-table">
+            <table class="w-full">
+              <thead>
+                <tr>
+                  <th class="w-16">ID</th>
+                  <th>Title</th>
+                  <th>Company</th>
+                  <th>User</th>
+                  <th>Status</th>
+                  <th>AI Site</th>
+                  <th>Created</th>
+                  <th class="w-40">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminAllJobsTableBody">
+                <tr><td colspan="8" class="text-center py-8 text-gray-500">
+                  <i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2 text-blue-500"></i>
+                  <p>Loading all jobs...</p>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
+            <span class="text-sm text-gray-500" id="alljobsPaginationInfo">Showing 0-0 of 0</span>
+            <div class="flex gap-2">
+              <button onclick="prevAdminAllJobsPage()" class="pagination-btn" id="alljobsPrevBtn">Previous</button>
+              <button onclick="nextAdminAllJobsPage()" class="pagination-btn" id="alljobsNextBtn">Next</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================
              TAB: ANALYTICS
         ============================================================ -->
         <div id="analytics-tab" class="tab-content animate-content" style="display: none;">
@@ -1272,11 +1444,10 @@
         </div>
 
         <!-- ============================================================
-             🆕 TAB: API KEYS MANAGEMENT (nouveau)
+             TAB: API KEYS MANAGEMENT
         ============================================================ -->
         <div id="apikeys-tab" class="tab-content animate-content" style="display: none;">
           
-          <!-- Header -->
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
             <div>
               <h2 class="text-xl font-semibold text-white flex items-center gap-2">
@@ -1291,7 +1462,6 @@
             </button>
           </div>
 
-          <!-- Stats Cards -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-4 mb-6">
             <div class="stat-card p-4">
               <div class="flex items-center justify-between">
@@ -1331,7 +1501,6 @@
             </div>
           </div>
 
-          <!-- Filters -->
           <div class="flex flex-col sm:flex-row gap-2 mb-4">
             <input type="text" id="apikSearch" placeholder="Search by key name, email or user..." class="form-input flex-1 text-sm">
             <select id="apikStatusFilter" class="form-input text-sm sm:w-40">
@@ -1344,7 +1513,6 @@
             </button>
           </div>
 
-          <!-- Table -->
           <div class="admin-table">
             <table class="w-full">
               <thead>
@@ -1368,7 +1536,6 @@
             </table>
           </div>
 
-          <!-- Pagination -->
           <div class="flex flex-col sm:flex-row justify-between items-center mt-4 gap-3">
             <span class="text-sm text-gray-500" id="apikPaginationInfo">Showing 0-0 of 0</span>
             <div class="flex gap-2">
@@ -1377,7 +1544,6 @@
             </div>
           </div>
 
-          <!-- Sidebar: Top users + Recent keys -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
             <div class="stat-card p-5">
               <h3 class="text-sm font-semibold text-white mb-3 flex items-center gap-2">
@@ -1634,7 +1800,7 @@
   </div>
 
   <!-- ============================================================
-       API KEY DETAIL MODAL (nouveau)
+       API KEY DETAIL MODAL
   ============================================================ -->
   <div id="apiKeyDetailModal" class="modal-overlay">
     <div class="modal-container">
@@ -1654,6 +1820,85 @@
           <div><label class="font-semibold text-gray-300">Last used:</label> <span id="akDetailLastUsed" class="text-gray-400"></span></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       🆕 JOB CODE VIEWER MODAL
+  ============================================================ -->
+  <div id="jobCodeModal" class="modal-overlay">
+    <div class="modal-container modal-wide">
+      
+      <!-- Header info -->
+      <div class="code-modal-header-info flex justify-between items-start gap-4 flex-wrap">
+        <div class="min-w-0">
+          <div class="flex items-center gap-3 mb-1 flex-wrap">
+            <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+              <i data-lucide="code-2" class="w-5 h-5 text-blue-400"></i>
+              <span id="jcTitle">Job Code</span>
+            </h3>
+            <span id="jcStatusBadge" class="status-badge"></span>
+            <span id="jcAiBadge" class="status-badge"></span>
+          </div>
+          <p class="text-sm text-gray-400">
+            <span id="jcCompany">—</span>
+            <span class="mx-2">·</span>
+            <span id="jcOwner">—</span>
+          </p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button onclick="copyJobCode()" class="btn-outline text-sm">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Copy</span>
+          </button>
+          <button onclick="downloadJobCodeFromModal()" class="btn-primary text-sm">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Download ZIP</span>
+          </button>
+          <button onclick="closeJobCodeModal()" class="btn-outline text-sm">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      
+      <!-- Tabs -->
+      <div class="code-viewer-tabs">
+        <button onclick="switchJobCodeTab('html')" class="code-tab active" id="jc-tab-html">
+          <i data-lucide="file-code" class="w-3.5 h-3.5 inline mr-1"></i> HTML
+          <span id="jcHtmlSize" class="text-xs text-gray-500 ml-1"></span>
+        </button>
+        <button onclick="switchJobCodeTab('css')" class="code-tab" id="jc-tab-css">
+          <i data-lucide="palette" class="w-3.5 h-3.5 inline mr-1"></i> CSS
+          <span id="jcCssSize" class="text-xs text-gray-500 ml-1"></span>
+        </button>
+        <button onclick="switchJobCodeTab('config')" class="code-tab" id="jc-tab-config">
+          <i data-lucide="settings" class="w-3.5 h-3.5 inline mr-1"></i> Config JSON
+        </button>
+      </div>
+      
+      <!-- Code content panels -->
+      <div class="code-tab-content active" data-code-tab="html">
+        <textarea id="jcHtmlCode"></textarea>
+      </div>
+      <div class="code-tab-content" data-code-tab="css">
+        <textarea id="jcCssCode"></textarea>
+      </div>
+      <div class="code-tab-content" data-code-tab="config">
+        <textarea id="jcConfigCode"></textarea>
+      </div>
+      
+      <!-- Footer -->
+      <div class="code-modal-footer">
+        <span class="text-xs text-gray-500">
+          <i data-lucide="info" class="w-3 h-3 inline mr-1"></i>
+          Download ZIP contains <span id="jcFileCount">1</span> file(s)
+        </span>
+        <span class="text-xs text-gray-500">
+          Job ID: <span id="jcJobId" class="font-mono text-gray-400">—</span>
+          · Template ID: <span id="jcTemplateId" class="font-mono text-gray-400">—</span>
+        </span>
+      </div>
+      
     </div>
   </div>
 
@@ -1740,11 +1985,19 @@
     let totalJobsPages = 1;
     let jobsStats = { total: 0, pending: 0, validated: 0, rejected: 0 };
 
-    // 🆕 API Keys admin state
     let currentAdminApiKeysPage = 1;
     let totalAdminApiKeysPages = 1;
     let currentAdminApiKeysFilter = 'all';
     let currentAdminApiKeysSearch = '';
+
+    // 🆕 All Jobs state
+    let currentAdminAllJobsPage = 1;
+    let totalAdminAllJobsPages = 1;
+    let currentJobCodeData = null;
+    let jcHtmlEditor = null;
+    let jcCssEditor = null;
+    let jcConfigEditor = null;
+    let currentJobCodeTab = 'html';
 
     let userSuggestionsTimeout = null;
     let sidebarOpen = false;
@@ -1825,6 +2078,14 @@
       setTimeout(() => toast.remove(), 3000);
     }
 
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
     // ============================================================
     // SWITCH TAB
     // ============================================================
@@ -1850,6 +2111,7 @@
       if (tab === 'licenses') loadLicenses();
       if (tab === 'profiles') loadProfileStats();
       if (tab === 'jobs') loadAdminJobs(currentJobsFilter);
+      if (tab === 'alljobs') { loadAdminAllJobs(1); loadAdminAllJobsStats(); }
       if (tab === 'analytics') loadStats();
       if (tab === 'apikeys') { loadAdminApiKeys(1); loadAdminApiKeysStats(); }
       if (tab === 'messages') { loadMessagesStats(); loadMessages(); }
@@ -2475,7 +2737,7 @@
     }
 
     // ============================================================
-    // JOBS ADMIN MANAGEMENT
+    // JOBS ADMIN MANAGEMENT (validation)
     // ============================================================
 
     async function loadAdminJobs(status = 'pending', page = 1) {
@@ -2719,6 +2981,318 @@
     }
 
     // ============================================================
+    // 🆕 ALL JOBS MANAGEMENT (Code viewer)
+    // ============================================================
+
+    async function loadAdminAllJobs(page = 1) {
+      currentAdminAllJobsPage = page;
+      const tbody = document.getElementById('adminAllJobsTableBody');
+      
+      tbody.innerHTML = `
+        <tr><td colspan="8" class="text-center py-8 text-gray-500">
+          <i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2 text-blue-400"></i>
+          <p>Loading all jobs...</p>
+        </td></tr>
+      `;
+      
+      const status = document.getElementById('alljobsStatusFilter')?.value || 'all';
+      const hasAi = document.getElementById('alljobsAiFilter')?.value || 'all';
+      const search = document.getElementById('alljobsSearch')?.value.trim() || '';
+      
+      try {
+        const url = `/admin/api/jobs/all?page=${page}&per_page=20&status=${status}&has_ai=${hasAi}&search=${encodeURIComponent(search)}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (data.success) {
+          renderAdminAllJobs(data.jobs);
+          const pag = data.pagination;
+          totalAdminAllJobsPages = pag.total_pages || 1;
+          document.getElementById('alljobsPaginationInfo').innerHTML =
+            `Showing ${Math.min((pag.current_page-1)*pag.per_page+1, pag.total)}-${Math.min(pag.current_page*pag.per_page, pag.total)} of ${pag.total}`;
+          document.getElementById('alljobsPrevBtn').disabled = !pag.has_prev;
+          document.getElementById('alljobsNextBtn').disabled = !pag.has_next;
+        } else {
+          tbody.innerHTML = `
+            <tr><td colspan="8" class="text-center py-8 text-red-400">
+              <i data-lucide="alert-circle" class="w-6 h-6 mx-auto mb-2"></i>
+              <p>Error: ${escapeHtml(data.error || 'Unknown error')}</p>
+            </td></tr>
+          `;
+        }
+      } catch(e) {
+        console.error('Error loading all jobs:', e);
+        tbody.innerHTML = `
+          <tr><td colspan="8" class="text-center py-8 text-red-400">
+            <i data-lucide="alert-circle" class="w-6 h-6 mx-auto mb-2"></i>
+            <p>Network error loading jobs</p>
+          </td></tr>
+        `;
+      }
+      setTimeout(initLucide, 50);
+    }
+
+    function renderAdminAllJobs(jobs) {
+      const tbody = document.getElementById('adminAllJobsTableBody');
+      
+      if (!jobs || jobs.length === 0) {
+        tbody.innerHTML = `
+          <tr><td colspan="8" class="text-center py-8 text-gray-500">
+            <i data-lucide="folder-search" class="w-10 h-10 mx-auto mb-2 text-gray-600"></i>
+            <p>No jobs found</p>
+            <p class="text-xs text-gray-600">Try adjusting your filters or search query.</p>
+          </td></tr>
+        `;
+        return;
+      }
+      
+      tbody.innerHTML = jobs.map(job => {
+        const statusClass = job.admin_status === 'validated' ? 'status-validated' : job.admin_status === 'rejected' ? 'status-rejected' : 'status-pending';
+        
+        // Badge IA
+        let aiBadge = '<span class="text-xs text-gray-600">—</span>';
+        if (job.has_ai_template) {
+          const tplStatus = job.ai_template_status || 'unknown';
+          const tplClass = tplStatus === 'completed' ? 'status-completed' : tplStatus === 'generating' ? 'status-generating' : 'status-failed';
+          aiBadge = `<span class="status-badge ${tplClass}">${escapeHtml(tplStatus)}</span>`;
+        }
+        
+        const userInitial = (job.user_name || 'U').charAt(0).toUpperCase();
+        
+        // Actions
+        const actions = [];
+        actions.push(`<button onclick="viewJobDetail(${job.id})" class="btn-icon" title="View job page"><i data-lucide="external-link" class="w-4 h-4"></i></button>`);
+        
+        if (job.has_ai_template) {
+          actions.push(`<button onclick="viewJobCode(${job.id})" class="btn-icon" title="View code"><i data-lucide="code-2" class="w-4 h-4"></i></button>`);
+          actions.push(`<button onclick="downloadJobCode(${job.id}, '${escapeHtml(job.title)}')" class="btn-icon" title="Download ZIP"><i data-lucide="download" class="w-4 h-4"></i></button>`);
+        } else {
+          actions.push(`<button class="btn-icon opacity-30 cursor-not-allowed" title="No code available" disabled><i data-lucide="code-2" class="w-4 h-4"></i></button>`);
+          actions.push(`<button class="btn-icon opacity-30 cursor-not-allowed" title="No code available" disabled><i data-lucide="download" class="w-4 h-4"></i></button>`);
+        }
+        
+        return `
+          <tr>
+            <td class="text-gray-500 font-mono text-xs">#${job.id}</td>
+            <td class="text-white font-medium max-w-xs truncate" title="${escapeHtml(job.title)}">${escapeHtml(job.title)}</td>
+            <td class="text-gray-400 text-sm max-w-xs truncate">${escapeHtml(job.company_name)}</td>
+            <td>
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-none bg-white/10 flex items-center justify-center text-xs text-white flex-shrink-0">${userInitial}</div>
+                <div class="min-w-0">
+                  <div class="text-sm text-white truncate">${escapeHtml(job.user_name)}</div>
+                  <div class="text-xs text-gray-500 truncate">${escapeHtml(job.user_email || 'no email')}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="status-badge ${statusClass}">${escapeHtml(job.admin_status)}</span></td>
+            <td>${aiBadge}</td>
+            <td class="text-xs text-gray-500">${job.created_at ? new Date(job.created_at).toLocaleDateString() : '-'}</td>
+            <td>
+              <div class="flex gap-1">
+                ${actions.join('')}
+              </td>
+          </tr>
+        `;
+      }).join('');
+      setTimeout(initLucide, 50);
+    }
+
+    async function loadAdminAllJobsStats() {
+      try {
+        const response = await fetch('/admin/api/jobs/all/stats');
+        const data = await response.json();
+        
+        if (data.success) {
+          const s = data.stats;
+          document.getElementById('alljobsTotal').innerText = s.total_jobs || 0;
+          document.getElementById('alljobsWithAi').innerText = s.with_ai_template || 0;
+          document.getElementById('alljobsWithoutAi').innerText = s.without_ai_template || 0;
+          document.getElementById('alljobsGenerating').innerText = s.templates_generating || 0;
+        }
+      } catch(e) {
+        console.error('Error loading all jobs stats:', e);
+      }
+    }
+
+    function prevAdminAllJobsPage() {
+      if (currentAdminAllJobsPage > 1) {
+        loadAdminAllJobs(currentAdminAllJobsPage - 1);
+      }
+    }
+
+    function nextAdminAllJobsPage() {
+      if (currentAdminAllJobsPage < totalAdminAllJobsPages) {
+        loadAdminAllJobs(currentAdminAllJobsPage + 1);
+      }
+    }
+
+    // ----- Job Code Viewer -----
+    
+    async function viewJobCode(jobId) {
+      try {
+        // Ouvrir le modal en état loading
+        document.getElementById('jobCodeModal').classList.add('show');
+        document.getElementById('jcTitle').textContent = 'Loading...';
+        document.getElementById('jcCompany').textContent = '—';
+        document.getElementById('jcOwner').textContent = '—';
+        document.getElementById('jcStatusBadge').innerHTML = '';
+        document.getElementById('jcAiBadge').innerHTML = '';
+        document.getElementById('jcJobId').textContent = `#${jobId}`;
+        document.getElementById('jcTemplateId').textContent = '—';
+        
+        const response = await fetch(`/admin/api/jobs/${jobId}/code`);
+        const data = await response.json();
+        
+        if (!data.success) {
+          showToast('❌ ' + (data.error || 'Failed to load code'), true);
+          closeJobCodeModal();
+          return;
+        }
+        
+        currentJobCodeData = data;
+        
+        // Header info
+        document.getElementById('jcTitle').textContent = data.job.title;
+        document.getElementById('jcCompany').textContent = data.job.company_name;
+        document.getElementById('jcOwner').textContent = `Job #${data.job.id}`;
+        
+        const statusClass = data.job.admin_status === 'validated' ? 'status-validated' : data.job.admin_status === 'rejected' ? 'status-rejected' : 'status-pending';
+        document.getElementById('jcStatusBadge').innerHTML = `<span class="status-badge ${statusClass}">${escapeHtml(data.job.admin_status)}</span>`;
+        
+        const aiEnabled = data.job.ai_site_enabled ? 'AI Site: ON' : 'AI Site: OFF';
+        const aiClass = data.job.ai_site_enabled ? 'status-active' : 'status-inactive';
+        document.getElementById('jcAiBadge').innerHTML = `<span class="status-badge ${aiClass}">${aiEnabled}</span>`;
+        
+        // Sizes
+        document.getElementById('jcHtmlSize').textContent = `(${formatBytes(data.html_size)})`;
+        document.getElementById('jcCssSize').textContent = data.has_css ? `(${formatBytes(data.css_size)})` : '(empty)';
+        
+        // Footer
+        document.getElementById('jcJobId').textContent = `#${data.job.id}`;
+        document.getElementById('jcTemplateId').textContent = `#${data.template.id}`;
+        document.getElementById('jcFileCount').textContent = (data.files || []).length;
+        
+        // Initialize CodeMirror editors
+        initJobCodeEditors();
+        
+        // Set values
+        const htmlEditor = jcHtmlEditor || CodeMirror.fromTextArea(document.getElementById('jcHtmlCode'), {
+          mode: 'htmlmixed', theme: 'dracula', readOnly: true, lineNumbers: true, lineWrapping: true
+        });
+        htmlEditor.setValue(data.template.html || '// No HTML content');
+        
+        const cssEditor = jcCssEditor || CodeMirror.fromTextArea(document.getElementById('jcCssCode'), {
+          mode: 'css', theme: 'dracula', readOnly: true, lineNumbers: true, lineWrapping: true
+        });
+        cssEditor.setValue(data.template.css || '/* No CSS content */');
+        
+        const configEditor = jcConfigEditor || CodeMirror.fromTextArea(document.getElementById('jcConfigCode'), {
+          mode: {name: 'javascript', json: true}, theme: 'dracula', readOnly: true, lineNumbers: true, lineWrapping: true
+        });
+        configEditor.setValue(JSON.stringify(data.template.config || {}, null, 2));
+        
+        // Refresh editors
+        setTimeout(() => {
+          htmlEditor.refresh();
+          cssEditor.refresh();
+          configEditor.refresh();
+        }, 100);
+        
+        // Reset tab to HTML
+        switchJobCodeTab('html');
+        
+        setTimeout(initLucide, 50);
+        
+      } catch(e) {
+        console.error('Error viewing job code:', e);
+        showToast('Network error', true);
+        closeJobCodeModal();
+      }
+    }
+
+    function initJobCodeEditors() {
+      // Les editors sont créés à la volée dans viewJobCode si nécessaire
+    }
+
+    function switchJobCodeTab(tab) {
+      currentJobCodeTab = tab;
+      
+      // Update tab buttons
+      document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+      const btn = document.getElementById(`jc-tab-${tab}`);
+      if (btn) btn.classList.add('active');
+      
+      // Update panels
+      document.querySelectorAll('.code-tab-content').forEach(p => p.classList.remove('active'));
+      const panel = document.querySelector(`.code-tab-content[data-code-tab="${tab}"]`);
+      if (panel) panel.classList.add('active');
+      
+      // Refresh CodeMirror
+      setTimeout(() => {
+        if (tab === 'html' && jcHtmlEditor) jcHtmlEditor.refresh();
+        if (tab === 'css' && jcCssEditor) jcCssEditor.refresh();
+        if (tab === 'config' && jcConfigEditor) jcConfigEditor.refresh();
+      }, 50);
+    }
+
+    function closeJobCodeModal() {
+      document.getElementById('jobCodeModal').classList.remove('show');
+      currentJobCodeData = null;
+    }
+
+    function getCurrentCodeText() {
+      if (!currentJobCodeData) return '';
+      if (currentJobCodeTab === 'html') return currentJobCodeData.template.html || '';
+      if (currentJobCodeTab === 'css') return currentJobCodeData.template.css || '';
+      if (currentJobCodeTab === 'config') return JSON.stringify(currentJobCodeData.template.config || {}, null, 2);
+      return '';
+    }
+
+    function copyJobCode() {
+      const text = getCurrentCodeText();
+      if (!text) { showToast('Nothing to copy', true); return; }
+      navigator.clipboard.writeText(text);
+      showToast(`Copied ${currentJobCodeTab.toUpperCase()} to clipboard`);
+    }
+
+    function downloadJobCodeFromModal() {
+      if (!currentJobCodeData) { showToast('No code loaded', true); return; }
+      downloadJobCode(currentJobCodeData.job.id, currentJobCodeData.job.title);
+    }
+
+    function downloadJobCode(jobId, jobTitle) {
+      // Trigger download via browser
+      const url = `/admin/api/jobs/${jobId}/download`;
+      
+      // Create a hidden <a> to trigger the download
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = ''; // Browser will use Content-Disposition header
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      
+      showToast(`Downloading ZIP for job #${jobId}...`);
+    }
+
+    // Event listeners pour les filtres All Jobs
+    document.getElementById('alljobsSearch')?.addEventListener('input', e => {
+      clearTimeout(window.__alljobsSearchTimeout);
+      window.__alljobsSearchTimeout = setTimeout(() => {
+        loadAdminAllJobs(1);
+      }, 400);
+    });
+    
+    document.getElementById('alljobsStatusFilter')?.addEventListener('change', () => {
+      loadAdminAllJobs(1);
+    });
+    
+    document.getElementById('alljobsAiFilter')?.addEventListener('change', () => {
+      loadAdminAllJobs(1);
+    });
+
+    // ============================================================
     // STATISTICS
     // ============================================================
     
@@ -2926,7 +3500,7 @@
     document.getElementById('statusFilter')?.addEventListener('change', e => { currentStatusFilter = e.target.value; currentMsgPage = 1; loadMessages(); });
 
     // ============================================================
-    // 🆕 API KEYS MANAGEMENT (nouveau)
+    // API KEYS MANAGEMENT
     // ============================================================
     
     async function loadAdminApiKeys(page = 1) {
@@ -3052,7 +3626,6 @@
           document.getElementById('apikRevoked').innerText = s.revoked_keys || 0;
           document.getElementById('apikUsers').innerText = s.users_with_keys || 0;
           
-          // Top users
           const topUsersDiv = document.getElementById('apikTopUsers');
           if (data.top_users && data.top_users.length > 0) {
             topUsersDiv.innerHTML = data.top_users.map((u, i) => `
@@ -3071,7 +3644,6 @@
             topUsersDiv.innerHTML = '<p class="text-xs text-gray-500">No data yet.</p>';
           }
           
-          // Recent keys
           const recentDiv = document.getElementById('apikRecentKeys');
           if (data.recent_keys && data.recent_keys.length > 0) {
             recentDiv.innerHTML = data.recent_keys.map(k => `
@@ -3137,7 +3709,7 @@
 
     async function revokeAdminApiKey(keyId, keyName) {
       const reason = prompt(`Revoke key "${keyName}"?\n\nReason (optional):`, '');
-      if (reason === null) return; // Annulé
+      if (reason === null) return;
       
       try {
         const response = await fetch(`/admin/api/api-keys/${keyId}/revoke`, {
@@ -3191,7 +3763,6 @@
       }
     }
 
-    // Event listeners pour les filtres API keys
     document.getElementById('apikSearch')?.addEventListener('input', e => {
       clearTimeout(window.__apikSearchTimeout);
       window.__apikSearchTimeout = setTimeout(() => {
