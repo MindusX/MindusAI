@@ -52,6 +52,7 @@ COPY profile_handlers.py .
 COPY license_handlers.py .
 COPY job_handlers.py .
 COPY jobs_routes.py .
+COPY sso_routes.py .
 # ============================================================
 # SYSTÈME DE NOTIFICATIONS (NOUVEAU)
 # ============================================================
