@@ -61,6 +61,25 @@ app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = 3600 * 24 * 7
 
+# ============================================================
+# 🆕 CONFIGURATION SSO (écoute sur le domaine .indpns.com si disponible)
+# ============================================================
+# ⚠️ Note importante : Tant que Mindus Forge est sur mindushub.onrender.com
+# et que Mindus Data est sur mindusdata.onrender.com, on utilise le SSO JWT
+# (pas les cookies partagés, car les domaines sont différents).
+#
+# Le SESSION_COOKIE_DOMAIN ci-dessous ne sera utile QUE si tu migres
+# Mindus Forge vers un sous-domaine de indpns.com (ex: mindus.indpns.com).
+# Dans ce cas, décommente la ligne et définis SESSION_COOKIE_DOMAIN dans
+# les variables d'environnement Render à '.indpns.com'.
+# ============================================================
+session_cookie_domain = os.environ.get('SESSION_COOKIE_DOMAIN')
+if session_cookie_domain:
+    app.config['SESSION_COOKIE_DOMAIN'] = session_cookie_domain
+    logger.info(f"🍪 SESSION_COOKIE_DOMAIN configuré: {session_cookie_domain}")
+else:
+    logger.info("🍪 SESSION_COOKIE_DOMAIN non configuré (mode SSO JWT activé)")
+
 # Configuration OAuth
 app.config['GITHUB_CLIENT_ID'] = os.environ.get('GITHUB_CLIENT_ID')
 app.config['GITHUB_CLIENT_SECRET'] = os.environ.get('GITHUB_CLIENT_SECRET')
@@ -87,6 +106,39 @@ if app.config['ADMIN_ACCESS_CODE']:
 else:
     logger.warning("⚠️ ADMIN_ACCESS_CODE non configuré - L'accès admin sera désactivé")
     logger.info("   💡 Définissez ADMIN_ACCESS_CODE dans les variables d'environnement")
+
+# ============================================================
+# 🆕 CONFIGURATION JWT SSO POUR L'ÉCOSYSTÈME INDPNS
+# ============================================================
+# Cette clé permet à Mindus Forge de signer des JWT que les autres
+# produits Indpns (Mindus Data, Mindus Learn, Mindus Studio...) peuvent
+# vérifier avec la MÊME clé secrète.
+#
+# ⚠️ La valeur DOIT être identique dans tous les services Indpns.
+# ⚠️ Ne jamais commiter cette clé dans Git. Utiliser les variables
+#    d'environnement de Render.
+# ============================================================
+app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY')
+if app.config['JWT_SECRET_KEY']:
+    masked_key = app.config['JWT_SECRET_KEY'][:8] + "..." if len(app.config['JWT_SECRET_KEY']) > 8 else "***"
+    logger.info(f"🔐 JWT_SECRET_KEY configurée: {masked_key}")
+    logger.info("   ✅ SSO écosystème Indpns ACTIVÉ")
+else:
+    logger.warning("⚠️ JWT_SECRET_KEY non configurée - SSO écosystème DÉSACTIVÉ")
+    logger.info("   💡 Générez une clé avec: python -c \"import secrets; print(secrets.token_urlsafe(64))\"")
+    logger.info("   💡 Puis définissez JWT_SECRET_KEY dans les variables d'environnement Render")
+
+# ============================================================
+# 🆕 CONFIGURATION TOKEN INTERNE (pour routes admin inter-services)
+# ============================================================
+# Utilisé pour protéger les routes d'administration entre services Indpns
+# (ex: /api/sso/verify-token).
+# ============================================================
+app.config['INTERNAL_API_TOKEN'] = os.environ.get('INTERNAL_API_TOKEN')
+if app.config['INTERNAL_API_TOKEN']:
+    logger.info("🔐 INTERNAL_API_TOKEN configuré (routes inter-services sécurisées)")
+else:
+    logger.info("ℹ️ INTERNAL_API_TOKEN non configuré (routes inter-services désactivées)")
 
 # ============================================================
 # CONFIGURATION CHIFFREMENT API KEYS
@@ -845,6 +897,33 @@ def register_blueprints():
         import traceback
         traceback.print_exc()
 
+    # ============================================================
+    # 🆕🔐 BLUEPRINT SSO (écosystème Indpns)
+    # ============================================================
+    # Ce blueprint expose les endpoints SSO pour permettre aux
+    # autres produits Indpns (Mindus Data, Mindus Learn...) de
+    # connecter les utilisateurs sans réinscription.
+    # ============================================================
+    try:
+        from sso_routes import sso_bp
+        app.register_blueprint(sso_bp)
+        logger.info("=" * 40)
+        logger.info("🔐✅ Blueprint SSO ENREGISTRÉ AVEC SUCCÈS")
+        logger.info("📍 Préfixe: /api/sso")
+        logger.info("🔗 Endpoints:")
+        logger.info("   - GET  /api/sso/issue-token        → Émet un JWT (redirect)")
+        logger.info("   - GET  /api/sso/whoami             → Debug session")
+        logger.info("   - POST /api/sso/verify-token       → Vérifie un JWT (admin)")
+        logger.info("   - GET  /api/sso/info               → Info config SSO")
+        logger.info("=" * 40)
+    except Exception as e:
+        logger.error("=" * 40)
+        logger.error(f"❌ ERREUR CRITIQUE: Échec enregistrement blueprint SSO")
+        logger.error(f"❌ Erreur: {e}")
+        logger.error("=" * 40)
+        import traceback
+        traceback.print_exc()
+
     logger.info("=" * 60)
     logger.info("✅ TOUS LES BLUEPRINTS ENREGISTRÉS")
     logger.info("=" * 60)
@@ -915,6 +994,31 @@ logger.info(f"🖼️ Cover Storage (BYTEA): {'✅' if 'cover_data' in db.metada
 logger.info(f"🎟️ Licenses (AppSumo/Trial): {'✅' if 'licenses' in db.metadata.tables else '❌'}")
 logger.info(f"💼 Job Offers: {'✅' if 'job_offers' in db.metadata.tables else '❌'}")
 logger.info(f"📝 Job Applications: {'✅' if 'job_applications' in db.metadata.tables else '❌'}")
+
+# ============================================================
+# 🆕🆕🆕 VÉRIFICATIONS SSO ÉCOSYSTÈME INDPNS
+# ============================================================
+logger.info("=" * 80)
+logger.info("🔐 SSO ÉCOSYSTÈME INDPNS")
+logger.info("=" * 80)
+if app.config.get('JWT_SECRET_KEY'):
+    logger.info(f"🔐 JWT Secret Key: ✅ configurée")
+    logger.info(f"🌐 Issue Token Endpoint: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/issue-token")
+    logger.info(f"🌐 Whoami Endpoint: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/whoami")
+    logger.info(f"🌐 SSO Info Endpoint: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/info")
+    logger.info(f"")
+    logger.info(f"📋 Pour connecter un utilisateur à Mindus Data:")
+    logger.info(f"   Rediriger vers: {app.config.get('BASE_URL', 'https://mindushub.onrender.com')}/api/sso/issue-token?redirect_to=https://mindusdata.onrender.com")
+else:
+    logger.warning("🔐 JWT Secret Key: ❌ NON configurée")
+    logger.warning("   Le SSO écosystème est DÉSACTIVÉ")
+    logger.warning("   Générez une clé: python -c \"import secrets; print(secrets.token_urlsafe(64))\"")
+    logger.warning("   Puis ajoutez JWT_SECRET_KEY dans les variables d'environnement Render")
+
+if app.config.get('INTERNAL_API_TOKEN'):
+    logger.info(f"🔐 Internal API Token: ✅ configuré (routes inter-services sécurisées)")
+else:
+    logger.info(f"🔐 Internal API Token: ⚠️ non configuré (routes inter-services désactivées)")
 
 # ============================================================
 # 🆕🆕🆕 NOUVELLES VÉRIFICATIONS AI SITE + CV ANALYSIS
@@ -1045,6 +1149,14 @@ logger.info("   - Blueprint api_public_bp (préfixe /api/v1)")
 logger.info("   - Endpoints: /ping, /me, /credits, /keys")
 logger.info("   - Routes test proxy: /api/user/api-keys/test-key")
 logger.info("   - Whitelist: /api/user/api-keys/testable-endpoints")
+logger.info("")
+logger.info("🆕🔐 SSO ÉCOSYSTÈME INDPNS")
+logger.info("   - Blueprint sso_bp (préfixe /api/sso)")
+logger.info("   - Émission JWT signés (HMAC-SHA256)")
+logger.info("   - Endpoints: /issue-token, /whoami, /verify-token, /info")
+logger.info("   - Expiration JWT: 5 minutes")
+logger.info("   - Audience: indpns-ecosystem")
+logger.info("   - Issuer: mindus-forge")
 logger.info("")
 logger.info("📡 STREAMING SSE (temps réel):")
 logger.info("   - POST /api/jobs/<id>/ai-site/generate-stream   → lance + retourne immédiat")
