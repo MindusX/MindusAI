@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Mindus Forge · Sign In</title>
-  <meta name="description" content="Sign in to Mindus Forge with GitHub, GitLab or Bitbucket and start forging your code.">
+  <meta name="description" content="Sign in to Mindus Forge with Indpns, GitHub, GitLab or Bitbucket and start forging your code.">
   
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   
@@ -265,6 +265,22 @@
     height: 1.75rem;
     margin-right: 1rem;
     filter: brightness(1);
+  }
+
+  /* ============================================================
+     ⭐ BOUTON INDPNS (style spécial, cohérent avec la marque)
+  ============================================================ */
+  .btn-oauth.btn-indpns {
+    border-color: rgba(138, 180, 248, 0.35);
+    background: rgba(138, 180, 248, 0.06);
+  }
+  .btn-oauth.btn-indpns:hover {
+    border-color: rgba(138, 180, 248, 0.6);
+    background: rgba(138, 180, 248, 0.12);
+    box-shadow: 0 8px 20px rgba(138, 180, 248, 0.15);
+  }
+  .btn-oauth.btn-indpns .indpns-label {
+    color: #E8EAED;
   }
 
   /* ============================================================
@@ -583,7 +599,7 @@
               <span class="text-white font-bold text-xl">MF</span>
             </div>
             <h2 class="text-xl font-bold text-white mb-2">Sign in to continue</h2>
-            <p class="text-sm text-gray-400">Use your Git provider account</p>
+            <p class="text-sm text-gray-400">Use your Indpns account or Git provider</p>
           </div>
 
           <!-- Error message -->
@@ -609,20 +625,33 @@
           </div>
           {% endif %}
 
-          <!-- OAuth Buttons -->
+          <!-- ============================================================ -->
+          <!-- OAuth Buttons                                                 -->
+          <!-- ============================================================ -->
           <div class="space-y-3">
+
+            <!-- ⭐ BOUTON INDPNS (nouveau, en premier) -->
+            <a href="/auth/indpns" class="btn-oauth btn-indpns group no-underline">
+              <img src="https://i.postimg.cc/Dy6tfyjN/pns-by-mindus.png" alt="Indpns logo" class="w-7 h-7" style="object-fit: contain;">
+              <span class="indpns-label flex-1 text-left group-hover:text-white transition-colors">Continue with Indpns</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500 group-hover:text-white transition-colors"></i>
+            </a>
+
+            <!-- GitHub -->
             <a href="/auth/github" class="btn-oauth group no-underline">
               <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" alt="GitHub logo" class="w-7 h-7" style="filter: invert(1);">
               <span class="flex-1 text-left text-white group-hover:text-gray-300 transition-colors">Continue with GitHub</span>
               <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500 group-hover:text-white transition-colors"></i>
             </a>
 
+            <!-- GitLab -->
             <a href="/auth/gitlab" class="btn-oauth group no-underline">
               <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/gitlab/gitlab-original.svg" alt="GitLab logo" class="w-7 h-7">
               <span class="flex-1 text-left text-white group-hover:text-gray-300 transition-colors">Continue with GitLab</span>
               <i data-lucide="arrow-right" class="w-4 h-4 text-gray-500 group-hover:text-white transition-colors"></i>
             </a>
 
+            <!-- Bitbucket -->
             <a href="/auth/bitbucket" class="btn-oauth group no-underline">
               <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bitbucket/bitbucket-original.svg" alt="Bitbucket logo" class="w-7 h-7">
               <span class="flex-1 text-left text-white group-hover:text-gray-300 transition-colors">Continue with Bitbucket</span>
@@ -696,7 +725,7 @@
           <h3 class="text-lg font-bold text-white mb-3">OAuth 2.0 Standard</h3>
           <p class="text-sm text-gray-400 leading-relaxed">
             We never see or store your passwords. Authentication happens directly 
-            on GitHub, GitLab, or Bitbucket servers.
+            on Indpns, GitHub, GitLab, or Bitbucket servers.
           </p>
         </div>
 
