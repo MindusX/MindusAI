@@ -80,13 +80,80 @@ if session_cookie_domain:
 else:
     logger.info("🍪 SESSION_COOKIE_DOMAIN non configuré (mode SSO JWT activé)")
 
-# Configuration OAuth
+# ============================================================
+# CONFIGURATION OAUTH GITHUB / GITLAB / BITBUCKET
+# ============================================================
 app.config['GITHUB_CLIENT_ID'] = os.environ.get('GITHUB_CLIENT_ID')
 app.config['GITHUB_CLIENT_SECRET'] = os.environ.get('GITHUB_CLIENT_SECRET')
 app.config['GITLAB_CLIENT_ID'] = os.environ.get('GITLAB_CLIENT_ID')
 app.config['GITLAB_CLIENT_SECRET'] = os.environ.get('GITLAB_CLIENT_SECRET')
 app.config['BITBUCKET_CLIENT_ID'] = os.environ.get('BITBUCKET_CLIENT_ID')
 app.config['BITBUCKET_CLIENT_SECRET'] = os.environ.get('BITBUCKET_CLIENT_SECRET')
+
+# ============================================================
+# 🆕🆕🆕 CONFIGURATION OAUTH INDPNS (ÉCOSYSTÈME)
+# ============================================================
+# Ce bloc configure l'authentification via Indpns Auth (ton propre IdP).
+# Un utilisateur peut se connecter à Mindus Forge avec son compte Indpns
+# (Parisienres@gmail.com par exemple).
+#
+# ⚠️ Prérequis :
+#   1. Avoir créé une application OAuth sur Indpns Auth
+#   2. Avoir récupéré client_id + client_secret
+#   3. Avoir ajouté la redirect_uri : https://mindushub.onrender.com/auth/indpns/callback
+#      dans l'application OAuth Indpns
+# ============================================================
+
+# URLs par défaut (production Indpns)
+INDPNS_DEFAULT_AUTHORIZE_URL = 'https://authprime-uccr.onrender.com/oauth/authorize'
+INDPNS_DEFAULT_TOKEN_URL = 'https://authprime-uccr.onrender.com/oauth/token'
+INDPNS_DEFAULT_USERINFO_URL = 'https://authprime-uccr.onrender.com/oauth/userinfo'
+INDPNS_DEFAULT_REDIRECT_URI = 'https://mindushub.onrender.com/auth/indpns/callback'
+
+app.config['INDPNS_CLIENT_ID'] = os.environ.get('INDPNS_CLIENT_ID')
+app.config['INDPNS_CLIENT_SECRET'] = os.environ.get('INDPNS_CLIENT_SECRET')
+app.config['INDPNS_AUTHORIZE_URL'] = os.environ.get(
+    'INDPNS_AUTHORIZE_URL', INDPNS_DEFAULT_AUTHORIZE_URL
+)
+app.config['INDPNS_TOKEN_URL'] = os.environ.get(
+    'INDPNS_TOKEN_URL', INDPNS_DEFAULT_TOKEN_URL
+)
+app.config['INDPNS_USERINFO_URL'] = os.environ.get(
+    'INDPNS_USERINFO_URL', INDPNS_DEFAULT_USERINFO_URL
+)
+app.config['INDPNS_REDIRECT_URI'] = os.environ.get(
+    'INDPNS_REDIRECT_URI', INDPNS_DEFAULT_REDIRECT_URI
+)
+app.config['INDPNS_SCOPE'] = os.environ.get(
+    'INDPNS_SCOPE', 'openid profile email offline_access'
+)
+
+# Log de démarrage pour Indpns OAuth
+if app.config['INDPNS_CLIENT_ID'] and app.config['INDPNS_CLIENT_SECRET']:
+    masked_id = (
+        app.config['INDPNS_CLIENT_ID'][:12] + "..."
+        if len(app.config['INDPNS_CLIENT_ID']) > 12
+        else "***"
+    )
+    logger.info("=" * 60)
+    logger.info("🔐 OAUTH INDPNS : ✅ CONFIGURÉ")
+    logger.info(f"   Client ID        : {masked_id}")
+    logger.info(f"   Authorize URL    : {app.config['INDPNS_AUTHORIZE_URL']}")
+    logger.info(f"   Token URL        : {app.config['INDPNS_TOKEN_URL']}")
+    logger.info(f"   UserInfo URL     : {app.config['INDPNS_USERINFO_URL']}")
+    logger.info(f"   Redirect URI     : {app.config['INDPNS_REDIRECT_URI']}")
+    logger.info(f"   Scope            : {app.config['INDPNS_SCOPE']}")
+    logger.info("=" * 60)
+else:
+    logger.warning("=" * 60)
+    logger.warning("🔐 OAUTH INDPNS : ❌ NON CONFIGURÉ")
+    logger.warning("   Variables manquantes sur Render :")
+    if not app.config['INDPNS_CLIENT_ID']:
+        logger.warning("   - INDPNS_CLIENT_ID")
+    if not app.config['INDPNS_CLIENT_SECRET']:
+        logger.warning("   - INDPNS_CLIENT_SECRET")
+    logger.warning("   Le bouton 'Continue with Indpns' ne fonctionnera pas.")
+    logger.warning("=" * 60)
 
 # Configuration Stripe
 app.config['STRIPE_SECRET_KEY'] = os.environ.get('STRIPE_SECRET_KEY')
@@ -967,6 +1034,14 @@ if app.config['GITHUB_CLIENT_ID']:
     logger.info(f"   Scopes GitHub demandés: repo workflow user:email read:user delete_repo")
 logger.info(f"🔐 OAuth GitLab: {'✅' if app.config['GITLAB_CLIENT_ID'] else '❌'}")
 logger.info(f"🔐 OAuth Bitbucket: {'✅' if app.config['BITBUCKET_CLIENT_ID'] else '❌'}")
+logger.info(f"🔐 OAuth Indpns: {'✅' if app.config['INDPNS_CLIENT_ID'] else '❌'}")
+
+# Détails Indpns dans le résumé final
+if app.config['INDPNS_CLIENT_ID']:
+    logger.info(f"   ├─ Redirect URI : {app.config['INDPNS_REDIRECT_URI']}")
+    logger.info(f"   ├─ Authorize    : {app.config['INDPNS_AUTHORIZE_URL']}")
+    logger.info(f"   └─ Scope        : {app.config['INDPNS_SCOPE']}")
+
 logger.info(f"🤖 DeepSeek: {'✅ (legacy)' if app.config['DEEPSEEK_API_KEY'] else '❌ (utilisation config dynamique)'}")
 logger.info(f"📦 GitHub PAT: {'✅ (admin only)' if app.config['GITHUB_PAT_TOKEN'] else '❌ (non utilisé)'}")
 logger.info(f"💳 Stripe: {'✅' if app.config['STRIPE_SECRET_KEY'] else '❌'}")
@@ -1157,6 +1232,16 @@ logger.info("   - Endpoints: /issue-token, /whoami, /verify-token, /info")
 logger.info("   - Expiration JWT: 5 minutes")
 logger.info("   - Audience: indpns-ecosystem")
 logger.info("   - Issuer: mindus-forge")
+logger.info("")
+logger.info("🆕🔐 OAUTH INDPNS (ÉCOSYSTÈME)")
+logger.info("   - Bouton 'Continue with Indpns' sur /connect")
+logger.info("   - Flow OAuth 2.0 + PKCE (S256)")
+logger.info("   - Scopes OIDC: openid profile email offline_access")
+logger.info("   - Endpoint callback: /auth/indpns/callback")
+if app.config['INDPNS_CLIENT_ID']:
+    logger.info(f"   - Client ID: {app.config['INDPNS_CLIENT_ID'][:12]}...")
+else:
+    logger.info(f"   - ⚠️ Client ID NON configuré")
 logger.info("")
 logger.info("📡 STREAMING SSE (temps réel):")
 logger.info("   - POST /api/jobs/<id>/ai-site/generate-stream   → lance + retourne immédiat")
