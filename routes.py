@@ -33,6 +33,10 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
     - Tracking des vues uniquement sur les jobs actifs et validés
     - admin_status transmis au template pour affichage côté frontend
 
+🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕🆕 OAUTH INDPNS (ÉCOSYSTÈME) :
+    - oauth_login(platform='indpns') : construit l'URL OIDC + PKCE
+    - oauth_callback(platform='indpns') : échange code → tokens → userinfo
+
 ⚠️ IMPORTANT — DÉPLACEMENTS :
     - Le blueprint `jobs_bp` est maintenant enregistré dans app.py → register_blueprints()
     - Les routes /api/user/api-keys sont maintenant dans api_keys_routes.py
@@ -78,7 +82,13 @@ from handlers import (
     # ============================================================
     get_user_generation_level,
     set_user_generation_level,
-    get_effective_generation_level
+    get_effective_generation_level,
+    # ============================================================
+    # 🆕🆕🆕 HELPERS PKCE + INDPNS
+    # ============================================================
+    generate_pkce_pair,
+    build_indpns_authorize_url,
+    exchange_indpns_code_for_tokens,
 )
 
 # Importer les nouveaux modules
@@ -999,7 +1009,9 @@ def init_routes(app):
         """Page d'accès VIP pour les codes exclusifs."""
         return render_template('vip.html')
     
-    # ==================== ROUTES OAuth ====================
+    # ============================================================
+    # ROUTES OAuth
+    # ============================================================
     
     @app.route('/auth/reconnect')
     @login_required
@@ -1012,11 +1024,70 @@ def init_routes(app):
     
     @app.route('/auth/<platform>')
     def oauth_login(platform):
+        """
+        Démarre le flow OAuth pour la plateforme demandée.
+        
+        🆕🆕🆕 CAS SPÉCIAL INDPNS :
+            - Utilise OIDC (OpenID Connect)
+            - Utilise PKCE (S256) pour la sécurité
+            - Génère un code_verifier stocké en session
+            - Redirige vers Indpns avec les bons paramètres
+        
+        CAS GITHUB / GITLAB / BITBUCKET :
+            - Flow OAuth 2.0 standard
+            - Pas de PKCE (client_secret en backend)
+        """
         if platform not in OAUTH_CONFIG:
             abort(404)
         
+        # ============================================================
+        # 🆕🆕🆕 CAS SPÉCIAL INDPNS
+        # ============================================================
+        if platform == 'indpns':
+            try:
+                # Récupère l'URL d'autorisation + le code_verifier PKCE
+                auth_url, code_verifier = build_indpns_authorize_url(app)
+                
+                # Le state a déjà été mis en session par build_indpns_authorize_url()
+                # (via generate_state_token qui fait session['oauth_state'] = state dans oauth_login)
+                
+                # ⚠️ IMPORTANT : on doit explicitement mettre le state en session
+                # car build_indpns_authorize_url() appelle generate_state_token()
+                # qui ne modifie PAS la session (c'est validate_state_token qui le fait)
+                
+                # On extrait le state de l'URL pour le stocker
+                from urllib.parse import urlparse, parse_qs
+                parsed_url = urlparse(auth_url)
+                query_params = parse_qs(parsed_url.query)
+                state_param = query_params.get('state', [None])[0]
+                
+                if state_param:
+                    session['oauth_state'] = state_param
+                    session['oauth_platform'] = 'indpns'
+                    logger.info(f"🔐 State Indpns stocké en session : {state_param[:8]}...")
+                
+                # Stocke le code_verifier en session (nécessaire au callback)
+                session['indpns_code_verifier'] = code_verifier
+                logger.info(f"🔐 PKCE code_verifier stocké en session (len={len(code_verifier)})")
+                
+                logger.info(f"🔐 Redirection OAuth Indpns : {auth_url[:120]}...")
+                return redirect(auth_url)
+            
+            except ValueError as ve:
+                logger.error(f"❌ Erreur configuration Indpns : {ve}")
+                return redirect(url_for('connect', error='indpns_not_configured'))
+            except Exception as e:
+                logger.error(f"❌ Erreur oauth_login Indpns : {e}")
+                import traceback
+                traceback.print_exc()
+                return redirect(url_for('connect', error='server_error'))
+        
+        # ============================================================
+        # CAS STANDARD : GITHUB / GITLAB / BITBUCKET
+        # ============================================================
         state = generate_state_token()
         session['oauth_state'] = state
+        session['oauth_platform'] = platform
         
         config = OAUTH_CONFIG[platform]
         redirect_uri = f"{app.config['OAUTH_REDIRECT_BASE']}/auth/{platform}/callback"
@@ -1043,17 +1114,32 @@ def init_routes(app):
         logger.info(f"Redirection OAuth {platform}")
         return redirect(auth_url)
     
+    
     @app.route('/auth/<platform>/callback')
     def oauth_callback(platform):
+        """
+        Callback OAuth pour la plateforme demandée.
+        
+        🆕🆕🆕 CAS SPÉCIAL INDPNS :
+            - Récupère le code_verifier PKCE depuis la session
+            - Échange code → tokens (via exchange_indpns_code_for_tokens)
+            - Récupère les infos utilisateur (via /userinfo)
+            - Crée/met à jour le user
+            - Établit la session
+        
+        CAS GITHUB / GITLAB / BITBUCKET :
+            - Flow OAuth 2.0 standard
+        """
         if platform not in OAUTH_CONFIG:
             abort(404)
         
         code = request.args.get('code')
         state = request.args.get('state')
         error = request.args.get('error')
+        error_description = request.args.get('error_description', '')
         
         if error:
-            logger.error(f"Erreur OAuth {platform}: {error}")
+            logger.error(f"Erreur OAuth {platform}: {error} - {error_description}")
             return redirect(url_for('connect', error=error))
         
         if not code:
@@ -1065,6 +1151,112 @@ def init_routes(app):
             return redirect(url_for('connect', error='invalid_state'))
         
         try:
+            # ============================================================
+            # 🆕🆕🆕 CAS SPÉCIAL INDPNS (PKCE + OIDC)
+            # ============================================================
+            if platform == 'indpns':
+                logger.info("🔐 Callback Indpns reçu, traitement PKCE + OIDC...")
+                
+                # 1. Récupère le code_verifier PKCE stocké en session
+                code_verifier = session.pop('indpns_code_verifier', None)
+                
+                if not code_verifier:
+                    logger.error("❌ code_verifier PKCE manquant pour Indpns")
+                    return redirect(url_for('connect', error='invalid_state'))
+                
+                # 2. Échange le code contre des tokens
+                tokens, token_error = exchange_indpns_code_for_tokens(
+                    app=app,
+                    code=code,
+                    code_verifier=code_verifier,
+                )
+                
+                if token_error or not tokens:
+                    logger.error(f"❌ Erreur échange tokens Indpns : {token_error}")
+                    return redirect(url_for('connect', error='token_error'))
+                
+                access_token = tokens.get('access_token')
+                refresh_token = tokens.get('refresh_token')
+                id_token = tokens.get('id_token')
+                
+                if not access_token:
+                    logger.error("❌ Pas d'access_token dans la réponse Indpns")
+                    return redirect(url_for('connect', error='no_token'))
+                
+                logger.info("✅ Tokens Indpns obtenus")
+                if id_token:
+                    logger.info(f"   → ID token présent (len={len(id_token)})")
+                
+                # 3. Récupère les infos utilisateur via /userinfo
+                user_data = get_user_info_from_platform('indpns', access_token)
+                
+                if not user_data:
+                    logger.error("❌ Impossible de récupérer les infos utilisateur Indpns")
+                    return redirect(url_for('connect', error='userinfo_error'))
+                
+                logger.info(
+                    f"✅ User info Indpns récupéré : "
+                    f"platform_id={user_data.get('platform_id')}, "
+                    f"email={user_data.get('email')}, "
+                    f"username={user_data.get('username')}"
+                )
+                
+                # 4. Ajoute les tokens aux données utilisateur
+                user_data['access_token'] = access_token
+                user_data['refresh_token'] = refresh_token
+                
+                # 5. Crée ou met à jour l'utilisateur en DB
+                baserow_user = create_or_update_user(app, user_data, 'indpns')
+                
+                if not baserow_user:
+                    logger.error("❌ Erreur création/mise à jour utilisateur Indpns")
+                    return redirect(url_for('connect', error='database_error'))
+                
+                # 6. Détermine l'email final (fallback si absent)
+                user_email = user_data.get('email')
+                if not user_email or user_email == '':
+                    user_email = f"{user_data.get('username')}@indpns.local"
+                    logger.warning(f"⚠️ Email Indpns absent, fallback : {user_email}")
+                
+                # 7. Établit la session utilisateur
+                session['user_id'] = baserow_user.get('id')
+                session['user_email'] = user_email
+                session['user_name'] = user_data.get('name', user_data.get('username'))
+                session['user_platform'] = 'indpns'
+                session['user_avatar'] = user_data.get('avatar_url')
+                session['access_token'] = access_token
+                session['logged_in'] = True
+                session['has_custom_email'] = False
+                session.permanent = True
+                
+                # 8. Paramètres par défaut
+                default_settings = get_default_settings()
+                for key, value in default_settings.items():
+                    if key not in session:
+                        session[key] = value
+                
+                # 9. Reset mensuel des quotas (Phase 7)
+                try:
+                    from payments_handlers import reset_monthly_quotas
+                    user_id_int = baserow_user.get('id')
+                    if user_id_int:
+                        reset_monthly_quotas(user_id_int)
+                        logger.info(f"🔄 Reset mensuel des quotas effectué pour user {user_id_int}")
+                except Exception as reset_error:
+                    logger.warning(f"⚠️ Erreur reset mensuel des quotas: {reset_error}")
+                
+                logger.info(
+                    f"✅ Connexion Indpns réussie : "
+                    f"user_id={session.get('user_id')} "
+                    f"email={session.get('user_email')}"
+                )
+                
+                # 10. Redirection vers le dashboard
+                return redirect(app.config['DASHBOARD_URL'])
+            
+            # ============================================================
+            # CAS STANDARD : GITHUB / GITLAB / BITBUCKET
+            # ============================================================
             config = OAUTH_CONFIG[platform]
             redirect_uri = f"{app.config['OAUTH_REDIRECT_BASE']}/auth/{platform}/callback"
             
@@ -1176,6 +1368,7 @@ def init_routes(app):
             traceback.print_exc()
             return redirect(url_for('connect', error='server_error'))
     
+    
     @app.route('/auth/logout')
     def logout():
         session.clear()
@@ -1250,7 +1443,7 @@ def init_routes(app):
         platform = session.get('user_platform')
         
         repos = []
-        if access_token and platform:
+        if access_token and platform and platform != 'indpns':
             repos = get_user_repos(platform, access_token, limit=6)
         
         stats = {
@@ -1320,7 +1513,7 @@ def init_routes(app):
                 if user:
                     access_token = user.access_token
             
-            if access_token:
+            if access_token and user_info.get('platform') and user_info['platform'] != 'indpns':
                 repositories = get_user_repositories(
                     user_info['platform'], 
                     access_token,
@@ -2964,6 +3157,13 @@ def init_routes(app):
                     'error': 'User not authenticated'
                 }), 401
             
+            if platform == 'indpns':
+                return jsonify({
+                    'success': True,
+                    'platform': platform,
+                    'repositories': []
+                }), 200
+            
             repositories = get_user_repositories(platform, access_token, session.get('user_name'))
             
             formatted_repos = []
@@ -3025,6 +3225,16 @@ def init_routes(app):
             if not user_id or not access_token or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
             
+            if platform == 'indpns':
+                return jsonify({
+                    'success': True,
+                    'platform': platform,
+                    'repositories': [],
+                    'count': 0,
+                    'has_pat': False,
+                    'message': 'Indpns ne fournit pas de dépôts Git'
+                })
+            
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
             
@@ -3062,6 +3272,9 @@ def init_routes(app):
             
             if not user_id or not access_token or not platform:
                 return jsonify({'success': False, 'error': 'User not authenticated'}), 401
+            
+            if platform == 'indpns':
+                return jsonify({'success': False, 'error': 'Import de dépôt non supporté pour Indpns'}), 400
             
             pat_token = get_user_pat_token(user_id, platform)
             effective_token = pat_token if pat_token else access_token
