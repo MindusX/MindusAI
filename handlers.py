@@ -13,19 +13,22 @@ AVEC PERSISTANCE DU NIVEAU DE GÉNÉRATION PRÉFÉRÉ DE L'UTILISATEUR
 AJOUT DES FONCTIONS DE PRÉSENCE UTILISATEUR POUR LES APPELS
 AJOUT DES FONCTIONS DE GESTION DES PROFILS PUBLICS
 PHASE 2 : AJOUT DES HELPERS POUR LES QUOTAS AI SITE + CV ANALYSIS
+🆕🆕🆕 AJOUT DE L'INTÉGRATION OAUTH INDPNS (ÉCOSYSTÈME)
 """
 
 import os
 import requests
 import secrets
 import logging
+import base64
+import hashlib
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import json
 import uuid
 from functools import wraps
 from flask import session, redirect, url_for, request
-from typing import List, Dict, Optional, Any
+from typing import List, Dict, Optional, Any, Tuple
 
 from forge_engine import ForgeEngine
 from chat_engine import ChatEngine, format_conversation_for_ai
@@ -45,7 +48,11 @@ from models import (
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Configuration OAuth
+# ============================================================
+# CONFIGURATION OAUTH (GITHUB / GITLAB / BITBUCKET / INDPNS)
+# ============================================================
+# 🆕 AJOUT : Indpns (OIDC - écosystème Mindus)
+# ============================================================
 OAUTH_CONFIG = {
     'github': {
         'authorize_url': 'https://github.com/login/oauth/authorize',
@@ -73,6 +80,18 @@ OAUTH_CONFIG = {
         'scope': 'account email repository write',
         'client_id': None,
         'client_secret': None
+    },
+    # 🆕🆕🆕 OAUTH INDPNS (ÉCOSYSTÈME)
+    'indpns': {
+        'authorize_url': 'https://authprime-uccr.onrender.com/oauth/authorize',
+        'token_url': 'https://authprime-uccr.onrender.com/oauth/token',
+        'userinfo_url': 'https://authprime-uccr.onrender.com/oauth/userinfo',
+        'scope': 'openid profile email offline_access',
+        'client_id': None,
+        'client_secret': None,
+        'is_oidc': True,          # ⭐ Marqueur : utilise OIDC + PKCE
+        'use_pkce': True,         # ⭐ Active PKCE (S256)
+        'id_token_claim': 'sub',  # ⭐ Claim à utiliser comme platform_id
     }
 }
 
@@ -120,13 +139,52 @@ def get_oauth_config():
 
 
 def update_oauth_config(app):
-    OAUTH_CONFIG['github']['client_id'] = app.config['GITHUB_CLIENT_ID']
-    OAUTH_CONFIG['github']['client_secret'] = app.config['GITHUB_CLIENT_SECRET']
-    OAUTH_CONFIG['gitlab']['client_id'] = app.config['GITLAB_CLIENT_ID']
-    OAUTH_CONFIG['gitlab']['client_secret'] = app.config['GITLAB_CLIENT_SECRET']
-    OAUTH_CONFIG['bitbucket']['client_id'] = app.config['BITBUCKET_CLIENT_ID']
-    OAUTH_CONFIG['bitbucket']['client_secret'] = app.config['BITBUCKET_CLIENT_SECRET']
+    """
+    Met à jour OAUTH_CONFIG avec les valeurs de app.config.
+    
+    🆕 v2 : Ajout du bloc Indpns.
+    """
+    # GitHub
+    OAUTH_CONFIG['github']['client_id'] = app.config.get('GITHUB_CLIENT_ID')
+    OAUTH_CONFIG['github']['client_secret'] = app.config.get('GITHUB_CLIENT_SECRET')
+    
+    # GitLab
+    OAUTH_CONFIG['gitlab']['client_id'] = app.config.get('GITLAB_CLIENT_ID')
+    OAUTH_CONFIG['gitlab']['client_secret'] = app.config.get('GITLAB_CLIENT_SECRET')
+    
+    # Bitbucket
+    OAUTH_CONFIG['bitbucket']['client_id'] = app.config.get('BITBUCKET_CLIENT_ID')
+    OAUTH_CONFIG['bitbucket']['client_secret'] = app.config.get('BITBUCKET_CLIENT_SECRET')
+    
+    # 🆕🆕🆕 Indpns (OIDC)
+    OAUTH_CONFIG['indpns']['client_id'] = app.config.get('INDPNS_CLIENT_ID')
+    OAUTH_CONFIG['indpns']['client_secret'] = app.config.get('INDPNS_CLIENT_SECRET')
+    
+    # URLs Indpns (utilise les valeurs de la config, sinon les défauts)
+    if app.config.get('INDPNS_AUTHORIZE_URL'):
+        OAUTH_CONFIG['indpns']['authorize_url'] = app.config['INDPNS_AUTHORIZE_URL']
+    if app.config.get('INDPNS_TOKEN_URL'):
+        OAUTH_CONFIG['indpns']['token_url'] = app.config['INDPNS_TOKEN_URL']
+    if app.config.get('INDPNS_USERINFO_URL'):
+        OAUTH_CONFIG['indpns']['userinfo_url'] = app.config['INDPNS_USERINFO_URL']
+    if app.config.get('INDPNS_SCOPE'):
+        OAUTH_CONFIG['indpns']['scope'] = app.config['INDPNS_SCOPE']
+    
     logger.info("Configuration OAuth mise à jour")
+    
+    # Log de vérification Indpns
+    if OAUTH_CONFIG['indpns']['client_id'] and OAUTH_CONFIG['indpns']['client_secret']:
+        masked_id = (
+            OAUTH_CONFIG['indpns']['client_id'][:12] + "..."
+            if len(OAUTH_CONFIG['indpns']['client_id']) > 12
+            else "***"
+        )
+        logger.info(f"   🔐 Indpns : ✅ configuré (client_id={masked_id})")
+        logger.info(f"      Authorize : {OAUTH_CONFIG['indpns']['authorize_url']}")
+        logger.info(f"      UserInfo  : {OAUTH_CONFIG['indpns']['userinfo_url']}")
+        logger.info(f"      Scope     : {OAUTH_CONFIG['indpns']['scope']}")
+    else:
+        logger.warning("   🔐 Indpns : ❌ NON configuré (INDPNS_CLIENT_ID ou SECRET manquant)")
 
 
 def generate_state_token():
@@ -138,6 +196,35 @@ def validate_state_token(state):
     if not saved_state or saved_state != state:
         return False
     return True
+
+
+# ============================================================
+# 🆕🆕🆕 HELPERS PKCE POUR INDPNS (RFC 7636)
+# ============================================================
+
+def generate_pkce_pair() -> Tuple[str, str]:
+    """
+    Génère une paire (code_verifier, code_challenge) PKCE pour Indpns.
+    
+    Returns:
+        Tuple (code_verifier, code_challenge)
+    
+    Note:
+        - code_verifier : 43-128 chars URL-safe, aléatoire
+        - code_challenge : SHA256(code_verifier) encodé en base64url sans padding
+        - Method : S256 (obligatoire sur Indpns)
+    """
+    # Génère 32 bytes aléatoires → 43 chars base64url après strip '='
+    code_verifier = base64.urlsafe_b64encode(
+        secrets.token_bytes(32)
+    ).decode('utf-8').rstrip('=')
+    
+    # SHA256 → base64url sans padding
+    code_challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(code_verifier.encode('utf-8')).digest()
+    ).decode('utf-8').rstrip('=')
+    
+    return code_verifier, code_challenge
 
 
 def login_required(f):
@@ -209,7 +296,7 @@ def create_or_update_user(app, user_data, platform):
             )
             db.session.add(new_user)
             db.session.commit()
-            logger.info(f"Utilisateur créé: ID={new_user.id}")
+            logger.info(f"Utilisateur créé: ID={new_user.id} (plateforme={platform})")
             return {
                 'id': new_user.id,
                 'Email': new_user.email,
@@ -240,7 +327,7 @@ def create_or_update_user(app, user_data, platform):
             existing_user.last_login = datetime.utcnow()
             existing_user.is_active = True
             db.session.commit()
-            logger.info(f"Utilisateur mis à jour: ID={existing_user.id}")
+            logger.info(f"Utilisateur mis à jour: ID={existing_user.id} (plateforme={platform})")
             return {
                 'id': existing_user.id,
                 'Email': existing_user.email,
@@ -265,6 +352,11 @@ def create_or_update_user(app, user_data, platform):
 
 
 def get_user_email(platform, access_token):
+    """
+    Récupère l'email de l'utilisateur selon la plateforme.
+    
+    🆕 v2 : Ajout du cas 'indpns' (via /userinfo OIDC).
+    """
     try:
         if platform == 'github':
             emails_response = requests.get(
@@ -292,6 +384,7 @@ def get_user_email(platform, access_token):
                 user_data = user_response.json()
                 if user_data.get('email'):
                     return user_data.get('email')
+        
         elif platform == 'gitlab':
             user_response = requests.get(
                 OAUTH_CONFIG['gitlab']['userinfo_url'],
@@ -302,6 +395,7 @@ def get_user_email(platform, access_token):
                 user_data = user_response.json()
                 if user_data.get('email'):
                     return user_data.get('email')
+        
         elif platform == 'bitbucket':
             emails_response = requests.get(
                 OAUTH_CONFIG['bitbucket']['emails_url'],
@@ -316,6 +410,27 @@ def get_user_email(platform, access_token):
                 for email in emails:
                     if email.get('is_confirmed'):
                         return email.get('email')
+        
+        # 🆕🆕🆕 INDPNS : l'email est directement dans /userinfo
+        elif platform == 'indpns':
+            try:
+                user_response = requests.get(
+                    OAUTH_CONFIG['indpns']['userinfo_url'],
+                    headers={'Authorization': f'Bearer {access_token}'},
+                    timeout=10
+                )
+                if user_response.status_code == 200:
+                    user_data = user_response.json()
+                    email = user_data.get('email')
+                    if email:
+                        logger.info(f"📧 Email Indpns récupéré : {email}")
+                        return email
+                else:
+                    logger.warning(f"⚠️ /userinfo Indpns a retourné {user_response.status_code}")
+            except Exception as e:
+                logger.error(f"Erreur récupération email Indpns: {e}")
+            return None
+        
         return None
     except Exception as e:
         logger.error(f"Erreur récupération email {platform}: {str(e)}")
@@ -323,6 +438,21 @@ def get_user_email(platform, access_token):
 
 
 def get_user_info_from_platform(platform, access_token):
+    """
+    Récupère les infos utilisateur depuis la plateforme.
+    
+    🆕 v2 : Ajout du cas 'indpns' (OIDC standard).
+    
+    Format de retour :
+        {
+            'platform_id': str,    # ID unique (sub pour OIDC)
+            'username': str,
+            'name': str,
+            'email': str or None,
+            'avatar_url': str or None,
+            'profile_url': str or None,
+        }
+    """
     try:
         config = OAUTH_CONFIG[platform]
         user_response = requests.get(
@@ -335,9 +465,12 @@ def get_user_info_from_platform(platform, access_token):
             return None
         
         user_info = user_response.json()
-        email = get_user_email(platform, access_token)
         
+        # ============================================================
+        # GITHUB
+        # ============================================================
         if platform == 'github':
+            email = get_user_email(platform, access_token)
             return {
                 'platform_id': str(user_info.get('id')),
                 'username': user_info.get('login'),
@@ -346,7 +479,12 @@ def get_user_info_from_platform(platform, access_token):
                 'profile_url': user_info.get('html_url'),
                 'email': email or user_info.get('email')
             }
+        
+        # ============================================================
+        # GITLAB
+        # ============================================================
         elif platform == 'gitlab':
+            email = get_user_email(platform, access_token)
             return {
                 'platform_id': str(user_info.get('id')),
                 'username': user_info.get('username'),
@@ -355,7 +493,12 @@ def get_user_info_from_platform(platform, access_token):
                 'avatar_url': user_info.get('avatar_url'),
                 'profile_url': user_info.get('web_url')
             }
+        
+        # ============================================================
+        # BITBUCKET
+        # ============================================================
         elif platform == 'bitbucket':
+            email = get_user_email(platform, access_token)
             return {
                 'platform_id': user_info.get('uuid'),
                 'username': user_info.get('username'),
@@ -364,9 +507,58 @@ def get_user_info_from_platform(platform, access_token):
                 'avatar_url': user_info.get('links', {}).get('avatar', {}).get('href'),
                 'profile_url': user_info.get('links', {}).get('html', {}).get('href')
             }
+        
+        # ============================================================
+        # 🆕🆕🆕 INDPNS (OIDC standard)
+        # ============================================================
+        # Réponse attendue :
+        # {
+        #   "sub": "9",
+        #   "email": "user@example.com",
+        #   "email_verified": true,
+        #   "name": "John Doe",
+        #   "preferred_username": "johndoe",
+        #   "picture": "https://...",
+        #   "locale": "fr",
+        #   "zoneinfo": "Europe/Paris"
+        # }
+        elif platform == 'indpns':
+            sub = user_info.get('sub')
+            if not sub:
+                logger.error("❌ Réponse /userinfo Indpns sans 'sub'")
+                return None
+            
+            email = user_info.get('email')
+            preferred_username = user_info.get('preferred_username')
+            name = user_info.get('name')
+            picture = user_info.get('picture')
+            
+            # Fallback pour username
+            username = (
+                preferred_username
+                or (email.split('@')[0] if email else None)
+                or f"indpns_{sub}"
+            )
+            
+            # Fallback pour name
+            display_name = name or username
+            
+            return {
+                'platform_id': str(sub),
+                'username': username,
+                'name': display_name,
+                'email': email,
+                'avatar_url': picture,
+                'profile_url': None,  # Indpns n'a pas de page publique
+            }
+        
+        logger.warning(f"⚠️ Plateforme non reconnue dans get_user_info_from_platform : {platform}")
         return None
+    
     except Exception as e:
         logger.error(f"Exception get_user_info_from_platform {platform}: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return None
 
 
@@ -1765,7 +1957,7 @@ def get_admin_stats() -> dict:
         admin_users = User.query.filter_by(is_admin=True).count()
         
         users_by_platform = {}
-        platforms = ['github', 'gitlab', 'bitbucket']
+        platforms = ['github', 'gitlab', 'bitbucket', 'indpns']
         for platform in platforms:
             count = User.query.filter_by(platform=platform).count()
             users_by_platform[platform] = count
@@ -2811,6 +3003,127 @@ def get_user_quotas_summary(user_id: int) -> Dict[str, Any]:
                 'premium_templates_access': False,
             },
         }
+
+
+# ============================================================
+# 🆕🆕🆕 HELPERS SPÉCIFIQUES INDPNS
+# ============================================================
+
+def build_indpns_authorize_url(app) -> Tuple[str, str]:
+    """
+    Construit l'URL d'autorisation Indpns avec PKCE.
+    
+    Returns:
+        Tuple (auth_url, code_verifier)
+        - auth_url : URL complète à laquelle rediriger l'utilisateur
+        - code_verifier : à stocker en session pour le callback
+    
+    Raises:
+        ValueError si Indpns n'est pas configuré.
+    """
+    indpns_config = OAUTH_CONFIG.get('indpns', {})
+    client_id = indpns_config.get('client_id')
+    
+    if not client_id:
+        raise ValueError("INDPNS_CLIENT_ID non configuré")
+    
+    # Génère PKCE
+    code_verifier, code_challenge = generate_pkce_pair()
+    
+    # Génère state (anti-CSRF)
+    state = generate_state_token()
+    
+    # Récupère redirect_uri
+    redirect_uri = app.config.get(
+        'INDPNS_REDIRECT_URI',
+        'https://mindushub.onrender.com/auth/indpns/callback'
+    )
+    
+    # Construit l'URL
+    params = {
+        'client_id': client_id,
+        'redirect_uri': redirect_uri,
+        'response_type': 'code',
+        'scope': indpns_config.get('scope', 'openid profile email offline_access'),
+        'state': state,
+        'code_challenge': code_challenge,
+        'code_challenge_method': 'S256',
+    }
+    
+    auth_url = f"{indpns_config['authorize_url']}?{urlencode(params)}"
+    
+    logger.info(f"🔐 URL Indpns générée (state={state[:8]}...)")
+    
+    return auth_url, code_verifier
+
+
+def exchange_indpns_code_for_tokens(
+    app,
+    code: str,
+    code_verifier: str,
+) -> Tuple[Optional[dict], Optional[str]]:
+    """
+    Échange un code d'autorisation Indpns contre des tokens.
+    
+    Args:
+        app: Instance Flask
+        code: Code d'autorisation reçu
+        code_verifier: Code verifier PKCE
+    
+    Returns:
+        Tuple (token_data, error_message)
+        - token_data : dict avec access_token, refresh_token, id_token, etc.
+        - error_message : str si erreur, sinon None
+    """
+    indpns_config = OAUTH_CONFIG.get('indpns', {})
+    
+    client_id = indpns_config.get('client_id')
+    client_secret = indpns_config.get('client_secret')
+    
+    if not client_id or not client_secret:
+        return None, "INDPNS_CLIENT_ID ou SECRET non configuré"
+    
+    redirect_uri = app.config.get(
+        'INDPNS_REDIRECT_URI',
+        'https://mindushub.onrender.com/auth/indpns/callback'
+    )
+    
+    token_data = {
+        'grant_type': 'authorization_code',
+        'code': code,
+        'redirect_uri': redirect_uri,
+        'client_id': client_id,
+        'client_secret': client_secret,
+        'code_verifier': code_verifier,
+    }
+    
+    try:
+        response = requests.post(
+            indpns_config['token_url'],
+            data=token_data,
+            headers={'Accept': 'application/json'},
+            timeout=30
+        )
+        
+        if response.status_code != 200:
+            error_msg = f"Indpns /token a retourné {response.status_code}: {response.text[:200]}"
+            logger.error(error_msg)
+            return None, error_msg
+        
+        tokens = response.json()
+        
+        if not tokens.get('access_token'):
+            return None, "Réponse Indpns sans access_token"
+        
+        logger.info("✅ Tokens Indpns obtenus avec succès")
+        return tokens, None
+    
+    except requests.exceptions.Timeout:
+        return None, "Timeout lors de l'appel à Indpns /token"
+    except requests.exceptions.RequestException as e:
+        return None, f"Erreur réseau Indpns /token: {str(e)}"
+    except Exception as e:
+        return None, f"Erreur inattendue Indpns /token: {str(e)}"
 
 
 # Test système de nommage
