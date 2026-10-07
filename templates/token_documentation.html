@@ -3,937 +3,1227 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png">
   <title>Token Setup · Mindus Forge</title>
   <meta name="description" content="Complete guide to create Personal Access Tokens (PAT) for GitHub, GitLab and Bitbucket to use with Mindus Forge">
-  
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+  :root {
+    --mf-blue-electric: #2979FF;
+    --accent-blue: #2979FF;
+    --bg-dark: #0a0a0a;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --bg-light-section: #f5f5f0;
+    --text-primary: #ededed;
+    --text-secondary: #888888;
+    --text-muted: #666666;
+  }
 
-    html, body {
-      max-width: 100%;
-      overflow-x: hidden;
-      min-height: 100vh;
-    }
+  /* ============================================================
+     RESET & BASE
+  ============================================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 10% 20%, #f5f5f0 0%, #e8e8e4 100%);
-      min-height: 100vh;
-      width: 100%;
-      overflow-x: hidden;
-      position: relative;
-    }
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    position: relative;
+    scroll-behavior: smooth;
+  }
 
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0.35;
-      pointer-events: none;
-      z-index: 0;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    }
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-primary);
+    width: 100%;
+    overflow-x: hidden;
+    min-height: 100vh;
+    background: var(--bg-dark);
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
 
-    body::after {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 0;
-      background-image: 
-        linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-    }
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
 
-    .content-wrapper {
-      position: relative;
-      z-index: 1;
-    }
+  main, footer, nav { position: relative; z-index: 1; }
 
-    .max-w-7xl {
-      max-width: 1280px;
-      width: 100%;
-      margin-left: auto;
-      margin-right: auto;
-      padding-left: 20px;
-      padding-right: 20px;
-    }
+  /* ============================================================
+     NAVBAR — IDENTIQUE À INDEX.HTML
+  ============================================================ */
+  nav {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: background 0.3s ease, backdrop-filter 0.3s ease;
+  }
 
-    .max-w-4xl {
-      max-width: 896px;
-      margin-left: auto;
-      margin-right: auto;
-    }
+  nav.scrolled {
+    background: rgba(10, 10, 10, 0.75);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
 
-    .section-title {
-      font-size: clamp(2rem, 8vw, 3.5rem);
-      line-height: 1.1;
-      letter-spacing: -0.02em;
-    }
+  .nav-link {
+    color: #a1a1a1;
+    transition: color 0.2s ease;
+    font-weight: 500;
+    font-size: 14px;
+    position: relative;
+    padding: 6px 0;
+  }
+  .nav-link:hover { color: #ffffff; }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0;
+    height: 1px;
+    background: #ffffff;
+    transition: width 0.3s ease;
+  }
+  .nav-link:hover::after { width: 100%; }
 
-    /* Navigation styles */
-    nav {
-      background: transparent !important;
-      backdrop-filter: none !important;
-      -webkit-backdrop-filter: none !important;
-      border-bottom: none !important;
-      box-shadow: none !important;
-      transition: backdrop-filter 0.3s ease, background 0.3s ease;
-    }
-    
-    nav.scrolled {
-      background: rgba(255, 255, 255, 0.7) !important;
-      backdrop-filter: blur(10px) !important;
-      -webkit-backdrop-filter: blur(10px) !important;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
-    
-    #mobile-menu {
-      background: rgba(255, 255, 255, 0.95) !important;
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(0, 0, 0, 0.05) !important;
-    }
+  .nav-contact-link {
+    color: #10b981 !important;
+    font-weight: 600 !important;
+  }
+  .nav-contact-link:hover { color: #34d399 !important; }
 
-    .text-gradient-modern {
-      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #0891b2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
+  /* ============================================================
+     MEGA MENU
+  ============================================================ */
+  .mega-menu-wrapper { position: relative; }
 
-    .logo-img {
-      height: 40px;
-      width: auto;
-      display: block;
-    }
+  .mega-menu {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    width: min(720px, 90vw);
+    background: rgba(17, 17, 17, 0.98);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    z-index: 60;
+    pointer-events: none;
+  }
 
-    /* Documentation text styles */
-    .doc-text p {
-      margin-bottom: 1.2rem;
-      line-height: 1.7;
-      color: #334155;
-      font-size: 1rem;
-    }
-    
-    .doc-text h2 {
-      font-size: 1.8rem;
-      font-weight: 700;
-      margin-top: 2.5rem;
-      margin-bottom: 1rem;
-      color: #0f172a;
-    }
-    
-    .doc-text h3 {
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin-top: 2rem;
-      margin-bottom: 0.75rem;
-      color: #0f172a;
-    }
-    
-    .doc-text h4 {
-      font-size: 1.2rem;
-      font-weight: 600;
-      margin-top: 1.5rem;
-      margin-bottom: 0.5rem;
-      color: #1e293b;
-    }
-    
-    .doc-text ul, .doc-text ol {
-      margin-bottom: 1.5rem;
-      padding-left: 1.8rem;
-      color: #334155;
-    }
-    
-    .doc-text li {
-      margin-bottom: 0.5rem;
-    }
-    
-    .doc-text hr {
-      margin: 2rem 0;
-      border-color: #e2e8f0;
-    }
+  .mega-menu.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+    pointer-events: auto;
+  }
 
-    .doc-text table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 1.5rem 0;
-    }
-    
-    .doc-text th,
-    .doc-text td {
-      padding: 0.75rem;
-      text-align: left;
-      border-bottom: 1px solid #e2e8f0;
-    }
-    
-    .doc-text th {
-      background: #f8fafc;
-      font-weight: 600;
-      color: #1e293b;
-    }
+  .mega-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
 
-    .step {
-      background: #f8fafc;
-      border-left: 4px solid #3b82f6;
-      padding: 1rem;
-      margin: 1rem 0;
-      border-radius: 12px;
-    }
-    
-    .step-number {
-      display: inline-block;
-      background: #3b82f6;
-      color: white;
-      width: 28px;
-      height: 28px;
-      border-radius: 9999px;
-      text-align: center;
-      line-height: 28px;
-      font-size: 0.875rem;
-      font-weight: 600;
-      margin-right: 0.75rem;
-    }
-    
-    .code-block {
-      background: #1e293b;
-      color: #e2e8f0;
-      padding: 1rem;
-      border-radius: 12px;
-      font-family: 'Roboto Mono', monospace;
-      font-size: 0.85rem;
-      overflow-x: auto;
-      margin: 1rem 0;
-    }
-    
-    .scopes-list {
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      border-radius: 12px;
-      padding: 1rem;
-      margin: 1rem 0;
-    }
-    
-    .scopes-list li {
-      color: #166534;
-    }
-    
-    .warning-box {
-      background: #fef3c7;
-      border: 1px solid #fde047;
-      border-radius: 12px;
-      padding: 1rem;
-      margin: 1rem 0;
-    }
-    
-    .warning-box p {
-      color: #92400e;
-      margin-bottom: 0;
-    }
-    
-    .tip-box {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: 12px;
-      padding: 1rem;
-      margin: 1rem 0;
-    }
-    
-    .tip-box p {
-      color: #1e40af;
-      margin-bottom: 0;
-    }
-    
-    .inline-code {
-      background: #f1f5f9;
-      color: #1e293b;
-      font-family: 'Roboto Mono', monospace;
-      font-size: 0.85rem;
-      padding: 0.2rem 0.4rem;
-      border-radius: 6px;
-    }
+  .mega-menu-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
 
-    .btn-primary {
-      background: black;
-      color: white;
-      padding: 0.75rem 1.5rem;
-      border-radius: 12px;
-      font-weight: 500;
-      transition: all 0.3s;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    
-    .btn-primary:hover {
-      background: #1a1a1a;
-      transform: translateY(-2px);
-    }
-    
-    .btn-secondary {
-      background: white;
-      border: 1px solid #e2e8f0;
-      color: #1e293b;
-      padding: 0.75rem 1.5rem;
-      border-radius: 12px;
-      font-weight: 500;
-      transition: all 0.3s;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    
-    .btn-secondary:hover {
-      background: #f8fafc;
-      border-color: black;
-      color: black;
-      transform: translateY(-2px);
-    }
+  .mega-menu-item:hover { background: rgba(255, 255, 255, 0.04); }
 
-    /* TOC styles */
-    .toc {
-      position: sticky;
-      top: 100px;
-      background: white;
-      border-radius: 16px;
-      padding: 1.5rem;
-      border: 1px solid #eef2f6;
-    }
-    
-    .toc a {
-      display: block;
-      padding: 0.5rem 0;
-      color: #475569;
-      text-decoration: none;
-      font-size: 0.9rem;
-      transition: color 0.2s;
-    }
-    
-    .toc a:hover {
-      color: #3b82f6;
-    }
-    
-    .toc .active {
-      color: #3b82f6;
-      font-weight: 600;
-    }
+  .mega-menu-item .menu-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #ffffff;
+  }
 
-    /* Footer styles */
-    .footer-dark {
-      background: #0a0a0a;
-      border-top: 1px solid #1f1f1f;
-    }
-    
-    .footer-dark a {
-      transition: color 0.2s ease;
-    }
-    
-    .footer-dark a:hover {
-      color: #3b82f6 !important;
-    }
+  .mega-menu-item .menu-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: #ffffff;
+    margin-bottom: 2px;
+  }
 
-    @media (max-width: 768px) {
-      .doc-text h2 {
-        font-size: 1.5rem;
-      }
-      .doc-text h3 {
-        font-size: 1.3rem;
-      }
-      .toc {
-        display: none;
-      }
-    }
+  .mega-menu-item .menu-desc {
+    font-size: 12px;
+    color: #888;
+    line-height: 1.4;
+  }
+
+  /* ============================================================
+     CONTAINERS
+  ============================================================ */
+  .max-w-7xl {
+    max-width: 1280px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .max-w-4xl {
+    max-width: 896px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  img, video, iframe, canvas, svg, i, .lucide { max-width: 100%; }
+  h1, h2, h3, h4 { word-break: break-word; overflow-wrap: break-word; color: #ffffff; }
+
+  /* ============================================================
+     BUTTONS
+  ============================================================ */
+  .btn-primary {
+    background: #ffffff;
+    color: #000000;
+    border: none;
+    transition: all 0.3s ease;
+    font-weight: 600;
+  }
+  .btn-primary:hover {
+    background: #e5e5e5;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255, 255, 255, 0.1);
+  }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    transition: all 0.3s ease;
+    font-weight: 500;
+  }
+  .btn-outline:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+  }
+
+  /* ============================================================
+     SECTION HEADERS
+  ============================================================ */
+  .section-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+
+  .section-badge {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    color: #a1a1a1;
+    font-family: 'Roboto Mono', monospace;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-weight: 500;
+  }
+
+  .section-badge i {
+    margin-right: 8px;
+    width: 13px;
+    height: 13px;
+    color: #ffffff;
+  }
+
+  .section-title {
+    font-family: 'Inter', sans-serif;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 0.95;
+    color: #ffffff;
+    margin-top: 0;
+    margin-bottom: 20px;
+    letter-spacing: -2px;
+  }
+
+  .text-gradient-modern {
+    background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #22d3ee 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ============================================================
+     DOCUMENTATION TEXT
+  ============================================================ */
+  .doc-text p {
+    margin-bottom: 1.2rem;
+    line-height: 1.7;
+    color: #a1a1a1;
+    font-size: 1rem;
+  }
+
+  .doc-text h2 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    color: #ffffff;
+  }
+
+  .doc-text h3 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-top: 2rem;
+    margin-bottom: 0.75rem;
+    color: #ffffff;
+  }
+
+  .doc-text h4 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: #ededed;
+  }
+
+  .doc-text ul, .doc-text ol {
+    margin-bottom: 1.5rem;
+    padding-left: 1.8rem;
+    color: #a1a1a1;
+  }
+
+  .doc-text li {
+    margin-bottom: 0.5rem;
+  }
+
+  .doc-text hr {
+    margin: 2.5rem 0;
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .doc-text table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    background: var(--bg-card);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .doc-text th,
+  .doc-text td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: #a1a1a1;
+  }
+
+  .doc-text th {
+    background: rgba(255, 255, 255, 0.03);
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .doc-text tr:last-child td {
+    border-bottom: none;
+  }
+
+  .doc-text a {
+    color: #60a5fa;
+    text-decoration: none;
+  }
+  .doc-text a:hover { text-decoration: underline; }
+
+  .step {
+    background: var(--bg-card);
+    border-left: 4px solid #60a5fa;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-left-width: 4px;
+  }
+
+  .step-number {
+    display: inline-block;
+    background: rgba(96, 165, 250, 0.2);
+    color: #60a5fa;
+    width: 28px;
+    height: 28px;
+    border-radius: 9999px;
+    text-align: center;
+    line-height: 28px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-right: 0.75rem;
+    border: 1px solid rgba(96, 165, 250, 0.3);
+  }
+
+  .code-block {
+    background: #0d0d0d;
+    color: #e2e8f0;
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+    margin: 1rem 0;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .scopes-list {
+    background: rgba(34, 197, 94, 0.08);
+    border: 1px solid rgba(34, 197, 94, 0.25);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+  }
+
+  .scopes-list li {
+    color: #4ade80;
+    list-style: none;
+  }
+
+  .warning-box {
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+  }
+
+  .warning-box p {
+    color: #fbbf24;
+    margin-bottom: 0;
+  }
+
+  .tip-box {
+    background: rgba(96, 165, 250, 0.08);
+    border: 1px solid rgba(96, 165, 250, 0.25);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+  }
+
+  .tip-box p {
+    color: #93c5fd;
+    margin-bottom: 0;
+  }
+
+  .inline-code {
+    background: rgba(255, 255, 255, 0.05);
+    color: #e2e8f0;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 0.85rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  /* ============================================================
+     TOC
+  ============================================================ */
+  .toc {
+    position: sticky;
+    top: 100px;
+    background: var(--bg-card);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  }
+
+  .toc h3 {
+    color: #ffffff;
+  }
+
+  .toc a {
+    display: block;
+    padding: 0.5rem 0;
+    color: #888;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color 0.2s;
+  }
+
+  .toc a:hover {
+    color: #60a5fa;
+  }
+
+  .toc .active {
+    color: #60a5fa;
+    font-weight: 600;
+  }
+
+  /* ============================================================
+     FOOTER — IDENTIQUE À INDEX.HTML
+  ============================================================ */
+  .footer-dark {
+    background: #050505;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .footer-dark a { transition: color 0.2s ease; }
+  .footer-dark h4 { color: #ffffff; }
+
+  /* ============================================================
+     MOBILE MENU
+  ============================================================ */
+  #mobile-menu {
+    background: rgba(17, 17, 17, 0.98) !important;
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  #mobile-menu a { color: #a1a1a1 !important; }
+  #mobile-menu a:hover {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+  }
+
+  /* ============================================================
+     RESPONSIVE
+  ============================================================ */
+  @media (max-width: 768px) {
+    .section-title { letter-spacing: -1px; }
+    .max-w-7xl { padding-left: 20px; padding-right: 20px; }
+    .mega-menu-grid { grid-template-columns: 1fr; }
+    .doc-text h2 { font-size: 1.5rem; }
+    .doc-text h3 { font-size: 1.3rem; }
+    .toc { display: none; }
+  }
+
+  @media (max-width: 480px) {
+    .max-w-7xl { padding-left: 16px; padding-right: 16px; }
+  }
   </style>
 </head>
-<body>
+<body class="antialiased min-h-screen w-full">
 
-<div class="content-wrapper">
-  
-  <!-- Navigation -->
-  <nav class="fixed top-0 left-0 right-0 z-50 py-4 w-full transition-all duration-300" id="mainNav">
-    <div class="max-w-7xl mx-auto flex justify-between items-center w-full px-4 md:px-6">
-      <div class="flex items-center space-x-3 md:space-x-3 flex-shrink-0">
-        <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="logo-img">
-        <span class="font-bold text-xl md:text-2xl tracking-tight bg-gradient-to-r from-blue-700 via-indigo-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
-          Mindus Forge
-        </span>
-      </div>
+<!-- ============================================================
+     NAVIGATION — IDENTIQUE À INDEX.HTML
+============================================================ -->
+<nav class="fixed top-0 left-0 right-0 z-50 w-full transition-all duration-300" id="mainNav" style="padding: 10px 0;">
+  <div class="max-w-7xl mx-auto flex justify-between items-center w-full">
 
-      <div class="hidden md:flex items-center space-x-10">
-        <a href="/" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Home</a>
-        <a href="/dashboard" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Dashboard</a>
-        <a href="/mindus_forge" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Forge</a>
-        <a href="/pricing" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Pricing</a>
-        <a href="/about" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">About</a>
-        <a href="/parametre" class="text-slate-700 hover:text-blue-600 transition-colors font-medium">Settings</a>
-      </div>
+    <a href="/" class="flex items-center space-x-2.5 flex-shrink-0">
+      <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto">
+      <span class="font-bold text-lg tracking-tight text-white whitespace-nowrap">Mindus Forge</span>
+    </a>
 
-      <div class="flex items-center space-x-2 md:space-x-4 flex-shrink-0">
-        <a href="/api-keys" class="hidden md:flex items-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700 transition shadow-sm">
-          <i data-lucide="key" class="w-4 h-4"></i>
-          API Keys
+    <div class="hidden lg:flex items-center space-x-8">
+      <div class="mega-menu-wrapper" data-menu="forge">
+        <a href="#features" class="nav-link inline-flex items-center">
+          Forge <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
         </a>
-        <button id="mobile-menu-btn" class="md:hidden text-slate-700 focus:outline-none p-2 -mr-1">
-          <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
-        </button>
-      </div>
-    </div>
-
-    <div id="mobile-menu" class="hidden md:hidden mt-2 mx-4 p-4 rounded-xl shadow-lg">
-      <div class="flex flex-col space-y-2">
-        <a href="/" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Home</a>
-        <a href="/dashboard" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Dashboard</a>
-        <a href="/mindus_forge" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Forge</a>
-        <a href="/pricing" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Pricing</a>
-        <a href="/about" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">About</a>
-        <a href="/parametre" class="py-3 px-3 hover:bg-slate-100 rounded-lg text-slate-700">Settings</a>
-        <a href="/api-keys" class="flex items-center gap-2 bg-blue-600 text-white px-4 py-3 rounded-xl font-medium">
-          <i data-lucide="key" class="w-4 h-4"></i>
-          API Keys
-        </a>
-        <a href="/auth/logout" class="flex items-center justify-center space-x-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-xl text-white mt-2">
-          <i data-lucide="log-out" class="w-5 h-5"></i>
-          <span>Logout</span>
-        </a>
-      </div>
-    </div>
-  </nav>
-
-  <main class="pt-28 pb-20 relative w-full overflow-x-hidden">
-    
-    <!-- Header -->
-    <section class="max-w-4xl mx-auto px-4 md:px-6 text-center mb-12">
-      <div class="inline-flex items-center px-4 py-2 bg-blue-50 rounded-full text-blue-700 text-sm font-medium mb-6 border border-blue-200">
-        <i data-lucide="key" class="w-4 h-4 mr-2"></i>
-        Token Setup Guide
-      </div>
-      <h1 class="section-title font-black leading-tight">
-        Personal Access <span class="text-gradient-modern">Tokens</span>
-      </h1>
-      <p class="text-lg text-slate-600 mt-6 max-w-2xl mx-auto">
-        Complete step-by-step guide to create and configure Personal Access Tokens (PAT) for GitHub, GitLab and Bitbucket
-      </p>
-      <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 mx-auto mt-8 rounded-full"></div>
-    </section>
-
-    <!-- Main Content with TOC -->
-    <div class="max-w-7xl mx-auto px-4 md:px-6">
-      <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        
-        <!-- Table of Contents Sidebar -->
-        <div class="hidden lg:block">
-          <div class="toc">
-            <h3 class="font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <i data-lucide="menu" class="w-4 h-4"></i>
-              Contents
-            </h3>
-            <a href="#introduction" class="toc-link">Introduction</a>
-            <a href="#what-is-pat" class="toc-link">What is a PAT?</a>
-            <a href="#github" class="toc-link">GitHub Token</a>
-            <a href="#gitlab" class="toc-link">GitLab Token</a>
-            <a href="#bitbucket" class="toc-link">Bitbucket Token</a>
-            <a href="#scopes-explained" class="toc-link">Scopes Explained</a>
-            <a href="#security" class="toc-link">Security Best Practices</a>
-            <a href="#troubleshooting" class="toc-link">Troubleshooting</a>
-            <a href="#faq" class="toc-link">FAQ</a>
-            <a href="#next-steps" class="toc-link">Next Steps</a>
+        <div class="mega-menu" data-menu-content="forge">
+          <div class="mega-menu-grid">
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="bot" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Autonomous Agent</div><div class="menu-desc">Generates, tests, fixes without supervision</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Prompt Enhancer</div><div class="menu-desc">Turn vague ideas into precise specs</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="git-branch" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Git Sync</div><div class="menu-desc">Automatic push and PR creation</div></div>
+            </a>
+            <a href="/#features" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Resume Button</div><div class="menu-desc">Pick up exactly where you left off</div></div>
+            </a>
           </div>
         </div>
+      </div>
 
-        <!-- Documentation Content - No cards, all text directly in interface -->
-        <div class="lg:col-span-3 doc-text">
-          
-          <!-- Introduction -->
-          <section id="introduction">
-            <h2>📖 Introduction</h2>
-            <p>
-              Welcome to the Mindus Forge Token Setup Guide. This comprehensive documentation will walk you through the process of creating Personal Access Tokens (PAT) for GitHub, GitLab, and Bitbucket. These tokens are essential for Mindus Forge to create repositories and push code on your behalf.
-            </p>
-            <p>
-              Unlike OAuth authentication which may have limited permissions, Personal Access Tokens give you full control over exactly what access you grant. This guide will help you create tokens with the minimum required permissions for Mindus Forge to function properly.
-            </p>
-            <hr>
-          </section>
-
-          <!-- What is a PAT -->
-          <section id="what-is-pat">
-            <h2>🔐 What is a Personal Access Token?</h2>
-            <p>
-              A Personal Access Token (PAT) is an alternative to using your password for authenticating to GitHub, GitLab, or Bitbucket when using the API or command line. Think of it as a secure, revocable password that you can create for specific applications like Mindus Forge.
-            </p>
-            <p>
-              PATs are superior to regular passwords for API access because:
-            </p>
-            <ul>
-              <li><strong>Fine-grained permissions:</strong> You can give exactly the access needed (e.g., only repository access, not account management)</li>
-              <li><strong>Revocable:</strong> If a token is compromised, you can revoke it without changing your password</li>
-              <li><strong>Expiration dates:</strong> You can set tokens to expire automatically after a certain period</li>
-              <li><strong>Auditable:</strong> You can see when and where each token was last used</li>
-            </ul>
-            <div class="tip-box">
-              <p>💡 <strong>Pro Tip:</strong> Always create separate tokens for different applications. This way, if one application is compromised, you only need to revoke that specific token.</p>
-            </div>
-            <hr>
-          </section>
-
-          <!-- GitHub Token Creation -->
-          <section id="github">
-            <h2>🐙 GitHub Personal Access Token</h2>
-            <p><strong>Platform:</strong> GitHub · <strong>Type:</strong> Personal Access Token (Classic)</p>
-            
-            <h3>Step-by-Step Instructions</h3>
-            
-            <div class="step">
-              <span class="step-number">1</span>
-              <strong>Navigate to Token Settings</strong>
-              <p class="mt-2">Go to <a href="https://github.com/settings/tokens" target="_blank" class="text-blue-600 hover:underline">GitHub Settings → Developer settings → Personal access tokens → Tokens (classic)</a></p>
-              <div class="code-block">https://github.com/settings/tokens</div>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">2</span>
-              <strong>Generate New Token</strong>
-              <p class="mt-2">Click <span class="inline-code">Generate new token (classic)</span> and authenticate if prompted.</p>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">3</span>
-              <strong>Name Your Token</strong>
-              <p class="mt-2">Enter a descriptive name like <span class="inline-code">Mindus Forge</span> so you can identify it later.</p>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">4</span>
-              <strong>Set Expiration (Recommended)</strong>
-              <p class="mt-2">Choose an expiration date. We recommend <span class="inline-code">90 days</span> or <span class="inline-code">1 year</span>. You can always create a new token when it expires.</p>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">5</span>
-              <strong>Select Required Scopes ⚠️ IMPORTANT</strong>
-              <p class="mt-2">You MUST select the following scopes for Mindus Forge to work properly:</p>
-              
-              <div class="scopes-list">
-                <ul>
-                  <li>✅ <strong>repo</strong> (ALL sub-options) - This grants full control of repositories</li>
-                  <li>✅ <strong>workflow</strong> - Allows updating GitHub Action workflows (optional but recommended)</li>
-                </ul>
-              </div>
-              
-              <div class="warning-box">
-                <p>⚠️ <strong>Critical:</strong> Without the <span class="inline-code">repo</span> scope, Mindus Forge CANNOT create repositories or push code. Make sure to expand the "repo" section and check ALL sub-options.</p>
-              </div>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">6</span>
-              <strong>Generate and Copy Token</strong>
-              <p class="mt-2">Click <span class="inline-code">Generate token</span> at the bottom. <strong>IMPORTANT:</strong> Copy the token immediately! GitHub will only show it once.</p>
-              <div class="warning-box">
-                <p>🔐 The token looks like: <span class="inline-code">ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span></p>
-              </div>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">7</span>
-              <strong>Add to Mindus Forge</strong>
-              <p class="mt-2">Go to <a href="/parametre" class="text-blue-600 hover:underline">Settings → Personal Access Tokens</a> in Mindus Forge, paste your token, and click "Save Token".</p>
-            </div>
-            
-            <div class="tip-box">
-              <p>💡 <strong>Quick Link:</strong> <a href="https://github.com/settings/tokens/new?scopes=repo,workflow" target="_blank" class="text-blue-600 hover:underline">Click here to create a GitHub token with the correct scopes pre-selected</a></p>
-            </div>
-            <hr>
-          </section>
-
-          <!-- GitLab Token Creation -->
-          <section id="gitlab">
-            <h2>🦊 GitLab Personal Access Token</h2>
-            <p><strong>Platform:</strong> GitLab · <strong>Type:</strong> Personal Access Token</p>
-            
-            <h3>Step-by-Step Instructions</h3>
-            
-            <div class="step">
-              <span class="step-number">1</span>
-              <strong>Navigate to Token Settings</strong>
-              <p class="mt-2">Go to <a href="https://gitlab.com/-/profile/personal_access_tokens" target="_blank" class="text-blue-600 hover:underline">GitLab User Settings → Access Tokens</a></p>
-              <div class="code-block">https://gitlab.com/-/profile/personal_access_tokens</div>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">2</span>
-              <strong>Create Token</strong>
-              <p class="mt-2">Enter a token name like <span class="inline-code">Mindus Forge</span>.</p>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">3</span>
-              <strong>Set Expiration Date</strong>
-              <p class="mt-2">Choose an expiration date (recommended: 1 year).</p>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">4</span>
-              <strong>Select Required Scopes</strong>
-              <p class="mt-2">Select the following scopes:</p>
-              
-              <div class="scopes-list">
-                <ul>
-                  <li>✅ <strong>api</strong> - Grants complete read/write access to the API</li>
-                  <li>✅ <strong>write_repository</strong> - Allows pushing code to repositories</li>
-                  <li>✅ <strong>read_repository</strong> - Allows reading repositories (required for some features)</li>
-                </ul>
-              </div>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">5</span>
-              <strong>Create and Copy Token</strong>
-              <p class="mt-2">Click <span class="inline-code">Create personal access token</span>. Copy the token immediately - it won't be shown again!</p>
-              <div class="code-block">glpat-xxxxxxxxxxxxxxxxxxxx</div>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">6</span>
-              <strong>Add to Mindus Forge</strong>
-              <p class="mt-2">Go to <a href="/parametre" class="text-blue-600 hover:underline">Settings → Personal Access Tokens</a> in Mindus Forge, paste your token, and click "Save Token".</p>
-            </div>
-            
-            <div class="tip-box">
-              <p>💡 <strong>Quick Link:</strong> <a href="https://gitlab.com/-/profile/personal_access_tokens?name=Mindus+Forge&scopes=api,write_repository,read_repository" target="_blank" class="text-blue-600 hover:underline">Click here to create a GitLab token with the correct scopes pre-selected</a></p>
-            </div>
-            <hr>
-          </section>
-
-          <!-- Bitbucket Token Creation -->
-          <section id="bitbucket">
-            <h2>🪣 Bitbucket App Password</h2>
-            <p><strong>Platform:</strong> Bitbucket · <strong>Type:</strong> App Password</p>
-            
-            <h3>Step-by-Step Instructions</h3>
-            
-            <div class="step">
-              <span class="step-number">1</span>
-              <strong>Navigate to App Passwords</strong>
-              <p class="mt-2">Go to <a href="https://bitbucket.org/account/settings/app-passwords/" target="_blank" class="text-blue-600 hover:underline">Bitbucket Account Settings → App Passwords</a></p>
-              <div class="code-block">https://bitbucket.org/account/settings/app-passwords/</div>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">2</span>
-              <strong>Create App Password</strong>
-              <p class="mt-2">Click <span class="inline-code">Create app password</span>.</p>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">3</span>
-              <strong>Name Your App Password</strong>
-              <p class="mt-2">Enter a label like <span class="inline-code">Mindus Forge</span>.</p>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">4</span>
-              <strong>Select Required Permissions</strong>
-              <p class="mt-2">Select the following permissions:</p>
-              
-              <div class="scopes-list">
-                <ul>
-                  <li>✅ <strong>Account</strong> → <strong>Read</strong></li>
-                  <li>✅ <strong>Projects</strong> → <strong>Read</strong></li>
-                  <li>✅ <strong>Repositories</strong> → <strong>Read</strong> and <strong>Write</strong></li>
-                  <li>✅ <strong>Pull Requests</strong> → <strong>Read</strong> and <strong>Write</strong> (optional)</li>
-                </ul>
-              </div>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">5</span>
-              <strong>Create and Copy Password</strong>
-              <p class="mt-2">Click <span class="inline-code">Create</span>. Copy the generated password immediately - it won't be shown again!</p>
-              <div class="code-block">ATBB-xxxxxxxxxxxxxxxxxxxx</div>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">6</span>
-              <strong>Add to Mindus Forge</strong>
-              <p class="mt-2">Go to <a href="/parametre" class="text-blue-600 hover:underline">Settings → Personal Access Tokens</a> in Mindus Forge, paste your App Password, and click "Save Token".</p>
-            </div>
-            <hr>
-          </section>
-
-          <!-- Scopes Explained -->
-          <section id="scopes-explained">
-            <h2>📋 Scopes Explained</h2>
-            <p>
-              Scopes are permissions that define what actions a token can perform. Here's what each scope means for Mindus Forge:
-            </p>
-            
-            <h3>GitHub Scopes</h3>
-            <table>
-              <thead>
-                <tr><th>Scope</th><th>Required</th><th>Purpose</th></tr>
-              </thead>
-              <tbody>
-                <tr><td class="font-mono">repo</td><td>✅ Yes</td><td>Full control of repositories - allows creating, reading, and pushing code</td></tr>
-                <tr><td class="font-mono">repo:status</td><td>✅ Yes</td><td>Access commit status (part of repo scope)</td></tr>
-                <tr><td class="font-mono">repo_deployment</td><td>✅ Yes</td><td>Access deployments (part of repo scope)</td></tr>
-                <tr><td class="font-mono">public_repo</td><td>✅ Yes</td><td>Access public repositories (part of repo scope)</td></tr>
-                <tr><td class="font-mono">repo:invite</td><td>✅ Yes</td><td>Access repository invitations (part of repo scope)</td></tr>
-                <tr><td class="font-mono">workflow</td><td>⭐ Optional</td><td>Update GitHub Action workflows</td></tr>
-              </tbody>
-            </table>
-            
-            <h3>GitLab Scopes</h3>
-            <table>
-              <thead>
-                <tr><th>Scope</th><th>Required</th><th>Purpose</th></tr>
-              </thead>
-              <tbody>
-                <tr><td class="font-mono">api</td><td>✅ Yes</td><td>Full API access - required for repository operations</td></tr>
-                <tr><td class="font-mono">write_repository</td><td>✅ Yes</td><td>Push code to repositories</td></tr>
-                <tr><td class="font-mono">read_repository</td><td>✅ Yes</td><td>Read repository contents</td></tr>
-              </tbody>
-            </table>
-            
-            <h3>Bitbucket Scopes</h3>
-            <table>
-              <thead>
-                <tr><th>Permission</th><th>Required</th><th>Purpose</th></tr>
-              </thead>
-              <tbody>
-                <tr><td class="font-mono">Account → Read</td><td>✅ Yes</td><td>Identify your account</td></tr>
-                <tr><td class="font-mono">Repositories → Read</td><td>✅ Yes</td><td>List and read your repositories</td></tr>
-                <tr><td class="font-mono">Repositories → Write</td><td>✅ Yes</td><td>Push code to repositories</td></tr>
-                <tr><td class="font-mono">Pull Requests → Read/Write</td><td>⭐ Optional</td><td>Create pull requests automatically</td></tr>
-              </tbody>
-            </table>
-            <hr>
-          </section>
-
-          <!-- Security Best Practices -->
-          <section id="security">
-            <h2>🛡️ Security Best Practices</h2>
-            
-            <div class="warning-box">
-              <p><strong>⚠️ Critical Security Guidelines:</strong></p>
-            </div>
-            
-            <ul>
-              <li><strong>Never share your tokens</strong> - Treat them like passwords</li>
-              <li><strong>Don't commit tokens to git</strong> - Never hardcode tokens in your code</li>
-              <li><strong>Use environment variables</strong> - Store tokens in environment variables or secure vaults</li>
-              <li><strong>Set expiration dates</strong> - Always set an expiration date for your tokens</li>
-              <li><strong>Use minimum required scopes</strong> - Only grant permissions that are absolutely necessary</li>
-              <li><strong>Regularly rotate tokens</strong> - Create new tokens and delete old ones every few months</li>
-              <li><strong>Revoke unused tokens</strong> - Immediately revoke tokens you no longer need</li>
-              <li><strong>Monitor token usage</strong> - Check when and where your tokens are being used</li>
-            </ul>
-            
-            <div class="tip-box">
-              <p>🔐 <strong>What to do if a token is compromised:</strong></p>
-              <p>1. Immediately revoke/delete the compromised token on the platform<br>
-              2. Create a new token with the same scopes<br>
-              3. Update the token in Mindus Forge Settings<br>
-              4. Review recent activity on your account</p>
-            </div>
-            <hr>
-          </section>
-
-          <!-- Troubleshooting -->
-          <section id="troubleshooting">
-            <h2>🔧 Troubleshooting</h2>
-            
-            <h3>Common Issues and Solutions</h3>
-            
-            <div class="step">
-              <span class="step-number">❌</span>
-              <strong>Error: "Resource not accessible by integration"</strong>
-              <p class="mt-2">This means your token doesn't have the <span class="inline-code">repo</span> scope. Delete the token and create a new one with ALL repo sub-options selected.</p>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">❌</span>
-              <strong>Error: "Bad credentials"</strong>
-              <p class="mt-2">Your token is invalid or expired. Create a new token and update it in Mindus Forge Settings.</p>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">❌</span>
-              <strong>Error: "Repository creation failed"</strong>
-              <p class="mt-2">Your token doesn't have permission to create repositories. Verify that the <span class="inline-code">repo</span> scope is selected for GitHub, or <span class="inline-code">write_repository</span> for GitLab.</p>
-            </div>
-            
-            <div class="step">
-              <span class="step-number">❌</span>
-              <strong>Token not showing in Mindus Forge after saving</strong>
-              <p class="mt-2">Click the "Refresh All" button in Settings. If it still doesn't appear, try deleting and re-adding the token.</p>
-            </div>
-            <hr>
-          </section>
-
-          <!-- FAQ -->
-          <section id="faq">
-            <h2>❓ Frequently Asked Questions</h2>
-            
-            <h3>Why do I need a Personal Access Token?</h3>
-            <p>Mindus Forge needs permission to create repositories and push code on your behalf. A PAT gives us exactly the permissions needed without exposing your password.</p>
-            
-            <h3>Can I use OAuth instead?</h3>
-            <p>OAuth is available for login, but it may have limited permissions. For full functionality (creating repositories, pushing code), a PAT with the correct scopes is required.</p>
-            
-            <h3>How often should I rotate my tokens?</h3>
-            <p>We recommend rotating tokens every 90 days for optimal security. Set expiration dates when creating tokens to automate this process.</p>
-            
-            <h3>What happens if my token expires?</h3>
-            <p>When your token expires, Mindus Forge will no longer be able to push code. Simply create a new token and update it in Settings.</p>
-            
-            <h3>Can I use the same token for multiple platforms?</h3>
-            <p>No. Each platform (GitHub, GitLab, Bitbucket) requires its own separate token. Create one for each platform you want to use.</p>
-            
-            <h3>Is my token stored securely?</h3>
-            <p>Yes. All tokens are encrypted in our database and never exposed in logs or API responses.</p>
-            <hr>
-          </section>
-
-          <!-- Next Steps -->
-          <section id="next-steps">
-            <h2>🚀 Next Steps</h2>
-            <p>Now that you've created your Personal Access Tokens, here's what you can do next:</p>
-            
-            <div class="flex flex-col sm:flex-row gap-4 mt-6">
-              <a href="/parametre" class="btn-primary">
-                <i data-lucide="settings"></i>
-                Go to Settings
-              </a>
-              <a href="/mindus_forge" class="btn-secondary">
-                <i data-lucide="hammer"></i>
-                Try Mindus Forge
-              </a>
-              <a href="/documentation" class="btn-secondary">
-                <i data-lucide="book-open"></i>
-                Read API Docs
-              </a>
-            </div>
-            
-            <div class="tip-box mt-6">
-              <p>💡 <strong>Need help?</strong> Contact our support team at <span class="inline-code">support@mindusforge.com</span> or join our <a href="#" class="text-blue-600 hover:underline">Discord community</a> for real-time assistance.</p>
-            </div>
-          </section>
-
-          <!-- Legal Info -->
-          <div class="mt-12 text-sm text-slate-400 text-center border-t border-slate-200 pt-8">
-            <p>Mindus SAS – 12 rue de la Fonderie, 75011 Paris – RCS Paris 912 345 678 – VAT FR23912345678</p>
-            <p class="mt-2">Documentation Version: 1.0.0 | Last updated: June 4, 2026</p>
+      <div class="mega-menu-wrapper" data-menu="solutions">
+        <a href="/#how_it_works" class="nav-link inline-flex items-center">
+          Solutions <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="solutions">
+          <div class="mega-menu-grid">
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="code-2" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">For Developers</div><div class="menu-desc">Ship code 10x faster with AI</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="users" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">For Teams</div><div class="menu-desc">Collaborative AI code generation</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="building" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">For Enterprise</div><div class="menu-desc">Dedicated infrastructure & support</div></div>
+            </a>
+            <a href="/#how_it_works" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="briefcase" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Case Studies</div><div class="menu-desc">See how teams use Mindus Forge</div></div>
+            </a>
           </div>
-
         </div>
       </div>
+
+      <div class="mega-menu-wrapper" data-menu="resources">
+        <a href="/#faq" class="nav-link inline-flex items-center">
+          Resources <i data-lucide="chevron-down" class="w-3 h-3 ml-1"></i>
+        </a>
+        <div class="mega-menu" data-menu-content="resources">
+          <div class="mega-menu-grid">
+            <a href="/documentation" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="book-open" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Documentation</div><div class="menu-desc">Complete API & guides reference</div></div>
+            </a>
+            <a href="/token-documentation" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="key" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Token Guide</div><div class="menu-desc">Setup PAT for Git providers</div></div>
+            </a>
+            <a href="/#faq" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="newspaper" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Blog</div><div class="menu-desc">Latest updates and tutorials</div></div>
+            </a>
+            <a href="/contact" class="mega-menu-item">
+              <div class="menu-icon"><i data-lucide="message-circle" class="w-4 h-4"></i></div>
+              <div><div class="menu-title">Community</div><div class="menu-desc">Join 10k+ developers</div></div>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <a href="/explore" class="nav-link">Explore</a>
+      <a href="/pricing" class="nav-link">Pricing</a>
+      <a href="/about" class="nav-link">About</a>
+      <a href="/contact" class="nav-contact-link">Contact</a>
     </div>
 
-  </main>
+    <div class="flex items-center space-x-3 flex-shrink-0">
+      <a href="/connect" class="hidden md:inline-flex items-center space-x-2 btn-outline px-4 py-2 rounded-xl text-sm">
+        <i data-lucide="github" class="w-4 h-4"></i>
+        <span>Sign in</span>
+      </a>
+      <button id="mobile-menu-btn" class="lg:hidden text-white focus:outline-none p-2 -mr-1">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
+  </div>
 
-  <!-- Footer -->
-  <footer class="footer-dark">
-    <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
-        
-        <div class="lg:col-span-2">
-          <div class="flex items-center space-x-3 mb-6">
-            <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-10 w-auto">
-            <span class="font-bold text-xl bg-gradient-to-r from-blue-400 via-indigo-400 to-cyan-400 bg-clip-text text-transparent">
-              Mindus Forge
-            </span>
-          </div>
-          <p class="text-slate-400 text-sm leading-relaxed mb-6 max-w-md">
-            The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
+  <div id="mobile-menu" class="hidden lg:hidden mt-4 mx-4 p-4 rounded-2xl shadow-2xl">
+    <div class="flex flex-col space-y-1">
+      <a href="/" class="py-3 px-3 rounded-lg text-white">Home</a>
+      <a href="/#features" class="py-3 px-3 rounded-lg">Forge</a>
+      <a href="/#how_it_works" class="py-3 px-3 rounded-lg">How it works</a>
+      <a href="/#faq" class="py-3 px-3 rounded-lg">FAQ</a>
+      <a href="/explore" class="py-3 px-3 rounded-lg">Explore Hub</a>
+      <a href="/pricing" class="py-3 px-3 rounded-lg">Pricing</a>
+      <a href="/about" class="py-3 px-3 rounded-lg">About</a>
+      <a href="/contact" class="py-3 px-3 rounded-lg text-emerald-400">Contact Support</a>
+      <a href="/connect" class="flex items-center justify-center space-x-2 btn-primary px-4 py-3 rounded-xl mt-3">
+        <i data-lucide="github" class="w-5 h-5"></i>
+        <span>Sign in</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+<main class="pt-32 pb-20 relative w-full overflow-x-hidden">
+
+  <!-- Header -->
+  <section class="max-w-4xl mx-auto px-4 md:px-6 text-center mb-12">
+    <div class="section-badge">
+      <i data-lucide="key"></i>
+      <span>TOKEN_SETUP_GUIDE</span>
+    </div>
+    <h1 class="section-title font-black leading-tight">
+      Personal Access <span class="text-gradient-modern">Tokens</span>
+    </h1>
+    <p class="text-lg text-gray-400 mt-6 max-w-2xl mx-auto">
+      Complete step-by-step guide to create and configure Personal Access Tokens (PAT) for GitHub, GitLab and Bitbucket
+    </p>
+    <div class="w-24 h-1 bg-white mx-auto mt-8 rounded-full"></div>
+  </section>
+
+  <!-- Main Content with TOC -->
+  <div class="max-w-7xl mx-auto px-4 md:px-6">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+
+      <!-- Table of Contents Sidebar -->
+      <div class="hidden lg:block">
+        <div class="toc">
+          <h3 class="font-bold mb-4 flex items-center gap-2">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+            Contents
+          </h3>
+          <a href="#introduction" class="toc-link">Introduction</a>
+          <a href="#what-is-pat" class="toc-link">What is a PAT?</a>
+          <a href="#github" class="toc-link">GitHub Token</a>
+          <a href="#gitlab" class="toc-link">GitLab Token</a>
+          <a href="#bitbucket" class="toc-link">Bitbucket Token</a>
+          <a href="#scopes-explained" class="toc-link">Scopes Explained</a>
+          <a href="#security" class="toc-link">Security Best Practices</a>
+          <a href="#troubleshooting" class="toc-link">Troubleshooting</a>
+          <a href="#faq" class="toc-link">FAQ</a>
+          <a href="#next-steps" class="toc-link">Next Steps</a>
+        </div>
+      </div>
+
+      <!-- Documentation Content -->
+      <div class="lg:col-span-3 doc-text">
+
+        <!-- Introduction -->
+        <section id="introduction">
+          <h2>📖 Introduction</h2>
+          <p>
+            Welcome to the Mindus Forge Token Setup Guide. This comprehensive documentation will walk you through the process of creating Personal Access Tokens (PAT) for GitHub, GitLab, and Bitbucket. These tokens are essential for Mindus Forge to create repositories and push code on your behalf.
           </p>
-          <div class="flex space-x-4">
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
-              <i data-lucide="github" class="w-5 h-5"></i>
+          <p>
+            Unlike OAuth authentication which may have limited permissions, Personal Access Tokens give you full control over exactly what access you grant. This guide will help you create tokens with the minimum required permissions for Mindus Forge to function properly.
+          </p>
+          <hr>
+        </section>
+
+        <!-- What is a PAT -->
+        <section id="what-is-pat">
+          <h2>🔐 What is a Personal Access Token?</h2>
+          <p>
+            A Personal Access Token (PAT) is an alternative to using your password for authenticating to GitHub, GitLab, or Bitbucket when using the API or command line. Think of it as a secure, revocable password that you can create for specific applications like Mindus Forge.
+          </p>
+          <p>
+            PATs are superior to regular passwords for API access because:
+          </p>
+          <ul>
+            <li><strong>Fine-grained permissions:</strong> You can give exactly the access needed (e.g., only repository access, not account management)</li>
+            <li><strong>Revocable:</strong> If a token is compromised, you can revoke it without changing your password</li>
+            <li><strong>Expiration dates:</strong> You can set tokens to expire automatically after a certain period</li>
+            <li><strong>Auditable:</strong> You can see when and where each token was last used</li>
+          </ul>
+          <div class="tip-box">
+            <p>💡 <strong>Pro Tip:</strong> Always create separate tokens for different applications. This way, if one application is compromised, you only need to revoke that specific token.</p>
+          </div>
+          <hr>
+        </section>
+
+        <!-- GitHub Token Creation -->
+        <section id="github">
+          <h2>🐙 GitHub Personal Access Token</h2>
+          <p><strong>Platform:</strong> GitHub · <strong>Type:</strong> Personal Access Token (Classic)</p>
+
+          <h3>Step-by-Step Instructions</h3>
+
+          <div class="step">
+            <span class="step-number">1</span>
+            <strong>Navigate to Token Settings</strong>
+            <p class="mt-2">Go to <a href="https://github.com/settings/tokens" target="_blank">GitHub Settings → Developer settings → Personal access tokens → Tokens (classic)</a></p>
+            <div class="code-block">https://github.com/settings/tokens</div>
+          </div>
+
+          <div class="step">
+            <span class="step-number">2</span>
+            <strong>Generate New Token</strong>
+            <p class="mt-2">Click <span class="inline-code">Generate new token (classic)</span> and authenticate if prompted.</p>
+          </div>
+
+          <div class="step">
+            <span class="step-number">3</span>
+            <strong>Name Your Token</strong>
+            <p class="mt-2">Enter a descriptive name like <span class="inline-code">Mindus Forge</span> so you can identify it later.</p>
+          </div>
+
+          <div class="step">
+            <span class="step-number">4</span>
+            <strong>Set Expiration (Recommended)</strong>
+            <p class="mt-2">Choose an expiration date. We recommend <span class="inline-code">90 days</span> or <span class="inline-code">1 year</span>. You can always create a new token when it expires.</p>
+          </div>
+
+          <div class="step">
+            <span class="step-number">5</span>
+            <strong>Select Required Scopes ⚠️ IMPORTANT</strong>
+            <p class="mt-2">You MUST select the following scopes for Mindus Forge to work properly:</p>
+
+            <div class="scopes-list">
+              <ul>
+                <li>✅ <strong>repo</strong> (ALL sub-options) - This grants full control of repositories</li>
+                <li>✅ <strong>workflow</strong> - Allows updating GitHub Action workflows (optional but recommended)</li>
+              </ul>
+            </div>
+
+            <div class="warning-box">
+              <p>⚠️ <strong>Critical:</strong> Without the <span class="inline-code">repo</span> scope, Mindus Forge CANNOT create repositories or push code. Make sure to expand the "repo" section and check ALL sub-options.</p>
+            </div>
+          </div>
+
+          <div class="step">
+            <span class="step-number">6</span>
+            <strong>Generate and Copy Token</strong>
+            <p class="mt-2">Click <span class="inline-code">Generate token</span> at the bottom. <strong>IMPORTANT:</strong> Copy the token immediately! GitHub will only show it once.</p>
+            <div class="warning-box">
+              <p>🔐 The token looks like: <span class="inline-code">ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</span></p>
+            </div>
+          </div>
+
+          <div class="step">
+            <span class="step-number">7</span>
+            <strong>Add to Mindus Forge</strong>
+            <p class="mt-2">Go to <a href="/parametre">Settings → Personal Access Tokens</a> in Mindus Forge, paste your token, and click "Save Token".</p>
+          </div>
+
+          <div class="tip-box">
+            <p>💡 <strong>Quick Link:</strong> <a href="https://github.com/settings/tokens/new?scopes=repo,workflow" target="_blank">Click here to create a GitHub token with the correct scopes pre-selected</a></p>
+          </div>
+          <hr>
+        </section>
+
+        <!-- GitLab Token Creation -->
+        <section id="gitlab">
+          <h2>🦊 GitLab Personal Access Token</h2>
+          <p><strong>Platform:</strong> GitLab · <strong>Type:</strong> Personal Access Token</p>
+
+          <h3>Step-by-Step Instructions</h3>
+
+          <div class="step">
+            <span class="step-number">1</span>
+            <strong>Navigate to Token Settings</strong>
+            <p class="mt-2">Go to <a href="https://gitlab.com/-/profile/personal_access_tokens" target="_blank">GitLab User Settings → Access Tokens</a></p>
+            <div class="code-block">https://gitlab.com/-/profile/personal_access_tokens</div>
+          </div>
+
+          <div class="step">
+            <span class="step-number">2</span>
+            <strong>Create Token</strong>
+            <p class="mt-2">Enter a token name like <span class="inline-code">Mindus Forge</span>.</p>
+          </div>
+
+          <div class="step">
+            <span class="step-number">3</span>
+            <strong>Set Expiration Date</strong>
+            <p class="mt-2">Choose an expiration date (recommended: 1 year).</p>
+          </div>
+
+          <div class="step">
+            <span class="step-number">4</span>
+            <strong>Select Required Scopes</strong>
+            <p class="mt-2">Select the following scopes:</p>
+
+            <div class="scopes-list">
+              <ul>
+                <li>✅ <strong>api</strong> - Grants complete read/write access to the API</li>
+                <li>✅ <strong>write_repository</strong> - Allows pushing code to repositories</li>
+                <li>✅ <strong>read_repository</strong> - Allows reading repositories (required for some features)</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="step">
+            <span class="step-number">5</span>
+            <strong>Create and Copy Token</strong>
+            <p class="mt-2">Click <span class="inline-code">Create personal access token</span>. Copy the token immediately - it won't be shown again!</p>
+            <div class="code-block">glpat-xxxxxxxxxxxxxxxxxxxx</div>
+          </div>
+
+          <div class="step">
+            <span class="step-number">6</span>
+            <strong>Add to Mindus Forge</strong>
+            <p class="mt-2">Go to <a href="/parametre">Settings → Personal Access Tokens</a> in Mindus Forge, paste your token, and click "Save Token".</p>
+          </div>
+
+          <div class="tip-box">
+            <p>💡 <strong>Quick Link:</strong> <a href="https://gitlab.com/-/profile/personal_access_tokens?name=Mindus+Forge&scopes=api,write_repository,read_repository" target="_blank">Click here to create a GitLab token with the correct scopes pre-selected</a></p>
+          </div>
+          <hr>
+        </section>
+
+        <!-- Bitbucket Token Creation -->
+        <section id="bitbucket">
+          <h2>🪣 Bitbucket App Password</h2>
+          <p><strong>Platform:</strong> Bitbucket · <strong>Type:</strong> App Password</p>
+
+          <h3>Step-by-Step Instructions</h3>
+
+          <div class="step">
+            <span class="step-number">1</span>
+            <strong>Navigate to App Passwords</strong>
+            <p class="mt-2">Go to <a href="https://bitbucket.org/account/settings/app-passwords/" target="_blank">Bitbucket Account Settings → App Passwords</a></p>
+            <div class="code-block">https://bitbucket.org/account/settings/app-passwords/</div>
+          </div>
+
+          <div class="step">
+            <span class="step-number">2</span>
+            <strong>Create App Password</strong>
+            <p class="mt-2">Click <span class="inline-code">Create app password</span>.</p>
+          </div>
+
+          <div class="step">
+            <span class="step-number">3</span>
+            <strong>Name Your App Password</strong>
+            <p class="mt-2">Enter a label like <span class="inline-code">Mindus Forge</span>.</p>
+          </div>
+
+          <div class="step">
+            <span class="step-number">4</span>
+            <strong>Select Required Permissions</strong>
+            <p class="mt-2">Select the following permissions:</p>
+
+            <div class="scopes-list">
+              <ul>
+                <li>✅ <strong>Account</strong> → <strong>Read</strong></li>
+                <li>✅ <strong>Projects</strong> → <strong>Read</strong></li>
+                <li>✅ <strong>Repositories</strong> → <strong>Read</strong> and <strong>Write</strong></li>
+                <li>✅ <strong>Pull Requests</strong> → <strong>Read</strong> and <strong>Write</strong> (optional)</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="step">
+            <span class="step-number">5</span>
+            <strong>Create and Copy Password</strong>
+            <p class="mt-2">Click <span class="inline-code">Create</span>. Copy the generated password immediately - it won't be shown again!</p>
+            <div class="code-block">ATBB-xxxxxxxxxxxxxxxxxxxx</div>
+          </div>
+
+          <div class="step">
+            <span class="step-number">6</span>
+            <strong>Add to Mindus Forge</strong>
+            <p class="mt-2">Go to <a href="/parametre">Settings → Personal Access Tokens</a> in Mindus Forge, paste your App Password, and click "Save Token".</p>
+          </div>
+          <hr>
+        </section>
+
+        <!-- Scopes Explained -->
+        <section id="scopes-explained">
+          <h2>📋 Scopes Explained</h2>
+          <p>
+            Scopes are permissions that define what actions a token can perform. Here's what each scope means for Mindus Forge:
+          </p>
+
+          <h3>GitHub Scopes</h3>
+          <table>
+            <thead>
+              <tr><th>Scope</th><th>Required</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="font-mono">repo</td><td>✅ Yes</td><td>Full control of repositories - allows creating, reading, and pushing code</td></tr>
+              <tr><td class="font-mono">repo:status</td><td>✅ Yes</td><td>Access commit status (part of repo scope)</td></tr>
+              <tr><td class="font-mono">repo_deployment</td><td>✅ Yes</td><td>Access deployments (part of repo scope)</td></tr>
+              <tr><td class="font-mono">public_repo</td><td>✅ Yes</td><td>Access public repositories (part of repo scope)</td></tr>
+              <tr><td class="font-mono">repo:invite</td><td>✅ Yes</td><td>Access repository invitations (part of repo scope)</td></tr>
+              <tr><td class="font-mono">workflow</td><td>⭐ Optional</td><td>Update GitHub Action workflows</td></tr>
+            </tbody>
+          </table>
+
+          <h3>GitLab Scopes</h3>
+          <table>
+            <thead>
+              <tr><th>Scope</th><th>Required</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="font-mono">api</td><td>✅ Yes</td><td>Full API access - required for repository operations</td></tr>
+              <tr><td class="font-mono">write_repository</td><td>✅ Yes</td><td>Push code to repositories</td></tr>
+              <tr><td class="font-mono">read_repository</td><td>✅ Yes</td><td>Read repository contents</td></tr>
+            </tbody>
+          </table>
+
+          <h3>Bitbucket Scopes</h3>
+          <table>
+            <thead>
+              <tr><th>Permission</th><th>Required</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="font-mono">Account → Read</td><td>✅ Yes</td><td>Identify your account</td></tr>
+              <tr><td class="font-mono">Repositories → Read</td><td>✅ Yes</td><td>List and read your repositories</td></tr>
+              <tr><td class="font-mono">Repositories → Write</td><td>✅ Yes</td><td>Push code to repositories</td></tr>
+              <tr><td class="font-mono">Pull Requests → Read/Write</td><td>⭐ Optional</td><td>Create pull requests automatically</td></tr>
+            </tbody>
+          </table>
+          <hr>
+        </section>
+
+        <!-- Security Best Practices -->
+        <section id="security">
+          <h2>🛡️ Security Best Practices</h2>
+
+          <div class="warning-box">
+            <p><strong>⚠️ Critical Security Guidelines:</strong></p>
+          </div>
+
+          <ul>
+            <li><strong>Never share your tokens</strong> - Treat them like passwords</li>
+            <li><strong>Don't commit tokens to git</strong> - Never hardcode tokens in your code</li>
+            <li><strong>Use environment variables</strong> - Store tokens in environment variables or secure vaults</li>
+            <li><strong>Set expiration dates</strong> - Always set an expiration date for your tokens</li>
+            <li><strong>Use minimum required scopes</strong> - Only grant permissions that are absolutely necessary</li>
+            <li><strong>Regularly rotate tokens</strong> - Create new tokens and delete old ones every few months</li>
+            <li><strong>Revoke unused tokens</strong> - Immediately revoke tokens you no longer need</li>
+            <li><strong>Monitor token usage</strong> - Check when and where your tokens are being used</li>
+          </ul>
+
+          <div class="tip-box">
+            <p>🔐 <strong>What to do if a token is compromised:</strong></p>
+            <p>1. Immediately revoke/delete the compromised token on the platform<br>
+            2. Create a new token with the same scopes<br>
+            3. Update the token in Mindus Forge Settings<br>
+            4. Review recent activity on your account</p>
+          </div>
+          <hr>
+        </section>
+
+        <!-- Troubleshooting -->
+        <section id="troubleshooting">
+          <h2>🔧 Troubleshooting</h2>
+
+          <h3>Common Issues and Solutions</h3>
+
+          <div class="step">
+            <span class="step-number">❌</span>
+            <strong>Error: "Resource not accessible by integration"</strong>
+            <p class="mt-2">This means your token doesn't have the <span class="inline-code">repo</span> scope. Delete the token and create a new one with ALL repo sub-options selected.</p>
+          </div>
+
+          <div class="step">
+            <span class="step-number">❌</span>
+            <strong>Error: "Bad credentials"</strong>
+            <p class="mt-2">Your token is invalid or expired. Create a new token and update it in Mindus Forge Settings.</p>
+          </div>
+
+          <div class="step">
+            <span class="step-number">❌</span>
+            <strong>Error: "Repository creation failed"</strong>
+            <p class="mt-2">Your token doesn't have permission to create repositories. Verify that the <span class="inline-code">repo</span> scope is selected for GitHub, or <span class="inline-code">write_repository</span> for GitLab.</p>
+          </div>
+
+          <div class="step">
+            <span class="step-number">❌</span>
+            <strong>Token not showing in Mindus Forge after saving</strong>
+            <p class="mt-2">Click the "Refresh All" button in Settings. If it still doesn't appear, try deleting and re-adding the token.</p>
+          </div>
+          <hr>
+        </section>
+
+        <!-- FAQ -->
+        <section id="faq">
+          <h2>❓ Frequently Asked Questions</h2>
+
+          <h3>Why do I need a Personal Access Token?</h3>
+          <p>Mindus Forge needs permission to create repositories and push code on your behalf. A PAT gives us exactly the permissions needed without exposing your password.</p>
+
+          <h3>Can I use OAuth instead?</h3>
+          <p>OAuth is available for login, but it may have limited permissions. For full functionality (creating repositories, pushing code), a PAT with the correct scopes is required.</p>
+
+          <h3>How often should I rotate my tokens?</h3>
+          <p>We recommend rotating tokens every 90 days for optimal security. Set expiration dates when creating tokens to automate this process.</p>
+
+          <h3>What happens if my token expires?</h3>
+          <p>When your token expires, Mindus Forge will no longer be able to push code. Simply create a new token and update it in Settings.</p>
+
+          <h3>Can I use the same token for multiple platforms?</h3>
+          <p>No. Each platform (GitHub, GitLab, Bitbucket) requires its own separate token. Create one for each platform you want to use.</p>
+
+          <h3>Is my token stored securely?</h3>
+          <p>Yes. All tokens are encrypted in our database and never exposed in logs or API responses.</p>
+          <hr>
+        </section>
+
+        <!-- Next Steps -->
+        <section id="next-steps">
+          <h2>🚀 Next Steps</h2>
+          <p>Now that you've created your Personal Access Tokens, here's what you can do next:</p>
+
+          <div class="flex flex-col sm:flex-row gap-4 mt-6">
+            <a href="/parametre" class="btn-primary px-6 py-3 rounded-xl inline-flex items-center justify-center gap-2">
+              <i data-lucide="settings" class="w-5 h-5"></i>
+              Go to Settings
             </a>
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
-              <i data-lucide="twitter" class="w-5 h-5"></i>
+            <a href="/mindus_forge" class="btn-outline px-6 py-3 rounded-xl inline-flex items-center justify-center gap-2">
+              <i data-lucide="hammer" class="w-5 h-5"></i>
+              Try Mindus Forge
             </a>
-            <a href="#" class="text-slate-500 hover:text-blue-400 transition-colors">
-              <i data-lucide="linkedin" class="w-5 h-5"></i>
+            <a href="/documentation" class="btn-outline px-6 py-3 rounded-xl inline-flex items-center justify-center gap-2">
+              <i data-lucide="book-open" class="w-5 h-5"></i>
+              Read API Docs
             </a>
           </div>
+
+          <div class="tip-box mt-6">
+            <p>💡 <strong>Need help?</strong> Contact our support team at <span class="inline-code">support@mindusforge.com</span> or join our <a href="#">Discord community</a> for real-time assistance.</p>
+          </div>
+        </section>
+
+        <!-- Legal Info -->
+        <div class="mt-12 text-sm text-gray-600 text-center border-t border-white/5 pt-8">
+          <p>Mindus SAS – 12 rue de la Fonderie, 75011 Paris – RCS Paris 912 345 678 – VAT FR23912345678</p>
+          <p class="mt-2">Documentation Version: 1.0.0 | Last updated: June 4, 2026</p>
         </div>
-        
-        <div>
-          <h4 class="text-white font-semibold text-base mb-4">Platform</h4>
-          <ul class="space-y-3">
-            <li><a href="/" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Home</a></li>
-            <li><a href="/pricing" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Pricing</a></li>
-            <li><a href="/about" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">About</a></li>
-            <li><a href="/mindus_forge" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Mindus Forge</a></li>
-          </ul>
+
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ============================================================
+     FOOTER — IDENTIQUE À INDEX.HTML
+============================================================ -->
+<footer class="footer-dark">
+  <div class="max-w-7xl mx-auto px-4 md:px-6 py-16">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
+
+      <div class="lg:col-span-2">
+        <div class="flex items-center space-x-3 mb-6">
+          <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-9 w-auto">
+          <span class="font-bold text-xl text-white">Mindus Forge</span>
         </div>
-        
-        <div>
-          <h4 class="text-white font-semibold text-base mb-4">Product</h4>
-          <ul class="space-y-3">
-            <li><a href="/dashboard" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Dashboard</a></li>
-            <li><a href="/all_project" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">All Projects</a></li>
-            <li><a href="/parametre" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Settings</a></li>
-            <li><a href="/documentation" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Documentation</a></li>
-          </ul>
-        </div>
-        
-        <div>
-          <h4 class="text-white font-semibold text-base mb-4">Legal</h4>
-          <ul class="space-y-3">
-            <li><a href="/privacy" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Privacy Policy</a></li>
-            <li><a href="/terme" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Terms of Service</a></li>
-            <li><a href="/notice" class="text-slate-400 hover:text-blue-400 transition-colors text-sm">Legal Notice</a></li>
-          </ul>
+        <p class="text-gray-500 text-sm leading-relaxed mb-6 max-w-md">
+          The next-generation autonomous code generation platform. Forge complete projects, analyze existing repositories, and never lose a line — even offline.
+        </p>
+        <div class="flex space-x-4">
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="github" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="twitter" class="w-5 h-5"></i>
+          </a>
+          <a href="#" class="text-gray-500 hover:text-white transition-colors">
+            <i data-lucide="linkedin" class="w-5 h-5"></i>
+          </a>
         </div>
       </div>
-      
-      <div class="pt-8 border-t border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
-        <p class="text-slate-500 text-sm">
-          © 2026 Mindus Forge. All rights reserved.
-        </p>
-        <div class="flex space-x-6">
-          <a href="/privacy" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Privacy</a>
-          <a href="/terme" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Terms</a>
-          <a href="/notice" class="text-slate-500 hover:text-blue-400 transition-colors text-xs">Legal</a>
+
+      <div>
+        <h4 class="font-semibold text-base mb-4">Platform</h4>
+        <ul class="space-y-3">
+          <li><a href="/" class="text-gray-500 hover:text-white text-sm">Home</a></li>
+          <li><a href="/explore" class="text-gray-500 hover:text-white text-sm">Explore Hub</a></li>
+          <li><a href="/pricing" class="text-gray-500 hover:text-white text-sm">Pricing</a></li>
+          <li><a href="/about" class="text-gray-500 hover:text-white text-sm">About</a></li>
+          <li><a href="/mindus_forge" class="text-gray-500 hover:text-white text-sm">Mindus Forge</a></li>
+          <li><a href="/contact" class="text-emerald-400 hover:text-emerald-300 text-sm">Contact Support</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="font-semibold text-base mb-4">Product</h4>
+        <ul class="space-y-3">
+          <li><a href="/dashboard" class="text-gray-500 hover:text-white text-sm">Dashboard</a></li>
+          <li><a href="/all_project" class="text-gray-500 hover:text-white text-sm">All Projects</a></li>
+          <li><a href="/credits" class="text-gray-500 hover:text-white text-sm">Credits</a></li>
+          <li><a href="/parametre" class="text-gray-500 hover:text-white text-sm">Settings</a></li>
+          <li><a href="/api-keys" class="text-gray-500 hover:text-white text-sm">API Keys</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="font-semibold text-base mb-4">Legal</h4>
+        <ul class="space-y-3">
+          <li><a href="/privacy" class="text-gray-500 hover:text-white text-sm">Privacy Policy</a></li>
+          <li><a href="/terme" class="text-gray-500 hover:text-white text-sm">Terms of Service</a></li>
+          <li><a href="/notice" class="text-gray-500 hover:text-white text-sm">Legal Notice</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+      <p class="text-gray-600 text-sm">© 2026 Mindus Forge. All rights reserved.</p>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
+          <span class="text-emerald-400 font-mono">All systems operational</span>
+        </div>
+        <div class="flex space-x-5">
+          <a href="/privacy" class="text-gray-600 hover:text-white text-xs">Privacy</a>
+          <a href="/terme" class="text-gray-600 hover:text-white text-xs">Terms</a>
+          <a href="/notice" class="text-gray-600 hover:text-white text-xs">Legal</a>
+          <a href="/explore" class="text-gray-600 hover:text-white text-xs">Explore</a>
         </div>
       </div>
     </div>
-  </footer>
-</div>
+  </div>
+</footer>
 
 <script>
-  // Initialize Lucide icons
-  function initLucide() {
-    if (window.lucide) {
-      lucide.createIcons();
+// ============================================================
+// LUCIDE
+// ============================================================
+function initLucide() { if (window.lucide) lucide.createIcons(); }
+
+// ============================================================
+// NAVBAR SCROLL
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+  if (window.lucide) lucide.createIcons();
+
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', function() {
+    if (window.scrollY > 10) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  });
+
+  // MEGA MENU
+  const megaWrappers = document.querySelectorAll('.mega-menu-wrapper');
+  let closeTimer = null;
+
+  megaWrappers.forEach(wrapper => {
+    const menuName = wrapper.getAttribute('data-menu');
+    const menu = document.querySelector(`[data-menu-content="${menuName}"]`);
+    if (!menu) return;
+
+    function openMenu() {
+      clearTimeout(closeTimer);
+      document.querySelectorAll('.mega-menu.open').forEach(m => { if (m !== menu) m.classList.remove('open'); });
+      menu.classList.add('open');
     }
-  }
-  
-  // Mobile menu toggle
+
+    function scheduleClose() {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => menu.classList.remove('open'), 200);
+    }
+
+    wrapper.addEventListener('mouseenter', openMenu);
+    wrapper.addEventListener('mouseleave', scheduleClose);
+    menu.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+    menu.addEventListener('mouseleave', scheduleClose);
+  });
+
+  // MOBILE MENU
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
   const menuIcon = document.getElementById('menu-icon');
-  
+
   if (menuBtn && mobileMenu) {
-    menuBtn.addEventListener('click', function() {
+    menuBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
       const isHidden = mobileMenu.classList.contains('hidden');
       mobileMenu.classList.toggle('hidden');
       if (menuIcon) {
@@ -942,34 +1232,37 @@
       }
     });
   }
-  
-  // Navbar scroll effect
-  const nav = document.getElementById('mainNav');
-  window.addEventListener('scroll', function() {
-    if (window.scrollY > 10) {
-      nav.classList.add('scrolled');
-    } else {
-      nav.classList.remove('scrolled');
-    }
+
+  // SMOOTH SCROLL
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+      const targetId = this.getAttribute('href');
+      if (targetId === '#') return;
+      const targetElement = document.querySelector(targetId);
+      if (targetElement) {
+        e.preventDefault();
+        targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   });
-  
-  // Active link highlighting in TOC
+
+  // ACTIVE LINK IN TOC
   const sections = document.querySelectorAll('section[id]');
   const tocLinks = document.querySelectorAll('.toc-link');
-  
+
   function updateActiveLink() {
     let current = '';
     const scrollPosition = window.scrollY + 150;
-    
+
     sections.forEach(section => {
       const sectionTop = section.offsetTop;
       const sectionBottom = sectionTop + section.offsetHeight;
-      
+
       if (scrollPosition >= sectionTop && scrollPosition < sectionBottom) {
         current = section.getAttribute('id');
       }
     });
-    
+
     tocLinks.forEach(link => {
       link.classList.remove('active');
       const href = link.getAttribute('href');
@@ -978,16 +1271,15 @@
       }
     });
   }
-  
+
   window.addEventListener('scroll', updateActiveLink);
   window.addEventListener('load', updateActiveLink);
-  
-  window.addEventListener('load', () => {
-    initLucide();
-  });
-  setTimeout(() => {
-    initLucide();
-  }, 300);
+});
+
+window.addEventListener('load', () => { initLucide(); });
+setTimeout(initLucide, 100);
+setTimeout(initLucide, 300);
+setTimeout(initLucide, 500);
 </script>
 
 </body>
