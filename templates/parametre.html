@@ -22,7 +22,6 @@
     --bg-dark: #0a0a0a;
     --bg-card: #111111;
     --bg-card-hover: #161616;
-    --bg-light-section: #f5f5f0;
     --text-primary: #ededed;
     --text-secondary: #888888;
     --text-muted: #666666;
@@ -41,7 +40,7 @@
     color: var(--text-primary);
   }
 
-  .sidebar, main, .credit-popup, .modal-overlay {
+  .sidebar, main, .credit-popup {
     position: relative;
     z-index: 1;
   }
@@ -58,7 +57,7 @@
   }
 
   /* ============================================================
-     SIDEBAR HUBS (identique dashboard)
+     SIDEBAR HUBS
   ============================================================ */
   .hub-group { margin-bottom: 0.25rem; }
   .hub-header {
@@ -122,7 +121,7 @@
   }
 
   /* ============================================================
-     SETTINGS CARDS — BORDURES ARRONDIES (pas carrées)
+     SETTINGS CARDS — BORDURES ARRONDIES
   ============================================================ */
   .settings-card {
     background: var(--bg-card);
@@ -165,7 +164,7 @@
   .email-status-warning { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
 
   /* ============================================================
-     BUTTONS — ARRONDIS
+     BUTTONS
   ============================================================ */
   .btn-primary {
     background: #ffffff; color: #0a0a0a; border: none;
@@ -216,22 +215,6 @@
     background: #dc2626;
     transform: translateY(-2px);
     box-shadow: 0 4px 16px rgba(239, 68, 68, 0.5);
-  }
-
-  .btn-outline {
-    background: transparent;
-    border: 1px solid var(--border-color);
-    color: #ededed;
-    transition: all 0.3s;
-    padding: 0.7rem 1.5rem;
-    border-radius: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: 'Inter', sans-serif;
-  }
-  .btn-outline:hover {
-    border-color: rgba(255, 255, 255, 0.2);
-    transform: translateY(-2px);
   }
 
   .btn-save {
@@ -294,7 +277,7 @@
   }
 
   /* ============================================================
-     FORM INPUTS — ARRONDIS
+     FORM INPUTS
   ============================================================ */
   .form-input-pro {
     width: 100%;
@@ -312,13 +295,8 @@
     border-color: rgba(255, 255, 255, 0.3);
     box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05);
   }
-  .form-input-pro::placeholder {
-    color: #666;
-  }
-  .form-input-pro:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  .form-input-pro::placeholder { color: #666; }
+  .form-input-pro:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .password-wrapper {
     position: relative;
@@ -364,7 +342,7 @@
   }
 
   /* ============================================================
-     PAT CARDS — ARRONDIS
+     PAT CARDS
   ============================================================ */
   .pat-card {
     border: 1px solid var(--border-color);
@@ -499,6 +477,121 @@
   .toast-info { background: #3b82f6; }
 
   /* ============================================================
+     NOTIFICATION & MESSAGES BADGES
+  ============================================================ */
+  .notification-badge {
+    position: absolute; top: -5px; right: -5px;
+    background: #ef4444; color: white;
+    font-size: 0.6rem; font-weight: 600;
+    padding: 0.1rem 0.3rem; border-radius: 0;
+    border: 2px solid var(--bg-dark);
+    min-width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .notification-badge.hidden { display: none; }
+
+  .notif-bell-btn {
+    position: relative; padding: 0.5rem;
+    border-radius: 0; transition: all 0.2s;
+    background: transparent; border: none;
+    cursor: pointer; color: #a1a1a1;
+  }
+  .notif-bell-btn:hover {
+    background: rgba(255, 255, 255, 0.05); color: #ffffff;
+  }
+
+  .messages-btn {
+    position: relative; padding: 0.5rem;
+    border-radius: 0; transition: all 0.2s;
+    background: transparent; border: none;
+    cursor: pointer; color: #a1a1a1;
+  }
+  .messages-btn:hover {
+    background: rgba(255, 255, 255, 0.05); color: #ffffff;
+  }
+  .messages-btn .message-badge {
+    position: absolute; top: -5px; right: -5px;
+    background: #ef4444; color: white;
+    font-size: 0.6rem; font-weight: 600;
+    padding: 0.1rem 0.3rem; border-radius: 0;
+    border: 2px solid var(--bg-dark);
+    min-width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .messages-btn .message-badge.hidden { display: none; }
+
+  /* ============================================================
+     CREDITS NAV ITEM
+  ============================================================ */
+  .credits-nav-item {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.5rem 1rem; border-radius: 0;
+    cursor: pointer; transition: all 0.2s;
+    margin-right: 0.5rem;
+    border: 1px solid var(--border-color);
+  }
+  .credits-nav-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(-1px);
+  }
+  .credits-nav-amount { font-weight: 700; font-size: 0.9rem; color: #ededed; }
+  .credits-nav-label { font-size: 0.7rem; color: #888; }
+  .vip-dot {
+    width: 8px; height: 8px; background: #f59e0b;
+    border-radius: 0; display: inline-block; margin-left: 4px;
+  }
+
+  /* ============================================================
+     CREDIT POPUP
+  ============================================================ */
+  .credit-popup {
+    position: absolute; top: 60px; right: 80px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 0;
+    box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6);
+    width: 280px; z-index: 200;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+  }
+  .credit-popup.show { opacity: 1; visibility: visible; }
+  .credit-popup-header {
+    padding: 1rem;
+    background: #0d0d0d;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 0; color: white;
+  }
+  .credit-amount-large { font-size: 2rem; font-weight: 800; }
+  .credit-plan-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 0; padding: 0.2rem 0.7rem;
+    font-size: 0.7rem; margin-top: 0.5rem;
+    border: 1px solid var(--border-color);
+  }
+  .upgrade-message {
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    padding: 0.75rem; margin: 0.75rem;
+    border-radius: 0; font-size: 0.75rem; color: #fbbf24;
+  }
+  .popup-action-btn {
+    display: flex; align-items: center; gap: 0.75rem;
+    width: 100%; padding: 0.75rem 1rem;
+    background: transparent; border: none; border-radius: 0;
+    font-size: 0.875rem; font-weight: 500; cursor: pointer;
+    transition: background 0.2s; color: #ededed; text-align: left;
+  }
+  .popup-action-btn:hover { background: rgba(255, 255, 255, 0.05); }
+  .popup-divider {
+    height: 1px; background: var(--border-color);
+    margin: 0.5rem 1rem;
+  }
+
+  /* ============================================================
      BOTTOM NAV
   ============================================================ */
   .bottom-nav {
@@ -531,39 +624,6 @@
   .bottom-nav .nav-badge.hidden { display: none; }
 
   /* ============================================================
-     QUICK NAV TABS
-  ============================================================ */
-  .quick-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 32px;
-    padding: 6px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    overflow-x: auto;
-    backdrop-filter: blur(8px);
-  }
-  .quick-nav a {
-    padding: 8px 16px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #888;
-    text-decoration: none;
-    border-radius: 8px;
-    transition: all 0.2s;
-    white-space: nowrap;
-  }
-  .quick-nav a:hover {
-    color: #ededed;
-    background: rgba(255, 255, 255, 0.05);
-  }
-
-  /* ============================================================
      RESPONSIVE
   ============================================================ */
   @media (max-width: 768px) {
@@ -571,6 +631,7 @@
     .pat-header { flex-direction: column; align-items: flex-start; }
     .pat-input-group { flex-direction: column; }
     .btn-save, .btn-delete { width: 100%; justify-content: center; }
+    .credit-popup { right: 10px; width: 260px; }
   }
 
   @media (max-width: 480px) {
@@ -578,7 +639,6 @@
     .bottom-nav a i { width: 20px; height: 20px; }
     .settings-card { padding: 16px; }
     .danger-zone { padding: 20px; }
-    .quick-nav a { padding: 6px 12px; font-size: 0.7rem; }
   }
   </style>
 </head>
@@ -714,9 +774,101 @@
 </aside>
 
 <!-- ============================================================
-     MAIN CONTENT — SANS TOP NAVBAR
+     MAIN CONTENT
 ============================================================ -->
 <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+
+    <!-- ============================================================
+         TOP NAVBAR — IDENTIQUE AU DASHBOARD
+    ============================================================ -->
+    <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
+        <div class="flex items-center justify-between px-4 md:px-6 py-3">
+            <div class="flex items-center gap-2">
+                <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <div class="credits-nav-item" id="credits-nav-trigger">
+                    <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+                    <div class="hidden sm:block">
+                        <span class="credits-nav-amount" id="nav-credits-amount">--</span>
+                        <span class="credits-nav-label"> credits</span>
+                    </div>
+                    <span id="nav-vip-indicator" class="vip-dot" style="display:none;"></span>
+                </div>
+
+                <button onclick="window.location.href='/explore'" class="p-2 hover:bg-white/5 rounded-none transition-colors" title="Search projects">
+                    <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
+                </button>
+
+                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <span id="nav-msg-badge" class="message-badge hidden">0</span>
+                </a>
+
+                <button id="notification-bell" class="notif-bell-btn" data-notif-bell>
+                    <i data-lucide="bell" class="w-5 h-5"></i>
+                    <span id="notification-count" class="notification-badge hidden">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- NOTIFICATIONS PANEL -->
+    <div id="notifications-container"></div>
+    {% include 'notifications_panel.html' %}
+
+    <!-- CREDIT POPUP -->
+    <div id="credit-popup" class="credit-popup">
+        <div class="credit-popup-header">
+            <div class="flex justify-between items-center">
+                <span class="text-sm font-medium">Your Credits</span>
+                <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
+            <div>
+                <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
+            </div>
+        </div>
+        <div class="p-3">
+            <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
+                <div class="flex items-start gap-2">
+                    <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
+                    <div>
+                        <strong>Upgrade for more features</strong><br>
+                        <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
+                <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
+                <span>Credits Management</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
+                <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
+                <span>View Pricing Plans</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/pricing#credit-packs'" class="popup-action-btn">
+                <i data-lucide="package" class="w-5 h-5 text-purple-400"></i>
+                <span>Buy Credit Packs</span>
+            </button>
+            <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
+                <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
+                <span>VIP Access</span>
+            </button>
+            <div class="popup-divider"></div>
+            <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
+                <i data-lucide="chevron-down" class="w-5 h-5"></i>
+                <span>Close</span>
+            </button>
+        </div>
+    </div>
 
     <!-- ============================================================
          SCROLLABLE CONTENT
@@ -735,17 +887,6 @@
                     Manage your account, security, integrations and preferences all in one place.
                 </p>
                 <div class="w-24 h-1 bg-white mt-5"></div>
-            </div>
-
-            <!-- QUICK NAVIGATION TABS -->
-            <div class="quick-nav">
-                <a href="#email-section"><i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1"></i> Email</a>
-                <a href="#pat-section"><i data-lucide="key" class="w-3.5 h-3.5 inline mr-1"></i> Tokens</a>
-                <a href="#profile-section"><i data-lucide="user" class="w-3.5 h-3.5 inline mr-1"></i> Profile</a>
-                <a href="#preferences-section"><i data-lucide="sliders" class="w-3.5 h-3.5 inline mr-1"></i> Preferences</a>
-                <a href="#security-section"><i data-lucide="shield" class="w-3.5 h-3.5 inline mr-1"></i> Security</a>
-                <a href="#sessions-section"><i data-lucide="monitor" class="w-3.5 h-3.5 inline mr-1"></i> Sessions</a>
-                <a href="#danger-section"><i data-lucide="alert-triangle" class="w-3.5 h-3.5 inline mr-1"></i> Danger</a>
             </div>
 
             <!-- ==========================================================
@@ -1358,6 +1499,52 @@ function togglePassword(inputId) {
 }
 
 // ============================================================
+// CREDIT POPUP
+// ============================================================
+function openCreditPopup() { document.getElementById('credit-popup').classList.add('show'); setTimeout(reinitLucide, 50); }
+function closeCreditPopup() { document.getElementById('credit-popup').classList.remove('show'); }
+document.addEventListener('click', function(event) {
+  const popup = document.getElementById('credit-popup');
+  const trigger = document.getElementById('credits-nav-trigger');
+  if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
+    closeCreditPopup();
+  }
+});
+document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  openCreditPopup();
+});
+
+// ============================================================
+// CREDITS
+// ============================================================
+async function loadCredits() {
+  try {
+    const response = await fetch('/payments/credits');
+    const data = await response.json();
+    if (data.success) {
+      document.getElementById('nav-credits-amount').textContent = data.forge_credits;
+      document.getElementById('popup-credits-amount').textContent = data.forge_credits;
+      const planBadge = document.getElementById('popup-plan-badge');
+      const navVipIndicator = document.getElementById('nav-vip-indicator');
+      if (data.is_vip) {
+        planBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
+        planBadge.style.background = 'rgba(245, 158, 11, 0.3)';
+        navVipIndicator.style.display = 'inline-block';
+      } else {
+        planBadge.textContent = (data.plan_name || 'Free').toUpperCase();
+        planBadge.style.background = 'rgba(255,255,255,0.1)';
+        navVipIndicator.style.display = 'none';
+      }
+      const upgradeMsg = document.getElementById('upgrade-message-container');
+      if (upgradeMsg) {
+        upgradeMsg.style.display = (data.plan_type === 'free_tier' || (data.forge_credits <= 5 && !data.is_vip)) ? 'block' : 'none';
+      }
+    }
+  } catch (error) { console.error('Error loading credits:', error); }
+}
+
+// ============================================================
 // SIDEBAR USER INFO
 // ============================================================
 async function loadSidebarUserInfo() {
@@ -1393,12 +1580,29 @@ async function updateMessageBadge() {
     const data = await response.json();
     if (data.success) {
       const count = data.count;
+      const navBadge = document.getElementById('nav-msg-badge');
+      if (navBadge) { navBadge.textContent = count > 0 ? count : '0'; navBadge.classList.toggle('hidden', count === 0); }
       const sidebarBadge = document.getElementById('sidebar-msg-badge');
       if (sidebarBadge) { sidebarBadge.textContent = count > 0 ? count : '0'; sidebarBadge.classList.toggle('hidden', count === 0); }
       const bottomBadge = document.getElementById('bottom-msg-badge');
       if (bottomBadge) { bottomBadge.textContent = count > 0 ? count : '0'; bottomBadge.classList.toggle('hidden', count === 0); }
     }
   } catch (error) { console.error('Error updating message badge:', error); }
+}
+
+async function updateNotificationBadge() {
+  try {
+    const response = await fetch('/api/notifications/unread-count');
+    const data = await response.json();
+    if (data.success) {
+      const count = data.count || 0;
+      const badge = document.getElementById('notification-count');
+      if (badge) {
+        badge.textContent = count > 0 ? count : '0';
+        badge.classList.toggle('hidden', count === 0);
+      }
+    }
+  } catch (error) { console.error('Error updating notification badge:', error); }
 }
 
 // ============================================================
@@ -1912,9 +2116,13 @@ window.addEventListener('DOMContentLoaded', () => {
   loadUserProfile();
   loadConnectedAccounts();
   loadSessions();
+  loadCredits();
   updateMessageBadge();
+  updateNotificationBadge();
 
   setInterval(updateMessageBadge, 30000);
+  setInterval(updateNotificationBadge, 30000);
+  setInterval(loadCredits, 30000);
 
   initLucide();
   setTimeout(initLucide, 100);
