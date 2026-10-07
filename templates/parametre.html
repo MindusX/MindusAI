@@ -58,7 +58,7 @@
   }
 
   /* ============================================================
-     SIDEBAR HUBS
+     SIDEBAR HUBS (identique dashboard)
   ============================================================ */
   .hub-group { margin-bottom: 0.25rem; }
   .hub-header {
@@ -122,7 +122,7 @@
   }
 
   /* ============================================================
-     SETTINGS CARDS - BORDURE ARRONDIE (non carrée)
+     SETTINGS CARDS — BORDURES ARRONDIES (pas carrées)
   ============================================================ */
   .settings-card {
     background: var(--bg-card);
@@ -161,11 +161,11 @@
     padding: 0.35rem 0.85rem; border-radius: 9999px;
     font-size: 0.75rem; font-weight: 600;
   }
-  .email-status-valid { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
-  .email-status-warning { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+  .email-status-valid { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+  .email-status-warning { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
 
   /* ============================================================
-     BUTTONS
+     BUTTONS — ARRONDIS
   ============================================================ */
   .btn-primary {
     background: #ffffff; color: #0a0a0a; border: none;
@@ -184,7 +184,7 @@
   }
 
   .btn-secondary {
-    background: rgba(255, 255, 255, 0.05);
+    background: transparent;
     border: 1px solid var(--border-color);
     color: #ededed;
     transition: all 0.3s;
@@ -195,13 +195,13 @@
     font-family: 'Inter', sans-serif;
   }
   .btn-secondary:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
     border-color: rgba(255, 255, 255, 0.2);
     transform: translateY(-2px);
   }
 
   .btn-danger {
-    background: #dc2626;
+    background: #ef4444;
     color: white;
     transition: all 0.2s;
     padding: 0.7rem 1.5rem;
@@ -210,12 +210,12 @@
     cursor: pointer;
     border: none;
     font-family: 'Inter', sans-serif;
-    box-shadow: 0 2px 10px rgba(220, 38, 38, 0.3);
+    box-shadow: 0 2px 10px rgba(239, 68, 68, 0.3);
   }
   .btn-danger:hover {
-    background: #b91c1c;
+    background: #dc2626;
     transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(220, 38, 38, 0.5);
+    box-shadow: 0 4px 16px rgba(239, 68, 68, 0.5);
   }
 
   .btn-outline {
@@ -230,8 +230,7 @@
     font-family: 'Inter', sans-serif;
   }
   .btn-outline:hover {
-    border-color: rgba(255, 255, 255, 0.3);
-    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.2);
     transform: translateY(-2px);
   }
 
@@ -295,7 +294,7 @@
   }
 
   /* ============================================================
-     FORM INPUTS
+     FORM INPUTS — ARRONDIS
   ============================================================ */
   .form-input-pro {
     width: 100%;
@@ -316,6 +315,10 @@
   .form-input-pro::placeholder {
     color: #666;
   }
+  .form-input-pro:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 
   .password-wrapper {
     position: relative;
@@ -330,7 +333,7 @@
     position: absolute;
     right: 12px;
     cursor: pointer;
-    color: #888;
+    color: #666;
     transition: color 0.2s;
     background: none;
     border: none;
@@ -339,13 +342,10 @@
     align-items: center;
     justify-content: center;
   }
-  .toggle-password:hover { color: #ffffff; }
+  .toggle-password:hover { color: #ededed; }
 
   .iti { width: 100%; }
-  .iti__country-list { max-height: 200px; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border-color); }
-  .iti__country { color: #ededed; }
-  .iti__country:hover { background: rgba(255, 255, 255, 0.05); }
-  .iti__active { background: rgba(255, 255, 255, 0.1); }
+  .iti__country-list { max-height: 200px; overflow-y: auto; }
   .phone-input {
     width: 100%;
     padding: 0.75rem 1rem;
@@ -364,11 +364,11 @@
   }
 
   /* ============================================================
-     PAT CARDS
+     PAT CARDS — ARRONDIS
   ============================================================ */
   .pat-card {
     border: 1px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: 12px;
     padding: 20px;
     margin-bottom: 20px;
     transition: all 0.2s;
@@ -421,9 +421,9 @@
     font-size: 12px;
     font-weight: 600;
   }
-  .pat-status-active { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+  .pat-status-active { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
   .pat-status-inactive { background: rgba(255, 255, 255, 0.05); color: #888; }
-  .pat-status-warning { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+  .pat-status-warning { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
   .pat-input-group {
     display: flex;
     gap: 12px;
@@ -444,22 +444,18 @@
     border-color: rgba(255, 255, 255, 0.3);
     box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05);
   }
-  .pat-input-group input::placeholder {
-    color: #666;
-  }
   .scope-badge {
     display: inline-block;
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.05);
     padding: 3px 10px;
     border-radius: 20px;
     font-size: 10px;
     font-family: 'Roboto Mono', monospace;
     margin: 2px;
     font-weight: 500;
-    color: #ededed;
   }
-  .scope-badge-ok { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
-  .scope-badge-missing { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+  .scope-badge-ok { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+  .scope-badge-missing { background: rgba(239, 68, 68, 0.2); color: #f87171; }
   .help-link {
     font-size: 0.75rem;
     color: #888;
@@ -503,99 +499,6 @@
   .toast-info { background: #3b82f6; }
 
   /* ============================================================
-     NOTIFICATIONS & MESSAGES BADGES
-  ============================================================ */
-  .notification-badge {
-    position: absolute;
-    top: -5px; right: -5px;
-    background: #ef4444; color: white;
-    font-size: 0.6rem; font-weight: 600;
-    padding: 0.1rem 0.3rem;
-    border-radius: 9999px;
-    border: 2px solid var(--bg-dark);
-    min-width: 18px; height: 18px;
-    display: flex; align-items: center; justify-content: center;
-    line-height: 1;
-  }
-  .notification-badge.hidden { display: none; }
-
-  .notif-bell-btn, .messages-btn {
-    position: relative; padding: 0.5rem;
-    border-radius: 9999px; transition: all 0.2s;
-    background: transparent; border: none;
-    cursor: pointer; color: #a1a1a1;
-  }
-  .notif-bell-btn:hover, .messages-btn:hover {
-    background: rgba(255, 255, 255, 0.05); color: #ffffff;
-  }
-  .messages-btn .message-badge {
-    position: absolute; top: -5px; right: -5px;
-    background: #ef4444; color: white;
-    font-size: 0.6rem; font-weight: 600;
-    padding: 0.1rem 0.3rem;
-    border-radius: 9999px;
-    border: 2px solid var(--bg-dark);
-    min-width: 18px; height: 18px;
-    display: flex; align-items: center; justify-content: center;
-    line-height: 1;
-  }
-  .messages-btn .message-badge.hidden { display: none; }
-
-  /* ============================================================
-     CREDIT POPUP
-  ============================================================ */
-  .credit-popup {
-    position: absolute; top: 60px; right: 80px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.6);
-    width: 280px; z-index: 200;
-    opacity: 0; visibility: hidden;
-    transition: opacity 0.2s ease, visibility 0.2s ease;
-  }
-  .credit-popup.show { opacity: 1; visibility: visible; }
-  .credit-popup-header {
-    padding: 1rem;
-    background: #0d0d0d;
-    border-bottom: 1px solid var(--border-color);
-    border-radius: 16px 16px 0 0;
-    color: white;
-  }
-  .credit-amount-large { font-size: 2rem; font-weight: 800; }
-  .credit-plan-badge {
-    display: inline-block;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 40px;
-    padding: 0.2rem 0.7rem;
-    font-size: 0.7rem;
-    margin-top: 0.5rem;
-    border: 1px solid var(--border-color);
-  }
-  .upgrade-message {
-    background: rgba(245, 158, 11, 0.15);
-    border: 1px solid rgba(245, 158, 11, 0.3);
-    padding: 0.75rem;
-    margin: 0.75rem;
-    border-radius: 12px;
-    font-size: 0.75rem;
-    color: #fbbf24;
-  }
-  .popup-action-btn {
-    display: flex; align-items: center; gap: 0.75rem;
-    width: 100%; padding: 0.75rem 1rem;
-    background: transparent; border: none;
-    border-radius: 12px;
-    font-size: 0.875rem; font-weight: 500;
-    cursor: pointer;
-    transition: background 0.2s;
-    color: #ededed; text-align: left;
-    font-family: 'Inter', sans-serif;
-  }
-  .popup-action-btn:hover { background: rgba(255, 255, 255, 0.05); }
-  .popup-divider { height: 1px; background: var(--border-color); margin: 0.5rem 1rem; }
-
-  /* ============================================================
      BOTTOM NAV
   ============================================================ */
   .bottom-nav {
@@ -611,7 +514,7 @@
     display: flex; flex-direction: column; align-items: center;
     gap: 2px; font-size: 10px; font-weight: 500;
     color: #888; text-decoration: none;
-    padding: 4px 8px; border-radius: 8px;
+    padding: 4px 8px; border-radius: 0;
     transition: 0.2s; position: relative;
   }
   .bottom-nav a.active { color: #ffffff; }
@@ -621,11 +524,44 @@
     background: #ef4444; color: white;
     font-size: 9px; font-weight: 600;
     min-width: 16px; height: 16px;
-    border-radius: 999px;
+    border-radius: 0;
     display: flex; align-items: center; justify-content: center;
     padding: 0 4px; border: 2px solid var(--bg-dark);
   }
   .bottom-nav .nav-badge.hidden { display: none; }
+
+  /* ============================================================
+     QUICK NAV TABS
+  ============================================================ */
+  .quick-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 32px;
+    padding: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    overflow-x: auto;
+    backdrop-filter: blur(8px);
+  }
+  .quick-nav a {
+    padding: 8px 16px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #888;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .quick-nav a:hover {
+    color: #ededed;
+    background: rgba(255, 255, 255, 0.05);
+  }
 
   /* ============================================================
      RESPONSIVE
@@ -635,7 +571,6 @@
     .pat-header { flex-direction: column; align-items: flex-start; }
     .pat-input-group { flex-direction: column; }
     .btn-save, .btn-delete { width: 100%; justify-content: center; }
-    .credit-popup { right: 10px; width: 260px; }
   }
 
   @media (max-width: 480px) {
@@ -643,13 +578,14 @@
     .bottom-nav a i { width: 20px; height: 20px; }
     .settings-card { padding: 16px; }
     .danger-zone { padding: 20px; }
+    .quick-nav a { padding: 6px 12px; font-size: 0.7rem; }
   }
   </style>
 </head>
 <body class="h-dvh flex overflow-hidden">
 
 <!-- ============================================================
-     OVERLAY MOBILE UNIQUEMENT
+     OVERLAY MOBILE
 ============================================================ -->
 <div id="sidebarOverlayMobile" onclick="closeSidebar()"
      class="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 lg:hidden transition-opacity duration-300"
@@ -657,7 +593,7 @@
 </div>
 
 <!-- ============================================================
-     SIDEBAR GAUCHE (identique au dashboard)
+     SIDEBAR — IDENTIQUE AU DASHBOARD
 ============================================================ -->
 <aside
     id="sidebar"
@@ -666,7 +602,7 @@
     <div class="p-5 mb-4 min-w-[320px] flex items-center justify-between border-b border-white/5">
         <div class="flex items-center gap-2">
             <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-8 w-auto">
-            <span class="font-bold text-white text-xl">Menu</span>
+            <span class="font-bold text-white text-xl">Settings</span>
         </div>
         <button onclick="closeSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 lg:hidden">
             <i data-lucide="x" class="w-5 h-5"></i>
@@ -675,6 +611,7 @@
 
     <div class="px-4 mb-4 min-w-[320px]">
         <div class="sidebar-user">
+            <img id="sidebar-avatar" src="" alt="Avatar" style="display:none;">
             <div id="sidebar-avatar-placeholder" class="placeholder-avatar">U</div>
             <div class="user-info">
                 <div class="name" id="sidebar-name">User</div>
@@ -685,7 +622,6 @@
 
     <div class="flex-1 overflow-y-auto custom-scrollbar px-4 pb-4 min-w-[320px]">
 
-        <!-- HUB: Dashboard -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="layout-dashboard"></i> Dashboard</span>
@@ -701,7 +637,6 @@
             </div>
         </div>
 
-        <!-- HUB: Profile -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="user"></i> Profile</span>
@@ -716,7 +651,6 @@
             </div>
         </div>
 
-        <!-- HUB: Jobs -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="briefcase"></i> Jobs</span>
@@ -730,12 +664,11 @@
             </div>
         </div>
 
-        <!-- HUB: Messages -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="message-circle"></i> Messages</span>
                 <i data-lucide="chevron-down" class="hub-chevron"></i>
-                <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-full hidden">0</span>
+                <span id="sidebar-msg-badge" class="ml-auto text-xs bg-red-500 text-white px-2 py-0.5 rounded-none hidden">0</span>
             </div>
             <div class="hub-body">
                 <a href="/messages" class="hub-link"><i data-lucide="message-circle"></i> All Messages</a>
@@ -743,7 +676,6 @@
             </div>
         </div>
 
-        <!-- HUB: Settings -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="settings"></i> Settings</span>
@@ -758,7 +690,6 @@
             </div>
         </div>
 
-        <!-- HUB: Support -->
         <div class="hub-group">
             <div class="hub-header" onclick="toggleHub(this)">
                 <span class="hub-icon"><i data-lucide="help-circle"></i> Support</span>
@@ -783,93 +714,9 @@
 </aside>
 
 <!-- ============================================================
-     MAIN CONTENT
+     MAIN CONTENT — SANS TOP NAVBAR
 ============================================================ -->
 <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
-
-    <!-- TOP NAVBAR (identique au dashboard) -->
-    <header class="flex-none bg-[#0a0a0a]/80 backdrop-blur-md border-b border-white/5 z-20">
-        <div class="flex items-center justify-between px-4 md:px-6 py-3">
-            <div class="flex items-center gap-2">
-                <button onclick="toggleSidebar()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all" title="Toggle sidebar">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
-                </button>
-                <img src="https://i.postimg.cc/NMwTyxGH/51447-removebg-preview.png" alt="Mindus Forge Logo" class="h-7 w-auto ml-1">
-                <button onclick="history.back()" class="p-2 hover:bg-white/5 rounded-none text-gray-400 transition-all hidden sm:flex" title="Back">
-                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="flex items-center space-x-2">
-                <div class="credits-nav-item" id="credits-nav-trigger" style="display:flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.05);padding:0.5rem 1rem;border-radius:9999px;cursor:pointer;transition:all 0.2s;border:1px solid var(--border-color);">
-                    <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
-                    <div class="hidden sm:block">
-                        <span class="credits-nav-amount" id="nav-credits-amount" style="font-weight:700;font-size:0.9rem;color:#ededed;">--</span>
-                        <span class="credits-nav-label" style="font-size:0.7rem;color:#888;"> credits</span>
-                    </div>
-                    <span id="nav-vip-indicator" style="display:none;width:8px;height:8px;background:#f59e0b;border-radius:50%;"></span>
-                </div>
-
-                <a href="/messages" class="messages-btn" id="messages-nav-btn" title="Messages">
-                    <i data-lucide="message-circle" class="w-5 h-5"></i>
-                    <span id="nav-msg-badge" class="message-badge hidden">0</span>
-                </a>
-
-                <button id="notification-bell" class="notif-bell-btn">
-                    <i data-lucide="bell" class="w-5 h-5"></i>
-                    <span id="notification-count" class="notification-badge hidden">0</span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- CREDIT POPUP -->
-    <div id="credit-popup" class="credit-popup">
-        <div class="credit-popup-header">
-            <div class="flex justify-between items-center">
-                <span class="text-sm font-medium">Your Credits</span>
-                <button onclick="closeCreditPopup()" class="text-white/70 hover:text-white" style="background:none;border:none;cursor:pointer;">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div class="credit-amount-large mt-2" id="popup-credits-amount">0</div>
-            <div>
-                <span class="credit-plan-badge" id="popup-plan-badge">Free Plan</span>
-            </div>
-        </div>
-        <div class="p-3">
-            <div id="upgrade-message-container" class="upgrade-message" style="display:none;">
-                <div class="flex items-start gap-2">
-                    <i data-lucide="crown" class="w-4 h-4 text-amber-400 mt-0.5"></i>
-                    <div>
-                        <strong>Upgrade for more features</strong><br>
-                        <span class="text-xs">Get more credits, advanced AI, and priority support.</span>
-                    </div>
-                </div>
-            </div>
-            <button onclick="closeCreditPopup(); window.location.href='/credits'" class="popup-action-btn">
-                <i data-lucide="coins" class="w-5 h-5 text-gray-400"></i>
-                <span>Credits Management</span>
-            </button>
-            <button onclick="closeCreditPopup(); window.location.href='/pricing'" class="popup-action-btn">
-                <i data-lucide="credit-card" class="w-5 h-5 text-gray-400"></i>
-                <span>View Pricing Plans</span>
-            </button>
-            <button onclick="closeCreditPopup(); window.location.href='/vip'" class="popup-action-btn">
-                <i data-lucide="crown" class="w-5 h-5 text-amber-400"></i>
-                <span>VIP Access</span>
-            </button>
-            <div class="popup-divider"></div>
-            <button onclick="closeCreditPopup()" class="popup-action-btn text-gray-500">
-                <i data-lucide="chevron-down" class="w-5 h-5"></i>
-                <span>Close</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- NOTIFICATIONS PANEL -->
-    <div id="notifications-container"></div>
-    {% include 'notifications_panel.html' %}
 
     <!-- ============================================================
          SCROLLABLE CONTENT
@@ -890,6 +737,17 @@
                 <div class="w-24 h-1 bg-white mt-5"></div>
             </div>
 
+            <!-- QUICK NAVIGATION TABS -->
+            <div class="quick-nav">
+                <a href="#email-section"><i data-lucide="mail" class="w-3.5 h-3.5 inline mr-1"></i> Email</a>
+                <a href="#pat-section"><i data-lucide="key" class="w-3.5 h-3.5 inline mr-1"></i> Tokens</a>
+                <a href="#profile-section"><i data-lucide="user" class="w-3.5 h-3.5 inline mr-1"></i> Profile</a>
+                <a href="#preferences-section"><i data-lucide="sliders" class="w-3.5 h-3.5 inline mr-1"></i> Preferences</a>
+                <a href="#security-section"><i data-lucide="shield" class="w-3.5 h-3.5 inline mr-1"></i> Security</a>
+                <a href="#sessions-section"><i data-lucide="monitor" class="w-3.5 h-3.5 inline mr-1"></i> Sessions</a>
+                <a href="#danger-section"><i data-lucide="alert-triangle" class="w-3.5 h-3.5 inline mr-1"></i> Danger</a>
+            </div>
+
             <!-- ==========================================================
                  EMAIL SECTION
             ========================================================== -->
@@ -900,7 +758,7 @@
                     </div>
                     <div>
                         <h2 class="text-xl font-bold text-white">Email Address</h2>
-                        <p class="text-sm text-gray-500 mt-1">Used for account notifications and password recovery.</p>
+                        <p class="text-sm text-gray-400 mt-1">Used for account notifications and password recovery.</p>
                     </div>
                 </div>
 
@@ -936,7 +794,7 @@
                         <div class="flex justify-between items-start flex-wrap gap-3">
                             <div>
                                 <h2 class="text-xl font-bold text-white">Personal Access Tokens</h2>
-                                <p class="text-sm text-gray-500 mt-1">
+                                <p class="text-sm text-gray-400 mt-1">
                                     Enable Mindus Forge to create repositories and push code on your behalf.
                                 </p>
                             </div>
@@ -948,7 +806,7 @@
                     </div>
                 </div>
 
-                <div class="p-4 bg-blue-500/10 border-l-4 border-blue-500 rounded-xl mb-6">
+                <div class="p-4 bg-blue-500/10 border-l-4 border-blue-500 rounded-lg mb-6">
                     <div class="flex items-start gap-3">
                         <i data-lucide="info" class="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5"></i>
                         <p class="text-sm text-blue-200">
@@ -1067,7 +925,7 @@
                     </div>
                     <div>
                         <h2 class="text-xl font-bold text-white">Personal Information</h2>
-                        <p class="text-sm text-gray-500 mt-1">Your public profile details visible across Mindus Forge.</p>
+                        <p class="text-sm text-gray-400 mt-1">Your public profile details visible across Mindus Forge.</p>
                     </div>
                 </div>
 
@@ -1078,7 +936,7 @@
                     </div>
                     <div>
                         <label class="block text-sm font-semibold text-gray-300 mb-2">Platform</label>
-                        <input type="text" id="platform" class="form-input-pro bg-white/5" disabled>
+                        <input type="text" id="platform" class="form-input-pro" disabled>
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-sm font-semibold text-gray-300 mb-2">Bio</label>
@@ -1120,7 +978,7 @@
                     </div>
                     <div>
                         <h2 class="text-xl font-bold text-white">Preferences</h2>
-                        <p class="text-sm text-gray-500 mt-1">Customize how Mindus Forge works for you.</p>
+                        <p class="text-sm text-gray-400 mt-1">Customize how Mindus Forge works for you.</p>
                     </div>
                 </div>
 
@@ -1175,11 +1033,11 @@
                         </div>
                     </div>
                     <div class="md:col-span-2">
-                        <label class="flex items-center gap-3 cursor-pointer p-4 bg-white/5 hover:bg-white/10 transition border border-white/10 rounded-xl">
+                        <label class="flex items-center gap-3 cursor-pointer p-4 bg-white/5 hover:bg-white/10 transition border border-white/10 rounded-lg">
                             <input type="checkbox" id="auto-save" class="w-5 h-5 rounded border-white/20 text-white focus:ring-white bg-transparent">
                             <div>
                                 <span class="text-sm font-semibold text-white">Auto-save messages</span>
-                                <p class="text-xs text-gray-500 mt-0.5">Automatically save chat messages and conversations</p>
+                                <p class="text-xs text-gray-400 mt-0.5">Automatically save chat messages and conversations</p>
                             </div>
                         </label>
                     </div>
@@ -1203,13 +1061,13 @@
                     </div>
                     <div>
                         <h2 class="text-xl font-bold text-white">Security</h2>
-                        <p class="text-sm text-gray-500 mt-1">Keep your account safe with strong authentication.</p>
+                        <p class="text-sm text-gray-400 mt-1">Keep your account safe with strong authentication.</p>
                     </div>
                 </div>
 
                 <div class="setting-group">
                     <h3 class="font-bold mb-4 flex items-center gap-2 text-white">
-                        <i data-lucide="key" class="w-4 h-4 text-gray-500"></i>
+                        <i data-lucide="key" class="w-4 h-4 text-gray-400"></i>
                         Change Password
                     </h3>
                     <div class="space-y-3">
@@ -1242,10 +1100,10 @@
 
                 <div class="setting-group">
                     <h3 class="font-bold mb-4 flex items-center gap-2 text-white">
-                        <i data-lucide="smartphone" class="w-4 h-4 text-gray-500"></i>
+                        <i data-lucide="smartphone" class="w-4 h-4 text-gray-400"></i>
                         Two-Factor Authentication (2FA)
                     </h3>
-                    <div class="flex items-center justify-between flex-wrap gap-4 p-4 bg-white/5 border border-white/10 rounded-xl">
+                    <div class="flex items-center justify-between flex-wrap gap-4 p-4 bg-white/5 border border-white/10 rounded-lg">
                         <div>
                             <p class="text-sm text-gray-300 font-medium">Secure your account with 2FA</p>
                             <div class="flex items-center gap-3 mt-2">
@@ -1270,7 +1128,7 @@
                     </div>
                     <div>
                         <h2 class="text-xl font-bold text-white">Connected Accounts</h2>
-                        <p class="text-sm text-gray-500 mt-1">Manage platforms linked to your Mindus Forge account.</p>
+                        <p class="text-sm text-gray-400 mt-1">Manage platforms linked to your Mindus Forge account.</p>
                     </div>
                 </div>
 
@@ -1289,7 +1147,7 @@
                     </div>
                     <div>
                         <h2 class="text-xl font-bold text-white">Active Sessions</h2>
-                        <p class="text-sm text-gray-500 mt-1">Devices currently connected to your account.</p>
+                        <p class="text-sm text-gray-400 mt-1">Devices currently connected to your account.</p>
                     </div>
                 </div>
 
@@ -1310,7 +1168,7 @@
                         <div class="flex justify-between items-start flex-wrap gap-3">
                             <div>
                                 <h2 class="text-xl font-bold text-white">API Keys</h2>
-                                <p class="text-sm text-gray-500 mt-1">
+                                <p class="text-sm text-gray-400 mt-1">
                                     Manage your API keys for programmatic access to Mindus Forge.
                                 </p>
                             </div>
@@ -1333,29 +1191,29 @@
                     </div>
                     <div>
                         <h2 class="text-xl font-bold text-white">Notification Preferences</h2>
-                        <p class="text-sm text-gray-500 mt-1">Choose how you want to be notified.</p>
+                        <p class="text-sm text-gray-400 mt-1">Choose how you want to be notified.</p>
                     </div>
                 </div>
 
                 <div class="space-y-4">
-                    <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-xl">
+                    <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-lg">
                         <div>
                             <p class="font-semibold text-white">Email Notifications</p>
-                            <p class="text-sm text-gray-500">Receive emails about account activity</p>
+                            <p class="text-sm text-gray-400">Receive emails about account activity</p>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" id="email-notif" class="sr-only peer">
-                            <div class="w-11 h-6 bg-white/20 rounded-full peer peer-checked:bg-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-black after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                            <div class="w-11 h-6 bg-white/10 rounded-full peer peer-checked:bg-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-400 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:bg-black"></div>
                         </label>
                     </div>
-                    <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-xl">
+                    <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-lg">
                         <div>
                             <p class="font-semibold text-white">Push Notifications</p>
-                            <p class="text-sm text-gray-500">Browser notifications</p>
+                            <p class="text-sm text-gray-400">Browser notifications</p>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" id="push-notif" class="sr-only peer">
-                            <div class="w-11 h-6 bg-white/20 rounded-full peer peer-checked:bg-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-black after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                            <div class="w-11 h-6 bg-white/10 rounded-full peer peer-checked:bg-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-400 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full peer-checked:after:bg-black"></div>
                         </label>
                     </div>
                     <div class="pt-4">
@@ -1372,8 +1230,8 @@
             ========================================================== -->
             <div id="danger-section" class="danger-zone">
                 <div class="flex items-start gap-4 mb-5">
-                    <div class="w-12 h-12 bg-red-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                        <i data-lucide="alert-triangle" class="w-6 h-6 text-white"></i>
+                    <div class="w-12 h-12 bg-red-500/20 border border-red-500/30 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="alert-triangle" class="w-6 h-6 text-red-400"></i>
                     </div>
                     <div>
                         <h2 class="text-xl font-bold text-red-400">Danger Zone</h2>
@@ -1500,51 +1358,6 @@ function togglePassword(inputId) {
 }
 
 // ============================================================
-// CREDIT POPUP
-// ============================================================
-function openCreditPopup() { document.getElementById('credit-popup').classList.add('show'); }
-function closeCreditPopup() { document.getElementById('credit-popup').classList.remove('show'); }
-document.addEventListener('click', function(event) {
-  const popup = document.getElementById('credit-popup');
-  const trigger = document.getElementById('credits-nav-trigger');
-  if (popup && popup.classList.contains('show') && trigger && !trigger.contains(event.target) && !popup.contains(event.target)) {
-    closeCreditPopup();
-  }
-});
-document.getElementById('credits-nav-trigger')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  openCreditPopup();
-});
-
-// ============================================================
-// CREDITS
-// ============================================================
-async function loadCredits() {
-  try {
-    const response = await fetch('/payments/credits');
-    const data = await response.json();
-    if (data.success) {
-      document.getElementById('nav-credits-amount').textContent = data.forge_credits;
-      document.getElementById('popup-credits-amount').textContent = data.forge_credits;
-      const planBadge = document.getElementById('popup-plan-badge');
-      if (data.is_vip) {
-        planBadge.textContent = (data.plan_name || 'VIP').toUpperCase();
-        planBadge.style.background = 'rgba(245, 158, 11, 0.3)';
-        document.getElementById('nav-vip-indicator').style.display = 'inline-block';
-      } else {
-        planBadge.textContent = (data.plan_name || 'Free').toUpperCase();
-        planBadge.style.background = 'rgba(255,255,255,0.1)';
-        document.getElementById('nav-vip-indicator').style.display = 'none';
-      }
-      const upgradeMsg = document.getElementById('upgrade-message-container');
-      if (upgradeMsg) {
-        upgradeMsg.style.display = (data.plan_type === 'free_tier' || (data.forge_credits <= 5 && !data.is_vip)) ? 'block' : 'none';
-      }
-    }
-  } catch (error) { console.error('Error loading credits:', error); }
-}
-
-// ============================================================
 // SIDEBAR USER INFO
 // ============================================================
 async function loadSidebarUserInfo() {
@@ -1553,8 +1366,18 @@ async function loadSidebarUserInfo() {
     const data = await response.json();
     if (data.success && data.profile) {
       const profile = data.profile;
+      const avatarImg = document.getElementById('sidebar-avatar');
       const avatarPlaceholder = document.getElementById('sidebar-avatar-placeholder');
-      avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+      const avatarUrl = profile.id ? `/api/profile/avatar/${profile.id}` : null;
+      if (avatarUrl) {
+        avatarImg.src = avatarUrl;
+        avatarImg.style.display = 'block';
+        avatarPlaceholder.style.display = 'none';
+      } else {
+        avatarImg.style.display = 'none';
+        avatarPlaceholder.style.display = 'flex';
+        avatarPlaceholder.textContent = (profile.name || 'U')[0].toUpperCase();
+      }
       document.getElementById('sidebar-name').textContent = profile.name || 'User';
       document.getElementById('sidebar-email').textContent = profile.email || 'No email configured';
     }
@@ -1570,29 +1393,12 @@ async function updateMessageBadge() {
     const data = await response.json();
     if (data.success) {
       const count = data.count;
-      const navBadge = document.getElementById('nav-msg-badge');
-      const bottomBadge = document.getElementById('bottom-msg-badge');
       const sidebarBadge = document.getElementById('sidebar-msg-badge');
-      if (navBadge) { navBadge.textContent = count > 0 ? count : '0'; navBadge.classList.toggle('hidden', count === 0); }
-      if (bottomBadge) { bottomBadge.textContent = count > 0 ? count : '0'; bottomBadge.classList.toggle('hidden', count === 0); }
       if (sidebarBadge) { sidebarBadge.textContent = count > 0 ? count : '0'; sidebarBadge.classList.toggle('hidden', count === 0); }
+      const bottomBadge = document.getElementById('bottom-msg-badge');
+      if (bottomBadge) { bottomBadge.textContent = count > 0 ? count : '0'; bottomBadge.classList.toggle('hidden', count === 0); }
     }
   } catch (error) { console.error('Error updating message badge:', error); }
-}
-
-async function updateNotificationBadge() {
-  try {
-    const response = await fetch('/api/notifications/unread-count');
-    const data = await response.json();
-    if (data.success) {
-      const count = data.count || 0;
-      const badge = document.getElementById('notification-count');
-      if (badge) {
-        badge.textContent = count > 0 ? count : '0';
-        badge.classList.toggle('hidden', count === 0);
-      }
-    }
-  } catch (error) { console.error('Error updating notification badge:', error); }
 }
 
 // ============================================================
@@ -1706,7 +1512,7 @@ async function loadUserProfile() {
     document.getElementById('email-notif').checked = data.email_notifications !== false;
     document.getElementById('push-notif').checked = data.push_notifications !== false;
     document.getElementById('default-model').value = data.default_model || 'openrouter/free';
-    document.getElementById('theme').value = data.theme || 'light';
+    document.getElementById('theme').value = data.theme || 'dark';
     document.getElementById('language').value = data.language || 'en';
     document.getElementById('code-editor-theme').value = data.code_editor_theme || 'vs-dark';
     document.getElementById('auto-save').checked = data.auto_save !== false;
@@ -1719,7 +1525,7 @@ async function loadUserProfile() {
     const twoFAStatus = document.getElementById('2fa-status');
     if (twoFAStatus) {
       twoFAStatus.textContent = data.two_factor_enabled ? 'Enabled' : 'Disabled';
-      twoFAStatus.className = `text-xs font-semibold px-3 py-1.5 rounded-full ${data.two_factor_enabled ? 'bg-green-500/15 text-green-400' : 'bg-white/10 text-gray-400'}`;
+      twoFAStatus.className = `text-xs font-semibold px-3 py-1.5 rounded-full ${data.two_factor_enabled ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-gray-400'}`;
     }
 
     await loadUserEmail();
@@ -1833,18 +1639,18 @@ async function loadConnectedAccounts() {
       return;
     }
     container.innerHTML = accounts.map(acc => `
-      <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-xl">
+      <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-lg">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center">
             <i data-lucide="${acc.platform === 'github' ? 'github' : acc.platform === 'gitlab' ? 'gitlab' : 'bitbucket'}" class="w-5 h-5 text-white"></i>
           </div>
           <div>
             <p class="font-semibold capitalize text-white">${acc.platform}</p>
-            <p class="text-xs text-gray-500">${acc.email || acc.username}</p>
-            <p class="text-xs text-gray-600">Connected: ${new Date(acc.connected_at).toLocaleDateString()}</p>
+            <p class="text-xs text-gray-400">${acc.email || acc.username}</p>
+            <p class="text-xs text-gray-500">Connected: ${new Date(acc.connected_at).toLocaleDateString()}</p>
           </div>
         </div>
-        ${!acc.primary ? `<button onclick="disconnectAccount('${acc.platform}')" class="text-red-400 text-sm font-semibold hover:text-red-300">Disconnect</button>` : '<span class="text-xs font-semibold text-emerald-400">Primary</span>'}
+        ${!acc.primary ? `<button onclick="disconnectAccount('${acc.platform}')" class="text-red-400 text-sm font-semibold">Disconnect</button>` : '<span class="text-xs font-semibold text-emerald-400">Primary</span>'}
       </div>
     `).join('');
     if (window.lucide) lucide.createIcons();
@@ -1868,13 +1674,13 @@ async function loadSessions() {
       return;
     }
     container.innerHTML = sessions.map(session => `
-      <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-xl">
+      <div class="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-lg">
         <div>
           <p class="font-semibold text-white">${session.device}</p>
-          <p class="text-xs text-gray-500">${session.browser} · ${session.os} · IP: ${session.ip}</p>
-          <p class="text-xs text-gray-600">Last activity: ${new Date(session.last_active).toLocaleString()}</p>
+          <p class="text-xs text-gray-400">${session.browser} · ${session.os} · IP: ${session.ip}</p>
+          <p class="text-xs text-gray-500">Last activity: ${new Date(session.last_active).toLocaleString()}</p>
         </div>
-        ${!session.current ? `<button onclick="revokeSession('${session.id}')" class="text-red-400 text-sm font-semibold hover:text-red-300">Revoke</button>` : '<span class="text-xs font-semibold text-emerald-400">Current session</span>'}
+        ${!session.current ? `<button onclick="revokeSession('${session.id}')" class="text-red-400 text-sm font-semibold">Revoke</button>` : '<span class="text-xs font-semibold text-emerald-400">Current session</span>'}
       </div>
     `).join('');
   } catch (error) {
@@ -2106,13 +1912,9 @@ window.addEventListener('DOMContentLoaded', () => {
   loadUserProfile();
   loadConnectedAccounts();
   loadSessions();
-  loadCredits();
   updateMessageBadge();
-  updateNotificationBadge();
 
   setInterval(updateMessageBadge, 30000);
-  setInterval(updateNotificationBadge, 30000);
-  setInterval(loadCredits, 30000);
 
   initLucide();
   setTimeout(initLucide, 100);
